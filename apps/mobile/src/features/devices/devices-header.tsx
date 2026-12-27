@@ -5,6 +5,7 @@ import {
   endGoesBelow,
   IconButton,
   Problem,
+  Reveal,
   scale,
   Spoken,
   Text,
@@ -45,11 +46,13 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
         <Text fontSize="$2" color="$textMuted">
           {t`${online} of ${{ count: own.length }} online`}
         </Text>
-        {outdatedSince ? (
-          <Problem lasts>
-            {t`Not updated since ${{ clockTime: clockTime(outdatedSince, now) }}. The hub does not hear from Tailscale.`}
-          </Problem>
-        ) : null}
+        <Reveal open={outdatedSince !== undefined}>
+          {outdatedSince ? (
+            <Problem lasts>
+              {t`Not updated since ${{ clockTime: clockTime(outdatedSince, now) }}. The hub does not hear from Tailscale.`}
+            </Problem>
+          ) : null}
+        </Reveal>
       </Spoken>
       <XStack ml="auto" items="center">
         <PresenceButton devices={devices} />

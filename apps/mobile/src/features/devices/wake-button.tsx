@@ -1,8 +1,8 @@
 import { t } from '@lingui/core/macro';
-import { Problem, Row } from '@tsynapse/ui';
+import { Problem, Reveal, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { failureMessage } from '@/hub/failure';
+import { problemOf } from '@/hub/failure';
 import { useNow } from '@/time/use-now';
 
 import { useDevices } from './devices-queries';
@@ -25,11 +25,11 @@ export function WakeButton({ device }: { readonly device: Sleeper }) {
         trailing={null}
         onPress={wake}
       />
-      {error ? (
+      <Reveal open={error !== null}>
         <YStack px="$4" pb="$2.5" bg="$surface">
-          <Problem>{failureMessage(error)}</Problem>
+          <Problem>{problemOf(error)}</Problem>
         </YStack>
-      ) : null}
+      </Reveal>
     </YStack>
   );
 }
