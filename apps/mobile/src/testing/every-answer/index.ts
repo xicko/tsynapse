@@ -7,6 +7,7 @@ import { dayAnswers } from './days.ts';
 import { answersOfOneDevice, deviceAnswers } from './devices.ts';
 import { fileAnswers } from './files.ts';
 import { hubAnswers } from './hub.ts';
+import { leftoverAnswers } from './leftovers.ts';
 import { messageAnswers } from './messages.ts';
 import { newestAnswers } from './newest.ts';
 import { oneAgentAnswers } from './one-agent.ts';
@@ -27,6 +28,7 @@ export const everyAnswer: EveryAnswer = {
   ...deviceAnswers,
   ...fileAnswers,
   ...hubAnswers,
+  ...leftoverAnswers,
   ...messageAnswers,
   ...newestAnswers,
   ...oneAgentAnswers,
