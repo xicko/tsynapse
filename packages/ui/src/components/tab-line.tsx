@@ -6,6 +6,7 @@ import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 
 const thickness = 2;
+const widthBeforeStretching = 100;
 
 export type TabPlace = { readonly left: number; readonly width: number };
 
@@ -24,11 +25,11 @@ export function TabLine({ at, place: { left, width } }: TabLineProps) {
         position: 'absolute',
         bottom: 0,
         left: 0,
-        width: 1,
+        width: widthBeforeStretching,
         height: thickness,
         backgroundColor: theme.accentText.val,
         transformOrigin: 'left',
-        transform: [{ translateX: left }, { scaleX: width }],
+        transform: [{ translateX: left }, { scaleX: width / widthBeforeStretching }],
         transitionProperty: 'transform',
         transitionDuration: last.hasMoved && !isCalm ? motion.standard : 0,
         transitionTimingFunction: settleCurve,

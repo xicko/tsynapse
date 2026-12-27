@@ -59,7 +59,7 @@ test('the line stands below the chosen one', () => {
   expect(screen.queryByTestId('tab-line')).toBeNull();
   measure([80, 110, 70], 360);
   expect(lineTransform()).toContain('"translateX":84');
-  expect(lineTransform()).toContain('"scaleX":110');
+  expect(lineTransform()).toContain('"scaleX":1.1');
   rerender(inTheme(pageOf('sent')));
   expect(lineTransform()).toContain('"translateX":194');
 });
