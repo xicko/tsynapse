@@ -100,7 +100,7 @@ export function createNativeEngine(options: EngineOptions): TransferEngine {
           keepSeconds: keepSeconds ?? null,
           recipientId: recipient?.id ?? null,
           recipientName: recipient?.name ?? null,
-          throughHub: recipient?.way === 'hub',
+          toPhone: recipient?.way === 'hub',
           folder: place?.folder ?? null,
           group: groupFor(place?.group),
         }),

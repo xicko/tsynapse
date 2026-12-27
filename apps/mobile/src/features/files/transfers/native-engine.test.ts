@@ -9,6 +9,7 @@ import { sendFiles } from '../send-files';
 import { aDocument, calls, fakePhone } from '../testing/fake-native-transfers';
 import type { EngineOptions } from './engine';
 import { describeGroup } from './group-text';
+import { goesStraight } from '../send-to';
 import { createNativeEngine } from './native-engine';
 import { savedTransfers, saveTransfer } from './saved-transfers';
 import type { DownloadRecord, UploadRecord } from './transfer';
@@ -115,6 +116,13 @@ test('asks for the same file again', () => {
   );
 });
 
+test('a phone that fetches files gets a chosen one straight', async () => {
+  const pixel = { id: 'phone-1', name: 'Pixel', way: 'hub', connected: true } as const;
+  const files = [await pickOne()];
+  expect(goesStraight({ ...pixel, fetchesStraight: true }, files)).toBe(true);
+  expect(goesStraight(pixel, files)).toBe(false);
+});
+
 test('hands a chosen file to the phone', async () => {
   const engine = start();
   await engine.upload(await pickOne(), 3_600, { id: 'computer-1', name: 'Desk' });
@@ -122,7 +130,7 @@ test('hands a chosen file to the phone', async () => {
     keepSeconds: 3_600,
     recipientId: 'computer-1',
     recipientName: 'Desk',
-    throughHub: false,
+    toPhone: false,
     folder: null,
     group: null,
   });
@@ -132,14 +140,14 @@ test('hands a chosen file to the phone', async () => {
   expect(calls.putDown).toHaveBeenCalledWith(aDocument.uri);
 });
 
-test('a phone gets its file through the hub, and nothing says that it could not be reached', async () => {
+test('says that a phone is one, and what became of a file that took the hub', async () => {
   const engine = start();
   await engine.upload(await pickOne(), undefined, { id: 'phone-1', name: 'Pixel', way: 'hub' });
   expect(calls.upload).toHaveBeenCalledWith(expect.any(String), aDocument, {
     keepSeconds: null,
     recipientId: 'phone-1',
     recipientName: 'Pixel',
-    throughHub: true,
+    toPhone: true,
     folder: null,
     group: null,
   });

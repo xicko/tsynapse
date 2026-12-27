@@ -9,6 +9,7 @@ export function chosenFrom(picked: PickedDocument): ChosenFile {
     mediaType: mediaType ?? undefined,
     sizeBytes,
     picked,
+    canBeFetched: true,
     keep: () => Promise.resolve(),
     discard: () => void tsynapseNative.documents?.putDown(uri),
   };

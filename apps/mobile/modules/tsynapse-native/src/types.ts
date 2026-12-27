@@ -338,7 +338,7 @@ export type UploadOptions = {
   readonly keepSeconds: number | null;
   readonly recipientId: string | null;
   readonly recipientName: string | null;
-  readonly throughHub: boolean;
+  readonly toPhone: boolean;
   readonly folder: string | null;
   readonly group: GroupOfFiles | null;
 };

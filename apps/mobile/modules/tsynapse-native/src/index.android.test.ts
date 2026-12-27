@@ -182,7 +182,7 @@ test('each request about files reaches its own function of the phone', async () 
   const uri = 'content://provider.test/document/1';
   const file = { uri, sizeBytes: 5, modifiedAt: null, name: 'a', mediaType: null, lasts: true };
   const options = {
-    ...{ keepSeconds: null, recipientId: null, recipientName: null, throughHub: false },
+    ...{ keepSeconds: null, recipientId: null, recipientName: null, toPhone: false },
     ...{ folder: null, group: null },
   };
   expect(await documents?.pick(true)).toEqual([]);
