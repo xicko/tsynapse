@@ -1629,6 +1629,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/battery-history': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read how the battery of a device went in the last 7 days. Only for its owner */
+    readonly get: operations['get-battery-history'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/config': {
     readonly parameters: {
       readonly query?: never;
@@ -5070,6 +5087,22 @@ export interface components {
       /** Format: date-time */
       readonly measuredAt: string;
     };
+    readonly BatteryHistory: {
+      /** Format: date-time */
+      readonly from: string;
+      /** @description The oldest first. There is one when something changed, and one after an hour at the latest while the device reports. A longer way between two items is a time without a report */
+      readonly items: readonly components['schemas']['BatteryMoment'][];
+      /** Format: date-time */
+      readonly until: string;
+    };
+    readonly BatteryMoment: {
+      /** Format: date-time */
+      readonly at: string;
+      readonly charging: boolean;
+      readonly holding?: boolean;
+      /** Format: int64 */
+      readonly level: number;
+    };
     readonly BroadcastInputBody: {
       readonly body: string;
       readonly title: string;
@@ -8285,6 +8318,8 @@ export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Bark = components['schemas']['Bark'];
 export type Battery = components['schemas']['Battery'];
+export type BatteryHistory = components['schemas']['BatteryHistory'];
+export type BatteryMoment = components['schemas']['BatteryMoment'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
@@ -12128,6 +12163,37 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-battery-history': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['BatteryHistory'];
+        };
       };
       /** @description Error */
       readonly default: {

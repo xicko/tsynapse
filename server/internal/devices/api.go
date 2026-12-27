@@ -136,6 +136,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-presence", http.MethodGet, "/presence", tag, "Read whether the owner is at home", http.StatusOK), s.getPresence)
 	huma.Register(api, core.Operation("update-presence", http.MethodPatch, "/presence", tag, "Say which phone the owner carries", http.StatusNoContent), s.patchPresence)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
+	huma.Register(api, core.Operation("get-battery-history", http.MethodGet, "/devices/{deviceId}/battery-history", tag, "Read how the battery of a device went in the last 7 days. Only for its owner", http.StatusOK), s.batteryHistory)
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
 	huma.Register(api, core.Operation("report-facts", http.MethodPut, "/devices/{deviceId}/facts", tag, "Report what the calling device is", http.StatusNoContent), s.putFacts)
 	huma.Register(api, core.Operation("list-sought-computers", http.MethodGet, "/devices/{deviceId}/neighbours", tag, "List the computers whose network card the calling phone can look for", http.StatusOK), s.getNeighbours)

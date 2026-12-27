@@ -3607,6 +3607,57 @@
         ],
         "type": "object"
       },
+      "BatteryHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "items": {
+            "description": "The oldest first. There is one when something changed, and one after an hour at the latest while the device reports. A longer way between two items is a time without a report",
+            "items": {
+              "$ref": "#/components/schemas/BatteryMoment"
+            },
+            "type": "array"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "until",
+          "items"
+        ],
+        "type": "object"
+      },
+      "BatteryMoment": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "charging": {
+            "type": "boolean"
+          },
+          "holding": {
+            "type": "boolean"
+          },
+          "level": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "level",
+          "charging"
+        ],
+        "type": "object"
+      },
       "BroadcastInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -17189,6 +17240,48 @@
           }
         },
         "summary": "Report the calling device battery",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/battery-history": {
+      "get": {
+        "operationId": "get-battery-history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatteryHistory"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read how the battery of a device went in the last 7 days. Only for its owner",
         "tags": [
           "devices"
         ]

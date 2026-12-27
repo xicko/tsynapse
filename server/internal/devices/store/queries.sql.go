@@ -111,6 +111,15 @@ func (q *Queries) ForgetADBPort(ctx context.Context, arg ForgetADBPortParams) (i
 	return result.RowsAffected(), nil
 }
 
+const forgetBatteryLevels = `-- name: ForgetBatteryLevels :exec
+DELETE FROM device_battery_levels WHERE device_id = $1
+`
+
+func (q *Queries) ForgetBatteryLevels(ctx context.Context, deviceID string) error {
+	_, err := q.db.Exec(ctx, forgetBatteryLevels, deviceID)
+	return err
+}
+
 const forgetCards = `-- name: ForgetCards :exec
 DELETE FROM device_cards
 WHERE device_cards.device_id = $1
@@ -148,6 +157,15 @@ WHERE empty_since < $1::timestamptz
 
 func (q *Queries) ForgetKeptPlaces(ctx context.Context, forgottenAt time.Time) error {
 	_, err := q.db.Exec(ctx, forgetKeptPlaces, forgottenAt)
+	return err
+}
+
+const forgetOldBatteryLevels = `-- name: ForgetOldBatteryLevels :exec
+DELETE FROM device_battery_levels WHERE minute < $1
+`
+
+func (q *Queries) ForgetOldBatteryLevels(ctx context.Context, keptFrom time.Time) error {
+	_, err := q.db.Exec(ctx, forgetOldBatteryLevels, keptFrom)
 	return err
 }
 
@@ -424,6 +442,45 @@ func (q *Queries) GiveCharacter(ctx context.Context, arg GiveCharacterParams) er
 	return err
 }
 
+const keepBatteryLevel = `-- name: KeepBatteryLevel :exec
+WITH latest AS (
+    SELECT kept.level, kept.charging, kept.holding
+    FROM device_battery_levels AS kept
+    WHERE kept.device_id = $1 AND kept.minute > $6
+    ORDER BY kept.minute DESC
+    LIMIT 1
+)
+INSERT INTO device_battery_levels (device_id, minute, level, charging, holding)
+SELECT $1, $2, $3, $4, $5
+WHERE NOT EXISTS (
+    SELECT 1 FROM latest
+    WHERE latest.level = $3 AND latest.charging = $4 AND latest.holding = $5
+)
+ON CONFLICT (device_id, minute) DO UPDATE
+SET level = excluded.level, charging = excluded.charging, holding = excluded.holding
+`
+
+type KeepBatteryLevelParams struct {
+	DeviceID    string
+	Minute      time.Time
+	Level       int32
+	Charging    bool
+	Holding     bool
+	RepeatAfter time.Time
+}
+
+func (q *Queries) KeepBatteryLevel(ctx context.Context, arg KeepBatteryLevelParams) error {
+	_, err := q.db.Exec(ctx, keepBatteryLevel,
+		arg.DeviceID,
+		arg.Minute,
+		arg.Level,
+		arg.Charging,
+		arg.Holding,
+		arg.RepeatAfter,
+	)
+	return err
+}
+
 const leaveCarriedDevice = `-- name: LeaveCarriedDevice :exec
 UPDATE device_presence SET is_carried = false, is_chosen = false WHERE is_carried
 `
@@ -468,6 +525,51 @@ func (q *Queries) ListAtPlaces(ctx context.Context, hubDevice string) ([]ListAtP
 	for rows.Next() {
 		var i ListAtPlacesRow
 		if err := rows.Scan(&i.PlaceID, &i.DeviceID, &i.Os); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBatteryLevels = `-- name: ListBatteryLevels :many
+SELECT minute, level, charging, holding
+FROM device_battery_levels
+WHERE device_id = $1 AND minute > $2 AND minute <= $3
+ORDER BY minute
+`
+
+type ListBatteryLevelsParams struct {
+	DeviceID string
+	After    time.Time
+	Until    time.Time
+}
+
+type ListBatteryLevelsRow struct {
+	Minute   time.Time
+	Level    int32
+	Charging bool
+	Holding  bool
+}
+
+func (q *Queries) ListBatteryLevels(ctx context.Context, arg ListBatteryLevelsParams) ([]ListBatteryLevelsRow, error) {
+	rows, err := q.db.Query(ctx, listBatteryLevels, arg.DeviceID, arg.After, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBatteryLevelsRow{}
+	for rows.Next() {
+		var i ListBatteryLevelsRow
+		if err := rows.Scan(
+			&i.Minute,
+			&i.Level,
+			&i.Charging,
+			&i.Holding,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

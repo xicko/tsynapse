@@ -34,20 +34,22 @@ func (s *Service) ReportBattery(ctx context.Context, deviceID string, report nod
 	if !device.BatterySync {
 		return errBatterySyncOff
 	}
-	stored, err := s.queries.StoreBattery(ctx, store.StoreBatteryParams{
+	told := store.StoreBatteryParams{
 		DeviceID:   deviceID,
 		Level:      int32(report.Level),
 		Charging:   report.Charging,
 		Holding:    report.Charging && report.Holding,
 		MeasuredAt: report.MeasuredAt,
-	})
+	}
+	stored, err := s.queries.StoreBattery(ctx, told)
 	if err != nil {
 		return fmt.Errorf("store a battery: %w", err)
 	}
-	if stored > 0 {
-		s.publishUpdate(deviceID)
+	if stored == 0 {
+		return nil
 	}
-	return nil
+	s.publishUpdate(deviceID)
+	return s.keepBattery(ctx, told)
 }
 
 func (s *Service) batteryHandler(nodeID string) nodelink.Handler {

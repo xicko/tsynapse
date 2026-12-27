@@ -204,6 +204,35 @@ WHERE excluded.measured_at >= device_batteries.measured_at
     AND (excluded.level, excluded.charging, excluded.holding, excluded.measured_at)
         IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.holding, device_batteries.measured_at);
 
+-- name: KeepBatteryLevel :exec
+WITH latest AS (
+    SELECT kept.level, kept.charging, kept.holding
+    FROM device_battery_levels AS kept
+    WHERE kept.device_id = @device_id AND kept.minute > @repeat_after
+    ORDER BY kept.minute DESC
+    LIMIT 1
+)
+INSERT INTO device_battery_levels (device_id, minute, level, charging, holding)
+SELECT @device_id, @minute, @level, @charging, @holding
+WHERE NOT EXISTS (
+    SELECT 1 FROM latest
+    WHERE latest.level = @level AND latest.charging = @charging AND latest.holding = @holding
+)
+ON CONFLICT (device_id, minute) DO UPDATE
+SET level = excluded.level, charging = excluded.charging, holding = excluded.holding;
+
+-- name: ForgetOldBatteryLevels :exec
+DELETE FROM device_battery_levels WHERE minute < @kept_from;
+
+-- name: ForgetBatteryLevels :exec
+DELETE FROM device_battery_levels WHERE device_id = @device_id;
+
+-- name: ListBatteryLevels :many
+SELECT minute, level, charging, holding
+FROM device_battery_levels
+WHERE device_id = @device_id AND minute > @after AND minute <= @until
+ORDER BY minute;
+
 -- name: ClaimWake :execrows
 INSERT INTO device_wakes (device_id, attempted_at)
 VALUES (@device_id, @attempted_at)

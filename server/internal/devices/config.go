@@ -47,6 +47,11 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 		if refused = whyNotMore != "" && givesAgentsMore(previous.AgentUse, updated.AgentUse); refused {
 			return huma.Error403Forbidden(whyNotMore)
 		}
+		if !updated.BatterySyncEnabled {
+			if err := queries.ForgetBatteryLevels(ctx, input.DeviceID); err != nil {
+				return fmt.Errorf("forget how a battery went: %w", err)
+			}
+		}
 		return queries.StoreDeviceConfig(ctx, store.StoreDeviceConfigParams{
 			DeviceID:           input.DeviceID,
 			BatterySyncEnabled: row.BatterySyncEnabled,

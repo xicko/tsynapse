@@ -44,6 +44,8 @@ Two devices are at the same place when they are on the same real network, like t
 
 `charging` means on every system that the device has power from outside, also when it is full. `holding` says beside it that the battery rests although it is not full, for example at a limit. An iPhone can report only while the app is open. An Android device that stays silent is read over ADB, if it allowed a computer before, and is never made to ask.
 
+**The way of a battery is kept for 7 days,** from what the devices report anyway. There is a row when something changed and one after an hour, so a phone never wakes up for it. Only the owner reads it, because it shows when somebody is up. When a device no longer shares its battery, the rows go.
+
 ## The state of a computer
 
 The hub asks each linked computer once a minute how busy, full and warm it is. The node answers with sums since its start, so the hub can make the mean of any time. **Not available is never zero.** Only the owner reads the numbers, because they show when somebody works there. In WSL and in a virtual machine they are those of that system.

@@ -49,7 +49,7 @@ type Service struct {
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{
+	service := &Service{
 		dependencies:  dependencies,
 		queries:       store.New(dependencies.Database),
 		interval:      syncInterval,
@@ -64,6 +64,8 @@ func New(dependencies core.Dependencies) *Service {
 		tell:          func(core.Moment) {},
 		internet:      internet{looked: make(chan struct{})},
 	}
+	service.dependencies.Devices = service
+	return service
 }
 
 func (s *Service) Find(ctx context.Context, deviceID string) (core.Device, error) {

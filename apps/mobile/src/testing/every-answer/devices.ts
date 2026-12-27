@@ -1,5 +1,6 @@
 import type {
   AdbConnection,
+  BatteryMoment,
   Device,
   DevicePackages,
   FoundFile,
@@ -132,6 +133,16 @@ const packagesOfOldLaptop: DevicePackages = {
   others: { names: ['Example Scanner'], readAt: at(-9_000) },
 };
 
+const batteryOf = (index: number): BatteryMoment => {
+  const hour = index % 24;
+  const charging = hour < 4;
+  return {
+    at: at(-60 * (167 - index)),
+    level: charging ? 40 + 15 * hour : 100 - 3 * (hour - 4),
+    charging,
+  };
+};
+
 const minuteOf = (index: number): VitalMinute => ({
   minute: at(index - 60),
   processor: 20 + ((index * 7) % 40),
@@ -215,6 +226,11 @@ export const deviceAnswers = {
     others: { names: ['Example Camera', 'Example Printer'], readAt: at(-60) },
   },
   '/devices/{deviceId}/unread-messages': { items: [], knownSince: at(-900) },
+  '/devices/{deviceId}/battery-history': {
+    from: at(-10_080),
+    until: at(0),
+    items: listOf(168, batteryOf),
+  },
   '/devices/{deviceId}/vital-history': {
     from: at(-60),
     until: at(0),
