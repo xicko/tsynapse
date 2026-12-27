@@ -46,6 +46,7 @@ const giveAnyway = (first: string, state: AppTrial['state']) =>
         : t`It fails on ${first}, and it can fail on the others too. Android does not go back to an older version by itself.`,
     confirmLabel: t`Give it to all`,
     icon: 'phone',
+    because: 'lost',
   });
 
 type TrialProps = { readonly trial: AppTrial; readonly now: number };
