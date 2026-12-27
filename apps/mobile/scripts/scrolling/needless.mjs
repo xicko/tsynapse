@@ -8,7 +8,7 @@ const pages = [
   { path: '/devices/phone', shows: 'phone', opens: [] },
   { path: '/devices/phone?tab=settings', shows: 'Rename', opens: ['Rename'] },
   { path: '/notifications', shows: 'Message 0', opens: ['Filter'] },
-  { path: '/message', shows: 'Some words', opens: ['Delete message'] },
+  { path: '/message', shows: 'Some words', pointed: true, opens: ['Delete message'] },
   { path: '/agents', shows: 'shop', opens: [] },
   {
     path: `/agents/${sessionId}`,
@@ -46,11 +46,13 @@ function findNeedlessScrolling() {
   return found;
 }
 
-async function lookAtPage(page, origin, { path, shows, opens, opened }, width) {
+async function lookAtPage(page, origin, { path, shows, pointed, opens, opened }, width) {
   const found = [];
   const load = async () => {
     await page.goto(`${origin}${path}`);
-    await page.getByText(shows).filter({ visible: true }).first().waitFor();
+    const shown = page.getByText(shows).filter({ visible: true });
+    await shown.first().waitFor();
+    if (pointed) await shown.last().hover();
   };
   const look = async (where) => {
     for (const problem of await page.evaluate(findNeedlessScrolling)) {
@@ -60,7 +62,8 @@ async function lookAtPage(page, origin, { path, shows, opens, opened }, width) {
   await load();
   await look(path);
   for (const label of opens) {
-    const button = page.getByRole('button', { name: label }).filter({ visible: true }).first();
+    const buttons = page.getByRole('button', { name: label }).filter({ visible: true });
+    const button = pointed ? buttons.last() : buttons.first();
     if (label === onlyBesidePages && (await button.count()) === 0) continue;
     await button.click();
     if (opened) await page.getByText(opened).filter({ visible: true }).first().waitFor();
