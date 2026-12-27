@@ -1,7 +1,7 @@
 import type { RunningProgram } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text } from 'tamagui';
 
 import { installFakeHub, json } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
