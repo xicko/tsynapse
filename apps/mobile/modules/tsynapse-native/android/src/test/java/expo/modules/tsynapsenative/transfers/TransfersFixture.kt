@@ -46,6 +46,7 @@ internal class FakeCompany : Company {
 internal class TransfersFixture(
   private val savesIntoFolders: Boolean = false,
   private val offers: OfferWaits = OfferWaits(),
+  private val handsOutFiles: Boolean = HANDS_OUT_FILES,
 ) : AutoCloseable {
   val hub = FakeFileHub()
   val provider = FakeDocuments.install()
@@ -60,6 +61,7 @@ internal class TransfersFixture(
   var drawn: ByteArray? = null
 
   val lateNews = AtomicInteger()
+  val timesAskedForAddress = AtomicInteger()
 
   @Volatile
   var tailnetAddress: InetAddress? = InetAddress.getLoopbackAddress()
@@ -105,7 +107,11 @@ internal class TransfersFixture(
       timing = quick.copy(offers = offers),
       folders = folders,
       artist = { _, _ -> drawn },
-      tailnetAddress = { tailnetAddress },
+      tailnetAddress = {
+        timesAskedForAddress.incrementAndGet()
+        tailnetAddress
+      },
+      handsOutFiles = handsOutFiles,
       tellLater = { lateNews.incrementAndGet() },
     ).also { started ->
       scope.launch { started.endings.collect(endings::add) }

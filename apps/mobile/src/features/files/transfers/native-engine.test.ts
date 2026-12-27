@@ -116,8 +116,10 @@ test('asks for the same file again', () => {
   );
 });
 
-test('a phone that fetches files gets a chosen one straight', async () => {
+test('a chosen file goes straight to a phone only when this one hands files out', async () => {
   const pixel = { id: 'phone-1', name: 'Pixel', way: 'hub', connected: true } as const;
+  expect(goesStraight({ ...pixel, fetchesStraight: true }, [await pickOne()])).toBe(false);
+  calls.handsOutFiles.mockReturnValueOnce(true);
   const files = [await pickOne()];
   expect(goesStraight({ ...pixel, fetchesStraight: true }, files)).toBe(true);
   expect(goesStraight(pixel, files)).toBe(false);

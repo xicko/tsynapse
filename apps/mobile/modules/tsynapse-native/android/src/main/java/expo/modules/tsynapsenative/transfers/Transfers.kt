@@ -69,6 +69,7 @@ internal class Transfers(
   tailnetAddress: () -> InetAddress? = { null },
   tellLater: () -> Unit = {},
   isReadElsewhere: (String) -> Boolean = { false },
+  val handsOutFiles: Boolean = HANDS_OUT_FILES,
 ) {
   private val table = TransferTable(database)
   private val board = TransferBoard()
@@ -95,7 +96,7 @@ internal class Transfers(
     artist = artist,
     alarm = alarm,
     wifi = wifi,
-    ready = ReadyFiles(tailnetAddress),
+    ready = ReadyFiles { if (handsOutFiles) tailnetAddress() else null },
     meetHub = ::meetHub,
     firstDelay = timing.firstDelay,
     offerWaits = timing.offers,

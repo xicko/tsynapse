@@ -58,6 +58,7 @@ const answer = () => (failure ? Promise.reject(failure) : Promise.resolve());
 export const calls = {
   takeOver: jest.fn((_earlier: readonly EarlierTransfer[]) => answer()),
   wake: jest.fn(),
+  handsOutFiles: jest.fn(() => false),
   upload: jest.fn(answer),
   download: jest.fn(answer),
   choose: jest.fn(answer),

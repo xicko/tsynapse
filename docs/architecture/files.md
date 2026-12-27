@@ -33,8 +33,8 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 | any app | such a computer that is off | the hub keeps the file for it |
 | a page opened over https | a computer | through the hub, because a browser does not let such a page call an http address |
 | a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that fetches files | straight, else through the hub |
-| the desktop app and the Android app | such a phone | straight, else through the hub |
-| an iPhone, and a page | such a phone | through the hub, which wakes the phone |
+| the desktop app | such a phone | straight, else through the hub |
+| any other app, and a page | such a phone | through the hub, which wakes the phone |
 | any device | every device | through the hub, and each one takes it by hand |
 
 **Straight:** the hub introduces the two. It tells the node who will send what, and gives the sender the address, an id and two keys, one that proves the sender and one that proves the computer. The port of the computer is open only in between. The content never passes the hub.
@@ -46,7 +46,7 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 - **The sender asks the hub whether the file arrived.** An offer closes when it is taken or withdrawn, or 5 minutes after the last word of its sender.
 - **Of a folder** a computer offers up to 16 files at once, and a phone 3.
 - **An older app or hub** does not know offers, so there everything goes through the hub.
-- **An Android phone that sends** listens on its own Tailscale address, only while the job of the transfer runs. The lock changes nothing. When it moves from Wi-Fi to mobile data, the address stays and the other phone goes on at its last byte. With more than 100 MB left both wait for Wi-Fi. When Android ends the app, the job starts it again and offers the file anew. When the owner pauses it, the offer closes after 5 minutes.
+- **An Android phone that sends** can hand a file straight to another one, but this is switched off (`HANDS_OUT_FILES`) until two real phones have tried it. Until then it opens no port and sends through the hub. Switched on, it listens on its own Tailscale address, only while the job of the transfer runs. The lock changes nothing. When it moves from Wi-Fi to mobile data, the address stays and the other phone goes on at its last byte. With more than 100 MB left both wait for Wi-Fi. When Android ends the app, the job starts it again and offers the file anew. When the owner pauses it, the offer closes after 5 minutes.
 - **The desktop app** gives the place of the file to `tsyn deliver`, which sends it like `tsyn send` and tells how far it is. The app knows the place of what comes from the Explorer or the Finder and of what its own dialog chose, so nothing is copied and the page reads nothing. Of a file that was dropped on the window or pasted the page has only the content. It gives that to the app, which keeps a copy until the file is there or stopped, if 5 GB stay free on the disk. When `tsyn deliver` cannot go on, the page sends the file through the hub itself.
 
 To a computer:

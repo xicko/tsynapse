@@ -2,6 +2,8 @@ package expo.modules.tsynapsenative.transfers
 
 import expo.modules.tsynapsenative.logFailure
 
+internal const val HANDS_OUT_FILES = false
+
 internal class OfferRun(private val api: FileApi, private val ready: ReadyFiles, private val waits: OfferWaits) {
   suspend fun arrives(record: Record, content: Content, patience: Patience, sendToHub: suspend () -> Unit): Boolean {
     content.knownHash()

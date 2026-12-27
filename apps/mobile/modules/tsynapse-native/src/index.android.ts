@@ -96,6 +96,7 @@ declare class TransfersModule extends NativeModule<TransferEvents> {
   list: NativeTransfers['list'];
   takeOver: NativeTransfers['takeOver'];
   wake: NativeTransfers['wake'];
+  handsOutFiles: NativeTransfers['handsOutFiles'];
   upload: NativeTransfers['upload'];
   download: NativeTransfers['download'];
   choose: NativeTransfers['choose'];
@@ -285,6 +286,7 @@ export const tsynapseNative: TsynapseNative = {
     },
     takeOver: (earlier) => transfers.takeOver(earlier),
     wake: () => transfers.wake(),
+    handsOutFiles: () => transfers.handsOutFiles(),
     upload: (id, file, options) => transfers.upload(id, file, options),
     download: (files, group) => transfers.download(files, group),
     choose: (id, file) => transfers.choose(id, file),

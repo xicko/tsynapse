@@ -41,7 +41,7 @@ private val patient = OfferWaits(
 class OfferTest {
   private val client = OkHttpClient()
   private val content = bytes(3 shl 20)
-  private var test = TransfersFixture(offers = patient)
+  private var test = TransfersFixture(offers = patient, handsOutFiles = true)
 
   private val hub: FakeFileHub
     get() = test.hub
@@ -51,7 +51,7 @@ class OfferTest {
 
   private fun startWith(waits: OfferWaits) {
     test.close()
-    test = TransfersFixture(offers = waits)
+    test = TransfersFixture(offers = waits, handsOutFiles = true)
   }
 
   private fun send(name: String = FILM): FakeFileHub.Made {
@@ -97,6 +97,17 @@ class OfferTest {
     assertEquals(Outcome.SENT, test.waitForEnd(id))
     assertArrayEquals(content, hub.content(id))
     assertEquals(Way.HUB, test.find(id)?.way)
+  }
+
+  @Test
+  fun `until two phones have tried it, a phone opens no door and sends over the hub`() {
+    test.close()
+    test = TransfersFixture()
+    test.hold()
+    test.upload(FILM, content, pocket)
+    assertSentThroughHub(FILM)
+    assertTrue(hub.made.isEmpty())
+    assertEquals(0, test.timesAskedForAddress.get())
   }
 
   @Test

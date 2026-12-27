@@ -31,6 +31,7 @@ jest.mock('expo', () => {
     list: jest.fn(() => []),
     takeOver: jest.fn(() => Promise.resolve()),
     wake: jest.fn(),
+    handsOutFiles: jest.fn(() => true),
     upload: jest.fn(() => Promise.resolve()),
     download: jest.fn(() => Promise.resolve()),
     choose: jest.fn(() => Promise.resolve()),
@@ -190,6 +191,7 @@ test('each request about files reaches its own function of the phone', async () 
   await documents?.putDown(uri);
   await transfers?.takeOver([]);
   transfers?.wake();
+  expect(transfers?.handsOutFiles()).toBe(true);
   await transfers?.upload('a', file, options);
   await transfers?.download([], null);
   await transfers?.choose('b', file);

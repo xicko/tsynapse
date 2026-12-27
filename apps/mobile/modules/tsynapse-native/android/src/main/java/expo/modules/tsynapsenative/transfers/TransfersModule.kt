@@ -94,6 +94,8 @@ class TransfersModule : Module() {
 
     Function("wake") { transfers.engine.wake() }
 
+    Function("handsOutFiles") { transfers.handsOutFiles }
+
     AsyncFunction("takeOver") Coroutine { earlier: List<EarlierTransfer> ->
       transfers.takeOver(earlier.map(EarlierTransfer::toTransfer))
     }

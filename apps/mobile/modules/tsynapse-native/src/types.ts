@@ -380,6 +380,7 @@ export type NativeTransfers = {
   readonly onEnded: (listener: (transfer: EndedTransfer) => void) => () => void;
   readonly takeOver: (earlier: readonly EarlierTransfer[]) => Promise<void>;
   readonly wake: () => void;
+  readonly handsOutFiles: () => boolean;
   readonly upload: (id: string, file: PickedDocument, options: UploadOptions) => Promise<void>;
   readonly download: (files: readonly FileOnHub[], group: GroupOfFiles | null) => Promise<void>;
   readonly choose: (id: string, file: PickedDocument) => Promise<void>;
