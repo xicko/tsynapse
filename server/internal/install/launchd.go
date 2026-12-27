@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/installed"
 )
 
 const (
@@ -102,7 +103,7 @@ func (l launchd) isLoaded(ctx context.Context) bool {
 }
 
 func (l launchd) forget(context.Context, reporter) error {
-	return removeFile(l.agentFile())
+	return installed.Remove(l.agentFile())
 }
 
 func (l launchd) stop(ctx context.Context) error {

@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/xicko/tsynapse/server/internal/installed"
 )
 
 const (
@@ -89,7 +91,7 @@ func (t taskScheduler) apply(ctx context.Context, node service, _ reporter) erro
 		return fmt.Errorf("write the task: %w", err)
 	}
 	_, creating := t.control(ctx, "/Create", "/TN", taskName, "/XML", path, "/F")
-	if err := errors.Join(creating, removeFile(path)); err != nil {
+	if err := errors.Join(creating, installed.Remove(path)); err != nil {
 		return err
 	}
 	_, _ = t.control(ctx, "/End", "/TN", taskName)

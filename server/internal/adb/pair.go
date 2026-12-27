@@ -28,7 +28,7 @@ func (s *Service) listPairing(ctx context.Context, input *PathInput) (*core.Outp
 	known, unknown := s.orderFor(ctx, device.ID).allowedFirst(s.linkedNodes())
 	computers := []ADBPairingComputer{}
 	for _, nodeID := range slices.Concat(unknown, known) {
-		computers = append(computers, ADBPairingComputer{NodeID: nodeID, DisplayName: s.nameOf(ctx, nodeID)})
+		computers = append(computers, ADBPairingComputer{NodeID: nodeID, DisplayName: core.NameOf(ctx, s.dependencies.Devices, nodeID)})
 	}
 	if len(computers) == 0 {
 		return nil, errNoNode()
@@ -94,7 +94,7 @@ func (s *Service) pairWith(ctx context.Context, device core.Device, nodeID strin
 func (s *Service) withWhoIsBeside(ctx context.Context, detail string, order nodeOrder, linked []string) string {
 	for _, nodeID := range order.sorted(linked) {
 		if slices.Contains(order.beside, nodeID) {
-			return fmt.Sprintf(besideDetail, detail, s.nameOf(ctx, nodeID))
+			return fmt.Sprintf(besideDetail, detail, core.NameOf(ctx, s.dependencies.Devices, nodeID))
 		}
 	}
 	return detail
@@ -108,7 +108,7 @@ func (s *Service) pairAt(ctx context.Context, nodeID string, address netip.Addr,
 	err := s.call(ctx, nodeID, nodelink.MethodADBPair, dialog, &answer)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return core.Problem(http.StatusConflict, olderNode, core.TooOld(s.nameOf(ctx, nodeID), "pair with a phone"))
+		return core.Problem(http.StatusConflict, olderNode, core.TooOld(core.NameOf(ctx, s.dependencies.Devices, nodeID), "pair with a phone"))
 	case errors.Is(err, nodelink.ErrDisconnected):
 		return errComputerLeft()
 	case nodelink.HasCode(err, nodelink.CodeUnavailable), errors.Is(err, context.DeadlineExceeded):

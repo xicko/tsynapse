@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/security/store"
@@ -138,7 +139,7 @@ func (s *Service) recentIn(nodeID string, told nodelink.Logins) []attempt {
 			address:  failed.Address,
 			service:  string(failed.Service),
 			failures: min(max(failed.Count, 1), mostFailures),
-			since:    later(failed.FirstAt, failed.LastAt.Add(-nodelink.LongestFailures)),
+			since:    clock.Later(failed.FirstAt, failed.LastAt.Add(-nodelink.LongestFailures)),
 			isFew:    failed.Few,
 		})
 	}
@@ -166,13 +167,6 @@ func (s *Service) recentIn(nodeID string, told nodelink.Logins) []attempt {
 
 func (a attempt) isSame(other attempt) bool {
 	return a.at.Equal(other.at) && a.source() == other.source() && a.knownAs() == other.knownAs()
-}
-
-func later(one, other time.Time) time.Time {
-	if one.After(other) {
-		return one
-	}
-	return other
 }
 
 func (s *Service) unknownAmong(ctx context.Context, nodeID string, attempts []attempt) ([]attempt, error) {

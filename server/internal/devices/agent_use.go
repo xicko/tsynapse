@@ -37,15 +37,6 @@ func (s *Service) recordAgentUse(ctx context.Context, deviceID, use string, outc
 	}
 }
 
-func (s *Service) WhyNotWake(ctx context.Context, deviceID string) error {
-	row, err := s.find(ctx, deviceID)
-	if err != nil {
-		return err
-	}
-	_, _, err = s.planWake(ctx, row)
-	return err
-}
-
 func (s *Service) WakeForAgent(ctx context.Context, deviceID string) error {
 	return s.wake(ctx, deviceID, agentWakeAction)
 }

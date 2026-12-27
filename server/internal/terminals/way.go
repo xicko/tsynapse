@@ -119,9 +119,5 @@ func (s *Service) explain(ctx context.Context, at place, err error) error {
 	if at.deviceID == "" || !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return core.NodeError(err)
 	}
-	name := at.nodeID
-	if node, findErr := s.dependencies.Devices.Find(ctx, at.nodeID); findErr == nil {
-		name = node.DisplayName()
-	}
-	return core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(name, "show a phone live"))
+	return core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(core.NameOf(ctx, s.dependencies.Devices, at.nodeID), "show a phone live"))
 }

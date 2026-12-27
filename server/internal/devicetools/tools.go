@@ -89,7 +89,7 @@ func (s *Service) wake(ctx context.Context, asked core.DeviceAsk, wanted nodelin
 	if device.Online {
 		return core.DeviceAnswer{Text: name + " is on already."}, nil
 	}
-	if err := s.hands.WhyNotWake(ctx, device.ID); err != nil {
+	if err := s.hands.Wakeable(ctx, device.ID); err != nil {
 		return core.DeviceAnswer{}, err
 	}
 	question := nodelink.AgentCrewQuestion{Title: wakeTitle, Text: "device: " + titled(device)}

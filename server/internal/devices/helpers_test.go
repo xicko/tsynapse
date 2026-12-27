@@ -59,18 +59,18 @@ func (r *recorder) take() []published {
 	return taken
 }
 
-type clock struct {
+type handClock struct {
 	mutex sync.Mutex
 	now   time.Time
 }
 
-func (c *clock) read() time.Time {
+func (c *handClock) read() time.Time {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	return c.now
 }
 
-func (c *clock) advance(duration time.Duration) {
+func (c *handClock) advance(duration time.Duration) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.now = c.now.Add(duration)
@@ -82,7 +82,7 @@ type bench struct {
 	pool    *pgxpool.Pool
 	service *Service
 	events  *recorder
-	clock   *clock
+	clock   *handClock
 	api     humatest.TestAPI
 	asking  sync.Mutex
 	open    []string
@@ -97,7 +97,7 @@ func newBench(t *testing.T, peers ...*ipnstate.PeerStatus) *bench {
 		t:       t,
 		pool:    pool,
 		events:  &recorder{},
-		clock:   &clock{now: time.Date(2026, 5, 4, 12, 0, 0, 0, time.UTC)},
+		clock:   &handClock{now: time.Date(2026, 5, 4, 12, 0, 0, 0, time.UTC)},
 	}
 	current.Dependencies.Events = current.events
 	current.Dependencies.Now = current.clock.read

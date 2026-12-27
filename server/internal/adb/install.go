@@ -27,7 +27,7 @@ func (s *Service) InstallForAgent(ctx context.Context, deviceID string, file cor
 	installed, err := s.install(ctx, nodeID, device.serial, build)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return "", core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(s.nameOf(ctx, nodeID), "install a build"))
+		return "", core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(core.NameOf(ctx, s.dependencies.Devices, nodeID), "install a build"))
 	case err != nil:
 		return "", core.NodeError(err)
 	default:

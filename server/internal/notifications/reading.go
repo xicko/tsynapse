@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
 	"github.com/xicko/tsynapse/server/internal/notifications/summary"
@@ -73,7 +74,7 @@ func (s *Service) rowsForAgent(ctx context.Context, search core.NotificationSear
 		Aliases:       aliases,
 		DeviceIds:     search.DeviceIDs,
 		Since:         search.Since,
-		Before:        optionalTime(search.Before),
+		Before:        clock.Known(search.Before),
 		App:           literalPattern.Replace(strings.TrimSpace(storable(search.App))),
 		NamedPackages: []string{},
 		RowLimit:      mostLookedThrough + 1,

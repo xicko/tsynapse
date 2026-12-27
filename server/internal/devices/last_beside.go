@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -39,13 +40,13 @@ func sightingBeside(asleep sleeper, candidate store.Device, cards []store.Device
 	}
 	seenAt, isCurrent := lastOnNetwork(asleep, candidate.ID, cards)
 	if place, isSame := samePlace(asleep, candidate.ID, cards); isSame {
-		seenAt, isCurrent = later(seenAt, place.SeenAt), true
+		seenAt, isCurrent = clock.Later(seenAt, place.SeenAt), true
 	}
 	if seenAt.IsZero() {
 		return nil
 	}
 	if isCurrent && candidate.LastSeenAt != nil {
-		seenAt = later(seenAt, *candidate.LastSeenAt)
+		seenAt = clock.Later(seenAt, *candidate.LastSeenAt)
 	}
 	return &LastBeside{DeviceID: candidate.ID, SeenAt: seenAt, StillThere: isCurrent && candidate.Online}
 }
@@ -53,9 +54,9 @@ func sightingBeside(asleep sleeper, candidate store.Device, cards []store.Device
 func lastOnNetwork(asleep sleeper, candidateID string, cards []store.DeviceCard) (seenAt time.Time, isCurrent bool) {
 	var newest time.Time
 	for _, card := range cards {
-		newest = later(newest, card.LastSeenAt)
+		newest = clock.Later(newest, card.LastSeenAt)
 		if len(sharedNetworks(asleep.cards, []nodelink.WakeNetwork{networkOf(card)})) > 0 {
-			seenAt = later(seenAt, card.LastSeenAt)
+			seenAt = clock.Later(seenAt, card.LastSeenAt)
 		}
 	}
 	own, isKnown := asleep.places[asleep.deviceID]
@@ -75,11 +76,4 @@ func samePlace(asleep sleeper, candidateID string, cards []store.DeviceCard) (pl
 
 func networkOf(card store.DeviceCard) nodelink.WakeNetwork {
 	return nodelink.WakeNetwork{Prefix: card.Network, Router: card.RouterMacAddress.String()}
-}
-
-func later(first, second time.Time) time.Time {
-	if second.After(first) {
-		return second
-	}
-	return first
 }

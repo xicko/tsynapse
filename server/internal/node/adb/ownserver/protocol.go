@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -91,4 +92,12 @@ func ReadAnswer(connection io.Reader) (string, error) {
 		return "", err
 	}
 	return string(answer), nil
+}
+
+func Reason(answer string) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(answer), "\n")
+	if index := strings.LastIndex(line, ": "); index >= 0 {
+		return strings.TrimSpace(line[index+2:])
+	}
+	return "the device did not answer"
 }

@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 //go:embed talk.graphql
@@ -83,7 +85,7 @@ func (p Program) Wishes(ctx context.Context, repository Repository, number int64
 	through = since
 	trusted := map[string]bool{}
 	for _, one := range asked {
-		through = later(through, one.At)
+		through = clock.Later(through, one.At)
 		if one.kind != person || strings.TrimSpace(one.Body) == "" {
 			continue
 		}
@@ -130,19 +132,12 @@ func (t *talk) wishes() []wishOf {
 			if one.Review.SubmittedAt.IsZero() {
 				continue
 			}
-			wish := one.wish(later(one.CreatedAt, one.Review.SubmittedAt))
+			wish := one.wish(clock.Later(one.CreatedAt, one.Review.SubmittedAt))
 			wish.Path, wish.Line = thread.Path, thread.Line
 			wishes = append(wishes, wish)
 		}
 	}
 	return wishes
-}
-
-func later(one, other time.Time) time.Time {
-	if one.After(other) {
-		return one
-	}
-	return other
 }
 
 func (p Program) mayWrite(ctx context.Context, repository Repository, login string) (bool, error) {

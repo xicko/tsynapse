@@ -38,7 +38,7 @@ func (c computers) UsedFor(_ context.Context, capability nodelink.Capability) ([
 	return used, nil
 }
 
-func (n *tailnet) WhyNotWake(context.Context, string) error {
+func (n *tailnet) Wakeable(context.Context, string) error {
 	return n.why
 }
 

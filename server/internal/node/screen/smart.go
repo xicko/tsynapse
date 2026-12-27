@@ -28,7 +28,7 @@ func (p phone) connect(ctx context.Context) error {
 			return p.unreachable(ctx, err)
 		}
 		if !strings.HasPrefix(answer, "connected to ") && !strings.HasPrefix(answer, "already connected to ") {
-			return nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", lastPart(answer))
+			return nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", ownserver.Reason(answer))
 		}
 	}
 	waiting, err := p.send(ctx, p.waiting())
@@ -86,12 +86,4 @@ func (p phone) ask(ctx context.Context, service string) (string, error) {
 
 func (p phone) send(ctx context.Context, service string) (net.Conn, error) {
 	return ownserver.Send(ctx, p.server, service)
-}
-
-func lastPart(answer string) string {
-	line, _, _ := strings.Cut(strings.TrimSpace(answer), "\n")
-	if index := strings.LastIndex(line, ": "); index >= 0 {
-		return strings.TrimSpace(line[index+2:])
-	}
-	return "the device did not answer"
 }

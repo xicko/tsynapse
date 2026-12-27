@@ -143,22 +143,15 @@ func errNotReady() error {
 }
 
 func (s *Service) errNotAllowed(ctx context.Context, nodeID string) error {
-	detail := fmt.Sprintf("the device has not allowed %s yet, accept the prompt on its screen", s.nameOf(ctx, nodeID))
+	detail := fmt.Sprintf("the device has not allowed %s yet, accept the prompt on its screen", core.NameOf(ctx, s.dependencies.Devices, nodeID))
 	return core.Problem(http.StatusConflict, notAllowed, detail)
 }
 
 func (s *Service) errOlderNode(ctx context.Context, nodeID string) error {
-	detail := fmt.Sprintf("The command was stopped after %d seconds. %s", int(commandTimeout.Seconds()), core.TooOld(s.nameOf(ctx, nodeID), "keep what was printed until then"))
+	detail := fmt.Sprintf("The command was stopped after %d seconds. %s", int(commandTimeout.Seconds()), core.TooOld(core.NameOf(ctx, s.dependencies.Devices, nodeID), "keep what was printed until then"))
 	return core.Problem(http.StatusGatewayTimeout, olderNode, detail)
 }
 
 func (s *Service) errOlderADB(ctx context.Context, nodeID string) error {
-	return core.Problem(http.StatusConflict, olderADB, fmt.Sprintf(olderADBDetail, s.nameOf(ctx, nodeID)))
-}
-
-func (s *Service) nameOf(ctx context.Context, nodeID string) string {
-	if node, err := s.dependencies.Devices.Find(ctx, nodeID); err == nil {
-		return node.DisplayName()
-	}
-	return nodeID
+	return core.Problem(http.StatusConflict, olderADB, fmt.Sprintf(olderADBDetail, core.NameOf(ctx, s.dependencies.Devices, nodeID)))
 }

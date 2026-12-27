@@ -6,12 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
@@ -34,8 +34,8 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[Noti
 		Platform:      input.Platform,
 		AppID:         appID,
 		Packages:      s.aliases.packagesOf(appID),
-		Since:         optionalTime(input.Since),
-		Until:         optionalTime(input.Until),
+		Since:         clock.Known(input.Since),
+		Until:         clock.Known(input.Until),
 		OnlyOpen:      input.Open,
 		Search:        literalPattern.Replace(strings.TrimSpace(storable(input.Search))),
 		NamedPackages: []string{},
@@ -149,13 +149,6 @@ func (s *Service) deleteAll(ctx context.Context, ids []uuid.UUID) (int, error) {
 	}
 	s.push.Withdraw(keys...)
 	return len(deleted), nil
-}
-
-func optionalTime(value time.Time) *time.Time {
-	if value.IsZero() {
-		return nil
-	}
-	return &value
 }
 
 func toNotification(row store.ListNotificationsRow) Notification {

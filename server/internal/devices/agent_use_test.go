@@ -62,13 +62,13 @@ func TestOnlyATrustedDeviceLetsAgentsDoMore(t *testing.T) {
 func TestAnAgentWakesADevice(t *testing.T) {
 	t.Parallel()
 	bench, wakes := newWakeBench(t, nil)
-	if err := bench.service.WhyNotWake(t.Context(), phoneID); err == nil {
+	if err := bench.service.Wakeable(t.Context(), phoneID); err == nil {
 		t.Fatal("a device without a known network card can be woken")
 	}
-	if err := bench.service.WhyNotWake(t.Context(), "gone"); !errors.Is(err, core.ErrNotFound) {
+	if err := bench.service.Wakeable(t.Context(), "gone"); !errors.Is(err, core.ErrNotFound) {
 		t.Fatalf("an unknown device: %v", err)
 	}
-	if err := bench.service.WhyNotWake(t.Context(), serverID); err != nil || len(wakes.take()) != 0 {
+	if err := bench.service.Wakeable(t.Context(), serverID); err != nil || len(wakes.take()) != 0 {
 		t.Fatalf("the question whether it can be woken: %v", err)
 	}
 	if err := bench.service.WakeForAgent(t.Context(), serverID); err != nil || len(wakes.take()) == 0 {

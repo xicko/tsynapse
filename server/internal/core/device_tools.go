@@ -34,7 +34,7 @@ type DeviceTools interface {
 }
 
 type DeviceHands interface {
-	WhyNotWake(ctx context.Context, deviceID string) error
+	Wakeable(ctx context.Context, deviceID string) error
 	WakeForAgent(ctx context.Context, deviceID string) error
 }
 

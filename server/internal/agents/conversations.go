@@ -8,6 +8,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
@@ -133,7 +134,7 @@ func (s *Service) readConversation(ctx context.Context, input *ConversationInput
 	for _, said := range read.Said[:min(len(read.Said), nodelink.MostReadMessages)] {
 		text := shorten.Counted(said.Text, keptTextLimit)
 		part.Items = append(part.Items, AgentConversationMessage{
-			Position: said.Position, Kind: kindOf(said), Text: text, Cut: said.Cut || len(text) < len(said.Text), Steps: said.Steps, At: momentOf(said.At),
+			Position: said.Position, Kind: kindOf(said), Text: text, Cut: said.Cut || len(text) < len(said.Text), Steps: said.Steps, At: clock.Known(said.At),
 		})
 	}
 	return &PrivateOutput[AgentConversationPart]{CacheControl: privateAnswer, Body: part}, nil
@@ -142,7 +143,7 @@ func (s *Service) readConversation(ctx context.Context, input *ConversationInput
 func toConversation(kept nodelink.AgentKeptConversation) AgentConversation {
 	return AgentConversation{
 		ID: kept.Conversation, Provider: kept.Provider, Title: shorten.To(kept.Title, titleLimit), Directory: shorten.Counted(kept.Directory, folderLimit),
-		StartedAt: momentOf(kept.StartedAt), ChangedAt: kept.ChangedAt,
+		StartedAt: clock.Known(kept.StartedAt), ChangedAt: kept.ChangedAt,
 	}
 }
 
@@ -159,11 +160,4 @@ func kindOf(said nodelink.AgentSaid) string {
 		return kindPrompt
 	}
 	return kindMessage
-}
-
-func momentOf(at time.Time) *time.Time {
-	if at.IsZero() {
-		return nil
-	}
-	return &at
 }

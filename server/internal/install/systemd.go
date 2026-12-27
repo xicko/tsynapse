@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/installed"
 )
 
 const (
@@ -120,7 +122,7 @@ func (s systemd) forget(ctx context.Context, say reporter) error {
 		}
 		say("programs of %s start only after a login again, as before", s.computer.account.Name)
 	}
-	return removeFile(s.unitFile())
+	return installed.Remove(s.unitFile())
 }
 
 func (s systemd) stop(ctx context.Context) error {

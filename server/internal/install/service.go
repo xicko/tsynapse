@@ -61,10 +61,3 @@ func isWritten(path string, content []byte) bool {
 	present, err := io.ReadAll(file)
 	return err == nil && bytes.Equal(present, content)
 }
-
-func removeFile(path string) error {
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove %s: %w", path, err)
-	}
-	return nil
-}

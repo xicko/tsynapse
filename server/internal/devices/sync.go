@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 )
@@ -182,7 +183,7 @@ func compare(stored, observed []store.Device) changes {
 	found := changes{removed: []string{}}
 	for _, device := range stored {
 		missing[device.ID] = device
-		found.lastSync = later(found.lastSync, device.SyncedAt)
+		found.lastSync = clock.Later(found.lastSync, device.SyncedAt)
 	}
 	for _, device := range observed {
 		previous, known := missing[device.ID]

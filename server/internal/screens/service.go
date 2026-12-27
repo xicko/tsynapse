@@ -141,11 +141,7 @@ func (s *Service) explain(ctx context.Context, nodeID string, err error) error {
 	if !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return core.NodeError(err)
 	}
-	name := nodeID
-	if node, findErr := s.dependencies.Devices.Find(ctx, nodeID); findErr == nil {
-		name = node.DisplayName()
-	}
-	return core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(name, "show the screen of a phone"))
+	return core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(core.NameOf(ctx, s.dependencies.Devices, nodeID), "show the screen of a phone"))
 }
 
 func (s *Service) reserve(owner string) bool {

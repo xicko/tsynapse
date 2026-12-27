@@ -30,18 +30,18 @@ var (
 	tablet = identity.Caller{Login: "me@example.com", DeviceID: "tablet1", DeviceName: "tablet.example.ts.net"}
 )
 
-type clock struct {
+type handClock struct {
 	mutex sync.Mutex
 	value time.Time
 }
 
-func (c *clock) now() time.Time {
+func (c *handClock) now() time.Time {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	return c.value
 }
 
-func (c *clock) advance(duration time.Duration) {
+func (c *handClock) advance(duration time.Duration) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.value = c.value.Add(duration)
@@ -94,7 +94,7 @@ type harness struct {
 	*coretest.Fixture
 	service  *Service
 	database *pgxpool.Pool
-	clock    *clock
+	clock    *handClock
 	logs     *logBuffer
 	store    *fakeStore
 }
@@ -105,7 +105,7 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{
 		Fixture:  coretest.New(database),
 		database: database,
-		clock:    &clock{value: time.Date(2030, 5, 1, 12, 0, 0, 0, time.UTC)},
+		clock:    &handClock{value: time.Date(2030, 5, 1, 12, 0, 0, 0, time.UTC)},
 		logs:     &logBuffer{},
 		store:    &fakeStore{},
 	}

@@ -28,3 +28,10 @@ func CallerName(ctx context.Context, devices Devices, caller identity.Caller) st
 	}
 	return ShortName(caller.DeviceName)
 }
+
+func NameOf(ctx context.Context, devices Devices, deviceID string) string {
+	if device, err := devices.Find(ctx, deviceID); err == nil {
+		return device.DisplayName()
+	}
+	return deviceID
+}

@@ -67,7 +67,7 @@ func (s seldom) next(contacts []contact, now time.Time) seldom {
 }
 
 func (s *Service) aboutContact(ctx context.Context, one contact, now time.Time) core.Finding {
-	name := s.nameOf(ctx, one.nodeID)
+	name := core.NameOf(ctx, s.dependencies.Devices, one.nodeID)
 	finding := core.Finding{DeviceID: one.nodeID, Over: wording.Say("%s reaches the other computers of its synced folders again.", name)}
 	if one.reached {
 		return finding
@@ -78,7 +78,7 @@ func (s *Service) aboutContact(ctx context.Context, one contact, now time.Time) 
 	}
 	others := make([]wording.Text, 0, len(one.apart))
 	for _, other := range one.apart {
-		others = append(others, wording.AsIs(s.nameOf(ctx, other)))
+		others = append(others, wording.AsIs(core.NameOf(ctx, s.dependencies.Devices, other)))
 	}
 	finding.Level = 1
 	finding.Title = wording.Say("%s is not in sync with %s", name, wording.Listed(others))

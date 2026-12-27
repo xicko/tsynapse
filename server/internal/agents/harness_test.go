@@ -37,25 +37,25 @@ type bench struct {
 	service *Service
 	laptop  humatest.TestAPI
 	phone   humatest.TestAPI
-	clock   *clock
+	clock   *handClock
 	node    *scriptedNode
 
 	patience   int64
 	repeatable bool
 }
 
-type clock struct {
+type handClock struct {
 	mutex sync.Mutex
 	now   time.Time
 }
 
-func (c *clock) read() time.Time {
+func (c *handClock) read() time.Time {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	return c.now
 }
 
-func (c *clock) advance(step time.Duration) {
+func (c *handClock) advance(step time.Duration) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.now = c.now.Add(step)
@@ -132,7 +132,7 @@ func newBench(t *testing.T) *bench {
 	t.Helper()
 	fixture := coretest.New(databasetest.New(t))
 	fixture.Devices.Items = []core.Device{{ID: workshop, Name: "workshop.example.ts.net"}}
-	b := &bench{t: t, fixture: fixture, clock: &clock{now: time.Now().UTC().Truncate(time.Microsecond)}, node: &scriptedNode{}, patience: int64(nodelink.LongestAnswer / time.Second)}
+	b := &bench{t: t, fixture: fixture, clock: &handClock{now: time.Now().UTC().Truncate(time.Microsecond)}, node: &scriptedNode{}, patience: int64(nodelink.LongestAnswer / time.Second)}
 	fixture.Dependencies.Now = b.clock.read
 	fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
 	fixture.Contents.Directory = t.TempDir()

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/adb/cables"
+	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -121,7 +122,7 @@ func (e *Executor) connectTo(ctx context.Context, serial string) (nodelink.ADBDe
 		return nodelink.ADBDevice{}, err
 	}
 	if !found {
-		return nodelink.ADBDevice{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", reason(attempt.Output))
+		return nodelink.ADBDevice{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", ownserver.Reason(attempt.Output))
 	}
 	e.connections.opened(serial)
 	return device, nil
@@ -178,12 +179,4 @@ func parseDevices(listed string) []nodelink.ADBDevice {
 
 func isOnCable(serial string) bool {
 	return !strings.Contains(serial, ":") && !strings.HasPrefix(serial, "emulator-") && !strings.Contains(serial, "._adb")
-}
-
-func reason(output string) string {
-	line, _, _ := strings.Cut(strings.TrimSpace(output), "\n")
-	if index := strings.LastIndex(line, ": "); index >= 0 {
-		return strings.TrimSpace(line[index+2:])
-	}
-	return "the device did not answer"
 }

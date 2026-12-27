@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -205,7 +206,7 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 		return repairLook{again: looksLater}, nil
 	}
 	if !isFailing && len(wishes.Items) == 0 {
-		row.ReadThrough = latest(wishes.Through, found.ChangedAt)
+		row.ReadThrough = clock.Later(wishes.Through, found.ChangedAt)
 		return calm, nil
 	}
 	if row.Repairs >= mostRepairs {
@@ -232,7 +233,7 @@ func (s *Service) planRepair(row *store.AgentPullRepair, found *nodelink.AgentWh
 	row.RunText = repairText(found, wishes.Items, isFailing)
 	row.ReadThrough = wishes.Through
 	if !wishes.More {
-		row.ReadThrough = latest(wishes.Through, found.ChangedAt)
+		row.ReadThrough = clock.Later(wishes.Through, found.ChangedAt)
 	}
 	row.Repairs++
 	if isFailing {

@@ -58,18 +58,11 @@ func ReadComputer(ctx context.Context) (Computer, error) {
 		Processors:  count,
 		Busy:        inSeconds(busy),
 		Rested:      inSeconds(rested),
-		Memory:      bounded(memory.Total),
-		MemoryInUse: bounded(memory.Total - min(memory.Available, memory.Total)),
+		Memory:      int64(min(memory.Total, math.MaxInt64)),
+		MemoryInUse: int64(min(memory.Total-min(memory.Available, memory.Total), math.MaxInt64)),
 	}, nil
 }
 
 func inSeconds(count float64) time.Duration {
 	return time.Duration(count * float64(time.Second))
-}
-
-func bounded(count uint64) int64 {
-	if count > math.MaxInt64 {
-		return math.MaxInt64
-	}
-	return int64(count)
 }

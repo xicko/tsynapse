@@ -2,6 +2,7 @@ package processes
 
 import (
 	"fmt"
+	"math"
 	"sync"
 	"time"
 
@@ -65,6 +66,6 @@ func weigh(process member) (member, bool) {
 	}
 	process.spent = reader.since(used[usedByUser] + used[usedBySystem])
 	process.reaped = reader.since(used[usedByReapedUser] + used[usedByReapedSystem])
-	process.memory = bounded(used[usedFootprint])
+	process.memory = int64(min(used[usedFootprint], math.MaxInt64))
 	return process, true
 }

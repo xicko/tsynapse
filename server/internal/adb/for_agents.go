@@ -91,7 +91,7 @@ func (s *Service) LookForAgent(ctx context.Context, deviceID string) (nodelink.A
 	err = s.call(ctx, nodeID, nodelink.MethodADBLook, nodelink.ADBLookAsk{Serial: device.serial, LongestSide: pictureSide}, &look)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return look, core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(s.nameOf(ctx, nodeID), "show a phone to agents"))
+		return look, core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(core.NameOf(ctx, s.dependencies.Devices, nodeID), "show a phone to agents"))
 	case err != nil:
 		return look, core.NodeError(err)
 	case look.Width < 1 || look.Height < 1 || look.ScreenWidth < 1 || look.ScreenHeight < 1:

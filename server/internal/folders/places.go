@@ -25,11 +25,11 @@ func (s *Service) places(ctx context.Context, folderID, name string, computers [
 	var full []string
 	for _, check := range checks {
 		if check.Refusal != "" {
-			return nil, core.Problem(409, refusedKind, fmt.Sprintf("On %s: %s", s.nameOf(ctx, check.NodeID), check.Refusal))
+			return nil, core.Problem(409, refusedKind, fmt.Sprintf("On %s: %s", core.NameOf(ctx, s.dependencies.Devices, check.NodeID), check.Refusal))
 		}
 		hasFiles := check.Files > 0 || check.More
 		if hasFiles {
-			full = append(full, s.nameOf(ctx, check.NodeID))
+			full = append(full, core.NameOf(ctx, s.dependencies.Devices, check.NodeID))
 		}
 		chosen = append(chosen, chosenPlace{nodeID: check.NodeID, path: check.Path, mayHoldFiles: hasFiles || check.Away && joins})
 	}
@@ -102,11 +102,4 @@ func (s *Service) whoIsTrusted(ctx context.Context) (map[string]string, error) {
 		trusted[node.ID] = node.Name
 	}
 	return trusted, nil
-}
-
-func (s *Service) nameOf(ctx context.Context, nodeID string) string {
-	if device, err := s.dependencies.Devices.Find(ctx, nodeID); err == nil {
-		return device.DisplayName()
-	}
-	return nodeID
 }

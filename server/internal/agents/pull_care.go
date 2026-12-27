@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -89,7 +90,7 @@ func (s *Service) whyLeft(ctx context.Context, kept pullKept) wording.Text {
 }
 
 func (s *Service) isStill(found *nodelink.AgentWholePullRequest, kept pullKept) bool {
-	return s.now().Sub(latest(found.ChangedAt, kept.movedAt)) >= waitsAtMost
+	return s.now().Sub(clock.Later(found.ChangedAt, kept.movedAt)) >= waitsAtMost
 }
 
 func nothingMoved() wording.Text {
@@ -98,13 +99,6 @@ func nothingMoved() wording.Text {
 
 func daysOf(span time.Duration) int {
 	return int(span.Hours() / 24)
-}
-
-func latest(one, other time.Time) time.Time {
-	if one.After(other) {
-		return one
-	}
-	return other
 }
 
 func (s *Service) pushPull(ctx context.Context, kept pullKept, body wording.Text) error {
