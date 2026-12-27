@@ -175,12 +175,27 @@ func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action
 			ended.state = stateFailed
 			done = httperror.BeginLarge(strings.TrimPrefix(done+": ", ": ") + s.inWords(row, err))
 		} else {
-			s.causes.note(row.Name, action, s.dependencies.Now())
+			s.causes.note(row.Name, action, s.wokenBy(ctx, action), s.dependencies.Now())
 		}
 		told = append(told, done)
 	}
 	ended.message = strings.Join(told, "\n")
 	return ended
+}
+
+func (s *Service) wokenBy(ctx context.Context, action core.Action) (deviceID string) {
+	switch action.Kind {
+	case core.ActionWake:
+		return action.DeviceID
+	case core.ActionRunJob:
+		target, err := s.actions.Target(ctx, action)
+		if err != nil {
+			s.dependencies.Logger.Error("read which computer a job of a rule wakes", "job", action.JobID, "error", err)
+		}
+		return target.Wakes
+	default:
+		return ""
+	}
 }
 
 func (s *Service) whatHappened(ctx context.Context, trigger RuleTrigger, moment core.Moment) string {

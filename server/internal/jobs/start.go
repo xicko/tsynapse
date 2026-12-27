@@ -14,7 +14,22 @@ func (s *Service) Startable(ctx context.Context, jobID uuid.UUID) (core.ActionTa
 	if err != nil {
 		return core.ActionTarget{}, missing(err)
 	}
-	return core.ActionTarget{Name: job.Name, StartsAgent: job.Kind == kindAgentPrompt}, nil
+	parameters, err := parametersOf(job)
+	if err != nil {
+		return core.ActionTarget{}, err
+	}
+	return core.ActionTarget{Name: job.Name, StartsAgent: job.Kind == kindAgentPrompt, Wakes: parameters.wakes()}, nil
+}
+
+func (p JobParameters) wakes() (deviceID string) {
+	switch {
+	case p.Command != nil && p.Command.Wake:
+		return p.Command.NodeID
+	case p.Agent != nil && p.Agent.Wake:
+		return p.Agent.NodeID
+	default:
+		return ""
+	}
 }
 
 func (s *Service) MayStart(ctx context.Context, jobID uuid.UUID) error {

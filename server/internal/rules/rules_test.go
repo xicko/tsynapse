@@ -101,6 +101,23 @@ func TestARuleNeverStartsAnother(t *testing.T) {
 	bench.wantRan(wakeDesk, runReport)
 }
 
+func TestAComputerThatAJobOfARuleWokeStartsNoRule(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.actions.wakes = map[core.Action]string{runReport: deskID}
+	bench.create("Arrive", comesHome, runReport)
+	follows := bench.create("Desk is on", deskOn, wakeDesk)
+
+	bench.happen(comesHome)
+	bench.now = bench.now.Add(2 * time.Minute)
+	bench.happen(deskOn)
+	bench.wantRan(runReport)
+	bench.wantRuns(follows, startedByRule)
+
+	bench.happen(deskOn)
+	bench.wantRan(wakeDesk)
+}
+
 func TestAMessageStartsTheRulesForItsWords(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)

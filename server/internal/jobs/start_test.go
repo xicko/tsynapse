@@ -46,6 +46,22 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 	})
 }
 
+func TestOtherFeaturesHearWhichComputerAJobWakes(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		for name, wakes := range map[string]bool{"Woken": true, "Awake": false} {
+			body := command(map[string]any{"wake": wakes}, "")
+			body["name"] = name
+			want := core.ActionTarget{Name: name}
+			if wakes {
+				want.Wakes = "node-1"
+			}
+			if target, err := hub.service.Startable(hub.t.Context(), uuid.MustParse(hub.create(body).ID)); err != nil || target != want {
+				t.Fatalf("Startable() = %+v, %v, want %+v", target, err, want)
+			}
+		}
+	})
+}
+
 func TestOtherFeaturesHearWhyACommandWillNotStart(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		made := func(name string, asksFirst bool) uuid.UUID {

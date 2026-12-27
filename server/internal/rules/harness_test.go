@@ -36,6 +36,7 @@ var (
 
 type actionsStandIn struct {
 	names    map[core.Action]string
+	wakes    map[core.Action]string
 	ran      []core.Action
 	callers  []string
 	sources  []core.ActionSource
@@ -47,7 +48,7 @@ func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.Act
 	if !found {
 		return core.ActionTarget{}, core.ErrNotFound
 	}
-	return core.ActionTarget{Name: name, StartsAgent: action.Kind == core.ActionRunJob}, nil
+	return core.ActionTarget{Name: name, StartsAgent: action.Kind == core.ActionRunJob, Wakes: a.wakes[action]}, nil
 }
 
 func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {

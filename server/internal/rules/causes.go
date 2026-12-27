@@ -31,10 +31,11 @@ type causes struct {
 	sent    []sentText
 }
 
-func (c *causes) note(rule string, action core.Action, now time.Time) {
+func (c *causes) note(rule string, action core.Action, wakes string, now time.Time) {
+	if wakes != "" {
+		c.awaited[wakes] = cause{rule: rule, until: now.Add(wakingFor)}
+	}
 	switch action.Kind {
-	case core.ActionWake:
-		c.awaited[action.DeviceID] = cause{rule: rule, until: now.Add(wakingFor)}
 	case core.ActionRunJob:
 		c.awaited[strings.ToLower(action.JobID)] = cause{rule: rule, until: now.Add(workingFor)}
 	case core.ActionMessage, core.ActionSendPage:

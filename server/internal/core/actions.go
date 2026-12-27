@@ -43,6 +43,7 @@ type ActionSource struct {
 type ActionTarget struct {
 	Name        string
 	StartsAgent bool
+	Wakes       string
 }
 
 type Actions interface {
