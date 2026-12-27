@@ -3,7 +3,7 @@ import { isShown, largestFile, largestPicture, longestSide } from './attachment'
 import type { Content, Drawn, Picked } from './on-device/types';
 
 const fromPhones = /\.(heic|heif|avif)$/i;
-const mayKnowThePlace = 'image/jpeg';
+const mayKnowThePlace = /^image\/(jpeg|webp)/;
 const alsoReadable = /^image\/(heic|heif|avif)/;
 
 export class NotAttachedError extends Error {
@@ -16,10 +16,12 @@ export class NotAttachedError extends Error {
 const isPicture = ({ name, content: { mediaType = '' } }: Picked) =>
   isShown(mediaType) || alsoReadable.test(mediaType) || fromPhones.test(name);
 
-const fits = ({ mediaType, sizeBytes }: Content, { width, height }: Drawn) =>
-  isShown(mediaType) &&
-  mediaType !== mayKnowThePlace &&
-  sizeBytes <= largestPicture &&
+const canGoAsItIs = ({ mediaType = '' }: Content) =>
+  isShown(mediaType) && !mayKnowThePlace.test(mediaType);
+
+const fits = (content: Content, { width, height }: Drawn) =>
+  canGoAsItIs(content) &&
+  content.sizeBytes <= largestPicture &&
   Math.max(width, height) < longestSide;
 
 const renamed = (name: string, { mediaType }: Content) =>
@@ -47,7 +49,7 @@ export async function prepare(picked: Picked): Promise<Picked> {
   try {
     drawn = await content.draw(longestSide);
   } catch (cause) {
-    if (isShown(content.mediaType) && content.sizeBytes <= largestFile) return picked;
+    if (canGoAsItIs(content) && content.sizeBytes <= largestFile) return picked;
     throw new NotAttachedError(
       t`This picture cannot be read here. Save it as JPEG or PNG and add that.`,
       cause,

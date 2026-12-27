@@ -98,3 +98,13 @@ test('what only calls itself a picture is left to the hub, which looks at the by
   const picked = { name: 'a.png', content: content('image/png', 1_000) };
   expect(await prepare(picked)).toBe(picked);
 });
+
+test('a photo that cannot be written anew does not go, because it may know its place', async () => {
+  for (const type of ['image/jpeg', 'image/webp']) {
+    const picked = { name: 'IMG_4', content: content(type, 1_000) };
+    await expect(prepare(picked)).rejects.toThrow(NotAttachedError);
+  }
+  const size = { width: 80, height: 60 };
+  await prepare({ name: 'IMG_5.webp', content: content('image/webp', 1_000, size) });
+  expect(saved).toEqual(['png']);
+});
