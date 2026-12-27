@@ -93,6 +93,55 @@ test('shows the newest notes at the bottom and older ones on the way up', async 
   await waitFor(() => expect(shown()).toEqual(['Note 4', 'Note 3', 'Note 2', 'Note 1']));
 });
 
+const loading = 'Loading messages…';
+const pass = async (time: number) => {
+  for (let passed = 0; passed < time; passed += 50) {
+    await act(() => jest.advanceTimersByTimeAsync(50));
+  }
+};
+
+function devicesComeAfter(gate: ReturnType<typeof createGate>) {
+  hub.answer('get', '/devices', async () => {
+    await gate.pass();
+    return { items: [createDevice({ id: 'phone', displayName: 'Dr. Pocket', current: true })] };
+  });
+}
+
+test('the messages wait a moment until it is known which of them are own', async () => {
+  const gate = createGate();
+  devicesComeAfter(gate);
+  renderWithHub(hub, <NotesScreen />);
+  await pass(200);
+  expect(screen.getByText(loading)).toBeOnTheScreen();
+  gate.open();
+  await pass(100);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(shown()).toEqual(['Note 4', 'Note 3']);
+});
+
+test('the messages do not wait longer than a moment for the devices', async () => {
+  const gate = createGate();
+  devicesComeAfter(gate);
+  renderWithHub(hub, <NotesScreen />);
+  await pass(500);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(shown()).toEqual(['Note 4', 'Note 3']);
+  gate.open();
+  await pass(50);
+});
+
+test('the messages come when the devices fail, and nothing asks for them on and on', async () => {
+  hub.fail('get', '/devices', 500);
+  renderWithHub(hub, <NotesScreen />);
+  await pass(500);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(shown()).toEqual(['Note 4', 'Note 3']);
+  const asked = () => hub.requests.filter(({ path }) => path === '/devices').length;
+  const before = asked();
+  await pass(1_000);
+  expect(asked()).toBe(before);
+});
+
 test('invites to write when there are no notes, the right way up', async () => {
   stored = [];
   renderWithHub(hub, <NotesScreen />);

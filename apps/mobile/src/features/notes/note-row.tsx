@@ -5,6 +5,7 @@ import { IconButton } from '@tsynapse/ui';
 import { memo } from 'react';
 
 import { CopyButton } from '@/components/copy-button';
+import { useAwaited } from '@/queries/awaited-parts';
 import { timeInDay } from '@/time/format-time';
 import { useClock } from '@/time/use-now';
 
@@ -19,6 +20,7 @@ type NoteRowProps = {
   readonly device: Device | undefined;
   readonly room: RoomBeside;
   readonly own: boolean;
+  readonly awaitsSide: boolean;
   readonly recipient: string | undefined;
   readonly startsRun: boolean;
   readonly endsRun: boolean;
@@ -29,11 +31,13 @@ export const NoteRow = memo(function NoteRow({
   device,
   room,
   own,
+  awaitsSide,
   recipient,
   startsRun,
   endsRun,
 }: NoteRowProps) {
   const { id, body, deviceName, createdAt, deliveredAt } = note;
+  useAwaited(awaitsSide);
   const time = useClock((now) => timeInDay(createdAt, now));
   const deleteNote = useDeleteNote();
   const remove = () => deleteNote(id);

@@ -22,7 +22,7 @@ const choose = ({ deviceId }: ChatPlace) => router.setParams({ show: deviceId })
 export function NotesScreen() {
   const { show } = useLocalSearchParams<{ show?: string }>();
   const hasDetails = useHasDetails();
-  const { places, placeOf, devices, ownId, isFirstLoad } = useChatPlaces();
+  const { places, placeOf, devices, ownId, awaitsItself, isFirstLoad } = useChatPlaces();
   const place = placeOf(show);
   useTellPart(place?.deviceId === undefined ? page : `${page}/${place.deviceId}`, page);
   useTitleInPage(place?.deviceId === undefined ? undefined : place.name);
@@ -32,7 +32,7 @@ export function NotesScreen() {
   const chatIn = (chat: ChatPlace | undefined) => {
     if (!chat) return <EmptyState {...noChat} />;
     if (chat.needsNewerHub) return <NeedsUpdate />;
-    return <ChatView key={chat.id} place={chat} devices={devices} ownId={ownId} />;
+    return <ChatView key={chat.id} place={chat} {...{ devices, ownId, awaitsItself }} />;
   };
 
   if (hasDetails && !isAlone) {

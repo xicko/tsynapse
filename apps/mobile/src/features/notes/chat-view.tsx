@@ -63,9 +63,10 @@ type ChatViewProps = {
   readonly place: ChatPlace;
   readonly devices: readonly Device[];
   readonly ownId: string | undefined;
+  readonly awaitsItself: boolean;
 };
 
-export function ChatView({ place, devices, ownId }: ChatViewProps) {
+export function ChatView({ place, devices, ownId, awaitsItself }: ChatViewProps) {
   const { deviceId, name } = place;
   const { hubUrl } = useHub();
   const notes = useNotes(deviceId);
@@ -100,6 +101,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
         device={devices.find(({ id }) => id === note.deviceId)}
         room={room}
         own={note.deviceId === ownId}
+        awaitsSide={awaitsItself}
         recipient={deviceId === undefined ? undefined : name}
         startsRun={startsRun}
         endsRun={endsRun}

@@ -31,7 +31,7 @@ function isFromOther({ deviceId, latest }: KnownPlace, ownId: string | undefined
 }
 
 export function useChatPlaces() {
-  const { devices, current, nameOf } = useTailnetDevices();
+  const { devices, current, nameOf, isLoading: awaitsItself } = useTailnetDevices();
   const chats = useChats();
   const newest = useNewestNote();
   useTellMissing(chats, t`chats with one device`);
@@ -76,5 +76,5 @@ export function useChatPlaces() {
     };
   };
   const isFirstLoad = [chats, newest].some(({ isLoading, isFetched }) => isLoading && !isFetched);
-  return { places, placeOf, devices, ownId: current?.id, isFirstLoad };
+  return { places, placeOf, devices, ownId: current?.id, awaitsItself, isFirstLoad };
 }
