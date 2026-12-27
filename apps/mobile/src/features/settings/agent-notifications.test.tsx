@@ -39,7 +39,9 @@ beforeEach(() => {
     app('Chat'),
     app('Savings', { sent: false, leftOutFor: 'money' }),
     app('Unknown', { sent: false, leftOutFor: 'unlisted' }),
-    app('Fresh', { sent: false, leftOutFor: 'unchecked' }),
+    app('Sideloaded', { sent: false, leftOutFor: 'unlisted' }),
+    app('com.example.old', { appName: undefined, sent: false, leftOutFor: 'unlisted' }),
+    app('com.example.allowed', { appName: undefined, leftOutFor: 'unlisted' }),
   ];
   hub.answer('get', '/settings', () => settings);
   hub.answer('patch', '/settings', ({ body }: FakeRequest) => {
@@ -101,9 +103,16 @@ test('the owner leaves out an app and allows another one, but never a bank', asy
   await waitFor(() => expect(screen).toHavePathname('/settings/agent-apps'));
   const choice = (name: string) => screen.getByRole('switch', { name });
   await waitFor(() => expect(choice('Chat')).toBeChecked());
-  expect(screen.getAllByRole('switch')).toHaveLength(4);
-  expect(choice('Fresh')).not.toBeChecked();
-  expect(screen.getByText('Not checked in Google Play yet')).toBeOnTheScreen();
+  expect(screen.getAllByRole('switch').map(({ props }) => props['aria-label'] as string)).toEqual([
+    'Chat',
+    'Mail',
+    'com.example.allowed',
+    'Sideloaded',
+    'Unknown',
+  ]);
+  expect(screen.getAllByText('The hub cannot tell whether one of these is a bank.')).toHaveLength(
+    1,
+  );
   expect(screen.getByText('Savings')).toBeOnTheScreen();
   expect(
     screen.getByText('Known by the name, the publisher or the category in Google Play.'),

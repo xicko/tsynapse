@@ -65,12 +65,24 @@ export const messageAnswers = {
     items: [senderOf('phone', 'ok'), senderOf('laptop', 'no-access')],
   },
   '/notification-summary-apps': {
-    items: listOf(3, (index) => ({
-      appId: `com.example.app${index}`,
-      appName: `App ${index}`,
-      platform: 'android',
-      sent: index !== 1,
-    })),
+    items: [
+      { appId: 'com.example.chat', appName: 'Chat', platform: 'android', sent: true },
+      { appId: 'com.example.mail', appName: 'Mail', platform: 'macos', sent: false },
+      {
+        appId: 'com.example.gallery',
+        appName: 'Gallery',
+        platform: 'android',
+        sent: false,
+        leftOutFor: 'unlisted',
+      },
+      {
+        appId: 'com.example.savings',
+        appName: 'Savings',
+        platform: 'android',
+        sent: false,
+        leftOutFor: 'money',
+      },
+    ],
   },
   '/message-computers': { items: [{ deviceId: 'laptop', readAt: at(-6) }] },
   '/announcements': {
