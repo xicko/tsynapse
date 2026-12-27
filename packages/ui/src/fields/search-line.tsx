@@ -1,9 +1,11 @@
 import { Search } from '@tamagui/lucide-icons';
-import type { RefObject } from 'react';
+import type { ComponentRef, RefObject } from 'react';
 import { Input, XStack } from 'tamagui';
 
 import { oneOff } from '../theme/one-off';
 import { scale } from '../theme/scale';
+
+export type SearchLineInput = ComponentRef<typeof Input>;
 
 type SearchLineProps = {
   readonly label: string;
@@ -12,9 +14,14 @@ type SearchLineProps = {
   readonly tall?: boolean;
   readonly listId: string;
   readonly pointedAt: string | undefined;
-  readonly field?: RefObject<HTMLInputElement | null>;
+  readonly field?: RefObject<SearchLineInput | null>;
   readonly onChange: (text: string) => void;
 };
+
+export function focusOn(line: RefObject<SearchLineInput | null>): void {
+  const { current } = line;
+  if (current instanceof HTMLElement) current.focus();
+}
 
 const asTheHead = oneOff(56, 'the line is the head of its window');
 const withoutOutline = { outlineStyle: 'none' } as object;
@@ -40,7 +47,7 @@ export function SearchLine({
     >
       <Search size={scale.icon.standard} color="$textMuted" />
       <Input
-        {...(field ? { ref: field as never } : {})}
+        ref={field}
         unstyled
         flex={1}
         minW={0}

@@ -1,5 +1,5 @@
-import { ScrollingBody } from '@tsynapse/ui';
-import { SearchLine } from '@tsynapse/ui/fields/search-line';
+import { ScrollingBody, shadow } from '@tsynapse/ui';
+import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text, View, YStack } from 'tamagui';
@@ -53,11 +53,11 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
   const [typed, setTyped] = useState('');
   const [place, setPlace] = useState(0);
   const { groups, isPending, isMissing } = useEntryGroups(typed);
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<SearchLineInput>(null);
   const shown = groups.flatMap(({ entries }) => entries);
   const chosen = Math.min(place, Math.max(shown.length - 1, 0));
   const message = messageOf(shown.length, isPending, isMissing);
-  useEffect(() => field.current?.focus(), []);
+  useEffect(() => focusOn(field), []);
 
   const type = (text: string) => {
     setTyped(text);

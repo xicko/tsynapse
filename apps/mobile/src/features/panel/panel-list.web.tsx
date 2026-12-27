@@ -1,4 +1,4 @@
-import { SearchLine } from '@tsynapse/ui/fields/search-line';
+import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ScrollView, Text, YStack } from 'tamagui';
 
@@ -66,7 +66,7 @@ function Heading({ children }: { readonly children: string }) {
 }
 
 export function PanelList({ shell, state }: PanelListProps) {
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<SearchLineInput>(null);
   const [typed, setTyped] = useState('');
   const { pinned, copied, isPending, canPin, refresh } = usePanelLists(typed);
   const entries = [...pinned, ...copied];
@@ -110,7 +110,7 @@ export function PanelList({ shell, state }: PanelListProps) {
     if (isInMenu(event)) return;
     const key = panelKeyOf(event, typed);
     if (!key) {
-      field.current?.focus();
+      focusOn(field);
       return;
     }
     event.preventDefault();
@@ -121,7 +121,7 @@ export function PanelList({ shell, state }: PanelListProps) {
 
   useWindowTurns(
     () => {
-      field.current?.focus();
+      focusOn(field);
       refresh();
     },
     () => {
@@ -130,7 +130,7 @@ export function PanelList({ shell, state }: PanelListProps) {
       answer(false);
     },
   );
-  useEffect(() => field.current?.focus(), []);
+  useEffect(() => focusOn(field), []);
 
   const row = (entry: PanelEntry, own: number) => (
     <PanelRow

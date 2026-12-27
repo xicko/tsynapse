@@ -40,6 +40,22 @@ const bareFields = {
   message:
     'Use a field of @tsynapse/ui, such as TextField, TextBox or SearchField. It brings the label, the error and the protection of typed text.',
 };
+const namesOfSheets = {
+  name: 'react-native-actions-sheet',
+  message: 'Take what belongs to sheets from @tsynapse/ui/sheets.',
+};
+const statesByHand = {
+  name: '@tsynapse/ui',
+  importNames: ['ErrorState', 'OfflineState', 'StaleNotice'],
+  message:
+    'What the hub answers is shown with QueryView, QueryList or SavedDataNotes of @/queries. They also say that the hub is away and how old the data is.',
+};
+const doesNotAskTheHub = [
+  'apps/mobile/src/features/files/view/document/document-pages.tsx',
+  'apps/mobile/src/features/gallery/groups/states.tsx',
+  'apps/mobile/src/features/page-view/{noisy-page,page-frame}.tsx',
+  'apps/mobile/src/features/services/services-screen.tsx',
+];
 const looks = [
   {
     selector:
@@ -221,7 +237,6 @@ export default defineConfig([
       ],
     },
   },
-  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
   {
     files: ['packages/ui/src/sheets/**'],
     rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
