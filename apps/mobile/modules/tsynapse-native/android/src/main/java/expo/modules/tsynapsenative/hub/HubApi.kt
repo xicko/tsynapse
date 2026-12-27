@@ -103,6 +103,14 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     return await(client.newCall(request), null) { readObject(it, whenMissing, whenRefused) }
   }
 
+  suspend fun reportRun(hubUrl: String, deviceId: String, run: JSONObject): JSONObject? {
+    val address = address(hubUrl, listOf("devices", deviceId, "app-run")) ?: return null
+    val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).put(json(run.toString())).build()
+    return await(client.newCall(request), null) { answer ->
+      if (answer.code in betweenUsAndTheHub) null else readObject(answer, whenMissing = null, whenRefused = null) ?: JSONObject()
+    }
+  }
+
   private fun json(text: String) = text.toRequestBody(jsonType)
 
   private fun zipped(text: String): RequestBody {
@@ -202,6 +210,7 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   private companion object {
     const val LONGEST_ANSWER = 64L * 1024
     const val LONGEST_LIST = 4L * 1024 * 1024
+    val betweenUsAndTheHub = 502..504
     val jsonType = "application/json".toMediaType()
     val wantedFields =
       mapOf("deviceId" to JsonToken.STRING, "hubId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER)

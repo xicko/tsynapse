@@ -52,8 +52,11 @@ class AppFailuresTest {
     assertFalse(FailureKind.PAGE.endedTheApp)
     now = 30
     failures.pageFailed()
-    assertEquals(listOf(AppFailure(30, FailureKind.PAGE)), failures.since(11))
+    assertEquals(listOf(AppFailure(30, FailureKind.PAGE)), failures.since(21))
     assertTrue(failures.since(31).isEmpty())
+    assertEquals(listOf(30L, 20L, 10L), failures.since(0).map { it.at })
+    repeat(9) { failures.pageFailed() }
+    assertEquals(5, failures.since(11).size)
   }
 
   @Test

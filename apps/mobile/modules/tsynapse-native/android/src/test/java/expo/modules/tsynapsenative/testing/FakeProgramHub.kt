@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
 import okio.GzipSink
 import okio.buffer
+import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
@@ -25,6 +26,11 @@ internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
   @Volatile
   var beforeContent: () -> Unit = {}
 
+  @Volatile
+  var turn: () -> MockResponse = { TestHub.problem(404) }
+
+  val runs = CopyOnWriteArrayList<JSONObject>()
+
   val ranges = CopyOnWriteArrayList<String>()
 
   val url: String
@@ -32,10 +38,19 @@ internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
 
   init {
     server.dispatcher = object : Dispatcher() {
-      override fun dispatch(request: RecordedRequest): MockResponse =
-        if (request.path == "/api/v1/programs") list() else content(request)
+      override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+        "/api/v1/programs" -> list()
+        "/api/v1/me" -> TestHub.json("""{"deviceId":"phone-1","hubId":"hub-1"}""")
+        "/api/v1/devices/phone-1/app-run" -> turnFor(request)
+        else -> content(request)
+      }
     }
     server.start()
+  }
+
+  private fun turnFor(request: RecordedRequest): MockResponse {
+    runs += JSONObject(request.body.readUtf8())
+    return turn()
   }
 
   private fun content(request: RecordedRequest): MockResponse {

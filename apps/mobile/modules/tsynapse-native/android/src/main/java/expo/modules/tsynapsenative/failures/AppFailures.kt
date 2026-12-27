@@ -10,6 +10,8 @@ import expo.modules.tsynapsenative.storage.readSetting
 import expo.modules.tsynapsenative.storage.saveSetting
 import expo.modules.tsynapsenative.tryTo
 
+private const val PAGES_REMEMBERED = 5
+
 internal enum class FailureKind(val value: String, val endedTheApp: Boolean = true) {
   CRASH("crash"),
   NATIVE_CRASH("native-crash"),
@@ -29,16 +31,19 @@ internal class AppFailures(
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
   fun since(moment: Long): List<AppFailure> =
-    (ends() + listOfNotNull(lastFailedPage())).filter { it.at >= moment }.sortedByDescending { it.at }
+    (ends() + failedPages()).filter { it.at >= moment }.sortedByDescending { it.at }
 
   fun lately(millis: Long): List<AppFailure> = since(now() - millis)
 
+  @Synchronized
   fun pageFailed() = tryTo("remembering the page that failed") {
-    database.writableDatabase.saveSetting(SettingName.PAGE_FAILED, now().toString())
+    val moments = (failedPages().map { it.at } + now()).takeLast(PAGES_REMEMBERED)
+    database.writableDatabase.saveSetting(SettingName.PAGE_FAILED, moments.joinToString(" "))
   }
 
-  private fun lastFailedPage(): AppFailure? =
-    database.readableDatabase.readSetting(SettingName.PAGE_FAILED)?.toLongOrNull()?.let { AppFailure(it, FailureKind.PAGE) }
+  private fun failedPages(): List<AppFailure> =
+    database.readableDatabase.readSetting(SettingName.PAGE_FAILED).orEmpty().split(' ')
+      .mapNotNull { it.toLongOrNull() }.map { AppFailure(it, FailureKind.PAGE) }
 
   private fun ends(): List<AppFailure> {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()

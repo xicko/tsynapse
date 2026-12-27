@@ -7,6 +7,7 @@ import { deviceKeys } from '@/features/devices/keys';
 import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
 import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
+import { hubStatusKeys } from '@/features/hub-status/keys';
 import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
@@ -157,6 +158,8 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
       return [agentKeys.loadLimits, agentKeys.load, agentKeys.questionChoices];
     case 'test-phones.updated':
       return [testPhoneKeys.list];
+    case 'app-trial.updated':
+      return [hubStatusKeys.appTrial];
     case 'tags.updated':
       return [tagKeys.list];
     case 'rules.updated':

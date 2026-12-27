@@ -18,6 +18,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { AppTrialSection } from './app-trial';
 import { HubShape } from './hub-shape';
 import { useHubStatus } from './hub-status-queries';
 import { deviceLines, installedText, storeOf, wayText } from './status-facts';
@@ -67,6 +68,7 @@ function Report({ status }: { readonly status: HubStatus }) {
           <FactRow key={way.name} label={pushOver(way.name)} icon="push" value={wayText(way)} />
         ))}
       </FactSection>
+      <AppTrialSection now={now} />
       {storage ? (
         <FactSection title={t`What takes the room`}>
           {storage.map((stored) => (

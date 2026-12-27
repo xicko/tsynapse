@@ -65,6 +65,19 @@ test('the way of an update shows as it happens, and a press installs it', async 
   expect(await screen.findByText(/did not install it: INSTALL_FAILED_OLDER_SDK/)).toBeOnTheScreen();
 });
 
+test('a phone that waits says which one tries the version, and a press does not wait', async () => {
+  const trial = { state: 'trying', triedBy: 'Tablet', onScreenSeconds: 190, neededSeconds: 300 };
+  await open({ step: 'waits-for-trial', release: next, trial });
+  const waits = `Version ${next} is tried on Tablet first, 3 of 5 minutes so far. Then this phone follows.`;
+  expect(screen.getByText(waits)).toBeOnTheScreen();
+  act(() => changeUpdate({ trial: { ...trial, state: 'failed' } }));
+  expect(await screen.findByText(/fails on Tablet. This phone waits/)).toBeOnTheScreen();
+  act(() => changeUpdate({ trial: { ...trial, state: 'silent' } }));
+  expect(await screen.findByText(/went to Tablet first, and it has not/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByText('Install now'));
+  expect(phone.updateCalls).toEqual(['look', 'install']);
+});
+
 test('the switch is off until it is pressed again', async () => {
   await open();
   const byItself = () => screen.getByRole('switch', { name: 'Update by itself' });

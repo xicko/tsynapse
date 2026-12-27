@@ -45,6 +45,12 @@ internal class HubLink(
     return api.read(hubUrl, listOf("withdrawn-messages"), query, whenMissing = JSONObject())
   }
 
+  suspend fun reportRun(hubUrl: String, run: JSONObject): JSONObject? {
+    if (settings.deviceId == null) identify(hubUrl)
+    val deviceId = settings.deviceId ?: return null
+    return api.reportRun(hubUrl, deviceId, run)
+  }
+
   suspend fun reportDelivery(hubUrl: String, fileId: String, problem: String?): HubAnswer =
     api.reportDelivery(hubUrl, fileId, problem)
 

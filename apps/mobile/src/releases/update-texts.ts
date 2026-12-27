@@ -1,6 +1,8 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AppUpdateState } from 'tsynapse-native';
 
+import { minutesOnScreen } from './minutes-on-screen';
+
 type Tone = '$textMuted' | '$warningText' | '$dangerText';
 
 const oneSecond = 1_000;
@@ -57,6 +59,30 @@ function refusalText(detail: string | null): string {
   return [said, t`The app tries again within a day.`].join(' ');
 }
 
+function trialText(release: string, { trial }: AppUpdateState): UpdateText {
+  const first = trial?.triedBy ?? t`another phone`;
+  if (trial?.state === 'failed') {
+    return warning(
+      t`Version ${release} fails on ${first}. This phone waits for a repaired one.`,
+      true,
+    );
+  }
+  if (trial?.state === 'silent') {
+    return warning(
+      t`Version ${release} went to ${first} first, and it has not connected since. This phone waits.`,
+      true,
+    );
+  }
+  if (!trial?.onScreenSeconds) {
+    return quiet(t`Version ${release} is tried on ${first} first. Then this phone follows.`, true);
+  }
+  const minutes = minutesOnScreen(trial);
+  return quiet(
+    t`Version ${release} is tried on ${first} first, ${minutes} so far. Then this phone follows.`,
+    true,
+  );
+}
+
 export function updateText(state: AppUpdateState): UpdateText | undefined {
   const release = state.release ?? '…';
   switch (state.step) {
@@ -80,6 +106,8 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
         t`Version ${release} waits, because you chose later. The app asks again tomorrow.`,
         true,
       );
+    case 'waits-for-trial':
+      return trialText(release, state);
     case 'waits-for-wifi':
       return quiet(t`Version ${release} waits for Wi-Fi.`, true);
     case 'downloading':

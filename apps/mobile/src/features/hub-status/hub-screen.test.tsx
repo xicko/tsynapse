@@ -1,4 +1,4 @@
-import type { HubStatus, ProblemList } from '@tsynapse/api';
+import type { AppTrial, HubStatus, ProblemList } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
@@ -37,6 +37,8 @@ const problems: ProblemList = { items: [], kinds: [] };
 beforeEach(() => {
   hub.answer('get', '/hub/status', status);
   hub.answer('get', '/problems', problems);
+  hub.fail('get', '/app-trial', 404);
+  hub.answer('patch', '/problem-kinds/{kind}', { kind: 'disk', label: '', muted: true });
 });
 
 test('the page leads from the settings and says how the hub is doing', async () => {
@@ -80,6 +82,49 @@ test('the page says what takes the room, and an older hub leaves that out', asyn
   await openApp(hub, '/hub');
   expect(await screen.findByText('This hub')).toBeOnTheScreen();
   expect(screen.queryByText('What takes the room')).toBeNull();
+});
+
+const trial: AppTrial = {
+  state: 'trying',
+  version: '1.5.0',
+  versionCode: 200,
+  triedBy: { deviceId: 'tablet', name: 'Tablet' },
+  installed: true,
+  onScreenSeconds: 190,
+  neededSeconds: 300,
+  passesAt: new Date(Date.now() + 3_600_000).toISOString(),
+  waiting: [{ deviceId: 'phone', name: 'Phone' }],
+};
+
+test('a new app says which phone tries it, and one press gives it to all', async () => {
+  hub.answer('get', '/app-trial', trial);
+  hub.answer('put', '/app-trial/given', undefined);
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('3 of 5 minutes')).toBeOnTheScreen();
+  expect(screen.getByText(/sooner when you open tsynapse on Tablet/)).toBeOnTheScreen();
+  hub.answer('get', '/app-trial', { ...trial, state: 'given' });
+  fireEvent.press(screen.getByRole('button', { name: 'Give it to all now' }));
+  await waitFor(() => expect(screen.queryByText('New Android app')).not.toBeOnTheScreen());
+  expect(hub.requests.find(({ method }) => method === 'PUT')?.body).toEqual({ versionCode: 200 });
+});
+
+test('a new app that fails goes to all only after a question', async () => {
+  hub.answer('get', '/app-trial', { ...trial, state: 'failed' });
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('Fails')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Give it to all now' }));
+  expect(await screen.findByText(/It fails on Tablet/)).toBeOnTheScreen();
+  expect(hub.countOf('put', '/app-trial/given')).toBe(0);
+});
+
+test('a phone that never came back says so, and the others wait for it', async () => {
+  hub.answer('get', '/app-trial', { ...trial, state: 'silent', installed: false });
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('Not connected since the install')).toBeOnTheScreen();
+  expect(screen.getByText(/^Open tsynapse on Tablet/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Give it to all now' }));
+  expect(await screen.findByText(/may not start on the others/)).toBeOnTheScreen();
+  expect(hub.countOf('put', '/app-trial/given')).toBe(0);
 });
 
 test('one button copies the text of the hub', async () => {

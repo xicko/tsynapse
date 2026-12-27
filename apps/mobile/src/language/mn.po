@@ -1189,6 +1189,11 @@ msgstr "{displayName} дээрх дохиог зогсоож чадсангүй"
 msgid "{does}, because {why}"
 msgstr "{does}, учир нь {why}"
 
+#: apps/mobile/src/releases/minutes-on-screen.ts
+#, fuzzy
+msgid "{done} of {needed} minutes"
+msgstr "{done} / {needed} минут"
+
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #, fuzzy
 msgid "{done} of {size}"
@@ -1294,6 +1299,11 @@ msgstr "{finished} дууссан"
 #, fuzzy
 msgid "{first} and {more} more"
 msgstr "{first} болон дахиад {more}"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "{first} has not connected since the install. The app may not start on the others either, and Android does not go back."
+msgstr "{first} суулгаснаас хойш холбогдоогүй байна. Апп бусад дээр ч нээгдэхгүй байж магадгүй, Android хуучин хувилбар руу буцдаггүй."
 
 #: packages/ui/src/dates/parts/moment-spans.ts
 #: packages/ui/src/dates/parts/spans.ts
@@ -3638,6 +3648,11 @@ msgstr "Бүх төрөл"
 msgid "all of it is merged"
 msgstr "бүгд merge хийгдсэн"
 
+#: apps/mobile/src/features/hub-status/app-trial-queries.ts
+#, fuzzy
+msgid "All phones get the new app"
+msgstr "Бүх утас шинэ аппыг авна"
+
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #, fuzzy
 msgid "All projects"
@@ -4177,6 +4192,11 @@ msgstr "Өөр модуль дахин асаасны дараа ADB-г аль �
 #, fuzzy
 msgid "Another module opens ADB. tsynapse leaves it alone."
 msgstr "Өөр модуль ADB-г нээдэг. tsynapse түүнд хүрэхгүй."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
+msgid "another phone"
+msgstr "өөр утас"
 
 #: apps/mobile/src/features/terminals/tmux/size-bar.tsx
 #, fuzzy
@@ -8211,6 +8231,11 @@ msgstr "Мөр бүр буулгамагц ажиллаж магадгүй."
 msgid "Each one is searched as soon as it is on."
 msgstr "Компьютер бүрээс асмагц нь хайна."
 
+#: apps/mobile/src/features/hub-status/app-trial-queries.ts
+#, fuzzy
+msgid "Each one within the hour, when nobody uses it."
+msgstr "Утас бүр нэг цагийн дотор, хэн ч ашиглаагүй үед авна."
+
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
 msgid "Each phone has to allow it on its own page under Devices."
@@ -8738,6 +8763,11 @@ msgstr "Гарсан алдаа"
 msgid "Failing"
 msgstr "Амжилтгүй байгаа"
 
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Fails"
+msgstr "Ажиллахгүй байна"
+
 #: apps/mobile/src/features/devices/waking/readiness.ts
 #, fuzzy
 msgid "Fast Startup"
@@ -8941,6 +8971,11 @@ msgstr "эхний өдөр"
 #, fuzzy
 msgid "First message"
 msgstr "Эхний мессеж"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "First on"
+msgstr "Эхний утас"
 
 #: apps/mobile/src/features/files/view/zoom-picture.web.tsx
 #, fuzzy
@@ -9337,6 +9372,21 @@ msgstr "GitHub merge хийж болох эсэхийг шалгаж байна.
 #, fuzzy
 msgid "Give a star to what you want to keep. Without one it goes with its old session."
 msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол хуучин session-тэйгээ хамт устана."
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Give it to all"
+msgstr "Бүгдэд өгөх"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Give it to all now"
+msgstr "Одоо бүгдэд өгөх"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Give it to all phones anyway?"
+msgstr "Гэсэн ч бүх утсанд өгөх үү?"
 
 #: apps/mobile/src/features/terminals/tmux/size-bar.tsx
 #, fuzzy
@@ -10332,6 +10382,11 @@ msgstr "Компьютер дахин холбогдоход ажиллахгү�
 #, fuzzy
 msgid "It ends by itself after 2 minutes"
 msgstr "2 минутын дараа өөрөө дуусна"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "It fails on {first}, and it can fail on the others too. Android does not go back to an older version by itself."
+msgstr "{first} дээр ажиллахгүй байгаа тул бусад дээр ч ажиллахгүй байж магадгүй. Android хуучин хувилбар руу өөрөө буцдаггүй."
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
 #, fuzzy
@@ -12942,6 +12997,11 @@ msgstr "Агентын шинэ session-үүд"
 msgid "New agent sessions here"
 msgstr "Энд эхлэх шинэ session"
 
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "New Android app"
+msgstr "Шинэ Android апп"
+
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
 msgid "New command"
@@ -13913,6 +13973,11 @@ msgstr "Батлагдаагүй"
 msgid "Not connected"
 msgstr "Холбогдоогүй"
 
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Not connected since the install"
+msgstr "Суулгаснаас хойш холбогдоогүй"
+
 #: apps/mobile/src/features/settings/node-status.tsx
 #, fuzzy
 msgid "Not connected, trying again."
@@ -13978,6 +14043,11 @@ msgstr "Гэртээ биш"
 #, fuzzy
 msgid "Not in Google Play, off at first"
 msgstr "Google Play дээр байхгүй, эхэндээ унтраалттай"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Not installed yet"
+msgstr "Хараахан суулгаагүй"
 
 #: apps/mobile/src/features/agents/projects/join-project-sheet.tsx
 #, fuzzy
@@ -14807,6 +14877,11 @@ msgstr "{name}-д шууд хүрч чадаагүй тул хаб дээр ба
 msgid "On the hub. {name} takes it from there."
 msgstr "Хаб дээр байна. {name} тэндээс авна."
 
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "On the screen there"
+msgstr "Дэлгэц дээр байсан"
+
 #: apps/mobile/src/features/files/arrived/arrived-tab.tsx
 #, fuzzy
 msgid "On this device"
@@ -14847,6 +14922,11 @@ msgstr "Бүх төхөөрөмжид тань нэг clipboard"
 #, fuzzy
 msgid "One computer of yours may send messages to your phones while the hub is away"
 msgstr "Хаб холболтгүй үед таны нэг компьютер утас руу тань мэдэгдэл илгээж болно"
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "one phone"
+msgstr "нэг утас"
 
 #: apps/mobile/src/features/agents/text/quote/quote-sheet.tsx
 #, fuzzy
@@ -15559,6 +15639,11 @@ msgstr "Таны tailnet-д нээлттэй"
 msgid "Open tsynapse"
 msgstr "tsynapse-г нээх"
 
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Open tsynapse on {first}. The other phones wait until it connects again."
+msgstr "{first} дээр tsynapse-г нээнэ үү. Дахин холбогдох хүртэл бусад утас хүлээнэ."
+
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
 msgid "Open tsynapse on {phone}."
@@ -15695,6 +15780,11 @@ msgstr "Бусад хүн"
 #, fuzzy
 msgid "Otherwise Android holds everything back until you pick the phone up."
 msgstr "Эс бөгөөс таныг утсаа авах хүртэл Android бүгдийг хүлээлгэнэ."
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "Otherwise they get it {latest}."
+msgstr "Үгүй бол {latest} авна."
 
 #: apps/mobile/src/features/agents/tokens/tokens-fact.tsx
 #: apps/mobile/src/features/jobs/run-output.tsx
@@ -20808,6 +20898,16 @@ msgstr "Сүлжээний карт асаах дохио хүлээж авах�
 msgid "The network card may not wake the computer"
 msgstr "Сүлжээний картад компьютерийг асаахыг зөвшөөрөөгүй байна"
 
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "the new Android app"
+msgstr "шинэ Android апп"
+
+#: apps/mobile/src/features/hub-status/app-trial-queries.ts
+#, fuzzy
+msgid "The new app still waits"
+msgstr "Шинэ апп хүлээсээр байна"
+
 #: apps/mobile/src/features/agents/worktrees/worktree-choice.tsx
 #, fuzzy
 msgid "The new branch begins from"
@@ -20884,6 +20984,21 @@ msgstr "Нөгөө төхөөрөмж"
 #, fuzzy
 msgid "The other module that opens ADB stays as it is."
 msgstr "ADB-г нээдэг нөгөө модуль хэвээрээ үлдэнэ."
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "The other phones follow sooner when you open tsynapse on {first}."
+msgstr "{first} дээр tsynapse-г нээвэл бусад утас эрт авна."
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "The other phones follow when it has run on {first}."
+msgstr "{first} дээр ажилласны дараа бусад утас авна."
+
+#: apps/mobile/src/features/hub-status/app-trial.tsx
+#, fuzzy
+msgid "The other phones keep the version they have until a repaired one is on the hub."
+msgstr "Хаб дээр засварласан хувилбар гартал бусад утас одоогийн хувилбартайгаа үлдэнэ."
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
@@ -23551,6 +23666,7 @@ msgid "Using a tool"
 msgstr "Хэрэгсэл ашиглаж байна"
 
 #: apps/mobile/src/features/devices/computer-section.tsx
+#: apps/mobile/src/features/hub-status/app-trial.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 #: apps/mobile/src/features/settings/about/app-version.tsx
 #, fuzzy
@@ -23561,6 +23677,11 @@ msgstr "Хувилбар"
 #, fuzzy
 msgid "Version {release} arrived damaged. The app tries again within a day."
 msgstr "{release} хувилбар гэмтэлтэй ирсэн. Апп нэг өдрийн дотор дахин оролдоно."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
+msgid "Version {release} fails on {first}. This phone waits for a repaired one."
+msgstr "{release} хувилбар {first} дээр ажиллахгүй байна. Энэ утас засварласан хувилбарыг хүлээнэ."
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
@@ -23606,6 +23727,16 @@ msgstr "{release} хувилбар бэлэн боллоо. Энэ апп дэл
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
+msgid "Version {release} is tried on {first} first, {minutes} so far. Then this phone follows."
+msgstr "{release} хувилбарыг эхлээд {first} дээр туршиж байна, одоогоор {minutes}. Дараа нь энэ утас авна."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
+msgid "Version {release} is tried on {first} first. Then this phone follows."
+msgstr "{release} хувилбарыг эхлээд {first} дээр туршиж байна. Дараа нь энэ утас авна."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
 msgid "Version {release} waits for Wi-Fi."
 msgstr "{release} хувилбар Wi-Fi хүлээж байна."
 
@@ -23620,6 +23751,11 @@ msgstr "Та дараа гэж сонгосон тул {release} хувилба�
 #, fuzzy
 msgid "Version {release} was not installed: {reason}."
 msgstr "{release} хувилбар суугаагүй: {reason}."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
+msgid "Version {release} went to {first} first, and it has not connected since. This phone waits."
+msgstr "{release} хувилбарыг эхлээд {first} дээр суулгасан ч түүнээс хойш холбогдоогүй байна. Энэ утас хүлээнэ."
 
 #: apps/mobile/src/releases/update-sheet.tsx
 #, fuzzy
@@ -23700,6 +23836,7 @@ msgid "waiting"
 msgstr "хүлээж байна"
 
 #: apps/mobile/src/features/devices/sender-section.tsx
+#: apps/mobile/src/features/hub-status/app-trial.tsx
 #: apps/mobile/src/features/jobs/job-text.ts
 #, fuzzy
 msgid "Waiting"

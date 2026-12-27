@@ -9,6 +9,7 @@ internal enum class Step(val value: String) {
   OTHER_KEY("other-key"),
   SWITCHED_OFF("switched-off"),
   PUT_OFF("put-off"),
+  WAITS_FOR_TRIAL("waits-for-trial"),
   WAITS_FOR_WIFI("waits-for-wifi"),
   DOWNLOADING("downloading"),
   WAITS_FOR_REST("waits-for-rest"),
@@ -25,6 +26,7 @@ internal data class UpdateView(
   val offer: OfferedApp? = null,
   val done: Long = 0,
   val detail: String? = null,
+  val trial: Trial? = null,
 ) {
   fun toMap(): Map<String, Any?> = mapOf(
     "step" to step.value,
@@ -32,5 +34,6 @@ internal data class UpdateView(
     "sizeBytes" to offer?.size?.toDouble(),
     "doneBytes" to done.toDouble(),
     "detail" to detail,
+    "trial" to trial?.toMap(),
   )
 }

@@ -44,6 +44,7 @@ internal class Updates(
   private val hub: HubLink,
   private val download: AppDownload,
   private val memory: UpdateMemory,
+  private val trials: AppTrials,
   private val plans: UpdatePlans,
   private val rest: Rest,
   private val failures: AppFailures,
@@ -126,6 +127,8 @@ internal class Updates(
 
   fun appIsInFront(inFront: Boolean) {
     rest.appIsInFront(inFront)
+    trials.appIsInFront(inFront)
+    if (!inFront && trials.isOnTrial) plans.lookNow()
     if (inFront && !noticeWaits && !isBroken) notice.hide()
     if (isInstalling) memory.comesBack = inFront
     if (!inFront && shown.value.step == Step.WAITS_FOR_REST) plans.lookWhenLeftAlone()
@@ -153,20 +156,20 @@ internal class Updates(
     val own = packages.installed()
     val obstacle = obstacleFor(offer, own)
     download.dropAllBut(offer.takeIf { obstacle == null })
-    if (offer == null || obstacle != null) return UpdateView(obstacle ?: Step.NOT_OFFERED, offer)
-    val failed = memory.recentFailure(offer.sha256)
-    if (failed != null && !isPressed) return UpdateView(failed.step, offer, detail = failed.detail)
-    if (!isPressed && memory.isPutOff(offer.sha256)) return UpdateView(Step.PUT_OFF, offer)
-    if (!isPressed && isBroken) waitsForAnswer(offer)
-    if (!isPressed && !memory.isByItself) {
-      if (!rest.isInFront) waitsForAnswer(offer)
-      return UpdateView(Step.SWITCHED_OFF, offer)
+    if (offer == null || obstacle != null) {
+      trials.tell(hubUrl, own, follows = memory.isByItself && obstacle != Step.OTHER_KEY)
+      return UpdateView(obstacle ?: Step.NOT_OFFERED, offer)
+    }
+    val halt = if (isPressed) null else haltFor(offer) ?: waitForTrial(hubUrl, offer, own, isReady = false)
+    if (halt != null) {
+      if (halt.step in doesNotFollow) trials.tell(hubUrl, own, follows = false)
+      return halt
     }
     return try {
       val apk = download.fetch(hubUrl, offer, { isPressed || mayMove() }) { reached ->
         shown.value = UpdateView(Step.DOWNLOADING, offer, reached)
       }
-      installWhenAtRest(apk, offer, own)
+      installWhenAtRest(hubUrl, apk, offer, own)
     } catch (failure: TransferException) {
       logFailure("downloading the new app", failure)
       viewOf(failure, offer)
@@ -181,6 +184,29 @@ internal class Updates(
     else -> null
   }
 
+  private fun haltFor(offer: OfferedApp): UpdateView? {
+    val failed = memory.recentFailure(offer.sha256)
+    if (failed != null) return UpdateView(failed.step, offer, detail = failed.detail)
+    if (memory.isPutOff(offer.sha256)) return UpdateView(Step.PUT_OFF, offer)
+    if (isBroken) waitsForAnswer(offer)
+    if (memory.isByItself) return null
+    if (!rest.isInFront) waitsForAnswer(offer)
+    return UpdateView(Step.SWITCHED_OFF, offer)
+  }
+
+  private suspend fun waitForTrial(hubUrl: String, offer: OfferedApp, own: AppIdentity, isReady: Boolean): UpdateView? {
+    val asksOwner = memory.askedRecently(offer.sha256)
+    if (isBroken || asksOwner) {
+      trials.tell(hubUrl, own, follows = !asksOwner)
+      return null
+    }
+    val turn = trials.ask(hubUrl, own, offer.versionCode, isReady) ?: return UpdateView(Step.HUB_AWAY, offer)
+    if (turn.goes) return null
+    notice.hide()
+    memory.forgetTold()
+    return UpdateView(Step.WAITS_FOR_TRIAL, offer, trial = turn.trial)
+  }
+
   private fun viewOf(failure: TransferException, offer: OfferedApp): UpdateView = when (failure) {
     is WifiNeededException -> UpdateView(Step.WAITS_FOR_WIFI, offer, shown.value.done)
     is FullPhoneException -> UpdateView(Step.PHONE_FULL, offer)
@@ -188,12 +214,15 @@ internal class Updates(
     else -> UpdateView(Step.HUB_AWAY, offer, shown.value.done)
   }
 
-  private suspend fun installWhenAtRest(apk: File, offer: OfferedApp, own: AppIdentity): UpdateView? {
+  private suspend fun installWhenAtRest(hubUrl: String, apk: File, offer: OfferedApp, own: AppIdentity): UpdateView? {
     if (!isTheOffered(packages.read(apk), offer, own)) {
       download.dropAllBut(null)
       return failed(Step.UNTRUSTED, offer.sha256, offer)
     }
-    if (!isPressed) whyNotYet(offer)?.let { return UpdateView(it, offer, offer.size) }
+    if (!isPressed) {
+      whyNotYet(offer)?.let { return UpdateView(it, offer, offer.size) }
+      waitForTrial(hubUrl, offer, own, isReady = true)?.let { return it }
+    }
     memory.wasPressed = isPressed
     memory.comesBack = rest.isInFront
     memory.installBegins()
@@ -276,6 +305,8 @@ internal class Updates(
     }
     if (memory.comesBack) openAgain()
     memory.forgetAll()
+    trials.beginAnew()
+    plans.lookNow()
     download.dropAllBut(null)
   }
 
@@ -285,6 +316,7 @@ internal class Updates(
     val waitsForOwner =
       setOf(PackageInstaller.STATUS_PENDING_USER_ACTION, PackageInstaller.STATUS_FAILURE_ABORTED)
     val asks = setOf(Step.SWITCHED_OFF, Step.WAITS_FOR_WIFI, Step.WAITS_FOR_REST, Step.CONFIRM)
+    val doesNotFollow = setOf(Step.SWITCHED_OFF, Step.PUT_OFF, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
     val failedSteps = setOf(Step.HUB_AWAY, Step.PHONE_FULL, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
   }
 }

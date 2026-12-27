@@ -83,6 +83,7 @@ internal class UpdatesFixture : AutoCloseable {
   private val guard = TailnetGuard({ false }, { false })
   val memory = UpdateMemory(database) { now }
   val rest = Rest({ transfersMove }) { uptime }
+  val failures = AppFailures(context, database) { now }
   var updates = startProcess()
 
   init {
@@ -97,9 +98,10 @@ internal class UpdatesFixture : AutoCloseable {
     hub = HubLink(HubApi(guard, 2_000), settings),
     download = AppDownload(context.cacheDir, FileApi(guard), { freeSpace }) { ShortPatience(Alarm(), 1) },
     memory = memory,
+    trials = AppTrials(HubLink(HubApi(guard, 2_000), settings), database, failures, { now }) { uptime },
     plans = plans,
     rest = rest,
-    failures = AppFailures(context, database) { now },
+    failures = failures,
     mayMove = { !isMetered },
     packages = packages,
     installer = installer,
@@ -124,6 +126,12 @@ internal class UpdatesFixture : AutoCloseable {
 
   fun answers(list: JSONObject) {
     hub.list = { TestHub.json(list.toString()) }
+  }
+
+  fun hubSays(goes: Boolean, state: String = "trying", triedBy: String? = "Bench", onScreenSeconds: Int = 180) {
+    val turn = JSONObject().put("goes", goes).put("state", state).putOpt("triedBy", triedBy)
+    turn.put("onScreenSeconds", onScreenSeconds).put("neededSeconds", 300)
+    hub.turn = { TestHub.json(turn.toString()) }
   }
 
   fun follow(): Step {

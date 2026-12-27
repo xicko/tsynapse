@@ -58,6 +58,7 @@ internal object SettingName {
   const val UPDATE_TOOK = "update-took"
   const val UPDATE_AFTER_END = "update-after-end"
   const val PAGE_FAILED = "page-failed"
+  const val TIME_ON_SCREEN = "time-on-screen"
   const val ROOT_USE = "root-use"
   const val ROOT_CODES = "root-codes"
   const val ROOT_DATA_RULE = "root-data-rule"

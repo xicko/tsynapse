@@ -454,6 +454,7 @@ export type AppUpdateStep =
   | 'other-key'
   | 'switched-off'
   | 'put-off'
+  | 'waits-for-trial'
   | 'waits-for-wifi'
   | 'downloading'
   | 'waits-for-rest'
@@ -463,6 +464,13 @@ export type AppUpdateStep =
   | 'damaged'
   | 'untrusted'
   | 'refused';
+
+export type AppUpdateTrial = {
+  readonly state: string;
+  readonly triedBy: string | null;
+  readonly onScreenSeconds: number;
+  readonly neededSeconds: number;
+};
 
 export type AppUpdateState = {
   readonly step: AppUpdateStep;
@@ -474,6 +482,7 @@ export type AppUpdateState = {
   readonly byItself: boolean;
   readonly mayInstall: boolean;
   readonly tookMillis: number | null;
+  readonly trial: AppUpdateTrial | null;
 };
 
 export type AppUpdates = {

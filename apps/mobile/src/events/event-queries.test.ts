@@ -6,6 +6,7 @@ import { clipKeys } from '@/features/clipboard/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
+import { hubStatusKeys } from '@/features/hub-status/keys';
 import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
@@ -89,6 +90,7 @@ const everyKey = {
   folders: folderKeys.list,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
+  appTrial: hubStatusKeys.appTrial,
   securityEvents: securityKeys.events,
   securityKinds: securityKeys.kinds,
   securityWatchers: securityKeys.watchers,
@@ -157,6 +159,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.todos.updated': ['todos', 'laterTodos', 'projects', 'hiddenProjects', 'project'],
   'agent.artifacts.updated': ['toReview', 'artifacts'],
   'test-phones.updated': ['testPhones'],
+  'app-trial.updated': ['appTrial'],
   'tags.updated': ['tags'],
   'rules.updated': ['happenings', 'happening', 'happeningRuns'],
   'backups.updated': ['backups'],

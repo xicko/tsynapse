@@ -70,6 +70,7 @@ const upToDate: AppUpdateState = {
   sizeBytes: 80_000_000,
   doneBytes: 0,
   detail: null,
+  trial: null,
   versionName: '2026-12-22-0123456789ab',
   byItself: true,
   mayInstall: true,

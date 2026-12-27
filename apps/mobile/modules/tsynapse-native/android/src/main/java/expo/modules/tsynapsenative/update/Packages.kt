@@ -23,6 +23,7 @@ internal data class AppIdentity(
   val versionName: String,
   val certificates: Set<String>,
   val isTestBuild: Boolean = false,
+  val cameAt: Long = 0,
 )
 
 internal interface Packages {
@@ -56,6 +57,7 @@ internal class PhonePackages(private val context: Context) : Packages {
       versionName = info.versionName.orEmpty(),
       certificates = signers.map { sha256().apply { update(it.toByteArray()) }.hex() }.toSet(),
       isTestBuild = flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 || signers.any(::isKnownToEverybody),
+      cameAt = info.lastUpdateTime,
     )
   }
 

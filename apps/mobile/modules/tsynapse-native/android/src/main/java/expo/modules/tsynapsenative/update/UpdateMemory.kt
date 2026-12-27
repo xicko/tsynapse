@@ -73,6 +73,8 @@ internal class UpdateMemory(
 
   fun rememberTold(sha256: String) = note(SettingName.UPDATE_TOLD, sha256)
 
+  fun forgetTold() = forget(SettingName.UPDATE_TOLD)
+
   fun toldAgo(sha256: String): Long? = sinceNoted(SettingName.UPDATE_TOLD, sha256)
 
   fun installBegins() = write(SettingName.UPDATE_BEGAN, now().toString())
