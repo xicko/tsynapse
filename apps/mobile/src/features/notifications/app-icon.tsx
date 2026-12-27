@@ -1,10 +1,6 @@
-import { scale } from '@tsynapse/ui';
-import { useState } from 'react';
-import { Image } from 'react-native';
-import { Text, View } from 'tamagui';
+import { Avatar } from '@tsynapse/ui/show/avatar';
 
-export const appIconSize = 36;
-const rounded = scale.radius[3];
+export const appIconSize = 40;
 
 type AppIconProps = {
   readonly name: string;
@@ -12,31 +8,5 @@ type AppIconProps = {
 };
 
 export function AppIcon({ name, url }: AppIconProps) {
-  const [failedUrl, setFailedUrl] = useState<string>();
-  if (url && url !== failedUrl) {
-    return (
-      <Image
-        source={{ uri: url }}
-        alt=""
-        style={{ width: appIconSize, height: appIconSize, borderRadius: rounded }}
-        onError={() => setFailedUrl(url)}
-      />
-    );
-  }
-  const [initial = ''] = name.trim();
-  return (
-    <View
-      aria-hidden
-      width={appIconSize}
-      height={appIconSize}
-      rounded={rounded}
-      bg="$control"
-      items="center"
-      justify="center"
-    >
-      <Text fontSize={18} fontWeight="600" color="$color">
-        {initial.toUpperCase()}
-      </Text>
-    </View>
-  );
+  return <Avatar square name={name} picture={url} />;
 }

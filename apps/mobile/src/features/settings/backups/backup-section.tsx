@@ -1,6 +1,8 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
-import { Group, Problem, Row, Section } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Group, Problem, Row, Section, StaleNotice } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
+import { SheetManager } from 'react-native-actions-sheet';
+import { Text } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';
 import { useProblem } from '@/queries/use-problem';
@@ -15,15 +17,7 @@ type FactLineProps = { readonly title: string; readonly fact: Fact };
 
 function FactLine({ title, fact }: FactLineProps) {
   return (
-    <YStack
-      role="group"
-      aria-label={title}
-      gap="$0.5"
-      px="$4"
-      py="$2.5"
-      borderTopWidth={1}
-      borderColor="$borderColor"
-    >
+    <LinedRow role="group" aria-label={title} flexDirection="column" items="stretch" gap="$0.5">
       <Text fontSize="$3" fontWeight="500">
         {title}
       </Text>
@@ -31,7 +25,7 @@ function FactLine({ title, fact }: FactLineProps) {
       <Text fontSize="$2" color="$textMuted" aria-live="polite">
         {fact.detail}
       </Text>
-    </YStack>
+    </LinedRow>
   );
 }
 

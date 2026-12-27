@@ -1,8 +1,9 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, Reveal, showMenu, StatusDot, type BadgeTone } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useIsFocused } from 'expo-router';
-import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useHasSidebar } from '@/navigation/layout-store';
 
@@ -66,11 +67,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
       >
         <XStack items="center" gap="$2.5" maxW="100%">
           <View width={20} items="center">
-            {waits ? (
-              <Spinner size="small" color="$color" />
-            ) : (
-              <StatusDot tone={tones[connection.kind]} />
-            )}
+            {waits ? <Waiting atOnce /> : <StatusDot tone={tones[connection.kind]} />}
           </View>
           <YStack shrink={1} minW={0}>
             <Text fontWeight="600" numberOfLines={1}>

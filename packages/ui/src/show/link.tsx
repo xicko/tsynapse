@@ -1,4 +1,5 @@
 import { ExternalLink } from '@tamagui/lucide-icons';
+import type { ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
 import { styled, Text, View, XStack } from 'tamagui';
 
@@ -18,7 +19,6 @@ export const isSafeAddress = (address: string): boolean =>
 
 const LinkText = styled(Text, {
   role: 'link',
-  color: '$infoText',
   cursor: 'pointer',
   textDecorationLine: 'underline',
   hoverStyle: { opacity: faded.hovered },
@@ -36,16 +36,18 @@ type PressOnWeb = {
 const opensElsewhere = ({ metaKey, ctrlKey, shiftKey }: PressOnWeb) =>
   metaKey === true || ctrlKey === true || shiftKey === true;
 
-type LinkProps = {
-  readonly children: string;
-  readonly inText?: boolean;
+type LinkProps = (
+  | { readonly children: string; readonly inText?: boolean }
+  | { readonly children: ReactNode; readonly inText: true }
+) & {
+  readonly tone?: 'info' | 'accent';
   readonly external?: boolean;
   readonly busy?: boolean;
   readonly disabled?: boolean;
 } & (
-  | { readonly to: string; readonly onPress?: () => void }
-  | { readonly to?: undefined; readonly onPress: () => void }
-);
+    | { readonly to: string; readonly onPress?: () => void }
+    | { readonly to?: undefined; readonly onPress: () => void }
+  );
 
 function onWebOnly(address: string | undefined, external: boolean, onPress?: () => void): object {
   const press = (event: PressOnWeb) => {
@@ -72,6 +74,7 @@ export function Link({
   to,
   onPress,
   inText = false,
+  tone = 'info',
   external = false,
   busy = false,
   disabled = false,
@@ -79,15 +82,17 @@ export function Link({
   const address = to && isSafeAddress(to) ? to : undefined;
   const off = disabled || busy || (!address && !onPress);
   const opens = onWeb ? onWebOnly(address, external, onPress) : onPhoneOnly(address, onPress);
+  const words = typeof children === 'string' ? orNoName(children) : children;
   const text = (
     <LinkText
+      color={tone === 'info' ? '$infoText' : '$accentText'}
       aria-disabled={off}
       aria-busy={busy}
       {...(inText ? {} : { shrink: 1, minW: 0, fontSize: '$3', py: '$4' })}
       {...offLook(off && !busy)}
       {...(off ? {} : opens)}
     >
-      {orNoName(children)}
+      {words}
     </LinkText>
   );
   if (inText) return text;
@@ -95,7 +100,7 @@ export function Link({
     <XStack items="center" gap="$2" minH="$8" maxW="100%">
       {text}
       {busy ? (
-        <Waiting wordless label={`Opening ${orNoName(children)}`} />
+        <Waiting />
       ) : external ? (
         <View aria-hidden shrink={0}>
           <ExternalLink size="$icon.small" color="$infoText" />

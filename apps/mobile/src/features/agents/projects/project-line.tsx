@@ -1,7 +1,8 @@
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { ChevronRight } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
-import { Text, View, XStack } from 'tamagui';
+import { Line } from '@tsynapse/ui/show/line';
+import { Text, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -16,7 +17,7 @@ import { crewText, hasOthers, isLoneSession } from './project-words';
 
 type LineProps = { readonly project: AgentProject; readonly role: AgentSession['role'] };
 
-function Line({ project, role }: LineProps) {
+function LineOfProject({ project, role }: LineProps) {
   const computers = namedComputers(project.computers, useComputers());
   const name = revealHidden(project.name);
   const place = role === 'worker' ? `Worker of ${name}` : `In ${name}`;
@@ -54,7 +55,7 @@ function Line({ project, role }: LineProps) {
           </XStack>
         </Button>
       </PageColumn>
-      <View height={1} bg="$borderColor" />
+      <Line />
     </>
   );
 }
@@ -68,7 +69,7 @@ export function ProjectLine({ session }: { readonly session: AgentSession }) {
     project !== undefined && !isLoneSession(project) && (role !== 'manager' || hasOthers(project));
   return (
     <Reveal open={isWorthIt}>
-      {project && isWorthIt ? <Line project={project} role={role} /> : null}
+      {project && isWorthIt ? <LineOfProject project={project} role={role} /> : null}
     </Reveal>
   );
 }

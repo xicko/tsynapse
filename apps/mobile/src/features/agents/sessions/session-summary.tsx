@@ -1,4 +1,5 @@
 import { IconButton, Reveal } from '@tsynapse/ui';
+import { Line } from '@tsynapse/ui/show/line';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
 import { ScreenShare } from '@tamagui/lucide-icons';
@@ -137,7 +138,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
           </PageColumn>
         </Reveal>
       </GivingWay>
-      <View height={1} bg="$borderColor" />
+      <Line />
     </>
   );
 }

@@ -1,9 +1,10 @@
 import { Button, IconButton, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
-import { Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
 import { CopyButton } from '@/features/devices/copy-button';
@@ -62,10 +63,9 @@ type CommandCardProps = {
 function Running({ controller }: Pick<CommandRun, 'controller'>) {
   return (
     <XStack items="center" gap="$3">
-      <Spinner size="small" color="$color" />
-      <Text flex={1} role="status" fontSize="$2" color="$textMuted">
-        Running. You can leave this screen meanwhile.
-      </Text>
+      <View flex={1}>
+        <Waiting atOnce label="Running. You can leave this screen meanwhile." />
+      </View>
       <Button aria-label="Stop command" icon={Square} onPress={() => controller.abort()}>
         Stop
       </Button>

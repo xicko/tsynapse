@@ -1,10 +1,11 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
-import { motion, settleCurve, StatusDot } from '@tsynapse/ui';
+import { motion, settle, StatusDot } from '@tsynapse/ui';
+import { Line } from '@tsynapse/ui/show/line';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Separator, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { useEventsStatus } from '@/events/use-events-status';
@@ -93,7 +94,9 @@ function Pages() {
           />
         ) : null}
         {dailyTabs.map(row)}
-        <Separator my={8} mx={16} borderColor="$borderColor" />
+        <View my={8} mx={16}>
+          <Line />
+        </View>
         {otherTabs.map(row)}
       </ScrollView>
       <View gap={2} pt={8}>

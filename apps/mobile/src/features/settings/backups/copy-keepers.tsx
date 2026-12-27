@@ -1,7 +1,8 @@
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
 import { Group, Problem } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { AllowButton, TakeBackButton } from '@/features/nodes/trust';
@@ -18,7 +19,7 @@ type ComputerProps = {
 
 function Computer({ name, detail, problem, children }: ComputerProps) {
   return (
-    <XStack gap="$3" items="center" px="$4" py="$2.5" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow>
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">
           {name}
@@ -29,7 +30,7 @@ function Computer({ name, detail, problem, children }: ComputerProps) {
         </Text>
       </YStack>
       {children}
-    </XStack>
+    </LinedRow>
   );
 }
 

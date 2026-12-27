@@ -1,6 +1,7 @@
 import type { Node } from '@tsynapse/api';
 import { Group, PlatformIcon, Section } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { LinedRow } from '@tsynapse/ui/show/line';
+import { Text, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import type { Obstacle } from '@/features/nodes/capabilities';
@@ -15,7 +16,7 @@ function Computer({ node, obstacle }: ComputerProps) {
     node.connected && node.withheldCapabilities.some(({ capability }) => capability === 'folders');
   const mayAllow = isOffered && node.trust?.mayAllow === true;
   return (
-    <XStack gap="$3" items="center" px="$4" py="$3" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow>
       <PlatformIcon platform={node.os} />
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">
@@ -26,7 +27,7 @@ function Computer({ node, obstacle }: ComputerProps) {
         </PlainText>
       </YStack>
       {mayAllow ? <AllowButton node={node} capability="folders" /> : null}
-    </XStack>
+    </LinedRow>
   );
 }
 

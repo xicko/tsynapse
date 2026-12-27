@@ -1,7 +1,8 @@
 import { Button, FieldNote, Reveal, Swap } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState, type ReactNode } from 'react';
 import { Linking, useWindowDimensions } from 'react-native';
-import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 
@@ -83,9 +84,8 @@ function RecordingPart({ voice }: { readonly voice: Voice }) {
 function RecognizingPart({ voice }: { readonly voice: Voice }) {
   return (
     <XStack items="center" gap="$2" minH={44}>
-      <Spinner size="small" color="$textMuted" />
       <View flex={1}>
-        <Words>Turning it into text…</Words>
+        <Waiting atOnce label="Turning it into text…" />
       </View>
       <Button aria-label="Cancel the recording" onPress={voice.cancel}>
         Cancel

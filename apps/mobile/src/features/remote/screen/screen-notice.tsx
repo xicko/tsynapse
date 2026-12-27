@@ -1,6 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Button, Card, FadeIn } from '@tsynapse/ui';
-import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';
@@ -95,12 +96,7 @@ function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticePro
     case 'idle':
     case 'opening':
     case 'live':
-      return (
-        <XStack role="status" items="center" gap="$2.5">
-          <Spinner size="small" color="$color" />
-          <Text shrink={1}>{`Connecting to ${device.displayName}…`}</Text>
-        </XStack>
-      );
+      return <Waiting label={`Connecting to ${device.displayName}…`} />;
   }
 }
 

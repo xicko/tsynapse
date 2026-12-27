@@ -1,5 +1,6 @@
 import type { HeavyWork } from '@tsynapse/api';
 import { Group, Row } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { Text, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
@@ -31,14 +32,14 @@ const stateOf = ({ work: { state, since }, now }: WorkRowProps) =>
 
 function OwnWork({ work, now }: WorkRowProps) {
   return (
-    <YStack px="$4" py="$2.5" gap="$0.5" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow flexDirection="column" items="stretch" gap="$0.5">
       <Text fontSize="$3" fontWeight="500" numberOfLines={2}>
         {revealHidden(work.command)}
       </Text>
       <Text fontSize="$2" color="$textMuted">
         {`${stateOf({ work, now })} · Not from an agent`}
       </Text>
-    </YStack>
+    </LinedRow>
   );
 }
 

@@ -17,6 +17,7 @@ const spoken: Readonly<Record<string, string>> = {
   '?': 'Question mark',
   Ctrl: 'Control',
   Esc: 'Escape',
+  '1–9': '1 to 9',
 };
 
 type Together = readonly string[];
@@ -41,10 +42,11 @@ function KeyCap({ children }: { readonly children: string }) {
   );
 }
 
-type KeysProps = { readonly ways: readonly Together[] };
+type KeysProps = { readonly ways: readonly Together[]; readonly then?: string };
 
-export function Keys({ ways }: KeysProps) {
-  const label = ways.map((keys) => keys.map((key) => spoken[key] ?? key).join(' ')).join(' or ');
+export function Keys({ ways, then }: KeysProps) {
+  const said = ways.map((keys) => keys.map((key) => spoken[key] ?? key).join(' ')).join(' or ');
+  const label = then ? `${said} ${then}` : said;
   return (
     <XStack
       role="img"
@@ -68,6 +70,11 @@ export function Keys({ ways }: KeysProps) {
           ))}
         </Fragment>
       ))}
+      {then ? (
+        <Text pl="$1" fontSize="$1" color="$textMuted">
+          {then}
+        </Text>
+      ) : null}
     </XStack>
   );
 }

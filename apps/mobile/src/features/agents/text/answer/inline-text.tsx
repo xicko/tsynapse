@@ -1,6 +1,5 @@
-import { focusRingOutside } from '@tsynapse/ui';
-import { memo, useMemo, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Link } from '@tsynapse/ui/show/link';
 import { Text } from 'tamagui';
 
 import { openDevice } from '@/features/devices/open-device';
@@ -57,29 +56,6 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
   );
 }
 
-type LinkProps = { readonly open: () => void; readonly children: ReactNode };
-
-function LinkText({ open, children }: LinkProps) {
-  const keys = {
-    tabIndex: 0,
-    onKeyDown: ({ key }: { readonly key: string }) => {
-      if (key === 'Enter') open();
-    },
-  } as const;
-  return (
-    <Text
-      role="link"
-      color="$infoText"
-      cursor="pointer"
-      focusVisibleStyle={focusRingOutside}
-      onPress={open}
-      {...(Platform.OS === 'web' ? keys : {})}
-    >
-      {children}
-    </Text>
-  );
-}
-
 type GroupProps = Omit<RunTextProps, 'run' | 'isLink'> & { readonly group: RunGroup };
 
 function Runs({ group, isLink, ...look }: GroupProps & Pick<RunTextProps, 'isLink'>) {
@@ -90,9 +66,9 @@ function DeviceText({ name, ...group }: GroupProps & { readonly name: string }) 
   const device = useNamedDevice(name);
   if (!device) return <Runs isLink={false} {...group} />;
   return (
-    <LinkText open={() => openDevice(device)}>
+    <Link inText onPress={() => openDevice(device)}>
       <Runs isLink {...group} />
-    </LinkText>
+    </Link>
   );
 }
 
@@ -100,9 +76,9 @@ function PageText({ address, ...group }: GroupProps & { readonly address: string
   const pages = usePages();
   if (pages) {
     return (
-      <LinkText open={() => pages.openAt(address)}>
+      <Link inText onPress={() => pages.openAt(address)}>
         <Runs isLink {...group} />
-      </LinkText>
+      </Link>
     );
   }
   const isWritten = group.group.runs.some(({ text }) => text.includes(address));
@@ -127,9 +103,9 @@ function SiteLink({ target, site, sessionId, ...group }: SiteLinkProps) {
     if (!namesAnother(text, site) || (await agreesToOpen(target))) mutate(site.path);
   };
   return (
-    <LinkText open={() => void open()}>
+    <Link inText onPress={() => void open()}>
       <Runs isLink {...group} />
-    </LinkText>
+    </Link>
   );
 }
 
@@ -140,9 +116,9 @@ function AddressText({ target, ...group }: GroupProps & { readonly target: strin
     return <SiteLink target={target} site={site} sessionId={pages.sessionId} {...group} />;
   }
   return (
-    <LinkText open={() => void askToOpen(target)}>
+    <Link inText onPress={() => void askToOpen(target)}>
       <Runs isLink {...group} />
-    </LinkText>
+    </Link>
   );
 }
 

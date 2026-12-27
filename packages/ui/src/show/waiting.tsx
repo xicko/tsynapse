@@ -4,18 +4,19 @@ import { FadeIn } from '../components/fade-in';
 import { shortWait } from '../components/pressable';
 
 type WaitingProps = {
-  readonly label: string;
+  readonly label?: string;
   readonly wordless?: boolean;
   readonly atOnce?: boolean;
 };
 
 export function Waiting({ label, wordless = false, atOnce = false }: WaitingProps) {
+  const told = label ? ({ role: 'status', 'aria-label': label } as const) : { 'aria-hidden': true };
   return (
-    <View role="status" aria-busy aria-label={label} shrink={1} minW={0}>
+    <View {...told} aria-busy shrink={1} minW={0}>
       <FadeIn after={shortWait} still={atOnce}>
         <XStack items="center" gap="$2.5">
           <Spinner aria-hidden size="small" color="$textMuted" />
-          {wordless ? null : (
+          {wordless || !label ? null : (
             <Text shrink={1} minW={0} fontSize="$2" color="$textMuted">
               {label}
             </Text>

@@ -1,6 +1,9 @@
-import type { Job, JobRun } from '@tsynapse/api';
-import { FadeIn, GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
+import type { JobRun } from '@tsynapse/api';
+import { GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactElement } from 'react';
+import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { QueryList } from '@/queries/query-list';
@@ -34,7 +37,7 @@ function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const printsNow = isCommand(job) && run.status === 'running';
   const saysMore = run.status !== 'succeeded' || !run.hasOutput;
   return (
-    <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow flexDirection="column" items="stretch" gap="$1">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
         <Text fontWeight="600" color={runState(run).color}>
           {runLabel(run)}
@@ -60,7 +63,7 @@ function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
           <SessionLink sessionId={run.sessionId} />
         </View>
       ) : null}
-    </YStack>
+    </LinedRow>
   );
 }
 
@@ -108,18 +111,20 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
           </Text>
         </YStack>
       }
-      loading="Loading the history…"
-      failed="Could not load the history"
-      empty={{ title: 'This job never ran', message: 'Each run is listed here with its result.' }}
-      renderItem={(run) => (
-        <GroupPart first={run === data?.[0]} last={run === data?.at(-1)}>
-          <RunRow run={run} now={now} delivery={deliveryText(run, nameOf, now)} />
-        </GroupPart>
-      )}
-      keyOf={keyOf}
-      listId={jobId}
-      column="list"
-      gap={0}
+      ListEmptyComponent={
+        isPending && !problem ? (
+          <Waiting wordless label="Loading the runs" />
+        ) : (
+          <Text color="$textMuted">{nothing}</Text>
+        )
+      }
+      ListFooterComponent={
+        <ListFooter
+          loading={isFetchingNextPage}
+          failed={isFetchNextPageError}
+          onRetry={loadNextPage}
+        />
+      }
     />
   );
 }

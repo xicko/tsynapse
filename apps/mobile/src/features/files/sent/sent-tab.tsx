@@ -1,6 +1,7 @@
 import type { FileArrival } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { confirm, showToast } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
@@ -36,9 +37,9 @@ const ways = { direct: 'directly', hub: 'through the hub' } as const;
 
 function SentFrame({ children }: { readonly children: ReactNode }) {
   return (
-    <View px="$4" py="$2.5" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow flexDirection="column" items="stretch">
       {children}
-    </View>
+    </LinedRow>
   );
 }
 

@@ -1,6 +1,7 @@
 import { Button, Problem } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactNode } from 'react';
-import { Spinner, Text, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import type { EarlierEvents } from './timeline';
 
@@ -17,7 +18,7 @@ export function EarlierHeader({ earlier, start, removed, origin }: EarlierHeader
   const { available, loading, failed, load } = earlier;
   return (
     <YStack minH={earlierHeight} items="center" justify="center" gap="$2">
-      {loading ? <Spinner color="$color" /> : null}
+      {loading ? <Waiting wordless label="Loading what happened before" /> : null}
       {failed && !loading ? <Problem>Could not load what happened before.</Problem> : null}
       {available && !loading ? <Button onPress={load}>Show earlier</Button> : null}
       {available || loading ? null : (

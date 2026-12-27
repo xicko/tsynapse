@@ -1,5 +1,6 @@
 import { Square, SquareCheck } from '@tamagui/lucide-icons';
 import { memo } from 'react';
+import { Line } from '@tsynapse/ui/show/line';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import type { Block, Heading, List, ListItem } from '../markdown/blocks';
@@ -111,7 +112,11 @@ const BlockView = memo(function BlockView({ block, growing }: BlockProps) {
     case 'table':
       return <TableBlock table={block} />;
     case 'rule':
-      return <View role="separator" height={1} my="$1" bg="$borderStrong" />;
+      return (
+        <View my="$1">
+          <Line tone="strong" />
+        </View>
+      );
   }
 });
 

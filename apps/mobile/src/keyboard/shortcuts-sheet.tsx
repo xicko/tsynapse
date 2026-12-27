@@ -1,5 +1,6 @@
 import { BottomSheet, Section } from '@tsynapse/ui';
-import type { SheetDefinition } from '@tsynapse/ui/sheets';
+import { Keys } from '@tsynapse/ui/show/keys';
+import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -13,46 +14,51 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-type Keys = { readonly action: string; readonly keys: string | undefined };
+type Ways = readonly (readonly string[])[];
+type Action = { readonly action: string; readonly ways: Ways; readonly then?: string };
 
-function groupsHere(): readonly { readonly title: string; readonly keys: readonly Keys[] }[] {
+const held = (letter: string): Ways => {
+  const label = shortcutLabel(letter) ?? '';
+  return [label.startsWith('⌘') ? ['⌘', label.slice(1)] : label.split('+')];
+};
+
+function groupsHere(): readonly { readonly title: string; readonly actions: readonly Action[] }[] {
   const inApp = hasPageKeys();
   const onApple = shortcutLabel('k') === '⌘K';
   return [
     {
       title: 'Everywhere',
-      keys: [
-        { action: 'Search and commands', keys: shortcutLabel('k') },
-        { action: 'Show or hide the names in the sidebar', keys: shortcutLabel('b') },
+      actions: [
+        { action: 'Search and commands', ways: held('k') },
+        { action: 'Show or hide the names in the sidebar', ways: held('b') },
         ...(inApp
           ? [
-              {
-                action: 'Open the pages in the order of the sidebar',
-                keys: `${shortcutLabel('1')} to 9`,
-              },
-              { action: 'Settings', keys: shortcutLabel(',') },
+              { action: 'Open the pages in the order of the sidebar', ways: held('1–9') },
+              { action: 'Settings', ways: held(',') },
             ]
           : []),
-        { action: 'This list', keys: '?' },
+        { action: 'This list', ways: [['?']] },
       ],
     },
     {
       title: 'In a list',
-      keys: [
-        { action: 'Search in it', keys: inApp ? `/ or ${shortcutLabel('f')}` : '/' },
-        { action: 'Show the next or the previous one beside it', keys: '↑ ↓' },
-        { action: 'Go into what is shown, and back', keys: 'Enter, Esc' },
-        { action: 'Delete the chosen one', keys: onApple ? '⌫' : 'Delete' },
+      actions: [
+        { action: 'Search in it', ways: [['/'], ...(inApp ? held('f') : [])] },
+        { action: 'Show the next or the previous one beside it', ways: [['↑'], ['↓']] },
+        { action: 'Go into what is shown', ways: [['Enter']] },
+        { action: 'Go back', ways: [['Esc']] },
+        { action: 'Delete the chosen one', ways: [[onApple ? '⌫' : 'Delete']] },
         {
           action: 'Select several files or notifications',
-          keys: onApple ? '⌘ or ⇧ and a click' : 'Ctrl or Shift and a click',
+          ways: onApple ? [['⌘'], ['⇧']] : [['Ctrl'], ['Shift']],
+          then: 'and a click',
         },
-        { action: 'Open the menu of a row', keys: 'Shift+F10 or a right click' },
+        { action: 'Open the menu of a row', ways: [['Shift', 'F10']], then: 'or a right click' },
       ],
     },
     {
       title: 'In a text',
-      keys: [{ action: 'Send a note or a message to an agent', keys: shortcutLabel('↵') }],
+      actions: [{ action: 'Send a note or a message to an agent', ways: held('↵') }],
     },
   ];
 }
@@ -62,14 +68,14 @@ export function ShortcutsSheet() {
     <BottomSheet id="shortcuts-sheet" title="Keyboard shortcuts">
       <SheetScroll>
         <YStack gap="$5">
-          {groupsHere().map(({ title, keys: rows }) => (
+          {groupsHere().map(({ title, actions }) => (
             <Section key={title} label={title}>
-              {rows.map(({ action, keys }) => (
-                <XStack key={action} justify="space-between" gap="$4">
-                  <Text shrink={1}>{action}</Text>
-                  <Text color="$textMuted" shrink={0}>
-                    {keys}
+              {actions.map(({ action, ...keys }) => (
+                <XStack key={action} items="center" justify="space-between" gap="$4">
+                  <Text flex={1} minW={0}>
+                    {action}
                   </Text>
+                  <Keys {...keys} />
                 </XStack>
               ))}
             </Section>

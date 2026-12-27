@@ -1,6 +1,7 @@
 import type { AgentPullRequest, AgentSessionBranch } from '@tsynapse/api';
 import { ExternalLink, GitBranch, GitMerge, GitPullRequest } from '@tamagui/lucide-icons';
-import { Group, Reveal, Row } from '@tsynapse/ui';
+import { Button, Group, Reveal, Row } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { askToOpen } from '../text/answer/ask-to-open';
@@ -39,7 +40,7 @@ type BranchRowProps = {
 function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
   const help = helpFor(branch.pullRequestUnknown, computer);
   return (
-    <XStack gap="$3" px="$4" py="$2.5" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow items="flex-start">
       <View shrink={0}>
         <GitBranch size={20} color="$textMuted" />
       </View>
@@ -58,7 +59,7 @@ function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
           {help ? <GitHubHelp help={help} nodeId={nodeId} /> : null}
         </Reveal>
       </YStack>
-    </XStack>
+    </LinedRow>
   );
 }
 

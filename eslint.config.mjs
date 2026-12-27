@@ -114,6 +114,13 @@ const opensNoFold = [
   'packages/ui/src/{dates/parts/month-head,fields/search-line,popover/popover}.tsx',
 ];
 
+const partsOfTamagui = {
+  name: 'tamagui',
+  importNames: ['Accordion', 'Avatar', 'Checkbox', 'RadioGroup', 'Separator', 'Spinner', 'Switch'],
+  message:
+    'Use `Waiting`, `Line`, `Avatar`, `Accordion`, `Checkbox`, `ChoiceList` or `Switch` of `@tsynapse/ui`. They bring the name, the look and the calm.',
+};
+
 const layout =
   '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
 const inMotion = '[key.name=/^(transitionDuration|animationDuration)$/]';
@@ -246,6 +253,11 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { paths: [partsOfTamagui] }] },
+  },
+  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx'],

@@ -1,4 +1,4 @@
-import { Text, View, XStack } from 'tamagui';
+import { Line } from '@tsynapse/ui/show/line';
 
 import type { Helpers } from '../helpers/helper-queries';
 import { HelperRow } from '../helpers/helper-row';
@@ -7,18 +7,6 @@ import { AnswerPartText } from '../text/answer-text';
 import { EventRow } from './event-row';
 import { StepsRowView } from './steps/steps-row';
 import type { StoredRow } from './timeline-rows';
-
-function NewsLine() {
-  return (
-    <XStack items="center" gap="$3">
-      <View flex={1} height={1} bg="$info" />
-      <Text role="heading" fontSize="$1" fontWeight="600" color="$infoText">
-        Since you looked
-      </Text>
-      <View flex={1} height={1} bg="$info" />
-    </XStack>
-  );
-}
 
 type TimelineRowViewProps = {
   readonly id: string;
@@ -33,7 +21,7 @@ export function TimelineRowView(props: TimelineRowViewProps) {
   const { id, sessionId, row, helpers, isGoingOn, now } = props;
   switch (row.kind) {
     case 'news':
-      return <NewsLine />;
+      return <Line tone="info" label="Since you looked" />;
     case 'answer':
       return <AnswerPartText part={row.part} />;
     case 'helper': {

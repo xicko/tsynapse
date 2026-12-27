@@ -1,7 +1,7 @@
 import { Server } from '@tamagui/lucide-icons';
 import { Group, Problem, Reveal, Row, Section } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useEffect, useState } from 'react';
-import { Spinner, Text, XStack } from 'tamagui';
 
 import type { FoundHub } from '@/desktop/desktop-shell';
 
@@ -34,12 +34,7 @@ function useSearch(): readonly FoundHub[] | undefined {
 }
 
 function Looking() {
-  return (
-    <XStack role="status" gap="$3" items="center">
-      <Spinner color="$color" />
-      <Text color="$textMuted">Looking for your hub on the tailnet…</Text>
-    </XStack>
-  );
+  return <Waiting label="Looking for your hub on the tailnet…" />;
 }
 
 export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: string) => void }) {

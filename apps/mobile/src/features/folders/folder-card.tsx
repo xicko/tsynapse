@@ -1,5 +1,6 @@
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, StatusDot } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -24,7 +25,7 @@ const colors = { danger: '$dangerText', success: '$successText' } as const;
 function Computer({ computer, node, state, children }: ComputerProps) {
   const { tone, words } = state;
   return (
-    <XStack gap="$3" px="$4" py="$3" borderTopWidth={1} borderColor="$borderColor">
+    <LinedRow items="flex-start">
       <PlatformIcon platform={node?.os} />
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">
@@ -48,7 +49,7 @@ function Computer({ computer, node, state, children }: ComputerProps) {
         </XStack>
         {children}
       </YStack>
-    </XStack>
+    </LinedRow>
   );
 }
 
@@ -97,15 +98,7 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
           </Computer>
         );
       })}
-      <XStack
-        justify="flex-end"
-        flexWrap="wrap"
-        gap="$2"
-        px="$4"
-        py="$3"
-        borderTopWidth={1}
-        borderColor="$borderColor"
-      >
+      <LinedRow justify="flex-end" flexWrap="wrap" gap="$2">
         <Button
           look="outline"
           px="$3"
@@ -123,7 +116,7 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
         >
           Change
         </Button>
-      </XStack>
+      </LinedRow>
     </Card>
   );
 }
