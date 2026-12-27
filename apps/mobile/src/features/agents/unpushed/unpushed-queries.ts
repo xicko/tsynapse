@@ -16,5 +16,6 @@ export function useUnpushed(nodeId: string) {
     staleTime: freshFor,
     refetchOnWindowFocus: false,
     retry: false,
+    meta: { hasNoEvents: true },
   });
 }

@@ -119,6 +119,7 @@ test('what was not looked at never looks finished', async () => {
   expect(
     await screen.findByText('Update tsynapse on this computer to see this.'),
   ).toBeOnTheScreen();
+  expect(on('desk').getByText('Not looked at')).toBeOnTheScreen();
   expect(await screen.findByText('Git is not installed there.')).toBeOnTheScreen();
   expect(
     await screen.findByText('Could not read archive. 1 older branch is not shown.'),
@@ -156,6 +157,17 @@ test('coming back to the window does not look through a computer again', async (
     focusManager.setFocused(true);
     await Promise.resolve();
   });
+  expect(asked()).toEqual(['desk']);
+});
+
+test('the first line to the hub does not look through a computer again', async () => {
+  known.nodes = [computer('desk', { capabilities: ['agent'] })];
+  answer({ desk: () => found([]) });
+  await open();
+  expect(await on('desk').findByText('Everything is pushed')).toBeOnTheScreen();
+  const before = hub.countOf('get', '/nodes');
+  await hub.connect();
+  await waitFor(() => expect(hub.countOf('get', '/nodes')).toBeGreaterThan(before));
   expect(asked()).toEqual(['desk']);
 });
 

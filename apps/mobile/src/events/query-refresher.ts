@@ -52,7 +52,8 @@ export function createQueryRefresher(queryClient: QueryClient, turns: Turns): Qu
     refresh,
     refreshAll: () => {
       const queries = queryClient.getQueryCache().getAll();
-      refresh(queries.map(({ queryKey }) => queryKey));
+      const told = queries.filter(({ meta }) => meta?.['hasNoEvents'] !== true);
+      refresh(told.map(({ queryKey }) => queryKey));
     },
     startAgain: () => void invalidate({}),
   };
