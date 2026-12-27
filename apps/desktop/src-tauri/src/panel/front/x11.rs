@@ -1,10 +1,13 @@
-use std::error::Error;
+use std::{error::Error, fs, io};
 
 use x11rb::{
     connection::Connection,
     errors::ReplyError,
     protocol::{
-        xproto::{AtomEnum, ConnectionExt as _, KEY_PRESS_EVENT, KEY_RELEASE_EVENT},
+        res::{ClientIdMask, ClientIdSpec, ConnectionExt as _},
+        xproto::{
+            AtomEnum, ConnectionExt as _, GrabMode, GrabStatus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
+        },
         xtest::ConnectionExt as _,
     },
     rust_connection::RustConnection,
@@ -31,13 +34,27 @@ pub struct Window {
 
 pub fn find() -> Option<Window> {
     let found = Screen::open().and_then(|screen| {
-        let id = screen.window_in_front()?;
-        Ok(id.map(|id| Window { screen, id }))
+        let Some(id) = screen.window_in_front()? else {
+            return Ok(None);
+        };
+        let takes_paste = !runs_a_terminal(screen.process_of(id)?)?;
+        Ok(takes_paste.then_some(Window { screen, id }))
     });
     found.unwrap_or_else(|error| {
-        log::warn!("nobody knows which window is in front: {error}");
+        log::warn!("the panel only copies, the program in front is unknown: {error}");
         None
     })
+}
+
+fn runs_a_terminal(process: u32) -> io::Result<bool> {
+    for file in fs::read_dir(format!("/proc/{process}/fd"))? {
+        match fs::read_link(file?.path()) {
+            Ok(path) if path.file_name().is_some_and(|name| name == "ptmx") => return Ok(true),
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            Ok(_) | Err(_) => {}
+        }
+    }
+    Ok(false)
 }
 
 impl Screen {
@@ -72,6 +89,16 @@ impl Screen {
             .filter(|id| *id != x11rb::NONE))
     }
 
+    fn process_of(&self, window: u32) -> Answer<u32> {
+        let asked = ClientIdSpec {
+            client: window,
+            mask: ClientIdMask::LOCAL_CLIENT_PID,
+        };
+        let told = self.connection.res_query_client_ids(&[asked])?.reply()?;
+        let process = told.ids.iter().find_map(|id| id.value.first());
+        Ok(*process.ok_or("it runs on another computer")?)
+    }
+
     fn has_a_key_down(&self) -> Result<bool, ReplyError> {
         let keys = self.connection.query_keymap()?.reply()?.keys;
         Ok(keys.iter().any(|eight| *eight != 0))
@@ -99,8 +126,34 @@ impl Screen {
         Ok(found)
     }
 
-    fn press_paste(&self) -> Answer<()> {
-        let [control, letter] = self.keys([CONTROL, LETTER_V])?;
+    fn is_keyboard_taken(&self) -> Answer<bool> {
+        let mode = GrabMode::ASYNC;
+        let asked = self
+            .connection
+            .grab_keyboard(false, self.root, NOW, mode, mode)?;
+        if asked.reply()?.status != GrabStatus::SUCCESS {
+            return Ok(true);
+        }
+        self.connection.ungrab_keyboard(NOW)?.check()?;
+        Ok(false)
+    }
+
+    fn press_paste(&self, window: u32) -> Answer<()> {
+        let keys = self.keys([CONTROL, LETTER_V])?;
+        self.connection.grab_server()?.check()?;
+        let pressed = self.press_while_others_wait(window, keys);
+        let let_go = self.connection.ungrab_server()?.check();
+        pressed?;
+        Ok(let_go?)
+    }
+
+    fn press_while_others_wait(&self, window: u32, [control, letter]: [u8; 2]) -> Answer<()> {
+        if self.window_in_front()? != Some(window) {
+            return Err("another window came to the front".into());
+        }
+        if self.is_keyboard_taken()? {
+            return Err("another program holds the keyboard, as a lock screen does".into());
+        }
         for (kind, key) in [
             (KEY_PRESS_EVENT, control),
             (KEY_PRESS_EVENT, letter),
@@ -129,6 +182,27 @@ impl Front for Window {
     }
 
     fn press_paste(&self) -> Result<(), String> {
-        self.screen.press_paste().map_err(|error| error.to_string())
+        let pressed = self.screen.press_paste(self.id);
+        pressed.map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        fs::File,
+        process::{self, Command},
+    };
+
+    use super::*;
+
+    #[test]
+    fn a_program_that_runs_a_terminal_is_known_by_what_it_holds() {
+        let mut quiet = Command::new("sleep").arg("60").spawn().unwrap();
+        assert!(!runs_a_terminal(quiet.id()).unwrap());
+        quiet.kill().unwrap();
+        quiet.wait().unwrap();
+        let _terminal = File::open("/dev/ptmx").unwrap();
+        assert!(runs_a_terminal(process::id()).unwrap());
     }
 }

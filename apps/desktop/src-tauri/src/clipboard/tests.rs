@@ -119,6 +119,18 @@ fn a_secret_leaves_the_clipboard_after_its_time() {
 }
 
 #[test]
+fn a_taken_text_is_known_until_something_else_is_there() {
+    let (fake, clipboard, _told) = start();
+    let first = clipboard.take("again".into(), None).unwrap();
+    assert!(clipboard.still_has(first));
+    clipboard.put(clip("from the phone", 0, None));
+    assert!(!clipboard.still_has(first));
+    let second = clipboard.take("again".into(), None).unwrap();
+    fake.copy(&[TEXT], "again");
+    assert!(!clipboard.still_has(second));
+}
+
+#[test]
 fn an_app_that_ends_leaves_no_secret_and_takes_nothing_else() {
     let (fake, clipboard, _told) = start();
     clipboard.take("a secret".into(), Some(600)).unwrap();

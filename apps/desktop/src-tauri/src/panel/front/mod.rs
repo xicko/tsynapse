@@ -32,6 +32,8 @@ pub enum Missed {
     KeysHeld,
     #[error("another window came to the front")]
     AnotherWindow,
+    #[error("something else was copied in between")]
+    AnotherCopy,
     #[error("the system did not take the keys: {0}")]
     Refused(String),
 }
@@ -47,11 +49,20 @@ pub fn takes_keys() -> bool {
     cfg!(not(target_os = "macos")) && !clipboard::is_closed_to_apps()
 }
 
-pub fn paste_into(front: &impl Front, leave: impl FnOnce()) -> Result<(), Missed> {
-    paste_with(PATIENCE, front, leave)
+pub fn paste_into(
+    front: &impl Front,
+    is_still_copied: impl Fn() -> bool,
+    leave: impl FnOnce(),
+) -> Result<(), Missed> {
+    paste_with(PATIENCE, front, is_still_copied, leave)
 }
 
-fn paste_with(patience: Patience, front: &impl Front, leave: impl FnOnce()) -> Result<(), Missed> {
+fn paste_with(
+    patience: Patience,
+    front: &impl Front,
+    is_still_copied: impl Fn() -> bool,
+    leave: impl FnOnce(),
+) -> Result<(), Missed> {
     let are_released = comes_true(patience.for_the_keys, || !front.holds_keys());
     if are_released {
         front.bring_back();
@@ -64,6 +75,9 @@ fn paste_with(patience: Patience, front: &impl Front, leave: impl FnOnce()) -> R
         return Err(Missed::AnotherWindow);
     }
     thread::sleep(patience.settles);
+    if !is_still_copied() {
+        return Err(Missed::AnotherCopy);
+    }
     if !front.is_back() {
         return Err(Missed::AnotherWindow);
     }
@@ -114,8 +128,9 @@ mod tests {
             self.steps.borrow_mut().push(step);
         }
 
-        fn paste(&self) -> (Result<(), Missed>, Vec<&'static str>) {
-            let pasted = paste_with(QUICK, self, || self.step("the panel leaves"));
+        fn paste(&self, is_still_copied: bool) -> (Result<(), Missed>, Vec<&'static str>) {
+            let leave = || self.step("the panel leaves");
+            let pasted = paste_with(QUICK, self, || is_still_copied, leave);
             (pasted, self.steps.take())
         }
     }
@@ -147,22 +162,29 @@ mod tests {
 
     #[test]
     fn it_pastes_once_the_keys_are_up_and_the_window_is_back() {
-        let (pasted, steps) = Screen::new(2, 2).paste();
+        let (pasted, steps) = Screen::new(2, 2).paste(true);
         assert_eq!(pasted, Ok(()));
         assert_eq!(steps, ["back", "the panel leaves", "paste"]);
     }
 
     #[test]
     fn a_key_that_stays_down_never_reaches_the_program_with_a_paste() {
-        let (pasted, steps) = Screen::new(u32::MAX, 0).paste();
+        let (pasted, steps) = Screen::new(u32::MAX, 0).paste(true);
         assert_eq!(pasted, Err(Missed::KeysHeld));
         assert_eq!(steps, ["the panel leaves"]);
     }
 
     #[test]
     fn nothing_is_pasted_into_another_window() {
-        let (pasted, steps) = Screen::new(0, u32::MAX).paste();
+        let (pasted, steps) = Screen::new(0, u32::MAX).paste(true);
         assert_eq!(pasted, Err(Missed::AnotherWindow));
+        assert_eq!(steps, ["back", "the panel leaves"]);
+    }
+
+    #[test]
+    fn what_was_copied_in_between_is_not_pasted() {
+        let (pasted, steps) = Screen::new(0, 0).paste(false);
+        assert_eq!(pasted, Err(Missed::AnotherCopy));
         assert_eq!(steps, ["back", "the panel leaves"]);
     }
 }

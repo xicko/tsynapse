@@ -337,10 +337,14 @@ impl Desktop {
         }
     }
 
-    pub fn take_text(&self, text: String, seconds_left: Option<u64>) -> Result<()> {
+    pub fn take_text(&self, text: String, seconds_left: Option<u64>) -> Result<u64> {
         self.clipboard
             .take(text, seconds_left)
             .map_err(Error::Clipboard)
+    }
+
+    pub fn still_has_text(&self, put: u64) -> bool {
+        self.clipboard.still_has(put)
     }
 
     pub fn ignore_next_copy(&self, on: bool) {

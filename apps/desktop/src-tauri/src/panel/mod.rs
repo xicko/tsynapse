@@ -156,8 +156,9 @@ pub fn hide(app: &AppHandle) {
     app.state::<Panel>().hide();
 }
 
-pub fn hide_and_paste(app: &AppHandle) {
-    let may_paste = app.state::<Arc<Desktop>>().settings().paste && has_the_focus(app);
+pub fn hide_and_paste(app: &AppHandle, put: u64) {
+    let desktop = Arc::clone(&app.state::<Arc<Desktop>>());
+    let may_paste = desktop.settings().allowed.paste && has_the_focus(app);
     let front = app.state::<Panel>().front().take();
     let Some(front) = front.filter(|_| may_paste) else {
         hide(app);
@@ -165,7 +166,8 @@ pub fn hide_and_paste(app: &AppHandle) {
     };
     let app = app.clone();
     spawn_blocking(move || {
-        if let Err(missed) = front::paste_into(&front, || hide(&app)) {
+        let is_still_copied = || desktop.still_has_text(put);
+        if let Err(missed) = front::paste_into(&front, is_still_copied, || hide(&app)) {
             log::warn!("the chosen text is only in the clipboard: {missed}");
         }
     });

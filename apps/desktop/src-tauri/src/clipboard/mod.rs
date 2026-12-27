@@ -142,14 +142,18 @@ impl Clipboard {
         }
     }
 
-    pub fn take(&self, text: String, seconds_left: Option<u64>) -> Result<(), String> {
+    pub fn take(&self, text: String, seconds_left: Option<u64>) -> Result<u64, String> {
         let mut state = self.lock();
         if state.board.is_none() {
             state.board = Some((self.open)()?);
         }
         self.write(&mut state, text, seconds_left)?;
         state.changed_at = Some(SystemTime::now());
-        Ok(())
+        Ok(state.puts)
+    }
+
+    pub fn still_has(&self, put: u64) -> bool {
+        has(&self.lock(), put)
     }
 
     fn write(
@@ -193,8 +197,7 @@ impl Clipboard {
     fn clear(&self, put: u64) {
         let mut state = self.lock();
         let Some(board) = &state.board else { return };
-        let is_still_there = board.formats().iter().any(|format| format == marks::OURS);
-        if state.puts == put && is_still_there {
+        if has(&state, put) {
             if let Err(error) = board.clear() {
                 log::warn!("a secret was not taken off the clipboard: {error}");
             }
@@ -227,6 +230,11 @@ impl Clipboard {
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+fn has(state: &State, put: u64) -> bool {
+    let is_ours = |board: &dyn Board| board.formats().iter().any(|format| format == marks::OURS);
+    state.puts == put && state.board.as_deref().is_some_and(is_ours)
 }
 
 fn wait_also_asleep(time: Duration) {

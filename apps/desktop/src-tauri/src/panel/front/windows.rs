@@ -5,13 +5,22 @@ use winsafe::{
 
 use super::Front;
 
-const HELD_WITH_A_CHOICE: [VK; 6] = [
+const HELD_WITH_A_CHOICE: [VK; 15] = [
     VK::RETURN,
     VK::CONTROL,
     VK::SHIFT,
     VK::MENU,
     VK::LWIN,
     VK::RWIN,
+    VK::CHAR_1,
+    VK::CHAR_2,
+    VK::CHAR_3,
+    VK::CHAR_4,
+    VK::CHAR_5,
+    VK::CHAR_6,
+    VK::CHAR_7,
+    VK::CHAR_8,
+    VK::CHAR_9,
 ];
 
 pub struct Window(HWND);

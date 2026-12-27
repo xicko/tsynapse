@@ -52,8 +52,10 @@ One part of the [panel](panel.md) shows the copied texts on top of any app. Ente
 
 - **Pasting is off** until somebody turns on **Paste a chosen text at once** and says yes to the system. The footer says **Paste** or **Copy** before the press.
 - **The text is always in the clipboard first,** so what does not land is one Ctrl+V away. A sensitive text is only copied.
-- **It goes only into the window that was in front when the panel opened** (`src-tauri/src/panel/front/`). The app waits until every key is up, so a held Enter sends no message there. When a key stays down for 2 seconds, or another window comes to the front, nothing is pressed.
-- **Some programs take nothing:** on Windows one that runs as administrator, and on Linux a terminal that wants Ctrl+Shift+V. The system does not tell the app.
+- **It goes only into the window that was in front when the panel opened** (`src-tauri/src/panel/front/`). The app waits until every key is up, so a held Enter sends no message there. When a key stays down for 2 seconds, another window comes to the front, or something else is in the clipboard by then, nothing is pressed.
+- **A terminal on Linux gets no keys,** because it wants Ctrl+Shift+V. The X server names the process of a window, and one that holds a terminal (`/dev/ptmx`) or that the app may not look at is only copied to. The app cannot see the terminal inside an editor when another process runs it.
+- **A lock screen gets no keys.** On Windows it is another window. On X11 the old window stays the one in front, but the lock screen holds the keyboard. So the app holds the X server for a moment, looks at both, and presses.
+- **A program that runs as administrator on Windows takes nothing,** and the system does not tell the app.
 - **A Mac only copies.** The app in front stays there, so Cmd+V is enough.
 
 - **The keys of the copied texts belong to other apps** until the clipboard is shared.
