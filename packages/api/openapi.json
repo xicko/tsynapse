@@ -1624,6 +1624,60 @@
         ],
         "type": "object"
       },
+      "AgentLimitDay": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "day": {
+            "description": "When the day began",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Of the limit, as in the list of accounts",
+            "type": "string"
+          },
+          "points": {
+            "description": "How many percent of the whole limit were used on that day. A limit of a few hours can begin anew many times, so it can have more than 100",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "accountId",
+          "name",
+          "day",
+          "points"
+        ],
+        "type": "object"
+      },
+      "AgentLimitDays": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "When each day began, the oldest first",
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "A day without an item is one on which the hub saw nothing used",
+            "items": {
+              "$ref": "#/components/schemas/AgentLimitDay"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentLoadLimit": {
         "additionalProperties": false,
         "properties": {
@@ -3657,6 +3711,53 @@
           "revision",
           "status",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "AgentTokenDay": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "description": "When the day began",
+            "format": "date-time",
+            "type": "string"
+          },
+          "projectId": {
+            "description": "Missing for the sessions without a project",
+            "type": "string"
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/AgentTokens"
+          }
+        },
+        "required": [
+          "day",
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "AgentTokenDays": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "When each day began, the oldest first",
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "A project has no item for a day on which its agents used nothing. What a deleted session used is not here any more",
+            "items": {
+              "$ref": "#/components/schemas/AgentTokenDay"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "items"
         ],
         "type": "object"
       },
@@ -13582,6 +13683,65 @@
         ]
       }
     },
+    "/agent-limit-days": {
+      "get": {
+        "operationId": "list-agent-limit-days",
+        "parameters": [
+          {
+            "description": "How many days, with today as the last one",
+            "explode": false,
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 7,
+              "description": "How many days, with today as the last one",
+              "format": "int64",
+              "maximum": 31,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone in which the days begin",
+            "explode": false,
+            "in": "query",
+            "name": "timeZone",
+            "schema": {
+              "default": "UTC",
+              "description": "The IANA time zone in which the days begin",
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLimitDays"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read how much of each limit was used on each day, as far as the hub saw it",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-load": {
       "get": {
         "operationId": "get-agent-load",
@@ -16919,6 +17079,65 @@
           }
         },
         "summary": "Answer what an agent left for the owner",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-token-days": {
+      "get": {
+        "operationId": "list-agent-token-days",
+        "parameters": [
+          {
+            "description": "How many days, with today as the last one",
+            "explode": false,
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 7,
+              "description": "How many days, with today as the last one",
+              "format": "int64",
+              "maximum": 31,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The IANA time zone in which the days begin",
+            "explode": false,
+            "in": "query",
+            "name": "timeZone",
+            "schema": {
+              "default": "UTC",
+              "description": "The IANA time zone in which the days begin",
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokenDays"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Sum what the agents of each project used on each day",
         "tags": [
           "agents"
         ]

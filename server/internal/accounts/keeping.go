@@ -55,6 +55,9 @@ func (s *Service) take(ctx context.Context, nodeID string, told nodelink.AgentAc
 		if err := queries.ForgetPlaces(ctx, store.ForgetPlacesParams{NodeID: nodeID, Providers: providers, CheckedBefore: now.Add(-placeMemory)}); err != nil {
 			return fmt.Errorf("forget where accounts were used: %w", err)
 		}
+		if err := queries.ForgetOldLimitUse(ctx, now.Add(-keepsUseFor)); err != nil {
+			return fmt.Errorf("forget what was used of limits long ago: %w", err)
+		}
 		if err := queries.ForgetUnusedAccounts(ctx); err != nil {
 			return fmt.Errorf("forget accounts that no computer uses: %w", err)
 		}
@@ -76,6 +79,9 @@ func keep(ctx context.Context, queries *store.Queries, nodeID string, told nodel
 	if told.State == nodelink.AgentAccountRead {
 		account, err := accountFrom(nodeID, told, place.CheckedAt)
 		if err != nil {
+			return err
+		}
+		if err := addUse(ctx, queries, account); err != nil {
 			return err
 		}
 		if err := queries.SaveAccount(ctx, account); err != nil {

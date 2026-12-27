@@ -108,7 +108,7 @@ const projectOf = (
 
 const project = projectOf(ids.project, 'shop', session, { pinned: true, todos: 2 });
 
-const projects = [
+export const projects = [
   project,
   ...sessions.slice(2).map((manager, index) =>
     projectOf(idOf(401 + index), index === 0 ? 'site' : 'notes', manager, {

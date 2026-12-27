@@ -1200,6 +1200,20 @@ WHERE used.at >= sqlc.arg('since')::timestamptz AND session.project_id IS NOT NU
 GROUP BY session.project_id, session.node_id, session.provider, is_today, is_this_week
 ORDER BY session.project_id, session.node_id, session.provider;
 
+-- name: SumTokensOfAgentDays :many
+SELECT
+    width_bucket(used.at, sqlc.arg('days')::timestamptz[])::integer AS day,
+    session.project_id,
+    sum(used.input)::bigint AS input,
+    sum(used.cache_write)::bigint AS cache_write,
+    sum(used.cache_read)::bigint AS cache_read,
+    sum(used.output)::bigint AS output
+FROM agent_tokens AS used
+JOIN agent_sessions AS session ON session.id = used.session_id
+WHERE used.at >= sqlc.arg('since')::timestamptz
+GROUP BY day, session.project_id
+ORDER BY day, session.project_id;
+
 -- name: ListUncountedAgentProjects :many
 SELECT DISTINCT project_id::uuid AS project_id, node_id FROM agent_sessions
 WHERE tokens_counted_at IS NULL AND resume_token <> '' AND project_id IS NOT NULL AND updated_at >= sqlc.arg('since')

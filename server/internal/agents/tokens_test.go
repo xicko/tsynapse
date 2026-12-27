@@ -174,3 +174,33 @@ func TestAProjectSumsTodayAndTheWeekOfEachAccount(t *testing.T) {
 		t.Fatalf("a day long ago is answered with %d", response.Code)
 	}
 }
+
+func TestTokensOfEachDayBelongToTheDayWhereSomebodyIs(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.connected(workshop)
+	disk := b.countsTokens()
+	session := b.startOne()
+	b.deliver(session.ID, state(1, 1, stateWorking))
+	tokyo, err := time.LoadLocation("Asia/Tokyo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := b.clock.read().In(tokyo)
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, tokyo)
+	disk.spans[session.ID] = []nodelink.AgentTokensInSpan{
+		spent(midnight.AddDate(0, 0, -7), 9), spent(midnight.Add(-nodelink.TokenSpan), 5), spent(midnight, 7),
+	}
+	b.countTokens(disk, workshop)
+
+	response := b.phone.Get("/agent-token-days?days=3&timeZone=Asia/Tokyo")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	known := coretest.Decode[AgentTokenDays](t, response.Body.Bytes())
+	outputs := []int64{}
+	for _, item := range known.Items {
+		outputs = append(outputs, item.Tokens.Output)
+	}
+	if len(known.Days) != 3 || !known.Days[2].Equal(midnight) || !slices.Equal(outputs, []int64{5, 7}) {
+		t.Errorf("the days %v have %+v", known.Days, known.Items)
+	}
+}

@@ -2,6 +2,7 @@ import { agentAnswers } from './agents.ts';
 import type { EveryAnswer } from './answer-types.ts';
 import { batteryAnswers } from './battery.ts';
 import { conversationAnswers } from './conversations.ts';
+import { dayAnswers } from './days.ts';
 import { answersOfOneDevice, deviceAnswers } from './devices.ts';
 import { fileAnswers } from './files.ts';
 import { hubAnswers } from './hub.ts';
@@ -19,6 +20,7 @@ export const everyAnswer: EveryAnswer = {
   ...agentAnswers,
   ...batteryAnswers,
   ...conversationAnswers,
+  ...dayAnswers,
   ...deviceAnswers,
   ...fileAnswers,
   ...hubAnswers,

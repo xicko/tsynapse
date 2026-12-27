@@ -10,6 +10,63 @@ import (
 	"time"
 )
 
+const addLimitUse = `-- name: AddLimitUse :exec
+INSERT INTO agent_limit_use AS known (account_id, name, at, points)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (account_id, name, at) DO UPDATE SET points = known.points + excluded.points
+`
+
+type AddLimitUseParams struct {
+	AccountID string
+	Name      string
+	At        time.Time
+	Points    float64
+}
+
+func (q *Queries) AddLimitUse(ctx context.Context, arg AddLimitUseParams) error {
+	_, err := q.db.Exec(ctx, addLimitUse,
+		arg.AccountID,
+		arg.Name,
+		arg.At,
+		arg.Points,
+	)
+	return err
+}
+
+const findAccountBefore = `-- name: FindAccountBefore :one
+SELECT id, provider, name, organization, plan, limits, credits, measured_at FROM agent_accounts WHERE id = $1 AND measured_at < $2
+`
+
+type FindAccountBeforeParams struct {
+	ID         string
+	MeasuredAt time.Time
+}
+
+func (q *Queries) FindAccountBefore(ctx context.Context, arg FindAccountBeforeParams) (AgentAccount, error) {
+	row := q.db.QueryRow(ctx, findAccountBefore, arg.ID, arg.MeasuredAt)
+	var i AgentAccount
+	err := row.Scan(
+		&i.ID,
+		&i.Provider,
+		&i.Name,
+		&i.Organization,
+		&i.Plan,
+		&i.Limits,
+		&i.Credits,
+		&i.MeasuredAt,
+	)
+	return i, err
+}
+
+const forgetOldLimitUse = `-- name: ForgetOldLimitUse :exec
+DELETE FROM agent_limit_use WHERE at < $1
+`
+
+func (q *Queries) ForgetOldLimitUse(ctx context.Context, keptFrom time.Time) error {
+	_, err := q.db.Exec(ctx, forgetOldLimitUse, keptFrom)
+	return err
+}
+
 const forgetPlaces = `-- name: ForgetPlaces :exec
 DELETE FROM agent_account_places
 WHERE node_id = $1 AND NOT provider = ANY($2::text[])
@@ -171,4 +228,53 @@ func (q *Queries) SavePlace(ctx context.Context, arg SavePlaceParams) error {
 		arg.KeepsAccount,
 	)
 	return err
+}
+
+const sumLimitUse = `-- name: SumLimitUse :many
+SELECT
+    account_id,
+    name,
+    width_bucket(at, $1::timestamptz[])::integer AS day,
+    sum(points)::double precision AS points
+FROM agent_limit_use
+WHERE at >= $2
+GROUP BY account_id, name, day
+ORDER BY account_id, name, day
+`
+
+type SumLimitUseParams struct {
+	Days  []time.Time
+	Since time.Time
+}
+
+type SumLimitUseRow struct {
+	AccountID string
+	Name      string
+	Day       int32
+	Points    float64
+}
+
+func (q *Queries) SumLimitUse(ctx context.Context, arg SumLimitUseParams) ([]SumLimitUseRow, error) {
+	rows, err := q.db.Query(ctx, sumLimitUse, arg.Days, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SumLimitUseRow{}
+	for rows.Next() {
+		var i SumLimitUseRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.Name,
+			&i.Day,
+			&i.Points,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

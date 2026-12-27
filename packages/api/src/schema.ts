@@ -365,6 +365,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-limit-days': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read how much of each limit was used on each day, as far as the hub saw it */
+    readonly get: operations['list-agent-limit-days'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-load': {
     readonly parameters: {
       readonly query?: never;
@@ -1221,6 +1238,23 @@ export interface paths {
      * @description The answer goes to the session as a message of the owner, with the words of the agent quoted. When that session cannot go on, the manager of its project gets it. A refused message leaves the entry open.
      */
     readonly post: operations['answer-agent-todo'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-token-days': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Sum what the agents of each project used on each day */
+    readonly get: operations['list-agent-token-days'];
+    readonly put?: never;
+    readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -4300,6 +4334,27 @@ export interface components {
        */
       readonly used: number;
     };
+    readonly AgentLimitDay: {
+      readonly accountId: string;
+      /**
+       * Format: date-time
+       * @description When the day began
+       */
+      readonly day: string;
+      /** @description Of the limit, as in the list of accounts */
+      readonly name: string;
+      /**
+       * Format: double
+       * @description How many percent of the whole limit were used on that day. A limit of a few hours can begin anew many times, so it can have more than 100
+       */
+      readonly points: number;
+    };
+    readonly AgentLimitDays: {
+      /** @description When each day began, the oldest first */
+      readonly days: readonly string[];
+      /** @description A day without an item is one on which the hub saw nothing used */
+      readonly items: readonly components['schemas']['AgentLimitDay'][];
+    };
     readonly AgentLoadLimit: {
       /** Format: date-time */
       readonly changedAt: string;
@@ -5243,6 +5298,22 @@ export interface components {
       readonly text: string;
       /** @description An agent got a message about it, so it cannot be opened again */
       readonly told?: boolean;
+    };
+    readonly AgentTokenDay: {
+      /**
+       * Format: date-time
+       * @description When the day began
+       */
+      readonly day: string;
+      /** @description Missing for the sessions without a project */
+      readonly projectId?: string;
+      readonly tokens: components['schemas']['AgentTokens'];
+    };
+    readonly AgentTokenDays: {
+      /** @description When each day began, the oldest first */
+      readonly days: readonly string[];
+      /** @description A project has no item for a day on which its agents used nothing. What a deleted session used is not here any more */
+      readonly items: readonly components['schemas']['AgentTokenDay'][];
     };
     readonly AgentTokenUse: {
       /** @description The projects whose agents used tokens in the last days, or worked on a computer that did not tell it */
@@ -8763,6 +8834,8 @@ export type AgentHelperList = components['schemas']['AgentHelperList'];
 export type AgentHelperName = components['schemas']['AgentHelperName'];
 export type AgentHelperStep = components['schemas']['AgentHelperStep'];
 export type AgentLimit = components['schemas']['AgentLimit'];
+export type AgentLimitDay = components['schemas']['AgentLimitDay'];
+export type AgentLimitDays = components['schemas']['AgentLimitDays'];
 export type AgentLoadLimit = components['schemas']['AgentLoadLimit'];
 export type AgentLoadLimitList = components['schemas']['AgentLoadLimitList'];
 export type AgentLoadList = components['schemas']['AgentLoadList'];
@@ -8809,6 +8882,8 @@ export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
 export type AgentTasks = components['schemas']['AgentTasks'];
 export type AgentTodo = components['schemas']['AgentTodo'];
+export type AgentTokenDay = components['schemas']['AgentTokenDay'];
+export type AgentTokenDays = components['schemas']['AgentTokenDays'];
 export type AgentTokenUse = components['schemas']['AgentTokenUse'];
 export type AgentTokens = components['schemas']['AgentTokens'];
 export type AgentTurn = components['schemas']['AgentTurn'];
@@ -9749,6 +9824,40 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentHandOverRule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-limit-days': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many days, with today as the last one */
+        readonly days?: number;
+        /** @description The IANA time zone in which the days begin */
+        readonly timeZone?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentLimitDays'];
         };
       };
       /** @description Error */
@@ -11789,6 +11898,40 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentTodo'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-token-days': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many days, with today as the last one */
+        readonly days?: number;
+        /** @description The IANA time zone in which the days begin */
+        readonly timeZone?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTokenDays'];
         };
       };
       /** @description Error */

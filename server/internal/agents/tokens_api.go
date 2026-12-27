@@ -44,6 +44,7 @@ type tokenUseInput struct {
 
 func (s *Service) registerTokens(api huma.API) {
 	huma.Register(api, core.Operation("get-agent-token-use", http.MethodGet, "/agent-token-use", tag, "Sum what the agents of each project used today and since the weekly limit began anew", http.StatusOK), s.readTokenUse)
+	huma.Register(api, core.Operation("list-agent-token-days", http.MethodGet, "/agent-token-days", tag, "Sum what the agents of each project used on each day", http.StatusOK), s.tokenDays)
 }
 
 func (t AgentTokens) plus(more store.SumTokensOfAgentProjectsRow) AgentTokens {

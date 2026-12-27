@@ -16,6 +16,28 @@ ON CONFLICT (id) DO UPDATE SET
     measured_at = excluded.measured_at
 WHERE agent_accounts.measured_at <= excluded.measured_at;
 
+-- name: FindAccountBefore :one
+SELECT * FROM agent_accounts WHERE id = @id AND measured_at < @measured_at;
+
+-- name: AddLimitUse :exec
+INSERT INTO agent_limit_use AS known (account_id, name, at, points)
+VALUES (@account_id, @name, @at, @points)
+ON CONFLICT (account_id, name, at) DO UPDATE SET points = known.points + excluded.points;
+
+-- name: ForgetOldLimitUse :exec
+DELETE FROM agent_limit_use WHERE at < @kept_from;
+
+-- name: SumLimitUse :many
+SELECT
+    account_id,
+    name,
+    width_bucket(at, @days::timestamptz[])::integer AS day,
+    sum(points)::double precision AS points
+FROM agent_limit_use
+WHERE at >= @since
+GROUP BY account_id, name, day
+ORDER BY account_id, name, day;
+
 -- name: SavePlace :exec
 INSERT INTO agent_account_places (node_id, provider, account_id, state, problem, checked_at)
 VALUES (sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.narg('account_id'), sqlc.arg('state'), sqlc.arg('problem'), sqlc.arg('checked_at'))

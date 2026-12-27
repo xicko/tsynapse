@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -197,4 +198,37 @@ func TestAccountsWithoutANameAreNotMixedUp(t *testing.T) {
 	if list := b.check(); len(list.Items) != 2 {
 		t.Fatalf("two unknown accounts are listed as %+v", list.Items)
 	}
+}
+
+func TestWhatWasUsedOfALimitIsKnownForEachDay(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, workshop, attic)
+	resets := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
+	bothTell := func(used float64, resetsAt time.Time) {
+		account := weekly("claude", ada, used)
+		account.Limits[0].ResetsAt = &resetsAt
+		b.told[workshop], b.told[attic] = []nodelink.AgentAccount{account}, []nodelink.AgentAccount{account}
+		b.check()
+		b.now = b.now.Add(2 * time.Minute)
+	}
+	bothTell(30, resets)
+	bothTell(42, resets)
+	bothTell(44, resets)
+	b.now = time.Date(2026, 12, 26, 11, 0, 0, 0, time.UTC)
+	bothTell(50, resets)
+	b.now = time.Date(2026, 12, 26, 13, 0, 0, 0, time.UTC)
+	bothTell(3, resets.Add(week))
+
+	response := b.api.Get("/agent-limit-days?days=2&timeZone=Asia/Tokyo")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	known := coretest.Decode[AgentLimitDays](t, response.Body.Bytes())
+	points := map[string]float64{}
+	for _, item := range known.Items {
+		points[item.Day.Format(time.RFC3339)+" "+item.Name] = item.Points
+	}
+	want := map[string]float64{"2026-12-24T15:00:00Z 7 days": 14, "2026-12-25T15:00:00Z 7 days": 9}
+	if len(known.Days) != 2 || !maps.Equal(points, want) {
+		t.Errorf("the days have %v, want %v", points, want)
+	}
+	coretest.WantStatus(t, b.api.Get("/agent-limit-days?timeZone=Nowhere/Town").Code, http.StatusUnprocessableEntity)
 }

@@ -91,6 +91,8 @@ Both update themselves. `node/agent/kinds.go` lists every kind of message that t
 
 **Accounts and their limits** come from the programs, which the node starts for a moment without a prompt. A limit that was not told is never shown as 0 %.
 
+What was used of a limit on a day is the growth between two readings, kept for 35 days in steps of a quarter of an hour. After a limit began anew its whole new value counts, and what was used just before that and never read is missing.
+
 ## Tokens
 
 The numbers come from the conversation files on the computer. The stream does not have them: Claude Code writes a placeholder for the output there, leaves out its helpers, and begins its total anew after a crash.
@@ -102,6 +104,8 @@ The numbers come from the conversation files on the computer. The stream does no
 | Input | without what the cache gave or took | with both, so the node takes them off |
 
 The short number leaves out what was read from the cache, about 96 % of all tokens: with it the number would tell how long a conversation is, not how much was done. No price is shown, because with a subscription it would look like a bill.
+
+`GET /agent-token-days` and `GET /agent-limit-days` sum both for up to 31 days. The device names its time zone, so a day begins at its own midnight.
 
 ## What agents take, and their limit
 

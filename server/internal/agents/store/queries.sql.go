@@ -7311,6 +7311,62 @@ func (q *Queries) SumAgentPages(ctx context.Context, sessionID uuid.UUID) (int64
 	return size_bytes, err
 }
 
+const sumTokensOfAgentDays = `-- name: SumTokensOfAgentDays :many
+SELECT
+    width_bucket(used.at, $1::timestamptz[])::integer AS day,
+    session.project_id,
+    sum(used.input)::bigint AS input,
+    sum(used.cache_write)::bigint AS cache_write,
+    sum(used.cache_read)::bigint AS cache_read,
+    sum(used.output)::bigint AS output
+FROM agent_tokens AS used
+JOIN agent_sessions AS session ON session.id = used.session_id
+WHERE used.at >= $2::timestamptz
+GROUP BY day, session.project_id
+ORDER BY day, session.project_id
+`
+
+type SumTokensOfAgentDaysParams struct {
+	Days  []time.Time
+	Since time.Time
+}
+
+type SumTokensOfAgentDaysRow struct {
+	Day        int32
+	ProjectID  *uuid.UUID
+	Input      int64
+	CacheWrite int64
+	CacheRead  int64
+	Output     int64
+}
+
+func (q *Queries) SumTokensOfAgentDays(ctx context.Context, arg SumTokensOfAgentDaysParams) ([]SumTokensOfAgentDaysRow, error) {
+	rows, err := q.db.Query(ctx, sumTokensOfAgentDays, arg.Days, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SumTokensOfAgentDaysRow{}
+	for rows.Next() {
+		var i SumTokensOfAgentDaysRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.ProjectID,
+			&i.Input,
+			&i.CacheWrite,
+			&i.CacheRead,
+			&i.Output,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const sumTokensOfAgentProjects = `-- name: SumTokensOfAgentProjects :many
 SELECT
     session.project_id::uuid AS project_id,
