@@ -17,11 +17,11 @@ const designRules = {
 const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
 const tests = ['**/*.test.*', '**/testing/**'];
 
-const textsWith = (words, message) =>
+const textsWith = (words, message, within = '') =>
   [
-    `Literal[value=/${words}/]`,
-    `TemplateElement[value.raw=/${words}/]`,
-    `JSXText[value=/${words}/]`,
+    `${within}Literal[value=/${words}/]`,
+    `${within}TemplateElement[value.raw=/${words}/]`,
+    `${within}JSXText[value=/${words}/]`,
   ].map((selector) => ({ selector, message }));
 
 const names = [
@@ -44,6 +44,11 @@ const words = [
     message:
       'The line below a row has at most 40 letters. Leave it out unless somebody would do something wrong, lose something or pay without it. More belongs in the sheet of the info icon, see explained/facts.ts.',
   },
+  ...textsWith(
+    '^\\s*(?:\\S\\s*){51}',
+    'A Hint has about 60 letters at most, 50 without the spaces. Say only what somebody would do wrong without it. More belongs in the sheet of the info icon, see explained/facts.ts.',
+    'JSXElement[openingElement.name.name="Hint"] ',
+  ),
   ...textsWith(
     `^\\s*(?=[\\w’',-]+( [\\w’',-]+)+[?…]?\\s*$)[A-Z].* (?!(${names})\\b)[A-Z][a-z]+\\b`,
     'Only the first word of a title, a label or a button has a capital, and names have theirs. Is the word the name of a product, a key or a button of another program? Then add it to `names`.',

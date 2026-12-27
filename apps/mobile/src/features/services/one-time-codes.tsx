@@ -26,7 +26,7 @@ function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
       </Group>
       <Reveal open={showsCommand} inGap="$2">
         <YStack gap="$2">
-          <Hint>Android hides one-time codes, so the hub gets only the sender.</Hint>
+          <Hint>Android hides one-time codes. The hub gets only the sender.</Hint>
           <Hint>Run this once on a computer that is connected over ADB:</Hint>
           <Text px="$4" fontSize="$2" select="text">
             {command}

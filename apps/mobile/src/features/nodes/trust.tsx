@@ -96,9 +96,8 @@ export function TakeBackButton({ node, capability, label = 'Take back' }: TrustB
   );
 }
 
-function explain(node: Node, { capability, reason }: WithheldCapability): string {
+function howElse(node: Node, { capability, reason }: WithheldCapability): string {
   const { trust } = node;
-  if (trust?.mayAllow) return 'This computer offers it. The hub uses it after you allow it.';
   const setting = `${howToTrust(node.id, capability)} The hub says: ${reason}.`;
   if (!trust) return setting;
   return `${sentence(trust.refusal ?? 'this device cannot allow it')} ${setting}`;
@@ -108,15 +107,21 @@ type WithheldProps = { readonly node: Node; readonly withheld: WithheldCapabilit
 
 export function Withheld({ node, withheld }: WithheldProps) {
   const { capability } = withheld;
+  const mayAllow = node.trust?.mayAllow === true;
   return (
-    <NodeNote
-      icon={capabilityIcon(capability)}
-      title={`Not allowed to ${uses[capability]} yet`}
-      tone="$warningText"
-      detail={explain(node, withheld)}
-    >
-      {node.trust?.mayAllow ? <AllowButton node={node} capability={capability} /> : null}
-    </NodeNote>
+    <XStack gap="$3" items="center">
+      <YStack flex={1} minW={0} gap="$1">
+        <Text fontSize="$2" fontWeight="500" color="$warningText">
+          {`Not allowed to ${uses[capability]} yet`}
+        </Text>
+        {mayAllow ? null : (
+          <Text fontSize="$2" color="$textMuted" select="text">
+            {howElse(node, withheld)}
+          </Text>
+        )}
+      </YStack>
+      {mayAllow ? <AllowButton node={node} capability={capability} /> : null}
+    </XStack>
   );
 }
 

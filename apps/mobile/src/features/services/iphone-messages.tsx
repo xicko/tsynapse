@@ -25,9 +25,7 @@ export function IphoneMessages() {
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
             <BarkMessages bark={bark} />
             {hasNtfy ? (
-              <Hint>
-                The hub also uses ntfy. Take only one of the two, or each message comes twice.
-              </Hint>
+              <Hint>Use only one of ntfy and Bark, or each message comes twice.</Hint>
             ) : null}
           </PageColumn>
         </ScrollView>

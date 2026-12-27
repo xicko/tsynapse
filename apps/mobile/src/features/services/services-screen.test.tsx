@@ -125,13 +125,13 @@ test('large files wait for Wi-Fi until the owner lets them use mobile data', asy
 
 test('other devices may answer messages only after the owner turned it on', async () => {
   open();
-  const answers = () => screen.getByRole('switch', { name: 'Answer elsewhere' });
-  expect(await screen.findByText(/but not answer them\.$/)).toBeOnTheScreen();
+  const answers = () => screen.getByRole('switch', { name: 'Answer from other devices' });
+  expect(await screen.findByText(/but not answer\.$/)).toBeOnTheScreen();
   expect(answers()).not.toBeChecked();
   fireEvent.press(answers());
   await waitFor(() => expect(answers()).toBeChecked());
   expect(phone.state.takesAnswersFromElsewhere).toBe(true);
-  expect(screen.getByText(/^From the next notification on/)).toBeOnTheScreen();
+  expect(screen.getByText(/in your name\.$/)).toBeOnTheScreen();
 });
 
 test('the phone fetches its files until the owner turns that off', async () => {

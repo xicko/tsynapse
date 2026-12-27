@@ -50,9 +50,7 @@ const whoGetsIn = ({ access, keptOpen }: WirelessAdbState): string =>
 function Hints({ state, usesRoot }: Pick<RootedPhoneProps, 'state' | 'usesRoot'>) {
   return (
     <>
-      {state.otherModule ? (
-        <Hint>Another module opens ADB after a restart. tsynapse leaves it alone.</Hint>
-      ) : null}
+      {state.otherModule ? <Hint>Another module opens ADB. tsynapse leaves it alone.</Hint> : null}
       {state.access === 'everywhere' ? null : <Hint>{whoGetsIn(state)}</Hint>}
       {usesRoot ? null : <Hint>Needs root</Hint>}
     </>

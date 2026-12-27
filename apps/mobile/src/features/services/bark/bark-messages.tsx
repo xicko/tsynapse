@@ -95,8 +95,8 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
         <BarkAddress busy={save.isPending} error={save.error} onSubmit={connect} />
       ) : null}
       <YStack gap="$2">
-        <Hint>What you read elsewhere leaves this device late or not at all.</Hint>
-        <Hint>The Bark server and Apple can read the messages. Keep the address secret.</Hint>
+        <Hint>What you read elsewhere leaves this device late or never.</Hint>
+        <Hint>Bark and Apple can read messages. Keep the address secret.</Hint>
       </YStack>
     </YStack>
   );

@@ -47,7 +47,7 @@ function Kept({ shell, kept }: { readonly shell: DesktopShell; readonly kept: Ke
   return (
     <Reveal open={kept !== null}>
       {kept ? (
-        <Line icon={Lock} text={`Kept here: looks like ${nameOfSecret(kept.kind)}`}>
+        <Line icon={Lock} text={`Not sent, because it looks like ${nameOfSecret(kept.kind)}`}>
           <Button look="outline" busy={busy} onPress={() => run(() => shell.sendKept(kept.id))}>
             Send this one
           </Button>

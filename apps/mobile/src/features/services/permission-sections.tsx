@@ -45,10 +45,7 @@ function MirrorSection(props: ServiceSectionProps) {
         ) : null}
       </Group>
       {mayBeRestricted ? (
-        <Hint>
-          Restricted setting? Open App info, the menu at the top right, and Allow restricted
-          settings.
-        </Hint>
+        <Hint>Greyed out? App info, top right: Allow restricted settings</Hint>
       ) : null}
       {waiting ? <Hint>{waiting}</Hint> : null}
       {leftOut ? <Hint>{leftOut}</Hint> : null}
@@ -104,11 +101,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         {notificationsAllowed && pushSetUp ? <PushTestRow test={test} last={last} /> : null}
       </Group>
       <PushTestAnswer test={test} />
-      {pushSetUp ? null : (
-        <Hint>
-          This build has no Firebase settings, so the hub cannot send messages to this phone.
-        </Hint>
-      )}
+      {pushSetUp ? null : <Hint>No messages from the hub: this build lacks Firebase.</Hint>}
     </YStack>
   );
 }
