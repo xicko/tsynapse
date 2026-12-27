@@ -157,6 +157,13 @@ const silence = [
     'Nobody hears of this failure. Tell it with showFailure, or say with the name of a function why nobody has to know, as @/hub/let-pass does.',
 }));
 
+const waitsForATime = {
+  selector:
+    "NewExpression[callee.name='Promise'] > ArrowFunctionExpression > CallExpression[callee.name='setTimeout'][arguments.1]:not([arguments.1.value=0])",
+  message:
+    'A fixed time is too short on a busy computer and too long on every other. Wait for the thing itself with waitFor, for the end of all work with hub.untilQuiet(), or hold an answer back with createGate.',
+};
+
 const wholeStore =
   'This draws the component again with each change of the store. Take only what it shows: useThemeStore((state) => state.choice).';
 const stores = [
@@ -334,7 +341,8 @@ export default defineConfig([
     rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
   },
   { files: typescriptFiles, rules: forbid(code, drawnByHand, foldedByHand, ...movement) },
-  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
+  { files: [...tests, '**/jest/**'], rules: forbid(waitsForATime, ...movement) },
+  { files: ['**/testing/draw-in-browser.tsx'], rules: forbid(...movement) },
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],
@@ -385,7 +393,7 @@ export default defineConfig([
   },
   {
     files: ['**/*.test.tsx'],
-    rules: forbid({
+    rules: forbid(waitsForATime, {
       selector: "CallExpression[callee.name='waitFor'] MemberExpression[property.name='toBeNull']",
       message:
         'Each failed try prints the whole screen, which takes seconds. Use .not.toBeOnTheScreen() here.',
