@@ -22,6 +22,7 @@ const (
 	mostEvents        = 2000
 	rememberSharedFor = 7 * 24 * time.Hour
 	learnAgainAfter   = time.Hour
+	comparedLetters   = 900
 )
 
 var countInTitle = regexp.MustCompile(`\s*\(\d+[^()]*\)`)
@@ -262,7 +263,7 @@ func all[Item any](items []Item, holds func(Item) bool) bool {
 }
 
 func wordsOf(title, body string) string {
-	title, body = legible(title), legible(body)
+	title, body = legible(title), legible(shortened(body, comparedLetters))
 	title = cmp.Or(strings.TrimSpace(countInTitle.ReplaceAllString(title, "")), title)
 	if title == "" && body == "" {
 		return ""

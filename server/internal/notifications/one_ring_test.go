@@ -3,6 +3,7 @@ package notifications
 import (
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -263,6 +264,27 @@ func TestACountInTheTitleIsNotAnotherMessage(t *testing.T) {
 	}
 	if wordsOf("(3 messages)", "") == "" || wordsOf(" ", "\u200b") != "" {
 		t.Error("a text is lost or found where none is")
+	}
+}
+
+func TestALongTextThatOnePhoneCutsIsTheSameMessage(t *testing.T) {
+	t.Parallel()
+	h := threePhones(t)
+	letter := strings.Repeat("See you at six. ", 70)
+	posted := map[string]any{"postedAt": h.ago(0)}
+	h.show(t, shownOn(1), originalApp, letter, posted)
+	h.show(t, shownOn(2), originalApp, letter[:1024], posted)
+	alone := 0
+	for _, one := range list(t, h.serve(t, shownOn(1)), nil).Items {
+		if one.CopyOf == "" {
+			alone++
+		}
+	}
+	if alone != 1 {
+		t.Errorf("one message is listed as %d", alone)
+	}
+	if wordsOf("Ann", letter[:800]) == wordsOf("Ann", letter[:816]) {
+		t.Error("two texts that nobody cut count as the same")
 	}
 }
 

@@ -24,7 +24,7 @@ A device keeps its notifications in a queue and hands them over in batches, a ph
 The list has all of them. `notifications/announcer.go` decides which ones are pushed.
 
 - **Fresh ones** ring one by one, up to a limit for each device. What had to wait, and what is above the limit, becomes one message that is counted on without a sound.
-- **One message on several devices rings once,** whatever phone or copy of the app shows it. A device that shows it itself gets no copy. This needs no setup. `TSYN_APP_ALIASES` still joins apps by hand.
+- **One message on several devices rings once,** whatever phone or copy of the app shows it. A device that shows it itself gets no copy. Only the beginning of a long text counts, because newer versions of Android cut it at 1,024 characters. This needs no setup. `TSYN_APP_ALIASES` still joins apps by hand.
 - **What a program itself calls unimportant,** what made no sound and what the owner had dismissed is stored and not pushed.
 - **A device that cannot read its notifications any more** gives one push. One that says nothing at all gives none, because the hub cannot tell a phone without the app from one that sleeps. The apps then say since when nothing was heard.
 
