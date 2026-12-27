@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentOpinion } from '@tsynapse/api';
 import { ArrowUpRight, ChevronDown, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
-import { Button, Reveal, scale, StateRing, Text } from '@tsynapse/ui';
+import { Button, oneLineOrTwo, Reveal, scale, StateRing, Text } from '@tsynapse/ui';
 import { useMemo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -69,7 +69,7 @@ function OpinionRow({ opinion }: OpinionRowProps) {
             <StateRing state={state} cools />
           </View>
           <YStack flex={1} minW={0}>
-            <Text text="left" fontSize="$2" color="$color" numberOfLines={1}>
+            <Text text="left" fontSize="$2" color="$color" numberOfLines={oneLineOrTwo()}>
               {title}
             </Text>
             <Reveal open={short !== '' && !isOpen}>

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
-import { Text } from '@tsynapse/ui';
+import { Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
@@ -53,7 +53,7 @@ export function ProjectComputers({ computers, most = 4 }: ProjectComputersProps)
   const shown = computers.length > most ? computers.slice(0, most - 1) : computers;
   const hidden = computers.length - shown.length;
   return (
-    <XStack flex={1} minW={0} flexWrap="wrap" columnGap="$3" rowGap="$1" items="center">
+    <XStack {...textBeforeAnEnd()} flexWrap="wrap" columnGap="$3" rowGap="$1" items="center">
       {shown.map(({ nodeId, name, isAtWork }) => (
         <XStack key={nodeId} items="center" gap="$1.5" maxW="100%">
           <ComputerMark id={nodeId} place="line" isAtWork={isAtWork} moves={isAtWork} />

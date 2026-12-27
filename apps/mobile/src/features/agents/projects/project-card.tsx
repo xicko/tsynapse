@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
-import { Badge, Group, RowButton, Text } from '@tsynapse/ui';
+import { Badge, endGoesBelow, Group, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
@@ -108,21 +108,23 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
           onPress={() => openProject(project.id)}
         >
           <XStack flex={1} minW={0} minH="$6" items="center" gap="$3">
-            <ProjectComputers computers={computers} />
-            {unseen > 0 ? <Badge tone="accent">{t`${unseen} new`}</Badge> : null}
-            {todos > 0 ? (
-              <XStack shrink={0} items="center" gap="$1">
-                <ListTodo size="$icon.small" color="$textMuted" />
-                <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
-                  {todos}
+            <XStack {...endGoesBelow} flex={1} minW={0} items="center" columnGap="$3">
+              <ProjectComputers computers={computers} />
+              {unseen > 0 ? <Badge tone="accent">{t`${unseen} new`}</Badge> : null}
+              {todos > 0 ? (
+                <XStack shrink={0} items="center" gap="$1">
+                  <ListTodo size="$icon.small" color="$textMuted" />
+                  <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+                    {todos}
+                  </Text>
+                </XStack>
+              ) : null}
+              {crew ? (
+                <Text shrink={0} fontSize="$2" color="$textMuted">
+                  {crew}
                 </Text>
-              </XStack>
-            ) : null}
-            {crew ? (
-              <Text shrink={0} fontSize="$2" color="$textMuted">
-                {crew}
-              </Text>
-            ) : null}
+              ) : null}
+            </XStack>
             <View shrink={0}>
               <ChevronRight size="$icon.standard" color="$textFaint" />
             </View>

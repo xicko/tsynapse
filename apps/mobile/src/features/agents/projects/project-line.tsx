@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { ChevronRight } from '@tamagui/lucide-icons';
-import { Button, Reveal, Text } from '@tsynapse/ui';
+import { Button, endGoesBelow, Reveal, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { LoadingShape, SkeletonText } from '@tsynapse/ui/show/skeleton';
 import { View, XStack } from 'tamagui';
@@ -43,12 +43,12 @@ function LineOfProject({ project, role }: LineProps) {
         >
           <XStack flex={1} minW={0} items="center" gap="$3">
             {isManager ? (
-              <>
+              <XStack {...endGoesBelow} flex={1} minW={0} items="center" columnGap="$3">
                 <ProjectComputers computers={computers} most={3} />
                 <Text shrink={0} fontSize="$2" color="$textMuted">
                   {crewText(project)}
                 </Text>
-              </>
+              </XStack>
             ) : (
               <Text flex={1} minW={0} text="left" fontSize="$2" color="$color" numberOfLines={1}>
                 {place}
