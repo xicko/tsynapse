@@ -2,11 +2,21 @@ package comeback
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 )
+
+const (
+	mayBegin  = windows.SERVICE_START | windows.SERVICE_QUERY_STATUS
+	lookAgain = 200 * time.Millisecond
+)
+
+var errStopped = errors.New("start a service: it stopped again")
 
 func mayStart(one Thing) bool {
 	service, err := openToStart(one)
@@ -16,7 +26,7 @@ func mayStart(one Thing) bool {
 	return service.Close() == nil
 }
 
-func startService(_ context.Context, one Thing) error {
+func startService(ctx context.Context, one Thing) error {
 	service, err := openToStart(one)
 	if err != nil {
 		return err
@@ -25,7 +35,26 @@ func startService(_ context.Context, one Thing) error {
 	if err := service.Start(); err != nil {
 		return fmt.Errorf("start a service: %w", err)
 	}
-	return nil
+	return untilItRuns(ctx, service.Query)
+}
+
+func untilItRuns(ctx context.Context, ask func() (svc.Status, error)) error {
+	for {
+		now, err := ask()
+		switch {
+		case err != nil:
+			return fmt.Errorf("look at a service that starts: %w", err)
+		case now.State == svc.Running:
+			return nil
+		case now.State == svc.Stopped:
+			return errStopped
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("wait for a service: %w", ctx.Err())
+		case <-time.After(lookAgain):
+		}
+	}
 }
 
 func openToStart(one Thing) (*mgr.Service, error) {
@@ -38,7 +67,7 @@ func openToStart(one Thing) (*mgr.Service, error) {
 		return nil, fmt.Errorf("reach the services: %w", err)
 	}
 	defer func() { _ = windows.CloseServiceHandle(manager) }()
-	handle, err := windows.OpenService(manager, name, windows.SERVICE_START)
+	handle, err := windows.OpenService(manager, name, mayBegin)
 	if err != nil {
 		return nil, fmt.Errorf("open a service: %w", err)
 	}

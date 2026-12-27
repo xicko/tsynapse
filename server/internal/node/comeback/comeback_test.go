@@ -145,3 +145,48 @@ func TestAPartThatDoesNotAnswerChangesNothing(t *testing.T) {
 	look(t, keeper, 1)
 	wantMissing(t, keeper, "tmux:work")
 }
+
+func TestWhatCannotBeReadAfterTheRestartIsNotMissing(t *testing.T) {
+	t.Parallel()
+	c := &computer{t: t, folder: t.TempDir(), start: "monday", now: time.Now(), runs: []Thing{database, work}}
+	look(t, c.node(), 2)
+	c.start, c.runs, c.broken = "tuesday", nil, map[Kind]bool{Service: true}
+	keeper := c.node()
+	if err := keeper.look(t.Context()); err == nil {
+		t.Fatal("a part that does not answer is not named")
+	}
+	wantMissing(t, keeper, "tmux:work")
+	c.broken = nil
+	look(t, c.node(), 1)
+	wantMissing(t, c.node(), "service:database.service", "tmux:work")
+	c.runs = []Thing{database}
+	look(t, c.node(), 1)
+	wantMissing(t, c.node(), "tmux:work")
+}
+
+func TestAStartSaysOnlyWhatBecameOfItself(t *testing.T) {
+	t.Parallel()
+	refused := errors.New("tmux is not installed")
+	for _, outcome := range []error{nil, refused} {
+		c := &computer{t: t, folder: t.TempDir(), start: "monday", now: time.Now(), runs: []Thing{work}}
+		look(t, c.node(), 2)
+		c.start, c.runs = "tuesday", nil
+		keeper := c.node()
+		look(t, keeper, 1)
+		c.broken = map[Kind]bool{Service: true}
+		keeper.starters = map[Kind]starter{Tmux: func(context.Context, Thing) error {
+			if outcome == nil {
+				c.runs = []Thing{work}
+			}
+			return outcome
+		}}
+		if err := keeper.StartAgain(t.Context(), work.ID()); !errors.Is(err, outcome) {
+			t.Errorf("a start gives %v, want %v", err, outcome)
+		}
+		if outcome == nil {
+			wantMissing(t, keeper)
+		} else {
+			wantMissing(t, keeper, "tmux:work")
+		}
+	}
+}

@@ -15,9 +15,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-func listenIn(t *testing.T, work ...string) (port uint16) {
+func listenIn(t *testing.T, mark string, work ...string) (port uint16) {
 	t.Helper()
 	command := helper(work...)
+	command.Env = append(command.Env, Mark(mark))
 	command.Stdout = nil
 	output, err := command.StdoutPipe()
 	if err != nil {
@@ -39,7 +40,7 @@ func listenIn(t *testing.T, work ...string) (port uint16) {
 
 func TestAPortIsNamedByTheProgramOfSomebodyElse(t *testing.T) {
 	t.Parallel()
-	foreign, ours := listenIn(t, "leave", "listen"), listenIn(t, "listen")
+	foreign, ours, ofAnAgent := listenIn(t, "", "leave", "listen"), listenIn(t, "", "listen"), listenIn(t, t.Name(), "leave", "listen")
 	program, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -53,5 +54,8 @@ func TestAPortIsNamedByTheProgramOfSomebodyElse(t *testing.T) {
 	})
 	if slices.ContainsFunc(held, func(one Holder) bool { return one.Port == ours }) {
 		t.Error("what this program started itself is named, too")
+	}
+	if slices.ContainsFunc(held, func(one Holder) bool { return one.Port == ofAnAgent }) {
+		t.Error("the server of an agent is named, too")
 	}
 }

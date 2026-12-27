@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 type Place struct {
@@ -19,15 +20,15 @@ func (s Server) Open(ctx context.Context, name string, places []Place) error {
 	for number, place := range places {
 		command := []string{"new-window", "-d", "-t", exactly(name)}
 		if number == 0 {
-			command = []string{"new-session", "-d", "-s", name}
+			command = []string{"new-session", "-d", "-s", asWritten(name)}
 		} else {
 			arguments = append(arguments, ";")
 		}
 		if place.Window != "" {
-			command = append(command, "-n", place.Window)
+			command = append(command, "-n", asWritten(place.Window))
 		}
 		if place.Folder != "" {
-			command = append(command, "-c", place.Folder)
+			command = append(command, "-c", asWritten(place.Folder))
 		}
 		arguments = append(arguments, literal(command)...)
 	}
@@ -41,3 +42,5 @@ func (s Server) Open(ctx context.Context, name string, places []Place) error {
 	}
 	return nil
 }
+
+func asWritten(text string) string { return strings.ReplaceAll(text, "#", "##") }

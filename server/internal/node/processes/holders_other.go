@@ -23,7 +23,7 @@ func (*Holders) Below(ctx context.Context, limit uint16) ([]Holder, error) {
 	var held []Holder
 	for _, connection := range connections {
 		place, isListening := placeOf(connection)
-		if id := int(connection.Pid); isListening && place.Port() < limit && isForeign(running, id) {
+		if id := int(connection.Pid); isListening && place.Port() < limit && isForeign(running, id) && markOf(id) == "" {
 			held = append(held, Holder{Port: place.Port(), Program: running[id].name})
 		}
 	}

@@ -78,7 +78,7 @@ func findPrograms(ctx context.Context, open map[string]uint16, found map[string]
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if !isForeign(running, id) {
+		if !isForeign(running, id) || markOf(id) != "" {
 			continue
 		}
 		for socket := range socketsOf([]Member{{ID: id}}) {
@@ -88,6 +88,14 @@ func findPrograms(ctx context.Context, open map[string]uint16, found map[string]
 		}
 	}
 	return nil
+}
+
+func markOf(id int) string {
+	variables, err := os.ReadFile(fmt.Sprintf("/proc/%d/environ", id))
+	if err != nil {
+		return ""
+	}
+	return markIn(variables)
 }
 
 func isInService(id int) bool {

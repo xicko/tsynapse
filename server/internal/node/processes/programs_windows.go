@@ -33,3 +33,5 @@ func listRunning() (map[int]running, error) {
 	})
 	return found, err
 }
+
+func markOf(int) string { return "" }

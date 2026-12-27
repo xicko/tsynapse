@@ -37,7 +37,8 @@ func (k *Keeper) StartAgain(ctx context.Context, id string) error {
 	if err := k.starters[one.Kind](starting, one); err != nil {
 		return err
 	}
-	return k.look(ctx)
+	_ = k.look(ctx)
+	return nil
 }
 
 func startSession(ctx context.Context, one Thing) error {

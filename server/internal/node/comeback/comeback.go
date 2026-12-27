@@ -70,7 +70,7 @@ type state struct {
 	Runs      []Thing   `json:"runs,omitempty"`
 	Awaited   []Thing   `json:"awaited,omitempty"`
 	AwaitedAt time.Time `json:"awaitedAt,omitzero"`
-	Settled   bool      `json:"settled,omitempty"`
+	Settled   []Kind    `json:"settled,omitempty"`
 }
 
 type Lister func(ctx context.Context) ([]Thing, error)
@@ -105,7 +105,7 @@ func New(stateFolder string, logger *slog.Logger) *Keeper {
 func (k *Keeper) Missing() Missing {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	return Missing{Since: k.state.AwaitedAt, Things: slices.Clone(k.state.missing())}
+	return Missing{Since: k.state.AwaitedAt, Things: k.state.missing()}
 }
 
 func (k *Keeper) Changes() <-chan struct{} { return k.changes }
@@ -158,7 +158,6 @@ func (k *Keeper) begin() error {
 	}
 	if before.Start == start || before.Start == "" {
 		before.Start = start
-		before.Settled = before.Settled || len(before.Awaited) == 0
 		return k.change(func(now *state) { *now = before })
 	}
 	return k.change(func(now *state) {
@@ -173,6 +172,7 @@ func (k *Keeper) look(ctx context.Context) error {
 	known := k.state
 	k.mutex.Unlock()
 	var runs []Thing
+	var settled []Kind
 	var problems error
 	for _, kind := range slices.Sorted(maps.Keys(k.listers)) {
 		found, err := k.listers[kind](ctx)
@@ -180,12 +180,15 @@ func (k *Keeper) look(ctx context.Context) error {
 			problems = errors.Join(problems, fmt.Errorf("list each %s: %w", kind, err))
 			found = slices.DeleteFunc(slices.Clone(known.Runs), func(one Thing) bool { return one.Kind != kind })
 		}
+		if err == nil || slices.Contains(known.Settled, kind) {
+			settled = append(settled, kind)
+		}
 		runs = append(runs, found...)
 	}
 	runs = k.lasting(runs, idsOf(known.Runs, known.Awaited))
 	there := idsOf(runs)
 	return errors.Join(problems, k.change(func(now *state) {
-		now.Runs, now.Settled = runs, true
+		now.Runs, now.Settled = runs, settled
 		isOld := k.now().Sub(now.AwaitedAt) > forgotAfter
 		now.Awaited = slices.DeleteFunc(slices.Clone(now.Awaited), func(one Thing) bool { return isOld || there[one.ID()] })
 	}))
@@ -219,10 +222,7 @@ func (k *Keeper) change(how func(now *state)) error {
 }
 
 func (s state) missing() []Thing {
-	if !s.Settled {
-		return nil
-	}
-	return s.Awaited
+	return slices.DeleteFunc(slices.Clone(s.Awaited), func(one Thing) bool { return !slices.Contains(s.Settled, one.Kind) })
 }
 
 func idsOf(lists ...[]Thing) map[string]bool {

@@ -75,7 +75,8 @@ A computer notes once in 5 minutes what runs on it, only on its own disk (`node/
 
 - **What counts** ran for at least 5 minutes before the restart: services, tmux sessions, and programs of the account that held a port below 32768. On Linux these are services that start by themselves or by hand, not those that a socket or the bus starts. On Windows they start by themselves and are no part of Windows. On macOS they are agents that are not from Apple.
 - **What was closed before** is not missed. Between the last look and the restart are up to 5 minutes, so one that was closed in that time is named too much.
-- **Agents are not in it,** because the hub [goes on with them](agents.md) by itself.
+- **Agents are not in it,** and neither are the servers that they started, because the hub [goes on with them](agents.md) by itself.
+- **A list that cannot be read** after the restart says nothing about its kind until it can be read.
 - **Starting again** is there for a service that the account may start, and for a tmux session. Its windows open in their folders. What ran in them does not start, because a command line can do harm the second time. A program with a port is only named.
 - **It ends** when all runs again, when somebody leaves the rest off, or after 7 days.
 
