@@ -37,6 +37,7 @@ struct Report<'a> {
     app_name: &'a str,
     texts: &'a [String],
     replaces: bool,
+    earlier: bool,
     posted_at: i64,
 }
 
@@ -45,12 +46,14 @@ pub fn follow(
     output: &mut impl Write,
     mut goes_on: impl FnMut() -> bool,
 ) -> Result<(), String> {
-    let mut before = source.read()?;
+    let mut before = in_order(source.read()?);
     let mut known: HashSet<_> = before.iter().map(Shown::key).collect();
     say(output, &Ready { ready: true })?;
+    for notification in &before {
+        say(output, &Report::earlier(notification))?;
+    }
     while goes_on() {
-        let mut shown = source.read()?;
-        shown.sort_by_key(|notification| notification.created);
+        let shown = in_order(source.read()?);
         for notification in &shown {
             if !known.contains(&notification.key()) {
                 let replaces = has_lost_one(&notification.app_id, &before, &shown);
@@ -64,6 +67,11 @@ pub fn follow(
         before = shown;
     }
     Ok(())
+}
+
+fn in_order(mut shown: Vec<Shown>) -> Vec<Shown> {
+    shown.sort_by_key(|notification| notification.created);
+    shown
 }
 
 fn has_lost_one(app_id: &str, before: &[Shown], now: &[Shown]) -> bool {
@@ -80,7 +88,15 @@ impl<'a> Report<'a> {
             app_name: &shown.app_name,
             texts: &shown.texts,
             replaces,
+            earlier: false,
             posted_at: shown.created / TICKS_PER_MILLISECOND - MILLISECONDS_BEFORE_1970,
+        }
+    }
+
+    fn earlier(shown: &'a Shown) -> Self {
+        Self {
+            earlier: true,
+            ..Self::new(shown, false)
         }
     }
 }
@@ -138,9 +154,10 @@ mod tests {
         (result, lines)
     }
 
-    fn titles(lines: &[Value]) -> Vec<&str> {
+    fn titles(lines: &[Value], earlier: bool) -> Vec<&str> {
         lines
             .iter()
+            .filter(|line| line["earlier"] == earlier)
             .filter_map(|line| line["texts"][0].as_str())
             .collect()
     }
@@ -157,7 +174,18 @@ mod tests {
         ]);
         result.unwrap();
         assert_eq!(lines[0], json!({ "ready": true }));
-        assert_eq!(titles(&lines), ["two", "three", "four"]);
+        assert_eq!(titles(&lines, false), ["two", "three", "four"]);
+    }
+
+    #[test]
+    fn what_was_there_before_is_said_once_as_earlier_and_in_order() {
+        let (_, lines) = follow_all(vec![
+            Ok(vec![shown(2, "two"), shown(1, "one")]),
+            Ok(vec![shown(2, "two"), shown(1, "one"), shown(3, "three")]),
+        ]);
+        assert_eq!(lines[0], json!({ "ready": true }));
+        assert_eq!(titles(&lines, true), ["one", "two"]);
+        assert_eq!(titles(&lines, false), ["three"]);
     }
 
     #[test]
@@ -167,7 +195,7 @@ mod tests {
             ..shown(1, "again")
         };
         let (_, lines) = follow_all(vec![Ok(vec![shown(1, "old")]), Ok(vec![again])]);
-        assert_eq!(titles(&lines), ["again"]);
+        assert_eq!(titles(&lines, false), ["again"]);
     }
 
     #[test]
@@ -183,8 +211,9 @@ mod tests {
             Ok(vec![other_app(3, "20 %")]),
             Ok(vec![other_app(3, "20 %"), shown(5, "three")]),
         ]);
-        let replaced: Vec<_> = lines[1..]
+        let replaced: Vec<_> = lines
             .iter()
+            .filter(|line| line["earlier"] == false)
             .map(|line| (line["texts"][0].as_str(), line["replaces"].as_bool()))
             .collect();
         assert_eq!(
@@ -207,6 +236,7 @@ mod tests {
                 "appName": "Chat",
                 "texts": ["Ann", "Hello"],
                 "replaces": false,
+                "earlier": false,
                 "postedAt": 1_655_526_400_005_i64,
             })
         );

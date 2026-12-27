@@ -33,6 +33,7 @@ type posted struct {
 	id       string
 	replaces bool
 	silent   bool
+	earlier  bool
 	at       time.Time
 }
 

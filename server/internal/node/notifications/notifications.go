@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -40,7 +41,7 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	found, err := findSource(settings)
+	found, err := findSource(settings, logger)
 	made := newExecutor(found, err, logger)
 	made.folder = spoolFolder(settings)
 	return made
@@ -82,7 +83,7 @@ func (e *Executor) Available(context.Context) error {
 func (e *Executor) SwitchedOff() {
 	folder, err := e.folder()
 	if err == nil {
-		err = (&spool{folder: folder}).remove()
+		err = errors.Join((&spool{folder: folder}).remove(), forgetHandled(folder))
 	}
 	e.reportLeft(err)
 }

@@ -16,7 +16,7 @@ A device keeps its notifications in a queue and hands them over in batches, a ph
 | --- | --- |
 | Android | A listener that the owner allows once. Android can disconnect it, so the app asks for it again |
 | Linux | The node becomes a monitor of the session bus |
-| Windows | Only a program in the session of the user can read them. So the desktop app does it, also beside an installed node, and then sends them itself |
+| Windows | Only a program in the session of the user can read them. So the desktop app does it, also beside an installed node, and then sends them itself. At its start it sends what Windows still shows from the time while it was closed, with the real time |
 | macOS, iPhone | Not possible. No app may read the notifications of another one |
 
 ## What rings elsewhere

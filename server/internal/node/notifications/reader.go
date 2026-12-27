@@ -22,8 +22,9 @@ const (
 var errReaderGarbled = errors.New("the program that reads notifications sent something else")
 
 type reader struct {
-	path  string
-	grace time.Duration
+	path    string
+	grace   time.Duration
+	handled *handled
 }
 
 type report struct {
@@ -32,6 +33,7 @@ type report struct {
 	AppName  string   `json:"appName"`
 	Texts    []string `json:"texts"`
 	Replaces bool     `json:"replaces"`
+	Earlier  bool     `json:"earlier"`
 	PostedAt int64    `json:"postedAt"`
 }
 
@@ -53,7 +55,11 @@ func (r reader) watch(ctx context.Context, ready func(), post func(posted)) erro
 	if err := command.Start(); err != nil {
 		return fmt.Errorf("start the program that reads notifications: %w", err)
 	}
-	unreadable := forwardReports(output, ready, post)
+	begin := func() {
+		r.handled.begin()
+		ready()
+	}
+	unreadable := forwardReports(output, begin, r.handled.forward(post))
 	if unreadable != nil {
 		stop()
 	}
@@ -100,7 +106,7 @@ func forwardReports(output io.Reader, ready func(), post func(posted)) error {
 }
 
 func (r report) posted() posted {
-	post := posted{appID: r.AppID, appName: r.AppName, replaces: r.Replaces, at: time.UnixMilli(r.PostedAt)}
+	post := posted{appID: r.AppID, appName: r.AppName, replaces: r.Replaces, earlier: r.Earlier, at: time.UnixMilli(r.PostedAt)}
 	return post.withTexts(r.Texts)
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,7 +17,10 @@ import (
 const (
 	readerSwitch = "TEST_NOTIFICATION_READER"
 	readyLine    = `{"ready":true}`
-	chatLine     = `{"appId":"Example.Chat_abc!App","appName":"Chat","texts":["Ann","Hello","there"],"postedAt":1903867200000}`
+	earlierLines = `{"earlier":true,"appId":"Example.Mail_abc!App","texts":["Bob","Seen"],"postedAt":1700000000000}
+{"earlier":true,"appId":"Example.Mail_abc!App","texts":["Eve","Missed"],"postedAt":1700000060000}
+{"earlier":true,"appId":"Example.Mail_abc!App","texts":["Dan","From tomorrow"],"postedAt":1700100000000}`
+	chatLine = `{"appId":"Example.Chat_abc!App","appName":"Chat","texts":["Ann","Hello","there"],"postedAt":1903867200000}`
 )
 
 func TestMain(m *testing.M) {
@@ -35,6 +39,7 @@ func standInReader(script string) int {
 	switch script {
 	case "works":
 		fmt.Println(readyLine)
+		fmt.Println(earlierLines)
 		fmt.Println(chatLine)
 	case "is not allowed":
 		fmt.Fprintln(os.Stderr, "a first line\nWindows does not let this app read notifications")
@@ -56,7 +61,20 @@ func standInReader(script string) int {
 	return 0
 }
 
+func handledIn(folder string, now time.Time) *handled {
+	return &handled{
+		folder: func() (string, error) { return folder, nil },
+		now:    func() time.Time { return now },
+		logger: slog.New(slog.DiscardHandler),
+	}
+}
+
 func watchReader(t *testing.T, script string, grace time.Duration) (posts []posted, readied int, err error) {
+	t.Helper()
+	return watchWith(t, script, grace, handledIn(t.TempDir(), time.UnixMilli(1700000090000)))
+}
+
+func watchWith(t *testing.T, script string, grace time.Duration, handled *handled) (posts []posted, readied int, err error) {
 	t.Helper()
 	t.Setenv(readerSwitch, script)
 	program, lookup := os.Executable()
@@ -66,7 +84,7 @@ func watchReader(t *testing.T, script string, grace time.Duration) (posts []post
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
 	stopSoon := func() { time.AfterFunc(100*time.Millisecond, stop) }
-	err = reader{path: program, grace: grace}.watch(ctx,
+	err = reader{path: program, grace: grace, handled: handled}.watch(ctx,
 		func() {
 			readied++
 			if script == "ignores its input" {
