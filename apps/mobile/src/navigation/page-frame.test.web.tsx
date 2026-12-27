@@ -1,4 +1,4 @@
-import { useAwake } from '@tsynapse/ui';
+import { Text, useAwake } from '@tsynapse/ui';
 import { ExpoRoot, router, Tabs } from 'expo-router';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
@@ -18,8 +18,8 @@ function TwoTabs() {
       screenListeners={hearTabs}
       screenOptions={(tab) => ({ sceneStyle: sceneOf(tab) })}
     >
-      <Tabs.Screen name="devices" />
-      <Tabs.Screen name="storage" />
+      <Tabs.Screen name="devices" options={{ title: 'Devices' }} />
+      <Tabs.Screen name="storage" options={{ title: 'Files' }} />
     </Tabs>
   );
 }
@@ -62,12 +62,30 @@ test('a tab that is not shown is not drawn and rests, but stays as it was', asyn
   await doing(() => router.navigate('/storage'));
   expect(isDrawn('All files')).toBe(true);
   expect(isDrawn('All devices')).toBe(false);
-  expect(drawnHeaders()).toEqual(['storage']);
+  expect(drawnHeaders()).toEqual(['Files']);
   expect([isAwake('All files'), isAwake('All devices')]).toEqual([true, false]);
 
   await doing(() => router.navigate('/devices'));
   expect(isDrawn('All files')).toBe(false);
   expect(isDrawn('All devices')).toBe(true);
   expect(isAwake('All devices')).toBe(true);
+  await remove();
+});
+
+test('the window has the name of the page that is shown', async () => {
+  const remove = await drawInBrowser(<ExpoRoot context={context} location="/devices" />);
+  expect(document.title).toBe('Devices · tsynapse');
+
+  await doing(() => router.navigate('/storage'));
+  expect(document.title).toBe('Files · tsynapse');
+
+  await doing(() => router.navigate('/devices'));
+  expect(document.title).toBe('Devices · tsynapse');
+  await remove();
+});
+
+test('a heading in a page stands below the title of the page', async () => {
+  const remove = await drawInBrowser(<Text role="heading">This week</Text>);
+  expect(document.querySelector('[role=heading]')?.getAttribute('aria-level')).toBe('2');
   await remove();
 });

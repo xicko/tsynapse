@@ -11,26 +11,31 @@ import { MissingLine } from '@/queries/missing-line';
 import { PartsOfPage, usePageParts } from '@/queries/missing-parts';
 
 import { AboveSystemBar } from './above-system-bar';
+import { useWindowTitle } from './use-window-title';
 
 const shownPage = { flex: 1 };
 const lines = { overflow: 'hidden' } as const;
 
-type PageProps = { readonly children: ReactElement };
+type PageProps = {
+  readonly options: { readonly title?: string };
+  readonly children: ReactElement;
+};
 
-export function inPageFrame({ children }: PageProps) {
+export function inPageFrame({ options, children }: PageProps) {
   return (
-    <PageFrame>
+    <PageFrame options={options}>
       <AboveSystemBar>{children}</AboveSystemBar>
     </PageFrame>
   );
 }
 
-export function PageFrame({ children }: PageProps) {
+export function PageFrame({ options, children }: PageProps) {
   const focused = useIsFocused();
+  useWindowTitle(options.title, focused);
   const parts = usePageParts();
   return (
     <PartsOfPage value={parts}>
-      <View style={shownPage}>
+      <View role="main" style={shownPage}>
         <View style={lines}>
           <NewPageLine />
           <RequestLine />

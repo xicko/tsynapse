@@ -46,6 +46,7 @@ const pageOptions = { ...headerOptions, headerLeft: BackButton } as const;
 
 type StackPageProps = {
   readonly options: {
+    readonly title?: string;
     readonly headerShown?: boolean;
     readonly contentStyle?: StyleProp<ViewStyle>;
   };
@@ -56,7 +57,9 @@ function StackPage({ options, children }: StackPageProps) {
   if (options.headerShown === false) return children;
   const keepsRoom = StyleSheet.flatten(options.contentStyle)?.paddingBottom !== undefined;
   return (
-    <PageFrame>{keepsRoom ? <AboveSystemBar>{children}</AboveSystemBar> : children}</PageFrame>
+    <PageFrame options={options}>
+      {keepsRoom ? <AboveSystemBar>{children}</AboveSystemBar> : children}
+    </PageFrame>
   );
 }
 

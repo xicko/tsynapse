@@ -17,6 +17,7 @@ const settled = 1_200;
 const longest = 15_000;
 const changes = 500;
 const opened = '[role="dialog"], [role="alertdialog"], [role="menu"]';
+const nameOfTheApp = 'tsynapse';
 const isAsked = (name) => !chosen || chosen.includes(name);
 
 const { origin, close } = await serveExport(root);
@@ -54,6 +55,7 @@ const onPage = (name, size) => () =>
   visit(name, size, async (page) => {
     const where = `${name} (${size})`;
     const found = await readInBothThemes(page, where);
+    if ((await page.title()) === nameOfTheApp) found.push(`${where}: the window has no title`);
     if (size === 'phone') return found;
     const byKeys = [...(await pressTabThrough(page)), ...(await moveThroughTabs(page))];
     return [...found, ...byKeys.map((problem) => `${where}: ${problem}`)];
