@@ -7,6 +7,13 @@ SELECT id, name FROM jobs ORDER BY id DESC LIMIT sqlc.arg('row_limit')::bigint;
 -- name: ListEnabledJobs :many
 SELECT id, schedule, time_zone FROM jobs WHERE enabled AND kind <> 'agent_prompt' AND schedule <> '' AND (kind <> 'command' OR allowed_at IS NOT NULL);
 
+-- name: ListEnabledJobsWithLastTime :many
+SELECT jobs.id, jobs.schedule, jobs.time_zone, greatest(jobs.updated_at, (
+    SELECT max(coalesce(run.last_started_at, run.started_at)) FROM job_runs AS run
+    WHERE run.job_id = jobs.id AND run.trigger = 'schedule'
+))::timestamptz AS handled_at
+FROM jobs WHERE enabled AND kind <> 'agent_prompt' AND schedule <> '' AND (kind <> 'command' OR allowed_at IS NOT NULL);
+
 -- name: GetJob :one
 SELECT * FROM jobs WHERE id = $1;
 

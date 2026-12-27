@@ -110,15 +110,37 @@ func TestAJobCreatedAfterItsTimeWaitsForTheNextOne(t *testing.T) {
 	})
 }
 
-func TestTimesMissedWhileStoppedAreNotCaughtUp(t *testing.T) {
-	onFakeClock(t, "2026-01-05T08:00:00Z", func(hub *harness) {
-		job := hub.create(reminder("Break", "0 9,10 * * *"))
-		hub.stop()
-		hub.sleepUntil("2026-01-05T09:01:00Z")
-		hub.start()
-		hub.sleepUntil("2026-01-05T10:00:00Z")
-		hub.wantStarts(job.ID, "2026-01-05T10:00:00Z")
-	})
+func TestAShortRestartSwallowsNoTime(t *testing.T) {
+	for name, testCase := range map[string]struct {
+		madeAt, stopsAt, startsAt string
+		want                      []string
+	}{
+		"a restart over the time runs it late": {
+			"08:00:00", "08:59:50", "09:01:00", []string{"2026-01-05T09:01:00Z", "2026-01-05T10:00:00Z"},
+		},
+		"a long time away skips it": {
+			"08:00:00", "08:59:50", "09:05:01", []string{"2026-01-05T10:00:00Z"},
+		},
+		"what ran before the restart does not run again": {
+			"08:00:00", "09:00:10", "09:01:00", []string{"2026-01-05T09:00:00Z", "2026-01-05T10:00:00Z"},
+		},
+		"what was made after the time does not run": {
+			"09:00:30", "09:00:40", "09:01:00", []string{"2026-01-05T10:00:00Z"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			onFakeClock(t, "2026-01-05T07:59:00Z", func(hub *harness) {
+				hub.sleepUntil("2026-01-05T" + testCase.madeAt + "Z")
+				job := hub.create(reminder("Break", "0 9,10 * * *"))
+				hub.sleepUntil("2026-01-05T" + testCase.stopsAt + "Z")
+				hub.stop()
+				hub.sleepUntil("2026-01-05T" + testCase.startsAt + "Z")
+				hub.start()
+				hub.sleepUntil("2026-01-05T10:00:00Z")
+				hub.wantStarts(job.ID, testCase.want...)
+			})
+		})
+	}
 }
 
 func TestTheSystemClockMoves(t *testing.T) {

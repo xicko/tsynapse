@@ -731,6 +731,46 @@ func (q *Queries) ListEnabledJobs(ctx context.Context) ([]ListEnabledJobsRow, er
 	return items, nil
 }
 
+const listEnabledJobsWithLastTime = `-- name: ListEnabledJobsWithLastTime :many
+SELECT jobs.id, jobs.schedule, jobs.time_zone, greatest(jobs.updated_at, (
+    SELECT max(coalesce(run.last_started_at, run.started_at)) FROM job_runs AS run
+    WHERE run.job_id = jobs.id AND run.trigger = 'schedule'
+))::timestamptz AS handled_at
+FROM jobs WHERE enabled AND kind <> 'agent_prompt' AND schedule <> '' AND (kind <> 'command' OR allowed_at IS NOT NULL)
+`
+
+type ListEnabledJobsWithLastTimeRow struct {
+	ID        uuid.UUID
+	Schedule  string
+	TimeZone  string
+	HandledAt time.Time
+}
+
+func (q *Queries) ListEnabledJobsWithLastTime(ctx context.Context) ([]ListEnabledJobsWithLastTimeRow, error) {
+	rows, err := q.db.Query(ctx, listEnabledJobsWithLastTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEnabledJobsWithLastTimeRow{}
+	for rows.Next() {
+		var i ListEnabledJobsWithLastTimeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Schedule,
+			&i.TimeZone,
+			&i.HandledAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listJobNames = `-- name: ListJobNames :many
 SELECT id, name FROM jobs ORDER BY id DESC LIMIT $1::bigint
 `

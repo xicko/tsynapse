@@ -84,6 +84,12 @@ func (s *Service) Run(ctx context.Context) error {
 	running.Go(func() { s.runWaits(ctx) })
 	var scheduled timetable
 	handled := s.dependencies.Now()
+	run := func(jobIDs []uuid.UUID) {
+		for _, jobID := range jobIDs {
+			running.Go(func() { s.execute(ctx, startRequest{cause: cause{trigger: triggerSchedule}, jobID: jobID}) })
+		}
+	}
+	run(s.missedWhileStopped(ctx, handled))
 	for {
 		var longest time.Duration
 		scheduled, longest = s.reload(ctx, scheduled)
@@ -100,13 +106,32 @@ func (s *Service) Run(ctx context.Context) error {
 		if now.Sub(handled).Abs() > lateLimit {
 			handled = now
 		}
-		for _, jobID := range scheduled.due(handled, now) {
-			running.Go(func() { s.execute(ctx, startRequest{cause: cause{trigger: triggerSchedule}, jobID: jobID}) })
-		}
+		run(scheduled.due(handled, now))
 		if now.After(handled) {
 			handled = now
 		}
 	}
+}
+
+func (s *Service) missedWhileStopped(ctx context.Context, now time.Time) (jobIDs []uuid.UUID) {
+	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	defer cancel()
+	rows, err := s.queries.ListEnabledJobsWithLastTime(ctx)
+	if err != nil && !errors.Is(err, context.Canceled) {
+		s.dependencies.Logger.Error("look for jobs that were due during the restart", "error", err)
+	}
+	for _, row := range rows {
+		entry, err := newTiming(row.ID, row.Schedule, row.TimeZone)
+		if err != nil {
+			continue
+		}
+		handled := slices.MaxFunc([]time.Time{row.HandledAt, now.Add(-lateLimit)}, time.Time.Compare)
+		wasDue, isDueSoon := !entry.next(handled).After(now), entry.next(now).Sub(now) <= lateLimit
+		if wasDue && !isDueSoon {
+			jobIDs = append(jobIDs, row.ID)
+		}
+	}
+	return jobIDs
 }
 
 func (s *Service) endInterruptedRuns(ctx context.Context) {
