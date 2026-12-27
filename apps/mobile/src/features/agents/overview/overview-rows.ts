@@ -64,7 +64,9 @@ const tmuxCards = (agents: readonly TmuxAgent[], columns: number) =>
     items,
   }));
 
-const canTell = ({ agent, session }: TmuxAgent) => agent.name === 'claude' && !session.isSilent;
+const telling = ['claude', 'codex'];
+const canTell = ({ agent, session }: TmuxAgent) =>
+  telling.includes(agent.name) && !session.isSilent;
 
 function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly OverviewRow[] {
   if (agents.length === 0) return [];

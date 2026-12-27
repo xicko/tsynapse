@@ -70,7 +70,7 @@ A node that offers `terminal` also lists the sessions in the account's own `tmux
 
 ## An agent that somebody started by hand
 
-Claude Code can tell the devices when it waits for an answer, is done or failed, also in an ordinary terminal. One yes turns it on: "Tell me when they wait" beside the agents in `tmux`, the switch in the settings of the computer in the app, or `tsyn watch-agents on` there. It adds four hooks to the settings of Claude Code in the home folder. The switch and `off` take them out, and everything else in the file stays.
+Claude Code and Codex can tell the devices when they wait for an answer or are done, also in an ordinary terminal. One yes turns it on: "Tell me when they wait" beside the agents in `tmux`, the switch in the settings of the computer in the app, or `tsyn watch-agents on` there. It adds hooks to the settings of both programs in the home folder. The switch and `off` take them out, and everything else in the file stays.
 
 | Hook of Claude Code | What the devices hear |
 | --- | --- |
@@ -78,13 +78,21 @@ Claude Code can tell the devices when it waits for an answer, is done or failed,
 | `StopFailure` | "failed" |
 | `UserPromptSubmit`, `SessionEnd` | the message goes away |
 
+| Hook of Codex | What the devices hear |
+| --- | --- |
+| `PermissionRequest` | "waits for your answer", when nobody answered for 6 seconds |
+| `Stop` | "is done", when no prompt followed for a minute |
+| `UserPromptSubmit`, `Interrupt`, `SessionEnd` | the message goes away |
+
+Codex says both at once, also to somebody who sits there. So `tsyn` waits itself and looks whether the record of the conversation changes.
+
 - **The hook runs `tsyn agent-hook`,** which tells the hub (`PUT /terminal-agents/{agentId}`) and ends. After "waits" it stays until the record of the conversation changes, looks at it every 5 seconds, and then takes the message back. A long command that was allowed changes it only at its end.
-- **Nothing that was asked or answered leaves the computer,** only the name of the session, of its folder and of its window in tmux. The title of a window counts only with the sign that Claude Code puts before it, because a shell can write a whole command there. A name that looks like a secret is left out.
-- **No message outlives its agent.** The program that waits takes it back before it ends: when the agent is gone, when the terminal is closed, and at a signal. The hub takes it back also when it was started anew and does not remember it. Only when the computer loses its power does it stay, for 12 hours at most.
-- **Without the hub the helper keeps trying,** with pauses that grow to a minute, whatever it has to tell. Each message has a mark of its own, so the helper of an older one ends as soon as there is a newer one. Only at the end of a session it tries once, because Claude Code waits for that.
-- **It does not hold the agent up.** Claude Code does not wait for it, and it never fails. Only the end of a session waits, for 5 seconds at most, when a message is open and the hub does not answer.
+- **Only names leave the computer:** of the session, of its folder and of its window in tmux. No command and no answer does. Codex names a session after the first words of the prompt, so these stand in the message. A name that looks like a secret is left out.
+- **It never holds the agent up.** Claude Code does not wait for it, and it never fails.
 - **An agent of tsynapse is left out,** because its session tells the same already.
-- **A session that already runs** reads its changed settings by itself, as Claude Code describes it.
+- **A session of Claude Code that already runs** takes the hooks at once.
+- **Codex takes them at its next start,** and asks then: "Hooks need review". Without that yes it tells nothing. The node sees in the settings of Codex whether the yes is there, and the switch in the app says when it is missing. Another version of `tsyn` at the same place needs no new yes.
+- **Not told:** that Codex failed, because it has no hook for it, and Codex on Windows.
 - **A press on the message opens the window of `tmux`** in a terminal of the app. An agent in another terminal has no such way, so there the page Agents opens.
 - **Hooks that call a program that is gone are repaired** by the node when it links, for example after the desktop app moved.
 - **The hub remembers it only in memory,** at most 100 agents of one computer, for a day.

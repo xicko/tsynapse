@@ -10,7 +10,7 @@ import { AgentWatchSwitch } from './agent-watch-switch';
 
 const hub = installFakeHub();
 const device = createDevice({ id: 'desk', displayName: 'Desk', os: 'linux' });
-const name = 'Say when Claude Code in a terminal waits';
+const name = 'Say when an agent in a terminal waits';
 
 async function show(watch: AgentWatch, node: Partial<Node> = {}) {
   let now = watch;
@@ -33,6 +33,14 @@ test('one press turns it on, another one off', async () => {
   await waitFor(() => expect(telling).toBeChecked());
   fireEvent.press(telling);
   await waitFor(() => expect(telling).not.toBeChecked());
+});
+
+test('Codex wants a yes of its own, and the switch says so', async () => {
+  await show({ available: true, on: false, asksFirst: true });
+  const telling = await screen.findByRole('switch', { name });
+  expect(screen.queryByText(/Codex asks/)).toBeNull();
+  fireEvent.press(telling);
+  expect(await screen.findByText('Codex asks for a yes at its next start')).toBeOnTheScreen();
 });
 
 test('settings with a mistake are said and not changed', async () => {

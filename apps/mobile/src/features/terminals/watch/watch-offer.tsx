@@ -16,8 +16,8 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
   if (silent.length === 0) return null;
   const turnOn = async () => {
     const agrees = await confirm({
-      title: 'Tell you when Claude Code waits?',
-      message: `You hear when it waits for you, is done or failed. This adds four hooks to its settings on ${names}.`,
+      title: 'Tell you when they wait?',
+      message: `You hear when one waits for you or is done. This adds hooks to their settings on ${names}. Codex asks for a yes at its next start.`,
       confirmLabel: 'Tell me',
     });
     if (!agrees) return;

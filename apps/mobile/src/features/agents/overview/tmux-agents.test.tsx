@@ -193,7 +193,7 @@ describe('agents in tmux that say nothing yet', () => {
   test('tell after one yes', async () => {
     await agents.open('/agents');
     fireEvent.press(await screen.findByRole('button', { name: 'Tell me when they wait' }));
-    expect(await screen.findByText(/adds four hooks to its settings on desk/)).toBeOnTheScreen();
+    expect(await screen.findByText(/adds hooks to their settings on desk/)).toBeOnTheScreen();
     expect(sent('PUT')).toEqual([]);
     fireEvent.press(screen.getByRole('button', { name: 'Tell me' }));
     await waitFor(() => expect(offer()).not.toBeOnTheScreen());
