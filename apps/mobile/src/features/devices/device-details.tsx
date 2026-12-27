@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Activity, Info, SlidersHorizontal } from '@tamagui/lucide-icons';
 import { Name, PageTabs, Text } from '@tsynapse/ui';
@@ -18,9 +19,9 @@ import { DeviceSettings } from './device-settings';
 type DeviceProps = { readonly device: Device };
 
 const tabs = [
-  { name: 'now', label: 'Now', icon: Activity },
-  { name: 'facts', label: 'Facts', icon: Info },
-  { name: 'settings', label: 'Settings', icon: SlidersHorizontal },
+  { name: 'now', label: t`Now`, icon: Activity },
+  { name: 'facts', label: t`Facts`, icon: Info },
+  { name: 'settings', label: t`Settings`, icon: SlidersHorizontal },
 ] as const;
 
 const parts = { now: DeviceNow, facts: DeviceFactsTab, settings: DeviceSettings } as const;
@@ -37,9 +38,7 @@ function Head({ device }: DeviceProps) {
           {ownerOf(device)}
         </Text>
         {device.hostsHub ? (
-          <Text fontSize="$2" color="$textMuted">
-            The hub runs here
-          </Text>
+          <Text fontSize="$2" color="$textMuted">{t`The hub runs here`}</Text>
         ) : null}
       </YStack>
       <OnlineBadge online={device.online} isInUse={device.inUseSince !== undefined} />
@@ -57,7 +56,7 @@ export function DeviceDetails({ device }: DeviceProps) {
         <Head device={device} />
       </PageColumn>
       <PageTabs
-        label={`Parts of ${device.displayName}`}
+        label={t`Parts of ${{ displayName: device.displayName }}`}
         tabs={tabs}
         selected={tab}
         onSelect={setTab}

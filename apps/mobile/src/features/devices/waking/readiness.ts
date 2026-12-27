@@ -39,7 +39,7 @@ const magicPacket: Partial<Record<System, (check: WakeCheck) => Fix>> = {
     title: check.card
       ? t`Wake on LAN is off for ${check.card}`
       : t`Wake on LAN is off for the network card`,
-    help: 'It lasts until the next start. To keep it, set wakeonlan in netplan or 802-3-ethernet.wake-on-lan in NetworkManager.',
+    help: t`It lasts until the next start. To keep it, set wakeonlan in netplan or 802-3-ethernet.wake-on-lan in NetworkManager.`,
     ...(check.card && plainName.test(check.card)
       ? { command: `sudo ethtool -s ${check.card} wol g` }
       : {}),
@@ -47,22 +47,22 @@ const magicPacket: Partial<Record<System, (check: WakeCheck) => Fix>> = {
 };
 
 const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix | undefined>> = {
-  cable: ({ card = 'Wi-Fi' }, system) =>
+  cable: ({ card = t`Wi-Fi` }, system) =>
     system === 'mac'
       ? {
-          title: 'It is on Wi-Fi',
-          help: 'A Mac can wake over Wi-Fi, but not with every access point. A cable is safer.',
+          title: t`It is on Wi-Fi`,
+          help: t`A Mac can wake over Wi-Fi, but not with every access point. A cable is safer.`,
         }
       : {
-          title: 'It has no network cable',
+          title: t`It has no network cable`,
           help: [
             t`It uses ${card}.`,
             t`Connect it to the router with a cable, because waking over Wi-Fi rarely works.`,
           ].join(' '),
         },
   'network-access': () => ({
-    title: 'Wake for network access is off',
-    help: 'Turn it on under System Settings > Energy, on a MacBook under Battery > Options. Or run this command.',
+    title: t`Wake for network access is off`,
+    help: t`Turn it on under System Settings > Energy, on a MacBook under Battery > Options. Or run this command.`,
     command: 'sudo pmset -c womp 1',
   }),
   'magic-packet': (check, system) => magicPacket[system]?.(check),
@@ -76,12 +76,12 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
     ].join(' '),
   }),
   'fast-startup': () => ({
-    title: 'Fast Startup is on',
-    help: 'Turn it off under Control Panel > Power Options > "Choose what the power buttons do".',
+    title: t`Fast Startup is on`,
+    help: t`Turn it off under Control Panel > Power Options > "Choose what the power buttons do".`,
   }),
   battery: () => ({
-    title: 'It wakes only with the power adapter',
-    help: 'Keep the adapter connected, or choose "Always" for "Wake for network access" under Battery > Options.',
+    title: t`It wakes only with the power adapter`,
+    help: t`Keep the adapter connected, or choose "Always" for "Wake for network access" under Battery > Options.`,
   }),
 };
 
@@ -89,7 +89,7 @@ function unknownFix({ name, state }: WakeCheck): Fix {
   const title = sentence(name.replaceAll('-', ' ')).slice(0, -1);
   return {
     title,
-    help: state === 'missing' ? 'This is not set up for waking.' : 'Update the app to read more.',
+    help: state === 'missing' ? t`This is not set up for waking.` : t`Update the app to read more.`,
   };
 }
 
@@ -98,12 +98,12 @@ export function fixOf(check: WakeCheck, device: Pick<Device, 'os'>): Fix {
 }
 
 const unreadNames: Readonly<Record<string, string>> = {
-  cable: 'how it is connected to the network',
-  'network-access': '"Wake for network access"',
-  'magic-packet': 'whether its network card listens for the wake packet',
-  'may-wake': 'whether its network card may wake it',
-  'fast-startup': 'Fast Startup',
-  battery: 'what holds on battery',
+  cable: t`how it is connected to the network`,
+  'network-access': t`"Wake for network access"`,
+  'magic-packet': t`whether its network card listens for the wake packet`,
+  'may-wake': t`whether its network card may wake it`,
+  'fast-startup': t`Fast Startup`,
+  battery: t`what holds on battery`,
 };
 
 export function unreadOf(checks: readonly WakeCheck[]): readonly string[] {
@@ -114,15 +114,15 @@ export function unreadOf(checks: readonly WakeCheck[]): readonly string[] {
 
 export function whyUnread(node: Node | undefined): string {
   if (!node?.connected || node.capabilities.includes('wake')) {
-    return 'Known once the computer was on with tsynapse up to date.';
+    return t`Known once the computer was on with tsynapse up to date.`;
   }
   const lack = lackOf(node, 'wake');
   return lack
     ? sentence(lack.reason)
-    : 'tsynapse may not look there. Run the install command again with wake.';
+    : t`tsynapse may not look there. Run the install command again with wake.`;
 }
 
 export function doubtAbout(device: Pick<Device, 'os' | 'wakeReadiness'>): string | undefined {
   const missing = device.wakeReadiness?.checks.find(({ state }) => state === 'missing');
-  return missing && `It may not hear it: ${fixOf(missing, device).title}`;
+  return missing && t`It may not hear it: ${{ title: fixOf(missing, device).title }}`;
 }

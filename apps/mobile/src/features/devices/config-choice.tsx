@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, DeviceConfig } from '@tsynapse/api';
 import { ChoiceGroup } from '@tsynapse/ui';
 import { View } from 'tamagui';
@@ -48,7 +49,7 @@ export function ConfigChoice<Key extends Setting>({
         selected={selected}
         hint={
           waits && unsaved[setting] !== undefined
-            ? 'Waits for the hub'
+            ? t`Waits for the hub`
             : options.find(({ value }) => value === selected)?.explanation
         }
         error={error ? failureMessage(error) : undefined}

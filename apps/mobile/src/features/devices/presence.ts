@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Presence } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -11,9 +12,9 @@ import { deviceKeys } from './keys';
 type Carriable = Pick<Device, 'id' | 'displayName' | 'os' | 'ownerLogin' | 'current'>;
 
 export const stateNames: Record<Presence['state'], string> = {
-  home: 'At home',
-  away: 'Away',
-  unknown: 'At home?',
+  home: t`At home`,
+  away: t`Away`,
+  unknown: t`At home?`,
 };
 
 export function phonesOf<Known extends Carriable>(devices: readonly Known[]): readonly Known[] {
@@ -33,15 +34,15 @@ export function presenceSentence(
   now: number,
 ): string {
   if (!phone)
-    return 'tsynapse will know once one of your phones has left home. Or choose your phone here.';
+    return t`tsynapse will know once one of your phones has left home. Or choose your phone here.`;
   const time = since && sinceTime(since, now);
   switch (state) {
     case 'home':
-      return time ? `${phone} has been at home since ${time}.` : `${phone} is at home.`;
+      return time ? t`${phone} has been at home since ${time}.` : t`${phone} is at home.`;
     case 'away':
-      return time ? `${phone} has been away since ${time}.` : `${phone} is away.`;
+      return time ? t`${phone} has been away since ${time}.` : t`${phone} is away.`;
     case 'unknown':
-      return `It is not clear where ${phone} is. It may be offline, or the internet at home failed.`;
+      return t`It is not clear where ${phone} is. It may be offline, or the internet at home failed.`;
   }
 }
 

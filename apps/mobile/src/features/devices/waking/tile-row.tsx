@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { tsynapseNative } from 'tsynapse-native';
 
@@ -18,11 +19,11 @@ export function TileRow({ device }: { readonly device: Device }) {
   return (
     <TileChoice
       tiles={tiles}
-      tileName="Wake a computer"
+      tileName={t`Wake a computer`}
       id={id}
       name={displayName}
-      does={`It wakes ${displayName}`}
-      offers={`Wake ${displayName} from there`}
+      does={t`It wakes ${displayName}`}
+      offers={t`Wake ${displayName} from there`}
     />
   );
 }

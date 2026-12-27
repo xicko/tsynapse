@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type ChosenList, type Node } from '@tsynapse/api';
 import { useState } from 'react';
 
@@ -30,7 +31,7 @@ export function useInstall(node: Node) {
         setLack({ message: sentence(error.message), isHomebrew: lists.some(usesHomebrew) });
         return;
       }
-      showFailure('Could not write the list', error);
+      showFailure(t`Could not write the list`, error);
     }
   };
 

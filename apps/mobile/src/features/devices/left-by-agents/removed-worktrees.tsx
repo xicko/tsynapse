@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, RemovedWorktree } from '@tsynapse/api';
 import { Copy, Undo2 } from '@tamagui/lucide-icons';
 import { type MenuItem, Row, Section, showMenu, Text } from '@tsynapse/ui';
@@ -23,14 +24,14 @@ function RemovedRow({ node, removed, now }: RemovedRowProps) {
   const { mutate, isPending } = useBringBack(node.id, removed);
   const name = nameOf(removed);
   const size = formatBytes(removed.sizeBytes);
-  const detail = `Removed ${timeAgo(removed.removedAt, now)}`;
+  const detail = t`Removed ${{ timeAgo: timeAgo(removed.removedAt, now) }}`;
   const actions: readonly MenuItem[] = [
-    { name: 'bring-back', label: 'Bring back', icon: Undo2, run: () => mutate() },
+    { name: 'bring-back', label: t`Bring back`, icon: Undo2, run: () => mutate() },
     {
       name: 'copy-path',
-      label: 'Copy the path',
+      label: t`Copy the path`,
       icon: Copy,
-      run: () => void copyText(removed.folder, 'Path'),
+      run: () => void copyText(removed.folder, t`Path`),
     },
   ];
   return (
@@ -61,13 +62,15 @@ export function RemovedWorktrees({ node, removed }: RemovedWorktreesProps) {
   const now = useNow();
   if (removed.length === 0) return null;
   return (
-    <Section label="Removed in the last 30 days">
+    <Section label={t`Removed in the last 30 days`}>
       <FirstRows items={removed} few={fewRemoved}>
         {(one) => <RemovedRow key={one.folder} node={node} removed={one} now={now} />}
       </FirstRows>
-      <Text px="$1" fontSize="$2" color="$textMuted">
-        All their work is on the main branch. When you bring one back, it stays for at least a day.
-      </Text>
+      <Text
+        px="$1"
+        fontSize="$2"
+        color="$textMuted"
+      >{t`All their work is on the main branch. When you bring one back, it stays for at least a day.`}</Text>
     </Section>
   );
 }

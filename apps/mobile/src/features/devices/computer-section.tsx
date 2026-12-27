@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node } from '@tsynapse/api';
 import { Card, Problem, Reveal, RoomForPictures, Section, SmoothHeight } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
@@ -15,23 +16,25 @@ import { isComputer } from './device-facts';
 import { FactRow, leastLetters } from './fact-section';
 
 export function linkOf({ connected, disconnectedAt }: Node, now: number): string {
-  if (connected) return 'Connected';
-  return disconnectedAt ? `Last seen ${timeAgo(disconnectedAt, now)}` : 'Not connected';
+  if (connected) return t`Connected`;
+  return disconnectedAt
+    ? t`Last seen ${{ timeAgo: timeAgo(disconnectedAt, now) }}`
+    : t`Not connected`;
 }
 
 type ComputerProps = { readonly node: Node; readonly now: number };
 
 function Computer({ node, now }: ComputerProps) {
   return (
-    <Section label="tsynapse on this computer">
+    <Section label={t`tsynapse on this computer`}>
       <YStack gap="$3">
         <Card p={0}>
           <SmoothHeight>
             <RoomForPictures leastLetters={leastLetters}>
               <YStack px="$4" py="$2" gap="$3">
                 <View gap="$1">
-                  <FactRow label="State" icon="state" value={linkOf(node, now)} />
-                  <FactRow label="Version" icon="version" value={node.version} />
+                  <FactRow label={t`State`} icon="state" value={linkOf(node, now)} />
+                  <FactRow label={t`Version`} icon="version" value={node.version} />
                 </View>
                 {node.problem ? <Problem lasts>{node.problem}</Problem> : null}
                 <UpdateNote node={node} />
@@ -42,7 +45,7 @@ function Computer({ node, now }: ComputerProps) {
                   <NodeNote
                     key={lack.capability}
                     icon={capabilityIcon(lack.capability)}
-                    title={`Not available: ${capabilityName(lack.capability)}`}
+                    title={t`Not available: ${{ capabilityName: capabilityName(lack.capability) }}`}
                     tone="$warningText"
                     detail={sentence(lack.reason)}
                   />
@@ -66,7 +69,7 @@ type ComputerSectionProps = { readonly device: Pick<Device, 'id' | 'os'>; readon
 export function ComputerSection({ device, now }: ComputerSectionProps) {
   const nodes = useNodes();
   const node = nodes.data?.find(({ id }) => id === device.id);
-  useTellMissing(nodes, 'tsynapse on this computer', isComputer(device));
+  useTellMissing(nodes, t`tsynapse on this computer`, isComputer(device));
   return (
     <Reveal open={node !== undefined} inGap="$4">
       {node ? <Computer node={node} now={now} /> : null}

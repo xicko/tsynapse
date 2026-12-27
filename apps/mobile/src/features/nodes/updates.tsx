@@ -19,11 +19,11 @@ function tell({ state, reason, automatic }: Update, connected: boolean): Told | 
   const detail = reason ? sentence(reason) : undefined;
   switch (state) {
     case 'updating':
-      return { title: 'Updating', detail, tone: '$textMuted' };
+      return { title: t`Updating`, detail, tone: '$textMuted' };
     case 'waiting': {
       const title = connected
-        ? 'Updates when nothing runs there'
-        : 'Updates when it is connected again';
+        ? t`Updates when nothing runs there`
+        : t`Updates when it is connected again`;
       return { title, detail: connected ? detail : undefined, tone: '$textMuted' };
     }
     case 'failed':
@@ -32,10 +32,10 @@ function tell({ state, reason, automatic }: Update, connected: boolean): Told | 
         tone: '$dangerText',
       };
     case 'manual':
-      return { title: 'Does not update by itself', detail, tone: '$warningText' };
+      return { title: t`Does not update by itself`, detail, tone: '$warningText' };
     case 'off':
       if (automatic !== undefined) return undefined;
-      return { title: 'Updates were turned off there', detail, tone: '$textMuted' };
+      return { title: t`Updates were turned off there`, detail, tone: '$textMuted' };
     case 'current':
       return undefined;
   }
@@ -48,7 +48,7 @@ function useFollow(nodeId: string) {
     mutationKey: nodeKeys.updates(nodeId),
     mutationFn: (automatic: boolean) =>
       api.PUT('/nodes/{nodeId}/updates', { params: { path: { nodeId } }, body: { automatic } }),
-    onError: (error) => showFailure('Not changed', error),
+    onError: (error) => showFailure(t`Not changed`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: nodeKeys.list }),
   });
 }
@@ -58,7 +58,7 @@ function FollowSwitch({ node, automatic }: { readonly node: Node; readonly autom
   return (
     <Group>
       <SwitchRow
-        label="Update by itself"
+        label={t`Update by itself`}
         icon="refresh"
         value={automatic}
         saving={isPending}

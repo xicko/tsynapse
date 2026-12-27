@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { settingsKeys } from '@/features/settings/keys';
@@ -19,7 +20,7 @@ export function useTrust(nodeId: string, capability: TrustedCapability) {
       if (allowed) await api.PUT('/nodes/{nodeId}/trust/{capability}', path);
       else await ignoreMissing(api.DELETE('/nodes/{nodeId}/trust/{capability}', path));
     },
-    onError: (error, allowed) => showFailure(allowed ? 'Not allowed' : 'Not taken back', error),
+    onError: (error, allowed) => showFailure(allowed ? t`Not allowed` : t`Not taken back`, error),
     onSettled: () =>
       Promise.all(
         [nodeKeys.list, settingsKeys.backups].map((queryKey) =>

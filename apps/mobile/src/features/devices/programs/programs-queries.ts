@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, ChosenList, Device, DevicePackages } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -42,7 +43,7 @@ export function useReadPrograms(deviceId: Device['id']) {
     mutationFn: (): Promise<DevicePackages> => readPrograms(api, deviceId),
     onSuccess: (programs) =>
       queryClient.setQueryData(programsOptions(api, deviceId).queryKey, programs),
-    onError: (error) => showFailure('Could not read the programs', error),
+    onError: (error) => showFailure(t`Could not read the programs`, error),
   });
 }
 
@@ -70,7 +71,7 @@ export function useRememberedComputers() {
     queryFn: ({ signal }) => unwrap(api.GET('/package-lists', { signal })),
     select: ({ items }) => items,
   });
-  useTellMissing(query, 'programs of other computers');
+  useTellMissing(query, t`programs of other computers`);
   return query;
 }
 
@@ -81,7 +82,7 @@ export function useForgetPrograms() {
     mutationFn: (deviceId: Device['id']) =>
       ignoreMissing(api.DELETE('/devices/{deviceId}/packages', pathOf(deviceId))),
     onSettled: () => queryClient.invalidateQueries({ queryKey: deviceKeys.remembered }),
-    onError: (error) => showFailure('Could not forget the list', error),
+    onError: (error) => showFailure(t`Could not forget the list`, error),
   });
 }
 

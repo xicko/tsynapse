@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
@@ -20,7 +21,7 @@ import { WishKeeper, type WishState } from './wish-keeper';
 const second = 1_000;
 const lookAgainAfter = 5 * second;
 const looksWhileIdle = 60 * second;
-const usuallyMissing = 'tsynapse does not answer there. Open it on that computer.';
+const usuallyMissing = t`tsynapse does not answer there. Open it on that computer.`;
 
 export type Errand = {
   readonly computers: readonly string[];

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, RemovedWorktree } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -48,8 +49,8 @@ export function useBringBack(nodeId: Node['id'], removed: RemovedWorktree) {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: deviceKeys.leftByAgents(nodeId) });
-      showToast({ title: `${name} is back`, message: 'Its branch and its files are as before.' });
+      showToast({ title: t`${name} is back`, message: t`Its branch and its files are as before.` });
     },
-    onError: (error) => showFailure(`Could not bring back ${name}`, error),
+    onError: (error) => showFailure(t`Could not bring back ${name}`, error),
   });
 }

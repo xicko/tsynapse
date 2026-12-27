@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AdbConnection, Device } from '@tsynapse/api';
 import { Wifi } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -18,7 +19,7 @@ function parse(input: string) {
   const text = input.trim();
   const adbPort = Number(text);
   if (!/^\d+$/.test(text) || adbPort < 1 || adbPort > 65_535) {
-    return { problem: 'Enter a port from 1 to 65535.' };
+    return { problem: t`Enter a port from 1 to 65535.` };
   }
   return { adbPort };
 }
@@ -43,10 +44,10 @@ function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
     <ConfigForm
       sheetId="adb-port-sheet"
       deviceId={deviceId}
-      title="Set ADB port"
-      label="ADB port"
+      title={t`Set ADB port`}
+      label={t`ADB port`}
       name="adbPort"
-      savedMessage="ADB port saved"
+      savedMessage={t`ADB port saved`}
       removal={{ adbPort: 0 }}
       automatic={found && `${found.port}. ${originOfFoundPort(found)}.`}
       parse={parse}
@@ -54,11 +55,11 @@ function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
         placeholder: String(found?.port ?? 5555),
         inputMode: 'numeric',
         maxLength: 5,
-        hint: 'The port under Wireless debugging on the device, or 5555 after adb tcpip 5555.',
+        hint: t`The port under Wireless debugging on the device, or 5555 after adb tcpip 5555.`,
       }}
       suggestions={ports.map((port) => ({
         icon: Wifi,
-        title: `Use ${port}, which a computer is connected to`,
+        title: t`Use ${port}, which a computer is connected to`,
         values: { adbPort: port },
       }))}
     />

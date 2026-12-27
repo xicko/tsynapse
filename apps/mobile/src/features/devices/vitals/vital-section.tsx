@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Activity } from '@tamagui/lucide-icons';
 import { Text, type PictureName } from '@tsynapse/ui';
@@ -23,10 +24,10 @@ import { VitalRow, VitalWords } from './vital-row';
 import { notAvailable, runsFor, wordsOf } from './vital-words';
 
 const rows = [
-  { part: 'processor', label: 'Processor', icon: 'load' },
-  { part: 'memory', label: 'Memory', icon: 'memory' },
-  { part: 'temperature', label: 'Temperature', icon: 'heat' },
-  { part: 'network', label: 'Network', icon: 'traffic' },
+  { part: 'processor', label: t`Processor`, icon: 'load' },
+  { part: 'memory', label: t`Memory`, icon: 'memory' },
+  { part: 'temperature', label: t`Temperature`, icon: 'heat' },
+  { part: 'network', label: t`Network`, icon: 'traffic' },
 ] as const satisfies readonly {
   readonly part: VitalPart;
   readonly label: string;
@@ -35,8 +36,8 @@ const rows = [
 
 const lettersBesideTheLine = 20;
 
-const now = 'Now and the last hour';
-const before = 'The last 7 days';
+const now = t`Now and the last hour`;
+const before = t`The last 7 days`;
 
 type DeviceProps = { readonly device: Device };
 type VitalsProps = DeviceProps & { readonly isConnected: boolean };
@@ -96,13 +97,13 @@ function Vitals({ device, isConnected }: VitalsProps) {
       {isConnected ? (
         <VitalWords
           icon="since"
-          label="Running for"
+          label={t`Running for`}
           value={vitals ? runsFor(vitals) : ''}
           isKnown={vitals?.uptimeSeconds !== undefined}
         />
       ) : null}
       {isConnected && allowsTerminals ? (
-        <FactFold title="Largest programs" icon="programs">
+        <FactFold title={t`Largest programs`} icon="programs">
           <LargestPrograms device={device} />
         </FactFold>
       ) : null}
@@ -119,7 +120,7 @@ type VitalSectionProps = DeviceProps & { readonly onlyIf: WhenItComes };
 
 export function VitalSection({ device, onlyIf }: VitalSectionProps) {
   const nodes = useNodes();
-  useTellMissing(nodes, 'measurements and programs', isComputer(device));
+  useTellMissing(nodes, t`measurements and programs`, isComputer(device));
   const node = nodes.data?.find(({ id }) => id === device.id);
   const isOwn = useIsOwn(device);
   const isConnected = node?.connected === true;
@@ -129,7 +130,7 @@ export function VitalSection({ device, onlyIf }: VitalSectionProps) {
       isHere={node !== undefined && isOwn && !isHidden(error)}
       onlyIf={onlyIf}
       label={isConnected ? now : before}
-      detail="Show the processor and the memory"
+      detail={t`Show the processor and the memory`}
       icon={Activity}
       inGap="$5"
     >

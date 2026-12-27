@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, UpdatePlaceInputBody } from '@tsynapse/api';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -19,15 +20,15 @@ const sheetId = 'place-sheet';
 const longestName = 64;
 
 const choices = [
-  { value: 'automatic', label: 'Automatic' },
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
+  { value: 'automatic', label: t`Automatic` },
+  { value: 'yes', label: t`Yes` },
+  { value: 'no', label: t`No` },
 ] as const;
 
 const hints: Record<HomeChoice, string | undefined> = {
-  automatic: 'Home is where the hub and a phone are together.',
+  automatic: t`Home is where the hub and a phone are together.`,
   yes: undefined,
-  no: 'tsynapse never takes this place for your home.',
+  no: t`tsynapse never takes this place for your home.`,
 };
 
 declare module '@tsynapse/ui/sheets' {
@@ -60,17 +61,17 @@ function PlaceForm({ place }: PlaceFormProps) {
   const form = useSheetForm({
     sheetId,
     fields: ['name', 'home'],
-    failed: 'The place was not saved',
+    failed: t`The place was not saved`,
   });
   const save = () =>
     void form.save(async () => {
       await mutateAsync({ name: name.trim(), home });
-      return { title: 'Place saved' };
+      return { title: t`Place saved` };
     });
   return (
     <>
       <TextField
-        label="Name"
+        label={t`Name`}
         placeholder={placeName({ ...place, name: undefined })}
         value={name}
         error={form.problems.name}
@@ -85,7 +86,7 @@ function PlaceForm({ place }: PlaceFormProps) {
         onSubmitEditing={save}
       />
       <ChoiceGroup
-        label="Is this your home?"
+        label={t`Is this your home?`}
         choices={choices}
         selected={home}
         hint={hints[home]}
@@ -93,7 +94,7 @@ function PlaceForm({ place }: PlaceFormProps) {
         onSelect={setHome}
       />
       <FormButtons
-        submitLabel="Save"
+        submitLabel={t`Save`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -107,11 +108,11 @@ function PlaceForm({ place }: PlaceFormProps) {
 function PlaceOf({ deviceId }: { readonly deviceId: string }) {
   const query = useDevice(deviceId);
   const { data: device } = query;
-  useTellMissing(query, 'device');
+  useTellMissing(query, t`device`);
   const { data: devices = [] } = useDevices();
   const there = device && [device.displayName, ...besideOf(device, devices)].join(', ');
   return (
-    <BottomSheet id={sheetId} title="Place" subtitle={there}>
+    <BottomSheet id={sheetId} title={t`Place`} subtitle={there}>
       {device?.place ? <PlaceForm key={device.place.id} place={device.place} /> : null}
     </BottomSheet>
   );

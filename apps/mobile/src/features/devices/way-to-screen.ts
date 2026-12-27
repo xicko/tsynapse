@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { openDevice } from './open-device';
@@ -16,7 +17,7 @@ export function wayToScreen(device: Device, ways: WaysToScreens): WayToScreen | 
   const wakes = canBeWoken(device);
   return {
     wakes,
-    blocked: device.online || wakes ? undefined : 'Offline',
+    blocked: device.online || wakes ? undefined : t`Offline`,
     open: () => (wakes ? openDevice(device, true) : void openRemoteDesktop(remoteDesktop)),
   };
 }

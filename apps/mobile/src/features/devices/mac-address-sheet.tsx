@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
 import { ConfigForm, type ConfigSheet } from './config-form';
@@ -12,7 +13,7 @@ declare module '@tsynapse/ui/sheets' {
 
 function parse(input: string) {
   const macAddress = parseMacAddress(input);
-  if (macAddress === undefined) return { problem: 'Enter 12 hex digits, like 00:00:5e:00:53:01.' };
+  if (macAddress === undefined) return { problem: t`Enter 12 hex digits, like 00:00:5e:00:53:01.` };
   return { macAddress };
 }
 
@@ -24,16 +25,16 @@ function MacAddressForm({ deviceId }: { readonly deviceId: string }) {
     <ConfigForm
       sheetId="mac-address-sheet"
       deviceId={deviceId}
-      title="Set MAC address"
-      label="MAC address"
+      title={t`Set MAC address`}
+      label={t`MAC address`}
       name="macAddress"
-      savedMessage="MAC address saved"
+      savedMessage={t`MAC address saved`}
       removal={{ macAddress: '' }}
       automatic={address && `${address}. ${originOfMacAddress(found)}.`}
       parse={parse}
       input={{
         placeholder: address ?? '00:00:5e:00:53:01',
-        hint: 'The hardware address of its network card',
+        hint: t`The hardware address of its network card`,
       }}
     />
   );

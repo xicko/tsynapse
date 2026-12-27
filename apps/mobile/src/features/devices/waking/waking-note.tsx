@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
@@ -29,11 +30,7 @@ export function WakingNote({ waking, inGap = '$2' }: WakingNoteProps) {
               {note.passed}
             </Text>
           ) : null}
-          {waiting ? (
-            <Button look="outline" onPress={cancel}>
-              Cancel
-            </Button>
-          ) : null}
+          {waiting ? <Button look="outline" onPress={cancel}>{t`Cancel`}</Button> : null}
         </XStack>
       ) : null}
     </Reveal>

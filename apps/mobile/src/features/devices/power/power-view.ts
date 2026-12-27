@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node, Power } from '@tsynapse/api';
 
 import { sentence } from '@/features/nodes/capabilities';
@@ -16,7 +17,7 @@ export type PowerRow = {
 
 export type Notice = { readonly text: string; readonly anyway?: LeavingAction | undefined };
 
-const waitsThere = 'A program there may be waiting for an answer, for example with unsaved work.';
+const waitsThere = t`A program there may be waiting for an answer, for example with unsaved work.`;
 
 const isLeaving = ({ powerChange }: Device) => powerChange?.state === 'leaving';
 
@@ -26,7 +27,7 @@ export function offersPower(device: Device, node: Node | undefined): boolean {
 
 export function reasonAgainst(power: Power, action: Power['actions'][number]): string | undefined {
   if (power.actions.includes(action)) return undefined;
-  return power.missing.find((missing) => missing.action === action)?.reason ?? 'Not possible here';
+  return power.missing.find((missing) => missing.action === action)?.reason ?? t`Not possible here`;
 }
 
 export function isRestarting({ powerChange }: Device): boolean {
@@ -40,26 +41,26 @@ export function powerStateOf(device: Device): string | undefined {
   if (state === 'leaving' || isRestarting(device)) return leavingNames[action];
   if (state !== 'gone') return undefined;
   const time = clockOf(new Date(startedAt));
-  return action === 'sleep' ? `Asleep since ${time}` : `Off since ${time}`;
+  return action === 'sleep' ? t`Asleep since ${time}` : t`Off since ${time}`;
 }
 
 export function wakeRowOf(device: Device, waking: boolean, helper: string | undefined): PowerRow {
-  const row = { title: 'Wake on LAN' };
+  const row = { title: t`Wake on LAN` };
   if (device.online || device.current) {
     const hint = device.power && wakeHints[device.power.wakeUp];
     return {
       ...row,
-      detail: ['The computer is on', hint].filter(Boolean).join('. '),
+      detail: [t`The computer is on`, hint].filter(Boolean).join('. '),
       disabled: true,
     };
   }
   if (waking)
-    return { ...row, title: 'Waking…', detail: 'It can take up to 3 minutes', busy: true };
+    return { ...row, title: t`Waking…`, detail: t`It can take up to 3 minutes`, busy: true };
   if (!macAddressOf(device)) {
-    return { ...row, detail: 'No network card of it is known', disabled: true };
+    return { ...row, detail: t`No network card of it is known`, disabled: true };
   }
-  if (isRestarting(device)) return { ...row, detail: 'It restarts now', disabled: true };
-  const detail = [powerStateOf(device) ?? 'It is off', helper].filter(Boolean).join('. ');
+  if (isRestarting(device)) return { ...row, detail: t`It restarts now`, disabled: true };
+  const detail = [powerStateOf(device) ?? t`It is off`, helper].filter(Boolean).join('. ');
   return { ...row, detail, disabled: whyNobodyWakes(device) !== undefined };
 }
 
@@ -68,9 +69,9 @@ export function powerRowOf(device: Device): PowerRow {
   if (powerChange && (isLeaving(device) || isRestarting(device))) {
     return { title: leavingNames[powerChange.action], busy: true };
   }
-  const detail = online && !power ? 'Asking what it can do' : 'Or restart or lock it';
+  const detail = online && !power ? t`Asking what it can do` : t`Or restart or lock it`;
   const disabled = !online || !power;
-  return { title: 'Sleep or shut down', detail, disabled };
+  return { title: t`Sleep or shut down`, detail, disabled };
 }
 
 export function noticeOf(device: Device): Notice | undefined {
@@ -80,13 +81,13 @@ export function noticeOf(device: Device): Notice | undefined {
   const anyway = mayForce ? action : undefined;
   if (action && state === 'failed') {
     return {
-      text: `${displayName} ${failures[action]}. ${sentence(reason ?? 'it gave no reason')}`,
+      text: `${failures[action](displayName)}. ${sentence(reason ?? t`it gave no reason`)}`,
       anyway: blocked ? anyway : undefined,
     };
   }
   if (action && state === 'stayed') {
-    const why = action === 'sleep' ? 'Something there may keep it awake.' : waitsThere;
-    return { text: `${displayName} is still on. ${why}`, anyway };
+    const why = action === 'sleep' ? t`Something there may keep it awake.` : waitsThere;
+    return { text: t`${displayName} is still on. ${why}`, anyway };
   }
   return undefined;
 }

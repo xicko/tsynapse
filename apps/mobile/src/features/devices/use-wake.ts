@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, Device } from '@tsynapse/api';
 import {
   useIsMutating,
@@ -42,14 +43,14 @@ function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sl
     ...quiet,
     onSuccess: () => {
       showToast({
-        title: `Waking ${displayName}`,
-        message: 'It can take up to 3 minutes.',
+        title: t`Waking ${displayName}`,
+        message: t`It can take up to 3 minutes.`,
         tone: 'info',
       });
       return quiet.onSuccess();
     },
     onError: (failure: Error) => {
-      showFailure(`Could not wake ${displayName}`, failure, 'Wake not confirmed');
+      showFailure(t`Could not wake ${displayName}`, failure, t`Wake not confirmed`);
     },
   };
 }

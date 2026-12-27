@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Power } from '@tamagui/lucide-icons';
 import { Button, Card, Name, PlatformIcon, Reveal, Section } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -33,10 +34,10 @@ function OffComputer({ host, outlook, awaited, here }: OffComputerProps) {
     isReady: () => obstacle === undefined,
     about: node.id,
     here,
-    then: 'Then it is searched.',
+    then: t`Then it is searched.`,
   });
   const isOff = sleeps || awaited || waking.waiting;
-  const said = !isOff && obstacle ? whyNot(obstacle, outlook) : inSentences(['Off', outlook]);
+  const said = !isOff && obstacle ? whyNot(obstacle, outlook) : inSentences([t`Off`, outlook]);
   return (
     <Card p="$3">
       <XStack gap="$3" items="center">
@@ -53,11 +54,9 @@ function OffComputer({ host, outlook, awaited, here }: OffComputerProps) {
           <Button
             icon={Power}
             busy={awaited || waking.waiting || waking.open}
-            aria-label={`Wake ${node.displayName}`}
+            aria-label={t`Wake ${{ displayName: node.displayName }}`}
             onPress={waking.begin}
-          >
-            Wake
-          </Button>
+          >{t`Wake`}</Button>
         ) : null}
       </XStack>
       <WakingNote waking={awaited ? { ...waking, note: undefined } : waking} />
@@ -76,11 +75,11 @@ export function NotSearched({ hosts, here }: NotSearchedProps) {
     isReady: (id) => !off.some(({ node }) => node.id === id),
     about: 'all',
     here,
-    then: 'Each one is searched as soon as it is on.',
+    then: t`Each one is searched as soon as it is on.`,
   });
   return (
     <Reveal open={off.length > 0} inGap="$5">
-      <Section label="Not searched">
+      <Section label={t`Not searched`}>
         <Reveal open={sleeping.length > 1 || all.waiting} inGap="$2">
           <YStack gap="$2">
             <Button
@@ -89,9 +88,7 @@ export function NotSearched({ hosts, here }: NotSearchedProps) {
               icon={Power}
               busy={all.waiting}
               onPress={all.begin}
-            >
-              Wake all
-            </Button>
+            >{t`Wake all`}</Button>
             <WakingNote waking={all} />
           </YStack>
         </Reveal>

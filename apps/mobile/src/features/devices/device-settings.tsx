@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Group, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -28,8 +29,8 @@ function ComputerRows({ device }: DeviceProps) {
       <TileRow device={device} />
       {device.hostsHub ? null : (
         <Row
-          title="MAC address"
-          detail={macAddress ?? 'Not set, Wake on LAN needs it'}
+          title={t`MAC address`}
+          detail={macAddress ?? t`Not set, Wake on LAN needs it`}
           icon="macAddress"
           onPress={() => void openSheet('mac-address-sheet', { deviceId: device.id })}
         />
@@ -45,22 +46,22 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
     <YStack gap="$4">
       <Group>
         <Row
-          title="Rename"
+          title={t`Rename`}
           icon="rename"
           onPress={() => void openSheet('device-name-sheet', { deviceId })}
         />
         {config.character ? (
           <Row
-            title="Character"
-            detail={characterOf(config.character)?.label ?? 'None'}
+            title={t`Character`}
+            detail={characterOf(config.character)?.label ?? t`None`}
             icon="character"
             onPress={() => openCharacters(deviceId)}
           />
         ) : null}
         {isAndroid(device) ? (
           <Row
-            title="ADB port"
-            detail={adbAddress(device) ? String(adbPortOf(device)) : 'Not set'}
+            title={t`ADB port`}
+            detail={adbAddress(device) ? String(adbPortOf(device)) : t`Not set`}
             icon="adb"
             onPress={() => void openSheet('adb-port-sheet', { deviceId })}
           />

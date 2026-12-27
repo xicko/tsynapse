@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { BottomSheet, Problem, scale, useShowsDialogs } from '@tsynapse/ui';
 import { RadioGroup } from '@tsynapse/ui/choices/radio';
@@ -61,7 +62,7 @@ function CharacterChoices({ device }: { readonly device: Device }) {
       </XStack>
       <Problem>{error ? failureMessage(error) : undefined}</Problem>
       <RadioGroup
-        label="Character"
+        label={t`Character`}
         selected={own}
         onSelect={(name: string) => change({ character: name })}
       >
@@ -75,7 +76,7 @@ function CharacterChoices({ device }: { readonly device: Device }) {
                   value={name}
                   label={label}
                   detail={wornBy}
-                  name={wornBy && `${label}, also ${wornBy}`}
+                  name={wornBy && t`${label}, also ${wornBy}`}
                 >
                   <Character character={character} state="online" moves={name === own} />
                 </RadioTile>
@@ -83,7 +84,7 @@ function CharacterChoices({ device }: { readonly device: Device }) {
             );
           })}
           <Place>
-            <RadioTile value={noCharacter} label="None">
+            <RadioTile value={noCharacter} label={t`None`}>
               <KindPicture device={device} />
             </RadioTile>
           </Place>
@@ -96,7 +97,7 @@ function CharacterChoices({ device }: { readonly device: Device }) {
 export function CharacterSheet({ payload }: SheetProps<'character-sheet'>) {
   const { data: device } = useDevice(payload?.deviceId ?? '');
   return (
-    <BottomSheet id={sheetId} title="Character" subtitle={device?.displayName}>
+    <BottomSheet id={sheetId} title={t`Character`} subtitle={device?.displayName}>
       {device ? <CharacterChoices device={device} /> : null}
     </BottomSheet>
   );

@@ -58,13 +58,11 @@ const said: Readonly<Record<TrustedCapability, Said>> = {
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {
-  adb: 'The hub controls your phones through it. It sees the PIN and the text that you type for them.',
-  terminal: 'Everyone on this hub can then run any command there.',
-  agent: 'Everyone on this hub can then start agents there, in the chosen folders.',
-  backup:
-    'It gets everything on the hub, not encrypted. Whoever can read its disk can read it all.',
-  folders:
-    'Everyone on this hub can then sync folders of its home folder. What is deleted elsewhere is deleted there, too.',
+  adb: t`The hub controls your phones through it. It sees the PIN and the text that you type for them.`,
+  terminal: t`Everyone on this hub can then run any command there.`,
+  agent: t`Everyone on this hub can then start agents there, in the chosen folders.`,
+  backup: t`It gets everything on the hub, not encrypted. Whoever can read its disk can read it all.`,
+  folders: t`Everyone on this hub can then sync folders of its home folder. What is deleted elsewhere is deleted there, too.`,
 };
 
 type Ending = { readonly ask: (name: string) => string; readonly message: string };
@@ -84,7 +82,7 @@ async function agrees(name: string, capability: TrustedCapability): Promise<bool
   const agreed = await confirm({
     title: said[capability].ask(name),
     message: consequences[capability],
-    confirmLabel: 'Allow',
+    confirmLabel: t`Allow`,
     icon: 'agree',
   });
   return agreed && (await ownerAgrees(said[capability].allow(name)));
@@ -96,7 +94,7 @@ type TrustButtonProps = {
   readonly label?: string;
 };
 
-export function AllowButton({ node, capability, label = 'Allow' }: TrustButtonProps) {
+export function AllowButton({ node, capability, label = t`Allow` }: TrustButtonProps) {
   const { mutate, isPending } = useTrust(node.id, capability);
   const allow = async () => {
     if (await agrees(node.displayName, capability)) mutate(true);
@@ -152,9 +150,9 @@ export function TakeBackButton({
 
 function howElse(node: Node, { capability, reason }: WithheldCapability): string {
   const { trust } = node;
-  const setting = `${howToTrust(node.id, capability)} The hub says: ${reason}.`;
+  const setting = t`${{ howToTrust: howToTrust(node.id, capability) }} The hub says: ${reason}.`;
   if (!trust) return setting;
-  return `${sentence(trust.refusal ?? 'this device cannot allow it')} ${setting}`;
+  return `${sentence(trust.refusal ?? t`this device cannot allow it`)} ${setting}`;
 }
 
 type WithheldProps = { readonly node: Node; readonly withheld: WithheldCapability };

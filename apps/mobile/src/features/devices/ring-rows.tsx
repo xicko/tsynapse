@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { useMutation } from '@tanstack/react-query';
 import { Row, showToast } from '@tsynapse/ui';
@@ -31,7 +32,7 @@ function useRing({ id, displayName }: Pick<Device, 'id' | 'displayName'>) {
     onSuccess: (_, wanted) => setWay(wanted),
     onError: (failure) => {
       showToast({
-        title: `${displayName} was not asked`,
+        title: t`${displayName} was not asked`,
         message: failureMessage(failure),
         tone: 'error',
       });
@@ -44,7 +45,7 @@ function useRing({ id, displayName }: Pick<Device, 'id' | 'displayName'>) {
     onSuccess: () => setWay(undefined),
     onError: (failure) => {
       showToast({
-        title: `${displayName} was not stopped`,
+        title: t`${displayName} was not stopped`,
         message: failureMessage(failure),
         tone: 'error',
       });
@@ -61,8 +62,8 @@ export function RingRows({ device }: { readonly device: Device }) {
   return (
     <>
       <Row
-        title={rings ? 'Stop ringing' : 'Ring to find it'}
-        detail={rings ? 'It ends by itself after 2 minutes' : 'At alarm volume, also when silent'}
+        title={rings ? t`Stop ringing` : t`Ring to find it`}
+        detail={rings ? t`It ends by itself after 2 minutes` : t`At alarm volume, also when silent`}
         icon={rings ? 'quiet' : 'ring'}
         busy={asked === 'sound' || (rings && stop.isPending)}
         disabled={asked === 'light' || blinks}
@@ -70,7 +71,7 @@ export function RingRows({ device }: { readonly device: Device }) {
         onPress={() => (rings ? stop.mutate() : start.mutate('sound'))}
       />
       <Row
-        title={blinks ? 'Stop blinking' : 'Blink without a sound'}
+        title={blinks ? t`Stop blinking` : t`Blink without a sound`}
         icon={blinks ? 'blinkStop' : 'blink'}
         busy={asked === 'light' || (blinks && stop.isPending)}
         disabled={asked === 'sound' || rings}

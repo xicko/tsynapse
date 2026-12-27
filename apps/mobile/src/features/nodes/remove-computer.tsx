@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Button, confirm } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ function useRemoveComputer(nodeId: string) {
   return useSingleMutation({
     mutationKey: nodeKeys.remove(nodeId),
     mutationFn: () => api.DELETE('/nodes/{nodeId}', { params: { path: { nodeId } } }),
-    onError: (error) => showFailure('Not removed', error),
+    onError: (error) => showFailure(t`Not removed`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: nodeKeys.list }),
   });
 }
@@ -32,9 +33,9 @@ export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
   const { mutate, isPending } = useRemoveComputer(node.id);
   const remove = async () => {
     const agreed = await confirm({
-      title: `Remove ${node.displayName}?`,
-      message: 'What you allowed it is taken back. While tsynapse runs there, it comes back.',
-      confirmLabel: 'Remove',
+      title: t`Remove ${{ displayName: node.displayName }}?`,
+      message: t`What you allowed it is taken back. While tsynapse runs there, it comes back.`,
+      confirmLabel: t`Remove`,
       icon: 'delete',
       destroys: true,
     });
@@ -42,7 +43,7 @@ export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
   };
   return (
     <Button look="outline" busy={isPending} onPress={() => void remove()}>
-      {`Remove ${node.displayName}`}
+      {t`Remove ${{ displayName: node.displayName }}`}
     </Button>
   );
 }

@@ -49,7 +49,7 @@ export function UsualAction({ device, menu }: UsualActionProps) {
   if (isAndroid(device) && online && adbAddress(device)) {
     return (
       <IconButton
-        label={`Phone control of ${displayName}`}
+        label={t`Phone control of ${displayName}`}
         icon={Smartphone}
         onPress={() => openShell(id)}
       />
@@ -60,7 +60,7 @@ export function UsualAction({ device, menu }: UsualActionProps) {
   if (remoteDesktop) {
     return (
       <IconButton
-        label={`Open the screen of ${displayName}`}
+        label={t`Open the screen of ${displayName}`}
         icon={ScreenShare}
         onPress={() => void openRemoteDesktop(remoteDesktop)}
       />
@@ -68,7 +68,7 @@ export function UsualAction({ device, menu }: UsualActionProps) {
   }
   return (
     <IconButton
-      label={`More for ${displayName}`}
+      label={t`More for ${displayName}`}
       icon={Ellipsis}
       onPress={(pressed) => showMenu(displayName, menu, pressed)}
     />

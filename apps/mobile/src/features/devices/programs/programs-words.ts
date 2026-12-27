@@ -13,25 +13,25 @@ const managerNames: Readonly<Record<ShownList['manager'], string>> = {
   app_store: 'App Store',
   winget: 'winget',
   apt: 'apt',
-  none: 'Without a package manager',
+  none: t`Without a package manager`,
 };
 
 const kindNames: Readonly<Record<NonNullable<Package['kind']>, string | undefined>> = {
   formula: undefined,
-  cask: 'App',
+  cask: t`App`,
   store: 'Microsoft Store',
 };
 
 type Package = PackageList['packages'][number];
 
 const notOffered: Obstacle = {
-  title: 'Does not offer a shell',
-  help: 'Turn on "Shell" in the app there.',
+  title: t`Does not offer a shell`,
+  help: t`Turn on "Shell" in the app there.`,
 };
 
 const noProgram: Obstacle = {
-  title: 'tsynapse does not run there',
-  help: 'Add it with the plus under Devices.',
+  title: t`tsynapse does not run there`,
+  help: t`Add it with the plus under Devices.`,
 };
 
 export function obstacleAt(deviceId: string, nodes: readonly Node[]): Obstacle | undefined {

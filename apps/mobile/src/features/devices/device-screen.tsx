@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -20,7 +21,11 @@ export function DevicePage({ deviceId, leave }: DevicePageProps) {
   }
   return (
     <View flex={1} bg="$background">
-      <QueryView query={query} loading="Loading the device…" failed="Could not load the device">
+      <QueryView
+        query={query}
+        loading={t`Loading the device…`}
+        failed={t`Could not load the device`}
+      >
         {(device) => <DeviceDetails device={device} />}
       </QueryView>
     </View>

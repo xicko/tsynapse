@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { VitalHistory, VitalMinute } from '@tsynapse/api';
 import type { Line } from '@tsynapse/ui/content/line-chart';
 
@@ -22,12 +23,12 @@ const percent = (value: number | undefined) =>
   value === undefined ? undefined : Math.min(wholePercent, value);
 
 const readings: Record<VitalPart, readonly Reading[]> = {
-  processor: [{ name: 'Processor', read: ({ processor }) => percent(processor) }],
-  memory: [{ name: 'Memory', read: ({ memory }) => percent(memory) }],
-  temperature: [{ name: 'Temperature', read: ({ temperature }) => temperature }],
+  processor: [{ name: t`Processor`, read: ({ processor }) => percent(processor) }],
+  memory: [{ name: t`Memory`, read: ({ memory }) => percent(memory) }],
+  temperature: [{ name: t`Temperature`, read: ({ temperature }) => temperature }],
   network: [
-    { name: 'Received', read: ({ receivedPerSecond }) => receivedPerSecond },
-    { name: 'Sent', read: ({ sentPerSecond }) => sentPerSecond },
+    { name: t`Received`, read: ({ receivedPerSecond }) => receivedPerSecond },
+    { name: t`Sent`, read: ({ sentPerSecond }) => sentPerSecond },
   ],
 };
 

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { scale, StatusDot, Text } from '@tsynapse/ui';
 import { PixelRatio } from 'react-native';
@@ -25,10 +25,10 @@ function stateOf(device: Device, agents: number, now: number): string {
   const powerState = powerStateOf(device);
   if (powerState) return powerState;
   if (!online) {
-    if (wakeResultOf(device)?.open === true) return 'Waking…';
-    return lastSeenAt ? `Seen ${timeAgo(lastSeenAt, now)}` : 'Never seen';
+    if (wakeResultOf(device)?.open === true) return t`Waking…`;
+    return lastSeenAt ? t`Seen ${{ timeAgo: timeAgo(lastSeenAt, now) }}` : t`Never seen`;
   }
-  if (!inUseSince) return agents > 0 ? workOf(agents) : 'Online';
+  if (!inUseSince) return agents > 0 ? workOf(agents) : t`Online`;
   const work = agents > 0 && plural(agents, { one: '# agent', other: '# agents' });
   return [inUseNow, work].filter(Boolean).join(' · ');
 }
@@ -43,7 +43,7 @@ function aboutOf(device: Device, usualOwner: string | undefined, now: number): r
     facts?.model,
     systemOf(device),
     !facts?.model && mainAddress(device),
-    !config.batterySyncEnabled && hasBattery(device) && 'Battery sync off',
+    !config.batterySyncEnabled && hasBattery(device) && t`Battery sync off`,
   ];
   return [...new Set(parts.filter(isSaid))];
 }

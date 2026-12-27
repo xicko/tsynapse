@@ -12,7 +12,7 @@ import { useWake } from '../use-wake';
 import { whoWakes } from '../wake-help';
 import { powerMenu } from './power-menu';
 import { noticeOf, offersPower, powerRowOf, wakeRowOf, type Notice } from './power-view';
-import { actionNames } from './power-words';
+import { anywayNames } from './power-words';
 import { useChangePower } from './use-power';
 
 type PowerSectionProps = {
@@ -36,7 +36,7 @@ function NoticeArea({ notice, busy, insist }: NoticeAreaProps) {
         </Text>
         {anyway ? (
           <Button minH="$true" busy={busy} onPress={() => insist(anyway)}>
-            {`${actionNames[anyway]} anyway`}
+            {anywayNames[anyway]}
           </Button>
         ) : null}
       </YStack>

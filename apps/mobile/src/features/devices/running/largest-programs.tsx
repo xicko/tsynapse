@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { RunningProgram } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { DataTable, type Column } from '@tsynapse/ui/content/data-table';
@@ -11,10 +12,10 @@ import { useEndProgram, type Computer } from './end-program';
 import { useRunningPrograms } from './use-running-programs';
 
 const columns: readonly Column<RunningProgram>[] = [
-  { key: 'name', title: 'Program', value: ({ name }) => name, width: 104 },
+  { key: 'name', title: t`Program`, value: ({ name }) => name, width: 104 },
   {
     key: 'processor',
-    title: 'Processor',
+    title: t`Processor`,
     value: ({ percent }) => percent,
     text: ({ percent }) => percentShown(percent),
     numeric: true,
@@ -22,7 +23,7 @@ const columns: readonly Column<RunningProgram>[] = [
   },
   {
     key: 'memory',
-    title: 'Memory',
+    title: t`Memory`,
     value: ({ memoryBytes }) => memoryBytes,
     text: ({ memoryBytes }) => formatBytes(memoryBytes),
     numeric: true,
@@ -41,11 +42,11 @@ export function LargestPrograms({ device }: { readonly device: Computer }) {
   return (
     <YStack gap="$2">
       <DataTable
-        label="Largest programs"
+        label={t`Largest programs`}
         columns={columns}
         rows={items}
         keyOf={({ name }) => name}
-        empty="No program is running."
+        empty={t`No program is running.`}
         sortedBy={busiestFirst}
         pageSize={10}
         busy={isEnding || (!data && !error)}
@@ -55,14 +56,13 @@ export function LargestPrograms({ device }: { readonly device: Computer }) {
         canPress={canBeEnded}
       />
       {items.some(canBeEnded) ? (
-        <Text fontSize="$2" color="$textMuted">
-          Press a program to end it.
-        </Text>
+        <Text fontSize="$2" color="$textMuted">{t`Press a program to end it.`}</Text>
       ) : null}
       {data?.ownOnly ? (
-        <Text fontSize="$2" color="$textMuted">
-          macOS tells only about the programs of this account.
-        </Text>
+        <Text
+          fontSize="$2"
+          color="$textMuted"
+        >{t`macOS tells only about the programs of this account.`}</Text>
       ) : null}
     </YStack>
   );

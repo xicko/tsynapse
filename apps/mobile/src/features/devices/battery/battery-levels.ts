@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { BatteryHistory, BatteryMoment } from '@tsynapse/api';
 
 const minute = 60_000;
@@ -31,8 +32,8 @@ export function levelsOf(history: BatteryHistory, minutes: number) {
   }
   return {
     lines: [
-      { name: 'On battery', points: using },
-      { name: 'Charging', points: charging },
+      { name: t`On battery`, points: using },
+      { name: t`Charging`, points: charging },
     ],
     from,
     until,

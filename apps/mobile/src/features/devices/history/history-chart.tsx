@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Segments } from '@tsynapse/ui/choices/segments';
 import { LineChart, type Line } from '@tsynapse/ui/content/line-chart';
 import type { ComponentProps } from 'react';
@@ -35,7 +36,7 @@ export function HistoryChart({
   return (
     <YStack gap="$3">
       <Segments
-        label="How far back"
+        label={t`How far back`}
         choices={choicesOf(periods)}
         selected={period}
         onSelect={onPeriod}

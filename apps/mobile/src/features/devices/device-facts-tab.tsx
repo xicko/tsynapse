@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
@@ -17,15 +18,15 @@ import { ReadinessSection } from './waking/readiness-section';
 type DeviceProps = { readonly device: Device };
 
 function lastSeen({ online, lastSeenAt }: Device, now: number): string {
-  if (online) return 'Online now';
-  return lastSeenAt ? `${fullTime(lastSeenAt, now)} (${timeAgo(lastSeenAt, now)})` : 'Never';
+  if (online) return t`Online now`;
+  return lastSeenAt ? `${fullTime(lastSeenAt, now)} (${timeAgo(lastSeenAt, now)})` : t`Never`;
 }
 
 function RawDevice({ device }: DeviceProps) {
   const text = JSON.stringify(device, null, 2);
   return (
     <YStack gap="$3">
-      <CopyButton label="Copy" text={text} />
+      <CopyButton label={t`Copy`} text={text} />
       <Text fontSize="$2" color="$color" select="text">
         {text}
       </Text>
@@ -38,25 +39,32 @@ export function DeviceFactsTab({ device, now }: DeviceProps & { readonly now: nu
   const { facts, inUseSince } = device;
   return (
     <YStack gap="$5">
-      <FactSection title="Device">
-        {facts?.model ? <FactRow canCopy label="Model" icon="model" value={facts.model} /> : null}
-        <FactRow label="System" icon="system" value={systemOf(device)} />
+      <FactSection title={t`Device`}>
+        {facts?.model ? (
+          <FactRow
+            canCopy
+            label={t({ message: 'Model', context: 'the model of a device' })}
+            icon="model"
+            value={facts.model}
+          />
+        ) : null}
+        <FactRow label={t`System`} icon="system" value={systemOf(device)} />
         {facts?.chosenName ? (
-          <FactRow label="Calls itself" icon="rename" value={facts.chosenName} />
+          <FactRow label={t`Calls itself`} icon="rename" value={facts.chosenName} />
         ) : null}
         {facts?.appVersion && !hasOwnSection ? (
           <FactRow label="tsynapse" icon="version" value={facts.appVersion} />
         ) : null}
-        <FactRow label="Last seen" icon="lastSeen" value={lastSeen(device, now)} />
+        <FactRow label={t`Last seen`} icon="lastSeen" value={lastSeen(device, now)} />
         {inUseSince ? (
-          <FactRow label="In use since" icon="inUse" value={sinceTime(inUseSince, now)} />
+          <FactRow label={t`In use since`} icon="inUse" value={sinceTime(inUseSince, now)} />
         ) : null}
       </FactSection>
       <NetworkSection device={device} now={now} />
       <ReadinessSection device={device} now={now} />
       <SenderSection device={device} now={now} />
       <TailnetSection device={device} now={now} />
-      <Fold head="Raw data">
+      <Fold head={t`Raw data`}>
         <RawDevice device={device} />
       </Fold>
     </YStack>

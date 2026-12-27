@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Pencil } from '@tamagui/lucide-icons';
 import {
   Card,
@@ -93,8 +94,8 @@ export function FactRow({ label, icon, value, canCopy = false, onChange }: FactR
           {value || '—'}
         </Text>
       </XStack>
-      {canCopy && value ? <CopyButton iconOnly label={`Copy ${label}`} text={value} /> : null}
-      {onChange ? <IconButton label={`Change ${label}`} icon={Pencil} onPress={onChange} /> : null}
+      {canCopy && value ? <CopyButton iconOnly label={t`Copy ${label}`} text={value} /> : null}
+      {onChange ? <IconButton label={t`Change ${label}`} icon={Pencil} onPress={onChange} /> : null}
     </XStack>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, UpdatePlaceInputBody } from '@tsynapse/api';
 
 type Placed = Pick<Device, 'id' | 'displayName' | 'place'>;
@@ -7,8 +8,9 @@ export type HomeChoice = NonNullable<UpdatePlaceInputBody['home']>;
 
 export function placeName({ name, isHome }: Pick<Place, 'name' | 'isHome'>): string | undefined {
   if (isHome === undefined) return undefined;
-  if (!name) return isHome ? 'Home' : 'Not home';
-  return isHome ? `${name} (home)` : name;
+  if (!name)
+    return isHome ? t({ message: 'Home', context: 'the place where you live' }) : t`Not home`;
+  return isHome ? t`${name} (home)` : name;
 }
 
 export function homeChoiceOf({
@@ -32,12 +34,12 @@ export function wayTo({ connection }: Pick<Device, 'connection'>): string | unde
   const { way, relay } = connection;
   switch (way) {
     case 'direct':
-      return 'Direct';
+      return t`Direct`;
     case 'relay':
-      return relay ? `Through the relay ${relay}` : 'Through a relay';
+      return relay ? t`Through the relay ${relay}` : t`Through a relay`;
     case 'peer-relay':
-      return 'Through another of your devices';
+      return t`Through another of your devices`;
     case 'idle':
-      return relay ? `Idle, nearest relay ${relay}` : 'Idle';
+      return relay ? t`Idle, nearest relay ${relay}` : t`Idle`;
   }
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ComputerVitals } from '@tsynapse/api';
 
 import { percentShown } from '@/features/agents/load/load-words';
@@ -11,7 +12,7 @@ const gibibyte = 1024 ** 3;
 
 type Words = { readonly shown: string; readonly said?: string };
 
-export const notAvailable = 'Not available';
+export const notAvailable = t`Not available`;
 
 function gibibytes(bytes: number): number {
   const amount = bytes / gibibyte;
@@ -23,13 +24,15 @@ const wholeCelsius = (celsius: number) => `${Math.round(celsius)} °C`;
 export const wordsOf: Record<VitalPart, (vitals: ComputerVitals) => Words | undefined> = {
   processor: ({ processor }) => processor && { shown: percentShown(processor.percent) },
   memory: ({ memory }) =>
-    memory && { shown: `${gibibytes(memory.usedBytes)} of ${gibibytes(memory.totalBytes)} GB` },
+    memory && {
+      shown: t`${{ gibibytes: gibibytes(memory.usedBytes) }} of ${{ gibibytes2: gibibytes(memory.totalBytes) }} GB`,
+    },
   temperature: ({ temperature }) => temperature && { shown: wholeCelsius(temperature.celsius) },
   network: ({ network }) => {
     if (!network) return undefined;
     const received = formatSpeed(network.receivedPerSecond);
     const sent = formatSpeed(network.sentPerSecond);
-    return { shown: `↓ ${received}\n↑ ${sent}`, said: `Receives ${received}, sends ${sent}` };
+    return { shown: `↓ ${received}\n↑ ${sent}`, said: t`Receives ${received}, sends ${sent}` };
   },
 };
 

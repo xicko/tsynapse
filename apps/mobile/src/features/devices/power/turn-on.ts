@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node } from '@tsynapse/api';
 
 const chosenElsewhere = new Set(['backup']);
@@ -17,6 +18,7 @@ export function commandToTurnOn(node: Node): string {
 }
 
 export function howToTurnOn({ displayName }: Device, node: Node): string {
-  const place = node.os.toLowerCase() === 'windows' ? 'in PowerShell as administrator' : 'there';
-  return `Turn on "Sleep and shut down" in the app on ${displayName}. Or run this command ${place}.`;
+  return node.os.toLowerCase() === 'windows'
+    ? t`Turn on "Sleep and shut down" in the app on ${displayName}. Or run this command in PowerShell as administrator.`
+    : t`Turn on "Sleep and shut down" in the app on ${displayName}. Or run this command there.`;
 }

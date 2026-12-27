@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Group, oneOff, Row, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
@@ -28,21 +29,19 @@ function Code({ hubUrl }: { readonly hubUrl: string }) {
         >
           <CodePicture
             text={`${hubUrl}/connect`}
-            label="Code with the address of the hub"
+            label={t`Code with the address of the hub`}
             size={codeSize}
           />
         </YStack>
       </YStack>
-      <Text color="$textMuted">
-        Turn on Tailscale on the phone and scan this. The desktop app finds the hub by itself.
-      </Text>
+      <Text color="$textMuted">{t`Turn on Tailscale on the phone and scan this. The desktop app finds the hub by itself.`}</Text>
       <Group>
         <Row
-          title="Copy the address"
+          title={t`Copy the address`}
           detail={hubUrl}
           icon="copy"
           trailing={null}
-          onPress={() => void copyText(hubUrl, 'Address')}
+          onPress={() => void copyText(hubUrl, t`Address`)}
         />
       </Group>
     </>
@@ -52,10 +51,10 @@ function Code({ hubUrl }: { readonly hubUrl: string }) {
 export function AddDeviceSheet() {
   const { hubUrl } = useHub();
   return (
-    <BottomSheet id="add-device-sheet" title="Connect another device">
+    <BottomSheet id="add-device-sheet" title={t`Connect another device`}>
       {isLoopback(hubUrl) ? (
         <Text color="$textMuted">
-          {`${hubUrl} works only on this computer. Use its Tailscale name as the address, then the code appears.`}
+          {t`${hubUrl} works only on this computer. Use its Tailscale name as the address, then the code appears.`}
         </Text>
       ) : (
         <Code hubUrl={hubUrl} />

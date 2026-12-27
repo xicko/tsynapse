@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Row, type MenuItem } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -47,7 +48,7 @@ export function DeviceLine({
           titleLines={2}
           shown={shown}
           problem={warning}
-          label={`${said.filter(Boolean).join('. ')}. Show details`}
+          label={t`${{ join: said.filter(Boolean).join('. ') }}. Show details`}
           leading={mark ?? <DeviceMark device={device} />}
           trailing={null}
           actions={actions}

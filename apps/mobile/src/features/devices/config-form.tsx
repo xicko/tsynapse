@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Smartphone } from '@tamagui/lucide-icons';
 import { BottomSheet, SheetButton, SheetButtons, showToast, Text, TextField } from '@tsynapse/ui';
 import { SheetManager } from '@tsynapse/ui/sheets';
@@ -102,8 +103,8 @@ export function ConfigForm({
       {automatic ? (
         <Text fontSize="$2" color="$textMuted">
           {current === undefined
-            ? `Automatic: ${automatic} It is used while nothing is typed here.`
-            : `Automatic: ${automatic} It is not used, because another one is typed here.`}
+            ? t`Automatic: ${automatic} It is used while nothing is typed here.`
+            : t`Automatic: ${automatic} It is not used, because another one is typed here.`}
         </Text>
       ) : null}
       {suggestions.length > 0 ? (
@@ -121,15 +122,18 @@ export function ConfigForm({
             icon={automatic ? 'again' : 'delete'}
             disabled={saving}
             onPress={() =>
-              void save(removal, automatic ? `${label} is automatic again` : `${label} removed`)
+              void save(removal, automatic ? t`${label} is automatic again` : t`${label} removed`)
             }
           >
-            {automatic ? 'Use automatic' : 'Remove'}
+            {automatic ? t`Use automatic` : t`Remove`}
           </SheetButton>
         )}
-        <SheetButton look="primary" icon="agree" busy={saving} onPress={submit}>
-          Save
-        </SheetButton>
+        <SheetButton
+          look="primary"
+          icon="agree"
+          busy={saving}
+          onPress={submit}
+        >{t`Save`}</SheetButton>
       </SheetButtons>
     </BottomSheet>
   );

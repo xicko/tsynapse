@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import axolotl from '../../../../assets/characters/axolotl.png';
 import blackCat from '../../../../assets/characters/black-cat.png';
 import blackHorse from '../../../../assets/characters/black-horse.png';
@@ -37,31 +39,31 @@ export type CharacterOption = {
 export const noCharacter = 'none';
 
 export const characters: readonly CharacterOption[] = [
-  { name: 'chinchilla-cat', label: 'Chinchilla', source: chinchillaCat, goofy: chinchilla },
-  { name: 'orange-tabby', label: 'Tabby', source: orangeTabby },
-  { name: 'black-cat', label: 'Black cat', source: blackCat },
-  { name: 'russian-blue', label: 'Russian blue', source: russianBlue },
-  { name: 'siamese-cat', label: 'Siamese cat', source: siameseCat },
-  { name: 'calico-cat', label: 'Calico cat', source: calicoCat },
-  { name: 'caracal', label: 'Caracal', source: caracal },
-  { name: 'serval', label: 'Serval', source: serval },
-  { name: 'tiger', label: 'Tiger', source: tiger },
-  { name: 'red-panda', label: 'Red panda', source: redPanda },
-  { name: 'husky', label: 'Husky', source: husky },
-  { name: 'shiba', label: 'Shiba', source: shiba },
-  { name: 'corgi', label: 'Corgi', source: corgi },
-  { name: 'capybara', label: 'Capybara', source: capybara },
-  { name: 'horse', label: 'Horse', source: horse },
-  { name: 'black-horse', label: 'Black horse', source: blackHorse },
-  { name: 'owl', label: 'Owl', source: owl },
-  { name: 'penguin', label: 'Penguin', source: penguin },
-  { name: 'frog', label: 'Frog', source: frog },
-  { name: 'axolotl', label: 'Axolotl', source: axolotl },
-  { name: 't-rex', label: 'T-rex', source: tRex },
-  { name: 'triceratops', label: 'Triceratops', source: triceratops },
-  { name: 'stegosaurus', label: 'Stegosaur', source: stegosaurus },
-  { name: 'brachiosaurus', label: 'Brachiosaur', source: brachiosaurus },
-  { name: 'dragon', label: 'Dragon', source: dragon },
+  { name: 'chinchilla-cat', label: t`Chinchilla`, source: chinchillaCat, goofy: chinchilla },
+  { name: 'orange-tabby', label: t`Tabby`, source: orangeTabby },
+  { name: 'black-cat', label: t`Black cat`, source: blackCat },
+  { name: 'russian-blue', label: t`Russian blue`, source: russianBlue },
+  { name: 'siamese-cat', label: t`Siamese cat`, source: siameseCat },
+  { name: 'calico-cat', label: t`Calico cat`, source: calicoCat },
+  { name: 'caracal', label: t`Caracal`, source: caracal },
+  { name: 'serval', label: t`Serval`, source: serval },
+  { name: 'tiger', label: t`Tiger`, source: tiger },
+  { name: 'red-panda', label: t`Red panda`, source: redPanda },
+  { name: 'husky', label: t`Husky`, source: husky },
+  { name: 'shiba', label: t`Shiba`, source: shiba },
+  { name: 'corgi', label: t`Corgi`, source: corgi },
+  { name: 'capybara', label: t`Capybara`, source: capybara },
+  { name: 'horse', label: t`Horse`, source: horse },
+  { name: 'black-horse', label: t`Black horse`, source: blackHorse },
+  { name: 'owl', label: t`Owl`, source: owl },
+  { name: 'penguin', label: t`Penguin`, source: penguin },
+  { name: 'frog', label: t`Frog`, source: frog },
+  { name: 'axolotl', label: t`Axolotl`, source: axolotl },
+  { name: 't-rex', label: t`T-rex`, source: tRex },
+  { name: 'triceratops', label: t`Triceratops`, source: triceratops },
+  { name: 'stegosaurus', label: t`Stegosaur`, source: stegosaurus },
+  { name: 'brachiosaurus', label: t`Brachiosaur`, source: brachiosaurus },
+  { name: 'dragon', label: t`Dragon`, source: dragon },
 ];
 
 export function rowsOf({ goofy }: CharacterOption): number {

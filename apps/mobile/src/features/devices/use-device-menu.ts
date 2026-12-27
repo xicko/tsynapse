@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import {
   Copy,
@@ -32,9 +33,9 @@ import { whyNobodyWakes } from './wake-help';
 import { wayToScreen } from './way-to-screen';
 
 function whyNotWaked(device: Device, waking: boolean): string | undefined {
-  if (device.current || device.online) return 'It is on';
-  if (isRestarting(device)) return 'It restarts now';
-  return waking ? 'It is waking' : whyNobodyWakes(device);
+  if (device.current || device.online) return t`It is on`;
+  if (isRestarting(device)) return t`It restarts now`;
+  return waking ? t`It is waking` : whyNobodyWakes(device);
 }
 
 type Abilities = {
@@ -53,46 +54,46 @@ export function deviceMenu(
   const { id, displayName, online } = device;
   const address = mainAddress(device);
   const screen = wayToScreen(device, ways);
-  const offline = online ? undefined : 'Offline';
+  const offline = online ? undefined : t`Offline`;
   const items: MenuItem[] = [
-    { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
+    { name: 'open', label: t`Details`, icon: Info, run: () => openDevice(device) },
   ];
   if (hasChat) {
-    items.push({ name: 'chat', label: 'Chat', icon: MessageCircle, run: () => openChat(id) });
+    items.push({ name: 'chat', label: t`Chat`, icon: MessageCircle, run: () => openChat(id) });
   }
   if (takesFiles) {
     const run = () => openUploadSheet([], id);
-    items.push({ name: 'send', label: 'Send files', icon: Send, run });
+    items.push({ name: 'send', label: t`Send files`, icon: Send, run });
   }
   if (isAndroid(device) && adbAddress(device)) {
     const run = () => openShell(id);
-    items.push({ name: 'shell', label: 'Phone control', icon: Smartphone, blocked: offline, run });
+    items.push({ name: 'shell', label: t`Phone control`, icon: Smartphone, blocked: offline, run });
   }
   if (screen) {
     const { wakes, blocked, open: run } = screen;
-    const label = wakes ? 'Wake and open screen' : 'Open screen';
+    const label = wakes ? t`Wake and open screen` : t`Open screen`;
     items.push({ name: 'screen', label, icon: ScreenShare, blocked, run });
   }
   const staysOn = device.hostsHub === true;
   const takesPower = online && device.power !== undefined && !staysOn;
   if (!takesPower && isComputer(device) && macAddressOf(device) && !staysOn) {
     const blocked = whyNotWaked(device, waking);
-    items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
+    items.push({ name: 'wake', label: t`Wake`, icon: Power, blocked, run: wake });
   }
   if (!staysOn && !device.keyExpired) {
     items.push(ruleItem({ trigger: online ? 'device-on' : 'device-off', deviceId: id }));
   }
-  const part = 'Name and address';
+  const part = t`Name and address`;
   if (address) {
     const run = () => void copyText(address, 'IP');
-    items.push({ name: 'copy-ip', label: 'Copy IP', icon: Copy, part, run });
+    items.push({ name: 'copy-ip', label: t`Copy IP`, icon: Copy, part, run });
   }
-  const copyName = () => void copyText(displayName, 'Name');
+  const copyName = () => void copyText(displayName, t`Name`);
   const rename = () => void openSheet('device-name-sheet', { deviceId: id });
   return [
     ...items,
-    { name: 'copy-name', label: 'Copy name', icon: Copy, part, run: copyName },
-    { name: 'rename', label: 'Rename', icon: Pencil, part, run: rename },
+    { name: 'copy-name', label: t`Copy name`, icon: Copy, part, run: copyName },
+    { name: 'rename', label: t`Rename`, icon: Pencil, part, run: rename },
     ...(takesPower ? possiblePower(device, changePower) : []),
   ];
 }

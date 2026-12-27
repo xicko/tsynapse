@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Smartphone } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
@@ -15,7 +16,7 @@ const longestName = 64;
 
 function parse(input: string) {
   const name = input.trim();
-  return name ? { name } : { problem: 'Enter a name.' };
+  return name ? { name } : { problem: t`Enter a name.` };
 }
 
 function DeviceNameForm({ deviceId }: { readonly deviceId: string }) {
@@ -27,24 +28,24 @@ function DeviceNameForm({ deviceId }: { readonly deviceId: string }) {
     <ConfigForm
       sheetId="device-name-sheet"
       deviceId={deviceId}
-      title="Rename"
-      label="Name"
+      title={t`Rename`}
+      label={t`Name`}
       name="name"
-      savedMessage="Renamed"
+      savedMessage={t`Renamed`}
       removal={{ name: '' }}
-      automatic={fromTailnet && `${fromTailnet}, from Tailscale.`}
+      automatic={fromTailnet && t`${fromTailnet}, from Tailscale.`}
       parse={parse}
       input={{
         placeholder: fromTailnet,
         maxLength: longestName,
         autoCapitalize: 'sentences',
-        hint: 'Only in tsynapse',
+        hint: t`Only in tsynapse`,
       }}
       suggestions={
         isNew
           ? [
               {
-                title: `Use “${callsItself}”, its own name`,
+                title: t`Use “${callsItself}”, its own name`,
                 icon: Smartphone,
                 values: { name: callsItself },
               },

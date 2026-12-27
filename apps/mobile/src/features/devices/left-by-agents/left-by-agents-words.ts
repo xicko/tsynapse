@@ -6,7 +6,7 @@ import { formatBytes } from '@/features/files/file-facts';
 import { lastPart } from '@/features/terminals/known-folders';
 import { timeAgo } from '@/time/format-time';
 
-export const leftByAgents = 'Left by agents';
+export const leftByAgents = t`Left by agents`;
 
 const mostNamed = 3;
 

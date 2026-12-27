@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, RememberedComputer } from '@tsynapse/api';
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import { Button, Card, EmptyState, Reveal, Text } from '@tsynapse/ui';
@@ -30,13 +31,16 @@ function LackCard({ lack, onInstallHomebrew }: LackCardProps) {
       </Text>
       {lack.isHomebrew ? (
         <>
-          <Text fontSize="$2" color="$textMuted">
-            It opens in a terminal and asks for your password. Come back here afterwards.
-          </Text>
+          <Text
+            fontSize="$2"
+            color="$textMuted"
+          >{t`It opens in a terminal and asks for your password. Come back here afterwards.`}</Text>
           <XStack>
-            <Button look="outline" icon={SquareTerminal} onPress={onInstallHomebrew}>
-              Install Homebrew first
-            </Button>
+            <Button
+              look="outline"
+              icon={SquareTerminal}
+              onPress={onInstallHomebrew}
+            >{t`Install Homebrew first`}</Button>
           </XStack>
         </>
       ) : null}
@@ -76,14 +80,14 @@ function SetUp({ node, sources }: SetUpProps) {
       <ScrollView flex={1} contentContainerStyle={{ grow: 1 }}>
         <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
           <Text color="$textMuted">
-            {`Choose what ${node.displayName} gets from another computer. Settings and logins do not come along.`}
+            {t`Choose what ${{ displayName: node.displayName }} gets from another computer. Settings and logins do not come along.`}
           </Text>
           <SourceChoice sources={sources} chosen={chosen} onChoose={setPicked} />
           <QueryView
             query={source}
             fits="content"
-            loading="Loading the programs…"
-            failed="Could not load the programs"
+            loading={t`Loading the programs…`}
+            failed={t`Could not load the programs`}
           >
             {() => (
               <YStack gap="$5">
@@ -97,8 +101,8 @@ function SetUp({ node, sources }: SetUpProps) {
                 ))}
                 {left.length > 0 ? (
                   <ProgramList
-                    title={`Install by hand · ${left.length}`}
-                    note="These came without a package manager, so the command below leaves them out."
+                    title={t`Install by hand · ${{ count: left.length }}`}
+                    note={t`These came without a package manager, so the command below leaves them out.`}
                     packages={left}
                   />
                 ) : null}
@@ -113,7 +117,7 @@ function SetUp({ node, sources }: SetUpProps) {
         </Reveal>
         <Reveal open={there.isFetching}>
           <Text fontSize="$2" color="$textMuted">
-            {`Looking what ${node.displayName} has already…`}
+            {t`Looking what ${{ displayName: node.displayName }} has already…`}
           </Text>
         </Reveal>
         <Button
@@ -137,8 +141,8 @@ export function SetUpScreen() {
     <View flex={1} bg="$background">
       <QueryView
         query={query}
-        loading="Loading the lists…"
-        failed="Could not load the lists of the computers"
+        loading={t`Loading the lists…`}
+        failed={t`Could not load the lists of the computers`}
       >
         {({ nodes, computers }) => {
           const node = nodes.find(({ id }) => id === deviceId);
@@ -151,8 +155,8 @@ export function SetUpScreen() {
             <SetUp node={node} sources={sources} />
           ) : (
             <EmptyState
-              title="No list to choose from"
-              message="The hub remembers no other computer with the same system."
+              title={t`No list to choose from`}
+              message={t`The hub remembers no other computer with the same system.`}
             />
           );
         }}

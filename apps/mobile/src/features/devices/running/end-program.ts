@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Device, RunningProgram } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { confirm, showToast } from '@tsynapse/ui';
@@ -14,32 +14,32 @@ import { deviceKeys } from '../keys';
 export type Computer = Pick<Device, 'id' | 'hostsHub'>;
 type Ending = Pick<RunningProgram, 'name'> & { readonly force: boolean };
 
-const waitsThere = 'It may be waiting for an answer on its screen.';
+const waitsThere = t`It may be waiting for an answer on its screen.`;
 
 const askToEnd = ({ name, processes }: RunningProgram, hostsHub = false) =>
   confirm({
-    title: `End ${name}?`,
+    title: t`End ${name}?`,
     message: [
       processes > 1 &&
         plural(processes, {
           one: 'All # of its processes end.',
           other: 'All # of its processes end.',
         }),
-      'What is not saved there can be lost.',
-      hostsHub && 'The hub runs on this computer. If it needs this program, it goes offline.',
+      t`What is not saved there can be lost.`,
+      hostsHub && t`The hub runs on this computer. If it needs this program, it goes offline.`,
     ]
       .filter(Boolean)
       .join(' '),
-    confirmLabel: 'End',
+    confirmLabel: t`End`,
     icon: 'power',
     destroys: true,
   });
 
 const askToForce = (name: string) =>
   confirm({
-    title: `${name} is still running`,
-    message: `${waitsThere} By force it ends without saving.`,
-    confirmLabel: 'End by force',
+    title: t`${name} is still running`,
+    message: t`${waitsThere} By force it ends without saving.`,
+    confirmLabel: t`End by force`,
     icon: 'power',
     destroys: true,
   });
@@ -65,13 +65,17 @@ export function useEndProgram({ id: deviceId, hostsHub }: Computer) {
     void mutateOnce(ending)?.then(
       ({ left }) => void (left > 0 && goOn(ending)),
       (error: unknown) =>
-        showFailure(`Could not end ${ending.name}`, error, `${ending.name} may still run`),
+        showFailure(
+          t`Could not end ${{ name: ending.name }}`,
+          error,
+          t`${{ name: ending.name }} may still run`,
+        ),
     );
 
   const goOn = async ({ name, force }: Ending) => {
     if (force || !shown.current) {
-      const message = force ? 'It cannot be ended from here.' : waitsThere;
-      showToast({ title: `${name} is still running`, message, tone: 'warning' });
+      const message = force ? t`It cannot be ended from here.` : waitsThere;
+      showToast({ title: t`${name} is still running`, message, tone: 'warning' });
       return;
     }
     if (await askToForce(name)) send({ name, force: true });

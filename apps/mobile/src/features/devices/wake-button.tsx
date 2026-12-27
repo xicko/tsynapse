@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Problem, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -16,7 +17,7 @@ export function WakeButton({ device }: { readonly device: Sleeper }) {
   return (
     <YStack>
       <Row
-        title={waking ? 'Waking…' : 'Wake on LAN'}
+        title={waking ? t`Waking…` : t`Wake on LAN`}
         detail={sending ? undefined : waking ? result?.text : before}
         icon="power"
         busy={waking}

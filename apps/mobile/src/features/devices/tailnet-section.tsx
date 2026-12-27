@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Fold } from '@tsynapse/ui/show/fold';
 
@@ -20,25 +21,25 @@ function TailnetFacts({ device, now }: TailnetProps) {
           <FactRow
             key={address}
             canCopy
-            label={address.includes(':') ? 'IPv6 address' : 'IPv4 address'}
+            label={address.includes(':') ? t`IPv6 address` : t`IPv4 address`}
             icon="address"
             value={address}
           />
         ))}
-      <FactRow canCopy label="Full name" icon="fullName" value={name} />
-      <FactRow canCopy label="Hostname" icon="hostname" value={hostname} />
+      <FactRow canCopy label={t`Full name`} icon="fullName" value={name} />
+      <FactRow canCopy label={t`Hostname`} icon="hostname" value={hostname} />
       <FactRow canCopy label="ID" icon="hash" value={id} />
-      {ownerLogin ? <FactRow canCopy label="Owner" icon="owner" value={ownerLogin} /> : null}
+      {ownerLogin ? <FactRow canCopy label={t`Owner`} icon="owner" value={ownerLogin} /> : null}
       {tags.length > 0 ? (
-        <FactRow canCopy label="Tags" icon="tailnetTags" value={tags.join(', ')} />
+        <FactRow canCopy label={t`Tags`} icon="tailnetTags" value={tags.join(', ')} />
       ) : null}
       {exitNode === undefined ? null : (
-        <FactRow canCopy label="Exit node" icon="exitNode" value={exitNode ? 'Yes' : 'No'} />
+        <FactRow canCopy label={t`Exit node`} icon="exitNode" value={exitNode ? t`Yes` : t`No`} />
       )}
       {offeredNetworks.length > 0 ? (
         <FactRow
           canCopy
-          label="Offers networks"
+          label={t`Offers networks`}
           icon="networks"
           value={offeredNetworks.join(', ')}
         />
@@ -46,16 +47,16 @@ function TailnetFacts({ device, now }: TailnetProps) {
       {joinedAt ? (
         <FactRow
           canCopy
-          label="In the tailnet since"
+          label={t`In the tailnet since`}
           icon="since"
           value={fullTime(joinedAt, now)}
         />
       ) : null}
       <FactRow
         canCopy
-        label="Key expires"
+        label={t`Key expires`}
         icon="expires"
-        value={keyExpiresAt ? fullTime(keyExpiresAt, now) : 'Never'}
+        value={keyExpiresAt ? fullTime(keyExpiresAt, now) : t`Never`}
       />
     </FactSection>
   );
@@ -63,7 +64,7 @@ function TailnetFacts({ device, now }: TailnetProps) {
 
 export function TailnetSection(props: TailnetProps) {
   return (
-    <Fold head="Tailscale facts">
+    <Fold head={t`Tailscale facts`}>
       <TailnetFacts {...props} />
     </Fold>
   );

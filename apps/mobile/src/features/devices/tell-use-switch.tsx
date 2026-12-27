@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 import { useState } from 'react';
@@ -17,13 +18,15 @@ function TellingSwitch({ use, services }: TellingProps) {
     use.tell(enabled);
     setTells(use.tells());
   };
-  const counts = onlyInFront ? 'this app is open' : 'it is unlocked';
+  const whenShown = onlyInFront
+    ? t`“${inUseNow}” shows while this app is open`
+    : t`“${inUseNow}” shows while it is unlocked`;
   return (
     <Group>
       <SwitchRow
-        label="Show when in use"
+        label={t`Show when in use`}
         icon="inUse"
-        hint={tells ? `“${inUseNow}” shows while ${counts}` : undefined}
+        hint={tells ? whenShown : undefined}
         value={tells}
         onChange={change}
       />

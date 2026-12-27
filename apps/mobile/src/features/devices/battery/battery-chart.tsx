@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { BatteryHistory, Device } from '@tsynapse/api';
 import { Text, withoutPicture } from '@tsynapse/ui';
 import { useMemo, useState } from 'react';
@@ -28,19 +29,21 @@ function Falls({ falls, workIn }: FallsProps) {
   const now = useNow();
   return (
     <YStack>
-      <Text fontSize="$2" fontWeight="600" color="$textMuted">
-        Fell fastest
-      </Text>
+      <Text fontSize="$2" fontWeight="600" color="$textMuted">{t`Fell fastest`}</Text>
       {falls.map((fall) => {
         const { from, until, high, low } = fall;
         const work = workIn?.(fall);
-        const fell = `${high}% to ${low}%`;
+        const fell = t`${high}% to ${low}%`;
         return (
           <FactRow
             key={from}
             label={`${clockTime(from, now)} – ${clockTime(until, until)}`}
             icon={withoutPicture('a list of times, all the same')}
-            value={work === undefined ? fell : `${fell}, processor ${percentShown(work)}`}
+            value={
+              work === undefined
+                ? fell
+                : t`${fell}, processor ${{ percentShown: percentShown(work) }}`
+            }
           />
         );
       })}
@@ -81,7 +84,7 @@ export function BatteryChart({ device }: BatteryChartProps) {
     <YStack gap="$4">
       <HistoryChart
         {...shown}
-        label="Battery"
+        label={t`Battery`}
         lines={shown?.lines}
         periods={dayOrWeek}
         period={period}

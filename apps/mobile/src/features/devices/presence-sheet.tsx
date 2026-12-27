@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Presence } from '@tsynapse/api';
 import { BottomSheet, ChoiceGroup, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
@@ -32,16 +33,17 @@ function PresenceFacts({ presence, devices }: FactsProps) {
     <>
       <Text fontSize="$3">{presenceSentence(presence, phone, now)}</Text>
       <ChoiceGroup
-        label="Which phone do you carry?"
-        choices={[{ value: automatic, label: 'Automatic' }, ...phonesOf(devices).map(chipOf)]}
+        label={t`Which phone do you carry?`}
+        choices={[{ value: automatic, label: t`Automatic` }, ...phonesOf(devices).map(chipOf)]}
         selected={isPending ? variables : chosen}
-        hint="Automatic: the phone that last left or came home"
+        hint={t`Automatic: the phone that last left or came home`}
         error={error ? failureMessage(error) : undefined}
         onSelect={(value) => mutate(value)}
       />
-      <Text fontSize="$2" color="$textMuted">
-        Found from the network of the phone. No location, no history.
-      </Text>
+      <Text
+        fontSize="$2"
+        color="$textMuted"
+      >{t`Found from the network of the phone. No location, no history.`}</Text>
     </>
   );
 }
@@ -49,12 +51,12 @@ function PresenceFacts({ presence, devices }: FactsProps) {
 function Content() {
   const query = useDevices();
   const { data: devices } = query;
-  useTellMissing(query, 'devices');
+  useTellMissing(query, t`devices`);
   return (
     <QueryView
       query={usePresence()}
-      loading="Asking the hub…"
-      failed="Could not load where you are"
+      loading={t`Asking the hub…`}
+      failed={t`Could not load where you are`}
       fits="content"
     >
       {(presence) => (devices ? <PresenceFacts presence={presence} devices={devices} /> : null)}
@@ -65,7 +67,7 @@ function Content() {
 export function PresenceSheet() {
   const { data: presence } = usePresence();
   return (
-    <BottomSheet id={sheetId} title={presence ? stateNames[presence.state] : 'At home or away'}>
+    <BottomSheet id={sheetId} title={presence ? stateNames[presence.state] : t`At home or away`}>
       <Content />
     </BottomSheet>
   );

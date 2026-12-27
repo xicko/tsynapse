@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, EmptyState, Problem, Text } from '@tsynapse/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -18,15 +19,14 @@ function InBrowser() {
   const link = `tsynapse://connect?hub=${encodeURIComponent(window.location.origin)}`;
   return (
     <EmptyState
-      title="Connect this phone"
-      message="The app takes the address of the hub from here. If nothing opens, install the app first."
+      title={t`Connect this phone`}
+      message={t`The app takes the address of the hub from here. If nothing opens, install the app first.`}
     >
-      <Button look="primary" onPress={() => window.location.assign(link)}>
-        Open in the app
-      </Button>
-      <Button look="outline" onPress={goOn}>
-        Go on in the browser
-      </Button>
+      <Button
+        look="primary"
+        onPress={() => window.location.assign(link)}
+      >{t`Open in the app`}</Button>
+      <Button look="outline" onPress={goOn}>{t`Go on in the browser`}</Button>
     </EmptyState>
   );
 }
@@ -44,10 +44,10 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
   };
 
   const message = current
-    ? `This device uses ${current} now. Drafts and unfinished transfers stay with that hub.`
-    : 'Only connect to a hub that is yours. It gets the notifications and files you share.';
+    ? t`This device uses ${current} now. Drafts and unfinished transfers stay with that hub.`
+    : t`Only connect to a hub that is yours. It gets the notifications and files you share.`;
   return (
-    <EmptyState title={current ? 'Use another hub?' : 'Connect to this hub?'} message={message}>
+    <EmptyState title={current ? t`Use another hub?` : t`Connect to this hub?`} message={message}>
       <Text text="center" fontWeight="600" select="text">
         {hubUrl}
       </Text>
@@ -57,10 +57,10 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
         </Problem>
       ) : null}
       <Button look="primary" busy={checking} onPress={() => void connect()}>
-        {checking ? 'Checking…' : 'Connect'}
+        {checking ? t`Checking…` : t`Connect`}
       </Button>
       <Button look="outline" onPress={goOn}>
-        {current ? 'Keep the current hub' : 'Not now'}
+        {current ? t`Keep the current hub` : t`Not now`}
       </Button>
     </EmptyState>
   );
@@ -72,8 +72,8 @@ function InApp(): ReactNode {
   const { url } = parseHubAddress(typeof hub === 'string' ? hub : '');
   if (url === undefined) {
     return (
-      <EmptyState title="This link names no hub" message="Show the code again and scan it.">
-        <Button onPress={goOn}>Open the app</Button>
+      <EmptyState title={t`This link names no hub`} message={t`Show the code again and scan it.`}>
+        <Button onPress={goOn}>{t`Open the app`}</Button>
       </EmptyState>
     );
   }

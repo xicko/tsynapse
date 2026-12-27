@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentLeftoverList, Node } from '@tsynapse/api';
 import { EmptyState, Row, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
@@ -21,14 +22,13 @@ import { RemovedWorktrees } from './removed-worktrees';
 import { useLeftMenu } from './use-left-menu';
 
 const noAgents: Obstacle = {
-  title: 'No agents work there',
-  help: 'A computer with Claude Code or Codex shows here what they left.',
+  title: t`No agents work there`,
+  help: t`A computer with Claude Code or Codex shows here what they left.`,
 };
 
 const fewWorktrees = 10;
 
-const goesByItself =
-  'A finished worktree of an agent goes by itself after a quiet day. Everything else stays.';
+const goesByItself = t`A finished worktree of an agent goes by itself after a quiet day. Everything else stays.`;
 
 type WorktreesProps = { readonly node: Node; readonly list: AgentLeftoverList };
 
@@ -39,10 +39,10 @@ function AboutWorktrees({ node, list }: WorktreesProps) {
     <Text px="$1" fontSize="$2" color="$textMuted">
       {[
         list.items.length > 0
-          ? 'These are the Git worktrees in its folders for agents.'
-          : 'There is no worktree in its folders for agents now.',
-        ...(settings ? [isRemoving ? goesByItself : 'Nothing here is deleted by itself.'] : []),
-        ...(list.complete ? [] : ['There was more than the computer could look at.']),
+          ? t`These are the Git worktrees in its folders for agents.`
+          : t`There is no worktree in its folders for agents now.`,
+        ...(settings ? [isRemoving ? goesByItself : t`Nothing here is deleted by itself.`] : []),
+        ...(list.complete ? [] : [t`There was more than the computer could look at.`]),
       ].join(' ')}
     </Text>
   );
@@ -85,7 +85,11 @@ function LeftOn({ node }: { readonly node: Node }) {
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   if (obstacle) return <EmptyState title={obstacle.title} message={obstacle.help} />;
   return (
-    <QueryView query={query} loading="Looking for worktrees…" failed="Could not look for worktrees">
+    <QueryView
+      query={query}
+      loading={t`Looking for worktrees…`}
+      failed={t`Could not look for worktrees`}
+    >
       {(list) => (
         <ScrollView
           contentContainerStyle={{ grow: 1 }}
@@ -108,7 +112,11 @@ export function LeftByAgentsScreen() {
   const query = useNodes();
   return (
     <View flex={1} bg="$background">
-      <QueryView query={query} loading="Loading the computer…" failed="Could not load the computer">
+      <QueryView
+        query={query}
+        loading={t`Loading the computer…`}
+        failed={t`Could not load the computer`}
+      >
         {(nodes) => {
           const node = nodes.find(({ id }) => id === deviceId);
           return node ? (

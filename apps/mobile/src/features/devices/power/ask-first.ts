@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
-import { actionNames, pictureOf, wakeWarnings, type PowerAction } from './power-words';
+import { actionNames, anywayNames, pictureOf, wakeWarnings, type PowerAction } from './power-words';
 import { sentenceAbout, type Ends } from './what-ends';
 
 type Question = {
@@ -25,8 +25,8 @@ export function needsAYes({ action, force }: Question): boolean {
 function aboutPrograms({ action, force }: Question): string | undefined {
   if (action === 'sleep') return undefined;
   return force
-    ? 'Every program there is closed at once. Unsaved work in them is lost.'
-    : 'A program with unsaved work may stop it.';
+    ? t`Every program there is closed at once. Unsaved work in them is lost.`
+    : t`A program with unsaved work may stop it.`;
 }
 
 function aboutWaking({ device, action }: Question): string | undefined {
@@ -36,8 +36,7 @@ function aboutWaking({ device, action }: Question): string | undefined {
 
 export function agrees(question: Question, ends: Ends | undefined): Promise<boolean> {
   const { device, action, force } = question;
-  const name = actionNames[action];
-  const label = force ? t`${name} anyway` : name;
+  const label = force ? anywayNames[action] : actionNames[action];
   const parts = [sentenceAbout(action, ends), aboutPrograms(question), aboutWaking(question)];
   return confirm({
     title: `${label}: ${device.displayName}?`,

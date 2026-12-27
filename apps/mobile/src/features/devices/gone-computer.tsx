@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Button, EmptyState, PlatformIcon, Row } from '@tsynapse/ui';
 import { View } from 'tamagui';
@@ -37,11 +38,11 @@ export function GoneDevice({ deviceId, leave }: GoneDeviceProps) {
   const node = useNode(deviceId);
   return (
     <EmptyState
-      title={node?.displayName ?? 'Device not found'}
-      message="It is not on your tailnet any more."
+      title={node?.displayName ?? t`Device not found`}
+      message={t`It is not on your tailnet any more.`}
     >
       {node?.leftTailnet ? <RemoveComputer node={node} onRemoved={leave} /> : null}
-      <Button onPress={leave}>Go to devices</Button>
+      <Button onPress={leave}>{t`Go to devices`}</Button>
     </EmptyState>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Power } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
@@ -11,7 +12,7 @@ type WakeThenButtonProps = {
 };
 
 export function captionOf({ waiting, open, names }: Waking, wake: string, join?: string): string {
-  if (waiting || (open && !join)) return `Waking ${names}…`;
+  if (waiting || (open && !join)) return t`Waking ${names}…`;
   return open && join ? join : wake;
 }
 

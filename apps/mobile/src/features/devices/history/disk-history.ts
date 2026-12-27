@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { DiskHistory } from '@tsynapse/api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
@@ -35,7 +36,7 @@ export function roomOver({ from, until, disks }: DiskHistory, name: string | und
   return {
     lines: [
       {
-        name: 'Free',
+        name: t`Free`,
         points: items.map(({ at, freeBytes }) => ({ at: Date.parse(at), value: freeBytes })),
       },
     ],

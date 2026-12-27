@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { Linking, Platform } from 'react-native';
@@ -64,7 +65,7 @@ async function openHere(shell: DesktopShell, { system, address }: RemoteDesktop)
     await shell.openScreen(system, address);
   } catch (error) {
     const message = error instanceof Error ? error.message : undefined;
-    showToast({ title: 'Could not open the screen', message, tone: 'error' });
+    showToast({ title: t`Could not open the screen`, message, tone: 'error' });
   }
 }
 
@@ -75,9 +76,10 @@ export async function openRemoteDesktop(remoteDesktop: RemoteDesktop): Promise<v
   if (await opens(url)) return;
   const store = `market://details?id=${phoneApps[remoteDesktop.system]}`;
   if (Platform.OS === 'android' && (await opens(store))) return;
+  const [scheme = ''] = url.split(':');
   showToast({
-    title: 'No remote desktop app',
-    message: `Install one that opens ${url.split(':')[0]} links.`,
+    title: t`No remote desktop app`,
+    message: t`Install one that opens ${scheme} links.`,
     tone: 'error',
   });
 }

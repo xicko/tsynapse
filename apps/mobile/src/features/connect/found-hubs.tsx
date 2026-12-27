@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { Group, Problem, Reveal, Row, Section } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useEffect, useState } from 'react';
@@ -34,7 +34,7 @@ function useSearch(): readonly FoundHub[] | undefined {
 }
 
 function Looking() {
-  return <Waiting label="Looking for your hub on the tailnet…" />;
+  return <Waiting label={t`Looking for your hub on the tailnet…`} />;
 }
 
 export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: string) => void }) {
@@ -58,7 +58,7 @@ export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: stri
             {found.map(({ name, address }) => (
               <Row
                 key={address}
-                title={`Connect to ${name}`}
+                title={t`Connect to ${name}`}
                 detail={address}
                 icon="hub"
                 disabled={checking}

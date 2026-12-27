@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { House } from '@tamagui/lucide-icons';
 import { Button, FadeIn } from '@tsynapse/ui';
@@ -13,7 +14,7 @@ type PresenceButtonProps = { readonly devices: readonly Device[] };
 export function PresenceButton({ devices }: PresenceButtonProps) {
   const query = usePresence();
   const { data: presence } = query;
-  useTellMissing(query, 'whether you are at home');
+  useTellMissing(query, t`whether you are at home`);
   if (!presence || phonesOf(devices).length === 0) return null;
   const name = stateNames[presence.state];
   return (
@@ -23,7 +24,7 @@ export function PresenceButton({ devices }: PresenceButtonProps) {
         height="$true"
         px="$2"
         icon={House}
-        aria-label={`You: ${name}. Show more`}
+        aria-label={t`You: ${name}. Show more`}
         onPress={() => void openSheet('presence-sheet')}
       >
         {name}

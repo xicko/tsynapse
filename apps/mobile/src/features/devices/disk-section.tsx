@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, NodeDisk } from '@tsynapse/api';
 import { Group, Row, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -38,22 +39,22 @@ export function DiskSection({ device, now }: DiskSectionProps) {
   const below = disks.find(({ holdsLinux }) => holdsLinux);
   return (
     <YStack gap="$2">
-      <FactSection title="Free room">
+      <FactSection title={t`Free room`}>
         {disks.map((disk) => {
           const soon = fullSoon(disk);
           return (
             <Fragment key={disk.name ?? ''}>
               <DiskRow device={device} disk={disk} name={nameOfDisk(disk, disks.length === 1)} />
-              {soon ? <FactRow label="Full at this pace" icon="fullSoon" value={soon} /> : null}
+              {soon ? <FactRow label={t`Full at this pace`} icon="fullSoon" value={soon} /> : null}
             </Fragment>
           );
         })}
         {disksAt && isOld(node, now) ? (
-          <FactRow label="Measured" icon="measured" value={timeAgo(disksAt, now)} />
+          <FactRow label={t`Measured`} icon="measured" value={timeAgo(disksAt, now)} />
         ) : null}
         {below ? (
           <Text fontSize="$2" color="$textMuted">
-            {`The disk file of this Linux is on ${below.name}. When that drive is full, every program in Linux stops.`}
+            {t`The disk file of this Linux is on ${{ name: below.name ?? '' }}. When that drive is full, every program in Linux stops.`}
           </Text>
         ) : null}
       </FactSection>

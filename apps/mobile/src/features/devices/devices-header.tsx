@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Plus, RefreshCw } from '@tamagui/lucide-icons';
 import {
@@ -42,23 +43,23 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
     >
       <Spoken role="status" onlyChanges {...textBeforeAnEnd()} px="$1">
         <Text fontSize="$2" color="$textMuted">
-          {`${online} of ${own.length} online`}
+          {t`${online} of ${{ count: own.length }} online`}
         </Text>
         {outdatedSince ? (
           <Problem lasts>
-            {`Not updated since ${clockTime(outdatedSince, now)}. The hub does not hear from Tailscale.`}
+            {t`Not updated since ${{ clockTime: clockTime(outdatedSince, now) }}. The hub does not hear from Tailscale.`}
           </Problem>
         ) : null}
       </Spoken>
       <XStack ml="auto" items="center">
         <PresenceButton devices={devices} />
         <IconButton
-          label="Add a computer"
+          label={t`Add a computer`}
           icon={Plus}
           onPress={() => void openSheet('add-computer-sheet')}
         />
         {Platform.OS === 'web' ? (
-          <IconButton label="Refresh" icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
+          <IconButton label={t`Refresh`} icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
         ) : null}
       </XStack>
     </PageColumn>

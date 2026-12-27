@@ -28,10 +28,10 @@ type ThingRowProps = { readonly deviceId: string; readonly thing: NotBackThing }
 
 function ThingRow({ deviceId, thing }: ThingRowProps) {
   const { choose, isPending } = useChooseNotBack(deviceId, thing);
-  const start = { name: 'start', label: 'Start', icon: Play, run: () => choose('start') };
+  const start = { name: 'start', label: t`Start`, icon: Play, run: () => choose('start') };
   const actions: readonly MenuItem[] = [
     ...(thing.canStart ? [start] : []),
-    { name: 'leave', label: 'Leave off', icon: X, run: () => choose('leave') },
+    { name: 'leave', label: t`Leave off`, icon: X, run: () => choose('leave') },
   ];
   return (
     <Row
@@ -60,13 +60,13 @@ export function NotBackSection({ device, now, onlyIf }: NotBackSectionProps) {
   const belongsHere = useBelongsHere(items.length > 0, onlyIf);
   return (
     <Reveal open={belongsHere} inGap="$4">
-      <Section label="Did not come back">
+      <Section label={t`Did not come back`}>
         <FirstRows items={items} few={fewThings}>
           {(thing) => <ThingRow key={thing.id} deviceId={device.id} thing={thing} />}
         </FirstRows>
         {data?.restartedAt ? (
           <Text px="$1" fontSize="$2" color="$textMuted">
-            {`Ran before the restart, ${sinceTime(data.restartedAt, now)}.`}
+            {t`Ran before the restart, ${{ sinceTime: sinceTime(data.restartedAt, now) }}.`}
           </Text>
         ) : null}
       </Section>

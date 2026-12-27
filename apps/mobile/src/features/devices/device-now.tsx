@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, Group, Problem, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -40,8 +41,10 @@ function KeyWarning({ device, now }: NowProps) {
   if (!warning) return null;
   return (
     <YStack gap="$2">
-      <Problem>{`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}</Problem>
-      <Button onPress={() => void openAddress(machinesPage)}>Open the Tailscale console</Button>
+      <Problem>{t`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}</Problem>
+      <Button
+        onPress={() => void openAddress(machinesPage)}
+      >{t`Open the Tailscale console`}</Button>
     </YStack>
   );
 }
@@ -55,8 +58,8 @@ function PhoneRows({ device }: DeviceProps) {
       {device.current ? null : <RingRows device={device} />}
       {address || isOnCable ? (
         <>
-          <Row title="Phone control" icon="phone" onPress={() => openShell(device.id)} />
-          <Row title="See the screen" icon="screen" onPress={() => openScreen(device.id)} />
+          <Row title={t`Phone control`} icon="phone" onPress={() => openShell(device.id)} />
+          <Row title={t`See the screen`} icon="screen" onPress={() => openScreen(device.id)} />
         </>
       ) : null}
     </>
@@ -72,9 +75,9 @@ function PowerWithoutProgram({ device }: DeviceProps) {
 
 function ChatRow({ device }: DeviceProps) {
   const query = useChats();
-  useTellMissing(query, 'chat');
+  useTellMissing(query, t`chat`);
   if (!query.data?.some(({ deviceId }) => deviceId === device.id)) return null;
-  return <Row title="Chat" icon="messages" onPress={() => openChat(device.id)} />;
+  return <Row title={t`Chat`} icon="messages" onPress={() => openChat(device.id)} />;
 }
 
 type ComputerProps = DeviceProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
@@ -87,7 +90,7 @@ function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
       <RemoteDesktopRow device={device} />
       {hasTsyn ? (
         <Row
-          title="Installed programs"
+          title={t`Installed programs`}
           icon="programs"
           onPress={() =>
             router.push({
@@ -105,14 +108,14 @@ function BatterySection({ device, now }: NowProps) {
   const isOwn = useIsOwn(device);
   const { battery } = device;
   return (
-    <FactSection title="Battery">
+    <FactSection title={t`Battery`}>
       {battery ? (
         <BatteryBar battery={battery} now={now} />
       ) : (
-        <FactRow label="Level" icon="level" value="Not reported" />
+        <FactRow label={t`Level`} icon="level" value={t`Not reported`} />
       )}
       {battery && isOwn ? (
-        <FactFold title="The last 7 days" icon="history">
+        <FactFold title={t`The last 7 days`} icon="history">
           <BatteryChart device={device} />
         </FactFold>
       ) : null}
@@ -139,7 +142,7 @@ export function DeviceNow({ device, now }: NowProps) {
         {isComputer(device) ? (
           <ComputerRows device={device} hasPower={hasPower} hasTsyn={hasTsyn} />
         ) : null}
-        {address ? <CopyRow label="Copy IP" text={address} /> : null}
+        {address ? <CopyRow label={t`Copy IP`} text={address} /> : null}
       </Group>
       <ComputerCommands deviceId={device.id} now={now} onlyIf="in time" />
       <VitalSection device={device} onlyIf="in time" />

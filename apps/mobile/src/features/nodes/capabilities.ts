@@ -1,17 +1,18 @@
+import { t } from '@lingui/core/macro';
 import type { Node, WithheldCapability } from '@tsynapse/api';
 import type { RowIcon } from '@tsynapse/ui';
 
 const capabilityNames: Readonly<Record<string, string>> = {
-  battery: 'battery level',
-  wake: 'waking devices',
-  power: 'sleep and shutdown',
-  adb: 'phone control over adb',
-  terminal: 'shell',
-  agent: 'agents',
-  files: 'receiving files',
-  notifications: 'its notifications',
-  backup: 'copies of the backups',
-  folders: 'synced folders',
+  battery: t`battery level`,
+  wake: t`waking devices`,
+  power: t`sleep and shutdown`,
+  adb: t`phone control over adb`,
+  terminal: t`shell`,
+  agent: t`agents`,
+  files: t`receiving files`,
+  notifications: t`its notifications`,
+  backup: t`copies of the backups`,
+  folders: t`synced folders`,
 };
 
 const capabilityIcons: Readonly<Record<string, RowIcon>> = {
@@ -41,14 +42,14 @@ export function sentence(text: string): string {
 }
 
 export function howToTrust(nodeId: string, capability: WithheldCapability['capability']): string {
-  return `Run ~/tsynapse/hub.sh trust ${capability}:${nodeId} on the computer of the hub.`;
+  return t`Run ~/tsynapse/hub.sh trust ${capability}:${nodeId} on the computer of the hub.`;
 }
 
 function howToAllow(node: Node, capability: WithheldCapability['capability']): string {
   if (!node.trust) return howToTrust(node.id, capability);
-  const itsPage = `Devices > ${node.displayName} > Settings`;
-  if (node.trust.mayAllow) return `Allow it under ${itsPage}.`;
-  return `Allow it on your phone under ${itsPage}. Or: ${howToTrust(node.id, capability)}`;
+  const itsPage = t`Devices > ${{ displayName: node.displayName }} > Settings`;
+  if (node.trust.mayAllow) return t`Allow it under ${itsPage}.`;
+  return t`Allow it on your phone under ${itsPage}. Or: ${{ howToTrust: howToTrust(node.id, capability) }}`;
 }
 
 export function lackOf(node: Node, capability: string): Lack | undefined {
@@ -61,14 +62,14 @@ export function obstacleTo(
   notOffered: Obstacle,
 ): Obstacle | undefined {
   if (!node.connected) {
-    return { title: 'Not connected', help: 'Turn it on. tsynapse has to run there.' };
+    return { title: t`Not connected`, help: t`Turn it on. tsynapse has to run there.` };
   }
   if (node.withheldCapabilities.some((withheld) => withheld.capability === capability)) {
-    return { title: 'Not trusted by the hub', help: howToAllow(node, capability) };
+    return { title: t`Not trusted by the hub`, help: howToAllow(node, capability) };
   }
   if (node.capabilities.includes(capability)) return undefined;
   const lack = lackOf(node, capability);
-  return lack ? { title: 'Not available now', help: sentence(lack.reason) } : notOffered;
+  return lack ? { title: t`Not available now`, help: sentence(lack.reason) } : notOffered;
 }
 
 type Offer = { readonly obstacle?: Obstacle; readonly sleeps?: boolean };

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { openSheet } from '@/sheets/open-sheet';
@@ -22,7 +23,7 @@ function Place({ device, now }: NetworkProps) {
     <>
       {name ? (
         <FactRow
-          label={online ? 'Place' : 'Last place'}
+          label={online ? t`Place` : t`Last place`}
           icon="place"
           value={name}
           onChange={() => void openSheet('place-sheet', { deviceId })}
@@ -30,18 +31,23 @@ function Place({ device, now }: NetworkProps) {
       ) : null}
       <FactRow
         canCopy
-        label={online ? 'Local address' : 'Last address'}
+        label={online ? t`Local address` : t`Last address`}
         icon="localAddress"
         value={place.address}
       />
       {online ? null : (
-        <FactRow canCopy label="Last there" icon="wasThere" value={fullTime(place.seenAt, now)} />
+        <FactRow
+          canCopy
+          label={t`Last there`}
+          icon="wasThere"
+          value={fullTime(place.seenAt, now)}
+        />
       )}
       <FactRow
         canCopy={Boolean(beside)}
-        label="Same network"
+        label={t`Same network`}
         icon="nearby"
-        value={beside === '' ? 'None of your devices' : beside}
+        value={beside === '' ? t`None of your devices` : beside}
       />
     </>
   );
@@ -56,9 +62,9 @@ function MacAddress({ device }: DeviceProps) {
         canCopy={address !== undefined}
         label="MAC"
         icon="macAddress"
-        value={address ?? 'Not known yet'}
+        value={address ?? t`Not known yet`}
       />
-      {origin ? <FactRow label="MAC from" icon="origin" value={origin} /> : null}
+      {origin ? <FactRow label={t`MAC from`} icon="origin" value={origin} /> : null}
     </>
   );
 }
@@ -67,17 +73,17 @@ export function NetworkSection({ device, now }: NetworkProps) {
   const address = mainAddress(device);
   const way = wayTo(device);
   return (
-    <FactSection title="Network">
-      {address ? <FactRow canCopy label="Tailscale IP" icon="address" value={address} /> : null}
-      <FactRow canCopy label="Short name" icon="rename" value={tailnetNameOf(device)} />
+    <FactSection title={t`Network`}>
+      {address ? <FactRow canCopy label={t`Tailscale IP`} icon="address" value={address} /> : null}
+      <FactRow canCopy label={t`Short name`} icon="rename" value={tailnetNameOf(device)} />
       <Place device={device} now={now} />
-      {way ? <FactRow canCopy label="Connection" icon="connection" value={way} /> : null}
+      {way ? <FactRow canCopy label={t`Connection`} icon="connection" value={way} /> : null}
       {isAndroid(device) ? (
         <FactRow
           canCopy={adbAddress(device) !== undefined}
           label="ADB"
           icon="adb"
-          value={adbAddress(device) ?? 'Not set'}
+          value={adbAddress(device) ?? t`Not set`}
         />
       ) : null}
       {isComputer(device) && !device.hostsHub ? <MacAddress device={device} /> : null}

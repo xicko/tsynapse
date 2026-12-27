@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { LoadingState, Text } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -41,7 +42,7 @@ export function ConnectScreen() {
   const saveHubUrl = useHubStore((state) => state.saveHubUrl);
   const looking = useServingHub(saveHubUrl);
 
-  if (looking) return <LoadingState message="Looking for the hub…" />;
+  if (looking) return <LoadingState message={t`Looking for the hub…`} />;
   return (
     <View flex={1} bg="$background">
       <KeyboardAwareScrollView
@@ -50,14 +51,11 @@ export function ConnectScreen() {
       >
         <YStack width="100%" maxW="$width.narrow" p="$5" gap="$5">
           <YStack gap="$2">
-            <H4>Connect to your hub</H4>
-            <Text color="$textMuted">
-              Turn on Tailscale here first. A connected device shows a code under Settings, Connect
-              Another Device.
-            </Text>
+            <H4>{t`Connect to your hub`}</H4>
+            <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Connect Another Device.`}</Text>
           </YStack>
           <FoundHubs onConnected={saveHubUrl} />
-          <HubAddressForm submitLabel="Connect" onConnected={saveHubUrl} />
+          <HubAddressForm submitLabel={t`Connect`} onConnected={saveHubUrl} />
         </YStack>
       </KeyboardAwareScrollView>
     </View>

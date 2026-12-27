@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -26,7 +27,9 @@ export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
   const chosen = keys.filter((key) => !skipped.has(key)).length;
   const shown = all ? missing : missing.slice(0, shownAtFirst);
   return (
-    <Section label={`${managerName(manager)} · ${chosen} of ${missing.length}`}>
+    <Section
+      label={t`${{ managerName: managerName(manager) }} · ${chosen} of ${{ count: missing.length }}`}
+    >
       {rest ? (
         <Text px="$1" fontSize="$2" color="$textMuted">
           {rest}
@@ -52,7 +55,7 @@ export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
       {missing.length > 1 ? (
         <XStack gap="$2" flexWrap="wrap">
           <Button look="outline" onPress={() => onSkip(keys, chosen > 0)}>
-            {chosen > 0 ? 'Choose none' : 'Choose all'}
+            {chosen > 0 ? t`Choose none` : t`Choose all`}
           </Button>
           {shown.length < missing.length ? (
             <ShowMore more={missing.length - shown.length} onPress={() => setAll(true)} />

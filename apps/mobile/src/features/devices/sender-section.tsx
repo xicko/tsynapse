@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { senderFacts } from '@/features/notifications/sender-text';
@@ -15,10 +16,10 @@ export function SenderSection({ device, now }: SenderSectionProps) {
   if (!sender) return null;
   const { state, waiting, leftOut } = senderFacts(sender, device.online, now);
   return (
-    <FactSection title="Notifications">
-      <FactRow label="State" icon="state" value={state} />
-      {waiting ? <FactRow label="Waiting" icon="waiting" value={waiting} /> : null}
-      {leftOut ? <FactRow label="Left out" icon="leftOut" value={leftOut} /> : null}
+    <FactSection title={t`Notifications`}>
+      <FactRow label={t`State`} icon="state" value={state} />
+      {waiting ? <FactRow label={t`Waiting`} icon="waiting" value={waiting} /> : null}
+      {leftOut ? <FactRow label={t`Left out`} icon="leftOut" value={leftOut} /> : null}
     </FactSection>
   );
 }

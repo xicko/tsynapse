@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
 import { Button, EmptyState, SearchField, Text } from '@tsynapse/ui';
@@ -52,9 +53,7 @@ function SetUpButton({ deviceId }: { readonly deviceId: string }) {
       look="outline"
       icon={Copy}
       onPress={() => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } })}
-    >
-      Set up like another computer
-    </Button>
+    >{t`Set up like another computer`}</Button>
   );
 }
 
@@ -75,17 +74,17 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
       <YStack gap="$3">
         {obstacle ? (
           <Text fontSize="$2" color="$textMuted">
-            {`${obstacle.title}, so this is the list that the hub remembers.`}
+            {t`${{ title: obstacle.title }}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
           <XStack gap="$2" flexWrap="wrap">
-            <ReadButton deviceId={deviceId} label="Read again" />
+            <ReadButton deviceId={deviceId} label={t`Read again`} />
             <SetUpButton deviceId={deviceId} />
           </XStack>
         )}
         {countOf(lists) > searchedFrom ? (
           <XStack>
-            <SearchField label="Find a program" value={typed} onChange={setTyped} />
+            <SearchField label={t`Find a program`} value={typed} onChange={setTyped} />
           </XStack>
         ) : null}
       </YStack>
@@ -99,14 +98,14 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
         />
       ))}
       {words && found.length === 0 ? (
-        <Text role="status" px="$1" color="$textMuted">
-          No program has this in its name.
-        </Text>
+        <Text role="status" px="$1" color="$textMuted">{t`No program has this in its name.`}</Text>
       ) : null}
       {programs.others ? null : (
-        <Text px="$1" fontSize="$2" color="$textMuted">
-          What came without a package manager is not in the list.
-        </Text>
+        <Text
+          px="$1"
+          fontSize="$2"
+          color="$textMuted"
+        >{t`What came without a package manager is not in the list.`}</Text>
       )}
     </YStack>
   );
@@ -117,16 +116,16 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
   const help = obstacle ? `${obstacle.title}. ${obstacle.help}` : undefined;
   return (
     <EmptyState
-      title={wasRead ? 'No package manager found' : 'Not read yet'}
+      title={wasRead ? t`No package manager found` : t`Not read yet`}
       message={
         wasRead
-          ? 'Homebrew, the App Store, winget and apt were looked for.'
-          : (help ?? 'The hub asks this computer within 15 minutes.')
+          ? t`Homebrew, the App Store, winget and apt were looked for.`
+          : (help ?? t`The hub asks this computer within 15 minutes.`)
       }
     >
       {obstacle ? null : (
         <XStack gap="$2" flexWrap="wrap" justify="center">
-          <ReadButton deviceId={deviceId} label={wasRead ? 'Read again' : 'Read now'} />
+          <ReadButton deviceId={deviceId} label={wasRead ? t`Read again` : t`Read now`} />
           <SetUpButton deviceId={deviceId} />
         </XStack>
       )}
@@ -138,15 +137,15 @@ export function ProgramsScreen() {
   const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
   const query = usePrograms(deviceId);
   const nodes = useNodes();
-  useTellMissing(nodes, 'computers');
+  useTellMissing(nodes, t`computers`);
   const now = useNow();
   return (
     <View flex={1} bg="$background">
       <QueryView
         query={query}
-        loading="Loading the programs…"
+        loading={t`Loading the programs…`}
         shape={<ProgramsShape />}
-        failed="Could not load the programs"
+        failed={t`Could not load the programs`}
       >
         {(programs) => {
           const obstacle = nodes.data && obstacleAt(deviceId, nodes.data);

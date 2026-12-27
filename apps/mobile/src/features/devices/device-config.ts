@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { DeviceConfig, UpdateDeviceConfigInputBody } from '@tsynapse/api';
 import { useMutation } from '@tanstack/react-query';
 
@@ -74,7 +75,7 @@ export function configChange(session: HubSession) {
         }),
       ),
     onSuccess: (config, { deviceId }) => store(session, deviceId, config),
-    onError: (failure) => showFailure('Not saved', failure, 'Change not confirmed'),
+    onError: (failure) => showFailure(t`Not saved`, failure, t`Change not confirmed`),
     onSettled: (_config, _error, { deviceId, change: { adbPort } }) => {
       const queryKeys = [deviceKeys.list, deviceKeys.detail(deviceId)];
       const stale = adbPort === undefined ? queryKeys : [...queryKeys, remoteKeys.connections];

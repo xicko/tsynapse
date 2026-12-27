@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node } from '@tsynapse/api';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -21,12 +22,12 @@ import { GoneComputerRow } from './gone-computer';
 const isNode = (listed: Device | Node): listed is Node => 'capabilities' in listed;
 
 const noDevice = {
-  title: 'Choose a device',
-  message: 'Its facts and controls appear here.',
+  title: t`Choose a device`,
+  message: t`Its facts and controls appear here.`,
 };
 const noDevices = {
-  title: 'No devices yet',
-  message: 'The hub lists every device on your tailnet once it can reach Tailscale.',
+  title: t`No devices yet`,
+  message: t`The hub lists every device on your tailnet once it can reach Tailscale.`,
 };
 
 export function DevicesScreen() {
@@ -35,7 +36,7 @@ export function DevicesScreen() {
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const devices = query.data;
   const nodes = useNodes();
-  useTellMissing(nodes, 'computers that left the tailnet');
+  useTellMissing(nodes, t`computers that left the tailnet`);
   const gone = (nodes.data ?? []).filter(({ leftTailnet }) => leftTailnet);
   const own = devices?.find(({ current }) => current);
   const { shown, isShown } = useShownItem();
@@ -54,14 +55,14 @@ export function DevicesScreen() {
             <DevicesHeader devices={devices} refreshing={refreshing} onRefresh={refresh} />
           ) : undefined
         }
-        loading="Fetching devices…"
+        loading={t`Fetching devices…`}
         shape={<DevicesShape />}
-        failed="Failed to load devices"
+        failed={t`Failed to load devices`}
         empty={noDevices}
         keyOf={(device) => device.id}
         groupsOf={() => [
           ...deviceGroups(devices ?? []),
-          { label: 'No longer on the tailnet', items: gone },
+          { label: t`No longer on the tailnet`, items: gone },
         ]}
         renderItem={(listed) =>
           isNode(listed) ? (

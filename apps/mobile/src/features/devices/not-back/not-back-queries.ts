@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { NotBackThing } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -27,8 +28,14 @@ export function useNotBack(deviceId: string) {
 }
 
 const ways = {
-  start: { path: '/devices/{deviceId}/not-back/start', failed: 'Could not start' },
-  leave: { path: '/devices/{deviceId}/not-back/leave', failed: 'Could not leave off' },
+  start: {
+    path: '/devices/{deviceId}/not-back/start',
+    failed: (name: string) => t`Could not start ${name}`,
+  },
+  leave: {
+    path: '/devices/{deviceId}/not-back/leave',
+    failed: (name: string) => t`Could not leave off ${name}`,
+  },
 } as const;
 
 export function useChooseNotBack(deviceId: string, { id, name }: NotBackThing) {
@@ -42,6 +49,6 @@ export function useChooseNotBack(deviceId: string, { id, name }: NotBackThing) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: deviceKeys.notBack(deviceId) }),
   });
   const choose = (way: keyof typeof ways) =>
-    mutate(way, { onError: (error) => showFailure(`${ways[way].failed} ${name}`, error) });
+    mutate(way, { onError: (error) => showFailure(ways[way].failed(name), error) });
   return { choose, isPending };
 }

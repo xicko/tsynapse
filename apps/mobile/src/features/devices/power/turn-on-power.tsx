@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Group, Reveal, Row, Text } from '@tsynapse/ui';
 import { useState } from 'react';
@@ -18,7 +19,7 @@ export function TurnOnPower({ device }: { readonly device: Device }) {
   return (
     <View>
       <Group>
-        <Row title="Allow sleep and shutdown" icon="help" onPress={() => setHelps(!helps)} />
+        <Row title={t`Allow sleep and shutdown`} icon="help" onPress={() => setHelps(!helps)} />
       </Group>
       <Reveal open={helps} inGap="$2">
         <YStack gap="$2" pt="$2">
@@ -29,7 +30,7 @@ export function TurnOnPower({ device }: { readonly device: Device }) {
             {command}
           </Text>
           <Group>
-            <CopyRow label="Copy the command" text={command} />
+            <CopyRow label={t`Copy the command`} text={command} />
           </Group>
         </YStack>
       </Reveal>

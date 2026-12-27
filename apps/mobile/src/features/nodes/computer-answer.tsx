@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Button, FadeIn, PlatformIcon, scale, SmoothHeight, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
@@ -37,7 +38,7 @@ export function ComputerAnswer<Data>({
   const isHeard = useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const isOlderHub = isMissing(error);
   const said = isOlderHub ? hubTooOld : problem ? sentence(problem) : data && noteOf(data);
-  const failed = isOlderHub ? 'Not searched' : 'No answer';
+  const failed = isOlderHub ? t`Not searched` : t`No answer`;
   const status = problem ? failed : data && countOf(data);
   if (!isHeard) return null;
   return (
@@ -49,7 +50,7 @@ export function ComputerAnswer<Data>({
         </Text>
         {isFetching ? <Waiting /> : null}
         <Text aria-live="polite" fontSize="$2" color="$textMuted">
-          {isFetching ? 'Searching…' : status}
+          {isFetching ? t`Searching…` : status}
         </Text>
       </XStack>
       <SmoothHeight>
@@ -65,11 +66,9 @@ export function ComputerAnswer<Data>({
               <Button
                 look="outline"
                 self="flex-start"
-                aria-label={`Ask ${node.displayName} again`}
+                aria-label={t`Ask ${{ displayName: node.displayName }} again`}
                 onPress={() => void refetch()}
-              >
-                Ask again
-              </Button>
+              >{t`Ask again`}</Button>
             ) : null}
           </YStack>
         </FadeIn>

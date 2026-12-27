@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, WakeCheck, WakeReadiness } from '@tsynapse/api';
 import { CircleAlert, CircleCheck, CircleHelp } from '@tamagui/lucide-icons';
 import { Card, scale, Section, Text } from '@tsynapse/ui';
@@ -13,14 +14,13 @@ import { isComputer } from '../device-facts';
 import { fixOf, unreadOf, whyUnread } from './readiness';
 
 const looks = {
-  ready: { icon: CircleCheck, color: '$successText', title: 'Ready to wake' },
-  'not-ready': { icon: CircleAlert, color: '$warningText', title: 'Not ready to wake' },
-  unknown: { icon: CircleHelp, color: '$textMuted', title: 'Not known whether it can wake' },
+  ready: { icon: CircleCheck, color: '$successText', title: t`Ready to wake` },
+  'not-ready': { icon: CircleAlert, color: '$warningText', title: t`Not ready to wake` },
+  unknown: { icon: CircleHelp, color: '$textMuted', title: t`Not known whether it can wake` },
 } as const;
 
-const firmware =
-  'Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.';
-const afterShutdown = 'A Mac wakes from sleep, but not after it was shut down.';
+const firmware = t`Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.`;
+const afterShutdown = t`A Mac wakes from sleep, but not after it was shut down.`;
 
 type FixRowProps = {
   readonly check: WakeCheck;
@@ -43,7 +43,7 @@ function FixRow({ check, device, number }: FixRowProps) {
           <PlainText code flex={1} minW={0} fontSize="$2">
             {command}
           </PlainText>
-          <CopyButton iconOnly label="Copy the command" text={command} />
+          <CopyButton iconOnly label={t`Copy the command`} text={command} />
         </XStack>
       ) : null}
     </YStack>
@@ -75,7 +75,7 @@ function Checks({
       ))}
       {unread.length > 0 ? (
         <Text fontSize="$2" color="$textMuted">
-          {`It could not read ${unread.join(', ')}.`}
+          {t`It could not read ${{ join: unread.join(', ') }}.`}
         </Text>
       ) : null}
     </>
@@ -91,7 +91,7 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
   const { icon: Icon, color, title } = looks[readiness?.state ?? 'unknown'];
   const isMac = readiness?.checks.some(({ name }) => name === 'network-access');
   return (
-    <Section label="Waking">
+    <Section label={t`Waking`}>
       <Card gap="$3">
         <XStack gap="$3" items="center">
           <View shrink={0}>
@@ -102,7 +102,7 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
               {title}
             </Text>
             <Text fontSize="$2" color="$textMuted">
-              {readiness ? `Read ${timeAgo(readiness.readAt, now)}` : whyUnread(node)}
+              {readiness ? t`Read ${{ timeAgo: timeAgo(readiness.readAt, now) }}` : whyUnread(node)}
             </Text>
           </YStack>
         </XStack>

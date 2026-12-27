@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Laptop, Monitor, Server, Smartphone, Tablet } from '@tamagui/lucide-icons';
 import { faded, PlatformIcon, scale, Text } from '@tsynapse/ui';
@@ -38,9 +39,7 @@ function HubMark() {
       borderColor="$borderStrong"
       bg="$surface"
     >
-      <Text fontSize="$0.5" lineHeight="$0.5" fontWeight="600" color="$textMuted">
-        Hub
-      </Text>
+      <Text fontSize="$0.5" lineHeight="$0.5" fontWeight="600" color="$textMuted">{t`Hub`}</Text>
     </View>
   );
 }

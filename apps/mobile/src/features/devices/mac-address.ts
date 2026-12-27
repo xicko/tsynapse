@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, NetworkCard } from '@tsynapse/api';
 
 const separators = /[\s:.-]/g;
@@ -18,12 +19,12 @@ export function macAddressOf({ config, networkCards }: Addressed): string | unde
 function finderOf({ name, source }: NetworkCard): string {
   const card = name ? ` (${name})` : '';
   return source === 'neighbour'
-    ? 'Found by another computer on its network'
-    : `Reported by the computer${card}`;
+    ? t`Found by another computer on its network`
+    : t`Reported by the computer${card}`;
 }
 
 export function originOfMacAddress({ config, networkCards }: Addressed): string | undefined {
-  if (config.macAddress) return 'Typed by you';
+  if (config.macAddress) return t`Typed by you`;
   const [best] = networkCards ?? [];
   return best && finderOf(best);
 }

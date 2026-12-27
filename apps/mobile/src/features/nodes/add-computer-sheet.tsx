@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Button, ChoiceGroup, Group, SwitchRow, Text } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -32,13 +33,13 @@ const monospace = Platform.select({
 });
 
 const systems = [
-  { value: 'unix', label: 'macOS or Linux' },
+  { value: 'unix', label: t`macOS or Linux` },
   { value: 'windows', label: 'Windows' },
 ] as const;
 
 const howTo: Readonly<Record<ComputerSystem, string>> = {
-  unix: 'Turn on Tailscale there, open a terminal and run this, without sudo.',
-  windows: 'Turn on Tailscale there, open PowerShell as administrator and run this.',
+  unix: t`Turn on Tailscale there, open a terminal and run this, without sudo.`,
+  windows: t`Turn on Tailscale there, open PowerShell as administrator and run this.`,
 };
 
 type CommandProps = {
@@ -53,34 +54,36 @@ function Command({ commands, known }: CommandProps) {
   const command = commandFor(commands, system, allowsShell);
   return (
     <>
-      <ChoiceGroup label="System" choices={systems} selected={system} onSelect={setSystem} />
+      <ChoiceGroup label={t`System`} choices={systems} selected={system} onSelect={setSystem} />
       <Text color="$textMuted">{howTo[system]}</Text>
       <YStack bg="$field" rounded="$4" p="$3">
         <Text
           fontSize="$2"
           select="text"
-          aria-label="Command"
+          aria-label={t`Command`}
           style={{ fontFamily: monospace, writingDirection: 'ltr' }}
         >
           {command}
         </Text>
       </YStack>
-      <Button look="primary" icon={Copy} onPress={() => void copyText(command, 'Command')}>
-        Copy the command
-      </Button>
+      <Button
+        look="primary"
+        icon={Copy}
+        onPress={() => void copyText(command, t`Command`)}
+      >{t`Copy the command`}</Button>
       <Group>
         <SwitchRow
-          label="Offer its shell"
+          label={t`Offer its shell`}
           icon="shell"
-          hint="Then press Allow in its settings"
+          hint={t`Then press Allow in its settings`}
           value={allowsShell}
           onChange={setAllowsShell}
         />
       </Group>
       <Text color="$textMuted">
         {Platform.OS === 'web'
-          ? 'Its page appears as soon as it runs.'
-          : `To copy it there, open ${hubUrl}/devices on that computer.`}
+          ? t`Its page appears as soon as it runs.`
+          : t`To copy it there, open ${hubUrl}/devices on that computer.`}
       </Text>
     </>
   );
@@ -88,11 +91,11 @@ function Command({ commands, known }: CommandProps) {
 
 export function AddComputerSheet({ payload }: SheetProps<'add-computer-sheet'>) {
   return (
-    <BottomSheet id="add-computer-sheet" title="Add a computer" subtitle={payload?.displayName}>
+    <BottomSheet id="add-computer-sheet" title={t`Add a computer`} subtitle={payload?.displayName}>
       <QueryView
         query={useInstallCommands()}
-        loading="Loading the command…"
-        failed="No command to show"
+        loading={t`Loading the command…`}
+        failed={t`No command to show`}
         fits="content"
       >
         {(commands) => <Command commands={commands} known={payload?.system} />}

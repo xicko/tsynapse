@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Reveal, Row } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
@@ -10,7 +11,7 @@ import { useWakeThen } from './waking/use-wake-then';
 import { captionOf } from './waking/wake-then-button';
 import { WakingNote } from './waking/waking-note';
 
-const title = 'Open Remote Desktop';
+const title = t`Open Remote Desktop`;
 
 const onceDrawn = (act: () => void) => () => void Promise.resolve().then(act);
 
@@ -29,7 +30,7 @@ export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
     isReady: () => device.online,
     about: device.id,
     here: true,
-    then: 'Then its screen opens by itself.',
+    then: t`Then its screen opens by itself.`,
     go: onceDrawn(open),
   });
   const start = useEffectEvent(() => {
@@ -45,7 +46,7 @@ export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
     <YStack>
       <Row
         title={title}
-        detail={sleeps ? captionOf(waking, 'Wakes it first', 'As soon as it is on') : undefined}
+        detail={sleeps ? captionOf(waking, t`Wakes it first`, t`As soon as it is on`) : undefined}
         icon="screen"
         busy={waking.waiting}
         onPress={sleeps ? waking.begin : open}

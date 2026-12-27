@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -41,14 +42,14 @@ export function useChangePower(): ChangePower {
           },
           fetch: hubFetchWithin(answerLimit),
         });
-        if (action === 'lock') showToast({ title: `${displayName} is locked` });
+        if (action === 'lock') showToast({ title: t`${displayName} is locked` });
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: deviceKeys.detail(id) }),
           queryClient.invalidateQueries({ queryKey: deviceKeys.list }),
         ]);
       },
       onError: (error: Error) => {
-        showFailure(`${displayName} ${failures[action]}`, error, 'Not confirmed');
+        showFailure(failures[action](displayName), error, t`Not confirmed`);
       },
     });
   };

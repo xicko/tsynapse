@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Group, Problem, SwitchRow } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -23,7 +24,7 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
       <Group>
         {hasBattery(device) ? (
           <SwitchRow
-            label="Battery sync"
+            label={t`Battery sync`}
             icon="battery"
             value={batterySyncEnabled}
             {...stateOf('batterySyncEnabled')}
@@ -31,9 +32,9 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
           />
         ) : null}
         <SwitchRow
-          label="Alerts"
+          label={t`Alerts`}
           icon="notifications"
-          hint="When it comes or goes"
+          hint={t`When it comes or goes`}
           value={alertsEnabled}
           {...stateOf('alertsEnabled')}
           onChange={(value) => change({ alertsEnabled: value })}

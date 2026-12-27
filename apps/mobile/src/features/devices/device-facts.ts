@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, DeviceFacts, FoundAdbPort } from '@tsynapse/api';
 
 const phones = new Set(['android', 'ios', 'tvos']);
@@ -63,10 +64,10 @@ export function adbPortOf({ config, foundAdbPort }: WithAdb): number | undefined
 }
 
 export function originOfFoundPort({ source, wirelessDebugging }: FoundAdbPort): string {
-  if (source === 'hub') return 'The hub found it, because it answers';
+  if (source === 'hub') return t`The hub found it, because it answers`;
   return wirelessDebugging
-    ? 'Reported by the phone, from Wireless debugging. A computer has to be paired there once'
-    : 'Reported by the phone';
+    ? t`Reported by the phone, from Wireless debugging. A computer has to be paired there once`
+    : t`Reported by the phone`;
 }
 
 export function adbAddress(device: WithAdb & Pick<Device, 'addresses'>): string | undefined {
@@ -77,17 +78,17 @@ export function adbAddress(device: WithAdb & Pick<Device, 'addresses'>): string 
 }
 
 export function ownerOf({ ownerLogin, tags }: Pick<Device, 'ownerLogin' | 'tags'>): string {
-  return ownerLogin || tags.join(', ') || 'No owner';
+  return ownerLogin || tags.join(', ') || t`No owner`;
 }
 
-export const inUseNow = 'In use now';
+export const inUseNow = t`In use now`;
 
 export function summaryOf({ displayName, online, battery, hostsHub, inUseSince }: Device): string {
-  const facts = [displayName, online ? 'online' : 'offline'];
-  if (inUseSince) facts.push('in use now');
-  if (hostsHub) facts.push('runs the hub');
-  if (battery) facts.push(`battery ${battery.level}%`);
-  if (battery?.holding) facts.push('held, plugged in');
-  else if (battery?.charging) facts.push('charging');
+  const facts = [displayName, online ? t`online` : t`offline`];
+  if (inUseSince) facts.push(t`in use now`);
+  if (hostsHub) facts.push(t`runs the hub`);
+  if (battery) facts.push(t`battery ${{ level: battery.level }}%`);
+  if (battery?.holding) facts.push(t`held, plugged in`);
+  else if (battery?.charging) facts.push(t`charging`);
   return facts.join(', ');
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentLeftover, Node } from '@tsynapse/api';
 import { Copy, MessageSquare, SquareTerminal } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -15,7 +16,7 @@ export function useLeftMenu(node: Node) {
       ? [
           {
             name: 'session',
-            label: 'Open the session',
+            label: t`Open the session`,
             icon: MessageSquare,
             run: () => openSession(sessionId),
           },
@@ -23,16 +24,16 @@ export function useLeftMenu(node: Node) {
       : []),
     {
       name: 'terminal',
-      label: 'Open a terminal here',
+      label: t`Open a terminal here`,
       icon: SquareTerminal,
       blocked: host?.obstacle?.title,
       run: () => void openOn(node, { directory: folder }),
     },
     {
       name: 'copy-path',
-      label: 'Copy the path',
+      label: t`Copy the path`,
       icon: Copy,
-      run: () => void copyText(folder, 'Path'),
+      run: () => void copyText(folder, t`Path`),
     },
   ];
 }
