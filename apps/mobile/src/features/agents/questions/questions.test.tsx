@@ -167,6 +167,20 @@ test('a chosen one that cannot answer is named, and what was set for it goes to 
   ]);
 });
 
+test('nobody is said to be unable to answer while the hub gave no answer', async () => {
+  await openBox();
+  fireEvent.press(await screen.findByRole('button', { name: /^Change who answers/ }));
+  const place = await screen.findByRole('radio', { name: /^Codex on attic/ });
+  hub.fail('get', '/agent-question-choices', 500);
+  fireEvent.press(place);
+  const sheet = within(screen.getByTestId('who-answers-sheet'));
+  expect(await sheet.findByText('Could not find out who can answer')).toBeOnTheScreen();
+  expect(screen.queryByText(/Cannot answer now/)).toBeNull();
+  answerWith(claude, codex);
+  fireEvent.press(sheet.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('radio', { name: /^Codex on attic/ })).toBeChecked();
+});
+
 test('when nobody can answer it says why', async () => {
   hub.answer('get', '/agent-question-choices', {
     items: [],

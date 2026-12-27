@@ -1,9 +1,11 @@
+import type { AgentQuestionChoiceList } from '@tsynapse/api';
 import { BottomSheet, Reveal, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
+import { QueryView } from '@/queries/query-view';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { effortsFor } from '../efforts';
@@ -55,13 +57,11 @@ function HowItAnswers({ chosen, onChange }: HowProps) {
   );
 }
 
-function WhoForm() {
+function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
   const { hubUrl } = useHub();
   const { nameOf } = useComputers();
   const choose = useAnswererStore((state) => state.choose);
   const chosen = useAnswerer();
-  const { data } = useQuestionChoices();
-  const { items = [], obstacles = [] } = data ?? {};
   const isGone = chosen !== undefined && !items.some((item) => isSamePlace(item, chosen));
   const places = [
     ...items.map((item) => ({
@@ -131,7 +131,14 @@ function WhoForm() {
 export function WhoAnswersSheet() {
   return (
     <BottomSheet id={sheetId} title="Who answers">
-      <WhoForm />
+      <QueryView
+        query={useQuestionChoices()}
+        fits="content"
+        loading="Looking for who can answer…"
+        failed="Could not find out who can answer"
+      >
+        {(choices) => <WhoForm {...choices} />}
+      </QueryView>
     </BottomSheet>
   );
 }
