@@ -1,4 +1,28 @@
 version: "2"
+overrides:
+  go:
+    overrides:
+      - db_type: uuid
+        go_type: github.com/google/uuid.UUID
+      - db_type: uuid
+        nullable: true
+        go_type:
+          import: github.com/google/uuid
+          type: UUID
+          pointer: true
+      - db_type: timestamptz
+        go_type: time.Time
+      - db_type: timestamptz
+        nullable: true
+        go_type:
+          import: time
+          type: Time
+          pointer: true
+      - db_type: inet
+        go_type: net/netip.Addr
+      - db_type: macaddr
+        nullable: true
+        go_type: net.HardwareAddr
 sql:
   - engine: postgresql
     schema: internal/database/migrations
@@ -11,28 +35,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/devices/queries.sql
@@ -44,28 +46,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/nodes/queries.sql
@@ -77,28 +57,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/push/queries.sql
@@ -110,28 +68,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/audit/queries.sql
@@ -143,28 +79,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/notes/queries.sql
@@ -176,28 +90,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/notifications/queries.sql
@@ -209,28 +101,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/jobs/queries.sql
@@ -245,27 +115,6 @@ sql:
         overrides:
           - column: job_runs.started_by_texts
             go_type: github.com/xicko/tsynapse/server/internal/wording.Text
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/files/queries.sql
@@ -277,28 +126,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/accounts/queries.sql
@@ -310,28 +137,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/agents/queries.sql
@@ -343,28 +148,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/terminals/queries.sql
@@ -376,28 +159,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/backup/queries.sql
@@ -409,28 +170,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/adb/queries.sql
@@ -442,28 +181,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/backups/queries.sql
@@ -475,28 +192,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/care/queries.sql
@@ -511,27 +206,6 @@ sql:
         overrides:
           - column: problems.texts
             go_type: github.com/xicko/tsynapse/server/internal/core.ProblemTexts
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/security/queries.sql
@@ -543,28 +217,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/load/queries.sql
@@ -576,28 +228,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/status/queries.sql
@@ -609,28 +239,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/testphones/queries.sql
@@ -642,28 +250,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/folders/queries.sql
@@ -675,28 +261,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/rules/queries.sql
@@ -711,27 +275,6 @@ sql:
         overrides:
           - column: rule_runs.texts
             go_type: github.com/xicko/tsynapse/server/internal/wording.Text
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/tags/queries.sql
@@ -743,28 +286,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/clipboard/queries.sql
@@ -776,28 +297,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/packages/queries.sql
@@ -809,28 +308,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/vitals/queries.sql
@@ -842,28 +319,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/lookout/queries.sql
@@ -875,28 +330,6 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
     queries: internal/apptrials/queries.sql
@@ -908,25 +341,3 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
-        overrides:
-          - db_type: uuid
-            go_type: github.com/google/uuid.UUID
-          - db_type: uuid
-            nullable: true
-            go_type:
-              import: github.com/google/uuid
-              type: UUID
-              pointer: true
-          - db_type: timestamptz
-            go_type: time.Time
-          - db_type: timestamptz
-            nullable: true
-            go_type:
-              import: time
-              type: Time
-              pointer: true
-          - db_type: inet
-            go_type: net/netip.Addr
-          - db_type: macaddr
-            nullable: true
-            go_type: net.HardwareAddr
