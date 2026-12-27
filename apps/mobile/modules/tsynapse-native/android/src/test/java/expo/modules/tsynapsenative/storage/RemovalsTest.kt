@@ -88,11 +88,8 @@ class RemovalsTest {
   @Test
   fun `another hub does not hear of it`() {
     settings.useHub(HUB)
-    settings.rememberDevice(HUB, "phone-1", onTailnet = true, hubId = "hub-1")
     removals.add(RemovalKind.SHOWN, "a")
     settings.useHub("http://other.test:7420")
-    assertNull("the hub has not said who it is", removals.next())
-    settings.rememberDevice("http://other.test:7420", "phone-1", onTailnet = true, hubId = "hub-2")
     assertEquals(0, removals.size)
   }
 

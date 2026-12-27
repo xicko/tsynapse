@@ -185,7 +185,6 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     HubAnswer.Accepted(
       deviceId = fields["deviceId"]?.ifBlank { null },
       onTailnet = route.onTailnet,
-      hubId = fields["hubId"]?.ifBlank { null },
       lastSequence = fields["lastSequence"]?.toLongOrNull(),
     )
   } catch (_: IOException) {
@@ -213,6 +212,6 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     val knowsNoTrials = setOf(404, 422)
     val jsonType = "application/json".toMediaType()
     val wantedFields =
-      mapOf("deviceId" to JsonToken.STRING, "hubId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER)
+      mapOf("deviceId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER)
   }
 }

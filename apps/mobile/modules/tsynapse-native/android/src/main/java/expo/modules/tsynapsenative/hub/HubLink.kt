@@ -17,7 +17,7 @@ internal class HubLink(
     if (answer is HubAnswer.Refused && answer.isAboutThisDevice && settings.hubUrl == hubUrl) wasSentAway()
     if (answer !is HubAnswer.Accepted) return answer
     val deviceId = answer.deviceId ?: return HubAnswer.Unreachable
-    settings.rememberDevice(hubUrl, deviceId, answer.onTailnet, answer.hubId)
+    settings.rememberDevice(hubUrl, deviceId, answer.onTailnet)
     return answer
   }
 

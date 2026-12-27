@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 9
+private const val VERSION = 10
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -151,6 +151,7 @@ internal class ServiceDatabase(private val context: Context) :
     if (oldVersion < 7) database.execSQL(SENT_SCREENSHOTS.trimIndent())
     if (oldVersion < 8) createKeptMessages(database)
     if (oldVersion in 3..8) sinceVersionNine.forEach(database::execSQL)
+    if (oldVersion < 10) database.emptyQueueThatWaitedForTheHub(System.currentTimeMillis())
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

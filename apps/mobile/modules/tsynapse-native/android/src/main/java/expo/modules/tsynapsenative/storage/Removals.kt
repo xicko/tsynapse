@@ -44,7 +44,7 @@ internal class Removals(
 
   fun next(): RemovalBatch? {
     val stored = database.readableDatabase
-    val hubUrl = stored.readSetting(SettingName.HUB_URL)?.takeUnless { stored.queueWaitsForHubId } ?: return null
+    val hubUrl = stored.readSetting(SettingName.HUB_URL) ?: return null
     return RemovalKind.entries.map { RemovalBatch(hubUrl, it, toldTogether(it)) }.firstOrNull { it.items.isNotEmpty() }
   }
 

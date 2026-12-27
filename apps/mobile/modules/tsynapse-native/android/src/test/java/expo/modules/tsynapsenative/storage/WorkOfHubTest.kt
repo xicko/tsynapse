@@ -25,7 +25,6 @@ class WorkOfHubTest {
   @Before
   fun connect() {
     settings.useHub(BY_ADDRESS)
-    saysWhoItIs(BY_ADDRESS, "hub-1")
     write(BY_ADDRESS, "first" to "run it again")
     table.add(Transfer("upload-1", Direction.UPLOAD, BY_ADDRESS, "video.mp4", 10, 100))
     table.add(Transfer("upload-2", Direction.UPLOAD, OTHER, "other.mp4", 10, 100))
@@ -33,9 +32,6 @@ class WorkOfHubTest {
 
   @After
   fun close() = database.close()
-
-  private fun saysWhoItIs(hubUrl: String, hubId: String?) =
-    settings.rememberDevice(hubUrl, "phone-1", onTailnet = true, hubId = hubId)
 
   private fun write(hubUrl: String, vararg answers: Pair<String, String>) =
     settings.rememberListing(hubUrl, SettingName.BUBBLE_ANSWERS, JSONObject(answers.toMap()).toString())
@@ -56,9 +52,8 @@ class WorkOfHubTest {
   }
 
   @Test
-  fun `a hub that only claims to be the same one gets nothing`() {
+  fun `an address that nobody called the same hub gets nothing`() {
     settings.useHub(BY_NAME)
-    saysWhoItIs(BY_NAME, "hub-1")
     assertTrue(answers().isEmpty())
     assertEquals(listOf("upload-1"), transfersOf(BY_ADDRESS))
   }
@@ -80,7 +75,6 @@ class WorkOfHubTest {
     settings.useHub(BY_NAME, before = BY_ADDRESS)
     assertEquals(choices.associateWith { "chosen" }, chosen())
     settings.useHub(BY_ADDRESS)
-    saysWhoItIs(BY_ADDRESS, "hub-1")
     assertEquals(choices.associateWith { null }, chosen())
   }
 

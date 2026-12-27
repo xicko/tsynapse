@@ -92,7 +92,7 @@ internal class Outbox(
   private fun batch(mostItems: Int, mostBytes: Int): WaitingBatch? = database.writableDatabase.transaction {
     dropExpired()
     val hubUrl = readSetting(SettingName.HUB_URL)
-    if (hubUrl == null || queueWaitsForHubId) {
+    if (hubUrl == null) {
       null
     } else {
       val items = oldest(mostItems, mostBytes)

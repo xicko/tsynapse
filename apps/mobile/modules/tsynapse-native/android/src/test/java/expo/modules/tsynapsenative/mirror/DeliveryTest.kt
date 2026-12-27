@@ -314,7 +314,6 @@ class DeliveryTest {
   fun `a change to another hub during a delivery sends it nothing of the first`() {
     outbox.add("private")
     TestHub().use { other ->
-      other.hubId = "hub-2"
       answerNotifications {
         outbox.add("also private")
         fixture.settings.useHub(other.url)
@@ -330,8 +329,7 @@ class DeliveryTest {
   @Test
   fun `the same hub under another name gets what waited`() {
     outbox.add("a")
-    runBlocking { fixture.link.identify(hub.url) }
-    fixture.settings.useHub(hub.url.replace("localhost", "127.0.0.1"))
+    fixture.settings.useHub(hub.url.replace("localhost", "127.0.0.1"), before = hub.url)
     assertTrue(deliver())
     assertEquals(listOf("a"), stored())
   }

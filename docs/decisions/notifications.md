@@ -4,7 +4,7 @@ Notifications that phones and computers hand over.
 
 | Decision | Why |
 | --- | --- |
-| A phone keeps notifications for 14 days while the hub is away, and deletes them when the new address belongs to another hub | Nothing should be lost while a phone is offline. Late ones make no noise, because the hub sorts them by time and sums them up in one push message. Text for one hub must still not reach another |
+| A phone keeps notifications for 14 days while the hub is away, and deletes them at a new address, unless the hub named it or the owner says that it is the same hub | Nothing should be lost while a phone is offline. Late ones make no noise, because the hub sorts them by time and sums them up in one push message. Text for one hub must still not reach another |
 | A phone does not mirror notifications of tsynapse, ntfy and the older app tsync | They show pushed messages. Two phones would send each other the same one forever |
 | The hub tells a repeated notification by when the device posted it, not by when it arrived, and remembers a fingerprint of it for 25 hours | A phone that was offline sends hours of notifications at once, and sends one again when the answer was lost. The arrival time drops real ones in the first case and stores one twice in the second |
 | Computers send their notifications over the node link, and the hub uses the capability for every node | The link is there already and comes back by itself. A device may mirror its own notifications over REST anyway, and the hub sends nothing to the node |

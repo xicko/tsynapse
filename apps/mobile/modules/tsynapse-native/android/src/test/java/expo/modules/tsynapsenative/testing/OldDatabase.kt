@@ -21,7 +21,7 @@ internal fun ServiceDatabase.goBackTo(version: Int, change: (SQLiteDatabase) -> 
   close()
   val file = File(context.noBackupFilesDir, "tsynapse-services.db")
   SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
-    newInNine.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
+    if (version < 9) newInNine.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
     if (version < 6) newInSix.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
     if (version < 5) {
       old.execSQL("DROP TABLE removals")

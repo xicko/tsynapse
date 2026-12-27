@@ -16,7 +16,6 @@ import expo.modules.tsynapsenative.storage.SettingName.DECLINED_FILES
 import expo.modules.tsynapsenative.storage.SettingName.DEVICE_ID
 import expo.modules.tsynapsenative.storage.SettingName.FACTS_SENT
 import expo.modules.tsynapsenative.storage.SettingName.FETCHES_FILES
-import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
 import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
 import expo.modules.tsynapsenative.storage.SettingName.LAST_ARRIVAL
@@ -61,7 +60,6 @@ private const val MOST_FILES_REMEMBERED = 1_000
 
 private val perHub = listOf(
   DEVICE_ID,
-  HUB_ID,
   ON_TAILNET,
   ANNOUNCED_CONNECTION,
   PUSH_SENT,
@@ -220,7 +218,7 @@ internal class ServiceSettings(
     val previous = readSetting(HUB_URL)
     if (previous != hubUrl) {
       val isTheSame = before != null && previous == before
-      setQueueAside(now())
+      if (!isTheSame) emptyQueue(now())
       perHub.filterNot { isTheSame && it in goesAlong }.forEach { forgetSetting(it) }
       before?.let { moveTransfers(it, hubUrl) }
       forgetKeptMessages()
@@ -230,12 +228,10 @@ internal class ServiceSettings(
     previous != hubUrl
   }
 
-  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean, hubId: String? = null) =
+  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean) =
     ifStillUsing(hubUrl) {
       saveSetting(DEVICE_ID, deviceId)
-      if (hubId != null) saveSetting(HUB_ID, hubId)
       if (onTailnet) saveSetting(ON_TAILNET, true.toString())
-      giveQueueTo(hubId, now())
     }
 
   fun hasSentPushToken(hubUrl: String, deviceId: String, fingerprint: String, during: LongRange): Boolean =

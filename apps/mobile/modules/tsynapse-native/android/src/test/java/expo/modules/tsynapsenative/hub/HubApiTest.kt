@@ -34,7 +34,6 @@ class HubApiTest {
   fun `asks the hub who this device is`() = runBlocking {
     val answer = api.me(hub.url) as HubAnswer.Accepted
     assertEquals("phone-1", answer.deviceId)
-    assertEquals("hub-1", answer.hubId)
     assertEquals("GET /api/v1/me", hub.requests.single().let { "${it.method} ${it.path}" })
   }
 

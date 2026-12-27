@@ -5,7 +5,6 @@ import android.database.sqlite.SQLiteDatabase
 
 internal object SettingName {
   const val HUB_URL = "hub-url"
-  const val HUB_ID = "hub-id"
   const val DEVICE_ID = "device-id"
   const val ON_TAILNET = "hub-on-tailnet"
   const val ANNOUNCED_CONNECTION = "announced-connection"
@@ -19,8 +18,6 @@ internal object SettingName {
   const val OPENED_SHARE = "opened-share"
   const val ADB_PORT = "adb-port"
   const val QUEUE_ID = "queue-id"
-  const val QUEUE_OF_HUB = "queue-of-hub"
-  const val QUEUE_OF_HUB_UNTIL = "queue-of-hub-until"
   const val MIRRORS_SINCE = "mirrors-since"
   const val REPORT_SENT = "report-sent"
   const val FACTS_SENT = "facts-sent"

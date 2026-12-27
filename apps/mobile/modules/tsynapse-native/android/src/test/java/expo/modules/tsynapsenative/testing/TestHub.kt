@@ -39,9 +39,6 @@ class TestHub : AutoCloseable {
   var deviceId = "phone-1"
 
   @Volatile
-  var hubId: String? = "hub-1"
-
-  @Volatile
   var takesBatches = true
 
   @Volatile
@@ -93,7 +90,7 @@ class TestHub : AutoCloseable {
   }
 
   private fun answer(request: ReceivedRequest): MockResponse = when {
-    request.path == "/api/v1/me" -> json(JSONObject().put("deviceId", deviceId).putOpt("hubId", hubId).toString())
+    request.path == "/api/v1/me" -> json(JSONObject().put("deviceId", deviceId).put("hubId", "hub-1").toString())
 
     !request.path.startsWith("/api/v1/devices/$deviceId/") -> problem(403)
 
