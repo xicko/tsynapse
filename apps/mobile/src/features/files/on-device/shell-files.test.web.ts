@@ -1,8 +1,8 @@
-import type { FilesToSend } from '@/desktop/desktop-shell';
+import type { DeliveryProgress, FilesToSend } from '@/desktop/desktop-shell';
 import { findShell, installFakeShell } from '@/testing/fake-shell';
 
-import { chooseInShell } from './shell-files.web';
-import { chooseFiles } from './sources.web';
+import { chooseInShell, handOverCopyOf } from './shell-files.web';
+import { chooseFiles, chosenFrom } from './sources.web';
 
 jest.mock('@/desktop/shell', () => jest.requireActual<object>('@/testing/fake-shell'));
 
@@ -14,10 +14,13 @@ function pick(found: Partial<FilesToSend> | null) {
   shell.calls.chooseFilesToSend.mockResolvedValue(files);
 }
 
-function pickFolder() {
+function installed() {
   const known = findShell();
-  return known && chooseInShell(known, 'folder');
+  if (!known) throw new Error('There is no shell.');
+  return known;
 }
+
+const pickFolder = () => chooseInShell(installed(), 'folder');
 
 test('the shell opens the dialog, so that it knows the place of the files', async () => {
   pick({ files: [notes] });
@@ -41,5 +44,77 @@ test('a file that cannot be read is not left out without a word', async () => {
 
 test('a folder that is too large says so', async () => {
   pick({ count: 812 });
-  expect((await pickFolder())?.problem).toMatch(/^Up to 500 files go at once/);
+  expect((await pickFolder()).problem).toMatch(/^Up to 500 files go at once/);
+});
+
+describe('a file of which the page has only the bytes', () => {
+  const wish = { id: 'try-1', request: 'upload-1', name: 'film.mp4', recipientId: 'phone' };
+  const piece = 4 * 1024 ** 2;
+  let onProgress: jest.MockedFunction<(progress: DeliveryProgress) => void>;
+  let stopped: AbortController;
+
+  beforeEach(() => {
+    onProgress = jest.fn();
+    stopped = new AbortController();
+  });
+
+  async function handOver(sizeBytes: number) {
+    const read = (start: number, end: number) => Promise.resolve(new ArrayBuffer(end - start));
+    const { signal } = stopped;
+    return handOverCopyOf(installed(), { size: sizeBytes, read })(wish, { signal, onProgress });
+  }
+
+  const copied = () =>
+    shell.calls.addToCopy.mock.calls.map(([id, { byteLength }]) => [id, byteLength]);
+
+  test('is offered to a phone that fetches straight', () => {
+    expect(chosenFrom(new File(['film'], 'film.mp4')).canBeFetched).toBe(true);
+  });
+
+  test('goes there from a copy, which is deleted afterwards', async () => {
+    shell.calls.beginCopy.mockResolvedValue(4);
+    shell.calls.deliverFile.mockImplementation((_copy, _wish, tell) => {
+      expect(shell.calls.forgetFilesToSend).not.toHaveBeenCalled();
+      tell({ step: 'reading', doneBytes: 1, uploadId: null });
+      tell({ step: 'direct', doneBytes: 2, uploadId: null });
+      return Promise.resolve('direct');
+    });
+    expect(await handOver(piece + 3)).toBe('direct');
+    expect(shell.calls.beginCopy.mock.calls).toEqual([[piece + 3]]);
+    expect(copied()).toEqual([
+      [4, piece],
+      [4, 3],
+    ]);
+    expect(shell.calls.deliverFile).toHaveBeenCalledWith(4, wish, expect.anything());
+    const steps = onProgress.mock.calls.map(([{ step, doneBytes }]) => [step, doneBytes]);
+    expect(steps).toEqual([
+      ['reading', piece],
+      ['reading', piece + 3],
+      ['direct', 2],
+    ]);
+    expect(shell.calls.forgetFilesToSend.mock.calls).toEqual([[[4]]]);
+  });
+
+  test('has a copy too when it is empty', async () => {
+    await handOver(0);
+    expect(copied()).toEqual([[1, 0]]);
+  });
+
+  test('is not copied when the disk has too little room', async () => {
+    shell.calls.beginCopy.mockResolvedValue(null);
+    await expect(handOver(3)).rejects.toThrow('too little room');
+    expect(shell.calls.addToCopy).not.toHaveBeenCalled();
+    expect(shell.calls.deliverFile).not.toHaveBeenCalled();
+  });
+
+  test('leaves no copy when it is stopped in the middle', async () => {
+    shell.calls.addToCopy.mockImplementation(() => {
+      stopped.abort();
+      return Promise.resolve();
+    });
+    await expect(handOver(2 * piece)).rejects.toThrow('stopped');
+    expect(copied()).toEqual([[1, piece]]);
+    expect(shell.calls.deliverFile).not.toHaveBeenCalled();
+    expect(shell.calls.forgetFilesToSend.mock.calls).toEqual([[[1]]]);
+  });
 });

@@ -33,7 +33,7 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 | any app | such a computer that is off | the hub keeps the file for it |
 | a page opened over https | a computer | through the hub, because a browser does not let such a page call an http address |
 | a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that fetches files | straight, else through the hub |
-| the desktop app, with a file whose place it knows | such a phone | straight, else through the hub |
+| the desktop app | such a phone | straight, else through the hub |
 | any other app, and a page | such a phone | through the hub, which wakes the phone |
 | any device | every device | through the hub, and each one takes it by hand |
 
@@ -46,7 +46,7 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 - **The sender asks the hub whether the file arrived.** An offer closes when it is taken or withdrawn, or 5 minutes after the last word of its sender.
 - **Of a folder** up to 16 files are offered at once.
 - **An older app or hub** does not know offers, so there everything goes through the hub.
-- **The desktop app** gives the place of the file to `tsyn deliver`, which sends it like `tsyn send` and tells how far it is. Nothing is copied, and the page reads nothing. The app knows the place of what comes from the Explorer or the Finder and of what its own dialog chose. A file that was dropped on the window or pasted has none, so it goes through the hub. When `tsyn deliver` cannot go on, the page sends the file through the hub itself.
+- **The desktop app** gives the place of the file to `tsyn deliver`, which sends it like `tsyn send` and tells how far it is. The app knows the place of what comes from the Explorer or the Finder and of what its own dialog chose, so nothing is copied and the page reads nothing. Of a file that was dropped on the window or pasted the page has only the content. It gives that to the app, which keeps a copy until the file is there or stopped, if 5 GB stay free on the disk. When `tsyn deliver` cannot go on, the page sends the file through the hub itself.
 
 To a computer:
 

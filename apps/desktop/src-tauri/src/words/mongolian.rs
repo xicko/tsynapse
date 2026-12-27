@@ -279,6 +279,7 @@ fn problem(error: &Error) -> String {
         Error::Open(cause) => format!("фолдерыг нээж чадсангүй: {cause}"),
         Error::FileToSend(cause) => format!("файлыг уншиж чадсангүй: {cause}"),
         Error::FileChanged => "файлыг уншиж чадсангүй: сонгосны дараа өөрчлөгдсөн байна".into(),
+        Error::NotCopied(cause) => format!("файлыг хуулж чадсангүй: {cause}"),
         Error::NotDelivered(cause) => format!("файл энэ замаар хүрсэнгүй: {cause}"),
         Error::DeliveryInterrupted => "файл хүрсэнгүй: илгээж байхад тасалдсан".into(),
         Error::Mirror(cause) => reason(*cause).into(),

@@ -1,7 +1,9 @@
+use std::io::ErrorKind;
+
 use tauri::{
     AppHandle, Manager, State, WebviewWindow,
     async_runtime::spawn_blocking,
-    ipc::{Channel, Response},
+    ipc::{Channel, InvokeBody, Request, Response},
 };
 
 use super::App;
@@ -10,6 +12,8 @@ use crate::{
     node::{Launch, Progress, Wish},
     to_send::{self, Chosen, Kind, Limits, ToSend},
 };
+
+const COPY: &str = "copy";
 
 #[tauri::command]
 pub async fn take_files_to_send(
@@ -38,6 +42,22 @@ pub async fn choose_files_to_send(
     }
     let show = move || app.state::<ToSend>().show(window.label(), paths, limits);
     Ok(Some(spawn_blocking(show).await?))
+}
+
+#[tauri::command]
+pub async fn begin_copy(app: AppHandle, window: WebviewWindow, size: u64) -> Result<Option<u32>> {
+    let begin = move || app.state::<ToSend>().begin_copy(window.label(), size);
+    spawn_blocking(begin).await?
+}
+
+#[tauri::command]
+pub async fn add_to_copy(app: AppHandle, request: Request<'_>) -> Result<()> {
+    let id = request.headers().get(COPY).and_then(|id| id.to_str().ok());
+    let id = id.and_then(|id| id.parse().ok());
+    let (Some(id), InvokeBody::Raw(piece)) = (id, request.body().clone()) else {
+        return Err(Error::NotCopied(ErrorKind::InvalidInput.into()));
+    };
+    spawn_blocking(move || app.state::<ToSend>().add_to_copy(id, &piece)).await?
 }
 
 #[tauri::command]

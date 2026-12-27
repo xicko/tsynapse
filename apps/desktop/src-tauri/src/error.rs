@@ -46,6 +46,8 @@ pub enum Error {
     FileToSend(std::io::Error),
     #[error("the file could not be read: it changed after it was chosen")]
     FileChanged,
+    #[error("the file could not be copied: {0}")]
+    NotCopied(std::io::Error),
     #[error("the file did not arrive this way: {0}")]
     NotDelivered(String),
     #[error("the file did not arrive: it was interrupted")]

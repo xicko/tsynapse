@@ -35,6 +35,8 @@
     "allow-send-kept",
     "allow-take-files-to-send",
     "allow-choose-files-to-send",
+    "allow-begin-copy",
+    "allow-add-to-copy",
     "allow-deliver-file",
     "allow-stop-delivery",
     "allow-read-file-to-send",

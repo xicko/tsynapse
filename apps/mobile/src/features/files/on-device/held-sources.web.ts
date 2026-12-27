@@ -3,7 +3,7 @@ import type { HandOver, UploadSource } from './types';
 
 type Held = Content & {
   readonly thumbnail: () => Promise<Blob | undefined>;
-  readonly handOver?: HandOver;
+  readonly handOver?: HandOver | undefined;
   readonly letGo?: () => void;
 };
 

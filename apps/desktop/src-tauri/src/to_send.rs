@@ -1,3 +1,5 @@
+mod copies;
+
 use std::{
     collections::{HashMap, VecDeque},
     ffi::OsStr,
@@ -13,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewWindow, async_runtime::channel};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
+use self::copies::Copy;
 use crate::{
     errand::Errands,
     error::{Error, Result},
@@ -72,11 +75,15 @@ struct Shown {
 struct State {
     waiting: Vec<PathBuf>,
     shown: HashMap<u32, Shown>,
+    copies: HashMap<u32, Copy>,
     last: u32,
 }
 
 #[derive(Default)]
-pub struct ToSend(Mutex<State>);
+pub struct ToSend {
+    state: Mutex<State>,
+    folder_of_copies: PathBuf,
+}
 
 pub fn named_in(
     arguments: impl IntoIterator<Item = impl AsRef<OsStr>>,
@@ -181,15 +188,18 @@ impl ToSend {
         let mut state = self.state();
         for id in ids {
             state.shown.remove(id);
+            state.copies.remove(id);
         }
     }
 
     pub fn forget_shown(&self, page: &str) {
-        self.state().shown.retain(|_, shown| shown.page != page);
+        let mut state = self.state();
+        state.shown.retain(|_, shown| shown.page != page);
+        state.copies.retain(|_, copy| copy.page != page);
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

@@ -49,7 +49,7 @@ use std::{
     sync::Arc,
 };
 
-use tauri::{App, AppHandle, Manager, RunEvent, async_runtime::block_on};
+use tauri::{App, AppHandle, Manager, RunEvent, Wry, async_runtime::block_on, plugin::TauriPlugin};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 use tauri_plugin_window_state::StateFlags;
@@ -101,16 +101,7 @@ fn run() -> tauri::Result<()> {
                 }
             },
         ))
-        .plugin(
-            tauri_plugin_log::Builder::new()
-                .level(log::LevelFilter::Info)
-                .max_file_size(LARGEST_LOG)
-                .rotation_strategy(RotationStrategy::KeepOne)
-                .clear_targets()
-                .target(Target::new(TargetKind::Stdout))
-                .target(Target::new(TargetKind::LogDir { file_name: None }))
-                .build(),
-        )
+        .plugin(log_to_a_file())
         .plugin(
             tauri_plugin_autostart::Builder::new()
                 .arg(window::HIDDEN)
@@ -172,6 +163,8 @@ fn run() -> tauri::Result<()> {
             commands::take_picture,
             commands::files::take_files_to_send,
             commands::files::choose_files_to_send,
+            commands::files::begin_copy,
+            commands::files::add_to_copy,
             commands::files::deliver_file,
             commands::files::stop_delivery,
             commands::files::read_file_to_send,
@@ -190,6 +183,17 @@ fn run() -> tauri::Result<()> {
         .build(context)?
         .run(handle);
     Ok(())
+}
+
+fn log_to_a_file() -> TauriPlugin<Wry> {
+    tauri_plugin_log::Builder::new()
+        .level(log::LevelFilter::Info)
+        .max_file_size(LARGEST_LOG)
+        .rotation_strategy(RotationStrategy::KeepOne)
+        .clear_targets()
+        .target(Target::new(TargetKind::Stdout))
+        .target(Target::new(TargetKind::LogDir { file_name: None }))
+        .build()
 }
 
 fn set_up(app: &App) -> error::Result<()> {
@@ -227,7 +231,7 @@ fn set_up(app: &App) -> error::Result<()> {
     app.manage(Leaving::default());
     app.manage(Downloads::default());
     app.manage(Errands::load()?);
-    app.manage(ToSend::default());
+    app.manage(ToSend::new(app.path().app_cache_dir()?.join("to-send")));
     app.manage(Page::new(
         MainWindow::new(app.clone(), Arc::clone(&desktop)),
         window::REST,

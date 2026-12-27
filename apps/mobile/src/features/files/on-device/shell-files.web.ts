@@ -1,11 +1,14 @@
 import type { DesktopShell, FilesToSend, FileToSend, KindOfChoice } from '@/desktop/desktop-shell';
 
+import { throwIfAborted } from './aborted';
+import type { Content } from './digest.web';
 import { emptyFolder, mostCounted, mostFiles, tooMany } from './dropped-files';
 import { hold } from './held-sources.web';
 import { thumbnailOf } from './thumbnail.web';
 import type { ChosenFile, ChosenFolder, HandOver } from './types';
 
 const largestDrawn = 64 * 1024 ** 2;
+const pieceBytes = 4 * 1024 ** 2;
 
 function handOverOf(shell: DesktopShell, file: number): HandOver {
   return async (wish, { signal, onProgress }) => {
@@ -15,6 +18,29 @@ function handOverOf(shell: DesktopShell, file: number): HandOver {
       return await shell.deliverFile(file, wish, onProgress);
     } finally {
       signal.removeEventListener('abort', stop);
+    }
+  };
+}
+
+export function handOverCopyOf(shell: DesktopShell, { size, read }: Content): HandOver {
+  return async (wish, { signal, onProgress }) => {
+    const copy = await shell.beginCopy(size);
+    if (copy === null) throw new Error('This computer has too little room for a copy.');
+    try {
+      for (let start = 0; start === 0 || start < size; start += pieceBytes) {
+        const end = Math.min(start + pieceBytes, size);
+        await shell.addToCopy(copy, await read(start, end));
+        throwIfAborted(signal);
+        onProgress({ step: 'reading', doneBytes: end, uploadId: null });
+      }
+      return await handOverOf(shell, copy)(wish, {
+        signal,
+        onProgress: (progress) => {
+          if (progress.step !== 'reading') onProgress(progress);
+        },
+      });
+    } finally {
+      void shell.forgetFilesToSend([copy]);
     }
   };
 }

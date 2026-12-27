@@ -164,6 +164,22 @@ export type DesktopShell = {
   readonly sendKept: (id: string) => Promise<void>;
   readonly takeText: (taken: TakenText) => Promise<void>;
   readonly takePicture: (picture: ArrayBuffer) => Promise<void>;
+  readonly takeFilesToSend: (most: number, mostCounted: number) => Promise<FilesToSend | null>;
+  readonly chooseFilesToSend: (
+    kind: KindOfChoice,
+    most: number,
+    mostCounted: number,
+  ) => Promise<FilesToSend | null>;
+  readonly beginCopy: (sizeBytes: number) => Promise<number | null>;
+  readonly addToCopy: (id: number, piece: ArrayBuffer) => Promise<void>;
+  readonly deliverFile: (
+    file: number,
+    wish: FileWish,
+    onProgress: (progress: DeliveryProgress) => void,
+  ) => Promise<DeliveredWay>;
+  readonly stopDelivery: (id: string) => Promise<void>;
+  readonly readFileToSend: (id: number, start: number, end: number) => Promise<ArrayBuffer>;
+  readonly forgetFilesToSend: (ids: readonly number[]) => Promise<void>;
   readonly ignoreNextCopy: (on: boolean) => Promise<void>;
   readonly hidePanel: () => Promise<void>;
   readonly openFromPanel: (errand: Errand) => Promise<void>;

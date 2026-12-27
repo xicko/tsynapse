@@ -5,7 +5,7 @@ import { findShell } from '@/desktop/shell';
 
 import { readFolder, type NamedFile } from './dropped-files';
 import { hold } from './held-sources.web';
-import { chooseInShell } from './shell-files.web';
+import { chooseInShell, handOverCopyOf } from './shell-files.web';
 import { thumbnailOf } from './thumbnail.web';
 import type { ChooseFolder, ChosenFile, ChosenFolder } from './types';
 
@@ -14,17 +14,20 @@ export { dropSource, dropUnknownSources, findSource } from './held-sources.web';
 type ChooseOptions = { readonly multiple: boolean };
 
 export function chosenFrom(file: File, name = file.name, folder?: string): ChosenFile {
+  const shell = findShell();
   const content = {
     size: file.size,
     read: (start: number, end: number) => file.slice(start, end).arrayBuffer(),
     thumbnail: () => thumbnailOf(file),
   };
+  const handOver = shell && handOverCopyOf(shell, content);
   return {
     name,
     folder,
     mediaType: file.type || undefined,
     sizeBytes: file.size,
-    keep: (transferId) => hold(transferId, content),
+    canBeFetched: shell !== undefined,
+    keep: (transferId) => hold(transferId, { ...content, handOver }),
     discard: () => undefined,
   };
 }

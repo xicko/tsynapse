@@ -1,4 +1,4 @@
-import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+import { Channel, invoke, isTauri, type InvokeOptions } from '@tauri-apps/api/core';
 
 import type {
   DeliveredWay,
@@ -13,9 +13,10 @@ import type {
 async function call<Result = void>(
   command: string,
   parameters?: Record<string, unknown> | ArrayBuffer,
+  options?: InvokeOptions,
 ): Promise<Result> {
   try {
-    return await invoke<Result>(command, parameters);
+    return await invoke<Result>(command, parameters, options);
   } catch (error) {
     throw error instanceof Error ? error : new Error(String(error));
   }
@@ -52,6 +53,21 @@ const shell: DesktopShell = {
   sendKept: (id) => call('send_kept', { id }),
   takeText: (taken) => call('take_text', { taken }),
   takePicture: (picture) => call('take_picture', picture),
+  takeFilesToSend: (most, mostCounted) =>
+    call<FilesToSend | null>('take_files_to_send', { most, mostCounted }),
+  chooseFilesToSend: (kind, most, mostCounted) =>
+    call<FilesToSend | null>('choose_files_to_send', { kind, most, mostCounted }),
+  beginCopy: (size) => call<number | null>('begin_copy', { size }),
+  addToCopy: (id, piece) => call('add_to_copy', piece, { headers: { copy: String(id) } }),
+  deliverFile: (file, wish, onProgress) =>
+    call<DeliveredWay>('deliver_file', {
+      file,
+      wish,
+      told: new Channel<DeliveryProgress>(onProgress),
+    }),
+  stopDelivery: (id) => call('stop_delivery', { id }),
+  readFileToSend: (id, start, end) => call<ArrayBuffer>('read_file_to_send', { id, start, end }),
+  forgetFilesToSend: (ids) => call('forget_files_to_send', { ids }),
   ignoreNextCopy: (on) => call('ignore_next_copy', { on }),
   hidePanel: () => call('hide_panel'),
   openFromPanel: (errand) => call('open_from_panel', { errand }),
