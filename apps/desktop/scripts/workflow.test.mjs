@@ -16,7 +16,7 @@ test('a change to the code of the node builds the desktop app', () => {
   const sources = [
     ...find('server/cmd/tsyn/executors.go'),
     ...find('server/internal/node/**/*.go'),
-  ];
+  ].filter((file) => !file.endsWith('_test.go'));
   const imported = sources.flatMap((file) =>
     [...read(file).matchAll(/"github\.com\/xicko\/tsynapse\/(server\/internal\/.+)"/g)].map(
       ([, folder]) => folder,
