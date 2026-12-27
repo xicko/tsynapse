@@ -54,6 +54,20 @@ test('each kind sends only its own parameters', () => {
   });
 });
 
+test.each([
+  ['asks first once it may delete something', { asksFirst: false }, 'rm -r build', true],
+  ['asks no more once it is harmless', { line: 'rm -r build', asksFirst: true }, 'ls', false],
+  ['still asks when somebody wanted it', { asksFirst: true }, 'pwd', true],
+  ['still asks nothing when somebody said so', { line: 'rm a', asksFirst: false }, 'rm b', false],
+])('a command that is edited %s', (_, saved, line, asks) => {
+  const command = { nodeId: 'desk', line: 'ls', ...saved };
+  const opened = draftOf({ ...job, kind: 'command', schedule: '', parameters: { command } });
+  const checked = checkDraft({ ...opened, line });
+  const sent = 'body' in checked ? checked.body.parameters.command : undefined;
+  expect(sent).toMatchObject({ line });
+  expect(sent?.asksFirst ?? false).toBe(asks);
+});
+
 test('all missing fields are named at once', () => {
   const checked = checkDraft({ ...newDraft(), timeZone: ' ' });
   expect('problems' in checked && Object.keys(checked.problems).sort()).toEqual([

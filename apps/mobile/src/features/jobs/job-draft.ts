@@ -79,6 +79,13 @@ export function newDraft(commandOn?: string): JobDraft {
   };
 }
 
+function chosenFor({ line, icon, asksFirst = false }: JobCommand) {
+  return {
+    icon: icon === guessIcon(line) ? undefined : icon,
+    asksFirst: asksFirst === mayDestroy(line) ? undefined : asksFirst,
+  };
+}
+
 export function draftOf(job: Job): JobDraft {
   const { name, kind, parameters, timeZone, schedule } = job;
   const { message = '', since = '', url = '', command } = parameters;
@@ -86,7 +93,7 @@ export function draftOf(job: Job): JobDraft {
   return {
     ...noCommand,
     ...command,
-    ...(command ? { asksFirst: command.asksFirst === true } : {}),
+    ...(command ? chosenFor(command) : {}),
     ...{ name, kind, message, since, url, timeZone, pressed },
     schedule: pressed ? defaultSchedule : toDraft(schedule),
   };
