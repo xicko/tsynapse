@@ -154,10 +154,16 @@ test('it waits as long as its command says', async () => {
   expect(posted()[0]?.body).toEqual({ waitHours: 2 });
 });
 
-test('nothing waits for a computer that is back', async () => {
+test('nothing waits for a computer that nobody knows to be away', async () => {
   job = missed(false);
-  showPage();
+  hub.respond('get', '/nodes', () => new Promise(() => undefined));
+  const page = showPage();
   expect(await screen.findAllByText('desk is not connected')).not.toHaveLength(0);
-  await waitFor(() => expect(hub.requests.some(({ path }) => path === '/nodes')).toBe(true));
-  await waitFor(() => expect(screen.queryByText('Run when it is back')).not.toBeOnTheScreen());
+  expect(screen.queryByText('Run when it is back')).not.toBeOnTheScreen();
+  page.unmount();
+
+  isLinked(true);
+  showPage();
+  expect(await screen.findByText('On desk')).toBeOnTheScreen();
+  expect(screen.queryByText('Run when it is back')).not.toBeOnTheScreen();
 });

@@ -197,7 +197,9 @@ function runOptions(api: Api, queryClient: QueryClient, job: Job, waitHours?: nu
         }),
       ),
     onSuccess: () => {
-      showToast({ title: `${job.name} ${waitHours ? 'waits for its computer' : 'started'}` });
+      showToast({
+        title: waitHours ? `${job.name} runs once its computer is there` : `${job.name} started`,
+      });
     },
     onError: (error: Error) => showFailure(`${job.name} did not start`, error),
     onSettled: () => refreshJobs(queryClient),

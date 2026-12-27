@@ -10,11 +10,11 @@ const usualHours = 24;
 
 export function useRunWhenBack(job: Job) {
   const { command } = job.parameters;
-  const isBack = useNode(command?.nodeId ?? '')?.connected === true;
+  const isAway = useNode(command?.nodeId ?? '')?.connected === false;
   const hours = command?.waitHours ?? usualHours;
   const { mutate, isPending } = useRunJob(job, hours);
   return {
-    offered: job.lastRun?.computerAway === true && !isBack && canRun(job),
+    offered: job.lastRun?.computerAway === true && isAway && canRun(job),
     hours,
     starting: isPending,
     start: async () => {
