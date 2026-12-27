@@ -15,7 +15,7 @@
   <string name="tsynapse_channel_quiet">Дуугүй хураангуй</string>
   <string name="tsynapse_channel_ring">Энэ утсыг олох дуут дохио</string>
   <string name="tsynapse_ring_stop">Зогсоох</string>
-  <string name="tsynapse_channel_before_unlock">Дахин асаасны дараа түгжээ тайлахыг хүлээж байна</string>
+  <string name="tsynapse_channel_before_unlock">Унтрааж асаасны дараа түгжээ тайлахыг хүлээж байна</string>
   <string name="tsynapse_before_unlock">tsynapse дээр ямар нэг зүйл хүлээж байна. Харахын тулд түгжээг тайлна уу</string>
   <string name="tsynapse_channel_connection">Холболт</string>
   <string name="tsynapse_channel_transfers">Файл дамжуулалт</string>
@@ -238,7 +238,7 @@
   <string name="tsynapse_widget_sample_server">Сервер</string>
   <string name="tsynapse_widget_sample_seen">08:15 харагдсан</string>
   <string name="tsynapse_widget_sample_wants">Bash ашиглахыг хүсэж байна</string>
-  <string name="tsynapse_widget_sample_restart">Вэб серверийг дахин эхлүүлэх</string>
+  <string name="tsynapse_widget_sample_restart">Вэб серверийг унтрааж асаах</string>
   <string name="tsynapse_widget_sample_done">09:12 дууссан</string>
   <string name="tsynapse_widget_sample_until">09:46 хүртэл</string>
   <string name="tsynapse_chat_everyone">Бүгд</string>

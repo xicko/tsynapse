@@ -3441,22 +3441,22 @@ msgstr "Дараалан 3 удаа амжилтгүй болбол зогсоо
 #: apps/mobile/src/features/problems/problem-topics.ts
 #, fuzzy
 msgid "After a restart"
-msgstr "Дахин асаасны дараа"
+msgstr "Унтрааж асаасны дараа"
 
 #: apps/mobile/src/features/services/wireless-adb/root-questions.ts
 #, fuzzy
 msgid "After a restart it can be open to every network for a quarter of an hour, until tsynapse limits it again."
-msgstr "Дахин асаасны дараа tsynapse дахин хязгаарлах хүртэл 15 минутын турш бүх сүлжээнд нээлттэй байж магадгүй."
+msgstr "Унтрааж асаасны дараа tsynapse дахин хязгаарлах хүртэл 15 минутын турш бүх сүлжээнд нээлттэй байж магадгүй."
 
 #: apps/mobile/src/features/settings/agent-settings-screen.tsx
 #, fuzzy
 msgid "After a restart or a limit"
-msgstr "Дахин асаах эсвэл хязгаарт хүрсний дараа"
+msgstr "Унтрааж асаасны эсвэл хязгаарт хүрсний дараа"
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
 msgid "After a restart the port opens again by itself, on some phones only after you unlock them."
-msgstr "Дахин асаасны дараа порт өөрөө нээгдэнэ, зарим утсанд түгжээг нь тайлсны дараа л нээгдэнэ."
+msgstr "Унтрааж асаасны дараа порт өөрөө нээгдэнэ, зарим утсанд түгжээг нь тайлсны дараа л нээгдэнэ."
 
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 #, fuzzy
@@ -4040,7 +4040,7 @@ msgstr "Android нэг хоёр минут шалгана. Та аппыг үр�
 #: apps/mobile/src/features/remote/command-kinds.ts
 #, fuzzy
 msgid "Android closes ADB when it restarts. Without root it has to be opened on the phone again."
-msgstr "Дахин асахад Android ADB-г хаадаг. Root-гүй бол утсан дээр дахин нээх шаардлагатай."
+msgstr "Утсыг унтрааж асаахад Android ADB-г хаадаг. Root-гүй бол утсан дээр дахин нээх шаардлагатай."
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
@@ -4186,7 +4186,7 @@ msgstr "Өөр модель"
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
 msgid "Another module already opens ADB after a restart, so tsynapse did not install its own."
-msgstr "Өөр модуль дахин асаасны дараа ADB-г аль хэдийн нээдэг тул tsynapse өөрийнхөө модулийг суулгаагүй."
+msgstr "Утсыг унтрааж асаасны дараа ADB-г өөр модуль аль хэдийн нээдэг тул tsynapse өөрийнхөө модулийг суулгаагүй."
 
 #: apps/mobile/src/features/services/wireless-adb/wireless-adb-section.tsx
 #, fuzzy
@@ -6837,7 +6837,7 @@ msgstr "Хуудсыг хааж чадсангүй"
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
 msgid "Could not close the port. Try again, or restart the phone."
-msgstr "Портыг хааж чадсангүй. Дахин оролдох эсвэл утсыг дахин асаана уу."
+msgstr "Портыг хааж чадсангүй. Дахин оролдох эсвэл утсыг унтрааж асаана уу."
 
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 #: apps/mobile/src/features/terminals/terminal-row.tsx
@@ -9416,7 +9416,7 @@ msgstr "Үргэлжлүүлэх"
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 #, fuzzy
 msgid "Go on after a restart"
-msgstr "Дахин асаасны дараа үргэлжлэх"
+msgstr "Унтрааж асаасны дараа үргэлжлэх"
 
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 #: apps/mobile/src/features/agents/forks/go-on-button.tsx
@@ -10160,7 +10160,7 @@ msgstr "Хабын компьютер дээр хамгийн шинэ хуви�
 #: apps/mobile/src/features/services/root/root-texts.ts
 #, fuzzy
 msgid "Installed its module for ADB after a restart"
-msgstr "Дахин асаахад ADB-г нээх модулиа суулгалаа"
+msgstr "Унтрааж асаасны дараа ADB-г нээх модулиа суулгалаа"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/devices/device-now.tsx
@@ -12366,7 +12366,7 @@ msgstr "Компьютер дээр үүсгэсэн эсвэл өөрчилсө
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
 msgid "Magisk did not install the module. The port closes when the phone restarts."
-msgstr "Magisk модулийг суулгасангүй. Утсыг дахин асаахад порт хаагдана."
+msgstr "Magisk модулийг суулгасангүй. Утсыг унтрааж асаахад порт хаагдана."
 
 #: apps/mobile/src/features/notifications/notification-details.tsx
 #: apps/mobile/src/features/problems/needs-attention.tsx
@@ -16702,7 +16702,7 @@ msgstr "Өөр компьютер дээр command ажиллуулсан"
 #: apps/mobile/src/features/devices/not-back/not-back-section.tsx
 #, fuzzy
 msgid "Ran before the restart, {sinceTime}."
-msgstr "Дахин асахаас өмнө ажиллаж байсан, {sinceTime}."
+msgstr "Унтрааж асаахаас өмнө ажиллаж байсан, {sinceTime}."
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 #, fuzzy
@@ -17316,7 +17316,7 @@ msgstr "Зай ба хязгаар"
 #: apps/mobile/src/features/services/root/use-root.ts
 #, fuzzy
 msgid "Root did not close the port of ADB. It closes when the phone restarts, and tsynapse does not open it again."
-msgstr "Root ADB-ийн портыг хаасангүй. Утсыг дахин асаахад хаагдах бөгөөд tsynapse дахин нээхгүй."
+msgstr "Root ADB-ийн портыг хаасангүй. Утсыг унтрааж асаахад хаагдах бөгөөд tsynapse дахин нээхгүй."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
@@ -17438,7 +17438,7 @@ msgstr "Одоо ажиллуулах"
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
 msgid "Run this command there. The port stays open until the phone restarts."
-msgstr "Тэнд энэ command-ыг ажиллуулна уу. Утсыг дахин асаах хүртэл порт нээлттэй байна."
+msgstr "Тэнд энэ command-ыг ажиллуулна уу. Утсыг унтрааж асаах хүртэл порт нээлттэй байна."
 
 #: apps/mobile/src/features/services/one-time-codes.tsx
 #, fuzzy
@@ -17763,7 +17763,7 @@ msgstr "Дотроос нь хайх"
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
 #, fuzzy
 msgid "Search notifications"
-msgstr "Мэдэгдлээс хайх"
+msgstr "Мэдэгдэл хайх"
 
 #: apps/mobile/src/features/files/files-tab.tsx
 #, fuzzy
@@ -22047,7 +22047,7 @@ msgstr "Энэ мэдэгдэл алга болсон"
 #: apps/mobile/src/features/services/wireless-adb/root-questions.ts
 #, fuzzy
 msgid "This opens port {port} with root, also after a restart, until you close it here."
-msgstr "Root-оор {port} портыг нээнэ. Та эндээс хаах хүртэл дахин асаасны дараа ч нээлттэй байна."
+msgstr "Root-оор {port} портыг нээнэ. Та эндээс хаах хүртэл утсыг унтрааж асаасны дараа ч нээлттэй байна."
 
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
 #, fuzzy
@@ -22344,7 +22344,7 @@ msgstr "Хугацаа"
 #: apps/mobile/src/features/remote/command-kinds.ts
 #, fuzzy
 msgid "Time since the last restart"
-msgstr "Сүүлд дахин асааснаас хойших хугацаа"
+msgstr "Сүүлд унтрааж асааснаас хойших хугацаа"
 
 #: apps/mobile/src/features/jobs/job-draft.ts
 #: apps/mobile/src/features/jobs/time-zone-field.tsx
@@ -25035,7 +25035,7 @@ msgstr "Аль асуудал"
 #: apps/mobile/src/features/settings/messages/morning-time.tsx
 #, fuzzy
 msgid "While you were away"
-msgstr "Таныг байхгүй байхад"
+msgstr "Таныг эзгүйд"
 
 #: apps/mobile/src/features/agents/questions/who-answers-sheet.tsx
 #, fuzzy

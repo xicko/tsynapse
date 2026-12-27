@@ -140,3 +140,26 @@ test('the word for a computer has the same endings in the app, the hub and the d
   });
   assert.deepEqual(wrong, []);
 });
+
+test('the words that a reader of Mongolian refused do not come back', () => {
+  const refused = [
+    { english: /\brestart/i, words: /дахин ас/i },
+    { english: /\banyway\b/i, words: /албадан/i },
+    { english: /\bsleep/i, words: /унтуулах/i },
+    { english: /background services/i, words: /арын үйлчилгээ/i },
+  ];
+  const translated = androidTexts('values-mn');
+  const ofTheHub = ['mongolian.json', 'mongolian-answers.json'].flatMap((name) => {
+    const file = join(import.meta.dirname, '../../../server/internal/wording', name);
+    return Object.entries(JSON.parse(readFileSync(file, 'utf8')));
+  });
+  const all = [
+    ...textsOf('mn.po').map(({ message, translation }) => [message, translation]),
+    ...[...androidTexts('values')].map(([key, text]) => [text, translated.get(key) ?? '']),
+    ...ofTheHub,
+  ];
+  const wrong = all.filter(([message, translation]) =>
+    refused.some(({ english, words }) => english.test(message) && words.test(translation)),
+  );
+  assert.deepEqual(wrong, []);
+});
