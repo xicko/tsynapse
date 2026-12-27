@@ -69,7 +69,9 @@ test('a worktree that cannot come back says why and stays in the list', async ()
 
 test('the page says whether finished worktrees go by themselves', async () => {
   await agents.open(page);
-  expect(await screen.findByText(/A finished worktree goes by itself/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText(/A finished worktree of an agent goes by itself/),
+  ).toBeOnTheScreen();
 });
 
 test('without that setting nothing goes by itself', async () => {

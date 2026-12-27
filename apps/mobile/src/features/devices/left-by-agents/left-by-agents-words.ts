@@ -16,7 +16,7 @@ export const sizeText = ({ sizeBytes }: AgentLeftover) =>
   sizeBytes === undefined ? '' : formatBytes(sizeBytes);
 
 const largestFirst = (items: readonly AgentLeftover[]) =>
-  items.toSorted((one, other) => sizeOf(other) - sizeOf(one));
+  [...items].sort((one, other) => sizeOf(other) - sizeOf(one));
 
 export const nameOf = ({ folder }: Pick<AgentLeftover, 'folder'>) => revealHidden(lastPart(folder));
 

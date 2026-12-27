@@ -15,6 +15,7 @@ const notShown: Readonly<Record<string, string>> = {
   DirectionProvider: 'says in which direction the page is read, and draws nothing',
   HearsFailures: 'hears which failures the parts below already show, and draws nothing',
   InSight: 'tells a part whether it is on the screen, and draws nothing',
+  PrintedText: 'only what a command printed, with "Show more" of the package above it',
   RestsWhen: 'lets what moves inside rest, and draws nothing',
   RowClosed: 'a context for the row that is swiped away',
   ScrollbarHost: 'draws the scrollbars of the whole window',
