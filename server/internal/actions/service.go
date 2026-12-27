@@ -54,7 +54,7 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 		}
 		return s.hands.Jobs.Startable(ctx, jobID)
 	case core.ActionPauseAgents, core.ActionResumeAgents:
-		return core.ActionTarget{Name: allAgents}, nil
+		return core.ActionTarget{Name: allAgents, StartsAgent: action.Kind == core.ActionResumeAgents}, nil
 	default:
 		return core.ActionTarget{Name: action.Text}, nil
 	}

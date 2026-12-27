@@ -42,6 +42,9 @@ func (s *Service) obstacle(ctx context.Context, row store.Rule, trigger RuleTrig
 		if trigger.JobID != "" {
 			return "The job that starts it is gone", nil
 		}
+		if trigger.TagID != "" {
+			return "The tag that starts it is gone", nil
+		}
 		return "The device that starts it is gone", nil
 	}
 	if err != nil {

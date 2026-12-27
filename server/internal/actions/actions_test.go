@@ -83,7 +83,7 @@ func TestActionsAreDone(t *testing.T) {
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
 		{core.Action{Kind: core.ActionPauseAgents}, core.ActionTarget{Name: "all agents"}, "Pauses all agents", "Paused all agents", "pause"},
-		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents"}, "Lets all agents go on", "Let all agents go on", "resume"},
+		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents", StartsAgent: true}, "Lets all agents go on", "Let all agents go on", "resume"},
 	} {
 		service, hands, _ := newService()
 		if target, err := service.Target(t.Context(), test.action); err != nil || target != test.target {
@@ -119,6 +119,7 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionRing},
 		{Kind: core.ActionRing, DeviceID: "n1", Text: "Hello"},
 		{Kind: core.ActionPauseAgents, DeviceID: "n1"},
+		{Kind: core.ActionStartRules},
 		{Kind: core.ActionMessage, Text: "  "},
 		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
 	} {

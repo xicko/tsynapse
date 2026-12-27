@@ -21,6 +21,7 @@ const (
 	deskID  = "desk"
 	phoneID = "phone"
 	jobID   = "0197f0a0-0000-7000-8000-000000000001"
+	tagID   = "0197f0a0-0000-7000-8000-00000000000a"
 )
 
 var (
@@ -45,7 +46,7 @@ func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.Act
 	if !found {
 		return core.ActionTarget{}, core.ErrNotFound
 	}
-	return core.ActionTarget{Name: name}, nil
+	return core.ActionTarget{Name: name, StartsAgent: action.Kind == core.ActionRunJob}, nil
 }
 
 func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {
@@ -77,12 +78,23 @@ func (p *phonesStandIn) MayFollow(ctx context.Context, deviceID string) error {
 	return nil
 }
 
+type tagNames map[string]string
+
+func (n tagNames) NameOf(_ context.Context, id string) (string, error) {
+	name, found := n[id]
+	if !found {
+		return "", core.ErrNotFound
+	}
+	return name, nil
+}
+
 type bench struct {
 	*coretest.Fixture
 	t       *testing.T
 	actions *actionsStandIn
 	phones  *phonesStandIn
 	service *Service
+	tags    tagNames
 	api     humatest.TestAPI
 	now     time.Time
 }
@@ -96,6 +108,8 @@ func newBench(t *testing.T) *bench {
 	made.Dependencies.Now = func() time.Time { return made.now }
 	made.Dependencies.Config = config.Hub{AllowedLogins: []string{coretest.Caller.Login}}
 	made.service = New(made.Dependencies, made.phones, made.actions)
+	made.tags = tagNames{tagID: "Door"}
+	made.service.UseTags(made.tags)
 	made.service.KnowProblems(map[string]string{"disk": "The disk of a computer is full", "heat": "A computer is too hot"})
 	made.api = made.serve(coretest.Caller)
 	return made

@@ -64,10 +64,31 @@ func (a *actionsStandIn) forget(action core.Action) {
 	delete(a.targets, action)
 }
 
+type rulesStandIn struct {
+	mutex sync.Mutex
+	count int
+	told  []string
+}
+
+func (r *rulesStandIn) Note(moment core.Moment) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	state := " open"
+	if moment.IsLocked {
+		state = " locked"
+	}
+	r.told = append(r.told, moment.TagID+state)
+}
+
+func (r *rulesStandIn) CountStartedBy(context.Context, core.Moment) (int, error) {
+	return r.count, nil
+}
+
 type bench struct {
 	*coretest.Fixture
 	t       *testing.T
 	actions *actionsStandIn
+	rules   *rulesStandIn
 	api     humatest.TestAPI
 	now     time.Time
 }
@@ -80,7 +101,8 @@ func newBench(t *testing.T) *bench {
 		runReport: {Name: "Report", StartsAgent: true},
 	}}
 	made.Dependencies.Now = func() time.Time { return made.now }
-	made.api = coretest.Serve(t, New(made.Dependencies, made.actions), coretest.Caller)
+	made.rules = &rulesStandIn{}
+	made.api = coretest.Serve(t, New(made.Dependencies, made.actions, made.rules), coretest.Caller)
 	return made
 }
 
@@ -192,6 +214,7 @@ func TestTagsAreRefused(t *testing.T) {
 		"a message":          {"name": "Desk", "action": core.Action{Kind: core.ActionMessage, Text: "Hello"}},
 		"a ringing phone":    {"name": "Desk", "action": core.Action{Kind: core.ActionRing, DeviceID: "n1"}},
 		"no action":          {"name": "Desk"},
+		"rules of a device":  {"name": "Desk", "action": core.Action{Kind: core.ActionStartRules, DeviceID: deskID}},
 		"a name of one zero": {"name": "\x00", "action": wakeDesk},
 	} {
 		if code := bench.api.Post("/tags", body).Code; code != http.StatusUnprocessableEntity {
@@ -274,6 +297,29 @@ func TestATapSaysWhyNothingWasDone(t *testing.T) {
 			}
 			bench.wantAudit(tapped(made.Tag, test.outcome))
 		})
+	}
+}
+
+func TestATapStartsRules(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	door, desk := bench.create("Door", startRules), bench.create("Desk", wakeDesk)
+	if door.Tag.TargetName != "its rules" {
+		t.Errorf("the tag is for %q", door.Tag.TargetName)
+	}
+	bench.wantTapRefused(door.Code, http.StatusConflict, "urn:tsynapse:tag-without-rules")
+	bench.rules.count = 1
+	if locked := bench.tap(door.Code, true); locked.State != "locked" {
+		t.Errorf("a locked phone got %+v", locked)
+	}
+	if done := bench.tap(door.Code, false); done.State != "done" || done.Message != "Started its rules" {
+		t.Errorf("the tap gave %+v", done)
+	}
+	bench.tap(door.Code, false)
+	bench.tap(desk.Code, true)
+	bench.wantRan(wakeDesk)
+	if want := []string{door.Tag.ID + " open", desk.Tag.ID + " locked"}; !slices.Equal(bench.rules.told, want) {
+		t.Errorf("told %q, want %q", bench.rules.told, want)
 	}
 }
 

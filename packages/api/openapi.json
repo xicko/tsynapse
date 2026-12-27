@@ -165,14 +165,15 @@
             "type": "string"
           },
           "kind": {
-            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on",
+            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it",
             "enum": [
               "wake",
               "run-job",
               "message",
               "ring",
               "pause-agents",
-              "resume-agents"
+              "resume-agents",
+              "start-rules"
             ],
             "type": "string"
           },
@@ -10429,7 +10430,7 @@
             "$ref": "#/components/schemas/RuleTrigger"
           },
           "triggerName": {
-            "description": "The name of the device, the app or the job, or what the problem is, as a sentence. Absent for messages of every app, for every problem and for agents on every computer, and for a device or a job that is gone, and then the rule never runs",
+            "description": "The name of the device, the app, the job or the tag, or what the problem is, as a sentence. Absent for messages of every app, for every problem and for agents on every computer, and for a device, a job or a tag that is gone, and then the rule never runs",
             "type": "string"
           }
         },
@@ -10458,14 +10459,15 @@
             "type": "string"
           },
           "kind": {
-            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on",
+            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it",
             "enum": [
               "wake",
               "run-job",
               "message",
               "ring",
               "pause-agents",
-              "resume-agents"
+              "resume-agents",
+              "start-rules"
             ],
             "type": "string"
           },
@@ -10583,7 +10585,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change. agent-done: an agent ended its turn and nothing waits for it. One that a job gave its task does not count, its job does",
+            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change. agent-done: an agent ended its turn and nothing waits for it. One that a job gave its task does not count, its job does. tag: somebody holds a phone on an NFC tag",
             "enum": [
               "device-on",
               "device-off",
@@ -10593,13 +10595,19 @@
               "problem",
               "job-done",
               "job-failed",
-              "agent-done"
+              "agent-done",
+              "tag"
             ],
             "type": "string"
           },
           "problem": {
             "description": "Only for problem: its kind, as in GET /problems. Absent for every kind",
             "maxLength": 64,
+            "type": "string"
+          },
+          "tagId": {
+            "description": "Only for tag: the tag",
+            "format": "uuid",
             "type": "string"
           },
           "words": {
@@ -11256,7 +11264,7 @@
             "type": "string"
           },
           "targetName": {
-            "description": "The name of the device or the job. Absent when it is gone, and then the tag does nothing",
+            "description": "The name of the device or the job, or words for its rules. Absent when it is gone, and then the tag does nothing",
             "type": "string"
           }
         },
@@ -11315,7 +11323,7 @@
             "type": "string"
           },
           "locked": {
-            "description": "True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started",
+            "description": "True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started, also not by a rule",
             "type": "boolean"
           }
         },

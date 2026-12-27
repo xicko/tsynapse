@@ -14,6 +14,7 @@ const (
 	MomentJobDone   MomentKind = "job-done"
 	MomentJobFailed MomentKind = "job-failed"
 	MomentAgentDone MomentKind = "agent-done"
+	MomentTag       MomentKind = "tag"
 )
 
 type Moment struct {
@@ -23,10 +24,21 @@ type Moment struct {
 	Texts    []string
 	Problem  string
 	JobID    string
+	TagID    string
 	IsNoNews bool
+	IsLocked bool
 }
 
 type TellMoment func(moment Moment)
+
+type Rules interface {
+	Note(moment Moment)
+	CountStartedBy(ctx context.Context, moment Moment) (int, error)
+}
+
+type Tags interface {
+	NameOf(ctx context.Context, tagID string) (string, error)
+}
 
 type PhoneFollower interface {
 	MayFollow(ctx context.Context, deviceID string) error

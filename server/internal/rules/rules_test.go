@@ -182,6 +182,33 @@ func TestAnAgentThatIsDoneStartsRules(t *testing.T) {
 	}
 }
 
+func TestATagStartsRules(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	report := bench.create("Report", RuleTrigger{Kind: core.MomentTag, TagID: strings.ToUpper(tagID)}, runReport)
+	bench.create("Desk", RuleTrigger{Kind: core.MomentTag, TagID: tagID}, wakeDesk)
+	if report.TriggerName != "Door" {
+		t.Errorf("the rule is named after %q", report.TriggerName)
+	}
+	tapped := core.Moment{Kind: core.MomentTag, TagID: tagID}
+	if count, err := bench.service.CountStartedBy(t.Context(), tapped); err != nil || count != 2 {
+		t.Errorf("CountStartedBy() = %d, %v", count, err)
+	}
+	bench.tell(tapped)
+	bench.wantRan(runReport, wakeDesk)
+	bench.tell(core.Moment{Kind: core.MomentTag, TagID: jobID})
+	bench.wantRan()
+
+	bench.tell(core.Moment{Kind: core.MomentTag, TagID: tagID, IsLocked: true})
+	bench.wantRan(wakeDesk)
+	bench.wantRuns(report, "skipped: The app lock was closed, and this starts an agent", "done: Did Report")
+
+	delete(bench.tags, tagID)
+	if trial := bench.try(report); trial.Problem != "The tag that starts it is gone" {
+		t.Errorf("the trial says %+v", trial)
+	}
+}
+
 func TestWhatARuleSentStartsNoRule(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
@@ -300,6 +327,7 @@ func TestWhatCannotWorkIsRefused(t *testing.T) {
 		"no job":           {"name": "A", "trigger": RuleTrigger{Kind: core.MomentJobDone}, "actions": []core.Action{runReport}},
 		"a job that left":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentJobDone, JobID: strings.Replace(jobID, "1", "2", 1)}, "actions": []core.Action{runReport}},
 		"agents nowhere":   {"name": "A", "trigger": RuleTrigger{Kind: core.MomentAgentDone, DeviceID: "n7"}, "actions": []core.Action{runReport}},
+		"unknown tag":      {"name": "A", "trigger": RuleTrigger{Kind: core.MomentTag, TagID: jobID}, "actions": []core.Action{runReport}},
 		"unknown trigger":  {"name": "A", "trigger": RuleTrigger{Kind: "full-moon", DeviceID: deskID}, "actions": []core.Action{runReport}},
 	} {
 		if response := bench.api.Post("/rules", body); response.Code != http.StatusUnprocessableEntity {

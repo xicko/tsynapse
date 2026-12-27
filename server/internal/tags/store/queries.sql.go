@@ -122,6 +122,17 @@ func (q *Queries) FindTagByCode(ctx context.Context, codeHash []byte) (Tag, erro
 	return i, err
 }
 
+const findTagName = `-- name: FindTagName :one
+SELECT name FROM tags WHERE id = $1
+`
+
+func (q *Queries) FindTagName(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, findTagName, id)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const listTags = `-- name: ListTags :many
 SELECT id, name, code_hash, action, last_tapped_at, created_at FROM tags
 WHERE id < $1

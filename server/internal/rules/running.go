@@ -58,26 +58,45 @@ func (s *Service) react(ctx context.Context, moment core.Moment) {
 	if moment.IsNoNews {
 		return
 	}
-	rows, err := s.queries.ListRulesFor(ctx, store.ListRulesForParams{Kind: string(moment.Kind), DeviceID: moment.DeviceID})
+	rows, err := s.startedBy(ctx, moment)
 	if err != nil {
 		if ctx.Err() == nil {
 			s.dependencies.Logger.Error("read the rules for something that happened", "kind", moment.Kind, "error", err)
 		}
 		return
 	}
-	rows = slices.DeleteFunc(rows, func(row store.Rule) bool {
-		trigger, _, err := partsOf(row)
-		return err == nil && !fits(trigger, moment)
-	})
 	for _, row := range rows {
-		s.keep(ctx, row, s.perform(ctx, row, causedBy))
+		s.keep(ctx, row, s.perform(ctx, row, moment, causedBy))
 	}
 	if len(rows) > 0 {
 		s.publish()
 	}
 }
 
-func (s *Service) perform(ctx context.Context, row store.Rule, causedBy string) result {
+func (s *Service) startedBy(ctx context.Context, moment core.Moment) ([]store.Rule, error) {
+	rows, err := s.queries.ListRulesFor(ctx, store.ListRulesForParams{Kind: string(moment.Kind), DeviceID: moment.DeviceID})
+	if err != nil {
+		return nil, fmt.Errorf("list the rules for something that happened: %w", err)
+	}
+	return slices.DeleteFunc(rows, func(row store.Rule) bool {
+		trigger, _, err := partsOf(row)
+		return err == nil && !fits(trigger, moment)
+	}), nil
+}
+
+func (s *Service) CountStartedBy(ctx context.Context, moment core.Moment) (int, error) {
+	rows, err := s.startedBy(ctx, moment)
+	return len(rows), err
+}
+
+func (s *Service) startsAgent(ctx context.Context, actions []core.Action) bool {
+	return slices.ContainsFunc(actions, func(action core.Action) bool {
+		target, err := s.actions.Target(ctx, action)
+		return err == nil && target.StartsAgent
+	})
+}
+
+func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Moment, causedBy string) result {
 	ctx, cancel := context.WithTimeout(identity.WithCaller(ctx, identity.Caller{Login: row.Login}), runTimeout)
 	defer cancel()
 	trigger, actions, err := partsOf(row)
@@ -86,6 +105,9 @@ func (s *Service) perform(ctx context.Context, row store.Rule, causedBy string) 
 	}
 	if causedBy != "" {
 		return result{state: stateSkipped, message: "“" + causedBy + "” caused this, and a rule never starts another one"}
+	}
+	if moment.IsLocked && s.startsAgent(ctx, actions) {
+		return result{state: stateSkipped, message: "The app lock was closed, and this starts an agent"}
 	}
 	refusal, err := s.refusal(ctx, row, trigger)
 	if err != nil {

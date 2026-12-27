@@ -30,6 +30,7 @@ type Service struct {
 	moments      chan core.Moment
 	causes       causes
 	problems     map[string]string
+	tags         core.Tags
 }
 
 func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core.Actions) *Service {
@@ -42,6 +43,10 @@ func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core
 		moments:      make(chan core.Moment, waitingMoments),
 		causes:       causes{awaited: map[string]cause{}},
 	}
+}
+
+func (s *Service) UseTags(tags core.Tags) {
+	s.tags = tags
 }
 
 func (s *Service) KnowProblems(labels map[string]string) {
@@ -278,6 +283,8 @@ func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (string, erro
 			return "", fmt.Errorf("find the job of a rule: %w", err)
 		}
 		return job.Name, nil
+	case core.MomentTag:
+		return s.tags.NameOf(ctx, trigger.TagID)
 	default:
 		if trigger.Kind == core.MomentAgentDone && trigger.DeviceID == "" {
 			return "", nil

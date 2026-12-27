@@ -19,21 +19,25 @@ import (
 	"github.com/xicko/tsynapse/server/internal/tags/store"
 )
 
+var startRules = core.Action{Kind: core.ActionStartRules}
+
 type Service struct {
 	queries *store.Queries
 	events  events.Publisher
 	audit   core.Audit
 	actions core.Actions
+	rules   core.Rules
 	logger  *slog.Logger
 	now     func() time.Time
 }
 
-func New(dependencies core.Dependencies, actions core.Actions) *Service {
+func New(dependencies core.Dependencies, actions core.Actions, rules core.Rules) *Service {
 	return &Service{
 		queries: store.New(dependencies.Database),
 		events:  dependencies.Events,
 		audit:   dependencies.Audit,
 		actions: actions,
+		rules:   rules,
 		logger:  dependencies.Logger,
 		now:     dependencies.Now,
 	}
@@ -140,11 +144,11 @@ func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, er
 }
 
 func (s *Service) encode(ctx context.Context, action core.Action) ([]byte, error) {
-	if action.Kind != core.ActionWake && action.Kind != core.ActionRunJob {
-		return nil, huma.Error422UnprocessableEntity("a tag wakes a computer or runs a job",
-			&huma.ErrorDetail{Location: "body.action.kind", Message: "expected wake or run-job"})
+	if action.Kind != core.ActionWake && action.Kind != core.ActionRunJob && action != startRules {
+		return nil, huma.Error422UnprocessableEntity("a tag wakes a computer, runs a job or starts rules",
+			&huma.ErrorDetail{Location: "body.action.kind", Message: "expected wake, run-job, or start-rules and nothing else"})
 	}
-	_, err := s.actions.Target(ctx, action)
+	_, err := s.targetOf(ctx, action)
 	if errors.Is(err, core.ErrNotFound) {
 		return nil, huma.Error422UnprocessableEntity("the device or the job of this action does not exist",
 			&huma.ErrorDetail{Location: "body.action", Message: "names something that does not exist"})
@@ -165,12 +169,34 @@ func (s *Service) present(ctx context.Context, row store.Tag) (Tag, error) {
 		return Tag{}, err
 	}
 	tag := Tag{ID: row.ID.String(), Name: row.Name, Action: action, LastTappedAt: row.LastTappedAt, CreatedAt: row.CreatedAt}
-	target, err := s.actions.Target(ctx, action)
+	target, err := s.targetOf(ctx, action)
 	if err != nil && !errors.Is(err, core.ErrNotFound) {
 		return Tag{}, fmt.Errorf("read what a tag does: %w", err)
 	}
 	tag.TargetName = target.Name
 	return tag, nil
+}
+
+func (s *Service) targetOf(ctx context.Context, action core.Action) (core.ActionTarget, error) {
+	if action == startRules {
+		return core.ActionTarget{Name: "its rules", StartsAgent: true}, nil
+	}
+	return s.actions.Target(ctx, action)
+}
+
+func (s *Service) NameOf(ctx context.Context, tagID string) (string, error) {
+	id, err := uuid.Parse(tagID)
+	if err != nil {
+		return "", core.ErrNotFound
+	}
+	name, err := s.queries.FindTagName(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", core.ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("find the name of a tag: %w", err)
+	}
+	return name, nil
 }
 
 func actionOf(row store.Tag) (core.Action, error) {

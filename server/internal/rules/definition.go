@@ -25,7 +25,7 @@ func cleanName(text string) (string, error) {
 
 func (s *Service) encodeTrigger(ctx context.Context, trigger RuleTrigger) ([]byte, error) {
 	trigger.AppID, trigger.Words = strings.TrimSpace(trigger.AppID), strings.TrimSpace(trigger.Words)
-	trigger.JobID = strings.ToLower(trigger.JobID)
+	trigger.JobID, trigger.TagID = strings.ToLower(trigger.JobID), strings.ToLower(trigger.TagID)
 	if trigger != fitting(trigger) {
 		return nil, refused("trigger", fmt.Sprintf("%s does not take all of this", trigger.Kind))
 	}
@@ -43,6 +43,8 @@ func fitting(trigger RuleTrigger) RuleTrigger {
 		return RuleTrigger{Kind: trigger.Kind, Problem: trigger.Problem}
 	case core.MomentJobDone, core.MomentJobFailed:
 		return RuleTrigger{Kind: trigger.Kind, JobID: trigger.JobID}
+	case core.MomentTag:
+		return RuleTrigger{Kind: trigger.Kind, TagID: trigger.TagID}
 	default:
 		return RuleTrigger{Kind: trigger.Kind, DeviceID: trigger.DeviceID}
 	}
@@ -62,6 +64,8 @@ func (s *Service) checkTrigger(ctx context.Context, trigger RuleTrigger) error {
 			return refused("trigger.jobId", "expected the id of a job")
 		}
 		return s.checkFound(ctx, trigger, "trigger.jobId", "expected the id of a job")
+	case core.MomentTag:
+		return s.checkFound(ctx, trigger, "trigger.tagId", "expected the id of a tag")
 	case core.MomentAgentDone:
 		return s.checkFound(ctx, trigger, "trigger.deviceId", "expected the id of a device of this tailnet, or none")
 	default:
@@ -105,7 +109,7 @@ func startOf(words string) string {
 
 func fits(trigger RuleTrigger, moment core.Moment) bool {
 	isOther := trigger.AppID != "" && !strings.EqualFold(trigger.AppID, moment.AppID)
-	if isOther || trigger.JobID != moment.JobID || trigger.Problem != "" && trigger.Problem != moment.Problem {
+	if isOther || trigger.JobID != moment.JobID || trigger.TagID != moment.TagID || trigger.Problem != "" && trigger.Problem != moment.Problem {
 		return false
 	}
 	return trigger.Words == "" || slices.ContainsFunc(moment.Texts, func(text string) bool {

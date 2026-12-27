@@ -3766,10 +3766,11 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it
        * @enum {string}
        */
-      readonly kind: 'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents';
+      readonly kind:
+        'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents' | 'start-rules';
       /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
     };
@@ -7972,7 +7973,7 @@ export interface components {
       readonly mostPerHour: number;
       readonly name: string;
       readonly trigger: components['schemas']['RuleTrigger'];
-      /** @description The name of the device, the app or the job, or what the problem is, as a sentence. Absent for messages of every app, for every problem and for agents on every computer, and for a device or a job that is gone, and then the rule never runs */
+      /** @description The name of the device, the app, the job or the tag, or what the problem is, as a sentence. Absent for messages of every app, for every problem and for agents on every computer, and for a device, a job or a tag that is gone, and then the rule never runs */
       readonly triggerName?: string;
     };
     readonly RuleAction: {
@@ -7984,10 +7985,11 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it
        * @enum {string}
        */
-      readonly kind: 'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents';
+      readonly kind:
+        'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents' | 'start-rules';
       /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
       readonly targetName?: string;
       /** @description Only for message: what the devices of the owner show */
@@ -8038,7 +8040,7 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change. agent-done: an agent ended its turn and nothing waits for it. One that a job gave its task does not count, its job does
+       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change. agent-done: an agent ended its turn and nothing waits for it. One that a job gave its task does not count, its job does. tag: somebody holds a phone on an NFC tag
        * @enum {string}
        */
       readonly kind:
@@ -8050,9 +8052,15 @@ export interface components {
         | 'problem'
         | 'job-done'
         | 'job-failed'
-        | 'agent-done';
+        | 'agent-done'
+        | 'tag';
       /** @description Only for problem: its kind, as in GET /problems. Absent for every kind */
       readonly problem?: string;
+      /**
+       * Format: uuid
+       * @description Only for tag: the tag
+       */
+      readonly tagId?: string;
       /** @description Only for message: what its title, its text or its conversation contains, from the start of a word. Case, accents and punctuation do not matter */
       readonly words?: string;
     };
@@ -8293,7 +8301,7 @@ export interface components {
       /** Format: date-time */
       readonly lastTappedAt?: string;
       readonly name: string;
-      /** @description The name of the device or the job. Absent when it is gone, and then the tag does nothing */
+      /** @description The name of the device or the job, or words for its rules. Absent when it is gone, and then the tag does nothing */
       readonly targetName?: string;
     };
     readonly TagTap: {
@@ -8312,7 +8320,7 @@ export interface components {
     readonly TapInputBody: {
       /** @description What the sticker holds */
       readonly code: string;
-      /** @description True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started */
+      /** @description True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started, also not by a rule */
       readonly locked?: boolean;
     };
     readonly TemperatureVitals: {

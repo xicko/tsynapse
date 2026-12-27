@@ -16,7 +16,7 @@ type Tag struct {
 	ID           string      `json:"id" format:"uuid"`
 	Name         string      `json:"name"`
 	Action       core.Action `json:"action"`
-	TargetName   string      `json:"targetName,omitempty" doc:"The name of the device or the job. Absent when it is gone, and then the tag does nothing"`
+	TargetName   string      `json:"targetName,omitempty" doc:"The name of the device or the job, or words for its rules. Absent when it is gone, and then the tag does nothing"`
 	LastTappedAt *time.Time  `json:"lastTappedAt,omitempty"`
 	CreatedAt    time.Time   `json:"createdAt"`
 }
@@ -59,7 +59,7 @@ type UpdateTagInput struct {
 type TapInput struct {
 	Body struct {
 		Code   string `json:"code" pattern:"^[0-9A-Za-z_-]{22}$" doc:"What the sticker holds"`
-		Locked bool   `json:"locked,omitempty" doc:"True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started"`
+		Locked bool   `json:"locked,omitempty" doc:"True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started, also not by a rule"`
 	}
 }
 

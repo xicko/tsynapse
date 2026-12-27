@@ -4,6 +4,9 @@ WHERE id < sqlc.arg('before')
 ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: FindTagName :one
+SELECT name FROM tags WHERE id = $1;
+
 -- name: FindTagByCode :one
 SELECT * FROM tags WHERE code_hash = $1;
 

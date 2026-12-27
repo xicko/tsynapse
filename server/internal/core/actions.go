@@ -18,10 +18,11 @@ const (
 	ActionRing         ActionKind = "ring"
 	ActionPauseAgents  ActionKind = "pause-agents"
 	ActionResumeAgents ActionKind = "resume-agents"
+	ActionStartRules   ActionKind = "start-rules"
 )
 
 type Action struct {
-	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring,pause-agents,resume-agents" doc:"pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on"`
+	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring,pause-agents,resume-agents,start-rules" doc:"pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it"`
 	DeviceID string     `json:"deviceId,omitempty" maxLength:"200" doc:"For wake: the computer that is woken. For ring: the phone that rings"`
 	JobID    string     `json:"jobId,omitempty" format:"uuid" doc:"Only for run-job: the job that runs now"`
 	Text     string     `json:"text,omitempty" maxLength:"500" doc:"Only for message: what the devices of the owner show"`

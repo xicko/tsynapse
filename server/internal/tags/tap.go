@@ -58,12 +58,20 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 	if err != nil {
 		return TagTap{}, err
 	}
-	target, err := s.actions.Target(ctx, action)
+	target, err := s.targetOf(ctx, action)
 	if err != nil {
 		return TagTap{}, inWords(err)
 	}
 	if locked && target.StartsAgent {
 		return TagTap{State: stateLocked, Message: "Unlock tsynapse to start " + target.Name}, nil
+	}
+	moment := core.Moment{Kind: core.MomentTag, TagID: row.ID.String(), IsLocked: locked}
+	if action == startRules {
+		if waiting, err := s.rules.CountStartedBy(ctx, moment); err != nil {
+			return TagTap{}, err
+		} else if waiting == 0 {
+			return TagTap{}, core.Problem(http.StatusConflict, "tag-without-rules", "no rule that is on starts with this tag")
+		}
 	}
 	now := s.now()
 	claimed, err := s.queries.ClaimTap(ctx, store.ClaimTapParams{ID: row.ID, TappedAt: now, RestedAt: now.Add(-tapRest)})
@@ -74,6 +82,10 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 		return TagTap{State: stateRepeated, Message: "Tapped twice, this counts once"}, nil
 	}
 	s.events.Publish(events.TagsUpdated, nil)
+	s.rules.Note(moment)
+	if action == startRules {
+		return TagTap{State: stateDone, Message: "Started " + target.Name}, nil
+	}
 	done, err := s.actions.Run(ctx, core.ActionSource{Key: "tag:" + row.ID.String(), Name: row.Name}, action)
 	if err != nil {
 		return TagTap{}, inWords(err)

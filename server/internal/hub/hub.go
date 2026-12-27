@@ -147,6 +147,8 @@ func (h *Hub) buildModules() []core.Module {
 	rulesService := rules.New(dependencies, devicesService, actionsService)
 	devicesService.TellMoments(rulesService.Note)
 	notificationsService.TellMoments(rulesService.Note)
+	tagsService := tags.New(dependencies, actionsService, rulesService)
+	rulesService.UseTags(tagsService)
 	jobsService.TellMoments(rulesService.Note)
 	agentsService.TellMoments(rulesService.Note)
 	testPhonesService.UseGivers(nodesService)
@@ -182,7 +184,7 @@ func (h *Hub) buildModules() []core.Module {
 		notes.New(dependencies),
 		clipboardService,
 		jobsService,
-		tags.New(dependencies, actionsService),
+		tagsService,
 		rulesService,
 		filesService,
 		filesearch.New(dependencies),
