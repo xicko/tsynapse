@@ -1,18 +1,12 @@
 import type { Bytes } from '@/features/terminals/connection/bytes';
-import { isEnter } from '@/features/terminals/emulator/inserted-text';
-import { createStrictField } from '@/features/terminals/emulator/strict-field';
-import { guardCharacter, guardLength, textChange } from '@/features/terminals/emulator/text-change';
+import { createGuardedField, writesText } from '@/features/terminals/emulator/guarded-field';
 
 import { key, metaKeys, press, type, type KeyName } from '../messages';
 
-const guard = guardCharacter.repeat(16);
-const leastGuard = 8;
-const longestText = 256;
 const pasteGap = 250;
 const firstPasteGap = 500;
 const restTime = 5_000;
 const pasteKind = 9;
-const namesOfText = ['Dead', 'Process', 'Unidentified'];
 
 const named: Readonly<Record<string, KeyName>> = {
   Enter: 'enter',
@@ -31,11 +25,6 @@ const named: Readonly<Record<string, KeyName>> = {
 
 function metaOf({ shiftKey, altKey }: KeyboardEvent): number {
   return (shiftKey ? metaKeys.shift : 0) | (altKey ? metaKeys.alt : 0);
-}
-
-function writesText({ isComposing, key: name, ctrlKey, altKey, metaKey }: KeyboardEvent) {
-  if (isComposing || namesOfText.includes(name)) return true;
-  return name.length === 1 && !ctrlKey && !altKey && !metaKey;
 }
 
 type Waiting = string | Bytes;
@@ -78,23 +67,16 @@ function createWriter(send: (message: Bytes) => void) {
 }
 
 export function followTyping(host: HTMLElement, label: string, send: (message: Bytes) => void) {
-  const field = createStrictField();
   const writer = createWriter(send);
+  const { field, refill } = createGuardedField({
+    onEnter: () => press('enter').forEach(writer.add),
+    onChange: ({ removed, inserted }) => {
+      for (let count = 0; count < removed; count += 1) press('erase').forEach(writer.add);
+      if (inserted !== '') writer.add(inserted);
+    },
+  });
   const pressed = new Map<string, KeyName>();
-  let isComposing = false;
-  let before = guard;
   field.setAttribute('aria-label', label);
-
-  function refill() {
-    if (isComposing) return;
-    field.value = guard;
-    before = guard;
-    field.setSelectionRange(guard.length, guard.length);
-  }
-
-  function refillWhenNeeded() {
-    if (guardLength(field.value) < leastGuard || field.value.length > longestText) refill();
-  }
 
   function onKeyDown(event: KeyboardEvent) {
     const isShortcut = event.ctrlKey || event.metaKey;
@@ -118,24 +100,6 @@ export function followTyping(host: HTMLElement, label: string, send: (message: B
     writer.add(key(name, 'up', metaOf(event)));
   }
 
-  function onBeforeInput(event: InputEvent) {
-    before = field.value;
-    const breaksLine = ['insertLineBreak', 'insertParagraph'].includes(event.inputType);
-    if (!breaksLine && !isEnter(event.data ?? '')) return;
-    event.preventDefault();
-    press('enter').forEach(writer.add);
-    refill();
-  }
-
-  function onInput() {
-    const { value, selectionEnd } = field;
-    const change = textChange(before, { value, caret: selectionEnd ?? value.length });
-    before = value;
-    for (let count = 0; count < change.removed; count += 1) press('erase').forEach(writer.add);
-    if (change.inserted !== '') writer.add(change.inserted);
-    refillWhenNeeded();
-  }
-
   function onPaste(event: ClipboardEvent) {
     event.preventDefault();
     const text = event.clipboardData?.getData('text/plain') ?? '';
@@ -143,27 +107,14 @@ export function followTyping(host: HTMLElement, label: string, send: (message: B
   }
 
   function letGo() {
-    isComposing = false;
     for (const name of pressed.values()) writer.add(key(name, 'up'));
     pressed.clear();
   }
 
-  const onStart = () => (isComposing = true);
-  const onEnd = () => {
-    isComposing = false;
-    setTimeout(refillWhenNeeded, 0);
-  };
-
   field.addEventListener('keydown', onKeyDown);
   field.addEventListener('keyup', onKeyUp);
-  field.addEventListener('beforeinput', onBeforeInput);
-  field.addEventListener('input', onInput);
   field.addEventListener('paste', onPaste);
-  field.addEventListener('compositionstart', onStart);
-  field.addEventListener('compositionend', onEnd);
-  field.addEventListener('focus', refill);
   field.addEventListener('blur', letGo);
-  refill();
   host.append(field);
 
   return {

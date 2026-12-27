@@ -23,6 +23,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { PlainText } from '@/components/plain-text-view';
+import { useOpened } from '@/components/use-opened';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { computerNeedsUpdate, hubNeedsUpdate } from '@/hub/needs-update';
 import { BesideList } from '@/navigation/details/beside-list';
@@ -63,7 +64,6 @@ import { useComments } from './use-comments';
 import { useLastLook } from './use-last-look';
 import { useLookAgainWhenBack } from './use-look-again';
 
-const none: ReadonlySet<string> = new Set();
 const noTurns: readonly AgentTurn[] = [];
 
 type SummaryProps = {
@@ -151,13 +151,7 @@ function FileList(props: FileListProps) {
   const { refetch, picked, onPick } = props;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const { comments } = useComments(session.id);
-  const [open, setOpen] = useState(none);
-  const toggle = (path: string) =>
-    setOpen((before) => {
-      const next = new Set(before);
-      if (!next.delete(path)) next.add(path);
-      return next;
-    });
+  const { opened, toggle } = useOpened<string>();
 
   const nothing = changes.obstacle ? obstacleText(changes.obstacle) : nothingIn(range, changes);
   const isOver = turnIn(range, turns)?.endedAt !== undefined;
@@ -168,7 +162,7 @@ function FileList(props: FileListProps) {
     <FlatList
       testID="changed-files"
       data={changes.files}
-      extraData={[open, picked, comments]}
+      extraData={[opened, picked, comments]}
       keyExtractor={fileKey}
       renderItem={({ item }) => (
         <ChangedFile
@@ -176,7 +170,7 @@ function FileList(props: FileListProps) {
           range={range}
           isOver={isOver}
           file={item}
-          open={open.has(item.path)}
+          open={opened.has(item.path)}
           comments={
             comments.filter((comment) => comment.path === item.path && isSeenHere(comment)).length
           }

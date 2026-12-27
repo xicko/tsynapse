@@ -1,26 +1,13 @@
 import { t } from '@lingui/core/macro';
 import type { Node, UnfinishedCode } from '@tsynapse/api';
 import { Folder, GitBranch } from '@tamagui/lucide-icons';
-import {
-  Button,
-  endGoesBelow,
-  FadeIn,
-  Group,
-  type MenuItem,
-  oneLineOrTwo,
-  PlatformIcon,
-  Row,
-  showMenu,
-  SmoothHeight,
-  Text,
-  textBeforeAnEnd,
-} from '@tsynapse/ui';
+import { Group, type MenuItem, oneLineOrTwo, Row, showMenu, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
-import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
+import { ComputerFrame } from '@/features/nodes/computer-frame';
 import { useTellAnswer } from '@/features/nodes/in-order-of-answers';
 import { computerTooOld, hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
@@ -115,54 +102,24 @@ export function ComputerWork({ node }: { readonly node: Node }) {
   const answer = isFetching ? t`Looking…` : problem ? failed : data && shortAnswer(data);
   if (!isHeard) return null;
   return (
-    <YStack gap="$2" role="group" aria-label={node.displayName}>
-      <XStack items="center" gap="$2" px="$1" minH="$6">
-        <PlatformIcon platform={node.os} />
-        <XStack {...endGoesBelow} flex={1} minW={0} items="center" columnGap="$2">
-          <Text
-            {...textBeforeAnEnd()}
-            role="heading"
-            fontWeight="600"
-            numberOfLines={oneLineOrTwo()}
-          >
-            {node.displayName}
-          </Text>
-          {isFetching ? <Waiting /> : null}
-          <Text aria-live="polite" fontSize="$2" color="$textMuted">
-            {answer}
-          </Text>
-        </XStack>
-      </XStack>
-      <SmoothHeight>
-        <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
-          <YStack gap="$4">
-            {byRepository(data?.items ?? []).map((repository) => (
-              <Repository
-                key={repository.path}
-                {...repository}
-                computer={node.displayName}
-                menuOf={menuOf}
-                doing={pushing.doing}
-              />
-            ))}
-            {said ? (
-              <Text px="$1" fontSize="$2" color="$textMuted">
-                {said}
-              </Text>
-            ) : null}
-            {problem && !older && !isFetching ? (
-              <Button
-                look="outline"
-                self="flex-start"
-                aria-label={t`Ask ${node.displayName} again`}
-                onPress={() => void refetch()}
-              >
-                {t`Ask again`}
-              </Button>
-            ) : null}
-          </YStack>
-        </FadeIn>
-      </SmoothHeight>
-    </YStack>
+    <ComputerFrame
+      node={node}
+      stage={data ? 'answered' : problem ? 'failed' : 'asked'}
+      isWaiting={isFetching}
+      status={answer}
+      note={said}
+      gap="$4"
+      onAskAgain={problem && !older && !isFetching ? () => void refetch() : undefined}
+    >
+      {byRepository(data?.items ?? []).map((repository) => (
+        <Repository
+          key={repository.path}
+          {...repository}
+          computer={node.displayName}
+          menuOf={menuOf}
+          doing={pushing.doing}
+        />
+      ))}
+    </ComputerFrame>
   );
 }

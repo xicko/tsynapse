@@ -1,38 +1,18 @@
-import { Directory, File, Paths } from 'expo-file-system';
+import { createCopyFolder } from '@/features/files/on-device/copy-folder';
 
 import { unknownType } from '../attachment';
 
 import type { Sending } from './types';
 
-const leftByPickers = ['ImagePicker', 'ImageManipulator'];
+const { copyOf, ...changes } = createCopyFolder('attachments', ['ImagePicker', 'ImageManipulator']);
 
-const copies = () => new Directory(Paths.cache, 'attachments');
-const copyOf = (key: string) => new File(copies(), key);
-
-export function placeForCopy(key: string): File {
-  copies().create({ intermediates: true, idempotent: true });
-  return copyOf(key);
-}
+export const { placeForCopy, dropCopy, dropUnknownCopies } = changes;
 
 export const hasCopy = (key: string) => copyOf(key).exists;
 
 export function addressOfCopy(key: string): string | undefined {
   const copy = copyOf(key);
   return copy.exists ? copy.uri : undefined;
-}
-
-export function dropCopy(key: string): void {
-  const copy = copyOf(key);
-  if (copy.exists) copy.delete();
-}
-
-export function dropUnknownCopies(known: ReadonlySet<string>): void {
-  for (const name of leftByPickers) {
-    const left = new Directory(Paths.cache, name);
-    if (left.exists) left.delete();
-  }
-  if (!copies().exists) return;
-  for (const { name } of copies().list()) if (!known.has(name)) dropCopy(name);
 }
 
 export function sendCopy(key: string, { signal, onProgress }: Sending) {

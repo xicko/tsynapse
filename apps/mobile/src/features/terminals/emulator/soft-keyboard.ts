@@ -1,19 +1,8 @@
 import type { Terminal } from '@xterm/xterm';
 
-import { isEnter } from './inserted-text';
-import { createStrictField } from './strict-field';
-import { guardCharacter, guardLength, textChange } from './text-change';
+import { createGuardedField, writesText } from './guarded-field';
 
 const erase = '\x7f';
-const guard = guardCharacter.repeat(16);
-const leastGuard = 8;
-const longestText = 256;
-const namesOfText = ['Dead', 'Process', 'Unidentified'];
-
-function writesText({ isComposing, key, ctrlKey, altKey, metaKey }: KeyboardEvent) {
-  if (isComposing || namesOfText.includes(key)) return true;
-  return key.length === 1 && !ctrlKey && !altKey && !metaKey;
-}
 
 export function attachSoftKeyboard(
   terminal: Terminal,
@@ -21,21 +10,14 @@ export function attachSoftKeyboard(
 ): HTMLInputElement | undefined {
   const { element, textarea } = terminal;
   if (!element || !textarea) return undefined;
-  const field = createStrictField();
-  let composing = false;
-  let before = guard;
+  const { field, refill } = createGuardedField({
+    onEnter: () => onType('\r'),
+    onChange: ({ removed, inserted }) => {
+      if (removed > 0) onType(erase.repeat(removed));
+      if (inserted !== '') onType(inserted);
+    },
+  });
   let keysSent = 0;
-
-  function refill() {
-    if (composing) return;
-    field.value = guard;
-    before = guard;
-    field.setSelectionRange(guard.length, guard.length);
-  }
-
-  function refillWhenNeeded() {
-    if (guardLength(field.value) < leastGuard || field.value.length > longestText) refill();
-  }
 
   function onKeyDown(event: KeyboardEvent) {
     if (writesText(event)) return;
@@ -47,32 +29,6 @@ export function attachSoftKeyboard(
     if (event.key === 'Enter') refill();
   }
 
-  function onBeforeInput(event: InputEvent) {
-    before = field.value;
-    const breaksLine = ['insertLineBreak', 'insertParagraph'].includes(event.inputType);
-    if (!breaksLine && !isEnter(event.data ?? '')) return;
-    event.preventDefault();
-    onType('\r');
-    refill();
-  }
-
-  function onInput() {
-    const { value, selectionEnd } = field;
-    const { removed, inserted } = textChange(before, {
-      value,
-      caret: selectionEnd ?? value.length,
-    });
-    before = value;
-    if (removed > 0) onType(erase.repeat(removed));
-    if (inserted !== '') onType(inserted);
-    refillWhenNeeded();
-  }
-
-  function onCompositionEnd() {
-    composing = false;
-    setTimeout(refillWhenNeeded, 0);
-  }
-
   textarea.tabIndex = -1;
   textarea.setAttribute('aria-hidden', 'true');
   textarea.style.pointerEvents = 'none';
@@ -81,20 +37,9 @@ export function attachSoftKeyboard(
   terminal.onKey(() => (keysSent += 1));
 
   field.addEventListener('keydown', onKeyDown);
-  field.addEventListener('beforeinput', onBeforeInput);
-  field.addEventListener('input', onInput);
-  field.addEventListener('compositionstart', () => (composing = true));
-  field.addEventListener('compositionend', onCompositionEnd);
-  field.addEventListener('focus', () => {
-    refill();
-    textarea.dispatchEvent(new FocusEvent('focus'));
-  });
-  field.addEventListener('blur', () => {
-    composing = false;
-    textarea.dispatchEvent(new FocusEvent('blur'));
-  });
+  field.addEventListener('focus', () => textarea.dispatchEvent(new FocusEvent('focus')));
+  field.addEventListener('blur', () => textarea.dispatchEvent(new FocusEvent('blur')));
 
-  refill();
   element.append(field);
   return field;
 }

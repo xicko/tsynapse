@@ -114,6 +114,7 @@ const inOneFile = {
   [`${app}features/connect/code-picture.tsx`]: { ignore: ['^M h?v?h?-?z?'] },
   [`${app}features/devices/programs/set-up/use-install.ts`]: { ignore: ['^/bin/bash '] },
   [`${files}bundles.ts`]: { ignoreNames: ['others'] },
+  [`${files}on-device/kept-copies.ts`]: { ignore: ['^DocumentPicker$'] },
   [`${files}on-device/dropped-files.ts`]: { ignore: ['^Thumbs\\.db$'] },
   [`${files}on-device/pasted-files.ts`]: { ignore: ['^Screenshot '] },
   [`${files}on-device/types.ts`]: { ignore: ['^(The file cannot|This device has no room)'] },
@@ -148,7 +149,7 @@ const inOneFile = {
   [`${app}features/{remote/screen/player/player-view,terminals/emulator/emulator-view}.tsx`]: {
     ignore: ['\\.tsyn-'],
   },
-  [`${app}features/{remote/screen/player/typing,terminals/emulator/soft-keyboard}.ts`]: {
+  [`${app}features/terminals/emulator/guarded-field.ts`]: {
     ignore: ['^(Dead|Process|Unidentified)$'],
   },
   [`${app}features/remote/screen/screen-connection.ts`]: { ignore: ['^LostScreen$'] },

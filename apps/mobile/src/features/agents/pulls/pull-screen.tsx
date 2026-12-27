@@ -4,11 +4,11 @@ import { Bot, ExternalLink } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
+import { useOpened } from '@/components/use-opened';
 import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
 import { QueryView, SavedDataNotes } from '@/queries/query-view';
@@ -33,7 +33,6 @@ import { PullsObstacle } from './pulls-obstacle';
 import { PullShape } from './pulls-shape';
 import { useAge, type Age } from './read-before';
 
-const none: ReadonlySet<string> = new Set();
 const noFiles: readonly AgentPullRequestFile[] = [];
 
 type PageProps = { readonly projectId: string; readonly number: number };
@@ -118,26 +117,20 @@ function LoadedPull({ place, pull, query }: LoadedPullProps) {
   const { projectId, number } = place;
   const files = usePullFiles({ projectId, number }, pull.files > 0 ? pull.head : undefined);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const [open, setOpen] = useState(none);
-  const toggle = (path: string) =>
-    setOpen((before) => {
-      const next = new Set(before);
-      if (!next.delete(path)) next.add(path);
-      return next;
-    });
+  const { opened, toggle } = useOpened<string>();
   const shown = files.data ?? noFiles;
   const unlisted = files.data ? pull.files - shown.length : 0;
   return (
     <FlatList
       testID="pull"
       data={shown}
-      extraData={open}
+      extraData={opened}
       keyExtractor={({ path }) => path}
       renderItem={({ item }) => (
         <PullFile
           id={`pulls/${projectId}/${number}/${pull.head}`}
           file={item}
-          open={open.has(item.path)}
+          open={opened.has(item.path)}
           onToggle={toggle}
         />
       )}

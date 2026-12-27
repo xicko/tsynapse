@@ -3630,16 +3630,18 @@ msgstr "Асуух: “{words}”"
 
 #. placeholder {0}: node.displayName
 #: apps/mobile/src/features/agents/unpushed/computer-work.tsx
-msgid "Ask {0} again"
-msgstr "Дахин асуух: {0}"
+#, fuzzy
+#~ msgid "Ask {0} again"
+#~ msgstr "Дахин асуух: {0}"
 
-#: apps/mobile/src/features/nodes/computer-answer.tsx
+#: apps/mobile/src/features/nodes/computer-frame.tsx
+#, fuzzy
 msgid "Ask {displayName} again"
 msgstr "Дахин асуух: {displayName}"
 
-#: apps/mobile/src/features/agents/unpushed/computer-work.tsx
 #: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
-#: apps/mobile/src/features/nodes/computer-answer.tsx
+#: apps/mobile/src/features/nodes/computer-frame.tsx
+#, fuzzy
 msgid "Ask again"
 msgstr "Дахин асуух"
 
@@ -5453,8 +5455,8 @@ msgstr "Command-ыг хуулах"
 msgid "Copy the IP of {device}"
 msgstr "{device}-ийн IP-г хуулах"
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
-#: apps/mobile/src/features/terminals/pane/open-link.ts
+#: apps/mobile/src/components/open-link.ts
+#, fuzzy
 msgid "Copy the link"
 msgstr "Холбоосыг хуулах"
 
@@ -5921,9 +5923,9 @@ msgstr "Файлуудыг нээж чадсангүй."
 msgid "Could not open the folder."
 msgstr "Фолдерыг нээж чадсангүй."
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
 #: apps/mobile/src/features/notes/open-address.ts
-#: apps/mobile/src/features/terminals/pane/open-link.ts
+#, fuzzy
 msgid "Could not open the link"
 msgstr "Холбоосыг нээж чадсангүй"
 
@@ -8633,10 +8635,12 @@ msgid "It lasts until the next start. To keep it, set wakeonlan in netplan or 80
 msgstr "Дараагийн асалт хүртэл л үлдэнэ. Хадгалахын тулд netplan дотор wakeonlan эсвэл NetworkManager дотор 802-3-ethernet.wake-on-lan-г тохируулна уу."
 
 #: apps/mobile/src/features/terminals/pane/open-link.ts
-msgid "It leads to {host}."
-msgstr "{host} руу хөтөлнө."
+#, fuzzy
+#~ msgid "It leads to {host}."
+#~ msgstr "{host} руу хөтөлнө."
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
+#, fuzzy
 msgid "It leads to {shown}."
 msgstr "{shown} руу хөтөлнө."
 
@@ -8826,7 +8830,8 @@ msgstr "Хуваалцаагүй. Үүнийг илгээж болно. Жагс
 msgid "It was not turned on"
 msgstr "Асааж чадсангүй"
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
+#, fuzzy
 msgid "It writes a mail."
 msgstr "Имэйл бичнэ."
 
@@ -9419,8 +9424,8 @@ msgstr "{line}-р мөр"
 msgid "line {line}, removed"
 msgstr "{line}-р мөр, хассан"
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
-#: apps/mobile/src/features/terminals/pane/open-link.ts
+#: apps/mobile/src/components/open-link.ts
+#, fuzzy
 msgid "Link"
 msgstr "Холбоос"
 
@@ -12274,15 +12279,14 @@ msgstr "Зөвхөн бүтэн цаг, жишээ нь 07:00"
 msgid "Only you may call it. Codex would call it by itself."
 msgstr "Зөвхөн та дуудаж болно. Гэтэл Codex үүнийг өөрөө дуудна."
 
+#: apps/mobile/src/components/open-link.ts
 #: apps/mobile/src/features/agents/artifacts/save-to-files.ts
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
 #: apps/mobile/src/features/agents/start/start-results.tsx
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 #: apps/mobile/src/features/files/view/file-view.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
-#: apps/mobile/src/features/terminals/pane/open-link.ts
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
 msgid "Open"
 msgstr "Нээх"
@@ -12660,8 +12664,8 @@ msgstr "Терминалыг тусдаа хуудсанд нээх"
 msgid "Open the tmux session {name} on {computer}, {details}"
 msgstr "{computer} дээрх tmux session {name}-г нээх, {details}"
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
-#: apps/mobile/src/features/terminals/pane/open-link.ts
+#: apps/mobile/src/components/open-link.ts
+#, fuzzy
 msgid "Open this link?"
 msgstr "Энэ холбоосыг нээх үү?"
 
@@ -15293,7 +15297,8 @@ msgstr "Жижигрүүлэх"
 msgid "Smaller text"
 msgstr "Текстийг жижигрүүлэх"
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
+#, fuzzy
 msgid "Some of its letters can look like those of another address."
 msgstr "Зарим үсэг нь өөр хаягийнх шиг харагдаж магадгүй."
 
@@ -17697,9 +17702,9 @@ msgstr "Энэ төхөөрөмж файлыг өөрөө хүлээж авда�
 msgid "This device gets no more messages. To connect it again, copy the address in Bark."
 msgstr "Энэ төхөөрөмжид мэдэгдэл ирэхээ болино. Дахин холбохын тулд Bark дотроос хаягийг хуулна уу."
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
 #: apps/mobile/src/features/notes/open-address.ts
-#: apps/mobile/src/features/terminals/pane/open-link.ts
+#, fuzzy
 msgid "This device has no app for it."
 msgstr "Энэ төхөөрөмжид үүнийг нээх апп алга."
 

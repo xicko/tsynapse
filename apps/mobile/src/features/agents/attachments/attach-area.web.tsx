@@ -2,11 +2,11 @@ import { t } from '@lingui/core/macro';
 import { Paperclip } from '@tamagui/lucide-icons';
 import { showToast } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { use, useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
+import { use, useEffect, useEffectEvent, useRef } from 'react';
 
 import { DropHint } from '@/components/drop-hint.web';
-import { carriesFiles, readDrop } from '@/features/files/on-device/dropped-files';
 import { readPaste } from '@/features/files/on-device/pasted-files';
+import { useDropped } from '@/features/files/on-device/use-dropped';
 import { isCovered, isTyping } from '@/keyboard/free-keys';
 import { HasKeyboard } from '@/navigation/details/side';
 
@@ -40,7 +40,6 @@ export function AttachArea({
   const place = usePlace(draftName, initial);
   const isFocused = useIsFocused();
   const hasKeyboard = use(HasKeyboard);
-  const [over, setOver] = useState(false);
 
   const paste = useEffectEvent((event: ClipboardEvent) => {
     if (closed || event.defaultPrevented || !isFocused || isCovered()) return;
@@ -57,40 +56,19 @@ export function AttachArea({
     return () => document.removeEventListener('paste', onPaste);
   }, []);
 
-  const isOurs = ({ dataTransfer }: DragEvent) =>
-    !closed && carriesFiles(dataTransfer) && !isCovered();
-  const onDragOver = (event: DragEvent) => {
-    if (!isOurs(event)) return;
-    event.preventDefault();
-    setOver(true);
-  };
-  const onDragLeave = ({ currentTarget, relatedTarget }: DragEvent) => {
-    if (!(relatedTarget instanceof Node) || !currentTarget.contains(relatedTarget)) setOver(false);
-  };
-  const take = async (dropped: DataTransfer) => {
-    const { files, problem } = await readDrop(dropped);
-    if (files.length > 0) attach(place, files.map(pickedFrom));
-    if (problem)
-      showToast({ title: t`Not everything was added`, message: problem, tone: 'warning' });
-  };
-  const onDrop = (event: DragEvent) => {
-    setOver(false);
-    if (!isOurs(event)) return;
-    event.preventDefault();
-    void take(event.dataTransfer);
-  };
+  const { isOver, area } = useDropped({
+    mayTake: () => !closed && !isCovered(),
+    onDropped: ({ files, problem }) => {
+      if (files.length > 0) attach(place, files.map(pickedFrom));
+      if (problem)
+        showToast({ title: t`Not everything was added`, message: problem, tone: 'warning' });
+    },
+  });
 
   return (
-    <div
-      ref={own}
-      {...{ [areaMark]: '' }}
-      style={wholePage}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-    >
+    <div ref={own} {...{ [areaMark]: '' }} style={wholePage} {...area}>
       {children}
-      {over ? <DropHint icon={Paperclip}>{t`Drop to add it to ${to}`}</DropHint> : null}
+      {isOver ? <DropHint icon={Paperclip}>{t`Drop to add it to ${to}`}</DropHint> : null}
     </div>
   );
 }

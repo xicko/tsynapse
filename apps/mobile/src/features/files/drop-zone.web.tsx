@@ -1,12 +1,11 @@
 import { t } from '@lingui/core/macro';
 import { FolderDown } from '@tamagui/lucide-icons';
 import { oneOff, scale, Text } from '@tsynapse/ui';
-import { useState, type DragEvent } from 'react';
 import { View } from 'tamagui';
 
 import type { DropZoneProps } from './drop-zone';
-import { carriesFiles, readDrop } from './on-device/dropped-files';
 import { chosenAs } from './on-device/sources.web';
+import { useDropped } from './on-device/use-dropped';
 import { usePastedFiles } from './on-device/use-pasted-files';
 
 const cover = oneOff(0.9, 'the files below stay just visible');
@@ -37,33 +36,18 @@ function DropHint() {
 }
 
 export function DropZone({ onFiles, onRefused, children }: DropZoneProps) {
-  const [over, setOver] = useState(false);
   usePastedFiles(onFiles, always);
-
-  const onDragOver = (event: DragEvent) => {
-    if (!carriesFiles(event.dataTransfer)) return;
-    event.preventDefault();
-    setOver(true);
-  };
-  const onDragLeave = ({ currentTarget, relatedTarget }: DragEvent) => {
-    if (!(relatedTarget instanceof Node) || !currentTarget.contains(relatedTarget)) setOver(false);
-  };
-  const take = async (dropped: DataTransfer) => {
-    const { files, problem } = await readDrop(dropped);
-    if (files.length > 0) onFiles(files.map(chosenAs));
-    if (problem) onRefused(problem);
-  };
-  const onDrop = (event: DragEvent) => {
-    if (!carriesFiles(event.dataTransfer)) return;
-    event.preventDefault();
-    setOver(false);
-    void take(event.dataTransfer);
-  };
+  const { isOver, area } = useDropped({
+    onDropped: ({ files, problem }) => {
+      if (files.length > 0) onFiles(files.map(chosenAs));
+      if (problem) onRefused(problem);
+    },
+  });
 
   return (
-    <div style={fitting} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+    <div style={fitting} {...area}>
       {children}
-      {over ? <DropHint /> : null}
+      {isOver ? <DropHint /> : null}
     </div>
   );
 }

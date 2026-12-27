@@ -2,6 +2,7 @@ import { codeStyle, scale, Text, TextPart } from '@tsynapse/ui';
 import { memo, useMemo, useState } from 'react';
 import { Link } from '@tsynapse/ui/show/link';
 
+import { agreesToOpen } from '@/components/open-link';
 import { revealHidden } from '@/components/plain-text';
 import { openDevice } from '@/features/devices/open-device';
 
@@ -11,8 +12,9 @@ import { namesAnother, siteAt, type SiteAddress } from '../../sites/site-address
 import { useOpenSite } from '../../sites/site-queries';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
+import { hostOf } from '../markdown/link-targets';
 
-import { agreesToOpen, askToOpen } from './ask-to-open';
+import { askToOpen } from './ask-to-open';
 import { runGroups, type Run, type RunGroup } from './runs';
 import { SoftEdge } from './soft-edge';
 
@@ -99,7 +101,8 @@ function SiteLink({ target, site, sessionId, ...group }: SiteLinkProps) {
   const { mutate } = useOpenSite(sessionId, site.port);
   const text = group.group.runs.map((run) => run.text).join('');
   const open = async () => {
-    if (!namesAnother(text, site) || (await agreesToOpen(target))) mutate(site.path);
+    if (!namesAnother(text, site) || (await agreesToOpen(target, hostOf(target))))
+      mutate(site.path);
   };
   return (
     <Link inText onPress={() => void open()}>

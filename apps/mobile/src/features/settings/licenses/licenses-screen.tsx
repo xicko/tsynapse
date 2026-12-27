@@ -6,6 +6,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { useOpened } from '@/components/use-opened';
 import { isMissing } from '@/hub/is-missing';
 import { QueryView } from '@/queries/query-view';
 
@@ -18,18 +19,11 @@ const programs = [
   { value: 'tsyn', label: t`Hub and computers` },
 ] as const;
 
-const nothingOpen: ReadonlySet<Library> = new Set();
 const keyOf = ({ name, terms = '' }: Library) => `${name} ${terms}`;
 
 function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) {
   const [typed, setTyped] = useState('');
-  const [open, setOpen] = useState(nothingOpen);
-  const toggle = (library: Library) =>
-    setOpen((before) => {
-      const next = new Set(before);
-      if (!next.delete(library)) next.add(library);
-      return next;
-    });
+  const { opened, toggle } = useOpened<Library>();
 
   if (libraries.length === 0) {
     return (
@@ -49,10 +43,10 @@ function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) 
       <FlatList
         testID="libraries"
         data={withWords(libraries, typed)}
-        extraData={open}
+        extraData={opened}
         keyExtractor={keyOf}
         renderItem={({ item }) => (
-          <LibraryRow library={item} open={open.has(item)} onToggle={toggle} />
+          <LibraryRow library={item} open={opened.has(item)} onToggle={toggle} />
         )}
         initialNumToRender={16}
         windowSize={11}
