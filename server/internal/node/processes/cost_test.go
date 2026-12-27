@@ -19,3 +19,11 @@ func BenchmarkTheNumbersOfTheComputer(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkTheLargestPrograms(b *testing.B) {
+	for b.Loop() {
+		if _, err := listRunning(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

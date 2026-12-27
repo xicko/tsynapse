@@ -5778,6 +5778,54 @@
         ],
         "type": "object"
       },
+      "RunningProgram": {
+        "additionalProperties": true,
+        "properties": {
+          "memoryBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "percent": {
+            "format": "double",
+            "type": "number"
+          },
+          "processes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "processes",
+          "percent",
+          "memoryBytes"
+        ],
+        "type": "object"
+      },
+      "RunningPrograms": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunningProgram"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "ownOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "ScreenInput": {
         "additionalProperties": true,
         "properties": {
@@ -10599,7 +10647,7 @@
         }
       }
     },
-    "/terminal.run/stream": {
+    "/terminal.running_programs": {
       "post": {
         "requestBody": {
           "content": {
@@ -10616,7 +10664,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerminalPart"
+                  "$ref": "#/components/schemas/RunningPrograms"
                 }
               }
             },

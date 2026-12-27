@@ -2099,6 +2099,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/running-programs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner */
+    readonly get: operations['get-running-programs'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/unread-messages': {
     readonly parameters: {
       readonly query?: never;
@@ -8094,6 +8111,28 @@ export interface components {
       /** @description The yes of a person, which a command with asksFirst needs */
       readonly confirmed?: boolean;
     };
+    readonly RunningProgram: {
+      /**
+       * Format: int64
+       * @description Without what it shares with other programs
+       */
+      readonly memoryBytes: number;
+      /** @description The name of its file, never with what it was started with */
+      readonly name: string;
+      /**
+       * Format: double
+       * @description Of the processors of the whole computer, in the moment before the answer
+       */
+      readonly percent: number;
+      /** Format: int64 */
+      readonly processes: number;
+    };
+    readonly RunningPrograms: {
+      /** @description The ten that hold the most memory, and up to ten others that keep the processor busiest. All processes of one program count together */
+      readonly items: readonly components['schemas']['RunningProgram'][];
+      /** @description True when the system of this computer tells only about the programs of the account that tsynapse runs with */
+      readonly ownOnly: boolean;
+    };
     readonly Screen: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -9241,6 +9280,8 @@ export type RuleTrigger = components['schemas']['RuleTrigger'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type RunDelivery = components['schemas']['RunDelivery'];
 export type RunJobBody = components['schemas']['RunJobBody'];
+export type RunningProgram = components['schemas']['RunningProgram'];
+export type RunningPrograms = components['schemas']['RunningPrograms'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SecurityEvent = components['schemas']['SecurityEvent'];
@@ -13951,6 +13992,37 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-running-programs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['RunningPrograms'];
+        };
       };
       /** @description Error */
       readonly default: {

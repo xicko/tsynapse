@@ -11,6 +11,7 @@ import { messageAnswers } from './messages.ts';
 import { newestAnswers } from './newest.ts';
 import { oneAgentAnswers } from './one-agent.ts';
 import { pullAnswers } from './pulls.ts';
+import { programAnswers } from './programs.ts';
 import { ruleAnswers } from './rules.ts';
 import { takeBackAnswers } from './take-back.ts';
 
@@ -30,6 +31,7 @@ export const everyAnswer: EveryAnswer = {
   ...newestAnswers,
   ...oneAgentAnswers,
   ...pullAnswers,
+  ...programAnswers,
   ...ruleAnswers,
   ...takeBackAnswers,
 };

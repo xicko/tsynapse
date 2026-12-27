@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/packages"
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -37,6 +38,7 @@ type Executor struct {
 	usage    usage
 	requests *filerequests.Requests
 	pictures func() (folder string, err error)
+	programs processes.Programs
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -122,6 +124,9 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodFileSearch:  filesearch.Handle,
 		nodelink.MethodPackages:    packages.Handle,
 		nodelink.MethodPackageFile: packages.SetUp(e.settings.StateDir),
+		nodelink.MethodRunningPrograms: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.largestPrograms(ctx)
+		},
 		nodelink.MethodFileRequest: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.requests.Take(ctx, node.HubOf(hub), body)
 		},

@@ -10669,6 +10669,57 @@
         },
         "type": "object"
       },
+      "RunningProgram": {
+        "additionalProperties": false,
+        "properties": {
+          "memoryBytes": {
+            "description": "Without what it shares with other programs",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of its file, never with what it was started with",
+            "type": "string"
+          },
+          "percent": {
+            "description": "Of the processors of the whole computer, in the moment before the answer",
+            "format": "double",
+            "type": "number"
+          },
+          "processes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "processes",
+          "percent",
+          "memoryBytes"
+        ],
+        "type": "object"
+      },
+      "RunningPrograms": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The ten that hold the most memory, and up to ten others that keep the processor busiest. All processes of one program count together",
+            "items": {
+              "$ref": "#/components/schemas/RunningProgram"
+            },
+            "type": "array"
+          },
+          "ownOnly": {
+            "description": "True when the system of this computer tells only about the programs of the account that tsynapse runs with",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "ownOnly"
+        ],
+        "type": "object"
+      },
       "Screen": {
         "additionalProperties": false,
         "properties": {
@@ -19974,6 +20025,48 @@
         "summary": "Let an Android phone ring at alarm volume, or blink, for up to 2 minutes, so that somebody finds it",
         "tags": [
           "push"
+        ]
+      }
+    },
+    "/devices/{deviceId}/running-programs": {
+      "get": {
+        "operationId": "get-running-programs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunningPrograms"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner",
+        "tags": [
+          "devices"
         ]
       }
     },

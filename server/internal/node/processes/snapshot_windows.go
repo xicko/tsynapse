@@ -38,6 +38,14 @@ type jobProcesses struct {
 }
 
 func Look() (Snapshot, error) {
+	memory := map[uintptr]int64{}
+	err := eachProcess(func(listed *windows.SYSTEM_PROCESS_INFORMATION) {
+		memory[listed.UniqueProcessID] = listed.WorkingSetPrivateSize
+	})
+	return Snapshot{memory: memory}, err
+}
+
+func eachProcess(take func(listed *windows.SYSTEM_PROCESS_INFORMATION)) error {
 	for size := uint32(firstTable); size <= mostTable; size *= 2 {
 		table := make([]uint64, size/8)
 		err := windows.NtQuerySystemInformation(windows.SystemProcessInformation, unsafe.Pointer(&table[0]), size, nil)
@@ -45,25 +53,24 @@ func Look() (Snapshot, error) {
 			continue
 		}
 		if err != nil {
-			return Snapshot{}, fmt.Errorf("list processes: %w", err)
+			return fmt.Errorf("list processes: %w", err)
 		}
-		return Snapshot{memory: memoryIn(table, size)}, nil
+		goThrough(table, size, take)
+		return nil
 	}
-	return Snapshot{}, errors.New("list processes: there are too many")
+	return errors.New("list processes: there are too many")
 }
 
-func memoryIn(table []uint64, size uint32) map[uintptr]int64 {
-	memory := map[uintptr]int64{}
+func goThrough(table []uint64, size uint32, take func(listed *windows.SYSTEM_PROCESS_INFORMATION)) {
 	smallest := uint32(unsafe.Sizeof(windows.SYSTEM_PROCESS_INFORMATION{}))
 	for offset := uint32(0); offset+smallest <= size; {
 		listed := (*windows.SYSTEM_PROCESS_INFORMATION)(unsafe.Add(unsafe.Pointer(&table[0]), offset))
-		memory[listed.UniqueProcessID] = listed.WorkingSetPrivateSize
+		take(listed)
 		if listed.NextEntryOffset == 0 {
-			break
+			return
 		}
 		offset += listed.NextEntryOffset
 	}
-	return memory
 }
 
 func (t *Tree) Measure(seen Snapshot) Use {

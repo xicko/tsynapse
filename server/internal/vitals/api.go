@@ -70,7 +70,20 @@ type historyInput struct {
 	core.LookbackInput
 }
 
+type RunningPrograms struct {
+	Items   []RunningProgram `json:"items" nullable:"false" doc:"The ten that hold the most memory, and up to ten others that keep the processor busiest. All processes of one program count together"`
+	OwnOnly bool             `json:"ownOnly" doc:"True when the system of this computer tells only about the programs of the account that tsynapse runs with"`
+}
+
+type RunningProgram struct {
+	Name        string  `json:"name" doc:"The name of its file, never with what it was started with"`
+	Processes   int     `json:"processes"`
+	Percent     float64 `json:"percent" doc:"Of the processors of the whole computer, in the moment before the answer"`
+	MemoryBytes int64   `json:"memoryBytes" doc:"Without what it shares with other programs"`
+}
+
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device-vitals", http.MethodGet, "/devices/{deviceId}/vitals", tag, "Ask a connected computer how busy, full and warm it is now. Only for its owner", http.StatusOK), s.live)
 	huma.Register(api, core.Operation("get-device-vital-history", http.MethodGet, "/devices/{deviceId}/vital-history", tag, "Read how busy, full and warm a computer was, in steps of a minute or longer, for up to 7 days. Only for its owner", http.StatusOK), s.history)
+	huma.Register(api, core.Operation("get-running-programs", http.MethodGet, "/devices/{deviceId}/running-programs", tag, "Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.programs)
 }
