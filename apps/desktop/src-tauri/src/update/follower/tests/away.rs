@@ -74,3 +74,19 @@ fn a_hub_that_leaves_during_the_download_does_not_spoil_the_version() {
     bench.follower.linked();
     assert_eq!(bench.next(), installing("two"));
 }
+
+#[test]
+fn a_look_without_an_answer_is_made_up_for_without_a_link() {
+    let pace = Pace {
+        after_a_miss: Duration::from_millis(20),
+        ..QUICK
+    };
+    let bench = Bench::new(Some("two"), None, pace);
+    bench.hub.is_away.store(true, SeqCst);
+    bench.follower.look();
+    for _ in 0..2 {
+        assert_eq!(bench.next(), away());
+    }
+    bench.hub.is_away.store(false, SeqCst);
+    bench.until(&installing("two"));
+}

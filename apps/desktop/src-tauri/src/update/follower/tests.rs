@@ -16,6 +16,7 @@ const QUICK: Pace = Pace {
     next_look: LATER,
     next_try: Duration::from_millis(20),
     between_looks: Duration::ZERO,
+    after_a_miss: LATER,
     time_to_answer: Duration::ZERO,
 };
 
@@ -516,6 +517,20 @@ fn many_links_in_a_row_ask_once() {
     bench.nothing_more();
     bench.follower.look();
     assert_eq!(bench.next(), Step::NothingNewer);
+}
+
+#[test]
+fn a_link_soon_after_a_look_is_made_up_for() {
+    let pace = Pace {
+        between_looks: Duration::from_millis(200),
+        ..QUICK
+    };
+    let bench = Bench::new(None, None, pace);
+    bench.follower.linked();
+    assert_eq!(bench.next(), Step::NothingNewer);
+    *bench.hub.release.lock().unwrap() = Some("two");
+    bench.follower.linked();
+    bench.until(&installing("two"));
 }
 
 #[test]

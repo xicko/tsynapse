@@ -51,6 +51,7 @@ pub struct Pace {
     pub next_look: Duration,
     pub next_try: Duration,
     pub between_looks: Duration,
+    pub after_a_miss: Duration,
     pub time_to_answer: Duration,
 }
 
@@ -59,6 +60,7 @@ pub const PACE: Pace = Pace {
     next_look: Duration::from_hours(24),
     next_try: Duration::from_secs(60),
     between_looks: Duration::from_secs(60),
+    after_a_miss: Duration::from_mins(10),
     time_to_answer: Duration::from_mins(10),
 };
 
@@ -159,6 +161,7 @@ struct Round<S: Source> {
     looked_at: Option<Instant>,
     asked: Option<(String, Instant)>,
     waits_for_rest: bool,
+    next_look: Duration,
 }
 
 impl<S: Source> Round<S> {
@@ -168,6 +171,7 @@ impl<S: Source> Round<S> {
         }
         Self {
             source,
+            next_look: pace.next_look,
             pace,
             found: None,
             came_back,
@@ -192,7 +196,7 @@ impl<S: Source> Round<S> {
             pause = if self.waits_for_rest {
                 self.pace.next_try
             } else {
-                self.pace.next_look
+                self.next_look
             };
         }
     }
@@ -207,6 +211,11 @@ impl<S: Source> Round<S> {
             self.look().await
         } else {
             News::Old
+        };
+        self.next_look = match news {
+            News::Fresh => self.pace.next_look,
+            News::Old => self.pace.between_looks,
+            News::Missing => self.pace.after_a_miss,
         };
         self.waits_for_rest = false;
         if let Some(found) = self.found.take() {
