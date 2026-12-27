@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Text, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { faded } from '../theme/faded';
 import { FieldNote } from './field-note';
@@ -32,6 +32,7 @@ export function useFieldWords(
 type FieldFrameProps = FieldWords & {
   readonly noteId: string;
   readonly labelShown?: boolean;
+  readonly shown?: string;
   readonly shrinks?: boolean;
   readonly disabled?: boolean;
   readonly children: ReactNode;
@@ -43,6 +44,7 @@ export function FieldFrame({
   error,
   noteId,
   labelShown = true,
+  shown,
   shrinks = false,
   disabled = false,
   children,
@@ -54,9 +56,16 @@ export function FieldFrame({
       {...(shrinks ? { shrink: 1, minH: 0 } : {})}
     >
       {labelShown ? (
-        <Text fontSize="$3" color="$textMuted">
-          {label}
-        </Text>
+        <XStack justify="space-between" items="baseline" gap="$3">
+          <Text shrink={1} fontSize="$3" color="$textMuted">
+            {label}
+          </Text>
+          {shown ? (
+            <Text aria-hidden shrink={0} maxW="50%" fontSize="$3" fontVariant={['tabular-nums']}>
+              {shown}
+            </Text>
+          ) : null}
+        </XStack>
       ) : null}
       {children}
       <FieldNote id={noteId} hint={hint} error={error} />

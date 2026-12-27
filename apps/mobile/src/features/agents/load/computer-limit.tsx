@@ -51,6 +51,7 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
         />
         <View flex={1}>
           <Slider
+            labelShown={false}
             label={`Limit for the agents of ${name}`}
             value={settled}
             shown={limitShown(percent)}

@@ -5,6 +5,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { renderThemed } from '../testing/render';
 import { Slider } from './slider';
 
+const never = jest.fn();
 const slider = () => screen.getByRole('slider', { name: 'Limit' });
 
 function show(value = 50) {
@@ -18,8 +19,9 @@ function show(value = 50) {
   return told;
 }
 
+const toldToReact = () => new Promise((resolve) => setTimeout(resolve, 0));
 const drag = (last: State, ...places: readonly number[]) =>
-  act(() => {
+  act(async () => {
     const [first = 0, ...rest] = places;
     fireGestureHandler(getByGestureTestId('limit'), [
       { state: State.BEGAN, x: first },
@@ -27,6 +29,7 @@ const drag = (last: State, ...places: readonly number[]) =>
       ...rest.map((x) => ({ x })),
       { state: last, x: rest.at(-1) ?? first },
     ]);
+    await toldToReact();
   });
 
 test('it says what it is and how far it is', () => {
@@ -34,32 +37,32 @@ test('it says what it is and how far it is', () => {
   expect(slider()).toHaveAccessibilityValue({ min: 0, max: 100, now: 70, text: '70%' });
 });
 
-test('a finger moves it in steps and chooses when it lets go', () => {
+test('a finger moves it in steps and chooses when it lets go', async () => {
   const { onSlide, onChoose } = show();
-  drag(State.END, 112, 131, 133, 162);
+  await drag(State.END, 112, 131, 133, 162);
   expect(onSlide).toHaveBeenCalledWith(60);
   expect(onSlide).toHaveBeenCalledWith(75);
   expect(onChoose.mock.calls).toEqual([[75]]);
 });
 
-test('beyond its ends it stays at them', () => {
+test('beyond its ends it stays at them', async () => {
   const { onChoose } = show();
-  drag(State.END, 112, 400);
-  drag(State.END, 112, -30);
-  drag(State.END, 112, 12);
+  await drag(State.END, 112, 400);
+  await drag(State.END, 112, -30);
+  await drag(State.END, 112, 12);
   expect(onChoose.mock.calls).toEqual([[100], [0], [0]]);
 });
 
-test('a movement that the system takes away chooses nothing', () => {
+test('a movement that the system takes away chooses nothing', async () => {
   const { onChoose } = show();
-  drag(State.CANCELLED, 112, 160);
+  await drag(State.CANCELLED, 112, 160);
   expect(onChoose).not.toHaveBeenCalled();
   expect(slider()).toHaveAccessibilityValue({ now: 50 });
 });
 
-test('back where it was nothing is chosen', () => {
+test('back where it was nothing is chosen', async () => {
   const { onChoose } = show();
-  drag(State.END, 112, 160, 112);
+  await drag(State.END, 112, 160, 112);
   expect(onChoose).not.toHaveBeenCalled();
 });
 
@@ -68,4 +71,21 @@ test('a screen reader moves it by one step', () => {
   fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
   fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
   expect(onChoose.mock.calls).toEqual([[95]]);
+});
+
+test('while it is off nothing moves it', () => {
+  renderThemed(
+    <Slider
+      disabled
+      label="Limit"
+      shown="50%"
+      step={5}
+      testID="limit"
+      value={50}
+      onChoose={never}
+    />,
+  );
+  expect(slider()).toBeDisabled();
+  expect(slider()).toHaveProp('accessibilityActions', []);
+  expect(screen.getByText('50%', { includeHiddenElements: true })).toBeOnTheScreen();
 });

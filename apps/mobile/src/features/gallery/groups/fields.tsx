@@ -128,8 +128,30 @@ function Sliders({ data }: ShownProps) {
   return (
     <YStack gap="$3">
       <Slider label="Limit" value={value} shown={`${value}%`} step={5} onChoose={setValue} />
-      <Slider label="At its start" value={0} shown="0%" step={5} onChoose={setValue} />
-      <Slider label="At its end" value={100} shown="100%" step={5} onChoose={setValue} />
+      <Slider
+        label={data.line}
+        hint={data.line}
+        value={0}
+        shown="0%"
+        step={5}
+        onChoose={setValue}
+      />
+      <Slider
+        label="At its end"
+        error={data.problem}
+        value={100}
+        shown="100%"
+        step={5}
+        onChoose={setValue}
+      />
+      <Slider
+        disabled
+        label="Not now"
+        value={start}
+        shown={`${start}%`}
+        step={5}
+        onChoose={setValue}
+      />
     </YStack>
   );
 }

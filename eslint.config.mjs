@@ -146,7 +146,7 @@ const movesWhatIsBeside = [
   'packages/ui/src/components/reveal.tsx',
 ];
 const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
-const waitsForRepair = ['packages/ui/src/components/{progress-bar,slider}.tsx'];
+const waitsForRepair = ['packages/ui/src/components/progress-bar.tsx'];
 
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
