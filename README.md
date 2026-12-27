@@ -78,8 +78,8 @@ you need [tailscale](https://tailscale.com/download) on every device, and one li
 there are no finished downloads yet, so you build a release once, on any linux computer or mac with git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io) and about 8 gb of free disk. with the android sdk the android app is in it too.
 
 ```bash
-git clone https://github.com/xicko/tsynapse.git
-cd tsynapse
+git clone https://github.com/xicko/tsynapse.git tsynapse-source
+cd tsynapse-source
 pnpm install
 pnpm release
 ```

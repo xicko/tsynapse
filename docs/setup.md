@@ -31,10 +31,12 @@ First you build a release, then you install the hub, connect each computer, and 
 - **About 8 GB of free disk.** The Android app needs disk, memory and time on top, about as much as a usual Android build. A small rented server is too weak for it.
 
 ```bash
-git clone https://github.com/xicko/tsynapse.git
-cd tsynapse
+git clone https://github.com/xicko/tsynapse.git tsynapse-source
+cd tsynapse-source
 pnpm install
 ```
+
+The source has a name of its own, because the hub lives in `~/tsynapse` when this computer also becomes the hub.
 
 ### The Android app
 

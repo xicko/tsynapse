@@ -175,6 +175,9 @@ find_processor() {
 }
 
 prepare_home() {
+  if [ -e "$home/.git" ] && [ -z "$(value_in "$settings" TSYNAPSE_DATABASE_PASSWORD)" ]; then
+    fail "the source code is in $home, where the hub wants to live. Give the source another name, then install again: mv $home $home-source"
+  fi
   logins=$1
   if [ -z "$logins" ] && [ "$owner" != tagged-devices ]; then
     logins=$owner

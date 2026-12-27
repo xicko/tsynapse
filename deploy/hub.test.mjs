@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -40,6 +48,22 @@ test('an install without a usable login leaves nothing behind', async (t) => {
     assert.equal(existsSync(computer.home), false);
     assert.deepEqual(computer.docker.images, []);
   }
+});
+
+test('the hub does not move into the folder of the source code', async (t) => {
+  const computer = new Computer(t);
+  const source = join(computer.home, '.git');
+  mkdirSync(source, { recursive: true });
+  const script = join(await computer.release('v1'), 'hub.sh');
+  refused(computer.run(script, ['install', login]), /mv .*tsynapse .*tsynapse-source/);
+  assert.deepEqual(readdirSync(computer.home), ['.git']);
+  assert.deepEqual(computer.docker.images, []);
+
+  renameSync(computer.home, `${computer.home}-source`);
+  succeeded(computer.run(script, ['install', login]));
+  mkdirSync(source);
+  succeeded(await computer.install('v2'));
+  assert.equal(computer.docker.running, 'v2');
 });
 
 test('without a login the hub belongs to the owner of the computer', async (t) => {
