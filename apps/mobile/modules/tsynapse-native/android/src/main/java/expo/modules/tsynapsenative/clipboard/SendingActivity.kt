@@ -51,7 +51,7 @@ internal abstract class SendingActivity : CardActivity() {
   private suspend fun share(text: String, isSensitive: Boolean): HubReply<Unit> {
     say(getString(R.string.tsynapse_send_working), isWorking = true)
     isSending = true
-    val reply = services.clips.share(text, isSensitive)
+    val reply = services.clipboard.clips.share(text, isSensitive)
     isSending = false
     if (isLeft) finish()
     return reply

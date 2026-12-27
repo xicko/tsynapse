@@ -38,8 +38,8 @@ internal class PushService : FirebaseMessagingService() {
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
     when (message.data[NUDGE]) {
-      FILES, OFFERS -> return services.lookForFiles()
-      CLIPBOARD -> return services.arrivals.lookSoon()
+      FILES -> return services.lookForFiles()
+      CLIPBOARD -> return services.clipboard.arrivals.lookSoon()
       ANSWERS -> return services.carryOutAnswers()
     }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }

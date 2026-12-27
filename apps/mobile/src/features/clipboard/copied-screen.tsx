@@ -93,7 +93,7 @@ function Shared({ settings }: PartProps) {
       </Reveal>
       <View>
         <ShareSwitch settings={settings} />
-        <TakeCopiesRow />
+        <TakeCopiesRow withPictures={settings.clipboardPictures === true} />
         <SendTileRow />
       </View>
     </YStack>

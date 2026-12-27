@@ -82,7 +82,7 @@ class SendingTest {
   }
 
   private val trustedApps: TrustedApps
-    get() = services.current.trustedApps
+    get() = services.current.clipboard.trustedApps
 
   private fun install(packageName: String, name: String, installedAt: Long = 1) {
     val installed = PackageInfo().apply {

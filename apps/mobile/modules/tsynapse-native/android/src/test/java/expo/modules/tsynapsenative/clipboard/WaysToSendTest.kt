@@ -38,10 +38,10 @@ class WaysToSendTest {
   @Test
   fun `the menu of other apps has the entry only while the clipboard is shared`() {
     assertEquals(emptyList<String>(), offered)
-    current.waysToSend.offer(isShared = true)
+    current.clipboard.waysToSend.offer(isShared = true)
     assertEquals(listOf("CopyToOthers"), offered)
     assertEquals(List(2) { COMPONENT_ENABLED_STATE_ENABLED }, states)
-    current.waysToSend.offer(isShared = false)
+    current.clipboard.waysToSend.offer(isShared = false)
     assertEquals(emptyList<String>(), offered)
     assertEquals(List(2) { COMPONENT_ENABLED_STATE_DEFAULT }, states)
   }
@@ -49,7 +49,7 @@ class WaysToSendTest {
   @Test
   fun `another hub starts without the ways to send`() {
     current.useHub("http://first.test:7420")
-    current.waysToSend.offer(isShared = true)
+    current.clipboard.waysToSend.offer(isShared = true)
     current.useHub("http://first.test:7420")
     assertEquals(listOf("CopyToOthers"), offered)
     current.useHub("http://second.test:7420")

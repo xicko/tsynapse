@@ -96,9 +96,12 @@ func (s *Service) createPicture(ctx context.Context, input *SharePictureInput) (
 	if err != nil {
 		return nil, err
 	}
-	kept, _, err := s.add(ctx, owner, clip{picture: copied, key: input.IdempotencyKey, cameFrom: s.originOf(owner, copied)}, pictureKeptFor, emptied)
+	kept, isNew, err := s.add(ctx, owner, clip{picture: copied, key: input.IdempotencyKey}, pictureKeptFor, emptied)
 	if err != nil {
 		return nil, err
+	}
+	if isNew {
+		s.tellPhones(ctx, owner)
 	}
 	shown := toClip(kept)
 	return &created{CacheControl: neverStored, Location: httpx.BasePath + "/clips/" + shown.ID, Body: shown}, nil

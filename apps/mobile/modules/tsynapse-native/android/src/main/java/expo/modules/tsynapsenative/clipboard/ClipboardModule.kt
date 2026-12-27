@@ -20,17 +20,17 @@ class ClipboardModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TsynapseClipboard")
 
-    Function("offer") { isShared: Boolean -> services.waysToSend.offer(isShared) }
+    Function("offer") { isShared: Boolean -> services.clipboard.waysToSend.offer(isShared) }
 
     Function("takesCopies") { services.settings.takesCopies }
 
     Function("takeCopies") { enabled: Boolean -> services.takeCopies(enabled) }
 
     Function("trustedApps") {
-      services.trustedApps.all().map { mapOf("packageName" to it.packageName, "name" to it.name) }
+      services.clipboard.trustedApps.all().map { mapOf("packageName" to it.packageName, "name" to it.name) }
     }
 
-    Function("forgetApp") { packageName: String -> services.trustedApps.forget(packageName) }
+    Function("forgetApp") { packageName: String -> services.clipboard.trustedApps.forget(packageName) }
 
     Function("hasTile") { services.settings.hasSendTile }
 

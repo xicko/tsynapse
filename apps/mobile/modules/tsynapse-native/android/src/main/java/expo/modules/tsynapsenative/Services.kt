@@ -12,12 +12,7 @@ import expo.modules.tsynapsenative.bubble.Answers
 import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
-import expo.modules.tsynapsenative.chat.ChatApi
-import expo.modules.tsynapsenative.clipboard.Arrivals
-import expo.modules.tsynapsenative.clipboard.ClipApi
-import expo.modules.tsynapsenative.clipboard.TrustedApps
-import expo.modules.tsynapsenative.clipboard.WaysToSend
-import expo.modules.tsynapsenative.commands.Commands
+import expo.modules.tsynapsenative.clipboard.SharedClipboard
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
@@ -134,7 +129,6 @@ import java.net.InetAddress
 
 private const val TIME_FOR_A_TAP = 20_000L
 private const val TIME_TO_PAIR = 60_000L
-private const val TIME_FOR_A_COPY = 8_000L
 private const val TIME_FOR_AN_ANSWER = 6_000L
 private const val UNTIL_ANDROID_HAS_TIDIED_UP = 5_000L
 
@@ -289,9 +283,7 @@ internal class Services(
   private val catchUp = CatchUp(push, lostMessages, scope)
   val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
   val tags = TagApi(quickCalls)
-  val clips = ClipApi(quickCalls)
-  val waysToSend = WaysToSend(context, settings)
-  val arrivals = Arrivals(context, settings, ClipApi(quickCalls.within(TIME_FOR_A_COPY)), waysToSend, network::start, schedule::takeCopy)
+  val clipboard = SharedClipboard(context, settings, quickCalls, network, schedule::takeCopy)
   private val answersFromElsewhere = AnswersFromElsewhere(
     context = context,
     api = AnswerApi(quickCalls.within(TIME_FOR_AN_ANSWER)),
@@ -300,9 +292,7 @@ internal class Services(
     deviceId = { if (hub.knowsThisDevice()) settings.deviceId else null },
     shown = MirrorListener::shownNow,
   )
-  val trustedApps = TrustedApps(settings)
-  val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
-  val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
+  val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val rest = Rest(transfers.engine::isMoving)
   val failures = AppFailures(context, database)
   val updates = Updates(
@@ -331,7 +321,7 @@ internal class Services(
       kept.forgetAll()
       atWork.forget()
       shareTargets.clear()
-      waysToSend.offer(isShared = false)
+      clipboard.hubChanged()
       bubbles.clear()
       answers.hubChanged()
       widgets.paint()
@@ -399,6 +389,7 @@ internal class Services(
 
   private fun forgetWhatThisHubSent() {
     kept.forgetAll()
+    clipboard.pictures.dropAllBut(null)
     settings.messagesLostSince = null
   }
 
@@ -477,7 +468,7 @@ internal class Services(
   }
 
   fun takeCopies(enabled: Boolean) {
-    settings.takesCopies = enabled
+    clipboard.takeCopies(enabled)
     schedule.lookForFiles()
   }
 
@@ -517,7 +508,7 @@ internal class Services(
 
     override fun tailnetCameUp() {
       tailnet.cameUp()
-      arrivals.tailnetCameUp()
+      clipboard.arrivals.tailnetCameUp()
     }
 
     override fun costChanged() = transfers.look()

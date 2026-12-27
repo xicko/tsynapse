@@ -4,7 +4,12 @@ import { useState } from 'react';
 import { View } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
-function TakingSwitch({ clipboard }: { readonly clipboard: PhoneClipboard }) {
+type TakeCopiesRowProps = { readonly withPictures: boolean };
+
+function TakingSwitch({
+  clipboard,
+  withPictures,
+}: TakeCopiesRowProps & { readonly clipboard: PhoneClipboard }) {
   const [takes, setTakes] = useState(clipboard.takesCopies);
   const change = (enabled: boolean) => {
     clipboard.takeCopies(enabled);
@@ -13,13 +18,18 @@ function TakingSwitch({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   return (
     <View pt="$3">
       <Group>
-        <SwitchRow label={t`Copy to this phone`} icon="phone" value={takes} onChange={change} />
+        <SwitchRow
+          label="Copy it to this phone, too"
+          hint={withPictures ? 'Pictures only on Wi-Fi' : undefined}
+          value={takes}
+          onChange={change}
+        />
       </Group>
     </View>
   );
 }
 
-export function TakeCopiesRow() {
+export function TakeCopiesRow({ withPictures }: TakeCopiesRowProps) {
   const { clipboard } = tsynapseNative;
-  return clipboard ? <TakingSwitch clipboard={clipboard} /> : null;
+  return clipboard ? <TakingSwitch clipboard={clipboard} withPictures={withPictures} /> : null;
 }

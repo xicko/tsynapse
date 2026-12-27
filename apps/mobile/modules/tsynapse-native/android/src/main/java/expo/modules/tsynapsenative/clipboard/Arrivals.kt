@@ -20,6 +20,7 @@ internal class Arrivals(
   private val context: Context,
   private val settings: ServiceSettings,
   private val api: ClipApi,
+  private val pictures: CopiedPictures,
   private val waysToSend: WaysToSend,
   private val followNetwork: () -> Unit,
   val lookSoon: () -> Unit,
@@ -31,8 +32,8 @@ internal class Arrivals(
 
   suspend fun look(): Boolean = turn.withLock {
     val latest = if (settings.hubUrl != null && settings.takesCopies) api.latest() else null
-    missedTheHub = latest == HubReply.Away
-    if (latest is HubReply.Given) take(latest.value)
+    val taken = if (latest is HubReply.Given) take(latest.value) else latest
+    missedTheHub = taken == HubReply.Away
     if (missedTheHub) followNetwork()
     !missedTheHub
   }
@@ -41,12 +42,21 @@ internal class Arrivals(
     if (missedTheHub) lookSoon()
   }
 
-  private fun take(latest: Clip) {
+  private suspend fun take(latest: Clip): HubReply<ClipData>? {
     waysToSend.offer(isShared = true)
-    if (!isWanted(latest)) return
-    val clip = ClipData.newPlainText(context.getString(R.string.tsynapse_arrival_label), latest.text)
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-    settings.lastArrival = latest.id
+    if (!isWanted(latest)) return null
+    val content = when (latest.picture) {
+      null -> HubReply.Given(ClipData.newPlainText(context.getString(R.string.tsynapse_arrival_label), latest.text))
+      else -> pictures.load(latest.id, latest.picture)
+    }
+    if (content is HubReply.Given && settings.takesCopies) put(latest.id, content.value)
+    return content
+  }
+
+  private fun put(id: String, content: ClipData) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(content)
+    settings.lastArrival = id
+    pictures.dropAllBut(id)
     tellOnce()
   }
 

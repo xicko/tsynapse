@@ -28,9 +28,11 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 private const val OWN = "copied on the phone"
+private const val LATEST = "/api/v1/clips/latest?pictures=true"
 private val hubTime = TimeUnit.DAYS.toMillis(20_000)
 
 @RunWith(RobolectricTestRunner::class)
@@ -39,6 +41,8 @@ class ArrivalsTest {
   private val service = Robolectric.buildService(PushService::class.java).get()
   private val clipboard = context.getSystemService(ClipboardManager::class.java)
   private val notifications = context.getSystemService(NotificationManager::class.java)
+  private val networks = FakeNetworks()
+  private val folder = File(context.cacheDir, "copied")
   private var latest: () -> MockResponse = { clip("1", "Milk") }
 
   @Before
@@ -47,24 +51,54 @@ class ArrivalsTest {
     val settings = services.current.settings
     settings.useHub(services.hub.url)
     settings.rememberDevice(services.hub.url, "phone-1", onTailnet = false)
-    services.hub.respond = { if (it.path == "/api/v1/clips/latest") latest() else null }
+    services.hub.respond = {
+      when (it.path) {
+        LATEST -> latest()
+        "/api/v1/clips/p1/picture" -> content("image/png", "first")
+        "/api/v1/clips/p2/picture" -> content("image/jpeg", "second")
+        else -> null
+      }
+    }
     copyHere()
   }
 
   @After
   fun close() = services.close()
 
-  private fun clip(id: String, text: String, deviceId: String = "desk", minutes: Long = 0, sensitive: Boolean = false) =
-    TestHub.json(
-      JSONObject()
-        .put("id", id)
-        .put("deviceId", deviceId)
-        .put("deviceName", deviceId)
-        .put("text", text)
-        .put("sensitive", sensitive)
-        .put("copiedAt", timestamp(hubTime - TimeUnit.MINUTES.toMillis(minutes)))
-        .toString(),
-    ).setHeader("Date", "Fri, 04 Oct 2024 00:00:00 GMT")
+  private fun clip(
+    id: String,
+    text: String,
+    deviceId: String = "desk",
+    minutes: Long = 0,
+    sensitive: Boolean = false,
+    picture: JSONObject? = null,
+  ) = TestHub.json(
+    JSONObject()
+      .put("id", id)
+      .put("deviceId", deviceId)
+      .put("deviceName", deviceId)
+      .put("text", text)
+      .put("sensitive", sensitive)
+      .put("copiedAt", timestamp(hubTime - TimeUnit.MINUTES.toMillis(minutes)))
+      .putOpt("picture", picture)
+      .toString(),
+  ).setHeader("Date", "Fri, 04 Oct 2024 00:00:00 GMT")
+
+  private fun picture(id: String, mediaType: String, size: Long) =
+    clip(id, "", picture = JSONObject().put("mediaType", mediaType).put("sizeBytes", size))
+
+  private val first = { picture("p1", "image/png", 5) }
+
+  private val second = { picture("p2", "image/jpeg", 6) }
+
+  private fun content(mediaType: String, bytes: String) =
+    MockResponse().setHeader("Content-Type", mediaType).setBody(bytes)
+
+  private val copiedPicture: String?
+    get() = clipboard.primaryClip?.getItemAt(0)?.uri?.let { address ->
+      val bytes = context.contentResolver.openInputStream(address)?.use { it.readBytes().decodeToString() }
+      "${clipboard.primaryClipDescription?.getMimeType(0)} $bytes"
+    }
 
   private fun copyHere() = clipboard.setPrimaryClip(ClipData.newPlainText("", OWN))
 
@@ -94,7 +128,7 @@ class ArrivalsTest {
     get() = clipboard.primaryClip?.getItemAt(0)?.text.toString()
 
   private val asked: Int
-    get() = services.hub.requests.count { it.path == "/api/v1/clips/latest" }
+    get() = services.hub.requests.count { it.path == LATEST }
 
   @Test
   fun `a text from another device is put into the clipboard once`() {
@@ -152,13 +186,72 @@ class ArrivalsTest {
     missTheHub(noAnswer)
     latest = { clip("1", "Milk", minutes = 9) }
     val waiting = services.active("copy").single().id
-    FakeNetworks().tailnetComesUp()
+    networks.tailnetComesUp()
     waitUntil("a new look took the place of the one that waited") { services.active("copy").single().id != waiting }
     startLooking()
     waitUntil("the text arrived") { copied == "Milk" }
     waitUntil("nothing waits any more") { services.active("copy").isEmpty() }
-    services.current.arrivals.tailnetCameUp()
+    services.current.clipboard.arrivals.tailnetCameUp()
     assertTrue(services.active("copy").isEmpty())
+  }
+
+  @Test
+  fun `a picture arrives on Wi-Fi, and the phone keeps only the one in the clipboard`() {
+    networks.onWifi()
+    latest = first
+    nudge()
+    assertEquals("image/png first", copiedPicture)
+    latest = second
+    nudge()
+    assertEquals("image/jpeg second", copiedPicture)
+    assertEquals(1, folder.list()?.size)
+    latest = { clip("3", "Bread") }
+    nudge()
+    assertEquals("Bread", copied)
+    assertEquals(0, folder.list()?.size)
+  }
+
+  @Test
+  fun `no picture comes by itself over a network that costs something`() {
+    networks.onMobile()
+    latest = first
+    nudge()
+    assertEquals(OWN, copied)
+    assertEquals(0, services.hub.requests.count { it.path.endsWith("/picture") })
+    networks.onWifi()
+    nudge()
+    assertEquals("image/png first", copiedPicture)
+  }
+
+  @Test
+  fun `leaves alone a picture that is too large, unknown or already gone`() {
+    networks.onWifi()
+    listOf(
+      picture("p1", "image/png", (10L shl 20) + 1),
+      picture("p1", "image/svg+xml", 5),
+      picture("p3", "image/png", 5),
+    ).forEach { answer ->
+      latest = { answer }
+      nudge()
+      assertEquals(OWN, copied)
+    }
+  }
+
+  @Test
+  fun `a picture leaves the phone after an hour, and at once when this phone takes no more`() {
+    networks.onWifi()
+    latest = first
+    nudge()
+    services.current.clipboard.pictures.dropOld()
+    val kept = checkNotNull(folder.listFiles()).single()
+    kept.setLastModified(System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(61))
+    services.current.clipboard.pictures.dropOld()
+    assertEquals(0, folder.list()?.size)
+    latest = second
+    nudge()
+    assertEquals(1, folder.list()?.size)
+    services.current.takeCopies(false)
+    assertEquals(0, folder.list()?.size)
   }
 
   @Test

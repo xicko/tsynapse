@@ -43,12 +43,14 @@ Programs mark text that should not be stored, with the markers of [nspasteboard.
 
 ## Arriving on Android
 
-- **A push message without a text wakes the app,** and the app fetches the text from the hub. **Copy to this phone** disables this for one phone. Without Firebase nothing arrives automatically.
-- **If the hub is not reachable, the phone retries** up to 5 times in the next 5 minutes, and immediately when Tailscale connects. A sleeping phone does it when it wakes up. After that it waits for the next message.
-- **Old text is not copied.** Text that is older than 10 minutes is ignored, so that nobody finds something from this morning in the clipboard. It is still on the page **Copied**.
-- **Sensitive text is not copied automatically.** The phone could not remove it from the clipboard when it expires.
-- **The phone cannot read the clipboard before it writes.** Only the timestamps decide which copy is newer.
-- **Android shows a small preview** for each text that arrives while the phone is unlocked, from Android 13 on. Apps cannot disable that.
+- **A push message without a text wakes the app,** and the app reads the text from the hub. **Copy it to this phone, too** turns that off for one phone. Without Firebase nothing arrives by itself.
+- **When the hub is out of reach, the phone looks again** up to 5 times in the next 5 minutes, and at once when Tailscale connects. A phone that sleeps does it when it wakes up. Then it stops until the next message.
+- **A picture arrives by itself only where the network costs nothing.** Elsewhere it waits on the page **Copied** for a press. When Wi-Fi ends in the middle, the phone stops loading it.
+- **The phone keeps one picture,** the one in its clipboard, as a file that only a program that pastes can read. The next copy takes its place. It is deleted after an hour at the next tidying up, and at once when the phone takes no more copies.
+- **Now or not at all.** A text that is older than 10 minutes is left alone, so nobody finds something from this morning in the clipboard. It is on the page **Copied**.
+- **A sensitive text does not arrive by itself.** The phone could not take it out again when its time is over.
+- **The phone cannot see what it replaces.** The newer copy wins by the time of the text alone.
+- **Android shows a small preview** at each text that arrives while the phone is unlocked, from Android 13 on. No app can turn that off.
 
 ## In the panel of the desktop app
 

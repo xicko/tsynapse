@@ -85,6 +85,17 @@ func (r *rig) wantPictures(want ...Clip) {
 	}
 }
 
+func TestAPhoneIsToldOnceOfAPicture(t *testing.T) {
+	t.Parallel()
+	r := newPictureRig(t)
+	r.fixture.Devices.Items = []core.Device{{ID: "pocket1", Name: "pocket1", OwnerLogin: laptop.Login, ReceivesCopies: true}}
+	r.shoots(laptop, screenshot(t, 1))
+	r.shoots(laptop, screenshot(t, 1))
+	if got := r.fixture.Push.Nudged(core.NudgeClipboard); !slices.Equal(got, []string{"pocket1"}) {
+		t.Fatalf("told %q", got)
+	}
+}
+
 func TestAPictureReachesTheOtherDevices(t *testing.T) {
 	t.Parallel()
 	r := newPictureRig(t)

@@ -25,8 +25,8 @@ internal class CopyToOthers : SendingActivity() {
       beginning = beginningOf(text),
       always = app?.let { getString(R.string.tsynapse_send_always, it.name) },
     )
-    if (app != null && always) services.trustedApps.trust(app)
+    if (app != null && always) services.clipboard.trustedApps.trust(app)
   }
 
-  private fun isTrusted(app: CallingApp) = app.packageName == packageName || services.trustedApps.trusts(app)
+  private fun isTrusted(app: CallingApp) = app.packageName == packageName || services.clipboard.trustedApps.trusts(app)
 }

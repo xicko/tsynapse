@@ -62,7 +62,7 @@ internal class InboxWorker(context: Context, parameters: WorkerParameters) : Ser
 }
 
 internal class CopyWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
-  override suspend fun run(services: Services): Boolean = services.arrivals.look()
+  override suspend fun run(services: Services): Boolean = services.clipboard.arrivals.look()
 }
 
 internal class LostMessagesWorker(context: Context, parameters: WorkerParameters) :
@@ -122,6 +122,7 @@ internal class CleanupWorker(context: Context, parameters: WorkerParameters) : S
     services.keepListening()
     services.outbox.dropExpired()
     services.kept.dropOld()
+    services.clipboard.pictures.dropOld()
     return true
   }
 }
