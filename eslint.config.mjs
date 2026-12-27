@@ -129,6 +129,15 @@ const partsOfTamagui = {
     'Use `Waiting`, `Line`, `Avatar`, `Accordion`, `Checkbox`, `ChoiceList` or `Switch` of `@tsynapse/ui`. They bring the name, the look and the calm.',
 };
 
+const interfaces = [
+  {
+    selector:
+      'TSInterfaceDeclaration[id.name!=/^(Sheets|paths|components|operations)$/]:not(TSModuleDeclaration *)',
+    message:
+      'Write a type. Only what several files add to is an interface, such as Sheets, and what openapi-typescript writes.',
+  },
+];
+
 const casts = [
   {
     selector:
@@ -196,7 +205,15 @@ const asksAgain = [
       'This goes on asking while another page covers this one. Add enabled: use(PageIsShown), or ask only without the live connection with usePollingWithoutEvents.',
   },
 ];
-const anyCode = [...casts, ...comparisons, ...stores, ...keysOfQueries, ...asksAgain, ...silence];
+const anyCode = [
+  ...interfaces,
+  ...casts,
+  ...comparisons,
+  ...stores,
+  ...keysOfQueries,
+  ...asksAgain,
+  ...silence,
+];
 const code = [...anyCode, ...saidByTheHub];
 const readsOlderHubs = ['apps/mobile/src/hub/{older-hub,unknown-property}.ts'];
 

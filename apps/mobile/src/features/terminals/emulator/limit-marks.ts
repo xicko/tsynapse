@@ -8,9 +8,9 @@ const widthShift = 1;
 const widthMask = 3;
 const countShift = 3;
 
-interface UnicodeAddon {
+type UnicodeAddon = {
   activate(terminal: { readonly unicode: Pick<Terminal['unicode'], 'register'> }): void;
-}
+};
 
 function unicode11(): IUnicodeVersionProvider | undefined {
   const addon: UnicodeAddon = new Unicode11Addon();

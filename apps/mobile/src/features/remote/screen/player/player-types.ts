@@ -6,9 +6,9 @@ export type PlayerCommand =
   | { readonly do: 'read'; readonly base64: string }
   | { readonly do: 'focus' | 'blur' };
 
-export interface PlayerHandle extends DOMImperativeFactory {
+export type PlayerHandle = DOMImperativeFactory & {
   readonly run: DOMImperativeFactory[string];
-}
+};
 
 export type PlayerViewEvents = {
   readonly onReady: () => void;

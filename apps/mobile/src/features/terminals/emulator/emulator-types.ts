@@ -39,9 +39,9 @@ export type EmulatorCommand =
   | { readonly do: 'insert' | 'paste'; readonly text: string }
   | { readonly do: 'copy' | 'focus' | 'blur' };
 
-export interface EmulatorHandle extends DOMImperativeFactory {
+export type EmulatorHandle = DOMImperativeFactory & {
   readonly run: DOMImperativeFactory[string];
-}
+};
 
 export type EmulatorViewProps = EmulatorEvents & {
   readonly ref?: Ref<EmulatorHandle>;
