@@ -10,12 +10,14 @@ import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { conversationKey, sequenceOf } from '../agent-routes';
+import { PageWithBar } from '../bottom-bar';
 import { providerName } from '../names';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { useConversation, type ConversationPlace } from './conversation-queries';
 import { ConversationTimeline } from './conversation-timeline';
+import { GoOnBar } from './go-on-bar';
 
 type AboutProps = { readonly nodeId: string; readonly conversation: AgentConversation };
 
@@ -54,7 +56,7 @@ export function ConversationPage(place: ConversationPlace) {
           const [first] = parts;
           if (!first) return null;
           return (
-            <>
+            <PageWithBar>
               <PageTitle>{revealHidden(first.conversation.title)}</PageTitle>
               <About nodeId={nodeId} conversation={first.conversation} />
               <ConversationTimeline
@@ -64,7 +66,8 @@ export function ConversationPage(place: ConversationPlace) {
                 parts={parts}
                 opensAtEnd={at === undefined}
               />
-            </>
+              <GoOnBar nodeId={nodeId} conversation={first.conversation} />
+            </PageWithBar>
           );
         }}
       </QueryView>

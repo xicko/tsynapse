@@ -297,6 +297,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-conversations/{conversationId}/sessions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Go on with a conversation in a new session, which begins as a copy of it. The conversation itself stays as it is */
+    readonly post: operations['continue-agent-conversation'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-files': {
     readonly parameters: {
       readonly query?: never;
@@ -4929,6 +4946,8 @@ export interface components {
        * @description When the usage limit is reset, while continues is limit
        */
       readonly continuesAt?: string;
+      /** @description The conversation on the same computer of which this session began as a copy, for example one from a terminal */
+      readonly conversationFrom?: string;
       /** Format: date-time */
       readonly createdAt: string;
       readonly createdBy: string;
@@ -5868,6 +5887,19 @@ export interface components {
        * @enum {string}
        */
       readonly way: 'direct' | 'relay' | 'peer-relay' | 'idle';
+    };
+    readonly ContinueConversationInputBody: {
+      /**
+       * @description Without it the session gets what the settings say for its node or its agent, and ask if they say nothing
+       * @enum {string}
+       */
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
+      /** @description The ids of the uploaded pictures and files that go with the prompt */
+      readonly attachments?: readonly string[];
+      /** @description The computer that keeps the conversation */
+      readonly nodeId: string;
+      /** @description Empty only together with attachments */
+      readonly prompt: string;
     };
     readonly CreateFolderInputBody: {
       readonly computers: readonly components['schemas']['FolderPlace'][];
@@ -8950,6 +8982,7 @@ export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
 export type ComputerVitals = components['schemas']['ComputerVitals'];
 export type Connection = components['schemas']['Connection'];
+export type ContinueConversationInputBody = components['schemas']['ContinueConversationInputBody'];
 export type CreateFolderInputBody = components['schemas']['CreateFolderInputBody'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
@@ -9718,6 +9751,44 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentConversationPart'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'continue-agent-conversation': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description Made up by the client for one new session. The same request sent again with it answers with the session that it started already */
+        readonly 'Idempotency-Key'?: string;
+      };
+      readonly path: {
+        readonly conversationId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ContinueConversationInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
         };
       };
       /** @description Error */

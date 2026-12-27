@@ -148,3 +148,33 @@ test('a computer that is off says so instead of an empty page', async () => {
   expect(await screen.findByText('Could not read the conversation')).toBeOnTheScreen();
   expect(screen.getByText(/desk is not connected/i)).toBeOnTheScreen();
 });
+
+test('a message goes on with a copy in a new session, once for each press', async () => {
+  const made = agents.session({ title: 'Cart in a terminal', conversationFrom: 'one' });
+  hub.answer('get', '/agent-conversations/{conversationId}', {
+    conversation: conversation('Cart in a terminal', { id: 'one' }),
+    items: [said(0)],
+  });
+  hub.fail('post', '/agent-conversations/{conversationId}/sessions', 409, {
+    detail: 'The agent on this computer is too old to go on from an answer. Update it.',
+  });
+  const app = await agents.open('/agents/conversations/desk/one');
+  const field = await screen.findByLabelText('Go on with Claude Code');
+  const send = () => screen.getByRole('button', { name: 'Go on in a new session' });
+  expect(send()).toBeDisabled();
+  fireEvent.changeText(field, 'And the shipping?');
+  fireEvent.press(send());
+  expect(await screen.findByText(/too old to go on/)).toBeOnTheScreen();
+  expect(field).toHaveDisplayValue('And the shipping?');
+
+  hub.answer('post', '/agent-conversations/{conversationId}/sessions', made);
+  fireEvent.press(send());
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/${made.id}`));
+  const sent = hub.requests.filter(({ method }) => method === 'POST');
+  expect(sent.map(({ body }) => body)).toEqual([
+    { nodeId: 'desk', prompt: 'And the shipping?' },
+    { nodeId: 'desk', prompt: 'And the shipping?' },
+  ]);
+  fireEvent.press(await screen.findByRole('button', { name: /^Goes on from a conversation/ }));
+  await waitFor(() => expect(app.getPathname()).toBe('/agents/conversations/desk/one'));
+});

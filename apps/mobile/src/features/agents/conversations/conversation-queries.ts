@@ -1,7 +1,9 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { AgentSession } from '@tsynapse/api';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
 
@@ -50,5 +52,25 @@ export function useConversation({ nodeId, conversationId, at }: ConversationPlac
       from === undefined ? undefined : { from },
     staleTime: 'static',
     gcTime: keptFor,
+  });
+}
+
+type FirstMessage = { readonly prompt: string; readonly key: string };
+
+export function useGoOn(nodeId: string, conversationId: string) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useSingleMutation({
+    mutationKey: agentKeys.goOnWith(nodeId, conversationId),
+    mutationFn: ({ prompt, key }: FirstMessage) =>
+      unwrap(
+        api.POST('/agent-conversations/{conversationId}/sessions', {
+          params: { path: { conversationId }, header: { 'Idempotency-Key': key } },
+          body: { nodeId, prompt },
+        }),
+      ),
+    onSuccess: (made: AgentSession) =>
+      queryClient.setQueryData(agentKeys.session(made.id), made, { updatedAt: 0 }),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: agentKeys.sessions }),
   });
 }

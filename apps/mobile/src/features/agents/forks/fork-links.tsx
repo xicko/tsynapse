@@ -3,7 +3,7 @@ import { ArrowUpLeft, ArrowUpRight } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { openSession } from '../open-agent';
+import { openConversation, openSession } from '../open-agent';
 import { SessionLink } from '../session-link';
 import { revealHidden } from '../text/plain-text';
 
@@ -15,19 +15,13 @@ const madeWords = ({ title }: AgentForkLink) => `Went on in “${revealHidden(ti
 
 type OutlinedLinkProps = {
   readonly icon: typeof ArrowUpLeft;
-  readonly sessionId: string;
-  readonly sequence?: number;
+  readonly onPress: () => void;
   readonly children: string;
 };
 
-function OutlinedLink({ icon, sessionId, sequence, children }: OutlinedLinkProps) {
+function OutlinedLink({ icon, onPress, children }: OutlinedLinkProps) {
   return (
-    <Button
-      look="outline"
-      icon={icon}
-      color="$textMuted"
-      onPress={() => openSession(sessionId, sequence)}
-    >
+    <Button look="outline" icon={icon} color="$textMuted" onPress={onPress}>
       {children}
     </Button>
   );
@@ -38,7 +32,11 @@ export function ForksMade({ made }: { readonly made: readonly AgentForkLink[] })
     <Reveal open={made.length > 0} inGap="$3">
       <YStack items="flex-start" gap="$2">
         {made.map((link) => (
-          <OutlinedLink key={link.sessionId} icon={ArrowUpRight} sessionId={link.sessionId}>
+          <OutlinedLink
+            key={link.sessionId}
+            icon={ArrowUpRight}
+            onPress={() => openSession(link.sessionId)}
+          >
             {madeWords(link)}
           </OutlinedLink>
         ))}
@@ -49,23 +47,20 @@ export function ForksMade({ made }: { readonly made: readonly AgentForkLink[] })
 
 type SessionProps = { readonly session: AgentSession };
 
-function originOf({ forkedFrom, opinionOf }: AgentSession) {
-  if (forkedFrom) {
-    const { sessionId, sequence } = forkedFrom;
-    return { sessionId, sequence, label: originWords(forkedFrom) };
-  }
-  if (!opinionOf) return undefined;
-  const { sessionId, sequence } = opinionOf;
-  return { sessionId, label: judgedWords(opinionOf), ...(sequence > 0 ? { sequence } : {}) };
-}
-
 export function ForkOrigin({ session }: SessionProps) {
-  const origin = originOf(session);
-  if (!origin) return null;
-  const { label, ...place } = origin;
+  const { nodeId, forkedFrom, conversationFrom } = session;
+  if (conversationFrom) {
+    return (
+      <OutlinedLink icon={ArrowUpLeft} onPress={() => openConversation(nodeId, conversationFrom)}>
+        Goes on from a conversation on this computer
+      </OutlinedLink>
+    );
+  }
+  if (!forkedFrom) return null;
+  const { sessionId, sequence } = forkedFrom;
   return (
-    <OutlinedLink icon={ArrowUpLeft} {...place}>
-      {label}
+    <OutlinedLink icon={ArrowUpLeft} onPress={() => openSession(sessionId, sequence)}>
+      {originWords(forkedFrom)}
     </OutlinedLink>
   );
 }
