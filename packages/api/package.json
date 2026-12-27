@@ -5,10 +5,11 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./contract-id": "./scripts/contract-id.cjs"
   },
   "scripts": {
-    "generate": "node scripts/write-contract-id.mjs && openapi-typescript openapi.json --output src/schema.ts --immutable --root-types --root-types-no-schema-prefix && prettier --write --ignore-path /dev/null src/schema.ts",
+    "generate": "openapi-typescript openapi.json --output src/schema.ts --immutable --root-types --root-types-no-schema-prefix && prettier --write --ignore-path /dev/null src/schema.ts",
     "lint": "eslint . --max-warnings 0",
     "test": "node --test src/*.test.ts",
     "typecheck": "tsc --noEmit"

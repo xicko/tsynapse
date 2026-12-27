@@ -12,6 +12,10 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { forgetSavedQueries, keepSaving, restoreQueries } from './saved-queries';
 
+let mockContract: string | undefined = 'one';
+
+jest.mock('./own-contract', () => ({ ownContract: () => mockContract }));
+
 const app = installFakeAppState();
 const hub = installFakeHub();
 const hubUrl = 'http://hub:7420';
@@ -30,6 +34,7 @@ function start(url = hubUrl) {
 afterEach(() => {
   stop?.();
   stop = undefined;
+  mockContract = 'one';
 });
 
 function keep(
@@ -66,6 +71,17 @@ test('requests for approval and filtered lists are never kept', () => {
   keep(first, ['notifications', 'list', { q: 'code' }], ['found']);
   const next = start();
   expect(next.getQueryCache().getAll()).toHaveLength(0);
+});
+
+test('a list of another contract, or of an app that does not know its own, starts empty', () => {
+  mockContract = 'two';
+  keep(start(), deviceKeys.list, ['phone']);
+  mockContract = 'one';
+  expect(start().getQueryData(deviceKeys.list)).toBeUndefined();
+
+  mockContract = undefined;
+  keep(start(), deviceKeys.list, ['phone']);
+  expect(start().getQueryData(deviceKeys.list)).toBeUndefined();
 });
 
 test('another hub, a week and a forgotten list start empty', () => {

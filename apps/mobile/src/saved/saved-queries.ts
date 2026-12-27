@@ -1,10 +1,10 @@
-import { contractId } from '@tsynapse/api';
 import type { Query, QueryClient } from '@tanstack/react-query';
 import { Paths } from 'expo-file-system';
 import { AppState } from 'react-native';
 import { MMKV } from 'react-native-mmkv';
 
 import { keptQueries } from './kept-queries';
+import { ownContract } from './own-contract';
 
 const keptFor = 7 * 24 * 60 * 60 * 1_000;
 const pauseBeforeWriting = 1_000;
@@ -16,7 +16,7 @@ const store = new MMKV({
 });
 
 type Saved = {
-  readonly contract: string;
+  readonly contract: string | undefined;
   readonly updatedAt: number;
   readonly data: unknown;
 };
@@ -37,7 +37,7 @@ function isSaved(value: unknown): value is Saved {
     typeof value === 'object' &&
     value !== null &&
     'contract' in value &&
-    value.contract === contractId &&
+    value.contract === ownContract() &&
     'updatedAt' in value &&
     typeof value.updatedAt === 'number' &&
     Date.now() - value.updatedAt < keptFor &&
@@ -57,7 +57,11 @@ function read(hash: string): Saved | undefined {
 function write(query: Query | undefined): void {
   if (query?.state.data === undefined) return;
   const { data, dataUpdatedAt } = query.state;
-  const saved: Saved = { contract: contractId, updatedAt: dataUpdatedAt, data: firstPageOf(data) };
+  const saved: Saved = {
+    contract: ownContract(),
+    updatedAt: dataUpdatedAt,
+    data: firstPageOf(data),
+  };
   store.set(query.queryHash, JSON.stringify(saved));
 }
 
