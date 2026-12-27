@@ -20,10 +20,7 @@ internal data class AnswerPlace(val sessionId: String, val isInShade: Boolean = 
 
 internal data class ChatPlace(val message: ChatMessage) : Place {
   override val name: String
-    get() = oldName + "/" + message.chatWith.orEmpty()
-
-  val oldName: String
-    get() = IN_CHAT + message.noteId
+    get() = IN_CHAT + message.noteId + "/" + message.chatWith.orEmpty()
 
   override val messageKey: String
     get() = message.key
@@ -32,7 +29,7 @@ internal data class ChatPlace(val message: ChatMessage) : Place {
 internal fun placeInShade(name: String): Place? {
   val parts = name.split('/')
   return when {
-    name.startsWith(IN_CHAT) -> ChatPlace(ChatMessage(parts[1], parts.getOrNull(2)?.ifEmpty { null }))
+    name.startsWith(IN_CHAT) && parts.size > 2 -> ChatPlace(ChatMessage(parts[1], parts[2].ifEmpty { null }))
     IN_SHADE in name -> AnswerPlace(parts.first(), isInShade = true)
     else -> null
   }

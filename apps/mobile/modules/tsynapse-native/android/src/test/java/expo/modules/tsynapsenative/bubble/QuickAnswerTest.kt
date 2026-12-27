@@ -24,6 +24,7 @@ import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.waitUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,6 +33,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class QuickAnswerTest {
@@ -84,12 +87,12 @@ class QuickAnswerTest {
   private val Notification.field: Notification.Action
     get() = actions.single { it.remoteInputs != null }
 
-  private fun type(notification: Notification, text: String) {
+  private fun type(notification: Notification, text: String, receiver: QuickAnswer = QuickAnswer()) {
     val action = notification.field
     val intent = Intent(shadowOf(action.actionIntent).savedIntent)
     val fields = action.remoteInputs.map { RemoteInput.Builder(it.resultKey).build() }.toTypedArray()
     RemoteInput.addResultsToIntent(fields, intent, Bundle().apply { putCharSequence(fields.single().resultKey, text) })
-    QuickAnswer().onReceive(context, intent)
+    receiver.onReceive(context, intent)
   }
 
   private fun toldAsRead() =
@@ -152,15 +155,30 @@ class QuickAnswerTest {
   }
 
   @Test
-  fun `a reply that an earlier version kept is found again, by its message and by the app`() {
-    val kept = mapOf("chat/n1" to Draft("on my way", "sent-before", System.currentTimeMillis()))
+  fun `a reply of an earlier version, which names no chat, is offered to nobody`() {
+    val kept = mapOf("chat/n1" to Draft("only for you", "sent-before", System.currentTimeMillis()))
     DraftStore(services.current.settings).write(Drafts(services.hub.url, kept))
-    val answers = services.current.answers
-    val unsent = answers.unsentInShade().single()
-    assertTrue(unsent.isLatest)
-    assertEquals("note:n1", unsent.place.messageKey)
-    assertEquals("on my way", answers.draft(ChatPlace(ChatMessage("n1", "desk-1"))))
-    assertEquals("chat/n1/desk-1" to "sent-before", answers.unsentInShade().single().let { it.name to it.key })
+    assertTrue(services.current.answers.unsentInShade().isEmpty())
+  }
+
+  @Test
+  fun `an answer that arrives after a long wait takes "Send again" back`() {
+    val isSlow = CountDownLatch(1)
+    sessions.disturb = {
+      if (it.path.endsWith("/messages")) isSlow.await(5, TimeUnit.SECONDS)
+      null
+    }
+    val shade = MessageShade(context)
+    type(arrives(), "go on", QuickAnswer(longestWait = 100))
+    waitUntil("it says so") { shade.sendsAgain("session:$SESSION") }
+    val again = shadowOf(shown().actions.single().actionIntent).savedIntent
+    isSlow.countDown()
+    waitUntil("it is sent") { shown().text == "Sent" }
+    assertFalse(shade.sendsAgain("session:$SESSION"))
+    waitUntil("the hub hears it") { toldAsRead() == listOf("session:$SESSION 7") }
+    QuickAnswer().onReceive(context, again)
+    waitUntil("nothing is left to send") { notifications.activeNotifications.none { it.tag == "session:$SESSION" } }
+    assertEquals(listOf("go on"), sessions.answers)
   }
 
   @Test

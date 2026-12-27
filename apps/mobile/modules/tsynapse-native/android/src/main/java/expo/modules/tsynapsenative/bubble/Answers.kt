@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.bubble
 
 import expo.modules.tsynapsenative.chat.ChatApi
 import expo.modules.tsynapsenative.hub.HubReply
+import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -27,7 +28,7 @@ internal data class AnswerState(val step: AnswerStep, val detail: String? = null
 
 internal data class Unsent(val name: String, val place: Place, val text: String, val key: String?) {
   val isLatest: Boolean
-    get() = name == place.name || name == (place as? ChatPlace)?.oldName
+    get() = name == place.name
 }
 
 internal class Answers(
@@ -59,8 +60,7 @@ internal class Answers(
   @Synchronized
   fun writeAnother(place: Place, text: String) {
     val earlier = find(place)
-    val isLeft = earlier != null && earlier.text != text && progress.value[place]?.step != AnswerStep.SENDING
-    if (isLeft) keep("${place.name}/${earlier.at}", earlier)
+    if (earlier != null && earlier.text != text) keep("${place.name}/${earlier.at}", earlier)
     write(place, text)
   }
 
@@ -83,6 +83,16 @@ internal class Answers(
       turn.withLock {
         saved()
         deliver(place, draft).also { saved() }
+      }
+    }
+  }
+
+  fun whenEnded(sending: Deferred<AnswerState>, tell: (AnswerState) -> Unit) {
+    scope.launch {
+      try {
+        tell(sending.await())
+      } catch (failure: RuntimeException) {
+        logFailure("telling how an answer ended", failure)
       }
     }
   }
@@ -136,25 +146,14 @@ internal class Answers(
 
   @Synchronized
   private fun ended(place: Place, sent: Draft, state: AnswerState) {
-    if (state.isTaken && find(place)?.key == sent.key) keep(place.name, null)
+    if (state.isTaken) drafts().byPlace.filterValues { it.key == sent.key }.keys.forEach { keep(it, null) }
     progress.update { it + (place to state) }
   }
 
   private fun isSending(name: String) =
-    progress.value.any { (place, state) -> place.name == name && state.step == AnswerStep.SENDING }
+    progress.value.any { (place, state) -> state.step == AnswerStep.SENDING && "$name/".startsWith("${place.name}/") }
 
-  private fun find(place: Place): Draft? {
-    if (place is ChatPlace) rename(place.oldName, place.name)
-    return drafts().byPlace[place.name]
-  }
-
-  private fun rename(oldName: String, name: String) {
-    val kept = drafts().byPlace
-    val draft = kept[oldName] ?: return
-    if (name in kept) return
-    keep(oldName, null)
-    keep(name, draft)
-  }
+  private fun find(place: Place): Draft? = drafts().byPlace[place.name]
 
   private fun drafts(): Drafts {
     val drafts = known ?: store.read()

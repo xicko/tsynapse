@@ -91,7 +91,7 @@ private fun sendAgain(context: Context, place: Place, received: Intent): Notific
     .build()
 }
 
-internal class QuickAnswer : BroadcastReceiver() {
+internal class QuickAnswer(private val longestWait: Long = LONGEST_WAIT) : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val place = placeIn(intent) ?: return
     val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.toString()
@@ -100,15 +100,24 @@ internal class QuickAnswer : BroadcastReceiver() {
 
   private suspend fun answer(context: Context, place: Place, typed: String?, intent: Intent) {
     val services = Services.of(context)
-    if (typed != null) services.answers.writeAnother(place, typed)
-    services.answers.saved()
-    val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
-    val state = if (isLocked) null else withTimeoutOrNull(LONGEST_WAIT) { services.answers.send(place)?.await() }
+    val answers = services.answers
     val shade = MessageShade(context)
-    if (state?.isTaken == true) {
-      takeReadMessage(intent)?.let(services.readMessages::wasRead)
-      return shade.follow(place.messageKey, context.getString(textOf(state)), again = null)
+    if (typed != null) answers.writeAnother(place, typed)
+    answers.saved()
+    val tellAsRead = { takeReadMessage(intent)?.let(services.readMessages::wasRead) }
+    if (typed == null && answers.draft(place).isEmpty()) {
+      shade.remove(place.messageKey)
+      tellAsRead()
+      return
     }
+    val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
+    val sending = if (isLocked) null else answers.send(place)
+    val state = sending?.let { withTimeoutOrNull(longestWait) { it.await() } }
+    val tellTaken = { taken: AnswerState ->
+      tellAsRead()
+      shade.follow(place.messageKey, context.getString(textOf(taken)), again = null)
+    }
+    if (state?.isTaken == true) return tellTaken(state)
     val stripped = Intent(intent).apply { clipData = null }
     shade.follow(
       place.messageKey,
@@ -116,5 +125,10 @@ internal class QuickAnswer : BroadcastReceiver() {
         ?: context.getString(R.string.tsynapse_bubble_not_sent),
       sendAgain(context, place, stripped),
     )
+    if (sending == null || state != null) return
+    answers.whenEnded(sending) { late ->
+      val isStillOffered = shade.sendsAgain(place.messageKey) && answers.draft(place).isEmpty()
+      if (late.isTaken && isStillOffered) tellTaken(late)
+    }
   }
 }

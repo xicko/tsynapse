@@ -158,6 +158,24 @@ class AnswersTest {
   }
 
   @Test
+  fun `an answer that fails on its way is kept beside the next one, and one that arrives is not`() {
+    val inShade = AnswerPlace(SESSION, isInShade = true)
+    for ((fails, left) in listOf(true to setOf("first", "second"), false to setOf("second"))) {
+      hub.disturb = { if (fails && it.path.endsWith("/messages")) TestHub.problem(503) else null }
+      val answers = start()
+      answers.write(inShade, "first")
+      val sending = checkNotNull(answers.send(inShade))
+      answers.writeAnother(inShade, "second")
+      assertTrue("both wait until the first one ended", answers.unsentInShade().isEmpty())
+      runBlocking { sending.await() }
+      val unsent = answers.unsentInShade()
+      assertEquals(left, unsent.map { it.text }.toSet())
+      assertEquals("second", answers.draft(inShade))
+      unsent.forEach { assertTrue(answers.take(it.name, it.text)) }
+    }
+  }
+
+  @Test
   fun `says that an answer waits for a computer that is off`() {
     hub.isQueued = true
     val answers = start()
