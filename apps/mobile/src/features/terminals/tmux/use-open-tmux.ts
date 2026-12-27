@@ -20,6 +20,7 @@ const agreeToShrink = () =>
     message: t`It is open on another screen, which then becomes as small as this one.`,
     confirmLabel: t`Open it`,
     icon: 'shell',
+    because: 'outside',
   });
 
 export function useOpenTmux() {

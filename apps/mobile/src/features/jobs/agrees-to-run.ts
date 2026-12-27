@@ -10,6 +10,6 @@ export async function agreesToRun({ name, parameters }: Job): Promise<boolean> {
     message: command.line,
     confirmLabel: t`Run`,
     icon: 'run',
-    destroys: true,
+    because: 'lost',
   });
 }

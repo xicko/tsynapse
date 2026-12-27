@@ -29,6 +29,7 @@ function askToTurnOff(): Promise<boolean> {
     message: t`tsynapse closes ADB if it opened it. What was allowed stays allowed.`,
     confirmLabel: t`Stop using root`,
     icon: 'stop',
+    because: 'lost',
   });
 }
 

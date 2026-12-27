@@ -24,7 +24,7 @@ export function SourceChoice({ sources, chosen, onChoose }: SourceChoiceProps) {
       message: t`The computer is gone, so the hub cannot read this list again.`,
       confirmLabel: t`Forget`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (agreed) forget.mutate(chosen.deviceId);
   };

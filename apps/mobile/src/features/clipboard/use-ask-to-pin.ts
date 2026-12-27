@@ -14,6 +14,7 @@ export function useAskToPin() {
         message: pinNote,
         confirmLabel: t`Pin it`,
         icon: 'pin',
+        because: 'access',
       });
       if (!agreed) return;
       notePinExplained();

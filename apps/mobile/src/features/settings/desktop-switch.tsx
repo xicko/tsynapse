@@ -8,7 +8,7 @@ type DesktopSwitchProps = {
   readonly hint?: string | undefined;
   readonly value: boolean;
   readonly change: (on: boolean) => Promise<void>;
-  readonly offQuestion?: Omit<Parameters<typeof confirm>[0], 'destroys'> | undefined;
+  readonly offQuestion?: Omit<Parameters<typeof confirm>[0], 'because'> | undefined;
   readonly onInfo?: OnInfo;
 };
 
@@ -23,7 +23,7 @@ export function DesktopSwitch({
 }: DesktopSwitchProps) {
   const { busy, run } = useDesktopAction(label);
   const turn = async (on: boolean) => {
-    if (!on && offQuestion && !(await confirm({ ...offQuestion, destroys: true }))) return;
+    if (!on && offQuestion && !(await confirm({ ...offQuestion, because: 'lost' }))) return;
     run(() => change(on));
   };
   return (

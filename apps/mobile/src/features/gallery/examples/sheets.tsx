@@ -60,18 +60,18 @@ function Menus({ data }: ShownProps) {
 
 function Questions({ data }: ShownProps) {
   const [label = ''] = data.labels;
-  const ask = (destroys: boolean) =>
+  const ask = (because: 'access' | 'lost') =>
     void confirm({
       title: data.line,
       message: data.text,
       confirmLabel: label,
-      icon: destroys ? 'delete' : 'agree',
-      destroys,
+      icon: because === 'lost' ? 'delete' : 'agree',
+      because,
     });
   return (
     <XStack gap="$2" flexWrap="wrap">
-      <Button onPress={() => ask(false)}>Ask</Button>
-      <Button look="danger" onPress={() => ask(true)}>
+      <Button onPress={() => ask('access')}>Ask</Button>
+      <Button look="danger" onPress={() => ask('lost')}>
         Ask before deleting
       </Button>
     </XStack>

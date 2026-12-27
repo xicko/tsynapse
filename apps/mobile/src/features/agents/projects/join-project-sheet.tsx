@@ -32,7 +32,7 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
       message: t`All its agents go to ${target}. You can move single agents back, but not split the projects again.`,
       confirmLabel: t`Join`,
       icon: 'join',
-      destroys: true,
+      because: 'lost',
     });
     if (!agreed) return;
     await mutateOnce(into.id)?.then(

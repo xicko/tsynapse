@@ -36,7 +36,7 @@ export function useSessionRemoval(session: AgentSession) {
         .join(' '),
       confirmLabel: t`Delete`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (sure) removal.mutate(goOn);
   };

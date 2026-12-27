@@ -14,6 +14,7 @@ const askAbout = (kind: SecretKind) =>
     message: t`It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes.`,
     confirmLabel: t`Send this one`,
     icon: 'send',
+    because: 'access',
   });
 
 export function useShareText() {

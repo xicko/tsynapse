@@ -16,6 +16,6 @@ export function confirmEnd({ name, computer, session }: Ending): Promise<boolean
     message: whatEnds(session, computer),
     confirmLabel: t`End the session`,
     icon: 'power',
-    destroys: true,
+    because: 'lost',
   });
 }

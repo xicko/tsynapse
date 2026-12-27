@@ -18,6 +18,7 @@ export function AddAgain({ folder, computer, name }: AddAgainProps) {
       message: t`${name} gets the files of the other computers. Files that lie at ${{ path: computer.path }} there go to the others, too. Nothing is deleted.`,
       confirmLabel: t`Add again`,
       icon: 'syncFolders',
+      because: 'outside',
     });
     if (agreed) mutate();
   };

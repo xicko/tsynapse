@@ -16,7 +16,7 @@ export type ConfirmRequest = {
   readonly message: string;
   readonly confirmLabel: string;
   readonly icon: PictureName;
-  readonly destroys?: boolean;
+  readonly because: 'lost' | 'access' | 'outside';
   readonly instead?: {
     readonly label: string;
     readonly icon: typeof X;
@@ -54,7 +54,7 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
         <SheetButton icon="dismiss" onPress={() => answer()}>{t`Cancel`}</SheetButton>
         <SheetButton
           icon={payload?.icon ?? 'agree'}
-          look={payload?.destroys ? 'danger' : 'primary'}
+          look={payload?.because === 'lost' ? 'danger' : 'primary'}
           onPress={() => answer(payload)}
         >
           {payload?.confirmLabel}

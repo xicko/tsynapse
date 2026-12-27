@@ -60,7 +60,7 @@ export function useChosenEntries(
       ...deletionQuestion(chosen),
       confirmLabel: t`Delete`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (!sure) return;
     selection.clear();

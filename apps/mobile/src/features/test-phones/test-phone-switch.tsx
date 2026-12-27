@@ -19,6 +19,7 @@ async function agrees(name: string): Promise<boolean> {
     message: consequences,
     confirmLabel: t`Allow`,
     icon: 'agree',
+    because: 'access',
   });
   return agreed && (await ownerAgrees(t`Let agents use ${name}`));
 }

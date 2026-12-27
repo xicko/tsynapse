@@ -46,6 +46,7 @@ async function ask() {
     message: 'For good.',
     confirmLabel: 'Delete',
     icon: 'delete',
+    because: 'lost',
   } as const;
   await doing(() => void confirm(request).then((answer) => answers.push(answer)));
   return answers;

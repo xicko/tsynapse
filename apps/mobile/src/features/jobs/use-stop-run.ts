@@ -24,13 +24,14 @@ const questionAbout = (name: string, waits: boolean): Parameters<typeof confirm>
         message: t`It does not run when the computer is back.`,
         confirmLabel: t`Take off`,
         icon: 'takeBack',
+        because: 'lost',
       }
     : {
         title: t`Stop ${name}?`,
         message: t`What it did so far stays, also when it is half done.`,
         confirmLabel: t`Stop`,
         icon: 'stop',
-        destroys: true,
+        because: 'lost',
       };
 
 export function useStopRun({ jobId, runId, name, waits = false }: RunToStop) {

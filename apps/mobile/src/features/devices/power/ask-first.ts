@@ -43,6 +43,6 @@ export function agrees(question: Question, ends: Ends | undefined): Promise<bool
     message: parts.filter(Boolean).join(' '),
     confirmLabel: label,
     icon: pictureOf[action],
-    destroys: true,
+    because: 'lost',
   });
 }

@@ -102,6 +102,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
         message: t`The app ${app} gets it on ${place}. What it does there cannot be undone here.`,
         confirmLabel: t`Press`,
         icon: 'agree',
+        because: 'outside',
       }));
     if (!isWanted) return;
     const given = { key: keyToPress(title), body: { button: title } };

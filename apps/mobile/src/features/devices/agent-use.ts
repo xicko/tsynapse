@@ -30,6 +30,7 @@ export const agentUse: ConfigQuestion<'agentUse'> = {
           message: t`They may then wake it and send files to it without asking you.`,
           confirmLabel: t`Allow`,
           icon: 'agree',
+          because: 'access',
         })
       : Promise.resolve(true),
 };

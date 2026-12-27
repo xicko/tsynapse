@@ -25,6 +25,7 @@ function askFirst(text: string): Promise<boolean> {
     message: `${t`Each line may run as soon as it is pasted.`}\n\n${revealHidden(shown)}${rest}`,
     confirmLabel: t`Paste`,
     icon: 'paste',
+    because: 'outside',
   });
 }
 

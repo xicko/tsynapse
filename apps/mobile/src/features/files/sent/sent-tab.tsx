@@ -113,7 +113,7 @@ function SentCaption() {
       message: t`The files stay where they are. The list is cleared for every device.`,
       confirmLabel: t`Clear`,
       icon: 'clear',
-      destroys: true,
+      because: 'lost',
     });
     if (!sure) return;
     await mutateAsync().catch((error: unknown) => showFailure(t`Not cleared`, error));

@@ -40,6 +40,7 @@ function MergeByCommand({ place, command, old }: ByCommandProps) {
       message: [line, t`It runs: ${revealHidden(script)}`, where].join('\n\n'),
       confirmLabel: host ? t`Open the terminal` : t`Copy the command`,
       icon: host ? 'shell' : 'copy',
+      because: 'outside',
     });
     if (!sure) return;
     if (host) await openOn(host.node, { directory, typed: line });

@@ -10,6 +10,7 @@ const request = {
   message: 'Its runs go too.',
   confirmLabel: 'Delete',
   icon: 'delete',
+  because: 'lost',
 } as const;
 
 async function ask(asked: Parameters<typeof confirm>[0] = request) {

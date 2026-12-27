@@ -51,7 +51,7 @@ export function TerminalTab({ device }: { readonly device: Device }) {
 
   const isAgreed = async (words: readonly string[]) => {
     const risk = riskOf(words, device.displayName);
-    return !risk || confirm({ ...risk, destroys: true });
+    return !risk || confirm({ ...risk, because: 'lost' });
   };
 
   const repeat = async ({ text, words }: CommandRun) => {

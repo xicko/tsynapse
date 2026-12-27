@@ -51,7 +51,7 @@ function stopQuestion(group: SentGroup, transfers: readonly Transfer[]) {
     message: isUpload ? whatIsSent(group, done) : whatIsThere(group, done),
     confirmLabel: isUpload ? t`Stop upload` : t`Stop download`,
     icon: 'stop',
-    destroys: true,
+    because: 'lost',
   } as const;
 }
 

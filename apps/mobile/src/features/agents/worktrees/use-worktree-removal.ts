@@ -41,7 +41,7 @@ export function useWorktreeRemoval(session: AgentSession) {
       message: whatIsLost(left),
       confirmLabel: t`Remove everything`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (sure) mutate(true);
   };
@@ -51,7 +51,7 @@ export function useWorktreeRemoval(session: AgentSession) {
       message: t`Its folder is deleted from the computer and the session cannot go on. The branch stays when it has commits of its own.`,
       confirmLabel: t`Remove`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (sure) mutate(false, { onSuccess: (left) => void askForMore(left) });
   };

@@ -42,7 +42,7 @@ export function useEntryRemoval(entry: StoredEntry) {
       ...deletionQuestion([entry]),
       confirmLabel: t`Delete`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (!sure) return;
     await mutateAsync([entry]).then(

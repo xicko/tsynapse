@@ -211,7 +211,7 @@ export function ArtifactRows({
         message: t`Only the star keeps "${revealHidden(title)}". Without it, the hub deletes it.`,
         confirmLabel: t`Take it away`,
         icon: 'takeBack',
-        destroys: true,
+        because: 'lost',
       }));
     if (isSure) star({ id, starred: !starred });
   };

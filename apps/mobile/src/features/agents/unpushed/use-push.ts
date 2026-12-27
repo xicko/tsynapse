@@ -38,8 +38,14 @@ export function usePush({ id: nodeId }: Node) {
   });
   const ask = async (work: UnfinishedCode, push: UnfinishedCodePush, title: string) => {
     if (push.pushed) return;
-    const message = pushQuestion(push);
-    if (!(await confirm({ title, message, confirmLabel: t`Push`, icon: 'push' }))) return;
+    const agreed = await confirm({
+      title,
+      message: pushQuestion(push),
+      confirmLabel: t`Push`,
+      icon: 'push',
+      because: 'outside',
+    });
+    if (!agreed) return;
     mutate(
       { work, seen: push.seal },
       { onSuccess: (next) => void ask(work, next, t`It changed. Push it as it is now?`) },

@@ -17,6 +17,7 @@ test('a link from outside is followed after the open sheet is gone', async () =>
       message: 'Its runs go too.',
       confirmLabel: 'Delete',
       icon: 'delete',
+      because: 'lost',
     }).then((given) => (answer = given));
   });
   expect(await screen.findByText('Its runs go too.')).toBeOnTheScreen();

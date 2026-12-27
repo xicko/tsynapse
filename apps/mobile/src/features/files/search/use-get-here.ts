@@ -34,6 +34,7 @@ export function useGetHere({ id, displayName }: Pick<Node, 'id' | 'displayName'>
           message: t`It has ${{ bytes: formatBytes(sizeBytes) }}.`,
           confirmLabel: t`Get it here`,
           icon: 'download',
+          because: 'outside',
         });
         if (!agrees) return;
         await ask(file.path, key);

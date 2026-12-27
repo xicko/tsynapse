@@ -41,7 +41,7 @@ export function useJobActions(job: Job) {
       message: t`Its history goes too.`,
       confirmLabel: t`Delete`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (agreed) mutate(goOn);
   };

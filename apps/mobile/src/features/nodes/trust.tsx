@@ -84,6 +84,7 @@ async function agrees(name: string, capability: TrustedCapability): Promise<bool
     message: consequences[capability],
     confirmLabel: t`Allow`,
     icon: 'agree',
+    because: 'access',
   });
   return agreed && (await ownerAgrees(said[capability].allow(name)));
 }
@@ -130,7 +131,7 @@ export function TakeBackButton({
         message: ending.message,
         confirmLabel: label,
         icon: 'takeBack',
-        destroys: true,
+        because: 'lost',
       }));
     if (agreed) mutate(false);
   };

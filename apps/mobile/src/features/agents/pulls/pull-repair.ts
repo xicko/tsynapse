@@ -65,6 +65,7 @@ export function useRepairByItself(place: PullPlace, most: number) {
         message: repairText({ provider, policy }, nameOf(nodeId), most),
         confirmLabel: t`Turn on`,
         icon: 'agents',
+        because: 'access',
       }));
     if (sure) mutate(on);
   };

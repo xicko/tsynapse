@@ -122,7 +122,7 @@ test('only what was allowed in the app can be taken back here', async () => {
     expect.objectContaining({
       title: 'Take back shell from desk?',
       message: 'Every terminal on this computer ends at once, with what runs in it.',
-      destroys: true,
+      because: 'lost',
     }),
   );
 });

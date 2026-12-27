@@ -43,6 +43,7 @@ export function CommandYes({ job, computer }: CommandYesProps) {
       message: folder ? [t`In ${folder}:`, line].join('\n\n') : line,
       confirmLabel: t`Allow`,
       icon: 'agree',
+      because: 'access',
     });
     if (agreed && (await ownerAgrees(t`Allow ${name} on ${computer}`))) mutate();
   };

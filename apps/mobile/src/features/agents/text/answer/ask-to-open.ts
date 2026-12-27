@@ -29,6 +29,7 @@ export function agreesToOpen(target: string): Promise<boolean> {
     message: `${whereItLeads(target)}\n\n${revealHidden(target)}`,
     confirmLabel: t`Open`,
     icon: 'open',
+    because: 'outside',
     instead: {
       label: t`Copy the link`,
       icon: Copy,

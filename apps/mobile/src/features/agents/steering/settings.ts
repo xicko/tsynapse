@@ -42,6 +42,7 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
     message: t`${explanation} This session began with “${{ title: titleOf(begun) }}”.`,
     confirmLabel: t`Allow it`,
     icon: 'agree',
+    because: 'access',
   } as const;
 }
 

@@ -14,6 +14,7 @@ function questionFor(reason: Reason, computer: string) {
         message: t`The agent does not go on by itself. A message can start it again later.`,
         confirmLabel: t`Do not wait`,
         icon: 'stop',
+        because: 'lost',
       } as const;
     case 'older':
       return {
@@ -21,7 +22,7 @@ function questionFor(reason: Reason, computer: string) {
         message: t`This ends the agent, not only its turn. A message can start it again later.`,
         confirmLabel: t`End`,
         icon: 'power',
-        destroys: true,
+        because: 'lost',
       } as const;
     case 'asked':
       return {
@@ -29,7 +30,7 @@ function questionFor(reason: Reason, computer: string) {
         message: t`What it does on ${computer} ends at once. A message can start it again later.`,
         confirmLabel: t`End`,
         icon: 'power',
-        destroys: true,
+        because: 'lost',
       } as const;
   }
 }

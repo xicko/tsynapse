@@ -33,7 +33,7 @@ export function confirmClose({ computer, running }: Closing): Promise<boolean> {
       : t`Programs that still run in it on ${computer} are ended.`,
     confirmLabel: t`Close terminal`,
     icon: 'power',
-    destroys: true,
+    because: 'lost',
   });
 }
 

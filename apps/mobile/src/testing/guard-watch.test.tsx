@@ -12,6 +12,7 @@ const question = {
   message: 'It is gone then.',
   confirmLabel: 'Delete',
   icon: 'delete',
+  because: 'lost',
 } as const;
 
 const send = (method: string, path: string) =>

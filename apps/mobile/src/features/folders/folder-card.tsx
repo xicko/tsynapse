@@ -70,7 +70,7 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
       message: t`The files stay on every computer. From then on a change stays on the computer where it is made.`,
       confirmLabel: t`Stop`,
       icon: 'stop',
-      destroys: true,
+      because: 'lost',
     });
     if (agreed) mutate();
   };

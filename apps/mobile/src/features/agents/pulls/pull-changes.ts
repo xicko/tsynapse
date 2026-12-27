@@ -68,6 +68,7 @@ export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
       message: t`It uses the GitHub login of that computer, and only for what you ask for here. A switch below the comments turns it off.`,
       confirmLabel: t`Allow`,
       icon: 'agree',
+      because: 'access',
     });
     return sure && allow(true);
   };
@@ -106,6 +107,7 @@ export function useMerge(place: PullPlace, pull: LoadedPullRequest) {
       message: mergeText(pull, nameOf(nodeId)),
       confirmLabel: t`Merge`,
       icon: 'merge',
+      because: 'outside',
     });
     if (sure) mutate();
   };
@@ -150,6 +152,7 @@ export function useMergeWhenReady(place: PullPlace, pull: LoadedPullRequest) {
         message: whenReadyText(pull, nameOf(nodeId)),
         confirmLabel: t`Turn on`,
         icon: 'merge',
+        because: 'outside',
       });
       if (!sure) return;
     }

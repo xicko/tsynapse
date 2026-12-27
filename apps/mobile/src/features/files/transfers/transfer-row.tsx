@@ -21,7 +21,7 @@ function removalQuestion({ record }: Transfer) {
     message: t`What arrived of "${{ name: record.name }}" is thrown away.`,
     confirmLabel: isUpload ? t`Stop upload` : t`Stop download`,
     icon: 'stop',
-    destroys: true,
+    because: 'lost',
   } as const;
 }
 

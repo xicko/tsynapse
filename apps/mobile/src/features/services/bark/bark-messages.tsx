@@ -27,7 +27,7 @@ function askToDisconnect(): Promise<boolean> {
     message: t`This device gets no more messages. To connect it again, copy the address in Bark.`,
     confirmLabel: t`Disconnect`,
     icon: 'disconnect',
-    destroys: true,
+    because: 'lost',
   });
 }
 

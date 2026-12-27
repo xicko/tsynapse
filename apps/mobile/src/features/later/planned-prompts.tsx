@@ -25,7 +25,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
       message: t`Its text is deleted: ${name}`,
       confirmLabel: t`Remove`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (agreed) remove(undefined);
   };

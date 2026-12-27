@@ -17,6 +17,7 @@ export async function askToOpen(text: string): Promise<void> {
     message: `${t`It leads to ${host}.`}\n\n${revealHidden(target)}`,
     confirmLabel: t`Open`,
     icon: 'open',
+    because: 'outside',
     instead: {
       label: t`Copy the link`,
       icon: Copy,

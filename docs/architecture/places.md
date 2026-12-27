@@ -24,6 +24,8 @@ The first line that fits is the answer.
 | Form that fills the phone | more than three fields, or a second step. In a wide window it is a dialog |
 | Screen | it has an address, holds a list that grows, or something leads on from it |
 
+**A question says why it asks.** `confirm` does not compile without `because`: `'lost'` makes its button red, `'access'` opens a door, `'outside'` leaves the app. When none fits, do it and offer Undo.
+
 **One sheet at a time.** `openSheet` closes the sheet that is open, and lint refuses `SheetManager.show`. Three things may stand on top of a sheet:
 
 - a menu and a question, because both are gone after one press,

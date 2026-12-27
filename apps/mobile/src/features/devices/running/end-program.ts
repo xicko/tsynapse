@@ -32,7 +32,7 @@ const askToEnd = ({ name, processes }: RunningProgram, hostsHub = false) =>
       .join(' '),
     confirmLabel: t`End`,
     icon: 'power',
-    destroys: true,
+    because: 'lost',
   });
 
 const askToForce = (name: string) =>
@@ -41,7 +41,7 @@ const askToForce = (name: string) =>
     message: t`${waitsThere} By force it ends without saving.`,
     confirmLabel: t`End by force`,
     icon: 'power',
-    destroys: true,
+    because: 'lost',
   });
 
 export function useEndProgram({ id: deviceId, hostsHub }: Computer) {

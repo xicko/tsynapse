@@ -18,7 +18,7 @@ function askToDisconnect(): Promise<boolean> {
     message: t`This phone does not reach the hub until you connect it again here.`,
     confirmLabel: t`Disconnect`,
     icon: 'disconnect',
-    destroys: true,
+    because: 'lost',
   });
 }
 

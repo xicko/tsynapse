@@ -27,7 +27,7 @@ function removalQuestion(kept: readonly Arrived[]) {
     ),
     confirmLabel: t`Remove`,
     icon: 'delete',
-    destroys: true,
+    because: 'lost',
   } as const;
 }
 

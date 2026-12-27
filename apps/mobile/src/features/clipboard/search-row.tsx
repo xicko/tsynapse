@@ -19,7 +19,7 @@ export function SearchRow({ typed, onType }: SearchRowProps) {
       message: t`The hub forgets every text that is not pinned. What a device took already stays there.`,
       confirmLabel: t`Delete`,
       icon: 'delete',
-      destroys: true,
+      because: 'lost',
     });
     if (agreed) deleteAll();
   };

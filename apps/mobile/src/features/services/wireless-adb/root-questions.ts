@@ -17,6 +17,7 @@ export function askToOpen(port: number, hasOtherModule: boolean): Promise<boolea
     ].join(' '),
     confirmLabel: t`Open the port`,
     icon: 'connect',
+    because: 'access',
   });
 }
 
@@ -30,5 +31,6 @@ export function askToLimit(port: number): Promise<boolean> {
     ].join(' '),
     confirmLabel: t`Limit the port`,
     icon: 'lock',
+    because: 'access',
   });
 }
