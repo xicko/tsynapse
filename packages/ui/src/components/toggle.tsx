@@ -40,7 +40,7 @@ export function ToggleTrack({ on, busy = false }: ToggleTrackProps) {
       >
         {busy ? (
           <FadeIn after={shortWait}>
-            <Spinner size="small" color="$accent" scale={0.7} />
+            <Spinner aria-hidden size="small" color="$accent" scale={0.7} />
           </FadeIn>
         ) : null}
       </View>

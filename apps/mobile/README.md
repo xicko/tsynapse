@@ -130,6 +130,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - **`src/testing/every-answer`** has a filled answer for every `GET` of the contract. A new one is an error of the types until it has its answer. Changes are answered with the value that they change.
 - **`openPage`** opens one page with a size, a theme and a rule from `rules.mjs` for the answers: good, late, empty, failed, refused, unreachable, or `only` one of them. The clock always starts at the same time, and runs, because some pages never finish loading while it stands still.
 - **`pnpm check:states`** opens every page of the export once for each answer that it asks for, with only that one failing. A page that then lacks something must say so. `useTellMissing` names a part in the line "Did not load". A name after the folder looks at one page.
+- **`pnpm check:accessibility`** reads every page and the sheets of `scripts/accessibility/sheets.mjs` with axe-core, in the light and the dark theme, for the rules A and AA of WCAG 2.2. At the width of a window it also presses Tab through the page: each stop needs a mark, no button may be left out, and arrow keys move through a row of tabs. Names after the folder, such as `dist devices,files`, look at those pages. Add a new sheet to the list.
 
 ## Long lists and scrollbars
 

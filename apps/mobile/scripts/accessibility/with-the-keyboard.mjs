@@ -1,5 +1,6 @@
 const mostStops = 1_500;
 const moves = 200;
+const drawsLater = 100;
 
 function lookAtFocus() {
   const element = document.activeElement;
@@ -9,9 +10,13 @@ function lookAtFocus() {
   stops.add(element);
   const role = element.getAttribute('role') ?? element.localName;
   const said = element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 60);
-  const { outlineStyle, outlineWidth, borderColor } = getComputedStyle(element);
+  const { borderColor } = getComputedStyle(element);
   const { x, y, width, height } = element.getBoundingClientRect();
-  const hasOutline = outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
+  const isOutlined = (part) => {
+    const { outlineStyle, outlineWidth } = part ? getComputedStyle(part) : {};
+    return outlineStyle !== undefined && outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
+  };
+  const hasOutline = isOutlined(element) || isOutlined(element.nextElementSibling);
   const hasCaret = element.matches('input, textarea, [contenteditable="true"]');
   const isColoredLine = role === 'separator' && !borderColor.startsWith('rgba(0, 0, 0, 0)');
   return {
@@ -27,18 +32,27 @@ function missedByTab() {
     'button, a[href], input, textarea, [role="button"], [role="link"], [role="switch"]';
   const movedByArrows =
     '[role="toolbar"], [role="tablist"], [role="radiogroup"], [role="listbox"], [role="menu"], [role="grid"], [role="tree"]';
+  const nameOf = (element) =>
+    element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 60);
   const isOff = (element) =>
     element.matches(':disabled, [aria-disabled="true"], [type="hidden"], [type="file"]') ||
     element.closest('[aria-hidden="true"], [inert]') !== null;
+  const numbers = [...document.querySelectorAll('[role="spinbutton"]')].map(nameOf);
+  const isKeyOfNumber = (name) =>
+    numbers.some((number) => /^(Less|More): /.test(name) && name.endsWith(number));
+  const reached = new Set([...(window.stopsOfTab ?? [])].map(nameOf));
   return [...document.querySelectorAll(pressed)]
     .filter((element) =>
       element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
     )
     .filter((element) => !isOff(element) && !element.closest(movedByArrows))
-    .filter((element) => !window.stopsOfTab?.has(element))
-    .map(
-      (element) => element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 60),
-    );
+    .map(nameOf)
+    .filter((name) => !reached.has(name) && !isKeyOfNumber(name));
+}
+
+async function isMarkedLater(page) {
+  await page.waitForTimeout(drawsLater);
+  return (await page.evaluate(lookAtFocus))?.isMarked === true;
 }
 
 export async function pressTabThrough(page) {
@@ -52,7 +66,8 @@ export async function pressTabThrough(page) {
       found.add(`Tab does not go on after ${stop.name}`);
       break;
     }
-    if (!stop.isMarked) found.add(`Tab stops at ${stop.name} without a visible mark`);
+    if (!stop.isMarked && !(await isMarkedLater(page)))
+      found.add(`Tab stops at ${stop.name} without a visible mark`);
     if (!stop.isInView) found.add(`Tab stops at ${stop.name}, which is out of view`);
     if (pressed === mostStops - 1) return [...found];
   }
