@@ -3,72 +3,59 @@ package terminal
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"os"
 
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/node/agenthooks"
-	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
-
-type agentSettings struct {
-	settings agenthooks.Settings
-	program  string
-}
-
-func ownAgentSettings() (agentSettings, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return agentSettings{}, fmt.Errorf("find the home folder: %w", err)
-	}
-	program, err := installed.Itself()
-	if err != nil {
-		return agentSettings{}, err
-	}
-	return agentSettings{settings: agenthooks.OfClaude(home), program: program}, nil
-}
 
 func (e *Executor) watchAgents(ctx context.Context, body json.RawMessage) (any, error) {
 	var asked nodelink.TerminalWatch
 	if err := json.Unmarshal(body, &asked); err != nil {
 		return nil, errNotValid
 	}
-	if !isInstalled(ctx, agenthooks.Claude) {
-		return nodelink.TerminalWatched{}, nil
-	}
-	own, err := e.agents()
+	agents, err := e.agents(ctx)
 	if err != nil {
 		return nil, err
 	}
-	switch {
-	case asked.On == nil:
-	case *asked.On:
-		err = own.settings.Set(own.program)
-	default:
-		err = own.settings.Remove()
+	if asked.On != nil {
+		if err := changeWatch(agents, *asked.On); err != nil {
+			e.logger.Warn("the settings of an agent stay as they are", "error", err)
+			return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the settings of an agent on this computer cannot be changed. They may hold a mistake")
+		}
 	}
+	seen := agents.Look()
+	return nodelink.TerminalWatched{Available: seen.Available, On: seen.On, Unreadable: seen.Unreadable, AsksFirst: seen.AsksFirst}, nil
+}
+
+func changeWatch(agents agenthooks.Agents, on bool) error {
+	if !on {
+		return agents.Remove()
+	}
+	program, err := installed.Itself()
 	if err != nil {
-		e.logger.Warn("the settings of an agent stay as they are", "error", err)
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the settings of Claude Code on this computer cannot be changed. They may hold a mistake")
+		return err
 	}
-	return nodelink.TerminalWatched{Available: true, On: own.settings.AreOn(), Unreadable: !own.settings.AreReadable()}, nil
+	return agents.Set(program)
 }
 
-func isInstalled(ctx context.Context, name string) bool {
-	_, err := tools.Find(ctx, name)
-	return err == nil
-}
-
-func (e *Executor) repairWatching() {
+func (e *Executor) repairWatching(ctx context.Context) {
 	if e.agents == nil {
 		return
 	}
-	own, err := e.agents()
+	agents, err := e.agents(ctx)
 	if err == nil {
-		err = own.settings.Repair(own.program)
+		err = repairWatch(agents)
 	}
 	if err != nil {
 		e.logger.Warn("the hooks of an agent were not looked at", "error", err)
 	}
+}
+
+func repairWatch(agents agenthooks.Agents) error {
+	program, err := installed.Itself()
+	if err != nil {
+		return err
+	}
+	return agents.Repair(program)
 }

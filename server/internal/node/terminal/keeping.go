@@ -174,7 +174,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	if e.pictures != nil {
 		e.sweepPictures(ctx)
 	}
-	e.repairWatching()
+	e.repairWatching(ctx)
 	<-ctx.Done()
 	return ctx.Err()
 }

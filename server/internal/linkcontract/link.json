@@ -6935,6 +6935,9 @@
       "TerminalWatched": {
         "additionalProperties": true,
         "properties": {
+          "asksFirst": {
+            "type": "boolean"
+          },
           "available": {
             "type": "boolean"
           },

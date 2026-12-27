@@ -52,7 +52,8 @@ type agentsByHand struct {
 type AgentWatch struct {
 	Available  bool `json:"available" doc:"False when no agent that can tell of itself is installed there, or the computer is too old for it"`
 	On         bool `json:"on"`
-	Unreadable bool `json:"unreadable,omitempty" doc:"The settings of the agent hold a mistake, so nothing can be changed"`
+	Unreadable bool `json:"unreadable,omitempty" doc:"The settings of an agent hold a mistake, so nothing can be changed"`
+	AsksFirst  bool `json:"asksFirst,omitempty" doc:"Codex tells only after its owner allowed it there. It asks at its next start"`
 }
 
 type AgentWatchInput struct {
@@ -124,7 +125,7 @@ func (s *Service) askToWatch(ctx context.Context, nodeID string, asked nodelink.
 	if err != nil && !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return nil, core.NodeError(err)
 	}
-	return &core.Output[AgentWatch]{Body: AgentWatch{Available: told.Available, On: told.On, Unreadable: told.Unreadable}}, nil
+	return &core.Output[AgentWatch]{Body: AgentWatch{Available: told.Available, On: told.On, Unreadable: told.Unreadable, AsksFirst: told.AsksFirst}}, nil
 }
 
 func messageOf(input *AgentStateInput, computer string) core.Message {

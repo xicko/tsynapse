@@ -6153,10 +6153,12 @@ export interface components {
       readonly since?: string;
     };
     readonly AgentWatch: {
+      /** @description Codex tells only after its owner allowed it there. It asks at its next start */
+      readonly asksFirst?: boolean;
       /** @description False when no agent that can tell of itself is installed there, or the computer is too old for it */
       readonly available: boolean;
       readonly on: boolean;
-      /** @description The settings of the agent hold a mistake, so nothing can be changed */
+      /** @description The settings of an agent hold a mistake, so nothing can be changed */
       readonly unreadable?: boolean;
     };
     readonly AgentWholePullRequest: {

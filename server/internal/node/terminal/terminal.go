@@ -14,7 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
-	"github.com/xicko/tsynapse/server/internal/node/comeback"
+	"github.com/xicko/tsynapse/server/internal/node/agenthooks"
 	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/packages"
@@ -42,7 +42,7 @@ type Executor struct {
 	requests *filerequests.Requests
 	pictures func() (folder string, err error)
 	programs processes.Programs
-	agents   func() (agentSettings, error)
+	agents   func(ctx context.Context) (agenthooks.Agents, error)
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -54,7 +54,7 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, pictures: pastedPictures, agents: ownAgentSettings, kept: map[string]*session{}}
+	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, pictures: pastedPictures, agents: agenthooks.Here, kept: map[string]*session{}}
 	created.requests = filerequests.New(settings, logger)
 	created.kind = created.shells()
 	created.keeper = keeperFor(settings.StateDir)

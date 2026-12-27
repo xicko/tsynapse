@@ -10,14 +10,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/tailscale/hujson"
 )
 
 const (
-	Command = "agent-hook"
-	Claude  = "claude"
-
 	settingsMode = 0o600
 	folderMode   = 0o700
 	unfinished   = ".tsynapse"
@@ -32,41 +30,12 @@ var (
 	forms = []string{"  ", "    ", "\t"}
 
 	errNotReadable = errors.New("its settings are no JSON object")
+	errPlace       = errors.New("the place of this program has a letter that a shell would read as its own")
 )
-
-type handler struct {
-	Type    string   `json:"type"`
-	Command string   `json:"command"`
-	Args    []string `json:"args"`
-	Async   bool     `json:"async,omitempty"`
-	Timeout int      `json:"timeout,omitempty"`
-}
-
-type group struct {
-	Matcher string    `json:"matcher,omitempty"`
-	Hooks   []handler `json:"hooks"`
-}
 
 type Settings struct {
 	Path string
-}
-
-func OfClaude(home string) Settings {
-	folder := os.Getenv("CLAUDE_CONFIG_DIR")
-	if folder == "" {
-		folder = filepath.Join(home, ".claude")
-	}
-	return Settings{Path: filepath.Join(folder, "settings.json")}
-}
-
-func wantedBy(program string) map[string]group {
-	behind := []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Async: true}}
-	return map[string]group{
-		eventNews:   {Matcher: newsThatCount, Hooks: behind},
-		eventFailed: {Hooks: behind},
-		eventPrompt: {Hooks: behind},
-		eventEnd:    {Hooks: []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Timeout: endPatience}}},
-	}
+	kind kind
 }
 
 func (s Settings) AreSet() (bool, error) {
@@ -89,7 +58,7 @@ func (s Settings) AreReadable() bool {
 }
 
 func (f *settingsFile) has(program string) bool {
-	for event, wanted := range wantedBy(program) {
+	for event, wanted := range f.kind.wants(program) {
 		if !slices.ContainsFunc(f.groups[event], func(known group) bool {
 			return known.Matcher == wanted.Matcher && slices.EqualFunc(known.Hooks, wanted.Hooks, isSame)
 		}) {
@@ -103,8 +72,8 @@ func (f *settingsFile) calls() (program string) {
 	for _, groups := range f.groups {
 		for _, known := range groups {
 			for _, one := range known.Hooks {
-				if one.isOurs() {
-					return one.Command
+				if program := f.kind.called(one); program != "" {
+					return program
 				}
 			}
 		}
@@ -112,20 +81,12 @@ func (f *settingsFile) calls() (program string) {
 	return ""
 }
 
-func isThere(program string) bool {
-	about, err := os.Stat(program)
-	return err == nil && about.Mode().IsRegular()
-}
-
 func isSame(one, other handler) bool {
 	return one.Type == other.Type && one.Command == other.Command && slices.Equal(one.Args, other.Args) && one.Async == other.Async && one.Timeout == other.Timeout
 }
 
-func (h handler) isOurs() bool {
-	return slices.Equal(h.Args, []string{Command, Claude})
-}
-
 type settingsFile struct {
+	kind   kind
 	value  hujson.Value
 	form   string
 	groups map[string][]group
@@ -134,7 +95,7 @@ type settingsFile struct {
 }
 
 func (s Settings) read() (*settingsFile, error) {
-	read := &settingsFile{path: s.Path, mode: settingsMode}
+	read := &settingsFile{kind: s.kind, path: s.Path, mode: settingsMode}
 	if led, err := filepath.EvalSymlinks(s.Path); err == nil {
 		read.path = led
 	}
@@ -219,7 +180,7 @@ func (f *settingsFile) withoutOurs() (changes []change) {
 		for place, known := range slices.Backward(groups) {
 			ours := 0
 			for index, one := range slices.Backward(known.Hooks) {
-				if one.isOurs() {
+				if f.kind.called(one) != "" {
 					ours++
 					changes = append(changes, change{Do: "remove", Path: at(event, place) + "/hooks/" + strconv.Itoa(index)})
 				}
@@ -246,6 +207,9 @@ func at(event string, place int) string {
 }
 
 func (s Settings) Set(program string) error {
+	if strings.ContainsAny(program, unsafeMarks) && len(s.kind.wants(program)[eventEnd].Hooks[0].Args) == 0 {
+		return errPlace
+	}
 	read, err := s.read()
 	if err != nil || read.has(program) {
 		return err
@@ -260,11 +224,11 @@ func (s Settings) Set(program string) error {
 	if read.groups == nil {
 		changes = append(changes, change{Do: "add", Path: hooksPath, Value: map[string]any{}})
 	}
-	for _, event := range events {
+	for _, event := range s.kind.events {
 		if read.groups[event] == nil {
 			changes = append(changes, change{Do: "add", Path: hooksPath + "/" + event, Value: []group{}})
 		}
-		changes = append(changes, change{Do: "add", Path: hooksPath + "/" + event + "/-", Value: wantedBy(program)[event]})
+		changes = append(changes, change{Do: "add", Path: hooksPath + "/" + event + "/-", Value: s.kind.wants(program)[event]})
 	}
 	if err := read.apply(changes); err != nil {
 		return err

@@ -43,7 +43,7 @@ func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writ
 		return err
 	}
 	if err := remains.ForgetAgents(); err != nil {
-		say("Claude Code still calls this program, take its hooks out by hand: %v", err)
+		say("an agent still calls this program, take its hooks out by hand: %v", err)
 	}
 	if err := services.forget(ctx, say); err != nil {
 		return fmt.Errorf("remove the service: %w", err)

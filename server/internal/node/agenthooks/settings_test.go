@@ -21,7 +21,7 @@ func programAt(t *testing.T, place string) string {
 
 func settingsWith(t *testing.T, content string) Settings {
 	t.Helper()
-	settings := Settings{Path: filepath.Join(t.TempDir(), ".claude", "settings.json")}
+	settings := Settings{Path: filepath.Join(t.TempDir(), ".claude", "settings.json"), kind: ofClaude}
 	if content != "" {
 		if err := os.MkdirAll(filepath.Dir(settings.Path), 0o700); err != nil {
 			t.Fatal(err)
@@ -69,8 +69,8 @@ func TestTheSettingsOfTheOwnerStayAsTheyAre(t *testing.T) {
 			if isSet, err := settings.AreSet(); err != nil || !isSet {
 				t.Fatalf("AreSet() = %t, %v:\n%s", isSet, err, settings.content(t))
 			}
-			if count := strings.Count(settings.content(t), Command); count != len(events) {
-				t.Fatalf("%d calls are written, want %d:\n%s", count, len(events), settings.content(t))
+			if count := strings.Count(settings.content(t), Command); count != len(ofClaude.events) {
+				t.Fatalf("%d calls are written, want %d:\n%s", count, len(ofClaude.events), settings.content(t))
 			}
 			if err := settings.Set("/another/tsyn"); err != nil {
 				t.Fatal(err)
@@ -165,5 +165,35 @@ func TestALinkToTheSettingsStaysALink(t *testing.T) {
 	about, err := os.Stat(real)
 	if err != nil || about.Mode().Perm() != 0o644 {
 		t.Fatalf("the rights of the file changed: %v, %v", about, err)
+	}
+}
+
+func TestCodexSaysWhetherItWasAllowed(t *testing.T) {
+	folder := t.TempDir()
+	t.Setenv("CODEX_HOME", folder)
+	settings, program := Of(Codex, "/home/me"), programAt(t, "my programs")
+	before := "{\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"say hi\"\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+	if err := os.WriteFile(settings.Path, []byte(before), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := settings.Set(program); err != nil || !settings.AreOn() || !settings.NeedsYes() {
+		t.Fatalf("Set() = %v, on: %t, needs a yes: %t\n%s", err, settings.AreOn(), settings.NeedsYes(), settings.content(t))
+	}
+	_, stops, _ := strings.Cut(settings.content(t), `"Stop"`)
+	if others, _, isThere := strings.Cut(stops, Command); !isThere || !strings.Contains(others, "say hi") {
+		t.Fatalf("the hook of the owner lost its place, and with it its yes:\n%s", settings.content(t))
+	}
+	state := "[hooks.state.\"" + settings.Path + ":permission_request:0:0\"]\ntrusted_hash = \"sha256:1\"\n"
+	if err := os.WriteFile(filepath.Join(folder, "config.toml"), []byte(state), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if settings.NeedsYes() {
+		t.Fatal("it still wants a yes")
+	}
+	if err := settings.Remove(); err != nil || settings.content(t) != before {
+		t.Fatalf("Remove() = %v and leaves\n%s", err, settings.content(t))
+	}
+	if err := settings.Set(`/tmp/$(id)/tsyn`); err == nil {
+		t.Fatal("a shell would run a part of the place")
 	}
 }

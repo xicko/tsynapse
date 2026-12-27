@@ -7,6 +7,7 @@ import (
 	"io"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -19,6 +20,10 @@ const (
 	eventPrompt = "UserPromptSubmit"
 	eventEnd    = "SessionEnd"
 
+	eventAsked       = "PermissionRequest"
+	eventStopped     = "Stop"
+	eventInterrupted = "Interrupt"
+
 	needsYes      = "permission_prompt"
 	restsUnread   = "idle_prompt"
 	needsForm     = "elicitation_dialog"
@@ -26,6 +31,9 @@ const (
 	newsThatCount = needsYes + "|" + restsUnread + "|" + needsForm + "|" + needsPage
 
 	longestTitle = 200
+
+	afterQuestion = 6 * time.Second
+	afterAnswer   = time.Minute
 )
 
 type State string
@@ -37,22 +45,19 @@ const (
 	GoesOn State = "goesOn"
 )
 
-var (
-	events = []string{eventNews, eventFailed, eventPrompt, eventEnd}
-
-	errNoEvent = errors.New("this is no event of a hook")
-)
+var errNoEvent = errors.New("this is no event of a hook")
 
 type Told struct {
+	Program    string
 	ID         string
 	State      State
 	Title      string
 	Folder     string
 	Transcript string
-	IsHurried  bool
+	Unless     time.Duration
 }
 
-func Read(input io.Reader) (Told, error) {
+func Read(program string, input io.Reader) (Told, error) {
 	var event struct {
 		Name       string `json:"hook_event_name"`
 		Session    string `json:"session_id"`
@@ -68,7 +73,7 @@ func Read(input io.Reader) (Told, error) {
 	if uuid.Validate(event.Session) != nil {
 		return Told{}, errNoEvent
 	}
-	told := Told{ID: event.Session, Folder: event.Folder, Transcript: event.Transcript}
+	told := Told{Program: program, ID: event.Session, Folder: event.Folder, Transcript: event.Transcript}
 	if title := strings.TrimSpace(event.Title); secrecy.Guess(title) == secrecy.Nothing {
 		told.Title = shortened(title)
 	}
@@ -82,7 +87,13 @@ func Read(input io.Reader) (Told, error) {
 		if event.Helper == "" {
 			told.State = Failed
 		}
-	case eventPrompt:
+	case eventAsked:
+		told.State, told.Unless = Waits, afterQuestion
+	case eventStopped:
+		if program == Codex && event.Helper == "" {
+			told.State, told.Unless = Done, afterAnswer
+		}
+	case eventPrompt, eventInterrupted, eventEnd:
 		told.State = GoesOn
 	case eventEnd:
 		told.State, told.IsHurried = GoesOn, true

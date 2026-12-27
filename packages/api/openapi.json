@@ -4480,6 +4480,10 @@
       "AgentWatch": {
         "additionalProperties": false,
         "properties": {
+          "asksFirst": {
+            "description": "Codex tells only after its owner allowed it there. It asks at its next start",
+            "type": "boolean"
+          },
           "available": {
             "description": "False when no agent that can tell of itself is installed there, or the computer is too old for it",
             "type": "boolean"
@@ -4488,7 +4492,7 @@
             "type": "boolean"
           },
           "unreadable": {
-            "description": "The settings of the agent hold a mistake, so nothing can be changed",
+            "description": "The settings of an agent hold a mistake, so nothing can be changed",
             "type": "boolean"
           }
         },

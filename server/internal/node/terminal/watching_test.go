@@ -3,6 +3,7 @@
 package terminal
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -16,20 +17,14 @@ import (
 
 func TestTheAppTurnsTheWatchOnAndOff(t *testing.T) {
 	folder := t.TempDir()
-	program, settings := filepath.Join(folder, "tsyn"), agenthooks.Settings{Path: filepath.Join(folder, "settings.json")}
-	for _, name := range []string{program, filepath.Join(folder, "claude")} {
-		if err := os.WriteFile(name, []byte("#!/bin/sh\n"), 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
+	t.Setenv("CLAUDE_CONFIG_DIR", folder)
 	executor := New(config.Node{}, slog.New(slog.DiscardHandler))
-	executor.agents = func() (agentSettings, error) { return agentSettings{settings: settings, program: program}, nil }
+	executor.agents = func(context.Context) (agenthooks.Agents, error) { return agenthooks.In(folder, agenthooks.Claude), nil }
 	linked := linkTo(t, executor.Handlers(nil))
 	ask := func(on *bool) (told nodelink.TerminalWatched, err error) {
 		err = linked.hub.Call(t.Context(), nodelink.MethodTerminalWatch, nodelink.TerminalWatch{On: on}, &told)
 		return told, err
 	}
-	t.Setenv("PATH", folder+string(filepath.ListSeparator)+os.Getenv("PATH"))
 	for _, step := range []struct {
 		on   *bool
 		want bool
@@ -38,7 +33,7 @@ func TestTheAppTurnsTheWatchOnAndOff(t *testing.T) {
 			t.Fatalf("it says %+v, %v, want on: %t", told, err, step.want)
 		}
 	}
-	if err := os.WriteFile(settings.Path, []byte("{"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, "settings.json"), []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if told, err := ask(nil); err != nil || !told.Unreadable {

@@ -22,64 +22,63 @@ const (
 
 	watchDescription = `Usage: tsyn watch-agents on|off
 
-Lets Claude Code tell your devices when it waits for you, is done or failed,
-also when you started it yourself in a terminal or in tmux. It adds four hooks
-to the settings of Claude Code and changes nothing else there. "off" takes them
-out again. Without on or off it says whether they are there.
+Lets Claude Code and Codex tell your devices when they wait for you or are
+done, also when you started them yourself in a terminal or in tmux. It adds
+hooks to their settings and changes nothing else there. "off" takes them out
+again. Without on or off it says whether they are there.
 
 `
+	tellNothing = "Your agents in terminals tell your devices nothing."
+	tellAll     = "Your agents in terminals tell your devices when they wait for you or are done."
+	codexAsks   = "Codex asks about it at its next start. Choose there to trust the hooks."
 )
 
-var errWatch = errors.New("say on or off: tsyn watch-agents on")
+var (
+	errWatch   = errors.New("say on or off: tsyn watch-agents on")
+	errNoAgent = errors.New("neither Claude Code nor Codex is installed here")
+)
 
-func runWatchAgents(_ context.Context, arguments []string, _ io.Reader, output io.Writer) error {
+func runWatchAgents(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
 	options := newOptions("watch-agents", os.Stderr)
 	options.Usage = func() { _, _ = io.WriteString(os.Stderr, watchDescription) }
 	if err := options.Parse(arguments); err != nil {
 		return err
 	}
-	home, err := os.UserHomeDir()
+	agents, err := agenthooks.Here(ctx)
 	if err != nil {
-		return fmt.Errorf("find the home folder: %w", err)
+		return err
 	}
-	settings := agenthooks.OfClaude(home)
 	switch {
 	case options.NArg() == 0:
-		return sayWhetherSet(settings, output)
 	case slices.Equal(options.Args(), []string{turnOn}):
-		return watchAgents(settings, output)
+		err = watchAgents(agents)
 	case slices.Equal(options.Args(), []string{turnOff}):
-		if err := settings.Remove(); err != nil {
-			return err
-		}
-		_, err = fmt.Fprintln(output, "Claude Code tells your devices nothing any more.")
-		return err
+		err = forgetAgents()
+	default:
+		err = errWatch
 	}
-	return errWatch
-}
-
-func forgetAgents() error {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return fmt.Errorf("find the home folder: %w", err)
-	}
-	return agenthooks.OfClaude(home).Remove()
-}
-
-func sayWhetherSet(settings agenthooks.Settings, output io.Writer) error {
-	isSet, err := settings.AreSet()
 	if err != nil {
 		return err
 	}
-	words := "Claude Code tells your devices nothing yet. \"tsyn watch-agents on\" changes that."
-	if isSet {
-		words = "Claude Code tells your devices when it waits for you, is done or failed."
+	return sayWatch(agents.Look(), output)
+}
+
+func sayWatch(seen agenthooks.Watch, output io.Writer) error {
+	words := tellNothing
+	if seen.On {
+		words = tellAll
 	}
-	_, err = fmt.Fprintln(output, words)
+	if seen.AsksFirst {
+		words += "\n" + codexAsks
+	}
+	_, err := fmt.Fprintln(output, words)
 	return err
 }
 
-func watchAgents(settings agenthooks.Settings, output io.Writer) error {
+func watchAgents(agents agenthooks.Agents) error {
+	if !agents.Look().Available {
+		return errNoAgent
+	}
 	if _, err := sendSettings(""); err != nil {
 		return err
 	}
@@ -87,27 +86,29 @@ func watchAgents(settings agenthooks.Settings, output io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := settings.Set(program); err != nil {
+	return agents.Set(program)
+}
+
+func forgetAgents() error {
+	agents, err := agenthooks.Everywhere()
+	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(output, "Claude Code tells your devices when it waits for you, is done or failed. The hooks are in %s\n", settings.Path)
-	return err
+	return agents.Remove()
 }
 
 func runAgentHook(ctx context.Context, arguments []string, input io.Reader, _ io.Writer) error {
-	if processes.OwnMark() != "" || !slices.Equal(arguments, []string{agenthooks.Claude}) {
+	if processes.OwnMark() != "" || len(arguments) != 1 || !slices.Contains(agenthooks.Names(), arguments[0]) {
 		return nil
 	}
-	ctx, stop := signal.NotifyContext(ctx, syscall.SIGHUP)
-	defer stop()
-	if err := passOn(ctx, input); err != nil {
+	if err := passOn(ctx, arguments[0], input); err != nil {
 		say("%v", err)
 	}
 	return nil
 }
 
-func passOn(ctx context.Context, input io.Reader) error {
-	told, err := agenthooks.Read(input)
+func passOn(ctx context.Context, program string, input io.Reader) error {
+	told, err := agenthooks.Read(program, input)
 	if err != nil {
 		return err
 	}

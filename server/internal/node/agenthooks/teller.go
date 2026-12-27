@@ -28,10 +28,8 @@ const (
 	lookEvery  = 5 * time.Second
 	waitsMost  = 12 * time.Hour
 	nameless   = "Claude Code"
-	signOfName = "✳ "
-	farewell   = 5 * time.Second
-
-	longestPauses = 12
+	settles    = 2 * time.Second
+	projectEnd = " | "
 )
 
 var errAway = errors.New("the hub does not answer")
@@ -45,11 +43,11 @@ type Teller struct {
 	Folder string
 	Here   func(ctx context.Context) (tmux.Spot, bool)
 	Pause  time.Duration
-	Agent  func() (isThere func() bool)
+	Settle time.Duration
 }
 
 func NewTeller(hub Hub, stateFolder string) *Teller {
-	return &Teller{Hub: hub, Folder: filepath.Join(stateFolder, notesName), Here: tmux.Here, Pause: lookEvery, Agent: watchAgent}
+	return &Teller{Hub: hub, Folder: filepath.Join(stateFolder, notesName), Here: tmux.Here, Pause: lookEvery, Settle: settles}
 }
 
 type place struct {
@@ -66,6 +64,9 @@ type report struct {
 }
 
 func (t *Teller) Tell(ctx context.Context, told Told) error {
+	if told.Unless > 0 && !t.staysQuiet(ctx, told) {
+		return nil
+	}
 	before := t.noted(told.ID)
 	switch {
 	case told.State == "", told.State == GoesOn && before.state == "", told.State == Done && (before.state == Done || before.state == Failed), told.State == Failed && before.state == Failed:
@@ -90,47 +91,31 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 	return nil
 }
 
-func (t *Teller) hurry(ctx context.Context, told Told, own note) error {
-	if err := t.tellOnce(ctx, told, own.state); err != nil {
-		return err
+func (t *Teller) staysQuiet(ctx context.Context, told Told) bool {
+	began, agent := time.Now(), os.Getppid()
+	var seen time.Time
+	for wait := min(t.Settle, told.Unless); ; wait = min(t.Pause, told.Unless-clock.AwakeSince(began)) {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(wait):
+		}
+		now := lastChange(told.Transcript)
+		if seen.IsZero() {
+			seen = now
+		}
+		if !now.Equal(seen) || os.Getppid() != agent {
+			return false
+		}
+		if clock.AwakeSince(began) >= told.Unless {
+			return true
+		}
 	}
-	return t.forget(told.ID, own)
 }
 
-func (t *Teller) untilHeard(ctx context.Context, told Told, own note) error {
-	began, seen, isThere := time.Now(), lastChange(told.Transcript), t.Agent()
-	var heard State
-	failures, again := 0, began
-	for {
-		current := t.noted(told.ID)
-		if current.mark != own.mark {
-			return nil
-		}
-		isLast := ctx.Err() != nil || clock.AwakeSince(began) >= waitsMost
-		isAnswered := told.State == Waits && !lastChange(told.Transcript).Equal(seen)
-		if current.state != GoesOn && (isLast || isAnswered || !isThere()) {
-			current.state = GoesOn
-			if err := t.write(told.ID, current); err != nil {
-				return err
-			}
-			failures, again = 0, time.Now()
-		}
-		if heard != current.state && (isLast || !time.Now().Before(again)) {
-			err := t.tellOnce(ctx, told, current.state)
-			switch {
-			case err == nil && current.state == GoesOn:
-				return t.forget(told.ID, current)
-			case err == nil && current.state != Waits:
-				return nil
-			case isLast, err != nil && !errors.Is(err, errAway):
-				return err
-			case err != nil:
-				failures++
-				again = time.Now().Add(t.Pause * time.Duration(min(failures, longestPauses)))
-			default:
-				heard, failures = current.state, 0
-			}
-		}
+func (t *Teller) untilAnswered(ctx context.Context, told Told, seen time.Time) error {
+	began, agent := time.Now(), os.Getppid()
+	for clock.AwakeSince(began) < waitsMost && os.Getppid() == agent {
 		select {
 		case <-ctx.Done():
 		case <-time.After(t.Pause):
@@ -157,11 +142,11 @@ func lastChange(path string) time.Time {
 	return about.ModTime()
 }
 
-func (t *Teller) words(ctx context.Context, told Told) ([]byte, error) {
-	said := report{Program: Claude, State: told.State, Title: told.Title, Project: told.Project()}
+func (t *Teller) report(ctx context.Context, told Told) error {
+	said := report{Program: told.Program, State: told.State, Title: told.Title, Project: told.Project()}
 	if here, isInTmux := t.Here(ctx); isInTmux {
 		said.Tmux = &place{SessionID: here.SessionID, WindowID: here.WindowID}
-		if title := titleIn(here.Title); title != "" {
+		if title := titleIn(here.Title, told.Project()); title != "" {
 			said.Title = title
 		}
 	}
@@ -172,10 +157,11 @@ func (t *Teller) words(ctx context.Context, told Told) ([]byte, error) {
 	return body, nil
 }
 
-func titleIn(pane string) string {
-	title, isNamed := strings.CutPrefix(pane, signOfName)
-	title = strings.TrimSpace(title)
-	if !isNamed || title == nameless || secrecy.Guess(title) != secrecy.Nothing {
+func titleIn(pane, project string) string {
+	title := strings.TrimSpace(strings.TrimLeftFunc(pane, func(letter rune) bool { return !unicode.IsLetter(letter) && !unicode.IsDigit(letter) }))
+	title = strings.TrimSuffix(title, projectEnd+project)
+	computer, _ := os.Hostname()
+	if title == nameless || title == computer || title == project || secrecy.Guess(title) != secrecy.Nothing {
 		return ""
 	}
 	return shortened(title)

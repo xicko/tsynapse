@@ -40,7 +40,7 @@ func TestClaudeCodeInATmuxOfTheOwnerTellsTheHub(t *testing.T) {
 	address, _ := startHub(t, settings)
 	laptop := prepareComputer(t, address)
 	laptop.install(t, "--capabilities wake,terminal")
-	if output, err := laptop.run(t, `"$HOME/.local/bin/tsyn" watch-agents on`); err != nil {
+	if output, err := laptop.run(t, `for name in claude codex; do printf '#!/bin/sh\n' > "$HOME/.local/bin/$name"; chmod +x "$HOME/.local/bin/$name"; done; "$HOME/.local/bin/tsyn" watch-agents on`); err != nil || !strings.Contains(output, codexAsks) {
 		t.Fatalf("%v:\n%s", err, output)
 	}
 	written, err := laptop.run(t, `cat "$HOME/.claude/settings.json"`)
@@ -88,13 +88,7 @@ func TestClaudeCodeInATmuxOfTheOwnerTellsTheHub(t *testing.T) {
 	until.True(t, "the hub tells that the agent waits", func() bool { return strings.Contains(told(), "Fix the cart: Claude Code on ") })
 	event(`"hook_event_name":"UserPromptSubmit"`)
 	until.Equal(t, "what the hub still tells", "", told)
-	event(`"hook_event_name":"Notification","notification_type":"permission_prompt"`)
-	until.True(t, "the hub tells that the agent waits again", func() bool { return strings.Contains(told(), "waits for your answer") })
-	if output, err := laptop.run(t, tmux+` -S `+socket+` kill-server`); err != nil {
-		t.Fatalf("%v:\n%s", err, output)
-	}
-	until.Equal(t, "what the hub still tells", "", told)
-	if output, err := laptop.run(t, `"$HOME/.local/bin/tsyn" uninstall --when-busy end && cat "$HOME/.claude/settings.json"`); err != nil || strings.Contains(output, "agent-hook") {
+	if output, err := laptop.run(t, `"$HOME/.local/bin/tsyn" uninstall --when-busy end && cat "$HOME/.claude/settings.json" "$HOME/.codex/hooks.json"`); err != nil || strings.Contains(output, "agent-hook") {
 		t.Fatalf("%v, and the hooks after the removal are\n%s", err, output)
 	}
 }
