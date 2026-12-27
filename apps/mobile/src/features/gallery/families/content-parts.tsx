@@ -1,10 +1,11 @@
 import { Copy, Pencil, Save, Trash2 } from '@tamagui/lucide-icons';
-import { Button, showToast } from '@tsynapse/ui';
+import { Button, IconButton, showToast } from '@tsynapse/ui';
 import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
 import { ButtonGroup } from '@tsynapse/ui/content/button-group';
 import { Carousel } from '@tsynapse/ui/content/carousel';
 import { PageDots } from '@tsynapse/ui/content/page-dots';
 import { SplitButton } from '@tsynapse/ui/content/split-button';
+import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -94,6 +95,37 @@ const SplitButtonWithoutMore = () => (
   </SplitButton>
 );
 
+const Toolbars = ({ data }: ShownProps) => (
+  <YStack gap="$4">
+    <Toolbar label="Change the picture">
+      <IconButton label="Edit the picture" icon={Pencil} onPress={say('Edit')} />
+      <IconButton label="Copy the picture" icon={Copy} onPress={say('Copy')} />
+      <IconButton label="Delete the picture" icon={Trash2} onPress={say('Delete')} />
+    </Toolbar>
+    <Toolbar label="Buttons with these names" flexWrap="wrap">
+      {data.labels.slice(0, 4).map((label, index) => (
+        <Button key={index} look="outline" onPress={say(label)}>
+          {label}
+        </Button>
+      ))}
+    </Toolbar>
+  </YStack>
+);
+
+const DisabledToolbar = () => (
+  <Toolbar label="Nothing can be done now">
+    <IconButton disabled label="Edit, not now" icon={Pencil} />
+    <IconButton disabled label="Copy, not now" icon={Copy} />
+  </Toolbar>
+);
+
+const BusyToolbar = () => (
+  <Toolbar label="One button works">
+    <IconButton busy label="Being saved" icon={Save} />
+    <IconButton label="Copy meanwhile" icon={Copy} onPress={nothingHappens} />
+  </Toolbar>
+);
+
 const stepsFrom = (items: readonly MockItem[]) =>
   items.map(({ key, title }) => ({ key, name: title, onPress: say(title) }));
 
@@ -168,6 +200,16 @@ export const contentParts: Family['specimens'] = [
       busy: BusySplitButton,
       error: 'what failed is said beside the button, as with every button',
       empty: SplitButtonWithoutMore,
+    },
+  },
+  {
+    name: 'Toolbar',
+    Shown: Toolbars,
+    states: {
+      disabled: DisabledToolbar,
+      busy: BusyToolbar,
+      error: 'what failed is said beside the bar, as with every button',
+      empty: 'a bar without buttons is not drawn by its page',
     },
   },
   {

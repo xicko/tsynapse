@@ -4,6 +4,8 @@ import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
 import { Carousel } from '@tsynapse/ui/content/carousel';
 import { PageDots } from '@tsynapse/ui/content/page-dots';
 import { SplitButton } from '@tsynapse/ui/content/split-button';
+import { Toolbar } from '@tsynapse/ui/content/toolbar';
+import { Button } from '@tsynapse/ui';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
@@ -100,4 +102,34 @@ test('the two halves of a split button do two things, and none while it is busy'
   }
   expect(save).toHaveBeenCalledTimes(1);
   await leaveBusy();
+});
+
+test('a toolbar is one stop for the Tab key, and the arrows go through its buttons', async () => {
+  const onPress = jest.fn();
+  const leave = await drawInBrowser(
+    <Toolbar label="Keys">
+      <Button onPress={onPress}>One</Button>
+      <Button disabled>Two</Button>
+      <Button busy>Three</Button>
+      <Button onPress={onPress}>Four</Button>
+    </Toolbar>,
+  );
+  const go = async (key: string) => {
+    await doing(() =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      ),
+    );
+    return document.activeElement?.textContent;
+  };
+  await doing(() => one('[role=toolbar]')?.focus());
+  expect(document.activeElement?.textContent).toBe('One');
+  expect(document.querySelectorAll('[role=toolbar] [tabindex="0"]')).toHaveLength(1);
+  expect(await go('ArrowRight')).toBe('Three');
+  expect(await go('ArrowRight')).toBe('Four');
+  expect(await go('ArrowRight')).toBe('One');
+  expect(await go('End')).toBe('Four');
+  await doing(() => (document.activeElement as HTMLElement).click());
+  expect(onPress).toHaveBeenCalledTimes(1);
+  await leave();
 });

@@ -7,7 +7,7 @@ import {
   ClipboardPaste,
   KeyboardOff,
 } from '@tamagui/lucide-icons';
-import { YStack } from 'tamagui';
+import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { useStore } from 'zustand';
 
 import type { SpecialKey } from '../emulator/key-sequence';
@@ -76,10 +76,10 @@ type KeyBarProps = {
 export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard }: KeyBarProps) {
   const { ctrl, alt } = useStore(holds);
   return (
-    <YStack
-      role="toolbar"
-      aria-label="Terminal keys"
-      gap="$1"
+    <Toolbar
+      label="Terminal keys"
+      flexDirection="column"
+      items="stretch"
       p="$1"
       bg="$background"
       borderTopWidth={1}
@@ -140,6 +140,6 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
           />
         ))}
       </KeyRow>
-    </YStack>
+    </Toolbar>
   );
 }

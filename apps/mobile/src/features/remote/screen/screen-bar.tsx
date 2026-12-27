@@ -15,8 +15,8 @@ import {
   X,
 } from '@tamagui/lucide-icons';
 import { Button, showMenu, type MenuItem } from '@tsynapse/ui';
+import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import type { GestureResponderEvent } from 'react-native';
-import { XStack } from 'tamagui';
 
 import type { Bytes } from '@/features/terminals/connection/bytes';
 import { keepFocus } from '@/features/terminals/key-bar/keep-focus';
@@ -86,11 +86,9 @@ export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: 
   ];
 
   return (
-    <XStack
-      role="toolbar"
-      aria-label={`Buttons of ${device.displayName}`}
+    <Toolbar
+      label={`Buttons of ${device.displayName}`}
       justify="center"
-      gap="$1"
       px="$2"
       borderTopWidth={1}
       borderTopColor="$borderColor"
@@ -118,6 +116,6 @@ export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: 
         opensMenu
         onPress={(event) => showMenu(device.displayName, more, event)}
       />
-    </XStack>
+    </Toolbar>
   );
 }

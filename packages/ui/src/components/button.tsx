@@ -17,6 +17,7 @@ import { appFont } from '../theme/font';
 
 import { ButtonWords, pictureSize, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
+import { ToolbarStop } from './in-toolbar';
 import { withoutPointer } from './pressable';
 
 const pressed = { scale: 0.97 } as const;
@@ -143,4 +144,13 @@ function PlainButton({
   );
 }
 
-export const Button = Object.assign(PlainButton, { Text: ButtonWords });
+function ReachableButton(props: ButtonProps) {
+  const { busy = false, disabled = false, keepsFocus = busy } = props;
+  return (
+    <ToolbarStop reachable={keepsFocus || !(busy || disabled)}>
+      <PlainButton {...props} />
+    </ToolbarStop>
+  );
+}
+
+export const Button = Object.assign(ReachableButton, { Text: ButtonWords });

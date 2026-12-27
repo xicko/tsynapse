@@ -1,6 +1,7 @@
 import { Ellipsis, ListChecks, X } from '@tamagui/lucide-icons';
 import { IconButton, type MenuItem } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Toolbar } from '@tsynapse/ui/content/toolbar';
+import { Text } from 'tamagui';
 
 import { useSelectionKeys } from './selection-keys';
 import type { Selection } from './use-selection';
@@ -33,7 +34,7 @@ export function SelectionBar({ selection, actions }: SelectionBarProps) {
     remove: actions.find(({ danger }) => danger)?.run ?? nothing,
   });
   return (
-    <XStack role="toolbar" aria-label="Selection" items="center" gap="$1" minH={44}>
+    <Toolbar label="Selection">
       <IconButton label="Clear the selection" icon={X} onPress={clear} />
       <Text role="status" flex={1} fontWeight="600" numberOfLines={1}>
         {`${ids.length} selected`}
@@ -42,6 +43,6 @@ export function SelectionBar({ selection, actions }: SelectionBarProps) {
       {actions.map(({ name, label, icon = Ellipsis, run }) => (
         <IconButton key={name} label={label} icon={icon} onPress={run} />
       ))}
-    </XStack>
+    </Toolbar>
   );
 }
