@@ -20,6 +20,7 @@ const app = {
 };
 
 const scripts = '\\.[jt]sx?$';
+const modules = '\\.mjs$';
 const { plugins } = base.transform[scripts][1];
 const compileForWeb = {
   presets: [require.resolve('babel-preset-expo')],
@@ -41,7 +42,7 @@ const browser = {
     '^@react-native/assets-registry/registry$': 'react-native-web/dist/modules/AssetRegistry',
   },
   testMatch: ['<rootDir>/src/**/*.test.web.ts?(x)'],
-  transform: { [scripts]: [base.transform[scripts][0], { ...compileForWeb, plugins }] },
+  transform: { [scripts]: compiled, [modules]: compiled },
   transformIgnorePatterns: base.transformIgnorePatterns,
 };
 

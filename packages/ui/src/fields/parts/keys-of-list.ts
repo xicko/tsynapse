@@ -2,6 +2,8 @@ import { Platform, type TextInputProps } from 'react-native';
 
 type KeyEvent = Parameters<NonNullable<TextInputProps['onKeyPress']>>[0];
 
+type KeyInBrowser = KeyEvent['nativeEvent'] & { readonly isComposing?: boolean };
+
 type Moves = {
   readonly place: number;
   readonly count: number;
@@ -18,7 +20,7 @@ const steps: Readonly<Record<string, number>> = {
 
 export function keysOfList({ place, count, goTo, choose }: Moves) {
   return (event: KeyEvent) => {
-    const { key, isComposing } = event.nativeEvent as unknown as KeyboardEvent;
+    const { key, isComposing }: KeyInBrowser = event.nativeEvent;
     const by = steps[key];
     if (Platform.OS !== 'web' || isComposing || (by === undefined && key !== 'Enter')) return;
     event.preventDefault();

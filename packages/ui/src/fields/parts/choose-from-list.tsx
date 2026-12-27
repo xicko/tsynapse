@@ -1,6 +1,5 @@
 import { useId, useMemo, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
-import { FlatList } from 'react-native-actions-sheet';
 import { Spinner, Text, View, YStack } from 'tamagui';
 
 import { Button } from '../../components/button';
@@ -8,6 +7,7 @@ import { closestFirst } from '../../components/closest-first';
 import { FadeIn } from '../../components/fade-in';
 import { Problem } from '../../components/problem';
 import { SearchField } from '../../components/search-field';
+import { FlatList } from '../../sheets';
 import { scale } from '../../theme/scale';
 
 import { keysOfList } from './keys-of-list';

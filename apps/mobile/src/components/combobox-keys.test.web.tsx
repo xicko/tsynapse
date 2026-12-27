@@ -1,6 +1,6 @@
 import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { useState } from 'react';
-import { SheetProvider } from 'react-native-actions-sheet';
+import { SheetProvider } from '@tsynapse/ui/sheets';
 
 import { AppSheets } from '@/sheets/app-sheets';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';

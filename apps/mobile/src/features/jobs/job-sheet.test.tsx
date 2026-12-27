@@ -166,7 +166,6 @@ async function fillEverything() {
 test.each([
   ['name', 'Name', 'Name'],
   ['schedule', 'Cron expression', 'Schedule'],
-  ['parameters.since', 'Count from', 'Count from'],
   ['parameters.message', 'Text after the number (optional)', 'Message'],
 ])('an error of the hub on %s shows on that field only', async (location, label, name) => {
   await openNew();
@@ -182,13 +181,24 @@ test.each([
 
 test('an error of the hub on the time zone shows there, until another one is chosen', async () => {
   await openNew();
-  fillEverything();
+  await fillEverything();
   await refuse({ errors: [{ location: 'body.timeZone', message: 'the hub says no' }] });
   expect(invalidFields()).toEqual([]);
   expect(screen.getAllByText('the hub says no')).toHaveLength(1);
   expect(screen.getByText('Please check: Time zone.')).toBeOnTheScreen();
   await chooseZone('utc', 'UTC, Without summer time');
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('an error of the hub on a day is said by its field until another day is chosen', async () => {
+  await openNew();
+  await fillEverything();
+  await refuse({ errors: [{ location: 'body.parameters.since', message: 'the hub says no' }] });
+  expect(fieldOf('Count from')).toHaveAccessibleName(
+    'Count from, Wednesday, 1 January 2025, the hub says no',
+  );
+  await chooseInPicker('Count from', '2025-02-01');
+  expect(fieldOf('Count from')).toHaveAccessibleName('Count from, Saturday, 1 February 2025');
 });
 
 test('an error on a schedule that was chosen shows at the choices', async () => {
@@ -254,8 +264,8 @@ describe('editing', () => {
     expect(screen.queryByRole('radio', { name: 'Reminder' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Weekdays' })).toBeChecked();
     expect(button('Time zone, Europe/London')).toBeOnTheScreen();
-    expect(valueOf('Time')).toBe('18:30');
-    fill('Time', '8:00');
+    expect(fieldOf('Time')).toHaveAccessibleName('Time, 18:30');
+    await chooseInPicker('Time', '8:00');
     fireEvent.press(button('Save'));
     expect(await screen.findByText('Stand up saved')).toBeOnTheScreen();
     expect(bodies('PATCH')).toEqual([{ schedule: '0 8 * * 1-5' }]);

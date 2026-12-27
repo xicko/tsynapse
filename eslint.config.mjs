@@ -244,6 +244,7 @@ export default defineConfig([
     files: [
       'packages/ui/src/{choices,components}/**/*.tsx',
       'packages/ui/src/dates/parts/choice-grid.tsx',
+      'packages/ui/src/fields/parts/listed-line.tsx',
     ],
     ignores: tests,
     rules: forbid(words, casts, ...movement),

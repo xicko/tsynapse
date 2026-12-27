@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { BottomSheet } from '../components/bottom-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '../sheets';
 
 const sheetId = 'combobox-sheet';
 
 type Opened = { readonly title: string; readonly list: ReactElement };
 
-declare module 'react-native-actions-sheet' {
+declare module '../sheets' {
   interface Sheets {
     'combobox-sheet': SheetDefinition<{ payload: Opened }>;
   }
