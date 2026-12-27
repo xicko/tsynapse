@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -369,9 +370,20 @@ func (e *Executor) clearWorktree(ctx context.Context, asked nodelink.AgentWorktr
 	return answer, e.worktrees.save(asked.SessionID, known)
 }
 
+func (e *Executor) isWorkedIn(folder string) bool {
+	return slices.ContainsFunc(e.running(), func(open *session) bool {
+		return e.isAtWork(open.id) && contains(folder, open.directory)
+	})
+}
+
 func (e *Executor) leaveWorktree(ctx context.Context, sessionID string) error {
-	if _, found, err := e.worktrees.load(sessionID); err != nil || !found {
+	known, found, err := e.worktrees.load(sessionID)
+	if err != nil || !found {
 		return err
+	}
+	if e.isWorkedIn(known.Path) {
+		e.logger.Info("a worktree stays while another agent works in it", "session", sessionID)
+		return nil
 	}
 	left, err := e.clearWorktree(ctx, nodelink.AgentWorktreeRemoval{SessionID: sessionID})
 	if err != nil {

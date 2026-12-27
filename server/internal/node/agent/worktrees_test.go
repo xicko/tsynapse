@@ -182,6 +182,34 @@ func TestADeletedSessionTakesOnlyACleanWorktreeAlong(t *testing.T) {
 	}
 }
 
+func TestAWorktreeStaysWhileAnotherAgentWorksInIt(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"src/a.txt": "one\n"})
+	first := b.request(claudeName, folder, "say hello")
+	place := b.apart(first)
+	b.waitForState(first.SessionID, stateIdle)
+	b.end(first.SessionID)
+	next := b.request(claudeName, filepath.Join(place.Directory, "src"), "say hello")
+	b.start(next)
+	b.waitForState(next.SessionID, stateIdle)
+	forget := func() {
+		t.Helper()
+		if err := b.call(nodelink.MethodAgentGone, nodelink.AgentGone{SessionID: first.SessionID}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	forget()
+	if !exists(t, place.Directory) || !slices.Contains(b.executor.followed(), first.SessionID) {
+		t.Fatal("the worktree went while another agent works in it, or the node forgot it")
+	}
+	b.end(next.SessionID)
+	forget()
+	if exists(t, place.Directory) || slices.Contains(b.executor.followed(), first.SessionID) {
+		t.Fatal("the worktree stays after the last agent in it")
+	}
+}
+
 func TestAWorktreeThatCannotBeMadeSaysWhy(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
