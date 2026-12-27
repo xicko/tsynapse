@@ -5,6 +5,8 @@ import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
+import { markedTexts } from './scripts/lint/marked-texts.mjs';
+import { saidByTheHub } from './scripts/lint/english-answers.mjs';
 import {
   lessMotion,
   movement,
@@ -136,6 +138,14 @@ const casts = [
   },
 ];
 
+const comparisons = [
+  {
+    selector:
+      "BinaryExpression[operator=/^[!=]==?$/][left.callee.object.name='JSON'][right.callee.object.name='JSON']",
+    message:
+      'The same values in another order would count as different. Use shallow of zustand/shallow.',
+  },
+];
 const says =
   ":matches([body.type='Identifier'][body.name='undefined'], [body.raw='null'], [body.body.length=0])";
 const silence = [

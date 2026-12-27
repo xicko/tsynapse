@@ -51,7 +51,7 @@ func Handler(root fs.FS) http.Handler {
 			name = entryPage
 		}
 		if err := files.serve(deadline.NewResponse(response, patience), request, name, cache); err != nil {
-			httperror.Write(response, http.StatusInternalServerError, "the file could not be read")
+			httperror.WriteFor(response, request, http.StatusInternalServerError, "the file could not be read")
 		}
 	})
 }

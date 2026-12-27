@@ -1,6 +1,8 @@
 import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
+import { HasKeyboard } from '@/navigation/details/side';
+
 import type { Seen } from '../shown/shown-rows';
 import { useUnfoldedStore } from '../text/unfolded-store';
 
