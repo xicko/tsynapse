@@ -118,6 +118,14 @@ test('says nothing about a part that the page does not expect now', async () => 
   expect(await screen.findByText('Did not load: devices')).toBeOnTheScreen();
 });
 
+test('does not offer to ask again for what this device may not see', async () => {
+  hub.fail('get', '/nodes', 403);
+  renderWithHub(hub, <Page />);
+  await screen.findByText('All folders');
+  await waitFor(() => expect(hub.countOf('get', '/nodes')).toBeGreaterThan(0));
+  expect(line()).not.toBeOnTheScreen();
+});
+
 test('leaves the word to a page that says itself that it failed', async () => {
   hub.fail('get', '/nodes', 500);
   hub.fail('get', '/folders', 500);

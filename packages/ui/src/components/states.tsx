@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Spinner, Text, View, XStack } from 'tamagui';
 import { Button } from './button';
 import { FadeIn } from './fade-in';
+import { Reveal } from './reveal';
 import { useSaidFailure } from './said-failures';
 
 const shortWait = 200;
@@ -54,7 +55,9 @@ function RetryButton({ onRetry }: RetryProps) {
   );
 }
 
-export function LoadingState({ message }: { readonly message: string }) {
+type LoadingStateProps = { readonly message: string; readonly note?: string | undefined };
+
+export function LoadingState({ message, note }: LoadingStateProps) {
   return (
     <View flex={1} justify="center" items="center" aria-busy role="status">
       <FadeIn after={shortWait}>
@@ -62,6 +65,11 @@ export function LoadingState({ message }: { readonly message: string }) {
         <Text mt="$3" px="$5" text="center" color="$textMuted">
           {message}
         </Text>
+        <Reveal open={note !== undefined}>
+          <Text mt="$2" px="$5" text="center" color="$textMuted">
+            {note}
+          </Text>
+        </Reveal>
       </FadeIn>
     </View>
   );

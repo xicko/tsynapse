@@ -279,9 +279,9 @@ test('says so when there is nothing', async () => {
 });
 
 test('says why the first page could not be read and reads it again on request', async () => {
-  hub.fail('get', '/notes', 403, { detail: 'this device may not use the hub' });
+  hub.fail('get', '/notes', 422, { detail: 'the cursor is broken' });
   renderWithHub(hub, <Feed />);
-  expect(await screen.findByText(/this device may not use the hub/)).toBeOnTheScreen();
+  expect(await screen.findByText(/the cursor is broken/)).toBeOnTheScreen();
   hub.answer('get', '/notes', pageOf);
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   await waitFor(() => expect(shown()).toBe('ihg'));

@@ -6,6 +6,10 @@ export function isUnreachable(error: unknown): boolean {
   return error instanceof UnreachableError;
 }
 
+export function isRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403;
+}
+
 export function failureMessage(error: unknown): string {
   if (error instanceof ApiError || error instanceof UnreachableError) return error.message;
   return 'The hub sent an answer this app does not understand.';

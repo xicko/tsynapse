@@ -90,13 +90,24 @@ describe('without a terminal', () => {
   });
 
   test('a failure is shown and can be tried again', async () => {
-    hub.fail('get', '/terminals', 403, { detail: 'no terminals for tagged machines' });
+    hub.fail('get', '/terminals', 422, { detail: 'the list is broken' });
     await openTerminalTab(hub);
     expect(await screen.findByText('Could not load your terminals')).toBeOnTheScreen();
-    expect(screen.getByText(/no terminals for tagged machines/)).toBeOnTheScreen();
+    expect(screen.getByText(/the list is broken/)).toBeOnTheScreen();
     hub.answer('get', '/terminals', { items: [one] });
     press('Retry');
     expect(await screen.findByText('Open terminals')).toBeOnTheScreen();
+  });
+
+  test('a device that may not see them reads why, without another try', async () => {
+    const detail = 'a terminal belongs to a person, and this device has no login';
+    hub.fail('get', '/terminals', 403, { detail });
+    await openTerminalTab(hub);
+    expect(await screen.findByText('Not allowed')).toBeOnTheScreen();
+    expect(
+      screen.getByText('A terminal belongs to a person, and this device has no login.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
   test('a hub that cannot be reached is not an empty list', async () => {

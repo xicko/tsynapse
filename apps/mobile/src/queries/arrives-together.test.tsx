@@ -76,3 +76,13 @@ test('does not wait for what no part asked it to wait for', async () => {
   expect(screen.queryByText(loading)).not.toBeOnTheScreen();
   expect(screen.getByText('Nobody waits for me')).toBeOnTheScreen();
 });
+
+test('says after eight seconds that the hub takes long, and not before', async () => {
+  const late = () => screen.queryByText('The hub takes long to answer.');
+  renderWithHub(hub, <ArrivesTogether loading={loading}>{undefined}</ArrivesTogether>);
+  await pass(7_500);
+  expect(late()).not.toBeOnTheScreen();
+  await pass(1_000);
+  expect(late()).toBeOnTheScreen();
+  expect(screen.getByText(loading)).toBeOnTheScreen();
+});

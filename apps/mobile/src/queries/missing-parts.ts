@@ -3,7 +3,7 @@ import { createContext, use, useEffect, useId, useState } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 
 import { useHubMissing } from '@/events/connection-watch';
-import { isUnreachable } from '@/hub/failure';
+import { isRefused, isUnreachable } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
 
 import { useAwaited } from './awaited-parts';
@@ -42,7 +42,7 @@ export function useTellMissing(
   const isAway = useHubMissing() && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
   useAwaited(isLoading && isExpected);
-  const tells = misses && isExpected && !isAway;
+  const tells = misses && isExpected && !isAway && !isRefused(lasting);
 
   useEffect(() => {
     if (!parts || !tells) return undefined;

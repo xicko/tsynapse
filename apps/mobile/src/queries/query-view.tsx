@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { ErrorState, FadeIn, LoadingState, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
+import { ErrorState, FadeIn, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { getTokenValue } from 'tamagui';
 
@@ -7,12 +7,14 @@ import { useHubMissing } from '@/events/connection-watch';
 import { HubAway } from '@/events/hub-away';
 import { useTellAge } from '@/events/shown-age';
 import { useReach } from '@/events/use-reach';
-import { isUnreachable } from '@/hub/failure';
+import { sentence } from '@/features/nodes/capabilities';
+import { isRefused, isUnreachable } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
 import { useOffline } from '@/hub/use-offline';
 
 import { ArrivesTogether } from './arrives-together';
 import { useProblem } from './use-problem';
+import { WaitingState } from './waiting-state';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
   readonly dataUpdatedAt: number;
@@ -48,7 +50,9 @@ export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>
   return (
     <Reveal open={problem !== undefined && !(missing && away)} inGap={inGap}>
       <StaleNotice
-        message={data === undefined ? (problem ?? '') : `${problem} Showing saved data.`}
+        message={
+          data === undefined ? (problem ?? '') : `${sentence(problem ?? '')} Showing saved data.`
+        }
         onRetry={() => void refetch()}
       />
     </Reveal>
@@ -74,6 +78,9 @@ function QueryStates<Data>({
 
   if (gone && isMissing(error)) return <ErrorState {...gone} />;
   if (data === undefined && isAway) return <HubAway reach={reach} onRetry={retry} />;
+  if (data === undefined && problem && isRefused(error)) {
+    return <ErrorState title="Not allowed" message={sentence(problem)} />;
+  }
   if (data === undefined && problem) {
     return <ErrorState title={failed} message={problem} onRetry={retry} />;
   }
@@ -91,7 +98,7 @@ function QueryStates<Data>({
       </ArrivesTogether>
     );
   }
-  if (loaded === undefined) return <LoadingState message={loading} />;
+  if (loaded === undefined) return <WaitingState message={loading} />;
   return (
     <FadeIn still={wasThere} style={contentFrame()}>
       {loaded}

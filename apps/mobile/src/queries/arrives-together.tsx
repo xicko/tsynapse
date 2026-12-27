@@ -1,8 +1,9 @@
-import { FadeIn, LoadingState, UnseenWhile } from '@tsynapse/ui';
+import { FadeIn, UnseenWhile } from '@tsynapse/ui';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AwaitedParts, useAwaitedParts } from './awaited-parts';
+import { WaitingState } from './waiting-state';
 
 const patience = 400;
 const drawsWithin = 80;
@@ -57,7 +58,7 @@ export function ArrivesTogether({ loading, still = false, children }: ArrivesTog
       ) : null}
       {!isHere || isHeld ? (
         <View style={isHere ? StyleSheet.absoluteFill : page}>
-          <LoadingState message={loading} />
+          <WaitingState message={loading} />
         </View>
       ) : null}
     </View>
