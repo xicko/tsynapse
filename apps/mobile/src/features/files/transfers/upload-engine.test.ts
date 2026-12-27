@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 
-import { moveHubTo, rememberPlace } from '@/hub/hub-places';
+import { bringWorkAlong } from '@/hub/hub-places';
 import { storage } from '@/storage/storage';
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -353,10 +353,9 @@ describe('pausing', () => {
       await gate.pass();
       return undefined;
     };
-    rememberPlace(hub.url, 'hub-1');
     const { engine } = await startUpload();
     await until(() => gate.wasReached());
-    moveHubTo('https://hub.example.ts.net', 'hub-1');
+    bringWorkAlong(hub.url, 'https://hub.example.ts.net');
     engine.stop();
     gate.open();
     await settle(100);

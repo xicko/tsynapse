@@ -86,7 +86,12 @@ test('Android has everything and the other platforms have nothing', () => {
 test('passes the hub address on', () => {
   expect(tsynapseNative.hubAddress?.get()).toBe('http://hub.test:7420');
   tsynapseNative.hubAddress?.set('http://other.test:7420');
-  expect(called('setHubUrl')).toHaveBeenCalledWith('http://other.test:7420');
+  expect(called('setHubUrl')).toHaveBeenLastCalledWith('http://other.test:7420', null);
+  tsynapseNative.hubAddress?.set('http://hub.test:7420', 'http://other.test:7420');
+  expect(called('setHubUrl')).toHaveBeenLastCalledWith(
+    'http://hub.test:7420',
+    'http://other.test:7420',
+  );
 });
 
 test('tells the phone the color and lets a picture of the page fade', async () => {

@@ -3,13 +3,13 @@ import { Button, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import type { SaveHubUrl } from '@/hub/hub-store';
+import type { CheckedHub } from '@/hub/change-hub';
 
 import { useHubCheck } from './use-hub-check';
 
 type HubAddressFormProps = {
   readonly submitLabel: string;
-  readonly onConnected: SaveHubUrl;
+  readonly onConnected: (hub: CheckedHub) => void;
 };
 
 export function HubAddressForm({ submitLabel, onConnected }: HubAddressFormProps) {
@@ -18,7 +18,7 @@ export function HubAddressForm({ submitLabel, onConnected }: HubAddressFormProps
 
   const submit = async () => {
     const checked = await check(input);
-    if (checked) onConnected(checked.hubUrl, checked.hubId);
+    if (checked) onConnected(checked);
   };
 
   return (

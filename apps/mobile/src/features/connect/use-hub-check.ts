@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { parseHubAddress } from '@/hub/address';
+import type { CheckedHub } from '@/hub/change-hub';
 import { findHub } from '@/hub/check-hub';
-
-type Checked = { readonly hubUrl: string; readonly hubId: string | undefined };
 
 type HubCheck = {
   readonly checking: boolean;
   readonly problem: string | undefined;
-  readonly check: (input: string) => Promise<Checked | undefined>;
+  readonly check: (input: string) => Promise<CheckedHub | undefined>;
   readonly cancel: () => void;
 };
 

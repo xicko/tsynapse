@@ -17,6 +17,11 @@ function savedPlaces(): Readonly<Record<string, unknown>> {
   }
 }
 
+export function placeOfHub(hubId: string): string | undefined {
+  const place = savedPlaces()[hubId];
+  return typeof place === 'string' ? place : undefined;
+}
+
 export function rememberPlace(hubUrl: string, hubId: string): void {
   const others = Object.entries(savedPlaces()).filter(
     ([id, place]) => id !== hubId && place !== hubUrl,
@@ -27,11 +32,9 @@ export function rememberPlace(hubUrl: string, hubId: string): void {
   );
 }
 
-export function moveHubTo(hubUrl: string, hubId: string): void {
-  const before = savedPlaces()[hubId];
-  if (typeof before === 'string' && before !== hubUrl) {
-    bringAlong(before, hubUrl);
-    for (const read of readers) read();
-  }
-  rememberPlace(hubUrl, hubId);
+export function bringWorkAlong(from: string, to: string): void {
+  bringAlong(from, to);
+  for (const read of readers) read();
+  const hubId = Object.entries(savedPlaces()).find(([, place]) => place === from)?.[0];
+  if (hubId !== undefined) rememberPlace(to, hubId);
 }

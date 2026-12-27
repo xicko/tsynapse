@@ -1,6 +1,6 @@
 export type HubAddressStore = {
   readonly get: () => string | null;
-  readonly set: (hubUrl: string) => void;
+  readonly set: (hubUrl: string, before?: string) => void;
 };
 
 export type LeftOut = {

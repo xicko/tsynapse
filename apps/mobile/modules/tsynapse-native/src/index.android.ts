@@ -31,7 +31,7 @@ type AndroidEvents = { onMessageOpened: () => void; onTailnetChanged: () => void
 
 declare class AndroidModule extends NativeModule<AndroidEvents> {
   getHubUrl(): string | null;
-  setHubUrl(hubUrl: string): void;
+  setHubUrl(hubUrl: string, before: string | null): void;
   start(): void;
   getState(): Promise<ServiceState>;
   setConnectionService(enabled: boolean): void;
@@ -189,7 +189,7 @@ async function allowNotifications(): Promise<void> {
 export const tsynapseNative: TsynapseNative = {
   hubAddress: {
     get: () => android.getHubUrl(),
-    set: (hubUrl) => android.setHubUrl(hubUrl),
+    set: (hubUrl, before) => android.setHubUrl(hubUrl, before ?? null),
   },
   services: {
     start: () => android.start(),

@@ -17,7 +17,7 @@ import { placeOf, savedFolders, useFolderStore } from '@/features/terminals/fold
 import { readMarkOf } from '@/reading/read-mark';
 import { storage } from '@/storage/storage';
 
-import { rememberPlace } from './hub-places';
+import { placeOfHub } from './hub-places';
 import { createHubRoute } from './hub-route';
 import { useHubStore } from './hub-store';
 
@@ -25,8 +25,8 @@ const first = 'http://hub.test:7420';
 const second = 'https://hub.example.ts.net';
 const { saveHubUrl } = useHubStore.getState();
 
-function use(hubUrl: string, hubId: string) {
-  saveHubUrl(hubUrl, hubId);
+function use(hubUrl: string, hubId: string, before?: string) {
+  saveHubUrl(hubUrl, before);
   createHubRoute(hubUrl).learn({ hubId });
 }
 
@@ -34,7 +34,6 @@ const allDrafts = () => useDraftStore.getState().texts;
 
 beforeEach(() => {
   storage.clearAll();
-  rememberPlace('http://before.test:7420', 'hub-1');
   use(first, 'hub-1');
 });
 
@@ -118,7 +117,7 @@ const workAt = (hubUrl: string) => ({
 test('what was typed and what was under way goes along when the hub gets another address', () => {
   leaveWorkAt(first);
   expect(workNow()).toEqual(workAt(first));
-  use(second, 'hub-1');
+  use(second, 'hub-1', first);
   expect(workNow()).toEqual(workAt(second));
   expect(lastTarget(second)?.recipient?.id).toBe('desk');
   expect(storage.getString(readMarkOf(second, 'note'))).toBe('note-9');
@@ -148,40 +147,43 @@ test.each([0, 1, 5, 12])(
       left -= 1;
       write(key, value);
     });
-    expect(() => saveHubUrl(second, 'hub-1')).toThrow('The storage is full.');
+    expect(() => saveHubUrl(second, first)).toThrow('The storage is full.');
     full.mockRestore();
     expect(useHubStore.getState().hubUrl).toBe(first);
-    use(second, 'hub-1');
+    expect(placeOfHub('hub-1')).toBe(first);
+    use(second, 'hub-1', first);
     expect(workNow()).toEqual(workAt(second));
   },
 );
 
-test('another hub gets nothing, and the first one has its work back at any address', () => {
+test('another hub gets nothing, and the first one finds its work again', () => {
   leaveWorkAt(first);
   use(second, 'hub-2');
   expect(workNow()).toEqual(workAt(first));
   expect(useRemoteStore.getState().deviceId).toBeNull();
-  use('http://hub.test:742', 'hub-1');
+  use('http://hub.test:742', 'hub-1', placeOfHub('hub-1'));
   expect(workNow()).toEqual(workAt('http://hub.test:742'));
   use(first, 'hub-3');
   expect(workNow()).toEqual(workAt('http://hub.test:742'));
 });
 
-test('a hub that does not say which one it is gets nothing', () => {
+test('two moves in a row need no answer of the hub in between', () => {
   leaveWorkAt(first);
-  saveHubUrl(second);
-  expect(workNow()).toEqual(workAt(first));
+  saveHubUrl(second, first);
+  expect(placeOfHub('hub-1')).toBe(second);
+  saveHubUrl('http://hub.test:742', placeOfHub('hub-1'));
+  expect(workNow()).toEqual(workAt('http://hub.test:742'));
 });
 
 test('a text that waited at the new address already is not lost', () => {
   const { write } = useDraftStore.getState();
   write(`${second}/note`, 'from last week');
   write(`${first}/note`, 'just now');
-  use(second, 'hub-1');
+  use(second, 'hub-1', first);
   expect(allDrafts()).toEqual({
     [`${second}/note`]: 'just now',
     [`${first}/note`]: 'from last week',
   });
-  use(first, 'hub-1');
+  use(first, 'hub-1', second);
   expect(allDrafts()[`${first}/note`]).toBe('just now');
 });

@@ -4,13 +4,11 @@ import { create } from 'zustand';
 import { storage, storageKeys } from '@/storage/storage';
 
 import { parseHubAddress } from './address';
-import { moveHubTo } from './hub-places';
-
-export type SaveHubUrl = (hubUrl: string, hubId?: string) => void;
+import { bringWorkAlong } from './hub-places';
 
 type HubState = {
   readonly hubUrl: string | null;
-  readonly saveHubUrl: SaveHubUrl;
+  readonly saveHubUrl: (hubUrl: string, before?: string) => void;
 };
 
 const appStorage: HubAddressStore = {
@@ -27,9 +25,9 @@ function savedHubUrl(): string | null {
 export function createHubStore() {
   return create<HubState>((set) => ({
     hubUrl: savedHubUrl(),
-    saveHubUrl: (hubUrl, hubId) => {
-      if (hubId !== undefined) moveHubTo(hubUrl, hubId);
-      hubAddress.set(hubUrl);
+    saveHubUrl: (hubUrl, before) => {
+      if (before !== undefined) bringWorkAlong(before, hubUrl);
+      hubAddress.set(hubUrl, before);
       set({ hubUrl });
     },
   }));

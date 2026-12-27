@@ -6,6 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { View, YStack } from 'tamagui';
 
 import { findShell } from '@/desktop/shell';
+import { changeHub, type CheckedHub } from '@/hub/change-hub';
 import { findHubProblem } from '@/hub/check-hub';
 import { useHubStore } from '@/hub/hub-store';
 import { onlyWhenStopped } from '@/hub/let-pass';
@@ -36,6 +37,8 @@ function useServingHub(onFound: (hubUrl: string) => void): boolean {
   return looking;
 }
 
+const connectTo = (hub: CheckedHub) => void changeHub(hub);
+
 export function ConnectScreen() {
   const saveHubUrl = useHubStore((state) => state.saveHubUrl);
   const looking = useServingHub(saveHubUrl);
@@ -54,8 +57,8 @@ export function ConnectScreen() {
             </Text>
             <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Hub, Connect another device.`}</Text>
           </YStack>
-          <FoundHubs onConnected={saveHubUrl} />
-          <HubAddressForm submitLabel={t`Connect`} onConnected={saveHubUrl} />
+          <FoundHubs onConnected={connectTo} />
+          <HubAddressForm submitLabel={t`Connect`} onConnected={connectTo} />
         </YStack>
       </KeyboardAwareScrollView>
     </View>

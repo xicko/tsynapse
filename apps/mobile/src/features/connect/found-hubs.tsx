@@ -4,7 +4,7 @@ import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useEffect, useState } from 'react';
 
 import type { FoundHub } from '@/desktop/desktop-shell';
-import type { SaveHubUrl } from '@/hub/hub-store';
+import type { CheckedHub } from '@/hub/change-hub';
 
 import { canFindHubs, findHubs } from './find-hubs';
 import { useHubCheck } from './use-hub-check';
@@ -38,14 +38,16 @@ function Looking() {
   return <Waiting label={t`Looking for your hub on the tailnet…`} />;
 }
 
-export function FoundHubs({ onConnected }: { readonly onConnected: SaveHubUrl }) {
+type FoundHubsProps = { readonly onConnected: (hub: CheckedHub) => void };
+
+export function FoundHubs({ onConnected }: FoundHubsProps) {
   const found = useSearch();
   const { checking, problem, check } = useHubCheck();
   const [chosen, setChosen] = useState<string>();
 
   const connect = async (address: string) => {
     const checked = await check(address);
-    if (checked) onConnected(checked.hubUrl, checked.hubId);
+    if (checked) onConnected(checked);
   };
 
   return (

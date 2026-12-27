@@ -1,6 +1,7 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
+import { rememberPlace } from '@/hub/hub-places';
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { answerConnect } from '@/testing/answer-connect';
@@ -46,6 +47,25 @@ test('a code never replaces the hub in use without a question', async () => {
   press('Keep the current hub');
   await waitFor(() => expect(app.getPathname()).not.toBe('/connect'));
   expect(hubUrl()).toBe('http://first.test:7420');
+});
+
+test.each([
+  ['Cancel', 'http://first.test:7420'],
+  ['It is another hub', hub.url],
+  ['Take along', hub.url],
+])('the same hub at an address it never named asks once, and %s leads to %s', async (name, end) => {
+  answerConnect(hub);
+  act(() => useHubStore.getState().saveHubUrl('http://first.test:7420'));
+  rememberPlace('http://first.test:7420', 'hub-1');
+  await startApp(link(hub.url));
+  press('Connect');
+  const question = within(await screen.findByTestId('confirm-sheet'));
+  expect(question.getByText('Is this your hub at a new address?')).toBeOnTheScreen();
+  expect(question.getByText(new RegExp(`The hub at ${hub.url} says`))).toBeOnTheScreen();
+  expect(hubUrl()).toBe('http://first.test:7420');
+  fireEvent.press(question.getByRole('button', { name }));
+  await waitFor(() => expect(screen.queryByTestId('confirm-sheet')).toBeNull());
+  await waitFor(() => expect(hubUrl()).toBe(end));
 });
 
 test('the code of the hub in use just opens the app', async () => {
