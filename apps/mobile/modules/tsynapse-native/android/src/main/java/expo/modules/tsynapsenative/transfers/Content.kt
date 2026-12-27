@@ -28,6 +28,8 @@ internal class Content(
 
   fun another(): ContentReader = files.read(source ?: throw FileNeededException())
 
+  fun isUnchangedNow(): Boolean = files.isUnchanged(source ?: throw FileNeededException())
+
   suspend fun checkIsSame() {
     val expected = record.current.sha256
     if (expected != null && hash() != expected) throw FileNeededException(Problem.ANOTHER_FILE)
@@ -46,9 +48,7 @@ internal class Content(
     if (lazyReader.isInitialized()) lazyReader.value.close()
   }
 
-  private suspend fun isUnchanged() = withContext(Dispatchers.IO) {
-    files.isUnchanged(source ?: throw FileNeededException())
-  }
+  private suspend fun isUnchanged() = withContext(Dispatchers.IO) { isUnchangedNow() }
 
   private suspend fun hash(): String {
     while (true) {

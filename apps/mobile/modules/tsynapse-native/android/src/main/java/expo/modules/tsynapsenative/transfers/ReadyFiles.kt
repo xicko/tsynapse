@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.transfers
 
+import android.os.SystemClock
 import expo.modules.tsynapsenative.documents.ContentReader
 import expo.modules.tsynapsenative.logFailure
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,13 +24,17 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val HANDING_BUFFER = 256 shl 10
 private const val BEARER = "Bearer "
+private val betweenLooks = 1.seconds
 
 private val wantedPart = Regex("""^bytes=(\d{1,18})-$""")
 private val problemType = ContentType.create("application/problem+json")
@@ -41,24 +46,41 @@ internal class Fetcher {
   var missedAt: ComparableTimeMark? = null
 }
 
+private class Confirmed(val terms: OfferTerms, val at: Long = SystemClock.elapsedRealtime())
+
 internal data class Visits(val begun: Int = 0, val ended: Int = 0)
 
 internal class ReadyFile(
   val size: Long,
   val fetcher: Fetcher,
   private val sha256: String,
-  @Volatile var terms: OfferTerms,
+  terms: OfferTerms,
+  private val lasts: Duration,
   private val open: () -> ContentReader,
+  private val isUnchanged: () -> Boolean,
   private val mayGoOn: () -> Boolean,
   private val progressed: (Long) -> Unit,
 ) {
   val visits = MutableStateFlow(Visits())
   private val offeredAt: ComparableTimeMark = TimeSource.Monotonic.markNow()
   private val latest = AtomicReference<Visitor?>()
+  private val furthest = AtomicLong()
 
   @Volatile
-  var reached = 0L
-    private set
+  private var confirmed = Confirmed(terms)
+
+  val terms: OfferTerms
+    get() = confirmed.terms
+
+  val reached: Long
+    get() = furthest.get()
+
+  val isExpired: Boolean
+    get() = (SystemClock.elapsedRealtime() - confirmed.at).milliseconds >= lasts
+
+  fun confirm(terms: OfferTerms) {
+    confirmed = Confirmed(terms)
+  }
 
   fun quietIn(waits: OfferWaits): Duration {
     val movedAt = fetcher.movedAt.value
@@ -76,8 +98,10 @@ internal class ReadyFile(
     else -> waits.later
   }
 
+  fun mayFetch(address: String?): Boolean = !isExpired && terms.recipientAddress == address
+
   fun isFor(address: String?, key: String): Boolean =
-    terms.recipientAddress == address && MessageDigest.isEqual(terms.fetchKey.toByteArray(), key.toByteArray())
+    mayFetch(address) && MessageDigest.isEqual(terms.fetchKey.toByteArray(), key.toByteArray())
 
   fun hangUp() {
     latest.getAndSet(null)?.close(CloseMode.IMMEDIATE)
@@ -96,7 +120,10 @@ internal class ReadyFile(
 
   private fun answerTo(request: ClassicHttpRequest, visitor: Visitor): ClassicHttpResponse {
     val offset = request.getFirstHeader(HttpHeaders.RANGE)?.value?.let(wantedPart::find)?.groupValues?.get(1)?.toLong() ?: 0
+    val isHere = isUnchanged()
     val answer = when {
+      !isHere -> refusal(HttpStatus.SC_CONFLICT)
+
       offset == 0L -> answerWith(HttpStatus.SC_OK)
 
       offset < size -> answerWith(HttpStatus.SC_PARTIAL_CONTENT).apply {
@@ -107,7 +134,7 @@ internal class ReadyFile(
         setHeader(HttpHeaders.CONTENT_RANGE, "bytes */$size")
       }
     }
-    if (offset < size) answer.entity = HandedOut(offset, visitor)
+    if (isHere && offset < size) answer.entity = HandedOut(offset, visitor)
     answer.setHeader(RECEIVER, terms.proofKey)
     answer.setHeader(HttpHeaders.ETAG, "\"$sha256\"")
     answer.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes")
@@ -116,7 +143,7 @@ internal class ReadyFile(
   }
 
   private fun handed(offset: Long) {
-    reached = offset
+    if (furthest.getAndUpdate { maxOf(it, offset) } >= offset) return
     fetcher.missedAt = null
     fetcher.movedAt.value = TimeSource.Monotonic.markNow()
     progressed(offset)
@@ -135,11 +162,16 @@ internal class ReadyFile(
     override fun writeTo(target: OutputStream) = open().use { content ->
       val buffer = ByteArray(minOf(size - offset, HANDING_BUFFER.toLong()).toInt())
       var position = offset
+      var lookedAt: ComparableTimeMark? = null
       while (position < size) {
         if (latest.get() !== visitor) throw IOException("a newer request took over")
         if (!mayGoOn()) throw WifiNeededException()
         val wanted = minOf(size - position, buffer.size.toLong()).toInt()
         if (content.read(position, buffer, wanted) != wanted) throw ChangedFileException()
+        if (lookedAt == null || lookedAt.elapsedNow() >= betweenLooks) {
+          if (!isUnchanged()) throw ChangedFileException()
+          lookedAt = TimeSource.Monotonic.markNow()
+        }
         target.write(buffer, 0, wanted)
         position += wanted
         handed(position)
@@ -151,26 +183,28 @@ internal class ReadyFile(
 internal class ReadyFiles(private val ownAddress: () -> InetAddress?) {
   private val files = ConcurrentHashMap<String, ReadyFile>()
   private val fetchers = ConcurrentHashMap<String, Fetcher>()
+  private val users = HashMap<FileDoor, Int>()
   private var door: FileDoor? = null
-  private var users = 0
 
   fun fetcher(recipientId: String): Fetcher = fetchers.getOrPut(recipientId, ::Fetcher)
 
   @Synchronized
-  fun openDoor(): Int? {
-    val open = door ?: openAt(ownAddress() ?: return null) ?: return null
+  fun openDoor(): FileDoor? {
+    val address = ownAddress() ?: return null
+    val open = door?.takeIf { it.address == address } ?: openAt(address) ?: return null
     door = open
-    users += 1
-    return open.port
+    users.merge(open, 1, Int::plus)
+    return open
   }
 
   @Synchronized
-  fun leave() {
-    users -= 1
-    if (users > 0) return
-    door?.close()
-    door = null
+  fun leave(open: FileDoor) {
+    if (users.computeIfPresent(open) { _, here -> (here - 1).takeIf { it > 0 } } != null) return
+    open.close()
+    if (door === open) door = null
   }
+
+  fun isStillAt(open: FileDoor): Boolean = ownAddress().let { it == null || it == open.address }
 
   fun put(id: String, file: ReadyFile) {
     files[pathOf(id)] = file
@@ -187,7 +221,7 @@ internal class ReadyFiles(private val ownAddress: () -> InetAddress?) {
     null
   }
 
-  private fun isExpected(address: InetAddress) = files.values.any { it.terms.recipientAddress == address.hostAddress }
+  private fun isExpected(address: InetAddress) = files.values.any { it.mayFetch(address.hostAddress) }
 
   private fun answer(request: ClassicHttpRequest, trigger: ResponseTrigger, visitor: Visitor, address: InetAddress) {
     val host = request.authority

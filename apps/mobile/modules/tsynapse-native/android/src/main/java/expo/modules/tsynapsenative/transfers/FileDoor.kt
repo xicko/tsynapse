@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.transfers
 
 import expo.modules.tsynapsenative.logFailure
+import okio.AsyncTimeout
 import org.apache.hc.core5.http.ClassicHttpRequest
 import org.apache.hc.core5.http.ConnectionReuseStrategy
 import org.apache.hc.core5.http.HttpException
@@ -20,8 +21,10 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 
 private const val MOST_CONNECTIONS = 16
+private const val MOST_FROM_ONE = 6
 private const val HEAD_TIMEOUT = 10_000
 private const val LONGEST_LINE = 8 shl 10
 private const val MOST_HEADERS = 64
@@ -30,13 +33,23 @@ private val untilClosedHere = ConnectionReuseStrategy { _, _, _ -> true }
 
 internal typealias Visitor = DefaultBHttpServerConnection
 
+private class HeadDeadline(private val socket: Socket, millis: Int) : AsyncTimeout() {
+  init {
+    timeout(millis.toLong(), TimeUnit.MILLISECONDS)
+  }
+
+  override fun timedOut() = socket.close()
+}
+
 internal class FileDoor(
-  address: InetAddress,
+  val address: InetAddress,
   private val mayEnter: (InetAddress) -> Boolean,
+  private val headTimeout: Int = HEAD_TIMEOUT,
   private val answer: (ClassicHttpRequest, ResponseTrigger, Visitor) -> Unit,
 ) : Closeable {
   private val listener = ServerSocket(0, MOST_CONNECTIONS, address)
   private val visitors = ConcurrentHashMap.newKeySet<Visitor>()
+  private val inside = ConcurrentHashMap<InetAddress, Int>()
   private val threads = Executors.newCachedThreadPool()
   private val limits = Http1Config.custom().setMaxLineLength(LONGEST_LINE).setMaxHeaderCount(MOST_HEADERS).build()
 
@@ -61,22 +74,35 @@ internal class FileDoor(
   }
 
   private fun welcome(socket: Socket) {
-    if (!mayEnter(socket.inetAddress) || visitors.size >= MOST_CONNECTIONS) return socket.close()
+    val from = socket.inetAddress
+    if (!mayEnter(from) || !hasRoomFor(from)) return socket.close()
+    inside.merge(from, 1, Int::plus)
     try {
       threads.execute { serve(socket) }
     } catch (_: RejectedExecutionException) {
+      leave(from)
       socket.close()
     }
   }
 
+  private fun hasRoomFor(from: InetAddress) =
+    inside.getOrDefault(from, 0) < MOST_FROM_ONE && inside.values.sum() < MOST_CONNECTIONS
+
+  private fun leave(from: InetAddress) {
+    inside.computeIfPresent(from) { _, here -> (here - 1).takeIf { it > 0 } }
+  }
+
   private fun serve(socket: Socket) {
+    val from = socket.inetAddress
     val visitor = Visitor(URIScheme.HTTP.id, limits)
+    val head = HeadDeadline(socket, headTimeout)
     visitors += visitor
     try {
-      socket.soTimeout = HEAD_TIMEOUT
+      socket.soTimeout = headTimeout
       socket.keepAlive = true
       visitor.bind(socket)
-      serviceFor(visitor).handleRequest(visitor, HttpCoreContext.create())
+      head.enter()
+      serviceFor(visitor, head).handleRequest(visitor, HttpCoreContext.create())
     } catch (failure: IOException) {
       logFailure("handing out a file", failure)
     } catch (failure: HttpException) {
@@ -84,14 +110,19 @@ internal class FileDoor(
     } catch (failure: RuntimeException) {
       logFailure("answering who wants a file", failure)
     } finally {
+      head.exit()
       visitor.close(CloseMode.GRACEFUL)
       visitors -= visitor
+      leave(from)
     }
   }
 
-  private fun serviceFor(visitor: Visitor) = HttpService(
+  private fun serviceFor(visitor: Visitor, head: HeadDeadline) = HttpService(
     HttpProcessors.server("tsynapse"),
-    { request, trigger, _ -> answer(request, trigger, visitor) },
+    { request, trigger, _ ->
+      head.exit()
+      answer(request, trigger, visitor)
+    },
     limits,
     untilClosedHere,
     null,

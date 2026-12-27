@@ -8,19 +8,30 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.SocketPolicy
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -219,7 +230,17 @@ class OfferTest {
   @Test
   fun `waits only once for a phone that is absent, and again a while later`() {
     val fetcher = Fetcher()
-    val file = ReadyFile(1, fetcher, "", OfferTerms("", "", ""), { error("nobody reads it") }, { true }, {})
+    val file = ReadyFile(
+      size = 1,
+      fetcher = fetcher,
+      sha256 = "",
+      terms = OfferTerms("", "", ""),
+      lasts = 5.minutes,
+      open = { error("nobody reads it") },
+      isUnchanged = { true },
+      mayGoOn = { true },
+      progressed = {},
+    )
     assertTrue(file.quietIn(patient).isPositive())
     fetcher.missedAt = TimeSource.Monotonic.markNow()
     assertEquals(Duration.ZERO, file.quietIn(patient))
@@ -248,6 +269,69 @@ class OfferTest {
       runCatching { fetch(offer).use { it.body?.source()?.readByteArray(1_000) } }.isSuccess
     }
     assertSentThroughHub(FILM)
+  }
+
+  @Test
+  fun `the hub takes over when the phone only fetches the beginning again and again`() {
+    startWith(patient.copy(silent = 500.milliseconds, settles = 500.milliseconds))
+    val offer = send()
+    val isOver = AtomicBoolean()
+    val fetching = thread {
+      while (!isOver.get()) runCatching { fetch(offer).use { it.body?.source()?.readByteArray(1_000) } }
+    }
+    try {
+      assertSentThroughHub(FILM)
+    } finally {
+      isOver.set(true)
+      fetching.join()
+    }
+  }
+
+  @Test
+  fun `hands nothing out when the hub is away for longer than an offer lasts`() {
+    val offer = send()
+    fetchOnceReady(offer)
+    val unanswered = AtomicInteger()
+    hub.before = {
+      unanswered.incrementAndGet()
+      MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+    }
+    waitUntil("the hub is away") { unanswered.get() > 3 }
+    ShadowSystemClock.advanceBy(5, TimeUnit.MINUTES)
+    assertTrue(runCatching { fetch(offer).close() }.isFailure)
+    waitUntil("nothing listens") { !isDoorOpen(offer.port) }
+    hub.before = { null }
+    waitUntil("it is offered again") { hub.made.getValue(offer.id) !== offer }
+    assertArrayEquals(content, fetchOnceReady(hub.made.getValue(offer.id)))
+  }
+
+  @Test
+  fun `keeps no door open while the hub does not answer`() {
+    val ports = CopyOnWriteArrayList<Int>()
+    hub.before = {
+      if (it.path.orEmpty().endsWith("file-offers")) {
+        ports += JSONObject(it.body.readUtf8()).getInt("port")
+        MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+      } else {
+        null
+      }
+    }
+    test.hold()
+    test.upload(FILM, content, pocket)
+    waitUntil("it asks behind a new door each time") { ports.distinct().size > 2 }
+    assertFalse(isDoorOpen(ports.first()))
+    hub.before = { null }
+    waitUntil("it is offered") { hub.made.isNotEmpty() }
+    assertArrayEquals(content, fetchOnceReady(hub.made.values.single()))
+  }
+
+  @Test
+  fun `opens another door when this phone gets another address`() {
+    val offer = send()
+    waitUntil("the door is open") { isDoorOpen(offer.port) }
+    test.tailnetAddress = InetAddress.getByName("0.0.0.0")
+    waitUntil("it is offered again") { hub.made.getValue(offer.id).port != offer.port }
+    waitUntil("the old door is closed") { !isDoorOpen(offer.port) }
   }
 
   @Test
@@ -313,11 +397,22 @@ class OfferTest {
   }
 
   @Test
+  fun `says when it is too late, also when the hub refuses to end the offer`() {
+    startWith(patient.copy(later = 1.minutes, soon = 1.minutes))
+    val offer = send()
+    fetchOnceReady(offer)
+    offer.state = "taken"
+    hub.before = { if (it.method == "DELETE") problem(403) else null }
+    runBlocking { test.transfers.engine.cancel(listOf(FILM)) }
+    assertEquals(Outcome.TOO_LATE, test.waitForEnd(FILM))
+  }
+
+  @Test
   fun `a file that changed is not handed out`() {
     val offer = send()
     fetchOnceReady(offer)
     test.provider.stored.getValue(FILM).modifiedAt = 2_000
-    runCatching { fetch(offer).close() }
+    assertNotEquals(200, runCatching { fetch(offer).use { it.code } }.getOrNull())
     assertEquals(Outcome.STOPPED, test.waitForEnd(FILM))
     assertEquals(Problem.FILE_CHANGED, test.find(FILM)?.problem)
     waitUntil("the offer is withdrawn") { offer.state == "closed" }

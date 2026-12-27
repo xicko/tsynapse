@@ -16,27 +16,31 @@ internal data class OfferWaits(
   val silent: Duration = 30.seconds,
   val settles: Duration = 2.minutes,
   val absent: Duration = 1.minutes,
+  val lasts: Duration = 5.minutes,
   val soon: Duration = 1.seconds,
   val later: Duration = 5.seconds,
   val seldom: Duration = 30.seconds,
 )
 
-internal enum class OfferEnd { TAKEN, REFUSED, ON_HUB }
+internal enum class OfferEnd { TAKEN, REFUSED, ON_HUB, LOST }
 
 internal class StandingOffer(
   private val api: FileApi,
   private val waits: OfferWaits,
   private val record: Record,
   private val content: Content,
-  private val port: Int,
+  private val ready: ReadyFiles,
+  private val door: FileDoor,
   private val sendToHub: suspend () -> Unit,
 ) {
-  fun fileFor(terms: OfferTerms, ready: ReadyFiles) = ReadyFile(
+  fun fileFor(terms: OfferTerms) = ReadyFile(
     size = record.current.size,
     sha256 = record.current.sha256.orEmpty(),
     fetcher = ready.fetcher(record.current.recipient?.id.orEmpty()),
     terms = terms,
+    lasts = waits.lasts,
     open = content::another,
+    isUnchanged = content::isUnchangedNow,
     mayGoOn = { !record.waitsForWifi },
     progressed = { record.show(Phase.MOVING, it) },
   )
@@ -71,19 +75,20 @@ internal class StandingOffer(
   }
 
   private suspend fun endAtRecipient(offerId: String, file: ReadyFile): OfferEnd {
-    while (true) {
+    while (!file.isExpired && ready.isStillAt(door)) {
       val ended = file.visits.value.ended
       withTimeoutOrNull(file.asksAgainIn(waits)) { file.visits.first { it.ended != ended } }
       val offer = askAgain(offerId) ?: continue
       if (offer.isTaken) return OfferEnd.TAKEN
       if (offer.isRefused) return OfferEnd.REFUSED
-      offer.terms?.let { file.terms = it }
+      offer.terms?.let(file::confirm)
     }
+    return OfferEnd.LOST
   }
 
   private suspend fun askAgain(offerId: String): Offer? = try {
     val offer = api.renewOffer(record.current.hubUrl, offerId)
-    if (offer.isClosed) api.offer(record.current, port) else offer
+    if (offer.isClosed) api.offer(record.current, door.port) else offer
   } catch (failure: TransferException) {
     if (failure.isConflict || failure.isGone) Offer(offerId, isRefused = true) else null
   }

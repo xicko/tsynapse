@@ -20,12 +20,15 @@ internal class DiscardRun(private val api: FileApi, private val direct: DirectRu
 
   private suspend fun wasTaken(transfer: Transfer, patience: Patience): Boolean {
     val offerId = transfer.offerId ?: return false
-    return try {
-      untilRefused(patience) {
-        api.renewOffer(transfer.hubUrl, offerId).isTaken.also { api.withdrawOffer(transfer.hubUrl, offerId) }
-      }
+    try {
+      untilRefused(patience) { api.withdrawOffer(transfer.hubUrl, offerId) }
     } catch (failure: TransferException) {
       logFailure("withdrawing an offer", failure)
+    }
+    return try {
+      untilRefused(patience) { api.renewOffer(transfer.hubUrl, offerId).isTaken }
+    } catch (failure: TransferException) {
+      logFailure("asking what became of an offer", failure)
       false
     }
   }
