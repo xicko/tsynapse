@@ -50,7 +50,7 @@ test('this device leads, then what is on, then what is off', async () => {
     'phone, online, battery 82%, charging. Show details',
     'desk, offline. Show details',
   ]);
-  expect(screen.getByText('2 online · 1 offline')).toBeOnTheScreen();
+  expect(screen.getByText('2 of 3 online')).toBeOnTheScreen();
   for (const heading of ['This device', 'Online', 'Offline']) {
     expect(screen.getByRole('heading', { name: heading })).toBeOnTheScreen();
   }
@@ -84,7 +84,7 @@ test('devices of other people have a group of their own and are not counted', as
     'their-phone, offline. Show details',
   ]);
   expect(screen.getByRole('heading', { name: 'Other people' })).toBeOnTheScreen();
-  expect(screen.getByText('1 online · 0 offline')).toBeOnTheScreen();
+  expect(screen.getByText('1 of 1 online')).toBeOnTheScreen();
   expect(screen.getAllByText(/friend@example\.com$/)).toHaveLength(2);
   expect(screen.getByRole('button', { name: 'More for their-desk' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Open the screen of their-desk' })).toBeNull();
@@ -179,7 +179,7 @@ test('an update of one device arrives through its event', async () => {
   await hub.connect();
   devices = [{ ...phone, online: false, battery: undefined }, desk];
   hub.publish({ type: 'device.updated', data: { deviceId: 'phone' } });
-  expect(await screen.findByText('0 online · 2 offline')).toBeOnTheScreen();
+  expect(await screen.findByText('0 of 2 online')).toBeOnTheScreen();
 });
 
 test('the time since a device was seen moves on by itself', async () => {

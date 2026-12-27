@@ -13,7 +13,7 @@ type Carriable = Pick<Device, 'id' | 'displayName' | 'os' | 'ownerLogin' | 'curr
 export const stateNames: Record<Presence['state'], string> = {
   home: 'At home',
   away: 'Away',
-  unknown: 'Home or away?',
+  unknown: 'At home?',
 };
 
 export function phonesOf<Known extends Carriable>(devices: readonly Known[]): readonly Known[] {

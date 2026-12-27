@@ -28,7 +28,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
     <PageColumn kind="list" flexDirection="row" items="center" minH={44} {...endGoesBelow}>
       <YStack {...textBeforeAnEnd()} role="status" px="$1">
         <Text fontSize="$2" color="$textMuted">
-          {`${online} online · ${own.length - online} offline`}
+          {`${online} of ${own.length} online`}
         </Text>
         {outdatedSince ? (
           <Problem lasts>
