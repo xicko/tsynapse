@@ -1,12 +1,13 @@
 import { ApiError } from '@tsynapse/api';
 import { Button, EmptyState } from '@tsynapse/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
 import { BesideList } from '@/navigation/details/beside-list';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
+import { isCommand } from './commands';
 import { JobCard } from './job-card';
 import { JobRuns } from './job-runs';
 import { useJob } from './jobs-queries';
@@ -53,9 +54,13 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
 
 export function JobScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  const job = useJob(jobId).data;
   return (
     <BesideList list={listPath} itemId={jobId}>
-      <JobPage jobId={jobId} onDelete={() => goBack} leave={() => router.replace(listPath)} />
+      <>
+        {job && isCommand(job) ? <Stack.Screen options={{ title: 'Command' }} /> : null}
+        <JobPage jobId={jobId} onDelete={() => goBack} leave={() => router.replace(listPath)} />
+      </>
     </BesideList>
   );
 }

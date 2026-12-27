@@ -1,10 +1,9 @@
 import { ChevronRight } from '@tamagui/lucide-icons';
-import { Group, Row, scale, showMenu, SwitchRow, TextField } from '@tsynapse/ui';
+import { Group, Row, scale, Section, showMenu, SwitchRow, TextField } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
 import { Text } from 'tamagui';
 
-import { codeStyle } from '@/features/agents/text/monospace';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
@@ -45,18 +44,21 @@ function Computers({
       </Text>
     );
   }
+  const label = fieldLabels['parameters.command.nodeId'];
   return (
-    <ChoiceList
-      label={fieldLabels['parameters.command.nodeId']}
-      choices={usable.map(({ node, sleeps }) => ({
-        value: node.id,
-        label: node.displayName,
-        explanation: sleeps ? 'It sleeps' : undefined,
-      }))}
-      selected={nodeId}
-      error={problems['parameters.command.nodeId']}
-      onSelect={(chosen) => onChange({ nodeId: chosen }, 'parameters.command.nodeId')}
-    />
+    <Section label={label}>
+      <ChoiceList
+        label={label}
+        choices={usable.map(({ node, sleeps }) => ({
+          value: node.id,
+          label: node.displayName,
+          explanation: sleeps ? 'It sleeps' : undefined,
+        }))}
+        selected={nodeId}
+        error={problems['parameters.command.nodeId']}
+        onSelect={(chosen) => onChange({ nodeId: chosen }, 'parameters.command.nodeId')}
+      />
+    </Section>
   );
 }
 
@@ -100,7 +102,6 @@ export function CommandFields({ draft, problems, computerIsGiven, onChange }: Co
         minH={scale.size[10]}
         tallest={200}
         maxLength={4000}
-        style={codeStyle}
         value={line}
         onChangeText={(text) => onChange({ line: text }, 'parameters.command.line')}
       />

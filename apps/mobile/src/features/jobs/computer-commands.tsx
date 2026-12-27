@@ -1,5 +1,6 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { Group, Reveal, Row, Section } from '@tsynapse/ui';
+import { GroupPart, Reveal, Row, Section } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { useNode } from '@/features/nodes/nodes-queries';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -19,20 +20,30 @@ export function ComputerCommands({ deviceId, now }: ComputerCommandsProps) {
   return (
     <Reveal open={mayHaveOne || commands.length > 0} inGap="$4">
       <Section label="Commands">
-        <Group>
-          {commands.map((job) => (
-            <JobRow key={job.id} job={job} now={now} saysWhere={false} />
+        <YStack>
+          {commands.map((job, index) => (
+            <GroupPart
+              key={job.id}
+              first={index === 0}
+              last={!mayHaveOne && index === commands.length - 1}
+            >
+              <JobRow job={job} now={now} saysWhere={false} />
+            </GroupPart>
           ))}
           {mayHaveOne ? (
-            <Row
-              title="Add a command"
-              detail={commands.length > 0 ? undefined : 'Save it once, then run it with one press'}
-              icon={Plus}
-              trailing={null}
-              onPress={() => void openSheet('job-sheet', { commandOn: deviceId })}
-            />
+            <GroupPart last first={commands.length === 0}>
+              <Row
+                title="Add a command"
+                detail={
+                  commands.length > 0 ? undefined : 'Save it once, then run it with one press'
+                }
+                icon={Plus}
+                trailing={null}
+                onPress={() => void openSheet('job-sheet', { commandOn: deviceId })}
+              />
+            </GroupPart>
           ) : null}
-        </Group>
+        </YStack>
       </Section>
     </Reveal>
   );
