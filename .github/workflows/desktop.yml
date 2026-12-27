@@ -34,6 +34,7 @@ on:
       - 'server/internal/identity/**'
       - 'server/internal/installed/**'
       - 'server/internal/livetext/**'
+      - 'server/internal/logfile/**'
       - 'server/internal/node/**'
       - 'server/internal/nodelink/**'
       - 'server/internal/papers/**'
