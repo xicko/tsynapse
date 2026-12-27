@@ -4469,7 +4469,7 @@ export interface components {
       /** @description The longest unchanged first */
       readonly items: readonly components['schemas']['AgentLeftover'][];
       /** @description What was removed in the last 30 days because it was done, the newest first. It can be brought back */
-      readonly removed?: readonly components['schemas']['RemovedWorktree'][] | null;
+      readonly removed?: readonly components['schemas']['RemovedWorktree'][];
       /** @description True while the computer still measures how large they are. Ask again for the rest */
       readonly weighing: boolean;
     };

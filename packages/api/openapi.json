@@ -1707,10 +1707,7 @@
             "items": {
               "$ref": "#/components/schemas/RemovedWorktree"
             },
-            "type": [
-              "array",
-              "null"
-            ]
+            "type": "array"
           },
           "weighing": {
             "description": "True while the computer still measures how large they are. Ask again for the rest",

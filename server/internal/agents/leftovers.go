@@ -41,7 +41,7 @@ type AgentLeftoverList struct {
 	Complete bool            `json:"complete" doc:"False when the computer has more folders or worktrees than it could look at"`
 	Weighing bool            `json:"weighing" doc:"True while the computer still measures how large they are. Ask again for the rest"`
 
-	Removed []RemovedWorktree `json:"removed,omitempty" doc:"What was removed in the last 30 days because it was done, the newest first. It can be brought back"`
+	Removed []RemovedWorktree `json:"removed,omitempty" nullable:"false" doc:"What was removed in the last 30 days because it was done, the newest first. It can be brought back"`
 }
 
 func (s *Service) registerLeftovers(api huma.API) {
