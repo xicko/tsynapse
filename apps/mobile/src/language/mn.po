@@ -16744,6 +16744,7 @@ msgid "The hub has a problem: {message}."
 msgstr "Хабад асуудал гарлаа: {message}."
 
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
+#: apps/mobile/src/releases/update-texts.ts
 msgid "The hub has no newer app for this system."
 msgstr "Хаб дээр энэ системд зориулсан аппын илүү шинэ хувилбар алга."
 
