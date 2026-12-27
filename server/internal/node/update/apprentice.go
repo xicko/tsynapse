@@ -44,14 +44,14 @@ func (a *Apprentice) Listen(input io.Reader) {
 	}
 }
 
-func (a *Apprentice) Care(ctx context.Context, rest func() string) (leaves bool) {
+func (a *Apprentice) Care(ctx context.Context, computer Computer) (leaves bool) {
 	select {
 	case <-ctx.Done():
 		return false
 	case <-a.proven:
 	}
 	a.say(nodelink.UpdateNone, "")
-	for rest() != "" {
+	for computer.Rest() != "" {
 		select {
 		case <-ctx.Done():
 			return false

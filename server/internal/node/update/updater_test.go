@@ -160,7 +160,7 @@ func TestAComputerTakesNothingItCannotTrust(t *testing.T) {
 			laptop.Linked(nodelink.HubRelease{Version: newRelease})
 			ctx, stop := context.WithCancel(t.Context())
 			left := make(chan bool, 1)
-			go func() { left <- laptop.Care(ctx, nothingRuns) }()
+			go func() { left <- laptop.Care(ctx, staysOpen{t}) }()
 			laptop.waitFor(t, test.state, test.reason)
 			stop()
 			if <-left {
@@ -193,7 +193,7 @@ func TestAnUpdateCanBeSwitchedOff(t *testing.T) {
 			laptop.release(t, newRelease, oldTime+1, works)
 			laptop.startAgain(func(options *Options) { options.Off = test.isOff })
 			laptop.Linked(test.told)
-			if wait := laptop.look(t.Context(), nothingRuns); wait != laptop.pace.Idle || laptop.IsReady() {
+			if wait := laptop.look(t.Context(), doing(nothingRuns)); wait != laptop.pace.Idle || laptop.IsReady() {
 				t.Fatalf("the computer looks again after %s", wait)
 			}
 			if now := laptop.Update(); now.State != test.want || now.Reason != "" {

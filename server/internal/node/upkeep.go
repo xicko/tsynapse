@@ -112,11 +112,11 @@ func (r *updateReports) tell(ctx context.Context, now nodelink.Update) error {
 var errResting = nodelink.Errorf(nodelink.CodeUnavailable, "this computer changes to a new version of tsyn, try again in a minute")
 
 func (n *Node) Rest() (obstacle string) {
-	obstacle, _ = n.door.shut(n.holds)
+	obstacle, _ = n.door.shut(n.Holds)
 	return obstacle
 }
 
-func (n *Node) holds() string {
+func (n *Node) Holds() (obstacle string) {
 	for _, offer := range n.current() {
 		if working, canHold := offer.executor.(holding); canHold && offer.isPrepared() {
 			if reason := working.Holds(); reason != "" {

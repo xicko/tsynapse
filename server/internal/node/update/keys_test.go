@@ -23,7 +23,7 @@ func (l *laptop) mustRefuse(t *testing.T, reason string) {
 	t.Helper()
 	ctx, stop := context.WithCancel(t.Context())
 	left := make(chan bool, 1)
-	go func() { left <- l.Care(ctx, nothingRuns) }()
+	go func() { left <- l.Care(ctx, doing(nothingRuns)) }()
 	l.waitFor(t, nodelink.UpdateImpossible, reason)
 	stop()
 	if <-left {

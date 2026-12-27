@@ -235,12 +235,26 @@ func (l *laptop) release(t *testing.T, version string, builtAt int64, behaviour 
 	return content
 }
 
+type doing func() string
+
+func (d doing) Holds() string { return d() }
+func (d doing) Rest() string  { return d() }
+
+type staysOpen struct{ t *testing.T }
+
+func (staysOpen) Holds() string { return "" }
+
+func (s staysOpen) Rest() string {
+	s.t.Error("the computer refuses work for an update that does not come")
+	return ""
+}
+
 func nothingRuns() string { return "" }
 
 func (l *laptop) care(t *testing.T, rest func() string) <-chan bool {
 	t.Helper()
 	left := make(chan bool, 1)
-	go func() { left <- l.Care(t.Context(), rest) }()
+	go func() { left <- l.Care(t.Context(), doing(rest)) }()
 	return left
 }
 

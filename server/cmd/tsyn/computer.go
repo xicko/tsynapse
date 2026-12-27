@@ -153,7 +153,7 @@ func (c *computer) run(ctx context.Context) error {
 		defer remove()
 	}
 	keeping.Go(func() {
-		if c.care.Care(ctx, running.Rest) {
+		if c.care.Care(ctx, running) {
 			stop()
 		}
 	})

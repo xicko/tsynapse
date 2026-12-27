@@ -75,7 +75,7 @@ func (Fixed) Linked(nodelink.HubRelease) {}
 func (Fixed) Told(nodelink.HubRelease)   {}
 func (Fixed) Unlinked()                  {}
 
-func (Fixed) Care(ctx context.Context, _ func() string) (leaves bool) {
+func (Fixed) Care(ctx context.Context, _ Computer) (leaves bool) {
 	<-ctx.Done()
 	return false
 }

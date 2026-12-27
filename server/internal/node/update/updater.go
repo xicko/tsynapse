@@ -130,10 +130,15 @@ func (u *Updater) IsReady() bool {
 	return u.isReady
 }
 
-func (u *Updater) Care(ctx context.Context, rest func() string) (leaves bool) {
+type Computer interface {
+	Holds() (obstacle string)
+	Rest() (obstacle string)
+}
+
+func (u *Updater) Care(ctx context.Context, computer Computer) (leaves bool) {
 	u.isReady, u.target = false, Program{}
 	for ctx.Err() == nil {
-		wait := u.look(ctx, rest)
+		wait := u.look(ctx, computer)
 		if u.isReady {
 			return true
 		}
@@ -147,7 +152,7 @@ func (u *Updater) Care(ctx context.Context, rest func() string) (leaves bool) {
 	return false
 }
 
-func (u *Updater) look(ctx context.Context, rest func() string) (wait time.Duration) {
+func (u *Updater) look(ctx context.Context, computer Computer) (wait time.Duration) {
 	if u.options.Off {
 		return u.pace.Idle
 	}
@@ -164,7 +169,7 @@ func (u *Updater) look(ctx context.Context, rest func() string) (wait time.Durat
 		return u.pace.Look
 	}
 	if u.target.Release != wanted.Version || u.forgiving() {
-		obstacle := rest()
+		obstacle := computer.Holds()
 		if obstacle != "" && u.postponed == wanted.Version {
 			u.say(nodelink.UpdateWaiting, obstacle)
 			return u.pace.Look
@@ -176,7 +181,7 @@ func (u *Updater) look(ctx context.Context, rest func() string) (wait time.Durat
 		}
 		u.target = target
 	}
-	if obstacle := rest(); obstacle != "" {
+	if obstacle := computer.Rest(); obstacle != "" {
 		u.say(nodelink.UpdateWaiting, obstacle)
 		return u.pace.Look
 	}

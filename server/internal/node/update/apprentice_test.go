@@ -34,12 +34,12 @@ func TestANewProgramReportsAndLeavesWhenNothingRuns(t *testing.T) {
 	var asked atomic.Int32
 	left := make(chan bool, 1)
 	go func() {
-		left <- apprentice.Care(t.Context(), func() string {
+		left <- apprentice.Care(t.Context(), doing(func() string {
 			if asked.Add(1) < 3 {
 				return "an agent is open"
 			}
 			return ""
-		})
+		}))
 	}()
 	if _, err := io.WriteString(parent, "something\n"); err != nil {
 		t.Fatal(err)

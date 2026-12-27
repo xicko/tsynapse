@@ -58,7 +58,7 @@ func TestAProgramThatDoesNotWorkIsLeftOut(t *testing.T) {
 
 			laptop.startAgain(nil)
 			laptop.Linked(nodelink.HubRelease{Version: newRelease})
-			if wait := laptop.look(t.Context(), nothingRuns); wait != laptop.pace.Idle {
+			if wait := laptop.look(t.Context(), doing(nothingRuns)); wait != laptop.pace.Idle {
 				t.Fatalf("the computer tries again after %s", wait)
 			}
 			laptop.waitFor(t, nodelink.UpdateFailed, test.reason)
@@ -103,7 +103,7 @@ func TestAProgramThatDoesNotStartHereIsNotTried(t *testing.T) {
 			laptop.Linked(nodelink.HubRelease{Version: newRelease})
 			ctx, stop := context.WithCancel(t.Context())
 			left := make(chan bool, 1)
-			go func() { left <- laptop.Care(ctx, nothingRuns) }()
+			go func() { left <- laptop.Care(ctx, doing(nothingRuns)) }()
 			until.True(t, "the update is tried as often as allowed", func() bool { return laptop.known(t).Attempts >= mostAttempts })
 			laptop.waitFor(t, nodelink.UpdateFailed, test.reason)
 			stop()
@@ -180,7 +180,7 @@ func TestAComputerThatIsSwitchedOffInTheMiddleTriesAgain(t *testing.T) {
 			t.Fatal(err)
 		}
 		laptop.Linked(nodelink.HubRelease{Version: newRelease})
-		laptop.look(t.Context(), nothingRuns)
+		laptop.look(t.Context(), doing(nothingRuns))
 		if laptop.IsReady() != (attempts < mostAttempts) {
 			t.Fatalf("after %d power cuts the update is %+v", attempts, laptop.Update())
 		}

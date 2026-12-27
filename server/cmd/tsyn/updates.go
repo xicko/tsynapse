@@ -30,7 +30,7 @@ var (
 
 type caretaker interface {
 	node.Upkeep
-	Care(ctx context.Context, rest func() string) (leaves bool)
+	Care(ctx context.Context, computer update.Computer) (leaves bool)
 }
 
 type successor interface {
