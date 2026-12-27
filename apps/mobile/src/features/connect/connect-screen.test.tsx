@@ -84,6 +84,28 @@ describe('the desktop app', () => {
     expect(hubUrl()).toBeNull();
   });
 
+  test('shows which of the hubs it asks, and lets nobody ask the other one meanwhile', async () => {
+    const slow = createGate();
+    hub.answer('get', '/settings', async () => {
+      await slow.pass();
+      return settings;
+    });
+    startWith(() =>
+      Promise.resolve([
+        { name: 'attic', address: hub.url },
+        { name: 'cellar', address: 'http://cellar.test:7420' },
+      ]),
+    );
+    const attic = await screen.findByRole('button', { name: /^Connect to attic/ });
+    const cellar = screen.getByRole('button', { name: /^Connect to cellar/ });
+    fireEvent.press(attic);
+    await waitFor(() => expect(attic).toBeBusy());
+    expect(cellar).not.toBeBusy();
+    expect(cellar).toBeDisabled();
+    slow.open();
+    await waitFor(() => expect(hubUrl()).toBe(hub.url));
+  });
+
   test('only shows the field when nothing was found or the search failed', async () => {
     startWith(() => Promise.reject(new Error('Tailscale is off')));
     await waitFor(() => expect(screen.queryByText(/Looking for your hub/)).not.toBeOnTheScreen());

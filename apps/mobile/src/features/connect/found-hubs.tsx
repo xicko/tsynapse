@@ -40,8 +40,10 @@ function Looking() {
 export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: string) => void }) {
   const found = useSearch();
   const { checking, problem, check } = useHubCheck();
+  const [chosen, setChosen] = useState<string>();
 
   const connect = async (address: string) => {
+    setChosen(address);
     const hubUrl = await check(address);
     if (hubUrl !== undefined) onConnected(hubUrl);
   };
@@ -61,12 +63,15 @@ export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: stri
                 title={t`Connect to ${name}`}
                 detail={address}
                 icon="hub"
-                disabled={checking}
+                busy={checking && address === chosen}
+                disabled={checking && address !== chosen}
                 onPress={() => void connect(address)}
               />
             ))}
           </Group>
-          {problem ? <Problem pt="$2">{problem}</Problem> : null}
+          <Reveal open={problem !== undefined} inGap="$2">
+            <Problem pt="$2">{problem}</Problem>
+          </Reveal>
         </Section>
       )}
     </Reveal>
