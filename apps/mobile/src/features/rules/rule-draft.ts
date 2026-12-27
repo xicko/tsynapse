@@ -154,28 +154,26 @@ export const aboutAgents = (does: readonly ActionKind[]) =>
 const isPage = (address: string) => /^https?:\/\/[^\s/]/i.test(address);
 
 export function actionsOf(draft: RuleDraft): Action[] {
-  const { does, computers, jobs, phones, screens, agentOn, text } = draft;
+  const { does, computers, jobs, phones, screens, agentOn } = draft;
   const url = draft.page.trim();
   const task = draft.task.trim();
-  return [
-    ...(does.includes('wake')
-      ? computers.map((deviceId): Action => ({ kind: 'wake', deviceId }))
-      : []),
-    ...(does.includes('run-job') ? jobs.map((jobId): Action => ({ kind: 'run-job', jobId })) : []),
-    ...aboutAgents(does).map((kind): Action => ({ kind })),
-    ...(does.includes('ring')
-      ? phones.map((deviceId): Action => ({ kind: 'ring', deviceId }))
-      : []),
-    ...(does.includes('send-page')
-      ? screens.map((deviceId): Action => ({ kind: 'send-page', deviceId, url }))
-      : []),
-    ...(does.includes('start-agent') && task
-      ? [{ kind: 'start-agent', task, ...(agentOn ? { deviceId: agentOn } : {}) } as const]
-      : []),
-    ...(does.includes('message') && text.trim()
-      ? [{ kind: 'message', text: text.trim() } as const]
-      : []),
-  ];
+  const text = draft.text.trim();
+  const actions: Action[] = [];
+  const add = (...more: readonly Action[]) => actions.push(...more);
+  if (does.includes('wake')) {
+    add(...computers.map((deviceId): Action => ({ kind: 'wake', deviceId })));
+  }
+  if (does.includes('run-job')) add(...jobs.map((jobId): Action => ({ kind: 'run-job', jobId })));
+  add(...aboutAgents(does).map((kind): Action => ({ kind })));
+  if (does.includes('ring')) add(...phones.map((deviceId): Action => ({ kind: 'ring', deviceId })));
+  if (does.includes('send-page')) {
+    add(...screens.map((deviceId): Action => ({ kind: 'send-page', deviceId, url })));
+  }
+  if (does.includes('start-agent') && task) {
+    add({ kind: 'start-agent', task, ...(agentOn ? { deviceId: agentOn } : {}) });
+  }
+  if (does.includes('message') && text) add({ kind: 'message', text });
+  return actions;
 }
 
 const isAllowed = (perHour: number | undefined): perHour is number =>
@@ -190,30 +188,34 @@ const missingIn: Partial<Record<TriggerKind, RuleProblems>> = {
   tag: { 'trigger.tagId': t`Choose a tag.` },
 };
 
+function problemsOfActions(draft: RuleDraft): RuleProblems {
+  const { does, computers, jobs, phones, page, screens, task, text } = draft;
+  const wants = (kind: ActionKind) => does.includes(kind);
+  const count = actionsOf(draft).length;
+  const problems: RuleProblems = {};
+  if (does.length === 0) problems.actions = t`Choose what it does.`;
+  if (aboutAgents(does).length > 1) {
+    problems.actions = t`Pause the agents or let them go on, not both.`;
+  }
+  if (count > mostActions) problems.actions = t`At most ${mostActions} things at once.`;
+  if (wants('wake') && computers.length === 0) problems.computers = t`Choose a computer.`;
+  if (wants('run-job') && jobs.length === 0) problems.jobs = t`Choose a job.`;
+  if (wants('ring') && phones.length === 0) problems.phones = t`Choose a phone.`;
+  if (wants('send-page') && !isPage(page.trim())) {
+    problems.page = t`Enter an address that begins with https://.`;
+  }
+  if (wants('send-page') && screens.length === 0) problems.screens = t`Choose a computer.`;
+  if (wants('start-agent') && !task.trim()) problems.task = t`Enter what it should do.`;
+  if (wants('message') && !text.trim()) problems.text = t`Enter a message.`;
+  return problems;
+}
+
 export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
-  const { name, does, computers, jobs, phones, page, screens, task, text, perHour } = draft;
+  const { name, perHour } = draft;
   const trigger = triggerOf(draft);
-  const actions = actionsOf(draft);
   const problems: RuleProblems = {
     ...(trigger ? {} : (missingIn[draft.trigger] ?? noDevice)),
-    ...(does.length === 0 ? { actions: t`Choose what it does.` } : {}),
-    ...(does.includes('wake') && computers.length === 0
-      ? { computers: t`Choose a computer.` }
-      : {}),
-    ...(does.includes('run-job') && jobs.length === 0 ? { jobs: t`Choose a job.` } : {}),
-    ...(does.includes('ring') && phones.length === 0 ? { phones: t`Choose a phone.` } : {}),
-    ...(does.includes('send-page') && !isPage(page.trim())
-      ? { page: t`Enter an address that begins with https://.` }
-      : {}),
-    ...(does.includes('send-page') && screens.length === 0
-      ? { screens: t`Choose a computer.` }
-      : {}),
-    ...(does.includes('start-agent') && !task.trim() ? { task: t`Enter what it should do.` } : {}),
-    ...(does.includes('message') && !text.trim() ? { text: t`Enter a message.` } : {}),
-    ...(aboutAgents(does).length > 1
-      ? { actions: t`Pause the agents or let them continue, not both.` }
-      : {}),
-    ...(actions.length > mostActions ? { actions: t`At most ${mostActions} things at once.` } : {}),
+    ...problemsOfActions(draft),
     ...(isAllowed(perHour) ? {} : { mostPerHour: t`Enter a number from 1 to ${mostPerHour}.` }),
   };
   if (!trigger || !isAllowed(perHour) || Object.keys(problems).length > 0) return { problems };
@@ -221,7 +223,7 @@ export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
     body: {
       name: name.trim() || unnamed,
       trigger,
-      actions,
+      actions: actionsOf(draft),
       mostPerHour: perHour,
     },
   };

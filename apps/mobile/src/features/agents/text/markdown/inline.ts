@@ -80,24 +80,35 @@ function titleEnd(text: string, from: number): number | undefined {
   return end === -1 ? undefined : at + end + 2;
 }
 
+function wrappedEnd(text: string, start: number): number | undefined {
+  const last = Math.min(text.length - 1, start + longestTarget);
+  for (let at = start; at <= last; at += 1) {
+    if (text[at] === '>') return at;
+    if (text[at] === '\n') return undefined;
+  }
+  return undefined;
+}
+
+function bareEnd(text: string, start: number): number {
+  const last = Math.min(text.length, start + longestTarget);
+  let depth = 0;
+  for (let at = start; at < last; at += 1) {
+    const character = text[at] ?? '';
+    if (isSpace(character)) return at;
+    if (character === ')' && depth === 0) return at;
+    if (character === '(') depth += 1;
+    if (character === ')') depth -= 1;
+  }
+  return last;
+}
+
 export function destinationAt(text: string, from: number): Destination | undefined {
   const isWrapped = text[from] === '<';
   const start = isWrapped ? from + 1 : from;
-  const last = Math.min(text.length, start + longestTarget);
-  let depth = 0;
-  let at = start;
-  for (; at < last; at += 1) {
-    const character = text[at] ?? '';
-    if (character === '\n' || (isWrapped && character === '>')) break;
-    if (isWrapped) continue;
-    if (isSpace(character)) break;
-    if (character === '(') depth += 1;
-    if (character === ')' && depth === 0) break;
-    if (character === ')') depth -= 1;
-  }
-  if (isWrapped && text[at] !== '>') return undefined;
-  const end = titleEnd(text, isWrapped ? at + 1 : at);
-  return end === undefined ? undefined : { target: text.slice(start, at), end };
+  const targetEnd = isWrapped ? wrappedEnd(text, start) : bareEnd(text, start);
+  if (targetEnd === undefined) return undefined;
+  const end = titleEnd(text, isWrapped ? targetEnd + 1 : targetEnd);
+  return end === undefined ? undefined : { target: text.slice(start, targetEnd), end };
 }
 
 class InlineReader {

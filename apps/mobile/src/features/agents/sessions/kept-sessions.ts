@@ -14,10 +14,9 @@ type Change = (known: AgentSession | undefined) => AgentSession | undefined;
 type SessionPages = Pages<AgentSession>;
 type Projects = readonly AgentProject[];
 
-const pagedLists: readonly {
-  readonly queryKey: QueryKey;
-  readonly holds: (session: AgentSession, queryKey: QueryKey) => boolean;
-}[] = [
+type Holds = (session: AgentSession, queryKey: QueryKey) => boolean;
+
+const pagedLists: readonly { readonly queryKey: QueryKey; readonly holds: Holds }[] = [
   { queryKey: agentKeys.recentSessions, holds: ({ archived }) => !archived },
   { queryKey: agentKeys.archivedSessions, holds: ({ archived = false }) => archived },
   {
@@ -96,17 +95,18 @@ const endsAPage = ({ pages }: SessionPages, id: string) =>
 
 function changePagedLists(queryClient: QueryClient, id: string, change: Change) {
   const unsure: QueryKey[] = [];
+  const changeList = (queryKey: QueryKey, list: SessionPages, holds: Holds) => {
+    const known = list.pages.flatMap(({ items }) => items).find((item) => item.id === id);
+    const session = change(known);
+    if (!session || session === known) return;
+    if (endsAPage(list, id)) unsure.push(queryKey);
+    const others = withoutItem<AgentSession>(id)(list) ?? list;
+    if (holds(session, queryKey)) write(queryClient, queryKey, withSession(others, session));
+    else if (known) write(queryClient, queryKey, others);
+  };
   for (const { queryKey: lists, holds } of pagedLists) {
-    for (const [queryKey, data] of queryClient.getQueriesData<SessionPages>(notOld(lists))) {
-      if (!data) continue;
-      const known = data.pages.flatMap(({ items }) => items).find((item) => item.id === id);
-      const session = change(known);
-      if (!session || session === known) continue;
-      if (endsAPage(data, id)) unsure.push(queryKey);
-      const others = withoutItem<AgentSession>(id)(data) ?? data;
-      const isHeld = holds(session, queryKey);
-      if (known || isHeld)
-        write(queryClient, queryKey, isHeld ? withSession(others, session) : others);
+    for (const [queryKey, list] of queryClient.getQueriesData<SessionPages>(notOld(lists))) {
+      if (list) changeList(queryKey, list, holds);
     }
   }
   return unsure;
