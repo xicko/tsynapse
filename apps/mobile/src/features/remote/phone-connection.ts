@@ -5,7 +5,6 @@ import { useEffect, useRef } from 'react';
 
 import { openDevice } from '@/features/devices/open-device';
 import { useNodes } from '@/features/nodes/nodes-queries';
-import { openOnTab } from '@/navigation/places';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 

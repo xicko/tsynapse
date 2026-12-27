@@ -5,6 +5,7 @@ import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { GroupedList } from '@/queries/grouped-list';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
@@ -32,8 +33,9 @@ export function DevicesScreen() {
   const now = useNow();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const devices = query.data;
-  const { data: nodes = [] } = useNodes();
-  const gone = nodes.filter(({ leftTailnet }) => leftTailnet);
+  const nodes = useNodes();
+  useTellMissing(nodes, 'computers that left the tailnet');
+  const gone = (nodes.data ?? []).filter(({ leftTailnet }) => leftTailnet);
   const own = devices?.find(({ current }) => current);
   const { shown, isShown } = useShownItem();
 

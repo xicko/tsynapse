@@ -15,7 +15,7 @@ const longest = 8_000;
 const pause = 250;
 const mostTries = 12;
 const saidSo = /did not (load|answer)|could not|is (not known|unknown)/i;
-const leftOut = { devices: ['/agent-sessions', '/nodes'] };
+const leftOut = { devices: ['/agent-sessions'] };
 
 const time = /\d+(:\d\d)+|\d+ (s|min|h|d)\b/g;
 const linesOf = async (page) => {

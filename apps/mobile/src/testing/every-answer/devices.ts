@@ -98,6 +98,11 @@ const nodes: readonly Node[] = [
     disconnectedAt: at(-300),
     update: { state: 'waiting', reason: 'An agent is at work.' },
   }),
+  nodeOf('old-laptop', 'macos', {
+    connected: false,
+    disconnectedAt: at(-9_000),
+    leftTailnet: true,
+  }),
 ];
 
 const packagesOf = (kind: Package['kind'], names: readonly string[]) =>

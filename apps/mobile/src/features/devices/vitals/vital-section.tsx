@@ -4,6 +4,7 @@ import { Text } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
+import { computerTooOld } from '@/hub/needs-update';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
