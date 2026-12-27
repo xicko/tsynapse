@@ -82,7 +82,10 @@ test('an owner is named only for a device of somebody else', async () => {
     createDevice({ id: 'shared', ownerLogin: 'friend@example.com' }),
   ];
   await openDevices();
-  expect(screen.getByText('Android · 192.0.2.10 · friend@example.com')).toBeOnTheScreen();
+  const { getByText } = within(row('shared'));
+  for (const said of ['friend@example.com', '· Android', '· 192.0.2.10']) {
+    expect(getByText(said)).toBeOnTheScreen();
+  }
   expect(screen.queryByText(/someone@example\.com/)).toBeNull();
 });
 

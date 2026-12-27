@@ -1,4 +1,5 @@
 import type { Device } from '@tsynapse/api';
+import { within } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -22,9 +23,9 @@ test('the mark comes and goes while the list is open', async () => {
 
   answerWith(createDevice({ id: 'desk', os: 'macOS', inUseSince: new Date().toISOString() }));
   hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
-  await screen.findByRole('button', { name: /^desk, online, in use now\./ });
-  expect(screen.getByText('In use now')).toBeOnTheScreen();
-  expect(screen.queryByText('Online')).toBeNull();
+  const row = within(await screen.findByRole('button', { name: /^desk, online, in use now\./ }));
+  expect(row.getByText('In use now')).toBeOnTheScreen();
+  expect(row.queryByText('Online')).toBeNull();
 
   answerWith(createDevice({ id: 'desk', os: 'macOS' }));
   hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
