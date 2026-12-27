@@ -1,5 +1,7 @@
 import { act } from '@testing-library/react-native';
 
+import type * as ExpoRouter from 'expo-router';
+
 import type * as FakeShell from '@/testing/fake-shell';
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { hasUnsentText } from '@/desktop/unfinished-work';
@@ -10,6 +12,10 @@ import { findNamed, pageText, pressNamed } from '@/testing/find-in-browser';
 
 import { Panel } from './panel';
 
+jest.mock('expo-router', () => ({
+  ...jest.requireActual<typeof ExpoRouter>('expo-router'),
+  useIsFocused: () => true,
+}));
 jest.mock('@/testing/open-app', () => ({ openApp: jest.fn() }));
 jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
 
