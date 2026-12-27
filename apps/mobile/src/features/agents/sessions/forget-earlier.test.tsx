@@ -23,7 +23,7 @@ function scrollTo(offset: number) {
 }
 
 async function readEarlierEvents() {
-  const session = agents.session();
+  const session = agents.session({ state: 'idle' });
   agents.writeMany(session, 1_000);
   await agents.open('/agents');
   act(() => router.push(`/agents/${session.id}`));
