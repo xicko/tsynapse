@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { HubStatus } from '@tsynapse/api';
-import { Card, Group, Section, Text } from '@tsynapse/ui';
+import { Card, Group, Row, Section, Text } from '@tsynapse/ui';
 import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -9,10 +9,13 @@ import { OtherAddressNote } from '@/events/other-address-note';
 import { CopyButton } from '@/features/devices/copy-button';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { formatBytes } from '@/features/files/file-facts';
+import { NeedsAttention } from '@/features/problems/needs-attention';
 import { ProblemMessages } from '@/features/problems/problem-messages';
 import { BackupsRow } from '@/features/settings/backups/backups-row';
+import { useHub } from '@/hub/hub-session';
 import { ArrivesTogether } from '@/queries/arrives-together';
 import { QueryView } from '@/queries/query-view';
+import { openSheet } from '@/sheets/open-sheet';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -100,15 +103,29 @@ const older = {
 };
 
 export function HubScreen() {
+  const { hubUrl } = useHub();
   return (
     <ArrivesTogether loading={t`Asking the hub…`}>
       <ScrollView bg="$background">
         <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
           <ExitNodeNote inGap="$5" px="$1" fontSize="$3" />
           <OtherAddressNote inGap="$5" px="$1" fontSize="$3" />
+          <NeedsAttention onlyIf="in time" />
           <Group>
+            <Row
+              title={t`Address`}
+              icon="address"
+              detail={hubUrl}
+              onPress={() => void openSheet('hub-address-sheet')}
+            />
+            <Row
+              title={t`Connect another device`}
+              icon="qrCode"
+              onPress={() => void openSheet('add-device-sheet')}
+            />
             <BackupsRow />
           </Group>
+          <NeedsAttention onlyIf="late" />
           <QueryView
             query={useHubStatus()}
             loading={t`Asking the hub…`}

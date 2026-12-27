@@ -51,9 +51,9 @@ afterEach(restoreWindow);
 
 const cards = () => screen.findAllByTestId('problem');
 
-test('the settings say what needs attention and what to do', async () => {
+test('the page of the hub says what needs attention and what to do', async () => {
   resizeWindow(1280);
-  await openApp(hub, '/settings');
+  await openApp(hub, '/hub');
   const [first] = await cards();
   if (!first) throw new Error('no problem is shown');
   expect(within(first).getByText(full.title)).toBeOnTheScreen();
@@ -68,16 +68,16 @@ test('what comes after the page is one line below what is being read', async () 
     await gate.pass();
     return list;
   });
-  await openApp(hub, '/settings');
-  expect(await screen.findByRole('button', { name: 'Change hub address' })).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByText('Loading the settings…')).not.toBeOnTheScreen());
+  await openApp(hub, '/hub');
+  expect(await screen.findByRole('button', { name: /^Address, / })).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Asking the hub…')).not.toBeOnTheScreen());
   gate.open();
   const line = await screen.findByRole('button', { name: /^Needs attention/ });
   expect(within(line).getByText('Show 2 things')).toBeOnTheScreen();
   expect(screen.queryAllByTestId('problem')).toHaveLength(0);
   const buttons = screen.getAllByRole('button');
   expect(buttons.indexOf(line)).toBeGreaterThan(
-    buttons.indexOf(screen.getByRole('button', { name: 'Security' })),
+    buttons.indexOf(screen.getByRole('button', { name: /^Backups/ })),
   );
   fireEvent.press(line);
   expect(await cards()).toHaveLength(2);
@@ -86,7 +86,7 @@ test('what comes after the page is one line below what is being read', async () 
 test('a muted kind stays in the list and leaves the dot', async () => {
   resizeWindow(1280);
   list = { ...list, items: [full] };
-  await openApp(hub, '/settings');
+  await openApp(hub, '/hub');
   await cards();
   expect(screen.getByTestId('problem-dot')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: `Mute: ${full.title}` }));
@@ -100,7 +100,7 @@ test('a muted kind stays in the list and leaves the dot', async () => {
 
 test('makes a rule of a problem, for the whole kind', async () => {
   resizeWindow(1280);
-  await openApp(hub, '/settings');
+  await openApp(hub, '/hub');
   await cards();
   fireEvent.press(screen.getByRole('button', { name: `Make a rule: ${key.title}` }));
   expect(await screen.findByRole('radio', { name: 'There is a problem' })).toBeChecked();
@@ -117,9 +117,16 @@ test('on a phone the settings on the bar say why', async () => {
   ).toBeOnTheScreen();
 });
 
+test('the settings lead to what needs attention', async () => {
+  const app = await openApp(hub, '/settings');
+  fireEvent.press(await screen.findByRole('button', { name: 'Hub, 2 things need attention' }));
+  await waitFor(() => expect(app.getPathname()).toBe('/hub'));
+  expect(await cards()).toHaveLength(2);
+});
+
 test('a problem that is over leaves through its event', async () => {
   resizeWindow(1280);
-  await openApp(hub, '/settings');
+  await openApp(hub, '/hub');
   await cards();
   await hub.connect();
   list = { ...list, items: [] };
@@ -131,8 +138,8 @@ test('a problem that is over leaves through its event', async () => {
 test('an older hub has no list and makes no error', async () => {
   resizeWindow(1280);
   hub.fail('get', '/problems', 404);
-  await openApp(hub, '/settings');
+  await openApp(hub, '/hub');
   await waitFor(() => expect(hub.countOf('get', '/problems')).toBe(1));
-  expect(await screen.findByText('General')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: /^Address, / })).toBeOnTheScreen();
   expect(screen.queryByText('Needs attention')).toBeNull();
 });

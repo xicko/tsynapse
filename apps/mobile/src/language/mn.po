@@ -3396,6 +3396,7 @@ msgid "Added"
 msgstr "Нэмсэн"
 
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
+#: apps/mobile/src/features/hub-status/hub-screen.tsx
 #, fuzzy
 msgid "Address"
 msgstr "Хаяг"
@@ -5303,7 +5304,6 @@ msgid "Change hub"
 msgstr "Хаб солих"
 
 #: apps/mobile/src/events/connection-sheet.tsx
-#: apps/mobile/src/features/settings/settings-screen.tsx
 #, fuzzy
 msgid "Change hub address"
 msgstr "Хабын хаягийг өөрчлөх"
@@ -6374,7 +6374,7 @@ msgid "Connect and test"
 msgstr "Холбоод турших"
 
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/hub-status/hub-screen.tsx
 #, fuzzy
 msgid "Connect another device"
 msgstr "Өөр төхөөрөмж холбох"
@@ -9795,7 +9795,8 @@ msgstr "Яаж нээх вэ"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/devices/device-mark.tsx
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/hub-status/hub-row.tsx
+#: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
 msgid "Hub"
 msgstr "Хаб"
@@ -24498,7 +24499,7 @@ msgstr "Хамт илгээсэн зүйл нь хаб дээр устсан т�
 msgid "What looks like a password or a code waits until you send it. A password of plain words looks like any other text."
 msgstr "Нууц үг эсвэл код шиг харагдах зүйл таныг илгээтэл хүлээнэ. Энгийн үгсээс бүтсэн нууц үг бусад текстээс ялгарахгүй."
 
-#: apps/mobile/src/features/problems/needs-attention.tsx
+#: apps/mobile/src/features/problems/problems-queries.ts
 #, fuzzy
 msgid "what needs attention"
 msgstr "юунд анхаарах хэрэгтэй"

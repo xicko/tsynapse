@@ -2,6 +2,7 @@ import type { HubStatus, ProblemList } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
+import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
@@ -115,4 +116,21 @@ test('a failure can be tried again', async () => {
   hub.answer('get', '/hub/status', status);
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('1.4.0')).toBeOnTheScreen();
+});
+
+test('the hub address changes only after the new one was checked', async () => {
+  hub.answer('get', '/settings', { alertsEnabled: true, wakeEnabled: true, updatedAt: '' });
+  await openApp(hub, '/hub');
+  fireEvent.press(await screen.findByRole('button', { name: /^Address, / }));
+  const field = await screen.findByLabelText('Hub address');
+
+  hub.reachable = false;
+  fireEvent.changeText(field, 'other');
+  fireEvent.press(screen.getByText('Check and use'));
+  expect(await screen.findByText(/did not answer/)).toBeOnTheScreen();
+  expect(useHubStore.getState().hubUrl).toBe(hub.url);
+
+  hub.reachable = true;
+  fireEvent.press(screen.getByText('Check and use'));
+  await waitFor(() => expect(useHubStore.getState().hubUrl).toBe('http://other:7420'));
 });

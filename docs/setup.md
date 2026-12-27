@@ -209,7 +209,7 @@ An agent that only rests is not counted, because the next message starts it agai
 The app needs Android 8 or newer.
 
 1. Install Tailscale from the Play Store, sign in with the same account and turn it on.
-2. In the browser of a computer, open the hub and go to **Settings > Connect another device**. Scan the code with the camera of the phone and open the link.
+2. In the browser of a computer, open the hub and go to **Settings > Hub > Connect another device**. Scan the code with the camera of the phone and open the link.
 3. The app is not there yet, so press **Go on in the browser** on the phone. Then open **Settings > Get the Android app**. This entry is only there when the release has the app, see [step 1](#the-android-app).
 4. Open the file that arrives and install it. Android asks once whether the browser may install apps.
 5. Scan the code again and press **Open in the app**, then **Connect**. Or open the app: it finds a hub with the name `hub` or `tsynapse` by itself, and otherwise you type the address.

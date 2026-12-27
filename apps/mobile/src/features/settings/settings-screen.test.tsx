@@ -1,7 +1,6 @@
 import type { Settings } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
-import { useHubStore } from '@/hub/hub-store';
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -174,22 +173,4 @@ test('the rest of the screen works while the hub fails', async () => {
   expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
   expect(useThemeStore.getState().theme).toBe('light');
   expect(storage.getString(storageKeys.theme)).toBe('light');
-});
-
-test('the hub address changes only after the new one was checked', async () => {
-  act(() => useHubStore.getState().saveHubUrl(hub.url));
-  await open();
-  fireEvent.press(screen.getByText('Change hub address'));
-  const field = await screen.findByLabelText('Hub address');
-
-  hub.reachable = false;
-  fireEvent.changeText(field, 'other');
-  fireEvent.press(screen.getByText('Check and use'));
-  expect(await screen.findByText(/did not answer/)).toBeOnTheScreen();
-  expect(useHubStore.getState().hubUrl).toBe(hub.url);
-
-  hub.reachable = true;
-  fireEvent.press(screen.getByText('Check and use'));
-  await waitFor(() => expect(useHubStore.getState().hubUrl).toBe('http://other:7420'));
-  expect(storage.getString(storageKeys.hubUrl)).toBe('http://other:7420');
 });

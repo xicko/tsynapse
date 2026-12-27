@@ -2,7 +2,12 @@ import { X } from '@tamagui/lucide-icons';
 
 import type { Entry } from './entry';
 import { findEntries } from './find-entries';
-import { wordsOfAgentSettings, wordsOfCopied, wordsOfSettings } from './words-of-settings';
+import {
+  wordsOfAgentSettings,
+  wordsOfCopied,
+  wordsOfHub,
+  wordsOfSettings,
+} from './words-of-settings';
 
 const entry = (label: string, part: Partial<Entry> = {}): Entry => ({
   id: label,
@@ -57,11 +62,14 @@ test.each([
   ['Another choice for one computer', 'Settings for agents'],
   ['Suggest the next message', 'Settings for agents'],
   ['Share what I copy', 'Copied'],
+  ['Change hub address', 'Hub'],
+  ['Backups', 'Hub'],
 ])('the title a setting had before, "%s", finds %s', (typed, page) => {
   const places = [
     entry('Settings', { words: wordsOfSettings }),
     entry('Settings for agents', { words: wordsOfAgentSettings }),
     entry('Copied', { words: wordsOfCopied }),
+    entry('Hub', { words: wordsOfHub }),
   ];
   expect(findEntries(places, typed).map(({ label }) => label)).toEqual([page]);
 });

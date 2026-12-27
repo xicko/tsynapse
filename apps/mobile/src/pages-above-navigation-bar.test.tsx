@@ -65,7 +65,7 @@ function stylesAround(view: ReturnType<typeof screen.getByText>) {
 }
 
 test.each([
-  ['/settings', 'Change hub address'],
+  ['/settings', 'Bottom bar'],
   ['/services', 'Get Bark'],
   ['/hub', 'This hub'],
 ])('%s ends above the navigation bar of the phone', async (path, content) => {

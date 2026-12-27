@@ -26,7 +26,7 @@ test('a page that breaks leaves the others as they are, and can be tried again',
   expect(screen.queryByText(broken)).toBeNull();
 
   act(() => router.back());
-  expect(await screen.findByRole('button', { name: 'Change hub address' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Bottom bar' })).toBeOnTheScreen();
   expect(app.getPathname()).toBe('/settings');
 
   act(() => router.push('/settings/agents'));

@@ -8,6 +8,7 @@ import { useHub, type HubSession } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { problemKeys } from './keys';
 
@@ -40,6 +41,12 @@ export function useProblems() {
     unsaved,
     waits: changes.some(({ waits }) => waits),
   };
+}
+
+export function useTellProblems() {
+  const found = useProblems();
+  useTellMissing(found.query, t`what needs attention`);
+  return found;
 }
 
 export function muteChange(session: HubSession) {

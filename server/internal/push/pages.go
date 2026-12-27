@@ -90,7 +90,7 @@ func pageOf(about core.Message) string {
 	case core.CategoryFiles:
 		return cmp.Or(one("/storage?open=group-", "groupId"), one("/storage?open=", "fileId"), "/storage")
 	case core.CategoryHubBack, core.CategoryProblems:
-		return "/settings"
+		return "/hub"
 	case core.CategoryJobs:
 		return cmp.Or(one("/jobs/", "jobId"), "/crons")
 	case core.CategoryMorning:

@@ -81,7 +81,7 @@ The computer that builds the releases keeps the two newest archives.
 
 ## Problems
 
-The hub looks after itself every minute. What it finds is under **Settings > Needs attention** and in a push message that says what to do. A feature hands over a `core.Check` that only says what it sees, and `care` alone decides what is told.
+The hub looks after itself every minute. What it finds is under **Settings > Hub** and in a push message that says what to do. A feature hands over a `core.Check` that only says what it sees, and `care` alone decides what is told.
 
 For whoever writes a check:
 

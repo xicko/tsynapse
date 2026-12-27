@@ -8,7 +8,7 @@ import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { findShell } from '@/desktop/shell';
-import { NeedsAttention } from '@/features/problems/needs-attention';
+import { HubRow } from '@/features/hub-status/hub-row';
 import { canUseTags } from '@/features/tags/use-nfc';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { ArrivesTogether } from '@/queries/arrives-together';
@@ -47,19 +47,9 @@ function Settings() {
   return (
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
-        <NeedsAttention onlyIf="in time" />
         <Section label={t`General`}>
           <Group>
-            <Row
-              title={t`Change hub address`}
-              icon="address"
-              onPress={() => void openSheet('hub-address-sheet')}
-            />
-            <Row
-              title={t`Connect another device`}
-              icon="qrCode"
-              onPress={() => void openSheet('add-device-sheet')}
-            />
+            <HubRow />
             <Row title={t`Agents`} icon="agents" onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row
@@ -68,7 +58,6 @@ function Settings() {
                 onPress={() => void openSheet('tab-order-sheet')}
               />
             )}
-            <Row title={t`Hub`} icon="hub" onPress={() => router.push('/hub')} />
             <Row
               title={t`Security`}
               icon="security"
@@ -97,7 +86,6 @@ function Settings() {
             <LanguageSetting />
           </YStack>
         </Section>
-        <NeedsAttention onlyIf="late" />
         <HubSettings />
         <DesktopSettings />
         <AppVersion />

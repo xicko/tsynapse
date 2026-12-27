@@ -8,12 +8,11 @@ import { XStack, YStack } from 'tamagui';
 
 import { makeRuleFrom } from '@/features/rules/rule-start';
 import { LatePart } from '@/queries/late-part';
-import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { LargestLeft } from './largest-left';
-import { useMute, useProblems } from './problems-queries';
+import { useMute, useTellProblems } from './problems-queries';
 
 const computerDisk = 'computer-disk';
 
@@ -68,8 +67,7 @@ const countOf = (count: number) => plural(count, { one: 'Show # thing', other: '
 type NeedsAttentionProps = Pick<ComponentProps<typeof LatePart>, 'onlyIf'>;
 
 export function NeedsAttention({ onlyIf }: NeedsAttentionProps) {
-  const { query, problems, kinds } = useProblems();
-  useTellMissing(query, t`what needs attention`);
+  const { problems, kinds } = useTellProblems();
   const now = useNow();
   return (
     <LatePart

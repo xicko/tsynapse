@@ -20,6 +20,7 @@ import {
   Upload,
   Workflow,
 } from '@tamagui/lucide-icons';
+import { pictures } from '@tsynapse/ui';
 import { router, usePathname } from 'expo-router';
 
 import { addToDraft } from '@/drafts/use-draft';
@@ -39,7 +40,12 @@ import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-sto
 
 import type { Entry } from './entry';
 import { sizeEntries } from './size-entries';
-import { wordsOfAgentSettings, wordsOfCopied, wordsOfSettings } from './words-of-settings';
+import {
+  wordsOfAgentSettings,
+  wordsOfCopied,
+  wordsOfHub,
+  wordsOfSettings,
+} from './words-of-settings';
 
 const searchedAs: Partial<Record<PlaceName, string>> = {
   copied: `copied ${wordsOfCopied}`,
@@ -127,6 +133,14 @@ export function useActionEntries(): readonly Entry[] {
       words: wordsOfAgentSettings,
       icon: Settings,
       run: () => router.push('/settings/agents'),
+    },
+    {
+      id: 'hub',
+      kind: 'Action',
+      label: t`Hub`,
+      words: wordsOfHub,
+      icon: pictures.hub,
+      run: () => router.push('/hub'),
     },
     {
       id: 'new terminal',

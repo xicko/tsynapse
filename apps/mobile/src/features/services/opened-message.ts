@@ -39,7 +39,7 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return openedIn('/notifications', notificationId);
     case 'hub-back':
     case 'problems':
-      return '/settings';
+      return '/hub';
     case 'rules':
       if (!isUuid(ruleId)) return { pathname: '/crons', params: { tab: 'rules' } };
       return { pathname: '/rules/[ruleId]', params: { ruleId } };
