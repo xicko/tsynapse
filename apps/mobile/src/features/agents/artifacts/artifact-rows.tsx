@@ -208,7 +208,7 @@ export function ArtifactRows({
       !(starred && onlyStar) ||
       (await confirm({
         title: t`Take the star away?`,
-        message: t`Only the star still keeps "${revealHidden(title)}", because the output of its session is gone. Without it, it is deleted from the hub.`,
+        message: t`Only the star keeps "${revealHidden(title)}". Without it, the hub deletes it.`,
         confirmLabel: t`Take it away`,
         icon: 'takeBack',
         destroys: true,

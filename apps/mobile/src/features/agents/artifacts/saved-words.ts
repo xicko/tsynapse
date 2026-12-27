@@ -11,7 +11,7 @@ export type SaveOutcome = {
   readonly problems: readonly unknown[];
 };
 
-const olderVersion = t`This is the version on the hub. The file on its computer may have changed since.`;
+const olderVersion = t`This is the copy on the hub. The file on the computer may have changed since.`;
 
 const notCompared = t`Name and size are the same. The content could not be compared, so it may be another version.`;
 

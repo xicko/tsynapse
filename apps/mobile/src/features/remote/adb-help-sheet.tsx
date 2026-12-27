@@ -47,11 +47,7 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
       return [
         {
           title: t`With root`,
-          steps: [
-            ...inTheApp,
-            t`Turn on "Open to your tailnet" for port ${port}.`,
-            t`Turn on "Open it again after a restart", and this does not happen again.`,
-          ],
+          steps: [...inTheApp, t`Turn on "Open to your tailnet" for port ${port}.`],
         },
         overCable,
       ];
@@ -59,10 +55,7 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
       return [
         {
           title: t`With root`,
-          steps: [
-            ...inTheApp,
-            t`Turn "Open to your tailnet" off and on again. This lets in the Tailscale address that the phone has now.`,
-          ],
+          steps: [...inTheApp, t`Turn "Open to your tailnet" off and on again.`],
         },
         {
           title: t`Without root`,

@@ -58,7 +58,7 @@ test('shows the most important one and counts the others', async () => {
   };
   open();
   expect(await screen.findByText(noAccess)).toBeOnTheScreen();
-  expect(screen.getByText(/And 2 more under Services\.$/)).toBeOnTheScreen();
+  expect(screen.getByText(/And 2 more under Background services\.$/)).toBeOnTheScreen();
   expect(cards()).toHaveLength(1);
 });
 

@@ -25,16 +25,85 @@ function valuesOf(text) {
   return [...found].sort();
 }
 
+function textsOf(name) {
+  return Object.values(
+    formatter().parse(readFileSync(join(folder, name), 'utf8'), {
+      locale: name.slice(0, -'.po'.length),
+      sourceLocale: 'en',
+      filename: name,
+    }),
+  );
+}
+
+const ofOtherPrograms = [
+  'Advanced',
+  'Allow this device to wake the computer',
+  'Always',
+  'Battery > Options',
+  'Choose what the power buttons do',
+  'Control Panel > Power Options',
+  'Power Management',
+  'S0ix power state',
+  'System Settings > Energy',
+  'Wake for network access',
+  'Wake on Magic Packet',
+];
+
+const translatedByAndroid = {
+  mn: { 'All conversations can bubble': 'Бүх харилцан яриаг бөмбөлөг болгох боломжтой' },
+};
+
+function androidTexts(values) {
+  const file = `../modules/tsynapse-native/android/src/main/res/${values}/strings.xml`;
+  const xml = readFileSync(join(import.meta.dirname, file), 'utf8');
+  return new Map(
+    [...xml.matchAll(/<string name="(\w+)"[^>]*>([^<]*)</g)].map(([, key, text]) => [key, text]),
+  );
+}
+
+function namesOfTheApp(texts, language) {
+  const names = new Map(ofOtherPrograms.map((name) => [name, [name]]));
+  const add = (name, translation) => {
+    const key = name.replace(/…$/, '');
+    names.set(key, [...(names.get(key) ?? []), translation.replace(/…$/, '').toLowerCase()]);
+  };
+  for (const { message, translation } of texts) add(message, translation);
+  for (const pair of Object.entries(translatedByAndroid[language] ?? {})) add(...pair);
+  const translated = androidTexts(`values-${language}`);
+  for (const [key, text] of androidTexts('values')) add(text, translated.get(key) ?? text);
+  return new Map([...names].sort(([one], [other]) => other.length - one.length));
+}
+
+const isAt = (text, name) =>
+  text.startsWith(name) && !/^(?:\w| [A-Z])/.test(text.slice(name.length));
+
+function namedIn(text, names) {
+  const quoted = [...text.matchAll(/[“"]([A-Z][^{}”"]*)[”"]/g)].map(([, name]) => name);
+  const places = [...text.matchAll(/\b(?:[Uu]nder|Go to) ([A-Z][^.:"]*)/g)]
+    .flatMap(([, path]) => path.split(/, (?:then )?/))
+    .filter((part) => /^[A-Z]/.test(part))
+    .map((part) => [...names.keys()].find((name) => isAt(part, name)) ?? part);
+  return [...quoted.map((name) => name.replace(/…$/, '')), ...places];
+}
+
 for (const name of catalogs) {
-  test(`each translation in ${name} has the values of its English text`, () => {
-    const texts = Object.values(
-      formatter().parse(readFileSync(join(folder, name), 'utf8'), {
-        locale: name.slice(0, -'.po'.length),
-        sourceLocale: 'en',
-        filename: name,
-      }),
+  test(`a page or a switch has its own name in the texts of ${name}`, () => {
+    const texts = textsOf(name);
+    const names = namesOfTheApp(texts, name.slice(0, -'.po'.length));
+    const wrong = texts.flatMap(({ message, translation }) =>
+      namedIn(message, names)
+        .filter(
+          (named) =>
+            !names
+              .get(named)
+              ?.some((words) => translation.toLowerCase().includes(words.toLowerCase())),
+        )
+        .map((named) => ({ named, message, translation, itsName: names.get(named) })),
     );
-    const translated = texts.filter(({ translation }) => translation);
+    assert.deepEqual(wrong, []);
+  });
+  test(`each translation in ${name} has the values of its English text`, () => {
+    const translated = textsOf(name).filter(({ translation }) => translation);
     assert.ok(translated.length > 0);
     for (const { message, translation } of translated) {
       assert.deepEqual(valuesOf(translation), valuesOf(message), message);

@@ -34,7 +34,7 @@ export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProp
     <YStack gap="$2">
       {tooLate ? <Notice title={t`Your answer did not count`} message={tooLate} /> : null}
       {error && !wasAnsweredBefore(error) ? (
-        <Notice tone="error" title={t`It was not taken back`} message={failureMessage(error)} />
+        <Notice tone="error" title={t`Not taken back`} message={failureMessage(error)} />
       ) : null}
       <Spoken role="status" gap="$1">
         <XStack items="center" gap="$2">

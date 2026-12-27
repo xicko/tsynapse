@@ -48,7 +48,7 @@ function Nothing({ error, children }: NothingProps) {
 
 const actionParts = ['computers', 'jobs', 'phones', 'page', 'screens', 'task', 'text'] as const;
 
-const noJobs = t`There is no job yet. Make one under Jobs first.`;
+const noJobs = t`There is no job yet. Make one under Schedules first.`;
 const anyApp = 'any';
 const everywhere = 'any';
 
@@ -232,7 +232,7 @@ function PageFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
         choices={targets.screens}
         selected={draft.screens}
         error={problems.screens}
-        hint={t`A press on the message there opens it.`}
+        hint={t`Press the message there to open it.`}
         onChange={(screens) => onChange({ screens }, 'screens', 'actions')}
       />
     </YStack>

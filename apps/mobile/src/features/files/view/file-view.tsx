@@ -137,7 +137,7 @@ export function FileView({ file, inRow }: FileViewProps) {
   }
   if (!kind) return null;
   if (failedAt === address) {
-    return <NotShown what={kind} onRetry={() => setFailedAt(undefined)} />;
+    return <NotShown onRetry={() => setFailedAt(undefined)} />;
   }
   const height = Math.min(highest, windowHeight * shareOfWindow);
   const shown = { file, address, height, side, onFailed: () => setFailedAt(address) };

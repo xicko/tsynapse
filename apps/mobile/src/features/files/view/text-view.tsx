@@ -41,7 +41,7 @@ function Beginning({ file }: { readonly file: HubFile }) {
       return new TextDecoder().decode(bytes ?? new ArrayBuffer(0));
     },
   });
-  if (error) return <NotShown what="text" onRetry={() => void refetch()} />;
+  if (error) return <NotShown onRetry={() => void refetch()} />;
   if (data === undefined) return <WaitingState message={t`Loading the text…`} />;
   const beginning = beginningOf(data);
   const cut = file.sizeBytes > mostRead;

@@ -43,7 +43,7 @@ test('a text is shown from its beginning, and whole when asked for', async () =>
 test('a text that cannot be read can be asked for again', async () => {
   files.beforeRead = () => problem(404, { detail: 'there is no such file' });
   await open('notes.txt', 'hello', 'text/plain; charset=utf-8');
-  expect(await screen.findByText(/^This text could not be shown here/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^This could not be shown here/)).toBeOnTheScreen();
   files.beforeRead = () => undefined;
   fireEvent.press(await button('Try again'));
   expect(await screen.findByText('hello')).toBeOnTheScreen();

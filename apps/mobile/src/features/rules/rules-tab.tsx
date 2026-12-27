@@ -45,7 +45,7 @@ export function RulesTab() {
         query={useRules()}
         loading={t`Loading rules…`}
         shape={<SkeletonGroup heading icon end={48} detail={2} />}
-        failed={t`Could not load rules`}
+        failed={t`Could not load the rules`}
         empty={{
           title: t`No rules yet`,
           message: t`For example: when your phone comes home, wake the computer.`,

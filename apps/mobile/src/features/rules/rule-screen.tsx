@@ -78,7 +78,7 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
             }
             loading={t`Loading its history…`}
             shape={<SkeletonGroup heading />}
-            failed={t`Could not load its history`}
+            failed={t`Could not load the history`}
             empty={{
               title: t`It never ran`,
               message: t`What it does, and why not, appears here.`,

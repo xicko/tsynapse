@@ -20,7 +20,7 @@ type TroubleCardProps = {
   readonly onHide: () => void;
 };
 
-const moreText = (more: number) => t`And ${more} more under Services.`;
+const moreText = (more: number) => t`And ${more} more under Background services.`;
 
 function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
   return (

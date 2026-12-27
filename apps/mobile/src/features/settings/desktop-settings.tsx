@@ -148,9 +148,7 @@ function Connection({ shell, state }: DesktopProps) {
       />
       <BelowRow>
         <NodeStatusText report={state.nodeReport} />
-        {isElsewhere ? (
-          <ConnectedElsewhere appReadsNotifications={state.system === 'windows'} />
-        ) : null}
+        {isElsewhere ? <ConnectedElsewhere /> : null}
       </BelowRow>
     </Group>
   );

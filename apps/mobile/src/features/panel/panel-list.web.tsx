@@ -19,7 +19,7 @@ import { useWindowTurns } from './use-window-turns.web';
 
 const listId = 'panel-entries';
 const notLoaded = t`Could not load what you copied.`;
-const nothingYet = t`What you copy on any of your devices is here for a day.`;
+const nothingYet = t`What you copy is here for a day.`;
 
 type PanelListProps = {
   readonly shell: DesktopShell;

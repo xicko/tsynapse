@@ -49,7 +49,7 @@ export function CommandYes({ job, computer }: CommandYesProps) {
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$warningText">
-        {t`It was made or changed on a computer, so it does not run before a phone or tablet allows it.`}
+        {t`Made or changed on a computer. A phone or tablet has to allow it first.`}
       </Text>
       <Button look="primary" self="flex-start" busy={isPending} onPress={() => void allow()}>
         {t`Allow`}

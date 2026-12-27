@@ -42,14 +42,14 @@ export function aboutRange(
   const turn = turnIn(range, turns);
   if (range.name === 'after') {
     const { turn: number } = range;
-    return t`What is different since turn ${number} ended, ${from}, also what you or another program changed there. Press a line to comment on it.`;
+    return t`All changes since turn ${number} ended, ${from}, also yours. Press a line to comment on it.`;
   }
   if (!turn) {
-    return t`Everything that is different since ${from}, also what you or another program changed there. Press a line to comment on it.`;
+    return t`All changes since ${from}, also yours. Press a line to comment on it.`;
   }
   const during = nameOfTurn(turn).toLowerCase();
   const times = timesOf(turn, now);
-  return t`What changed during ${during}, ${times}, also what you or another program changed there. Press a line to comment on it.`;
+  return t`All changes during ${during}, ${times}, also yours. Press a line to comment on it.`;
 }
 
 export function leftOutText({ leftOut = 0 }: AgentFolderChanges): string | undefined {

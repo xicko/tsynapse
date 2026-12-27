@@ -77,7 +77,7 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
         <YStack flex={1} items="center" gap="$3">
           <EmptyState
             title={t`This terminal is gone`}
-            message={t`It was closed, or its computer started again.`}
+            message={t`It was closed, its computer started again, or nobody looked at it for long.`}
           />
           {isOffered ? (
             <Button look="outline" busy={isPending} onPress={openNew}>

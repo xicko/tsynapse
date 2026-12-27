@@ -16,8 +16,8 @@ const unready = {
     errand: 'page settings',
   },
   off: {
-    title: t`One clipboard for your devices`,
-    message: t`What you copy on one device is here on all of them.`,
+    title: t`One clipboard for all your devices`,
+    message: t`What you copy on a computer goes to all your devices.`,
     errand: 'page copied',
   },
 } as const;
