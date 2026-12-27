@@ -109,26 +109,28 @@ export function DecisionBar({
             Deny with a reason…
           </Button>
         )}
-        {approval.repeatable ? (
-          <Button
-            key={mayAllow ? 'allow for session' : 'allow for session later'}
-            look="outline"
-            disabled={isPending || !mayAllow}
-            onPress={allowForSession}
-          >
-            Allow for this session
-          </Button>
-        ) : null}
-        {always ? (
-          <Button
-            key={mayAllow ? 'always' : 'always later'}
-            look="outline"
-            disabled={isPending || !mayAllow}
-            onPress={always}
-          >
-            Always…
-          </Button>
-        ) : null}
+        <XStack flexWrap="wrap" justify="flex-end" gap="$2" ml="auto">
+          {approval.repeatable ? (
+            <Button
+              key={mayAllow ? 'allow for session' : 'allow for session later'}
+              look="outline"
+              disabled={isPending || !mayAllow}
+              onPress={allowForSession}
+            >
+              Allow for this session
+            </Button>
+          ) : null}
+          {always ? (
+            <Button
+              key={mayAllow ? 'always' : 'always later'}
+              look="outline"
+              disabled={isPending || !mayAllow}
+              onPress={always}
+            >
+              Always…
+            </Button>
+          ) : null}
+        </XStack>
       </XStack>
       {approval.repeatable ? (
         <Text fontSize="$2" color="$textMuted">

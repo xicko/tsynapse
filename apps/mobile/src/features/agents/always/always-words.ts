@@ -16,7 +16,7 @@ const whyNever: Readonly<Record<string, string>> = {
 } satisfies Record<NonNullable<AskedCommand['never']>, string>;
 
 export function whyItAsks({ never }: AskedCommand): string | undefined {
-  return never && `This always asks: ${whyNever[never] ?? 'it can do too much'}.`;
+  return never && `“Always” is not possible: ${whyNever[never] ?? 'it can do too much'}.`;
 }
 
 const isTop = (folder: string) => folder === '.';
@@ -42,8 +42,7 @@ export function howLong({ policy, days }: AskedCommand): string {
 
 export function placeOf({ place, folder, policy }: AgentApprovalRule, computer: string): string {
   return [
-    place,
-    ...(isTop(folder) ? [] : [folder]),
+    isTop(folder) ? place : `${place}/${folder}`,
     computer,
     ...(policy === 'ask' ? ['only for agents that ask first'] : []),
   ].join(' · ');

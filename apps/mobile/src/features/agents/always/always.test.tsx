@@ -111,9 +111,11 @@ describe('a yes that lasts', () => {
     expect(button('Always allow')).toBeEnabled();
   });
 
-  test('a command that may delete something always asks, and says so', async () => {
+  test('a command that may delete something cannot be allowed always, and says why', async () => {
     await openRequest({ command: { ...command, line: 'rm -r dist', never: 'may_delete' } });
-    expect(screen.getByText('This always asks: it may delete something.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('“Always” is not possible: it may delete something.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Always…' })).toBeNull();
     expect(button('Allow for this session')).toBeEnabled();
   });
@@ -157,7 +159,7 @@ describe('the list', () => {
     expect(
       screen.getByText(/^Used 48 times, last 2 min ago · asks again in 2 months$/),
     ).toBeOnTheScreen();
-    expect(screen.getByText('shop · web · laptop · only for agents that ask first')).toBeTruthy();
+    expect(screen.getByText('shop/web · laptop · only for agents that ask first')).toBeTruthy();
     expect(screen.getByText(/^Not used yet/)).toBeOnTheScreen();
 
     fireEvent.press(button('Ask again about pnpm test'));
