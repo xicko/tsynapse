@@ -12,7 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const pipeGrace = time.Second
+const pipeGrace = 10 * time.Second
 
 func (e *Executor) execute(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	limited, cancel := context.WithTimeout(ctx, timeout)
