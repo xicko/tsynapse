@@ -10,7 +10,7 @@ type AppAliases map[string]string
 func (a *AppAliases) UnmarshalText(text []byte) error {
 	aliases, err := parseAppAliases(string(text))
 	if err != nil {
-		return fmt.Errorf("TSYN_APP_ALIASES: %w", err)
+		return err
 	}
 	*a = aliases
 	return nil

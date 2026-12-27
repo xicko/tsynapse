@@ -20,7 +20,7 @@ type TrustFrom struct {
 func (f *TrustFrom) UnmarshalText(text []byte) error {
 	wanted, err := parseTrustFrom(string(text))
 	if err != nil {
-		return fmt.Errorf("TSYN_TRUST_FROM: %w", err)
+		return err
 	}
 	*f = wanted
 	return nil

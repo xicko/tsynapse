@@ -44,7 +44,7 @@ type Trusted struct {
 func (n *TrustedNodes) UnmarshalText(text []byte) error {
 	trusted, err := parseTrustedNodes(string(text))
 	if err != nil {
-		return fmt.Errorf("TSYN_TRUSTED_NODES: %w", err)
+		return err
 	}
 	*n = trusted
 	return nil

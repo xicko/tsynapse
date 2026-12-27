@@ -100,7 +100,7 @@ const (
 func LoadHub() (Hub, error) {
 	hub, err := env.ParseAsWithOptions[Hub](env.Options{Prefix: prefix})
 	if err != nil {
-		return Hub{}, fmt.Errorf("read hub settings: %w", err)
+		return Hub{}, fmt.Errorf("read hub settings: %w", named[Hub](err))
 	}
 	if err := hub.validate(); err != nil {
 		return Hub{}, fmt.Errorf("check hub settings: %w", err)
@@ -126,7 +126,7 @@ func LoadNodeFrom(values map[string]string) (Node, error) {
 func parseNode(options env.Options) (Node, error) {
 	node, err := env.ParseAsWithOptions[Node](options)
 	if err != nil {
-		return Node{}, fmt.Errorf("read node settings: %w", err)
+		return Node{}, fmt.Errorf("read node settings: %w", named[Node](err))
 	}
 	return node, nil
 }
@@ -163,7 +163,7 @@ func (h Hub) validateListen() error {
 		return errors.New("TSYN_LISTEN must be one address, not every interface")
 	}
 	if h.Environment == Development && !address.IsLoopback() {
-		return errors.New("development mode only listens on loopback")
+		return errors.New("TSYN_LISTEN must be a loopback address in development mode")
 	}
 	return nil
 }
