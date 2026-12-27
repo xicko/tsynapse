@@ -70,27 +70,29 @@ function UpdateActions({ updates, state, age, onChanged }: UpdateActionsProps) {
             }}
           />
         ) : null}
-        {follows && !state.mayInstall ? (
+        <Reveal open={follows && !state.mayInstall}>
           <Row
             title={t`Allow to install updates`}
             icon="permission"
             onPress={() => openScreen(() => updates.openInstallPermission())}
           />
-        ) : null}
-        {told?.canPress ? (
+        </Reveal>
+        <Reveal open={told?.canPress === true}>
           <Row
             title={t`Install now`}
             icon="download"
             trailing={null}
             onPress={updates.installNow}
           />
-        ) : null}
+        </Reveal>
       </Group>
-      {told ? (
-        <Text px="$1" fontSize="$2" color={told.tone} aria-live="polite" select="text">
-          {told.text}
-        </Text>
-      ) : null}
+      <Reveal open={told !== undefined} inGap="$2">
+        {told ? (
+          <Text px="$1" fontSize="$2" color={told.tone} aria-live="polite" select="text">
+            {told.text}
+          </Text>
+        ) : null}
+      </Reveal>
     </YStack>
   );
 }

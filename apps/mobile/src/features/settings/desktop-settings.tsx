@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { BelowRow, Group, Section } from '@tsynapse/ui';
+import { BelowRow, Group, Reveal, Section } from '@tsynapse/ui';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
@@ -50,11 +50,11 @@ function OfThisComputer({ shell, state }: DesktopProps) {
         value={state.receiveFolder !== null}
         change={shell.setReceive}
       />
-      {state.receiveFolder ? (
+      <Reveal open={state.receiveFolder !== null}>
         <BelowRow>
-          <ReceiveFolder shell={shell} folder={state.receiveFolder} />
+          <ReceiveFolder shell={shell} folder={state.receiveFolder ?? ''} />
         </BelowRow>
-      ) : null}
+      </Reveal>
       {state.wake === undefined ? null : (
         <DesktopSwitch
           label={t`Wake others`}
@@ -123,14 +123,18 @@ function OfThisComputer({ shell, state }: DesktopProps) {
 
 function RemoteAccess({ shell, state }: DesktopProps) {
   const isElsewhere = state.nodeReport.status.state === 'elsewhere';
-  if (!state.node || (isElsewhere && state.system !== 'windows')) return null;
+  const isOffered = state.node && (!isElsewhere || state.system === 'windows');
   return (
-    <Section label={t`What other devices may do here`} onInfo={explains('desktop')}>
-      <Group>
-        {isElsewhere ? null : <OfThisComputer shell={shell} state={state} />}
-        <MirrorNotifications shell={shell} state={state} />
-      </Group>
-    </Section>
+    <Reveal open={isOffered} inGap="$5">
+      <Section label={t`What other devices may do here`} onInfo={explains('desktop')}>
+        <Group>
+          <Reveal open={!isElsewhere}>
+            <OfThisComputer shell={shell} state={state} />
+          </Reveal>
+          <MirrorNotifications shell={shell} state={state} />
+        </Group>
+      </Section>
+    </Reveal>
   );
 }
 
@@ -148,7 +152,9 @@ function Connection({ shell, state }: DesktopProps) {
       />
       <BelowRow>
         <NodeStatusText report={state.nodeReport} />
-        {isElsewhere && status.holder === 'service' ? <ConnectedElsewhere /> : null}
+        <Reveal open={isElsewhere} inGap="$2">
+          <ConnectedElsewhere />
+        </Reveal>
       </BelowRow>
     </Group>
   );
@@ -163,11 +169,11 @@ function ThisApp({ shell, state }: DesktopProps) {
         value={state.notifications}
         change={shell.setNotifications}
       />
-      {hasProblem(state.newsStatus) ? (
+      <Reveal open={hasProblem(state.newsStatus)}>
         <BelowRow>
           <StatusText status={state.newsStatus} />
         </BelowRow>
-      ) : null}
+      </Reveal>
       <DesktopSwitch
         label={t`Share clipboard`}
         icon="clipboard"
@@ -176,11 +182,11 @@ function ThisApp({ shell, state }: DesktopProps) {
         change={shell.setClipboard}
         onInfo={explains('copied')}
       />
-      {state.clipboardProblem ? (
+      <Reveal open={Boolean(state.clipboardProblem)}>
         <BelowRow>
           <ClipboardProblem />
         </BelowRow>
-      ) : null}
+      </Reveal>
       <PanelShortcut shell={shell} state={state} />
       {state.canPaste ? (
         <DesktopSwitch

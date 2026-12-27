@@ -51,7 +51,9 @@ test('the app says that it is older than the hub, and installs with one press', 
   await waitFor(() => expect(shell.calls.installUpdate).toHaveBeenCalledTimes(1));
   await shell.show({ update: { step: 'downloading', release: next, percent: 40 } });
   expect(screen.getByText(`Version ${next} is downloading, 40%.`)).toBeOnTheScreen();
-  expect(screen.queryByRole('button')).toBeNull();
+  const install = screen.getByRole('button', { name: 'Install and start again' });
+  expect(install).toBeBusy();
+  expect(install).toBeDisabled();
 });
 
 test('a hub without an app for this system says how to get one', async () => {

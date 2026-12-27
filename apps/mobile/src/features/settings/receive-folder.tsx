@@ -22,11 +22,7 @@ export function ReceiveFolder({ shell, folder }: ReceiveFolderProps) {
         {folder}
       </Text>
       <OpenReceiveFolder words={t`Open the folder`} />
-      <WideButton
-        icon={FolderInput}
-        disabled={busy}
-        onPress={() => run(() => shell.setReceive(true))}
-      >
+      <WideButton icon={FolderInput} busy={busy} onPress={() => run(() => shell.setReceive(true))}>
         {t`Another folder`}
       </WideButton>
     </YStack>

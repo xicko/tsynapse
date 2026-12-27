@@ -13,7 +13,7 @@ export function OpenReceiveFolder({ words }: { readonly words: string }) {
   const receives = useDesktopStore(({ state }) => Boolean(state?.receiveFolder));
   if (!shell || !receives) return null;
   return (
-    <WideButton icon={FolderOpen} disabled={busy} onPress={() => run(shell.openReceiveFolder)}>
+    <WideButton icon={FolderOpen} busy={busy} onPress={() => run(shell.openReceiveFolder)}>
       {words}
     </WideButton>
   );

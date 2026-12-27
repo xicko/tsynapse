@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, confirm, Text } from '@tsynapse/ui';
+import { Button, confirm, SmoothHeight, Text } from '@tsynapse/ui';
 import { FolderPlus, X } from '@tamagui/lucide-icons';
 import { XStack, YStack } from 'tamagui';
 
@@ -30,24 +30,32 @@ export function AgentFolders({ shell, folders, isUsed }: AgentFoldersProps) {
     run(() => shell.removeAgentFolder(folder));
   };
   return (
-    <YStack gap="$0.5">
-      {folders.map((folder) => (
-        <XStack key={folder} items="center" gap="$2">
-          <Text flex={1} fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
-            {folder}
-          </Text>
-          <Button
-            look="ghost"
-            icon={X}
-            aria-label={t`Remove ${folder}`}
-            disabled={busy}
-            onPress={() => void remove(folder)}
-          />
-        </XStack>
-      ))}
-      <WideButton icon={FolderPlus} disabled={busy} onPress={() => run(shell.addAgentFolder)}>
-        {t`Add a folder`}
-      </WideButton>
-    </YStack>
+    <SmoothHeight>
+      <YStack gap="$0.5">
+        {folders.map((folder) => (
+          <XStack key={folder} items="center" gap="$2">
+            <Text flex={1} fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
+              {folder}
+            </Text>
+            <Button
+              look="ghost"
+              icon={X}
+              aria-label={t`Remove ${folder}`}
+              disabled={busy}
+              keepsFocus
+              onPress={() => void remove(folder)}
+            />
+          </XStack>
+        ))}
+        <WideButton
+          icon={FolderPlus}
+          disabled={busy}
+          keepsFocus
+          onPress={() => run(shell.addAgentFolder)}
+        >
+          {t`Add a folder`}
+        </WideButton>
+      </YStack>
+    </SmoothHeight>
   );
 }

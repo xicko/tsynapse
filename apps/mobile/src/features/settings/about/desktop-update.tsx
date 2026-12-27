@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
-import { Group, Section, Text } from '@tsynapse/ui';
+import { Group, Reveal, Section, Text } from '@tsynapse/ui';
 
 import { WideButton } from '@/components/wide-button';
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
@@ -65,12 +65,12 @@ const isBusy = ({ step }: DesktopUpdate) => step === 'downloading' || step === '
 
 function UpdateButton({ shell, state }: DesktopVersionProps) {
   const { busy, run } = useDesktopAction(t`Updates`);
-  if (isBusy(state.update)) return null;
-  const installs = canBeInstalled(state.update);
+  const isUnderWay = isBusy(state.update);
+  const installs = isUnderWay || canBeInstalled(state.update);
   return (
     <WideButton
       icon={installs ? Download : RefreshCw}
-      disabled={busy}
+      busy={busy || isUnderWay}
       onPress={() => run(installs ? shell.installUpdate : shell.checkForUpdate)}
     >
       {installs ? t`Install and start again` : t`Look for an update`}
@@ -82,13 +82,15 @@ function Line({
   children,
   warns = false,
 }: {
-  readonly children: string;
+  readonly children: string | undefined;
   readonly warns?: boolean;
 }) {
   return (
-    <Text fontSize="$2" color={warns ? '$warningText' : '$textMuted'} select="text">
-      {children}
-    </Text>
+    <Reveal open={children !== undefined} inGap="$1">
+      <Text fontSize="$2" color={warns ? '$warningText' : '$textMuted'} select="text">
+        {children}
+      </Text>
+    </Reveal>
   );
 }
 
@@ -117,12 +119,12 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
       {state.updates ? <UpdateButton shell={shell} state={state} /> : null}
       <VersionLines>
         <Line>{t`This app: ${own}`}</Line>
-        {hub ? <Line>{t`Hub: ${hub}`}</Line> : null}
-        {different ? <Line warns>{different}</Line> : null}
-        {told ? <Line warns={state.update.step === 'failed'}>{told}</Line> : null}
-        {age === 'older' && !state.updates ? <Line>{cannotFollow}</Line> : null}
-        {waitsForMac ? <Line>{newestForMacs}</Line> : null}
-        {age === 'older' && hasNothingNewer && !waitsForMac ? <Line>{howToGet}</Line> : null}
+        <Line>{hub ? t`Hub: ${hub}` : undefined}</Line>
+        <Line warns>{different}</Line>
+        <Line warns={state.update.step === 'failed'}>{told}</Line>
+        <Line>{age === 'older' && !state.updates ? cannotFollow : undefined}</Line>
+        <Line>{waitsForMac ? newestForMacs : undefined}</Line>
+        <Line>{age === 'older' && hasNothingNewer && !waitsForMac ? howToGet : undefined}</Line>
       </VersionLines>
     </Section>
   );
