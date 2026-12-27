@@ -38,18 +38,18 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
     }).then(
       () => {
         if (shown.current) void SheetManager.hide(sheetId);
-        showToast({ title: 'Moved', message });
+        showToast({ title: t`Moved`, message });
       },
-      (error: unknown) => showFailure('Not moved', error),
+      (error: unknown) => showFailure(t`Not moved`, error),
     );
 
   return (
     <YStack gap="$4">
       <Group>
         <SwitchRow
-          label="Make it the manager"
+          label={t`Make it the manager`}
           icon="manager"
-          hint="The one before stays with the project"
+          hint={t`The one before stays with the project`}
           value={leads}
           onChange={setWanted}
         />
@@ -70,11 +70,11 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
       {session.moved ? (
         <Group>
           <Row
-            title="Back to its own project"
+            title={t`Back to its own project`}
             detail={session.directory}
             icon="takeBack"
             busy={isPending && variables.projectId === ''}
-            onPress={() => move('', 'It belongs to the project of its folder again.')}
+            onPress={() => move('', t`It belongs to the project of its folder again.`)}
           />
         </Group>
       ) : null}
@@ -87,7 +87,7 @@ function MoveSheet({ sessionId }: { readonly sessionId: string }) {
   return (
     <BottomSheet
       id={sheetId}
-      title="Move to a project"
+      title={t`Move to a project`}
       subtitle={session && revealHidden(session.title)}
     >
       {session ? <MoveForm session={session} /> : null}

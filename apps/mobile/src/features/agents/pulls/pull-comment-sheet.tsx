@@ -32,24 +32,24 @@ function CommentForm(request: CommentRequest) {
   const computer = useComputers().nameOf(nodeId);
   const { text, setText, forgetIfStill } = useDraft(`pull-comment/${projectId}/${number}`);
   const { mutateAsync } = useComment(request);
-  const form = useSheetForm({ sheetId, fields: ['text'], failed: 'The comment is not confirmed' });
+  const form = useSheetForm({ sheetId, fields: ['text'], failed: t`The comment is not confirmed` });
 
   const send = () => {
     if (text.trim() === '') {
-      form.report({ text: 'Write something first.' });
+      form.report({ text: t`Write something first.` });
       return;
     }
     void form.save(async () => {
       await mutateAsync(text);
       forgetIfStill(text);
-      return { title: `The comment is on #${number}` };
+      return { title: t`The comment is on #${number}` };
     });
   };
 
   return (
     <>
       <MultilineField
-        label="Comment"
+        label={t`Comment`}
         value={text}
         onChangeText={setText}
         onSubmit={send}
@@ -67,7 +67,7 @@ function CommentForm(request: CommentRequest) {
           .join(' ')}
       </Text>
       <FormButtons
-        submitLabel="Send"
+        submitLabel={t`Send`}
         icon="send"
         busy={form.busy}
         problem={form.formProblem}

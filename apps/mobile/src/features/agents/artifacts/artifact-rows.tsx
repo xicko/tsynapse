@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
 import {
   Check,
@@ -75,7 +76,7 @@ function ArtifactRow({
   const { id, kind, reviewed, starred = false, sequence, sessionTitle, recipient } = artifact;
   const title = revealHidden(artifact.title);
   const isOverAll = sessionTitle !== undefined;
-  const marks = [...(isMarked ? ['to review'] : []), ...(starred ? ['with a star'] : [])];
+  const marks = [...(isMarked ? [t`to review`] : []), ...(starred ? [t`with a star`] : [])];
   const parts = partsOf(artifact, now);
   const chosen = selection.isChosen([id]);
   const menu: readonly MenuItem[] = [
@@ -83,7 +84,7 @@ function ArtifactRow({
       ? [
           {
             name: 'chat',
-            label: 'Show in the chat',
+            label: t`Show in the chat`,
             icon: MessageSquareText,
             run: onShowInChat,
           },
@@ -91,16 +92,16 @@ function ArtifactRow({
       : []),
     ...(reviewed
       ? []
-      : [{ name: 'reviewed', label: 'Mark as reviewed', icon: Check, run: onReviewed }]),
+      : [{ name: 'reviewed', label: t`Mark as reviewed`, icon: Check, run: onReviewed }]),
     { name: 'save', ...saveToFiles, run: onSave },
     ...(kind === 'file'
       ? []
       : [
           starred
-            ? { name: 'star', label: 'Take the star away', icon: StarOff, run: onStar }
-            : { name: 'star', label: 'Keep it here with a star', icon: Star, run: onStar },
+            ? { name: 'star', label: t`Take the star away`, icon: StarOff, run: onStar }
+            : { name: 'star', label: t`Keep it here with a star`, icon: Star, run: onStar },
         ]),
-    { name: 'choose', label: 'Select', icon: ListChecks, run: () => selection.choose([id]) },
+    { name: 'choose', label: t`Select`, icon: ListChecks, run: () => selection.choose([id]) },
   ];
   const actions = selection.choosing ? selectionActions : menu;
   return (
@@ -129,7 +130,7 @@ function ArtifactRow({
       </View>
       <View pr="$2">
         <IconButton
-          label={`More for ${title}`}
+          label={t`More for ${title}`}
           icon={Ellipsis}
           onPress={(pressed) => showMenu(title, actions, pressed)}
         />
@@ -145,6 +146,7 @@ type ReviewAllProps = {
 };
 
 function ReviewAll({ toReview, isCounted, onPress }: ReviewAllProps) {
+  const count = toReview > mostCounted ? `${mostCounted}+` : toReview;
   return (
     <Reveal open={toReview > 1}>
       <XStack
@@ -156,11 +158,11 @@ function ReviewAll({ toReview, isCounted, onPress }: ReviewAllProps) {
       >
         {isCounted ? (
           <Text fontSize="$2" color="$textMuted">
-            {`${toReview > mostCounted ? `${mostCounted}+` : toReview} to review`}
+            {t`${count} to review`}
           </Text>
         ) : null}
         <Button look="outline" icon={Check} onPress={onPress}>
-          Mark all as reviewed
+          {t`Mark all as reviewed`}
         </Button>
       </XStack>
     </Reveal>
@@ -199,15 +201,15 @@ export function ArtifactRows({
   const newest = query.data?.[0]?.id;
 
   const mark = (body: ReviewArtifactsInputBody) =>
-    review(body, { onError: (error) => showFailure('Not marked', error) });
+    review(body, { onError: (error) => showFailure(t`Not marked`, error) });
   const seen = ({ id, reviewed }: AgentArtifact) => reviewed || review({ ids: [id] });
   const changeStar = async ({ id, title, starred = false, onlyStar }: AgentArtifact) => {
     const isSure =
       !(starred && onlyStar) ||
       (await confirm({
-        title: 'Take the star away?',
-        message: `Only the star still keeps "${revealHidden(title)}", because the output of its session is gone. Without it, it is deleted from the hub.`,
-        confirmLabel: 'Take it away',
+        title: t`Take the star away?`,
+        message: t`Only the star still keeps "${revealHidden(title)}", because the output of its session is gone. Without it, it is deleted from the hub.`,
+        confirmLabel: t`Take it away`,
         icon: 'takeBack',
         destroys: true,
       }));
@@ -220,7 +222,7 @@ export function ArtifactRows({
   const forChosen: readonly MenuItem[] = [
     {
       name: 'reviewed',
-      label: 'Mark as reviewed',
+      label: t`Mark as reviewed`,
       icon: Check,
       run: withChosen((ids) => mark({ ids })),
     },

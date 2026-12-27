@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentRepairByItself } from '@tsynapse/api';
 import { Group, Row, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -25,7 +26,7 @@ function RepairByItself({ place, repair, old }: RepairProps) {
   const { turn, isPending, canStart } = useRepairByItself(place, repair.most);
   return (
     <SwitchRow
-      label="Repair by itself"
+      label={t`Repair by itself`}
       icon="repair"
       hint={repairHint(repair, now)}
       value={repair.on}
@@ -43,7 +44,7 @@ function MergeWhenReady({ place, pull, old }: PullSwitchesProps) {
   const isOn = pull.mergeWhenReady?.on ?? false;
   return (
     <SwitchRow
-      label="Merge when ready"
+      label={t`Merge when ready`}
       icon="merge"
       hint={whenReadyHint(pull, now)}
       value={isOn}
@@ -66,7 +67,7 @@ export function PullSwitches({ place, pull, old }: PullSwitchesProps) {
       {sessionId ? (
         <Row
           icon="session"
-          title="Open the session"
+          title={t`Open the session`}
           onPress={() => router.push(sessionHref(sessionId))}
         />
       ) : null}

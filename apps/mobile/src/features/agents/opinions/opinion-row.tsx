@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentOpinion } from '@tsynapse/api';
 import { ArrowUpRight, ChevronDown, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
 import { Button, Reveal, scale, StateRing, Text } from '@tsynapse/ui';
@@ -34,7 +35,7 @@ function Opinion({ opinion: { sessionId, text = '' } }: OpinionRowProps) {
           color="$textMuted"
           onPress={() => openSession(sessionId)}
         >
-          Open its session
+          {t`Open its session`}
         </Button>
       </XStack>
     </YStack>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentPullRequest, AgentSession, AgentSessionBranch } from '@tsynapse/api';
 import { ExternalLink, GitBranch, GitMerge, GitPullRequest } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Text } from '@tsynapse/ui';
@@ -53,7 +54,7 @@ function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
             {branch.name}
           </PlainText>
         ) : (
-          <Text fontSize="$3">On no branch</Text>
+          <Text fontSize="$3">{t`On no branch`}</Text>
         )}
         <Text fontSize="$2" color="$textMuted">
           {branchText(branch)}
@@ -93,7 +94,7 @@ export function BranchLine({ branch, isAwaited, computer, session }: BranchLineP
         </YStack>
       ) : isAwaited ? (
         <View pt="$2">
-          <SkeletonRows label="Loading the branch…" rows={1} icon />
+          <SkeletonRows label={t`Loading the branch…`} rows={1} icon />
         </View>
       ) : null}
     </Reveal>

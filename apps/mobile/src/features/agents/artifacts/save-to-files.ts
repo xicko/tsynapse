@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { SaveArtifactInputBody, SavedArtifact } from '@tsynapse/api';
 import { FolderInput } from '@tamagui/lucide-icons';
 import { showToast } from '@tsynapse/ui';
@@ -15,7 +16,7 @@ import { agentKeys } from '../keys';
 
 import { wordsFor } from './saved-words';
 
-export const saveToFiles = { label: 'Save to Files', icon: FolderInput } as const;
+export const saveToFiles = { label: t`Save to Files`, icon: FolderInput } as const;
 
 const quietFor = 800;
 
@@ -48,14 +49,17 @@ export function useSaveToFiles() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: fileKeys.lists }),
   });
   const save = async (wanted: readonly SaveArtifactInputBody[], onLeave?: () => void) => {
-    const late = setTimeout(() => showToast({ title: 'Saving to Files…', tone: 'info' }), quietFor);
+    const late = setTimeout(
+      () => showToast({ title: t`Saving to Files…`, tone: 'info' }),
+      quietFor,
+    );
     const outcome = await mutateAsync(wanted).finally(() => clearTimeout(late));
     showToast({
       ...wordsFor(outcome),
       ...(outcome.saved.length > 0
         ? {
             action: {
-              label: 'Open',
+              label: t`Open`,
               onPress: () => {
                 onLeave?.();
                 openSaved(outcome.saved);

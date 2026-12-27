@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { ChevronRight } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
@@ -21,11 +22,12 @@ type LineProps = { readonly project: AgentProject; readonly role: AgentSession['
 function LineOfProject({ project, role }: LineProps) {
   const computers = namedComputers(project.computers, useComputers());
   const name = revealHidden(project.name);
-  const place = role === 'worker' ? `Worker of ${name}` : `In ${name}`;
+  const place = role === 'worker' ? t`Worker of ${name}` : t`In ${name}`;
   const isManager = role === 'manager';
   const label = isManager
-    ? [`Manager of ${name}`, computersText(computers), crewText(project)]
+    ? [t`Manager of ${name}`, computersText(computers), crewText(project)]
     : [place];
+  const about = label.filter(Boolean).join(', ');
   return (
     <>
       <PageColumn kind="text" px={0}>
@@ -36,7 +38,7 @@ function LineOfProject({ project, role }: LineProps) {
           minH="$true"
           px="$4"
           justify="flex-start"
-          aria-label={`About the project. ${label.filter(Boolean).join(', ')}`}
+          aria-label={t`About the project. ${about}`}
           onPress={() => openProject(project.id)}
         >
           <XStack flex={1} minW={0} items="center" gap="$3">
@@ -63,7 +65,7 @@ function LineOfProject({ project, role }: LineProps) {
 
 function AwaitedLine() {
   return (
-    <LoadingShape label="Loading the project…">
+    <LoadingShape label={t`Loading the project…`}>
       <PageColumn kind="text" px="$4">
         <View height="$true" justify="center">
           <SkeletonText size="$2" widest="28%" />

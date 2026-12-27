@@ -58,7 +58,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
   const { comments } = useComments(session.id);
   const waits = useWaitsForTurn(session);
   const message = useSendMessage(session.id, () => forgetIfStill(wish));
-  const form = useSheetForm({ sheetId, fields: ['text'], failed: 'The agent was not asked' });
+  const form = useSheetForm({ sheetId, fields: ['text'], failed: t`The agent was not asked` });
   const agent = providerName(session.provider);
 
   const send = () =>
@@ -71,15 +71,17 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         when: waits ? 'after_turn' : 'now',
       });
       return {
-        title: `${agent} was asked`,
-        message: waits ? 'It begins when this turn has ended.' : 'The answer comes in the session.',
+        title: t`${agent} was asked`,
+        message: waits
+          ? t`It begins when this turn has ended.`
+          : t`The answer comes in the session.`,
       };
     });
 
   return (
     <>
       <ChoiceList
-        label="How far the agent goes"
+        label={t`How far the agent goes`}
         choices={offered.map(({ value, title, explanation }) => ({
           value,
           label: title,
@@ -89,8 +91,8 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         onSelect={setHowFar}
       />
       <MultilineField
-        label="Anything else (optional)"
-        placeholder="For example: open it as a draft"
+        label={t`Anything else (optional)`}
+        placeholder={t`For example: open it as a draft`}
         value={wish}
         onChangeText={setText}
         onSubmit={send}
@@ -110,7 +112,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         </Text>
       ) : null}
       <FormButtons
-        submitLabel="Ask the agent"
+        submitLabel={t`Ask the agent`}
         icon="pullRequest"
         busy={form.busy}
         problem={form.formProblem}
@@ -125,8 +127,8 @@ export function PublishSheet({ payload }: SheetProps<'publish-sheet'>) {
   return (
     <BottomSheet
       id={sheetId}
-      title="Commit and publish the work"
-      subtitle={payload && `On ${payload.computer}`}
+      title={t`Commit and publish the work`}
+      subtitle={payload && t`On ${payload.computer}`}
     >
       {payload ? <PublishForm {...payload} /> : null}
     </BottomSheet>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, Node } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -33,7 +34,7 @@ export function useRemoveWorktree({ id: sessionId }: Pick<AgentSession, 'id'>) {
           body: { force },
         }),
       ),
-    onError: (error) => showFailure('The worktree was not removed', error),
+    onError: (error) => showFailure(t`The worktree was not removed`, error),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: agentKeys.session(sessionId) }),

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTurn } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, Reveal, showMenu, Text } from '@tsynapse/ui';
@@ -27,7 +28,7 @@ function olderText(problem: unknown, computer: string): string | undefined {
     case 'hub':
       return hubTooOld;
     case 'computer':
-      return `Update tsynapse on ${computer} to see the changes of a single turn.`;
+      return t`Update tsynapse on ${computer} to see the changes of a single turn.`;
     case undefined:
       return undefined;
   }
@@ -54,7 +55,7 @@ export function RangeBar(props: RangeBarProps) {
                 height="$8"
                 px="$3"
                 justify="space-between"
-                aria-label={`Shown: ${name}. Choose other changes`}
+                aria-label={t`Shown: ${name}. Choose other changes`}
                 iconAfter={<ChevronDown size="$icon.standard" />}
                 aria-haspopup="menu"
                 disabled={turns.length === 0}
@@ -70,8 +71,8 @@ export function RangeBar(props: RangeBarProps) {
               </Button>
               {lastLook === undefined ? null : (
                 <ToggleButton
-                  label="New"
-                  name="Only what is new since you last looked"
+                  label={t`New`}
+                  name={t`Only what is new since you last looked`}
                   value={isNew}
                   onChange={(wanted) =>
                     onChoose(wanted ? { name: 'after', turn: lastLook } : everything)

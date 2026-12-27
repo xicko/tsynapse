@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentPullRequestFile } from '@tsynapse/api';
 import { Bot, ExternalLink } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Text } from '@tsynapse/ui';
@@ -58,12 +58,12 @@ function Summary({ pull, place, age }: SummaryProps) {
             icon={Bot}
             onPress={() => router.push(startOnPullHref(place.projectId, number))}
           >
-            Work on this
+            {t`Work on this`}
           </Button>
         ) : null}
         <MergeButton place={place} pull={pull} old={age.old !== undefined} />
         <Button look="outline" icon={ExternalLink} onPress={() => void askToOpen(url)}>
-          Open on GitHub
+          {t`Open on GitHub`}
         </Button>
       </XStack>
       {held ? (
@@ -104,7 +104,7 @@ function FilesNote({ files }: { readonly files: ReturnType<typeof usePullFiles> 
   if (!files.isLoading) return <SavedDataNotes query={files} />;
   return (
     <View items="center" p="$4">
-      <Waiting wordless label="Loading the files" />
+      <Waiting wordless label={t`Loading the files`} />
     </View>
   );
 }
@@ -173,14 +173,14 @@ export function PullPage({ projectId, number }: PageProps) {
   return (
     <View key={`${projectId} ${number}`} flex={1} bg="$background">
       <PullsHead
-        title={`Pull request #${number}`}
-        back="Back to the pull requests"
+        title={t`Pull request #${number}`}
+        back={t`Back to the pull requests`}
         onBack={() => openPulls(projectId)}
       />
       {isMissing(query.error) ? (
         <EmptyState
-          title="There is no such pull request"
-          message="The number may belong to an issue, or the project is gone."
+          title={t`There is no such pull request`}
+          message={t`The number may belong to an issue, or the project is gone.`}
         />
       ) : data?.obstacle ? (
         <PullsObstacle
@@ -192,9 +192,9 @@ export function PullPage({ projectId, number }: PageProps) {
       ) : (
         <QueryView
           query={query}
-          loading="Asking GitHub…"
+          loading={t`Asking GitHub…`}
           shape={<PullShape row={row} />}
-          failed="Could not load the pull request"
+          failed={t`Could not load the pull request`}
         >
           {({ pullRequest, nodeId = '', directory = '', ...ways }) =>
             pullRequest ? (

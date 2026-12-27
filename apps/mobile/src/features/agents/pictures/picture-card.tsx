@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FileImage } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
 import { reachable, scale, Text } from '@tsynapse/ui';
@@ -30,7 +31,9 @@ export function PictureCard({ event, now }: PictureCardProps) {
   const card = useRef<ComponentRef<typeof Frame>>(null);
   useSeenInChat(card, isThere && !broken ? content.id : undefined);
   const address = isThere ? attachmentAddress(hubAddress, content.id) : undefined;
-  const from = isThere ? 'Picture from the agent' : 'Picture from the agent, no longer on the hub';
+  const from = isThere
+    ? t`Picture from the agent`
+    : t`Picture from the agent, no longer on the hub`;
   return (
     <Frame ref={card}>
       <YStack gap="$2" maxW={widest}>
@@ -39,7 +42,7 @@ export function PictureCard({ event, now }: PictureCardProps) {
             {...reachable}
             role="button"
             aria-label={
-              broken ? `Get the picture again: ${about}` : `Look at the picture: ${about}`
+              broken ? t`Get the picture again: ${about}` : t`Look at the picture: ${about}`
             }
             height={height}
             rounded="$4"
@@ -56,7 +59,7 @@ export function PictureCard({ event, now }: PictureCardProps) {
             <FileImage size="$icon.large" color="$textMuted" />
             {broken ? (
               <Text fontSize="$2" color="$textMuted">
-                Could not get the picture. Press to try again.
+                {t`Could not get the picture. Press to try again.`}
               </Text>
             ) : (
               <Picture address={address} label="" fit="contain" onFailed={() => setBroken(true)} />

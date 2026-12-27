@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentOpinion, AgentSession, Api } from '@tsynapse/api';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -38,7 +39,7 @@ export function useOpinions({ id, opinions = 0 }: AgentSession): readonly AgentO
     enabled: hasOpinions,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
-  useTellMissing(query, 'second opinions', hasOpinions);
+  useTellMissing(query, t`second opinions`, hasOpinions);
   return hasOpinions ? (query.data?.items ?? none) : none;
 }
 

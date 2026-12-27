@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, EmptyState } from '@tsynapse/ui';
 
 import { WakeOffer } from '@/features/files/wake-offer';
@@ -26,10 +27,10 @@ export function PullsObstacle({ projectId, obstacle, nodeId = '', look }: PullsO
     <EmptyState title={title} message={message}>
       {help ? <GitHubHelp help={help} nodeId={nodeId} centered /> : null}
       {obstacle === 'no_computer' && away ? (
-        <WakeOffer computer={get(away)} inGap="$4" then="Then the pull requests show up here." />
+        <WakeOffer computer={get(away)} inGap="$4" then={t`Then the pull requests show up here.`} />
       ) : null}
       <Button look="outline" busy={refreshing} onPress={refresh}>
-        Look again
+        {t`Look again`}
       </Button>
     </EmptyState>
   );

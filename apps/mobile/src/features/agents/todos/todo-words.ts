@@ -1,14 +1,14 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentTodo } from '@tsynapse/api';
 
 import { revealHidden } from '../text/plain-text';
 
-export const todosTitle = 'Left for you';
+export const todosTitle = t`Left for you`;
 
 export const leftWords = (count: number): string =>
   plural(count, { one: '# thing left for you', other: '# things left for you' });
 
-export const kindWords = { question: 'Question', try: 'To try', do: 'To do' } as const;
+export const kindWords = { question: t`Question`, try: t`To try`, do: t`To do` } as const;
 
 const kindOrder = ['question', 'do', 'try'] as const;
 
@@ -17,12 +17,12 @@ export function authorOf({
   sessionTitle,
   projectName,
 }: Pick<AgentTodo, 'role' | 'sessionTitle' | 'projectName'>): string | undefined {
-  if (role === 'manager') return 'Manager';
+  if (role === 'manager') return t`Manager`;
   return sessionTitle === projectName ? undefined : revealHidden(sessionTitle);
 }
 
 export function takerOf(todo: AgentTodo): string {
-  return todo.role === 'manager' ? 'the manager' : revealHidden(todo.sessionTitle);
+  return todo.role === 'manager' ? t`the manager` : revealHidden(todo.sessionTitle);
 }
 
 export function inOrder(todos: readonly AgentTodo[]): readonly AgentTodo[] {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentForkLink, AgentSession } from '@tsynapse/api';
 import { ArrowUpLeft, ArrowUpRight } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
@@ -7,11 +8,11 @@ import { openConversation, openSession } from '../open-agent';
 import { SessionLink } from '../session-link';
 import { revealHidden } from '../text/plain-text';
 
-const originWords = ({ title }: AgentForkLink) => `Goes on from “${revealHidden(title)}”`;
+const originWords = ({ title }: AgentForkLink) => t`Goes on from “${revealHidden(title)}”`;
 
-const judgedWords = ({ title }: AgentForkLink) => `Second opinion on “${revealHidden(title)}”`;
+const judgedWords = ({ title }: AgentForkLink) => t`Second opinion on “${revealHidden(title)}”`;
 
-const madeWords = ({ title }: AgentForkLink) => `Went on in “${revealHidden(title)}”`;
+const madeWords = ({ title }: AgentForkLink) => t`Went on in “${revealHidden(title)}”`;
 
 type OutlinedLinkProps = {
   readonly icon: typeof ArrowUpLeft;
@@ -63,7 +64,7 @@ export function ForkOrigin({ session }: SessionProps) {
   if (conversationFrom) {
     return (
       <OutlinedLink icon={ArrowUpLeft} onPress={() => openConversation(nodeId, conversationFrom)}>
-        Goes on from a conversation on this computer
+        {t`Goes on from a conversation on this computer`}
       </OutlinedLink>
     );
   }

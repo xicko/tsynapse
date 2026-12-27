@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentFolderChanges } from '@tsynapse/api';
 
 type Obstacle = NonNullable<AgentFolderChanges['obstacle']>;
@@ -5,32 +6,32 @@ type Told = { readonly title: string; readonly message: string };
 
 const told: Readonly<Record<Obstacle, Told>> = {
   no_git: {
-    title: 'Git is not installed there',
-    message: 'Install Git there and start again.',
+    title: t`Git is not installed there`,
+    message: t`Install Git there and start again.`,
   },
   no_repository: {
-    title: 'The folder has no Git repository',
-    message: 'Without Git nobody knows what changed. The steps still show the edits.',
+    title: t`The folder has no Git repository`,
+    message: t`Without Git nobody knows what changed. The steps still show the edits.`,
   },
   ignored: {
-    title: 'Git ignores this folder',
-    message: 'It is inside a repository that leaves it out, so its changes are not known.',
+    title: t`Git ignores this folder`,
+    message: t`It is inside a repository that leaves it out, so its changes are not known.`,
   },
   slow: {
-    title: 'The folder is too large to compare',
-    message: 'It took too long. The steps still show the edits.',
+    title: t`The folder is too large to compare`,
+    message: t`It took too long. The steps still show the edits.`,
   },
   not_begun: {
-    title: 'The beginning is not known',
-    message: 'It is compared from your next message on.',
+    title: t`The beginning is not known`,
+    message: t`It is compared from your next message on.`,
   },
   no_folder: {
-    title: 'The folder is gone',
-    message: 'It was moved or deleted on the computer.',
+    title: t`The folder is gone`,
+    message: t`It was moved or deleted on the computer.`,
   },
   unreadable: {
-    title: 'Git could not read the repository',
-    message: 'Look there with git status. An old version of Git can be the reason too.',
+    title: t`Git could not read the repository`,
+    message: t`Look there with git status. An old version of Git can be the reason too.`,
   },
 };
 

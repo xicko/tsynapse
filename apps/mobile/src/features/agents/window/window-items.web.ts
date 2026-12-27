@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { AppWindow } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -25,12 +26,12 @@ function openWindow(sessionId: string): void {
   else {
     shell
       .openSession(sessionId)
-      .catch((failure: unknown) => showFailure('The window did not open', failure));
+      .catch((failure: unknown) => showFailure(t`The window did not open`, failure));
   }
 }
 
 export function windowItems(sessionId: string | undefined): readonly MenuItem[] {
   if (sessionId === undefined || usesTouch() || isOwnWindow()) return [];
   const run = () => openWindow(sessionId);
-  return [{ name: 'window', label: 'Open in a new window', icon: AppWindow, run }];
+  return [{ name: 'window', label: t`Open in a new window`, icon: AppWindow, run }];
 }

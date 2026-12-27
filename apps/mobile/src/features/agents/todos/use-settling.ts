@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTodo } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
@@ -21,14 +22,14 @@ export function useSettling(todo: AgentTodo) {
 
   const tell = ({ how, body }: Settling) => {
     if (how === 'answer') {
-      showToast({ title: isTick(body) ? 'Done' : 'Sent', message: `It goes to ${taker}.` });
+      showToast({ title: isTick(body) ? t`Done` : t`Sent`, message: t`It goes to ${taker}.` });
     } else if (body.done) {
-      showToast({ title: 'Done', action: { label: 'Undo', onPress: reopen } });
+      showToast({ title: t`Done`, action: { label: t`Undo`, onPress: reopen } });
     } else if (body.laterUntil) {
       showToast({
-        title: 'Put away',
+        title: t`Put away`,
         message: comesBack(body.laterUntil),
-        action: { label: 'Undo', onPress: bringBack },
+        action: { label: t`Undo`, onPress: bringBack },
       });
     }
   };
@@ -38,7 +39,7 @@ export function useSettling(todo: AgentTodo) {
       if (settling.how === 'answer') draft.forgetIfStill(draft.text);
       tell(settling);
     },
-    onError: (error, { how }) => showFailure(how === 'answer' ? 'Not sent' : 'Not saved', error),
+    onError: (error, { how }) => showFailure(how === 'answer' ? t`Not sent` : t`Not saved`, error),
   });
   const settle = (settling: Settling) => {
     if (!hasJustMoved()) mutate(settling);

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { confirm } from '@tsynapse/ui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -51,7 +52,7 @@ export function useRepairByItself(place: PullPlace, most: number) {
             },
           })
         : api.DELETE(path, { params }),
-    onError: (error, on) => showFailure(on ? 'It was not turned on' : 'It is still on', error),
+    onError: (error, on) => showFailure(on ? t`It was not turned on` : t`It is still on`, error),
     onSettled: lookAgain,
   });
   const turn = async (on: boolean) => {
@@ -60,9 +61,9 @@ export function useRepairByItself(place: PullPlace, most: number) {
     const sure =
       !on ||
       (await confirm({
-        title: `Repair #${number} by itself?`,
+        title: t`Repair #${number} by itself?`,
         message: repairText({ provider, policy }, nameOf(nodeId), most),
-        confirmLabel: 'Turn on',
+        confirmLabel: t`Turn on`,
         icon: 'agents',
       }));
     if (sure) mutate(on);

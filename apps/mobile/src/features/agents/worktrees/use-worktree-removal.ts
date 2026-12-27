@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession, AgentWorktreeRemoval } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -28,8 +28,8 @@ export function whatIsLost(left: AgentWorktreeRemoval): string {
     other: '# commits that are on no branch',
   });
   const parts = [...(files > 0 ? [changed] : []), ...(commits > 0 ? [onNoBranch] : [])];
-  const holds = parts.length > 0 ? `It holds ${inAList(parts)}.` : undefined;
-  return [holds, ignoredText(left), 'This cannot be undone.'].filter(Boolean).join(' ');
+  const holds = parts.length > 0 ? t`It holds ${inAList(parts)}.` : undefined;
+  return [holds, ignoredText(left), t`This cannot be undone.`].filter(Boolean).join(' ');
 }
 
 export function useWorktreeRemoval(session: AgentSession) {
@@ -37,9 +37,9 @@ export function useWorktreeRemoval(session: AgentSession) {
   const askForMore = async (left: AgentWorktreeRemoval) => {
     if (left.removed) return;
     const sure = await confirm({
-      title: 'Remove it with its changes?',
+      title: t`Remove it with its changes?`,
       message: whatIsLost(left),
-      confirmLabel: 'Remove everything',
+      confirmLabel: t`Remove everything`,
       icon: 'delete',
       destroys: true,
     });
@@ -47,10 +47,9 @@ export function useWorktreeRemoval(session: AgentSession) {
   };
   const askAndRemove = async () => {
     const sure = await confirm({
-      title: 'Remove the worktree?',
-      message:
-        'Its folder is deleted from the computer and the session cannot go on. The branch stays when it has commits of its own.',
-      confirmLabel: 'Remove',
+      title: t`Remove the worktree?`,
+      message: t`Its folder is deleted from the computer and the session cannot go on. The branch stays when it has commits of its own.`,
+      confirmLabel: t`Remove`,
       icon: 'delete',
       destroys: true,
     });

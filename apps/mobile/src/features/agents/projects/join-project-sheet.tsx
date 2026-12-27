@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -27,9 +28,9 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
   const join = async (into: AgentProject) => {
     const target = revealHidden(into.name);
     const agreed = await confirm({
-      title: `Join ${name} with ${target}?`,
-      message: `All its agents go to ${target}. You can move single agents back, but not split the projects again.`,
-      confirmLabel: 'Join',
+      title: t`Join ${name} with ${target}?`,
+      message: t`All its agents go to ${target}. You can move single agents back, but not split the projects again.`,
+      confirmLabel: t`Join`,
       icon: 'join',
       destroys: true,
     });
@@ -37,14 +38,14 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
     await mutateOnce(into.id)?.then(
       () => {
         if (shown.current) void SheetManager.hide(sheetId);
-        showToast({ title: 'Joined', message: `${name} is now a part of ${target}.` });
+        showToast({ title: t`Joined`, message: t`${name} is now a part of ${target}.` });
       },
-      (error: unknown) => showFailure('Not joined', error),
+      (error: unknown) => showFailure(t`Not joined`, error),
     );
   };
 
   return (
-    <BottomSheet id={sheetId} title="Join with another project" subtitle={name}>
+    <BottomSheet id={sheetId} title={t`Join with another project`} subtitle={name}>
       <ProjectChoices
         except={projectId}
         busy={isPending ? variables : undefined}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentOpinion, AgentOpinionChoice } from '@tsynapse/api';
 
 import { sentence } from '@/features/nodes/capabilities';
@@ -11,7 +12,7 @@ import { tokensShown } from '../tokens/token-words';
 
 export function opinionTitle({ provider, state }: AgentOpinion): string {
   const name = providerName(provider);
-  return state === 'working' ? `${name} looks at it` : `Second opinion of ${name}`;
+  return state === 'working' ? t`${name} looks at it` : t`Second opinion of ${name}`;
 }
 
 export function opinionInShort({ state, text = '', failure = '' }: AgentOpinion): string {
@@ -21,14 +22,14 @@ export function opinionInShort({ state, text = '', failure = '' }: AgentOpinion)
     case 'done':
       return withoutMarks(text);
     case 'stopped':
-      return 'Stopped before it answered.';
+      return t`Stopped before it answered.`;
     case 'failed':
-      return sentence(revealHidden(failure) || 'It gave no answer');
+      return sentence(revealHidden(failure) || t`It gave no answer`);
   }
 }
 
 export function judgeName({ provider, same }: AgentOpinionChoice): string {
-  return same ? `${providerName(provider)}, in a new session` : providerName(provider);
+  return same ? t`${providerName(provider)}, in a new session` : providerName(provider);
 }
 
 export function roomOfJudge(
@@ -36,14 +37,18 @@ export function roomOfJudge(
   now: number,
 ): string | undefined {
   if (obstacle) {
-    const again = resetsAt ? ` Starts again ${comingTime(resetsAt, now)}.` : '';
-    return `${sentence(revealHidden(obstacle))}${again}`;
+    const why = sentence(revealHidden(obstacle));
+    if (!resetsAt) return why;
+    const when = comingTime(resetsAt, now);
+    return `${why} ${t`Starts again ${when}.`}`;
   }
-  return left === undefined ? undefined : `${Math.round(left)}% left`;
+  if (left === undefined) return undefined;
+  const percent = Math.round(left);
+  return t`${percent}% left`;
 }
 
 export function whyNobody(choices: readonly AgentOpinionChoice[], now: number): string {
-  if (choices.length === 0) return 'No agent program is on this computer.';
+  if (choices.length === 0) return t`No agent program is on this computer.`;
   return choices
     .map((choice) => `${providerName(choice.provider)}: ${roomOfJudge(choice, now)}`)
     .join('\n');
@@ -51,11 +56,13 @@ export function whyNobody(choices: readonly AgentOpinionChoice[], now: number): 
 
 export function whatItTakes({ usual }: AgentOpinionChoice, textTokens: number): string {
   return usual
-    ? `Takes about ${tokensShown(usual)}, as the last ones did.`
-    : `Reads about ${inThousands(textTokens)} tokens, and the files it looks into.`;
+    ? t`Takes about ${tokensShown(usual)}, as the last ones did.`
+    : t`Reads about ${inThousands(textTokens)} tokens, and the files it looks into.`;
 }
 
 export function whoReads({ provider }: AgentOpinionChoice, isPlan: boolean): string {
-  const read = isPlan ? 'The task and the plan' : 'The task, the answer and the changes';
-  return `${read} go to ${companyName(provider)}. It only reads.`;
+  const company = companyName(provider);
+  return isPlan
+    ? t`The task and the plan go to ${company}. It only reads.`
+    : t`The task, the answer and the changes go to ${company}. It only reads.`;
 }

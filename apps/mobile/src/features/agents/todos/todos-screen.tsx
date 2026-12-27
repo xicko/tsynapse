@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { RefreshControl } from 'react-native';
 import { ScrollView } from 'tamagui';
 
@@ -13,8 +14,8 @@ import { useOpenTodos } from './todo-queries';
 import { TodosShape } from './todos-shape';
 
 const nothing = {
-  title: 'Nothing is left for you',
-  message: 'Questions that can wait, and things to try or to do, come here from your agents.',
+  title: t`Nothing is left for you`,
+  message: t`Questions that can wait, and things to try or to do, come here from your agents.`,
 };
 
 export function TodosScreen() {
@@ -23,9 +24,9 @@ export function TodosScreen() {
   return (
     <QueryView
       query={query}
-      loading="Loading the list…"
+      loading={t`Loading the list…`}
       shape={<TodosShape />}
-      failed="Could not load the list"
+      failed={t`Could not load the list`}
     >
       {(todos) =>
         todos === null ? (

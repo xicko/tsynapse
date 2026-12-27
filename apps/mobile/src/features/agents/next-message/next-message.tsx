@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Button, motion } from '@tsynapse/ui';
 import { Keys } from '@tsynapse/ui/show/keys';
@@ -44,7 +45,7 @@ export function NextMessage({ session, isAtEnd }: NextMessageProps) {
             look="outline"
             bg="$surface"
             py="$2"
-            aria-label={`Write the suggested message: ${next}`}
+            aria-label={t`Write the suggested message: ${next}`}
             {...(takesTab ? { 'aria-keyshortcuts': 'Tab' } : {})}
             textProps={{ text: 'left' }}
             iconAfter={takesTab ? <Keys ways={[['Tab']]} /> : undefined}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
 import { ScrollView, YStack } from 'tamagui';
@@ -40,9 +41,9 @@ export function MorningScreen() {
   return (
     <QueryView
       query={query}
-      loading="Loading agents…"
+      loading={t`Loading agents…`}
       shape={<MorningShape />}
-      failed="Could not load agents"
+      failed={t`Could not load agents`}
     >
       {(morning) => (
         <ScrollView
@@ -54,8 +55,8 @@ export function MorningScreen() {
             <TodosLine onlyIf="in time" />
             {morning.items.length === 0 ? (
               <EmptyPage
-                title="Nothing ran by itself"
-                message="What agents do by themselves in the evening and at night appears here."
+                title={t`Nothing ran by itself`}
+                message={t`What agents do by themselves in the evening and at night appears here.`}
               />
             ) : (
               <>
@@ -64,7 +65,7 @@ export function MorningScreen() {
                     {morningWords(morning)}
                   </Text>
                   <Text fontSize="$2" color="$textMuted">
-                    {`Since ${sinceTime(morning.since, now)}`}
+                    {t`Since ${sinceTime(morning.since, now)}`}
                   </Text>
                 </YStack>
                 {morningParts(morning).map((part) => (

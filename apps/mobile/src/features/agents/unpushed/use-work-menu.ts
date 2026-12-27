@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, UnfinishedCode } from '@tsynapse/api';
 import { Bot, Copy, MessageSquare, SquareTerminal, Upload } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -17,8 +18,8 @@ import { lastPart } from './unpushed-words';
 const agentsLastFor = 5 * 60_000;
 
 function whyNotPush(hasRemote: boolean, isPending: boolean): string | undefined {
-  if (!hasRemote) return 'The repository has no remote yet';
-  return isPending ? 'One push at a time' : undefined;
+  if (!hasRemote) return t`The repository has no remote yet`;
+  return isPending ? t`One push at a time` : undefined;
 }
 
 type Pushing = { readonly push: (work: UnfinishedCode) => void; readonly isPending: boolean };
@@ -31,21 +32,21 @@ export function useWorkMenu(node: Node, { push, isPending }: Pushing) {
   return (work: UnfinishedCode): readonly MenuItem[] => {
     const { repository, folder, branch, sessionId, hasRemote, pushedAs } = work;
     const place = folder ?? repository;
-    const here = folder ? 'here' : `in ${lastPart(repository)}`;
+    const name = lastPart(repository);
     return [
       ...(pushedAs
         ? [
             {
               name: 'copy-pushed',
-              label: 'Copy the pushed branch',
+              label: t`Copy the pushed branch`,
               icon: Copy,
-              run: () => void copyText(pushedAs, 'Branch'),
+              run: () => void copyText(pushedAs, t`Branch`),
             },
           ]
         : [
             {
               name: 'push',
-              label: 'Push to a new branch',
+              label: t`Push to a new branch`,
               icon: Upload,
               blocked: whyNotPush(hasRemote, isPending),
               run: () => push(work),
@@ -55,7 +56,7 @@ export function useWorkMenu(node: Node, { push, isPending }: Pushing) {
         ? [
             {
               name: 'session',
-              label: 'Open the last agent here',
+              label: t`Open the last agent here`,
               icon: MessageSquare,
               run: () => openSession(sessionId),
             },
@@ -63,14 +64,14 @@ export function useWorkMenu(node: Node, { push, isPending }: Pushing) {
         : []),
       {
         name: 'agent',
-        label: `Start an agent ${here}`,
+        label: folder ? t`Start an agent here` : t`Start an agent in ${name}`,
         icon: Bot,
         blocked: agentObstacle(agents, place),
         run: () => router.push(startInHref(node.id, place)),
       },
       {
         name: 'terminal',
-        label: `Open a terminal ${here}`,
+        label: folder ? t`Open a terminal here` : t`Open a terminal in ${name}`,
         icon: SquareTerminal,
         blocked: host?.obstacle?.title,
         run: () => void openOn(node, { directory: place }),
@@ -79,17 +80,17 @@ export function useWorkMenu(node: Node, { push, isPending }: Pushing) {
         ? [
             {
               name: 'copy-branch',
-              label: 'Copy the branch',
+              label: t`Copy the branch`,
               icon: Copy,
-              run: () => void copyText(branch, 'Branch'),
+              run: () => void copyText(branch, t`Branch`),
             },
           ]
         : []),
       {
         name: 'copy-path',
-        label: 'Copy the path',
+        label: t`Copy the path`,
         icon: Copy,
-        run: () => void copyText(place, 'Path'),
+        run: () => void copyText(place, t`Path`),
       },
     ];
   };

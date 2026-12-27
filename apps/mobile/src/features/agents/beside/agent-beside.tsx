@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Swap } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 
@@ -17,27 +18,27 @@ function useBeside(sessionId: string) {
   const changes = useShownItem('changes');
   if (page) {
     return {
-      label: 'Page from the agent',
+      label: t`Page from the agent`,
       kind: 'page',
       content: <PagePage sessionId={sessionId} pageId={page} />,
     };
   }
   if (terminal) {
     return {
-      label: 'Terminal',
+      label: t`Terminal`,
       kind: terminal,
       content: <TerminalBeside sessionId={sessionId} terminalId={terminal} />,
     };
   }
   if (!changes.isShown(sessionId)) return undefined;
-  return { label: 'Changes', kind: 'changes', content: <ChangesPage sessionId={sessionId} /> };
+  return { label: t`Changes`, kind: 'changes', content: <ChangesPage sessionId={sessionId} /> };
 }
 
 export function AgentBeside({ sessionId, children }: AgentBesideProps) {
   const beside = useBeside(sessionId);
   return (
     <SidePanel
-      label={beside?.label ?? 'Beside the chat'}
+      label={beside?.label ?? t`Beside the chat`}
       panel={
         beside ? (
           <Swap quick at={beside.kind} style={{ flex: 1 }}>

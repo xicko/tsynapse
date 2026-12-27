@@ -38,7 +38,7 @@ function Summary({ skills }: { readonly skills: ShownSkills }) {
       </Text>
       <Reveal open={!skills.complete} inGap="$1">
         <Text fontSize="$2" color="$textMuted">
-          Codex gets only the skills that you see here.
+          {t`Codex gets only the skills that you see here.`}
         </Text>
       </Reveal>
     </YStack>
@@ -54,7 +54,7 @@ function rowsOf({ items }: ShownSkills, search: string): readonly Row[] {
   const groups = groupedRows(
     [
       { items: found.filter(({ leftOut }) => !leftOut) },
-      { label: 'Codex does not get these', items: found.filter(({ leftOut }) => leftOut) },
+      { label: t`Codex does not get these`, items: found.filter(({ leftOut }) => leftOut) },
     ],
     ({ id }) => `skill:${id}`,
   );
@@ -94,7 +94,9 @@ export function SkillList({ nodeId, skills, search, refetch }: SkillListProps) {
       upwards={false}
       gap={0}
       column="text"
-      empty={<EmptyState title="No skill found" message={`No skill here has "${search}" in it.`} />}
+      empty={
+        <EmptyState title={t`No skill found`} message={t`No skill here has "${search}" in it.`} />
+      }
       footer={<></>}
       followScroll={nothing}
       onEndReached={undefined}

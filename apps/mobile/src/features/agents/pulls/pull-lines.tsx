@@ -32,7 +32,7 @@ export function PullLines({ pull, old, looking = false }: PullLinesProps) {
       {problem ? <Problem lasts>{problem}</Problem> : null}
       {standing ? <Text fontSize="$3">{standing}</Text> : null}
       <Text fontSize="$2" color="$textMuted">
-        {[revealHidden(author ?? 'A deleted account'), shortTime(changedAt, now), age]
+        {[revealHidden(author ?? t`A deleted account`), shortTime(changedAt, now), age]
           .filter(Boolean)
           .join(' · ')}
       </Text>

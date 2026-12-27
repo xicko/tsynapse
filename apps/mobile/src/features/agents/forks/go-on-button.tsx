@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Split } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
@@ -12,12 +13,12 @@ export function GoOnButton({ answer, offered }: GoOnButtonProps) {
       look="outline"
       icon={Split}
       color="$textMuted"
-      aria-label="Go on from here in a new session"
+      aria-label={t`Go on from here in a new session`}
       aria-haspopup="dialog"
       disabled={!offered}
       onPress={() => openFork(answer)}
     >
-      Go on from here
+      {t`Go on from here`}
     </Button>
   );
 }

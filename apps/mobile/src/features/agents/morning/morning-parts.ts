@@ -9,10 +9,10 @@ export type MorningPart = {
 type Place = 'answer' | 'working' | 'failed' | 'finished';
 
 const titles: Readonly<Record<Place, string>> = {
-  answer: 'Needs your answer',
-  working: 'Not done yet',
-  failed: 'Failed',
-  finished: 'Finished',
+  answer: t`Needs your answer`,
+  working: t`Not done yet`,
+  failed: t`Failed`,
+  finished: t`Finished`,
 };
 
 function placeOf({ state, unanswered, continues }: AgentSession): Place {

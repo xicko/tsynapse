@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { MessageCircle } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
@@ -9,9 +10,9 @@ import { revealHidden } from '../text/plain-text';
 
 async function askForMessages(): Promise<void> {
   const agrees = await confirm({
-    title: 'Notifications are off',
-    message: 'Allow notifications first. A bubble is one that floats.',
-    confirmLabel: 'Allow notifications',
+    title: t`Notifications are off`,
+    message: t`Allow notifications first. A bubble is one that floats.`,
+    confirmLabel: t`Allow notifications`,
     icon: 'agree',
   });
   if (agrees) await tsynapseNative.services?.allowNotifications();
@@ -19,15 +20,15 @@ async function askForMessages(): Promise<void> {
 
 async function askForBubbles(bubbles: SessionBubbles): Promise<void> {
   const agrees = await confirm({
-    title: 'Bubbles are off for tsynapse',
-    message: 'Choose "All conversations can bubble" and come back.',
-    confirmLabel: 'Open the settings',
+    title: t`Bubbles are off for tsynapse`,
+    message: t`Choose "All conversations can bubble" and come back.`,
+    confirmLabel: t`Open the settings`,
     icon: 'open',
   });
   if (!agrees || bubbles.openSettings()) return;
   showToast({
-    title: 'The settings did not open',
-    message: 'Look for Bubbles in the notification settings of Android.',
+    title: t`The settings did not open`,
+    message: t`Look for Bubbles in the notification settings of Android.`,
     tone: 'error',
   });
 }
@@ -38,10 +39,10 @@ async function openBubble(bubbles: SessionBubbles, session: AgentSession): Promi
   if (outcome === 'bubbles-off') await askForBubbles(bubbles);
   if (outcome === 'not-shown') {
     showToast({
-      title: 'Android did not show the bubble',
-      message: 'Look at Bubbles in the notification settings of tsynapse.',
+      title: t`Android did not show the bubble`,
+      message: t`Look at Bubbles in the notification settings of tsynapse.`,
       tone: 'error',
-      action: { label: 'Settings', onPress: () => bubbles.openSettings() },
+      action: { label: t`Settings`, onPress: () => bubbles.openSettings() },
     });
   }
 }
@@ -51,13 +52,13 @@ export function bubbleItems(session: AgentSession): readonly MenuItem[] {
   if (session.archived || !bubbles?.isSupported()) return [];
   const run = () =>
     void openBubble(bubbles, session).catch((failure: unknown) =>
-      showFailure('The bubble did not open', failure),
+      showFailure(t`The bubble did not open`, failure),
     );
-  return [{ name: 'bubble', label: 'Open as bubble', icon: MessageCircle, run }];
+  return [{ name: 'bubble', label: t`Open as bubble`, icon: MessageCircle, run }];
 }
 
 export function removeBubble(sessionId: string, withDraft: boolean): void {
   tsynapseNative.bubbles
     ?.remove(sessionId, withDraft)
-    .catch((failure: unknown) => showFailure('The bubble was not removed', failure));
+    .catch((failure: unknown) => showFailure(t`The bubble was not removed`, failure));
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentPage } from '@tsynapse/api';
 import { EmptyState, LoadingState, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -29,12 +30,12 @@ import { useWantedPagesStore, wantedPage } from './wanted-page';
 
 type PageOfSession = { readonly sessionId: string; readonly pageId: string };
 
-const loading = 'Getting the page…';
-const failed = 'Could not get the page';
+const loading = t`Getting the page…`;
+const failed = t`Could not get the page`;
 
 const words = {
-  heading: 'The page offers this text for your message',
-  take: 'Put it into the message',
+  heading: t`The page offers this text for your message`,
+  take: t`Put it into the message`,
 };
 
 type HeadProps = { readonly sessionId: string; readonly page?: AgentPage | undefined };
@@ -42,8 +43,8 @@ type HeadProps = { readonly sessionId: string; readonly page?: AgentPage | undef
 function Head({ sessionId, page }: HeadProps) {
   return (
     <PageHead
-      title={page ? revealHidden(page.title) : 'Page'}
-      back="Back to the agent"
+      title={page ? revealHidden(page.title) : t`Page`}
+      back={t`Back to the agent`}
       onClose={() => closeBeside(sessionId)}
     >
       {page ? <PageActions page={page} /> : null}
@@ -84,7 +85,7 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
     <>
       {page.kept ? (
         <Text role="status" fontSize="$2" color="$textMuted" px="$4" py="$2" bg="$field">
-          This is the copy on the hub. The file on the computer may have changed since.
+          {t`This is the copy on the hub. The file on the computer may have changed since.`}
         </Text>
       ) : null}
       {page.markdown ? (
@@ -104,13 +105,13 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
 type AttachedPageProps = { readonly sessionId: string; readonly attachmentId: string };
 
 function AttachedPage({ sessionId, attachmentId }: AttachedPageProps) {
-  const title = useAttachedNamesStore(({ names }) => names[attachmentId]) ?? 'Attached page';
+  const title = useAttachedNamesStore(({ names }) => names[attachmentId]) ?? t`Attached page`;
   const place = `/agent-attachments/${attachmentId}/page` as const;
   return (
     <>
       <PageHead
         title={revealHidden(title)}
-        back="Back to the agent"
+        back={t`Back to the agent`}
         onClose={() => closeBeside(sessionId)}
       >
         <OpenInBrowser place={place} />
@@ -165,8 +166,8 @@ export function PagePage({ sessionId, pageId }: PageOfSession) {
           <>
             <Head sessionId={sessionId} />
             <EmptyState
-              title="This page is closed"
-              message="Open it again from the answer of the agent."
+              title={t`This page is closed`}
+              message={t`Open it again from the answer of the agent.`}
             />
           </>
         ) : (

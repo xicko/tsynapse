@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentChange } from '@tsynapse/api';
 import { Reveal, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -10,10 +11,10 @@ import { revealHidden } from '../text/plain-text';
 import { nameAndFolder } from './counts';
 
 const kinds: Readonly<Record<AgentChange['kind'], string>> = {
-  create: 'New',
-  change: 'Changed',
-  delete: 'Deleted',
-  move: 'Moved',
+  create: t`New`,
+  change: t`Changed`,
+  delete: t`Deleted`,
+  move: t`Moved`,
 };
 
 type FileFoldProps = {
@@ -28,7 +29,7 @@ export function FileFold({ file, open, note, onToggle, children }: FileFoldProps
   const { kind, path, added, removed } = file;
   const { name, folder } = nameAndFolder(path);
   const about = [kinds[kind], folder].filter(Boolean).join(' · ');
-  const facts = [revealHidden(path), kinds[kind], `${added} added`, `${removed} removed`, note];
+  const facts = [revealHidden(path), kinds[kind], t`${added} added`, t`${removed} removed`, note];
   return (
     <YStack borderBottomWidth="$line.hairline" borderColor="$borderColor">
       <FoldHead open={open} name={facts.filter(Boolean).join(', ')} onToggle={() => onToggle(path)}>

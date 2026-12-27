@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSessionBranch } from '@tsynapse/api';
 
 export type HowFar = 'commit' | 'push' | 'pull_request';
@@ -14,25 +15,25 @@ type Step = {
 export const steps: readonly Step[] = [
   {
     value: 'pull_request',
-    title: 'Commit, push and open a pull request',
-    short: 'Open a pull request…',
-    explanation: 'The work is ready to be looked at. It is not merged.',
+    title: t`Commit, push and open a pull request`,
+    short: t`Open a pull request…`,
+    explanation: t`The work is ready to be looked at. It is not merged.`,
   },
   {
     value: 'push',
-    title: 'Commit and push',
-    short: 'Commit and push…',
-    explanation: 'On a branch of its own, without a pull request.',
+    title: t`Commit and push`,
+    short: t`Commit and push…`,
+    explanation: t`On a branch of its own, without a pull request.`,
   },
   {
     value: 'commit',
-    title: 'Commit',
-    short: 'Commit…',
-    explanation: 'Nothing leaves the computer.',
+    title: t`Commit`,
+    short: t`Commit…`,
+    explanation: t`Nothing leaves the computer.`,
   },
 ];
 
-const intoOpenOne = 'It goes into the pull request that is open.';
+const intoOpenOne = t`It goes into the pull request that is open.`;
 
 export function stepsFor(branch: AgentSessionBranch | undefined): readonly Step[] {
   if (branch?.pullRequestUnknown === 'no_remote') {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentPullRequestAnswer,
   AgentPullRequestDone,
@@ -56,17 +57,16 @@ export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
     mutateAsync(allowed).then(
       () => true,
       (error: unknown) => {
-        showFailure(allowed ? 'It was not allowed' : 'It is still allowed', error);
+        showFailure(allowed ? t`It was not allowed` : t`It is still allowed`, error);
         return false;
       },
     );
   const askFirst = async (): Promise<boolean> => {
     if (mayChange) return true;
     const sure = await confirm({
-      title: `Comment and merge through ${nameOf(nodeId)}?`,
-      message:
-        'It uses the GitHub login of that computer, and only for what you ask for here. A switch below the comments turns it off.',
-      confirmLabel: 'Allow',
+      title: t`Comment and merge through ${nameOf(nodeId)}?`,
+      message: t`It uses the GitHub login of that computer, and only for what you ask for here. A switch below the comments turns it off.`,
+      confirmLabel: t`Allow`,
       icon: 'agree',
     });
     return sure && allow(true);
@@ -91,20 +91,20 @@ export function useMerge(place: PullPlace, pull: LoadedPullRequest) {
       ),
     onSuccess: (done) => {
       if (done.hindrance) {
-        showToast({ title: 'It was not merged', message: whyNotDone(done), tone: 'error' });
+        showToast({ title: t`It was not merged`, message: whyNotDone(done), tone: 'error' });
       } else {
-        showToast({ title: `#${number} is merged into ${revealHidden(pull.base)}` });
+        showToast({ title: t`#${number} is merged into ${revealHidden(pull.base)}` });
       }
     },
-    onError: (error) => showFailure('The merge is not confirmed', error),
+    onError: (error) => showFailure(t`The merge is not confirmed`, error),
     onSettled: lookAgain,
   });
   const askAndMerge = async () => {
     if (!(await askFirst())) return;
     const sure = await confirm({
-      title: `Merge #${number} into ${revealHidden(pull.base)}?`,
+      title: t`Merge #${number} into ${revealHidden(pull.base)}?`,
       message: mergeText(pull, nameOf(nodeId)),
-      confirmLabel: 'Merge',
+      confirmLabel: t`Merge`,
       icon: 'merge',
     });
     if (sure) mutate();
@@ -137,18 +137,18 @@ export function useMergeWhenReady(place: PullPlace, pull: LoadedPullRequest) {
     },
     onSuccess: (done) => {
       if (!done.hindrance) return;
-      showToast({ title: 'It was not turned on', message: whyNotDone(done), tone: 'error' });
+      showToast({ title: t`It was not turned on`, message: whyNotDone(done), tone: 'error' });
     },
-    onError: (error, on) => showFailure(on ? 'It was not turned on' : 'It is still on', error),
+    onError: (error, on) => showFailure(on ? t`It was not turned on` : t`It is still on`, error),
     onSettled: lookAgain,
   });
   const turn = async (on: boolean) => {
     if (on) {
       if (!(await askFirst())) return;
       const sure = await confirm({
-        title: `Merge #${number} when it is ready?`,
+        title: t`Merge #${number} when it is ready?`,
         message: whenReadyText(pull, nameOf(nodeId)),
-        confirmLabel: 'Turn on',
+        confirmLabel: t`Turn on`,
         icon: 'merge',
       });
       if (!sure) return;

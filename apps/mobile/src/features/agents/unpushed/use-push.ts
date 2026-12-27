@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, UnfinishedCode, UnfinishedCodePush } from '@tsynapse/api';
 import { confirm, showToast } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,27 +29,30 @@ export function usePush({ id: nodeId }: Node) {
           body: { nodeId, folder: folder ?? repository, ...(!folder && { branch }), seen },
         }),
       ),
-    onError: (error) => showFailure('Not pushed', error),
+    onError: (error) => showFailure(t`Not pushed`, error),
     onSuccess: ({ pushed, branch }) => {
       if (!pushed) return;
-      showToast({ title: 'Pushed to a new branch', message: revealHidden(branch) });
+      showToast({ title: t`Pushed to a new branch`, message: revealHidden(branch) });
       return client.invalidateQueries({ queryKey: agentKeys.unpushedOn(nodeId) });
     },
   });
   const ask = async (work: UnfinishedCode, push: UnfinishedCodePush, title: string) => {
     if (push.pushed) return;
     const message = pushQuestion(push);
-    if (!(await confirm({ title, message, confirmLabel: 'Push', icon: 'push' }))) return;
+    if (!(await confirm({ title, message, confirmLabel: t`Push`, icon: 'push' }))) return;
     mutate(
       { work, seen: push.seal },
-      { onSuccess: (next) => void ask(work, next, 'It changed. Push it as it is now?') },
+      { onSuccess: (next) => void ask(work, next, t`It changed. Push it as it is now?`) },
     );
   };
   const push = (work: UnfinishedCode) =>
-    mutate({ work }, { onSuccess: (first) => void ask(work, first, 'Push this work?') });
+    mutate({ work }, { onSuccess: (first) => void ask(work, first, t`Push this work?`) });
   const doing: Doing | undefined =
     isPending && variables
-      ? { key: keyOf(variables.work), text: variables.seen ? 'Pushing…' : 'Looking at the files…' }
+      ? {
+          key: keyOf(variables.work),
+          text: variables.seen ? t`Pushing…` : t`Looking at the files…`,
+        }
       : undefined;
   return { push, isPending, doing };
 }

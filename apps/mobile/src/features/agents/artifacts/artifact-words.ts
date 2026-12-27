@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentArtifact } from '@tsynapse/api';
 import { File, FileImage, FileText, PanelsTopLeft } from '@tamagui/lucide-icons';
 
@@ -7,10 +8,10 @@ import { dayName, timeInDay } from '@/time/format-time';
 import { revealHidden } from '../text/plain-text';
 
 const kinds = {
-  page: { word: 'Page', icon: PanelsTopLeft },
-  document: { word: 'Document', icon: FileText },
-  picture: { word: 'Picture', icon: FileImage },
-  file: { word: 'File', icon: File },
+  page: { word: t`Page`, icon: PanelsTopLeft },
+  document: { word: t`Document`, icon: FileText },
+  picture: { word: t`Picture`, icon: FileImage },
+  file: { word: t`File`, icon: File },
 } as const;
 
 export const iconOf = ({ kind }: AgentArtifact) => kinds[kind].icon;
@@ -18,7 +19,7 @@ export const iconOf = ({ kind }: AgentArtifact) => kinds[kind].icon;
 export function partsOf(artifact: AgentArtifact, now: number): readonly string[] {
   const { kind, at, recipient, sessionTitle } = artifact;
   return [
-    recipient ? `File for ${recipient}` : kinds[kind].word,
+    recipient ? t`File for ${recipient}` : kinds[kind].word,
     ...(sessionTitle ? [revealHidden(sessionTitle)] : []),
     timeInDay(at, now),
   ];

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Columns2 } from '@tamagui/lucide-icons';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 
@@ -80,7 +81,7 @@ export function DropSession({ zones, children }: DropSessionProps) {
             width: `${over.width}%`,
           }}
         >
-          <DropHint icon={Columns2}>Open here</DropHint>
+          <DropHint icon={Columns2}>{t`Open here`}</DropHint>
         </div>
       ) : null}
     </div>

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type {
   AgentChangedFile,
   AgentFolderChanges,
@@ -97,7 +97,7 @@ function Summary(props: SummaryProps) {
       <XStack mt="$1" gap="$2" flexWrap="wrap">
         {isPanel ? null : (
           <Button look="outline" onPress={() => returnToSession(session.id)}>
-            Open the session
+            {t`Open the session`}
           </Button>
         )}
         <TakeBackButton {...{ session, computer, turns, inWorktree, range }} />
@@ -122,7 +122,7 @@ function LeftOut({ nested, unlisted }: AgentFolderChanges) {
       ) : null}
       {nested.length > 0 ? (
         <PlainText fontSize="$2" color="$textMuted">
-          {`Not compared, because they have a repository of their own: ${nested.join(', ')}`}
+          {t`Not compared, because they have a repository of their own: ${nested.join(', ')}`}
         </PlainText>
       ) : null}
     </YStack>
@@ -226,20 +226,20 @@ function problemText({ error, range, computer, away }: ProblemProps) {
     case undefined:
       return away
         ? {
-            title: `${computer} is not connected`,
-            message: 'The changes are only on that computer. They show up when it is back.',
+            title: t`${computer} is not connected`,
+            message: t`The changes are only on that computer. They show up when it is back.`,
           }
         : undefined;
   }
 }
 
 function Head({ sessionId }: { readonly sessionId: string }) {
-  if (!usePanelPlace()) return <PageTitle>Changes</PageTitle>;
+  if (!usePanelPlace()) return <PageTitle>{t`Changes`}</PageTitle>;
   return (
     <PanelHead
-      title="Changes"
-      what="the changes"
-      back="Back to the agent"
+      title={t`Changes`}
+      what={t`the changes`}
+      back={t`Back to the agent`}
       onClose={() => closeBeside(sessionId)}
     />
   );
@@ -266,7 +266,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const [range, setRange] = useState(everything);
   const query = useFolderChanges(session, range);
   const known = useTurns(session);
-  useTellMissing(known, 'changes of each turn');
+  useTellMissing(known, t`changes of each turn`);
   const branch = useSessionBranch(session);
   const turns = known.data?.items ?? noTurns;
   const lastLook = useLastLook(session.id, known.data);
@@ -299,10 +299,10 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
     picked && isFull ? (
       <XStack items="center" gap="$2">
         <Text flex={1} fontSize="$2" color="$textMuted">
-          {`${mostComments} comments are the most for one message. Send them first.`}
+          {t`${mostComments} comments are the most for one message. Send them first.`}
         </Text>
         <Button look="outline" onPress={close}>
-          Close
+          {t`Close`}
         </Button>
       </XStack>
     ) : picked ? (
@@ -333,13 +333,13 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
       {problem ? (
         <View flex={1} items="center" pb={spaceBelow}>
           <EmptyState {...problem} />
-          <WakeOffer computer={computer} inGap="$4" then="Then the changes show up here." />
+          <WakeOffer computer={computer} inGap="$4" then={t`Then the changes show up here.`} />
         </View>
       ) : (
         <QueryView
           query={query}
-          loading="Comparing the folder…"
-          failed="Could not load the changes"
+          loading={t`Comparing the folder…`}
+          failed={t`Could not load the changes`}
         >
           {(changes) => (
             <FileList
@@ -419,8 +419,8 @@ export function ChangesPage({ sessionId }: { readonly sessionId: string }) {
     <View key={sessionId} flex={1} bg="$background">
       <QueryView
         query={useSession(sessionId)}
-        loading="Loading the session…"
-        failed="Could not load the session"
+        loading={t`Loading the session…`}
+        failed={t`Could not load the session`}
       >
         {(session) => <LoadedChanges session={session} />}
       </QueryView>

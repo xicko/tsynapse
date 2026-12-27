@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'tamagui';
@@ -23,8 +24,8 @@ import { useSides, type ShownSide } from './use-sides';
 
 type Names = Readonly<Record<string, string>>;
 
-const lineName = () => 'Width of the left agent';
-const hides = (name: string) => `Hide ${name}`;
+const lineName = () => t`Width of the left agent`;
+const hides = (name: string) => t`Hide ${name}`;
 
 type OneSideProps = {
   readonly side: ShownSide;
@@ -70,7 +71,7 @@ export function AgentSides() {
         split={split}
         panes={sides}
         idOf={({ id }) => id}
-        nameOf={({ address }) => names[keyOf(address)] ?? 'Agent'}
+        nameOf={({ address }) => names[keyOf(address)] ?? t`Agent`}
         nameOfLine={lineName}
         hides={hides}
       >

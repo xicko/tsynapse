@@ -17,7 +17,7 @@ import { LeftOut } from '../left-out';
 
 import { ComputerWork } from './computer-work';
 
-const noAgents = { title: 'No agents', help: '' };
+const noAgents = { title: t`No agents`, help: '' };
 
 const itself = (node: Node) => node;
 
@@ -49,8 +49,8 @@ export function UnpushedScreen() {
   return (
     <QueryView
       query={query}
-      loading="Loading your computers…"
-      failed="Could not load your computers"
+      loading={t`Loading your computers…`}
+      failed={t`Could not load your computers`}
     >
       {(nodes) => {
         const { here, away } = sorted(nodes);
@@ -64,8 +64,8 @@ export function UnpushedScreen() {
             <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
               {here.length + away.length === 0 ? (
                 <EmptyState
-                  title="No computer to look at"
-                  message="A computer that runs Claude Code or Codex appears here."
+                  title={t`No computer to look at`}
+                  message={t`A computer that runs Claude Code or Codex appears here.`}
                 />
               ) : null}
               <InOrderOfAnswers
@@ -81,8 +81,7 @@ export function UnpushedScreen() {
                     <LeftOut rows={away} />
                     {here.length > 0 ? (
                       <Text px="$1" fontSize="$2" color="$textMuted">
-                        Work that is only on one computer, in its folders for agents. No remote is
-                        asked.
+                        {t`Work that is only on one computer, in its folders for agents. No remote is asked.`}
                       </Text>
                     ) : null}
                   </>

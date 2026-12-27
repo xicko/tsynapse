@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
 import { Button, EmptyState, FadeIn, Group, Section, Text } from '@tsynapse/ui';
@@ -65,6 +65,7 @@ type AwaitedSessionsProps = SessionsProps & {
 
 function AwaitedSessions({ label, awaited, children, ...props }: AwaitedSessionsProps) {
   if ((awaited ?? props.sessions.length) === 0) return null;
+  const what = label.toLowerCase();
   return (
     <Section label={label}>
       {awaited === undefined ? (
@@ -72,10 +73,7 @@ function AwaitedSessions({ label, awaited, children, ...props }: AwaitedSessions
           <Sessions {...props} />
         </FadeIn>
       ) : (
-        <ProjectSessionsShape
-          label={`Loading ${label.toLowerCase()}…`}
-          rows={Math.min(awaited, mostShapes)}
-        />
+        <ProjectSessionsShape label={t`Loading ${what}…`} rows={Math.min(awaited, mostShapes)} />
       )}
       {children}
     </Section>
@@ -88,7 +86,7 @@ function Others({ sessions, namesProgram, total, isAwaited }: OthersProps) {
   const [all, setAll] = useState(false);
   return (
     <AwaitedSessions
-      label="Other conversations"
+      label={t`Other conversations`}
       sessions={all ? sessions : sessions.slice(0, fewOthers)}
       namesProgram={namesProgram}
       awaited={isAwaited ? Math.min(total, fewOthers) : undefined}
@@ -106,10 +104,10 @@ function Actions({ project }: { readonly project: AgentProject }) {
   return (
     <XStack gap="$2" flexWrap="wrap">
       <Button icon={PenLine} onPress={organizing.rename}>
-        Rename
+        {t`Rename`}
       </Button>
       <Button icon={Merge} aria-haspopup="dialog" onPress={organizing.join}>
-        Join with another project
+        {t`Join with another project`}
       </Button>
       <Button icon={hide.icon} disabled={changing} onPress={organizing.toggleHidden}>
         {hide.label}
@@ -127,7 +125,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   const query = useProjectSessions(project.id);
   useAwaited(query.isPending);
   const waiting = useWaitingApprovals();
-  useTellMissing(waiting, 'requests of agents');
+  useTellMissing(waiting, t`requests of agents`);
   const approvals = (waiting.data ?? []).filter(({ projectId }) => projectId === project.id);
   const requests = waiting.isPending ? (project.waiting ?? 0) : approvals.length;
   const { refreshing, refresh } = useManualRefresh(() =>
@@ -166,12 +164,12 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           <LatePart
             isHere={approvals.length > 0}
             isExpected={requests > 0}
-            label="Needs your answer"
+            label={t`Needs your answer`}
             detail={plural(requests, { one: 'Show # request', other: 'Show # requests' })}
             icon={Bot}
             inGap="$5"
           >
-            <Section label="Needs your answer">
+            <Section label={t`Needs your answer`}>
               <YStack gap="$3">
                 {approvals.map((approval) => (
                   <ApprovalCard key={approval.id} approval={approval} />
@@ -180,23 +178,23 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
             </Section>
           </LatePart>
           <ProjectTodos project={project} />
-          <Section label="Manager">
+          <Section label={t`Manager`}>
             {manager ? (
               <Sessions sessions={[manager]} namesProgram={namesProgram} />
             ) : (
               <Text px="$1" color="$textMuted">
-                None. The next agent that you start leads the project.
+                {t`None. The next agent that you start leads the project.`}
               </Text>
             )}
           </Section>
           <AwaitedSessions
-            label="Workers"
+            label={t`Workers`}
             sessions={workers}
             namesProgram={namesProgram}
             awaited={query.isPending ? project.workers.total : undefined}
           />
           <PullsLink project={project} />
-          <Section label="Computers">
+          <Section label={t`Computers`}>
             <ProjectComputerRows computers={project.computers} />
           </Section>
           <TokenDays>
@@ -225,14 +223,18 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
   if (isMissing(query.error)) {
     return (
       <EmptyState
-        title="This project is gone"
-        message="It was joined with another one, or its last conversation was deleted."
+        title={t`This project is gone`}
+        message={t`It was joined with another one, or its last conversation was deleted.`}
       />
     );
   }
   return (
     <View key={projectId} flex={1} bg="$background">
-      <QueryView query={query} loading="Loading the project…" failed="Could not load the project">
+      <QueryView
+        query={query}
+        loading={t`Loading the project…`}
+        failed={t`Could not load the project`}
+      >
         {(project) => <LoadedProject project={project} onRefresh={query.refetch} />}
       </QueryView>
     </View>

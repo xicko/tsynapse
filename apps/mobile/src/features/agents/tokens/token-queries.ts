@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ProjectTokenUse } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 
@@ -24,6 +25,6 @@ export function useTokenUse(projectId: string): ProjectTokenUse | undefined {
     refetchInterval: ({ state }) => (isMissing(state.error) ? false : every),
     retry: false,
   });
-  useTellMissing(query, 'tokens of today');
+  useTellMissing(query, t`tokens of today`);
   return query.data?.items.find((project) => project.projectId === projectId);
 }

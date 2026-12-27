@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSkill, AgentSkillList, Api } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
@@ -81,7 +82,7 @@ export function skillChoice(session: HubSession) {
           },
       );
     },
-    onError: (error) => showFailure('Not saved', error),
+    onError: (error) => showFailure(t`Not saved`, error),
     onSettled: (_, __, { nodeId }) =>
       void queryClient.invalidateQueries({ queryKey: agentKeys.skillsOf(nodeId) }),
   });

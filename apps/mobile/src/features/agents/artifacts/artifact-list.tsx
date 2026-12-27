@@ -1,9 +1,10 @@
+import { t } from '@lingui/core/macro';
 import { useArtifacts } from './artifact-queries';
 import { ArtifactRows } from './artifact-rows';
 
 const empty = {
-  title: 'Nothing yet',
-  message: 'Pages, documents, pictures and files that the agent makes for you are here.',
+  title: t`Nothing yet`,
+  message: t`Pages, documents, pictures and files that the agent makes for you are here.`,
 };
 
 type ArtifactListProps = {
@@ -16,8 +17,8 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
   return (
     <ArtifactRows
       query={useArtifacts(sessionId)}
-      loading="Loading what the agent made…"
-      failed="Could not load what the agent made"
+      loading={t`Loading what the agent made…`}
+      failed={t`Could not load what the agent made`}
       empty={empty}
       toReview={toReview}
       isMarked

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Bot, ChevronRight } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
 import { Button, FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
@@ -23,7 +24,7 @@ function Doing({ helper }: { readonly helper: AgentHelper }) {
   const parts =
     state === 'working' && newest
       ? titleParts(titleOfNewest(newest))
-      : [{ text: revealHidden(endingOf(helper) ?? 'Begins'), look: state }];
+      : [{ text: revealHidden(endingOf(helper) ?? t`Begins`), look: state }];
   return (
     <XStack height={lineHeight} items="center" gap="$2">
       <TitleLine small parts={parts} />
@@ -40,7 +41,7 @@ type HelperRowProps = {
 
 export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: HelperRowProps) {
   const named = helper ?? { description: start.about ?? '' };
-  const ending = helper ? (endingOf(helper) ?? 'Works') : '';
+  const ending = helper ? (endingOf(helper) ?? t`Works`) : '';
   const isOpen = needsItsLine(helper);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen && !wasOpen) setWasOpen(true);

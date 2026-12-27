@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { EyeOff } from '@tamagui/lucide-icons';
 import { Group, Row, Section, withoutPicture } from '@tsynapse/ui';
 
@@ -12,17 +12,17 @@ import { useHiddenProjects } from './project-queries';
 
 export function HiddenProjects() {
   const query = useHiddenProjects(true);
-  useTellMissing(query, 'hidden projects');
+  useTellMissing(query, t`hidden projects`);
   const projects = query.data ?? [];
   return (
     <LatePart
       isHere={projects.length > 0}
-      label="Hidden projects"
+      label={t`Hidden projects`}
       detail={plural(projects.length, { one: 'Show # project', other: 'Show # projects' })}
       icon={EyeOff}
       pb="$4"
     >
-      <Section label="Hidden projects">
+      <Section label={t`Hidden projects`}>
         <Group>
           {projects.map(({ id, name, workers, others, manager }) => (
             <Row

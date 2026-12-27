@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentChangedFile } from '@tsynapse/api';
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
 import { Button, IconButton, scale, Text, useTypedText } from '@tsynapse/ui';
@@ -47,7 +48,7 @@ function Moves({ sessionId, range, isOver, file, picked, onMove }: MovesProps) {
   return (
     <>
       <IconButton
-        label="Choose the line above"
+        label={t`Choose the line above`}
         icon={ArrowUp}
 
         disabled={!above}
@@ -55,7 +56,7 @@ function Moves({ sessionId, range, isOver, file, picked, onMove }: MovesProps) {
         look="secondary"
       />
       <IconButton
-        label="Choose the line below"
+        label={t`Choose the line below`}
         icon={ArrowDown}
 
         disabled={!below}
@@ -83,7 +84,7 @@ export function CommentForm(props: CommentFormProps) {
             {`${nameAndFolder(picked.path).name}, ${placeOf(picked)}`}
           </Text>
           <PlainText code fontSize="$1" color="$textMuted" numberOfLines={1}>
-            {picked.content.trim() || 'An empty line'}
+            {picked.content.trim() || t`An empty line`}
           </PlainText>
         </YStack>
         {file ? (
@@ -98,9 +99,9 @@ export function CommentForm(props: CommentFormProps) {
         ) : null}
       </XStack>
       <MultilineField
-        label="Comment on this line"
+        label={t`Comment on this line`}
         labelShown={false}
-        placeholder="Comment on this line"
+        placeholder={t`Comment on this line`}
         value={note}
         onChangeText={setNote}
         onSubmit={save}
@@ -112,12 +113,12 @@ export function CommentForm(props: CommentFormProps) {
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
         {before ? (
           <Button look="outline" color="$dangerText" onPress={() => onRemove(before)}>
-            Remove
+            {t`Remove`}
           </Button>
         ) : null}
-        <Button onPress={onClose}>Cancel</Button>
+        <Button onPress={onClose}>{t`Cancel`}</Button>
         <Button look="primary" disabled={isBlank} onPress={save}>
-          {before ? 'Save' : 'Add the comment'}
+          {before ? t`Save` : t`Add the comment`}
         </Button>
       </XStack>
     </YStack>

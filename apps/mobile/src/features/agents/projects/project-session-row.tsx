@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Badge, type MenuItem, Name, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
@@ -64,7 +65,7 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
                 {title}
               </Name>
             </View>
-            {isNew ? <Badge tone="accent">New</Badge> : null}
+            {isNew ? <Badge tone="accent">{t`New`}</Badge> : null}
             <Text shrink={0} fontSize="$2" color="$textMuted">
               {when}
             </Text>

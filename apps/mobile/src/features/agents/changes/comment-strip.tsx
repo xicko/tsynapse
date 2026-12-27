@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import { IconButton, Reveal, scale } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -34,7 +34,7 @@ function CommentRow({ comment, onRemove }: CommentRowProps) {
         </PlainText>
       </YStack>
       <IconButton
-        label={`Remove the comment on ${place}`}
+        label={t`Remove the comment on ${place}`}
         icon={X}
         iconSize="$icon.standard"
         onPress={onRemove}

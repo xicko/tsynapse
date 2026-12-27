@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentAccountLimit,
   AgentLimitDays,
@@ -9,7 +10,7 @@ import type { Line } from '@tsynapse/ui/content/line-chart';
 import { revealHidden } from '../text/plain-text';
 import { usedOf } from '../tokens/token-words';
 
-const together = 'All agents';
+const together = t`All agents`;
 const mostProjects = 4;
 const minutesOfADay = 24 * 60;
 
@@ -38,7 +39,7 @@ const tokensOn = ({ items }: Pick<AgentTokenDays, 'items'>) =>
 
 export function linesOfProject({ days, items }: AgentTokenDays, projectId: string): Line[] {
   const used = tokensOn({ items: items.filter((item) => item.projectId === projectId) });
-  return used.size > 0 ? [lineOf('Tokens', days, (day) => used.get(day) ?? 0)] : [];
+  return used.size > 0 ? [lineOf(t`Tokens`, days, (day) => used.get(day) ?? 0)] : [];
 }
 
 export function linesOfProjects(

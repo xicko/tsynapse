@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { LineComment } from './comment-store';
 import { lineName } from '../sessions/steps/numbered-lines';
 
@@ -14,13 +15,24 @@ function quoted({ content }: LineComment): string {
   return `> ${text.length > contentLimit ? `${text.slice(0, contentLimit)}…` : text}`;
 }
 
-export function placeOf(comment: Omit<LineComment, 'note'>): string {
+type Place = Omit<LineComment, 'note'>;
+
+export function placeOf(comment: Place): string {
   const turn = turnOfView(comment.view);
-  return turn ? `${lineName(comment)} in turn ${turn}` : lineName(comment);
+  const line = lineName(comment);
+  return turn ? t`${line} in turn ${turn}` : line;
+}
+
+function placeForAgent({ side, line, view }: Place): string {
+  const turn = turnOfView(view);
+  const place = side === 'old' ? `line ${line}, removed` : `line ${line}`;
+  return turn ? `${place} in turn ${turn}` : place;
 }
 
 function asText(comment: LineComment): string {
-  return [`${comment.path}, ${placeOf(comment)}:`, quoted(comment), comment.note.trim()].join('\n');
+  return [`${comment.path}, ${placeForAgent(comment)}:`, quoted(comment), comment.note.trim()].join(
+    '\n',
+  );
 }
 
 export function withComments(text: string, comments: readonly LineComment[]): string {

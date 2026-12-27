@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { MessagesSquare, Shapes } from '@tamagui/lucide-icons';
 import { PageTabs } from '@tsynapse/ui';
@@ -32,11 +33,11 @@ export function ChatAndArtifacts({ session, chat }: ChatAndArtifactsProps) {
   };
   return (
     <PageTabs
-      label="This session"
+      label={t`This session`}
       isRowShown={count > 0}
       tabs={[
-        { name: 'chat', label: 'Chat', icon: MessagesSquare },
-        { name: 'artifacts', label: 'Artifacts', icon: Shapes, count: toReview },
+        { name: 'chat', label: t`Chat`, icon: MessagesSquare },
+        { name: 'artifacts', label: t`Artifacts`, icon: Shapes, count: toReview },
       ]}
       selected={isList ? 'artifacts' : 'chat'}
       onSelect={(wanted) => {

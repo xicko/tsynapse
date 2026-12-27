@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTodo } from '@tsynapse/api';
 import { Undo2 } from '@tamagui/lucide-icons';
 import { Reveal, Row, withoutPicture } from '@tsynapse/ui';
@@ -23,7 +24,7 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
       title={text}
       detail={until}
       icon={withoutPicture('a list of questions, all the same')}
-      label={`Bring back now: ${text} It comes back ${until}`}
+      label={t`Bring back now: ${text} It comes back ${until}`}
       trailing={<Undo2 size="$icon.standard" color="$textFaint" />}
       busy={isPending}
       onPress={bringBack}
@@ -34,11 +35,11 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
 export function PutAway() {
   const now = useNow(minute);
   const query = useLaterTodos(true);
-  useTellMissing(query, 'what is put away');
+  useTellMissing(query, t`what is put away`);
   const todos = query.data ?? [];
   return (
     <Reveal open={todos.length > 0}>
-      <FoldedList title={`Put away until later: ${todos.length}`} count={todos.length}>
+      <FoldedList title={t`Put away until later: ${todos.length}`} count={todos.length}>
         {todos.map((todo) => (
           <PutAwayRow key={todo.id} todo={todo} now={now} />
         ))}

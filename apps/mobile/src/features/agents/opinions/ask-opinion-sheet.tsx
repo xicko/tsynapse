@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentOpinionChoices, AgentSession } from '@tsynapse/api';
 
 import { BottomSheet, Text } from '@tsynapse/ui';
@@ -37,7 +38,7 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
   const [picked, setPicked] = useState<string>();
   const [key] = useState(() => newId('request'));
   const { mutateAsync } = useAskOpinion(judged);
-  const form = useSheetForm({ sheetId, fields: [], failed: 'Nobody was asked' });
+  const form = useSheetForm({ sheetId, fields: [], failed: t`Nobody was asked` });
   const able = items.filter(({ obstacle }) => !obstacle);
   const chosen = able.find(({ provider }) => provider === picked) ?? able[0];
 
@@ -55,7 +56,7 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
       {chosen ? (
         <>
           <ChoiceList
-            label="Who is asked"
+            label={t`Who is asked`}
             choices={items.map((choice) => ({
               value: choice.provider,
               label: judgeName(choice),
@@ -73,10 +74,10 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
           </YStack>
         </>
       ) : (
-        <Notice title="Nobody can look at it now" message={whyNobody(items, now)} />
+        <Notice title={t`Nobody can look at it now`} message={whyNobody(items, now)} />
       )}
       <FormButtons
-        submitLabel="Ask"
+        submitLabel={t`Ask`}
         icon="opinion"
         busy={form.busy}
         disabled={!chosen}
@@ -98,8 +99,8 @@ function WhoCan({ judged, session }: WhoCanProps) {
   if (isAway) {
     return (
       <YStack gap="$4">
-        <Notice title={`${computers.nameOf(session.nodeId)} is not connected`} />
-        <WakeOffer computer={computer} inGap="$4" then="Then another agent can be asked." />
+        <Notice title={t`${computers.nameOf(session.nodeId)} is not connected`} />
+        <WakeOffer computer={computer} inGap="$4" then={t`Then another agent can be asked.`} />
       </YStack>
     );
   }
@@ -107,8 +108,8 @@ function WhoCan({ judged, session }: WhoCanProps) {
   return (
     <QueryView
       query={choices}
-      loading="Looking who has room…"
-      failed="Could not find out who can be asked"
+      loading={t`Looking who has room…`}
+      failed={t`Could not find out who can be asked`}
       fits="content"
     >
       {(found) => <AskForm judged={judged} choices={found} />}
@@ -119,7 +120,7 @@ function WhoCan({ judged, session }: WhoCanProps) {
 function JudgedSheet(judged: Judged) {
   const { data: session } = useSession(judged.sessionId);
   return (
-    <BottomSheet id={sheetId} title="Second opinion">
+    <BottomSheet id={sheetId} title={t`Second opinion`}>
       {session ? <WhoCan judged={judged} session={session} /> : null}
     </BottomSheet>
   );

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentTakeBack } from '@tsynapse/api';
 
 import { BottomSheet, EmptyState, showToast, Text } from '@tsynapse/ui';
@@ -107,7 +107,7 @@ function Stays({ look: { stays, staysUnlisted } }: { readonly look: AgentTakeBac
   if (shown.length === 0) return null;
   return (
     <YStack gap="$2">
-      <Text fontWeight="600">Stays as it is</Text>
+      <Text fontWeight="600">{t`Stays as it is`}</Text>
       {shown.map(({ path, reason }) => (
         <FileLine key={path} path={path} about={reasons[reason]} />
       ))}
@@ -138,7 +138,8 @@ function Look({ sessionId, step, look }: LookProps) {
         if (takenBack) void close().then(() => showToast({ title: words.done }));
       },
       (failure: unknown) => {
-        if (!open.current) showFailure(`${words.title} did not work`, failure);
+        const { title } = words;
+        if (!open.current) showFailure(t`${title} did not work`, failure);
       },
     );
   };
@@ -147,7 +148,10 @@ function Look({ sessionId, step, look }: LookProps) {
     <>
       {obstacle ? <EmptyState {...whyItStays(obstacle)} /> : null}
       {isAnother ? (
-        <EmptyState title="Another turn has ended" message="Close this and look at it first." />
+        <EmptyState
+          title={t`Another turn has ended`}
+          message={t`Close this and look at it first.`}
+        />
       ) : (
         <Files look={look} />
       )}
@@ -163,7 +167,9 @@ function Look({ sessionId, step, look }: LookProps) {
         busy={isPending}
         disabled={obstacle !== undefined || isAnother}
         problem={
-          isChanged ? 'The files have changed since you opened this. Look again.' : problemOf(error)
+          isChanged
+            ? t`The files have changed since you opened this. Look again.`
+            : problemOf(error)
         }
         onCancel={() => void SheetManager.hide(sheetId)}
         onSubmit={takeBack}
@@ -180,8 +186,8 @@ function TakeBackBody(request: TakeBackRequest) {
     <QueryView
       query={query}
       fits="content"
-      loading="Comparing the folder…"
-      failed="Could not compare the folder"
+      loading={t`Comparing the folder…`}
+      failed={t`Could not compare the folder`}
     >
       {(look) => <Look {...request} look={look} />}
     </QueryView>

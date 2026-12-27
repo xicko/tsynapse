@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -18,7 +19,7 @@ function TerminalButton({ nodeId }: { readonly nodeId: string }) {
   if (!host || host.obstacle) return null;
   return (
     <Button look="outline" busy={openingOn === nodeId} onPress={() => void openOn(host.node)}>
-      Open a terminal
+      {t`Open a terminal`}
     </Button>
   );
 }
@@ -45,13 +46,13 @@ export function GitHubHelp({ help, nodeId, centered = false }: GitHubHelpProps) 
       {command || link ? (
         <XStack gap="$2" flexWrap="wrap" justify={place}>
           {command ? (
-            <Button look="outline" onPress={() => void copyText(command, 'Command')}>
-              Copy the command
+            <Button look="outline" onPress={() => void copyText(command, t`Command`)}>
+              {t`Copy the command`}
             </Button>
           ) : null}
           {link ? (
             <Button look="outline" onPress={() => void askToOpen(link)}>
-              How to install it
+              {t`How to install it`}
             </Button>
           ) : null}
           <TerminalButton nodeId={nodeId} />

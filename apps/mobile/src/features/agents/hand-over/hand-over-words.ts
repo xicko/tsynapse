@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentHandOverRule, AgentSession } from '@tsynapse/api';
 
 import { effortName } from '../efforts';
@@ -7,9 +8,9 @@ export type HandOverChoice = 'default' | 'on' | 'off';
 
 export function handOverChoices(target: string) {
   return [
-    { value: 'default', label: 'As in the settings' },
-    { value: 'on', label: `${providerName(target)} goes on` },
-    { value: 'off', label: 'Wait for the reset' },
+    { value: 'default', label: t`As in the settings` },
+    { value: 'on', label: t`${providerName(target)} goes on` },
+    { value: 'off', label: t`Wait for the reset` },
   ] as const satisfies readonly { readonly value: HandOverChoice; readonly label: string }[];
 }
 
@@ -17,24 +18,30 @@ export function choiceOf({ handOver }: AgentSession): HandOverChoice {
   return handOver?.choice ?? 'default';
 }
 
-export function readsWords(target: string, session = 'the session'): string {
-  return `${providerName(target)} then reads the prompts, the attachments and the last answers of ${session}, so they go to ${companyName(target)}.`;
+export function readsWords(target: string): string {
+  const [program, company] = [providerName(target), companyName(target)];
+  return t`${program} then reads the prompts, the attachments and the last answers of the session, so they go to ${company}.`;
+}
+
+function readsThis(target: string): string {
+  const [program, company] = [providerName(target), companyName(target)];
+  return t`${program} then reads the prompts, the attachments and the last answers of this session, so they go to ${company}.`;
 }
 
 export function limitWords(choice: HandOverChoice, { enabled, target }: AgentHandOverRule): string {
-  const reads = readsWords(target, 'this session');
-  if (choice === 'on') return `${reads} At most 3 times a day for one task.`;
-  if (choice === 'off') return 'It goes on by itself when the limit resets.';
-  return enabled
-    ? `In the settings, ${providerName(target)} goes on. ${reads}`
-    : 'In the settings, it waits for the reset.';
+  const reads = readsThis(target);
+  if (choice === 'on') return `${reads} ${t`At most 3 times a day for one task.`}`;
+  if (choice === 'off') return t`It goes on by itself when the limit resets.`;
+  if (!enabled) return t`In the settings, it waits for the reset.`;
+  const program = providerName(target);
+  return `${t`In the settings, ${program} goes on.`} ${reads}`;
 }
 
 export function ruleWords({ model, effort, approvalPolicy }: AgentHandOverRule): string {
   return [
-    model ?? 'Default model',
-    effort ? `${effortName(effort)} effort` : undefined,
-    approvalPolicy ? `${policyInShort(approvalPolicy)} at most` : 'the rights of the session',
+    model ?? t`Default model`,
+    effort ? t`${effortName(effort)} effort` : undefined,
+    approvalPolicy ? t`${policyInShort(approvalPolicy)} at most` : t`the rights of the session`,
   ]
     .filter(Boolean)
     .join(' · ');

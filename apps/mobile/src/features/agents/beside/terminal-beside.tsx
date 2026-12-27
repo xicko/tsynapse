@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, Terminal } from '@tsynapse/api';
 import { Maximize2 } from '@tamagui/lucide-icons';
 import { Button, EmptyState, IconButton } from '@tsynapse/ui';
@@ -44,15 +45,15 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
   return (
     <>
       <PanelHead
-        title={title || `Terminal on ${computer}`}
-        what="the terminal"
-        back="Back to the agent"
+        title={title || t`Terminal on ${computer}`}
+        what={t`the terminal`}
+        back={t`Back to the agent`}
         closeRef={closeButton}
         onClose={close}
       >
         {terminal ? (
           <IconButton
-            label="Open the terminal on its own page"
+            label={t`Open the terminal on its own page`}
             icon={Maximize2}
             iconSize="$icon.standard"
             onPress={openAlone}
@@ -75,12 +76,12 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
       ) : (
         <YStack flex={1} items="center" gap="$3">
           <EmptyState
-            title="This terminal is gone"
-            message="It was closed, or its computer started again."
+            title={t`This terminal is gone`}
+            message={t`It was closed, or its computer started again.`}
           />
           {isOffered ? (
             <Button look="outline" busy={isPending} onPress={openNew}>
-              Open a new one
+              {t`Open a new one`}
             </Button>
           ) : null}
         </YStack>
@@ -101,15 +102,15 @@ export function TerminalBeside({ sessionId, terminalId }: TerminalBesideProps) {
       ) : (
         <>
           <PanelHead
-            title="Terminal"
-            what="the terminal"
-            back="Back to the agent"
+            title={t`Terminal`}
+            what={t`the terminal`}
+            back={t`Back to the agent`}
             onClose={() => closeBeside(sessionId)}
           />
           <QueryView
             query={{ data: undefined, error, dataUpdatedAt, refetch }}
-            loading="Looking for the terminal…"
-            failed="Could not load the terminal"
+            loading={t`Looking for the terminal…`}
+            failed={t`Could not load the terminal`}
           >
             {() => null}
           </QueryView>

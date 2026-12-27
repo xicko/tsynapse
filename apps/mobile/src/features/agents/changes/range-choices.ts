@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTurn } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -7,7 +8,7 @@ import { revealHidden } from '../text/plain-text';
 import { detailOfTurn } from './range-text';
 import { everything, keyOf, nameOfTurn, type Range } from './ranges';
 
-export const rangesTitle = 'Which changes to show';
+export const rangesTitle = t`Which changes to show`;
 
 type Offered = { readonly range: Range; readonly label: string; readonly detail: string };
 
@@ -27,14 +28,14 @@ function titleOf(turn: AgentTurn, turns: readonly AgentTurn[]): string {
 export function rangeChoices(choices: RangeChoices): readonly MenuItem[] {
   const { turns, range, lastLook, now, onChoose } = choices;
   const offered: readonly Offered[] = [
-    { range: everything, label: 'Everything', detail: 'Since the session began' },
+    { range: everything, label: t`Everything`, detail: t`Since the session began` },
     ...(lastLook === undefined
       ? []
       : [
           {
             range: { name: 'after' as const, turn: lastLook },
-            label: 'Since you last looked',
-            detail: `Everything after turn ${lastLook}`,
+            label: t`Since you last looked`,
+            detail: t`Everything after turn ${lastLook}`,
           },
         ]),
     ...[...turns].reverse().map((turn) => ({

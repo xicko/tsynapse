@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   faded,
   motion,
@@ -25,9 +26,9 @@ import { howFar } from './task-words';
 const tallest = 240;
 
 const looks = {
-  done: { sign: 'done', word: 'Done' },
-  working: { sign: 'working', word: 'Now' },
-  pending: { sign: 'waiting', word: 'Later' },
+  done: { sign: 'done', word: t`Done` },
+  working: { sign: 'working', word: t`Now` },
+  pending: { sign: 'waiting', word: t`Later` },
 } as const satisfies Record<AgentTask['state'], object>;
 
 type TaskRowProps = { readonly task: AgentTask; readonly rests: boolean };
@@ -69,7 +70,7 @@ type TaskBarProps = {
 
 function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
   const doing = revealHidden(tasks.now ?? '');
-  const label = [open ? 'Hide the tasks' : 'Show the tasks', howFar(tasks), doing]
+  const label = [open ? t`Hide the tasks` : t`Show the tasks`, howFar(tasks), doing]
     .filter(Boolean)
     .join('. ');
   return (

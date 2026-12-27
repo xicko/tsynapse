@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { useMemo } from 'react';
 import { YStack } from 'tamagui';
@@ -16,7 +16,7 @@ export function MarkedBody({ children }: { readonly children: string }) {
     const { text, notes } = withoutNotes(children);
     return { blocks: parseBlocks(text), notes };
   }, [children]);
-  const { shown, more } = useShownPart(blocks, partsAtOnce, 'the text');
+  const { shown, more } = useShownPart(blocks, partsAtOnce, t`the text`);
   return (
     <YStack gap="$3" minW={0} maxW="100%">
       <Blocks blocks={shown} growing={false} />

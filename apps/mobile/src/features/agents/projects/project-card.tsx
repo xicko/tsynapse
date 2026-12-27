@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { ChevronRight, ListTodo, Pin } from '@tamagui/lucide-icons';
 import { Badge, Group, RowButton, Text } from '@tsynapse/ui';
@@ -49,15 +50,16 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
   const crew = crewText(project);
   const unseen = project.others.unseen ?? 0;
   const { inShort: usage } = useProjectUsage(project);
+  const inTotal = usage.join(', ');
   const label = [
     name,
     projectStateLabel({ project, standstill, now }),
-    waiting > 0 && `${waiting} waiting for you`,
+    waiting > 0 && t`${waiting} waiting for you`,
     progress,
-    usage.length > 0 && `takes ${usage.join(', ')}`,
+    usage.length > 0 && t`takes ${inTotal}`,
     when,
-    news && 'new',
-    pinned && 'pinned',
+    news && t`new`,
+    pinned && t`pinned`,
   ];
   const isShown = (part: 'manager' | 'project') =>
     shown === undefined ? undefined : shown === part;
@@ -75,7 +77,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
             <XStack justify="space-between" items="center" gap="$3">
               <ProjectState project={project} standstill={standstill} now={now} />
               <XStack items="center" gap="$2" shrink={1}>
-                {news ? <Badge tone="accent">New</Badge> : null}
+                {news ? <Badge tone="accent">{t`New`}</Badge> : null}
                 {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
                 {progress ? (
                   <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
@@ -101,7 +103,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
         <RowButton
           title={name}
           label={[
-            'About the project',
+            t`About the project`,
             name,
             computersText(computers),
             crew,
@@ -114,7 +116,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
         >
           <XStack flex={1} minW={0} minH="$6" items="center" gap="$3">
             <ProjectComputers computers={computers} />
-            {unseen > 0 ? <Badge tone="accent">{`${unseen} new`}</Badge> : null}
+            {unseen > 0 ? <Badge tone="accent">{t`${unseen} new`}</Badge> : null}
             {todos > 0 ? (
               <XStack shrink={0} items="center" gap="$1">
                 <ListTodo size="$icon.small" color="$textMuted" />

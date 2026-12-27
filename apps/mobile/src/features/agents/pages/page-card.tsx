@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronRight, FileText, PanelsTopLeft } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
@@ -18,14 +19,14 @@ export function PageCard({ event, now }: PageCardProps) {
   const { text = '', attachments: [content] = [], at } = event;
   const title = revealHidden(text);
   const isDocument = content?.mediaType === 'text/markdown';
-  const from = isDocument ? 'Document from the agent' : 'Page from the agent';
+  const from = isDocument ? t`Document from the agent` : t`Page from the agent`;
   const Icon = isDocument ? FileText : PanelsTopLeft;
   const facts = content
     ? [from, formatBytes(content.sizeBytes), clockTime(at, now)]
-    : ['Page from the agent, no longer on the hub', clockTime(at, now)];
+    : [t`Page from the agent, no longer on the hub`, clockTime(at, now)];
   return (
     <CardButton
-      label={content ? `Open the page ${title}` : `The page ${title} is no longer on the hub`}
+      label={content ? t`Open the page ${title}` : t`The page ${title} is no longer on the hub`}
       onPress={content && pages ? () => pages.open(content.id) : undefined}
     >
       <XStack items="center" gap="$3">

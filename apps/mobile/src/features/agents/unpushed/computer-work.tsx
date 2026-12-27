@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, UnfinishedCode } from '@tsynapse/api';
 import { Folder, GitBranch } from '@tamagui/lucide-icons';
 import {
@@ -74,7 +75,7 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
   const name = revealHidden(lastPart(path));
   const shown = all ? work : work.slice(0, shownAtFirst);
   return (
-    <YStack gap="$2" role="group" aria-label={`${name} on ${computer}`}>
+    <YStack gap="$2" role="group" aria-label={t`${name} on ${computer}`}>
       <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={1}>
         {name}
       </Text>
@@ -91,7 +92,7 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
       {shown.length < work.length ? (
         <ShowMore
           more={work.length - shown.length}
-          of={`${name} on ${computer}`}
+          of={t`${name} on ${computer}`}
           onPress={() => setAll(true)}
         />
       ) : null}
@@ -107,8 +108,8 @@ export function ComputerWork({ node }: { readonly node: Node }) {
   const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);
   const said = older ? tooOld[older] : problem ? sentence(problem) : data && whatIsMissing(data);
-  const failed = older ? 'Not looked at' : 'No answer';
-  const answer = isFetching ? 'Looking…' : problem ? failed : data && shortAnswer(data);
+  const failed = older ? t`Not looked at` : t`No answer`;
+  const answer = isFetching ? t`Looking…` : problem ? failed : data && shortAnswer(data);
   if (!isHeard) return null;
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>
@@ -143,10 +144,10 @@ export function ComputerWork({ node }: { readonly node: Node }) {
               <Button
                 look="outline"
                 self="flex-start"
-                aria-label={`Ask ${node.displayName} again`}
+                aria-label={t`Ask ${node.displayName} again`}
                 onPress={() => void refetch()}
               >
-                Ask again
+                {t`Ask again`}
               </Button>
             ) : null}
           </YStack>

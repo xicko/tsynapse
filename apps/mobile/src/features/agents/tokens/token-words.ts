@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTokens, ProjectTokenUse } from '@tsynapse/api';
 
 import { sinceTime } from '@/time/format-time';
@@ -10,25 +11,34 @@ export function usedOf({ input, cacheWrite, output }: AgentTokens): number {
 
 export const exactly = (count: number): string => count.toLocaleString('en');
 
-export const tokensShown = (tokens: AgentTokens): string => `${inThousands(usedOf(tokens))} tokens`;
-
-function usedShown({ today, week }: ProjectTokenUse, inWeek: string): string {
-  const isUsedToday = usedOf(today) > 0;
-  const isUsedInWeek = week !== undefined && usedOf(week) > 0;
-  if (!isUsedToday) return isUsedInWeek ? `${tokensShown(week)} ${inWeek}` : '';
-  const inDay = `${tokensShown(today)} today`;
-  return isUsedInWeek ? `${inDay} · ${inThousands(usedOf(week))} ${inWeek}` : inDay;
+export function tokensShown(tokens: AgentTokens): string {
+  const used = inThousands(usedOf(tokens));
+  return t`${used} tokens`;
 }
 
-export const usedInShort = (use: ProjectTokenUse): string => usedShown(use, 'this week');
+const thisWeek = (used: string): string => t`${used} this week`;
+
+function usedShown({ today, week }: ProjectTokenUse, inWeek: (used: string) => string): string {
+  const isUsedToday = usedOf(today) > 0;
+  const isUsedInWeek = week !== undefined && usedOf(week) > 0;
+  if (!isUsedToday) return isUsedInWeek ? inWeek(tokensShown(week)) : '';
+  const used = tokensShown(today);
+  const inDay = t`${used} today`;
+  return isUsedInWeek ? `${inDay} · ${inWeek(inThousands(usedOf(week)))}` : inDay;
+}
+
+export const usedInShort = (use: ProjectTokenUse): string => usedShown(use, thisWeek);
 
 export function usedInFull(use: ProjectTokenUse, now: number): string {
-  return usedShown(use, use.weekBegan ? `since ${sinceTime(use.weekBegan, now)}` : 'this week');
+  if (!use.weekBegan) return usedShown(use, thisWeek);
+  const began = sinceTime(use.weekBegan, now);
+  return usedShown(use, (used) => t`${used} since ${began}`);
 }
 
 export function uncountedShown(
   { uncounted }: ProjectTokenUse,
   nameOf: (nodeId: string) => string,
 ): string {
-  return uncounted.length > 0 ? `Tokens of ${uncounted.map(nameOf).join(', ')} may be missing` : '';
+  const names = uncounted.map(nameOf).join(', ');
+  return names ? t`Tokens of ${names} may be missing` : '';
 }

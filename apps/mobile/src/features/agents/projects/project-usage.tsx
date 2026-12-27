@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { Reveal, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -17,7 +18,7 @@ const isTold = (line: string): boolean => line !== '';
 
 export function useProjectUsage({ id, computers }: AgentProject): UsageLines {
   const { data, error, refetch } = useAgentLoad({ every: listLookInterval });
-  useTellMissing({ data, error, refetch, isLoading: false }, 'what agents take');
+  useTellMissing({ data, error, refetch, isLoading: false }, t`what agents take`);
   const { nameOf } = useComputers();
   const used = useTokenUse(id);
   const now = useNow();

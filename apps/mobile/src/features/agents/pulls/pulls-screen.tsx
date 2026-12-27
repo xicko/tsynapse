@@ -70,8 +70,8 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
   return (
     <View key={projectId} flex={1} bg="$background">
       <PullsHead
-        title="Pull requests"
-        back="Back to the project"
+        title={t`Pull requests`}
+        back={t`Back to the project`}
         onBack={() => openProject(projectId)}
       />
       {data && obstacle ? (
@@ -84,12 +84,12 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
       ) : (
         <GroupedList
           query={withRows(query, data?.items)}
-          loading="Asking GitHub…"
+          loading={t`Asking GitHub…`}
           shape={<PullsShape />}
-          failed="Could not load the pull requests"
+          failed={t`Could not load the pull requests`}
           empty={{
-            title: 'No open pull request',
-            message: 'When an agent or a person opens one, it is here.',
+            title: t`No open pull request`,
+            message: t`When an agent or a person opens one, it is here.`,
           }}
           {...(data && data.total > 0
             ? {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { atClock, dateText, momentWords } from '@/features/later/moments';
 import { clockOf } from '@/time/format-time';
 
@@ -16,6 +17,6 @@ export function laterTimes(now: number): readonly LaterTime[] {
   return [
     ...(hour < evening ? [{ name: 'tonight', label: momentWords(tonight, now), at: tonight }] : []),
     { name: 'morning', label: momentWords(morning, now), at: morning },
-    { name: 'week', label: 'In a week', at: atClock(now, 7, 8, 0) },
+    { name: 'week', label: t`In a week`, at: atClock(now, 7, 8, 0) },
   ];
 }

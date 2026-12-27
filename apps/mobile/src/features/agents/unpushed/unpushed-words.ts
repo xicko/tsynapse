@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
 
 import { timeAgo } from '@/time/format-time';
@@ -13,8 +13,10 @@ export type RepositoryWork = {
 
 export const lastPart = (path: string) => path.split(/[\\/]/).findLast(Boolean) ?? path;
 
-export const nameOf = ({ branch, folder, repository }: UnfinishedCode) =>
-  revealHidden(branch ?? `${lastPart(folder ?? repository)}, on no branch`);
+export function nameOf({ branch, folder, repository }: UnfinishedCode): string {
+  const name = lastPart(folder ?? repository);
+  return revealHidden(branch ?? t`${name}, on no branch`);
+}
 
 export const keyOf = ({ repository, folder = '', branch = '' }: UnfinishedCode) =>
   [repository, folder, branch].join('\n');
@@ -35,34 +37,34 @@ export function workText(work: UnfinishedCode, now: number): string {
   const ago = timeAgo(changedAt, now);
   if (pushedAs) {
     const staying = leftOut ? [onlyHere(leftOut)] : [];
-    return `${sentenceOf([`pushed as ${revealHidden(pushedAs)}`, ...staying])} · ${ago}`;
+    const target = revealHidden(pushedAs);
+    return `${sentenceOf([t`pushed as ${target}`, ...staying])} · ${ago}`;
   }
   const isUncounted = folder && hasRemote && files === undefined && commits === undefined;
   const text = sentenceOf([
-    ...(hasRemote ? [] : ['only on this computer']),
+    ...(hasRemote ? [] : [t`only on this computer`]),
     ...(files ? [notCommitted(files)] : []),
-    ...(isUncounted ? ['not counted in time'] : []),
-    ...(folder && files === undefined && !isUncounted ? ['files not counted'] : []),
+    ...(isUncounted ? [t`not counted in time`] : []),
+    ...(folder && files === undefined && !isUncounted ? [t`files not counted`] : []),
     ...(commits ? [notPushed(commits)] : []),
-    ...(hasRemote && commits === undefined && !isUncounted ? ['commits not counted'] : []),
-    ...(folder ? [] : ['in no folder']),
-    ...(wasPushed ? ['deleted on the remote'] : []),
+    ...(hasRemote && commits === undefined && !isUncounted ? [t`commits not counted`] : []),
+    ...(folder ? [] : [t`in no folder`]),
+    ...(wasPushed ? [t`deleted on the remote`] : []),
   ]);
   return `${text} · ${ago}`;
 }
 
 const obstacles = {
-  no_git: 'Git is not installed there.',
-  unreadable: 'Git did not answer there.',
+  no_git: t`Git is not installed there.`,
+  unreadable: t`Git did not answer there.`,
 } as const;
 
 export function whatIsMissing(found: UnfinishedCodeList): string | undefined {
   const { obstacle, unread, moreBranches, complete } = found;
   if (obstacle) return obstacles[obstacle];
+  const names = unread.map((path) => revealHidden(lastPart(path))).join(', ');
   const notes = [
-    ...(unread.length > 0
-      ? [`Could not read ${unread.map((path) => revealHidden(lastPart(path))).join(', ')}.`]
-      : []),
+    ...(names ? [t`Could not read ${names}.`] : []),
     ...(moreBranches > 0
       ? [
           plural(moreBranches, {
@@ -71,14 +73,14 @@ export function whatIsMissing(found: UnfinishedCodeList): string | undefined {
           }),
         ]
       : []),
-    ...(!complete && unread.length === 0 ? ['There was no time to look at everything.'] : []),
+    ...(!complete && unread.length === 0 ? [t`There was no time to look at everything.`] : []),
   ];
   return notes.length > 0 ? notes.join(' ') : undefined;
 }
 
 export function shortAnswer({ items, obstacle, complete }: UnfinishedCodeList): string {
-  if (obstacle) return 'Not looked at';
+  if (obstacle) return t`Not looked at`;
   const left = items.filter(({ pushedAs }) => !pushedAs).length;
-  if (left > 0) return `${left} not pushed`;
-  return complete ? 'Everything is pushed' : 'Not all looked at';
+  if (left > 0) return t`${left} not pushed`;
+  return complete ? t`Everything is pushed` : t`Not all looked at`;
 }

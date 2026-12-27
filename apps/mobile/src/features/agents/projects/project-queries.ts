@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval, Api, ChangeProjectInputBody } from '@tsynapse/api';
 import { queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -79,7 +80,7 @@ export function useProject(projectId: string | undefined) {
 export function useAskingWorker({ projectId, role }: AgentApproval): readonly string[] {
   const { data: project } = useProject(role === 'worker' ? projectId : undefined);
   if (role !== 'worker') return [];
-  return [project ? `Worker of ${revealHidden(project.name)}` : 'Worker'];
+  return [project ? t`Worker of ${revealHidden(project.name)}` : t`Worker`];
 }
 
 export function useProjectSessions(projectId: string) {

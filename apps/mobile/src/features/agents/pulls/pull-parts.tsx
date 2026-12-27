@@ -26,10 +26,10 @@ const fewCommits = 5;
 const fewChecks = 3;
 
 const checkSigns = {
-  passed: { icon: Check, color: '$successText', text: 'Passed' },
-  failed: { icon: X, color: '$dangerText', text: 'Failed' },
-  running: { icon: CircleDashed, color: '$infoText', text: 'Runs' },
-  skipped: { icon: Minus, color: '$textMuted', text: 'Left out' },
+  passed: { icon: Check, color: '$successText', text: t`Passed` },
+  failed: { icon: X, color: '$dangerText', text: t`Failed` },
+  running: { icon: CircleDashed, color: '$infoText', text: t`Runs` },
+  skipped: { icon: Minus, color: '$textMuted', text: t`Left out` },
 } as const;
 
 function CheckRow({ run: { name, state, url } }: { readonly run: AgentCheckRun }) {
@@ -56,7 +56,7 @@ export function PullChecks({ runs }: Pick<AgentWholePullRequest, 'runs'>) {
   if (runs.length === 0) return null;
   const open = runs.filter(isOpenCheck).length;
   return (
-    <Section label="Checks">
+    <Section label={t`Checks`}>
       <FirstRows
         items={checksInOrder(runs)}
         few={open || fewChecks}
@@ -102,7 +102,7 @@ export function PullCommits({
       <FirstRows
         items={[...commits].reverse()}
         few={fewCommits}
-        more={(hidden) => `Show ${hidden} older ones`}
+        more={(hidden) => t`Show ${hidden} older ones`}
       >
         {(commit) => <CommitRow key={commit.id} commit={commit} now={now} url={url} />}
       </FirstRows>
@@ -163,14 +163,14 @@ function WriteComment({ place, pull }: PullCommentsProps) {
         aria-haspopup="dialog"
         onPress={() => void write()}
       >
-        Write a comment…
+        {t`Write a comment…`}
       </Button>
       <Reveal open={mayChange}>
         <Group>
           <SwitchRow
-            label="Comment and merge"
+            label={t`Comment and merge`}
             icon="write"
-            hint={`Through ${nameOf(nodeId)}, with its GitHub login`}
+            hint={t`Through ${nameOf(nodeId)}, with its GitHub login`}
             value={mayChange}
             saving={isPending}
             onChange={takeBack}
@@ -189,11 +189,11 @@ export function PullComments({ place, pull }: PullCommentsProps) {
   const shown = comments.filter(saysSomething);
   const older = commentsInAll - comments.length;
   return (
-    <Section label="Comments">
+    <Section label={t`Comments`}>
       <YStack gap="$3">
         {older > 0 ? (
           <Text px="$1" fontSize="$2" color="$textMuted">
-            {`${older} older ones are only on GitHub.`}
+            {t`${older} older ones are only on GitHub.`}
           </Text>
         ) : null}
         {shown.map((remark, index) => (

@@ -55,7 +55,7 @@ function Sentence({ todo, now }: { readonly todo: AgentTodo; readonly now: numbe
   return (
     <RowButton
       title={text}
-      label={`${text} ${about}. Show it in the conversation`}
+      label={t`${text} ${about}. Show it in the conversation`}
       onPress={() => openSession(sessionId, sequence)}
     >
       <View pt="$0.5" shrink={0}>
@@ -70,7 +70,7 @@ function Sentence({ todo, now }: { readonly todo: AgentTodo; readonly now: numbe
         </Text>
         {goesOn ? (
           <Text text="left" fontSize="$2" color="$textMuted">
-            It goes on as soon as this is done.
+            {t`It goes on as soon as this is done.`}
           </Text>
         ) : null}
       </YStack>
@@ -84,7 +84,7 @@ function LongChoices({ todo, settling }: PartProps) {
       key={choice}
       title={revealHidden(choice)}
       icon={withoutPicture('an answer is only its words')}
-      label={`Answer: ${revealHidden(choice)}`}
+      label={t`Answer: ${revealHidden(choice)}`}
       trailing={null}
       busy={settling.taking === index}
       disabled={settling.isPending && settling.taking !== index}
@@ -99,7 +99,7 @@ function ShortChoices({ todo, settling }: PartProps) {
       key={choice}
       look="outline"
       px="$3"
-      aria-label={`Answer: ${revealHidden(choice)}`}
+      aria-label={t`Answer: ${revealHidden(choice)}`}
       busy={settling.taking === index}
       disabled={settling.isPending && settling.taking !== index}
       onPress={() => settling.take(index)}
@@ -114,9 +114,9 @@ function OwnWords({ todo, settling }: PartProps) {
   return (
     <YStack px="$4" pb="$3" gap="$2">
       <MultilineField
-        label={`Your answer to: ${revealHidden(todo.text)}`}
+        label={t`Your answer to: ${revealHidden(todo.text)}`}
         labelShown={false}
-        placeholder="In your own words"
+        placeholder={t`In your own words`}
         value={draft.text}
         onChangeText={draft.setText}
         onSubmit={send}
@@ -132,7 +132,7 @@ function OwnWords({ todo, settling }: PartProps) {
         disabled={draft.text.trim() === '' || (isPending && !isSending)}
         onPress={send}
       >
-        Send
+        {t`Send`}
       </Button>
     </YStack>
   );
@@ -148,7 +148,7 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
   const parts = { todo, settling };
   const askWhen = async () => {
     const earliest = momentText(new Date());
-    const moment = await pickMoment({ title: 'Put away until', earliest });
+    const moment = await pickMoment({ title: t`Put away until`, earliest });
     if (moment) putAway(new Date(moment));
   };
   const later = (): readonly MenuItem[] => [
@@ -158,9 +158,14 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
       icon: Clock,
       run: () => putAway(time.at),
     })),
-    { name: 'own', label: 'Another day and time…', icon: CalendarClock, run: () => void askWhen() },
+    {
+      name: 'own',
+      label: t`Another day and time…`,
+      icon: CalendarClock,
+      run: () => void askWhen(),
+    },
     ...(isQuestion
-      ? [{ name: 'dismiss', label: 'Needs no answer', icon: Check, run: dismiss }]
+      ? [{ name: 'dismiss', label: t`Needs no answer`, icon: Check, run: dismiss }]
       : []),
   ];
   return (
@@ -174,12 +179,12 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
             look="outline"
             px="$3"
             icon={Check}
-            aria-label={`Done: ${text}`}
+            aria-label={t`Done: ${text}`}
             busy={isTicking}
             disabled={isPending && !isTicking}
             onPress={finish}
           >
-            Done
+            {t`Done`}
           </Button>
         )}
         <Button
@@ -199,12 +204,12 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
           look="outline"
           px="$3"
           icon={Clock}
-          aria-label={`Ask me later: ${text}`}
+          aria-label={t`Ask me later: ${text}`}
           aria-haspopup="menu"
           disabled={isPending}
-          onPress={(event) => showMenu('Ask me later', later(), event)}
+          onPress={(event) => showMenu(t`Ask me later`, later(), event)}
         >
-          Later
+          {t`Later`}
         </Button>
       </XStack>
       <Reveal open={writes}>

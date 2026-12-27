@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentHandOverRule, AgentSession, ChangeHandOverRuleInputBody } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -16,7 +17,7 @@ function useHandOverRules(): readonly AgentHandOverRule[] {
     queryKey: agentKeys.handOvers,
     queryFn: ({ signal }) => unwrap(api.GET('/agent-hand-overs', { signal })),
   });
-  useTellMissing(query, 'what happens at a limit');
+  useTellMissing(query, t`what happens at a limit`);
   return query.data?.items ?? [];
 }
 

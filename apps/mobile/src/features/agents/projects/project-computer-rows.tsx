@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { Group, PlatformIcon, Row } from '@tsynapse/ui';
 import { View } from 'tamagui';
@@ -36,7 +36,7 @@ export function ProjectComputerRows({ computers }: Pick<AgentProject, 'computers
             key={computer.nodeId}
             title={known.nameOf(computer.nodeId)}
             detail={`${doingAt(computer, now)}\n${folders}`}
-            problem={node?.connected === false ? 'Not connected' : undefined}
+            problem={node?.connected === false ? t`Not connected` : undefined}
             leading={
               <View width="$5" items="center">
                 {node ? (

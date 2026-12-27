@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { FolderGit2, Folder } from '@tamagui/lucide-icons';
 import { EmptyState, Group, Row } from '@tsynapse/ui';
@@ -25,8 +26,8 @@ export function ProjectChoices({ except, busy, onChoose }: ProjectChoicesProps) 
   return (
     <QueryView
       query={useProjects()}
-      loading="Loading the projects…"
-      failed="Could not load the projects"
+      loading={t`Loading the projects…`}
+      failed={t`Could not load the projects`}
       fits="content"
     >
       {(projects) => {
@@ -36,8 +37,8 @@ export function ProjectChoices({ except, busy, onChoose }: ProjectChoicesProps) 
         if (possible.length === 0) {
           return (
             <EmptyState
-              title="No other project yet"
-              message="A project appears as soon as an agent works in its folder."
+              title={t`No other project yet`}
+              message={t`A project appears as soon as an agent works in its folder.`}
             />
           );
         }

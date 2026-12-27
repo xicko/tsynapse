@@ -26,22 +26,21 @@ export function worksApart({ worktree }: AgentSession, inWorktree: boolean): boo
   return worktree ? worktree.directory !== undefined && !worktree.removed : inWorktree;
 }
 
-export const whyNot =
-  'A turn can only be undone in a Git worktree, not in the main folder of a repository.';
+export const whyNot = t`A turn can only be undone in a Git worktree, not in the main folder of a repository.`;
 
 export function wordsFor({ name, isGone }: NextStep) {
   return isGone
     ? {
-        title: `Bring ${name} back`,
-        wayBack: 'You can undo it again the same way.',
-        submit: 'Bring back',
-        done: `The changes of ${name} are back`,
+        title: t`Bring ${name} back`,
+        wayBack: t`You can undo it again the same way.`,
+        submit: t`Bring back`,
+        done: t`The changes of ${name} are back`,
       }
     : {
-        title: `Undo ${name}`,
-        wayBack: 'You can bring it back the same way.',
-        submit: 'Undo',
-        done: `The changes of ${name} are gone`,
+        title: t`Undo ${name}`,
+        wayBack: t`You can bring it back the same way.`,
+        submit: t`Undo`,
+        done: t`The changes of ${name} are gone`,
       };
 }
 
@@ -49,24 +48,24 @@ type OwnObstacle =
   'no_worktree' | 'at_work' | 'shared' | 'not_alone' | 'no_turn' | 'nothing' | 'state_gone';
 
 const told: Readonly<Record<OwnObstacle, Told>> = {
-  no_worktree: { title: 'This is the main folder', message: whyNot },
-  at_work: { title: 'The agent works', message: 'Wait until its turn has ended, or stop it.' },
+  no_worktree: { title: t`This is the main folder`, message: whyNot },
+  at_work: { title: t`The agent works`, message: t`Wait until its turn has ended, or stop it.` },
   shared: {
-    title: 'Another agent works there',
-    message: 'It uses the same worktree. Wait until its turn has ended, or stop it.',
+    title: t`Another agent works there`,
+    message: t`It uses the same worktree. Wait until its turn has ended, or stop it.`,
   },
   not_alone: {
-    title: 'Another session is open here',
-    message: 'It belongs to the same worktree. Archive it, then look again.',
+    title: t`Another session is open here`,
+    message: t`It belongs to the same worktree. Archive it, then look again.`,
   },
-  no_turn: { title: 'There is no turn yet', message: 'The agent has changed nothing here.' },
+  no_turn: { title: t`There is no turn yet`, message: t`The agent has changed nothing here.` },
   nothing: {
-    title: 'There is nothing to put back',
-    message: 'The files are as they were before this turn, apart from those that stay.',
+    title: t`There is nothing to put back`,
+    message: t`The files are as they were before this turn, apart from those that stay.`,
   },
   state_gone: {
-    title: 'The old files are gone',
-    message: 'The computer no longer has everything that this turn replaced.',
+    title: t`The old files are gone`,
+    message: t`The computer no longer has everything that this turn replaced.`,
   },
 };
 
@@ -77,17 +76,17 @@ export function whyItStays(obstacle: NonNullable<AgentTakeBack['obstacle']>): To
 }
 
 export const reasons: Readonly<Record<AgentTakeBack['stays'][number]['reason'], string>> = {
-  large: 'Too large to be kept',
-  nested: 'In a repository of its own',
-  changed_later: 'Changed again after the turn',
-  in_the_way: 'Something else is at its place',
+  large: t`Too large to be kept`,
+  nested: t`In a repository of its own`,
+  changed_later: t`Changed again after the turn`,
+  in_the_way: t`Something else is at its place`,
 };
 
 export const whatHappens: Readonly<Record<AgentTakeBack['files'][number]['kind'], string>> = {
-  create: 'Comes back',
-  change: 'Goes back',
-  delete: 'Goes away',
-  move: 'Moves back',
+  create: t`Comes back`,
+  change: t`Goes back`,
+  delete: t`Goes away`,
+  move: t`Moves back`,
 };
 
 export function filesChange({ files, unlisted }: AgentTakeBack): string {

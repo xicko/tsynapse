@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, AgentSite } from '@tsynapse/api';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
@@ -8,7 +9,7 @@ import { FoldedList } from '../folded-list';
 
 import { useCloseSite, useOpenSite, useSites } from './site-queries';
 
-const limits = 'No camera, clipboard or other ports of localhost there.';
+const limits = t`No camera, clipboard or other ports of localhost there.`;
 
 type CloseButtonProps = {
   readonly sessionId: string;
@@ -24,10 +25,10 @@ function CloseButton({ sessionId, port, name }: CloseButtonProps) {
       height="$true"
       px="$3"
       busy={isPending}
-      aria-label={`Close ${name} for every device`}
+      aria-label={t`Close ${name} for every device`}
       onPress={() => mutate()}
     >
-      Close
+      {t`Close`}
     </Button>
   );
 }
@@ -42,20 +43,20 @@ function SiteLine({ sessionId, site, computer }: SiteLineProps) {
   const { port, isOpen = false } = site;
   const { mutate, isPending } = useOpenSite(sessionId, port);
   const name = `localhost:${port.toString()}`;
-  const place = `Runs on ${computer}`;
+  const detail = isOpen ? t`Runs on ${computer}, open for this device` : t`Runs on ${computer}`;
   return (
     <View px="$2" py="$1.5">
-      <ActionLine title={name} detail={isOpen ? `${place}, open for this device` : place}>
+      <ActionLine title={name} detail={detail}>
         {isOpen ? <CloseButton sessionId={sessionId} port={port} name={name} /> : null}
         <Button
           look="outline"
           height="$true"
           px="$3"
           busy={isPending}
-          aria-label={`Open ${name}`}
+          aria-label={t`Open ${name}`}
           onPress={() => mutate('/')}
         >
-          Open
+          {t`Open`}
         </Button>
       </ActionLine>
       <Reveal open={isOpen} follows inGap="$1.5">
@@ -76,7 +77,7 @@ export function RunningSites({ session, computer }: RunningSitesProps) {
     <Reveal open={count > 0} appears follows inGap="$2">
       {count > 0 ? (
         <FoldedList
-          title={count > 1 ? `${count.toString()} local addresses on ${computer}` : undefined}
+          title={count > 1 ? t`${count} local addresses on ${computer}` : undefined}
           count={count}
         >
           {sites.map((site) => (

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { BottomSheet, Button, Reveal, scale, Text } from '@tsynapse/ui';
@@ -58,19 +59,19 @@ function Obstacle({ found }: { readonly found: ReturnType<typeof useObstacle> })
     <>
       <Reveal open={isAway} inGap="$4">
         <Notice
-          title={`${name} is not connected`}
-          message="The new session can start when the computer is back."
+          title={t`${name} is not connected`}
+          message={t`The new session can start when the computer is back.`}
         />
       </Reveal>
-      <WakeOffer computer={computer} inGap="$4" then="Then the new session can start." />
+      <WakeOffer computer={computer} inGap="$4" then={t`Then the new session can start.`} />
       <Reveal open={!isAway && reason !== undefined} inGap="$4">
-        <Notice title="No session can go on from here" message={reason} />
+        <Notice title={t`No session can go on from here`} message={reason} />
       </Reveal>
       <Reveal open={failure !== undefined} inGap="$4">
         <YStack gap="$2">
-          <Notice tone="error" title={`Could not ask ${name}`} message={failure} />
+          <Notice tone="error" title={t`Could not ask ${name}`} message={failure} />
           <Button busy={isAsking} onPress={askAgain}>
-            Try again
+            {t`Try again`}
           </Button>
         </YStack>
       </Reveal>
@@ -91,20 +92,20 @@ function ForkForm({ session, answer }: ForkFormProps) {
   const form = useSheetForm({
     sheetId,
     fields: ['prompt'],
-    failed: 'The new session did not start',
+    failed: t`The new session did not start`,
   });
 
   const start = () => {
     if (found.isBlocked) return;
     if (text.trim() === '') {
-      form.report({ prompt: 'Write what the agent does next.' });
+      form.report({ prompt: t`Write what the agent does next.` });
       return;
     }
     void form.save(async () => {
       const made = await mutateAsync({ prompt: text, key: keyFor(text) });
       forgetIfStill(text);
       if (!open.current) {
-        return { title: 'The new session started', message: revealHidden(made.title) };
+        return { title: t`The new session started`, message: revealHidden(made.title) };
       }
       await SheetManager.hide(sheetId);
       openSession(made.id);
@@ -116,24 +117,24 @@ function ForkForm({ session, answer }: ForkFormProps) {
     <>
       <Obstacle found={found} />
       <Text fontSize="$3" color="$textMuted">
-        It knows everything up to this answer. This session stays as it is.
+        {t`It knows everything up to this answer. This session stays as it is.`}
       </Text>
       <YStack gap="$1">
-        <Text fontWeight="600">Files are not taken back</Text>
+        <Text fontWeight="600">{t`Files are not taken back`}</Text>
         <Text fontSize="$3" color="$textMuted">
           {filesWords(session)}
         </Text>
       </YStack>
       <Facts>
-        <Fact label="Computer" icon="computer">
+        <Fact label={t`Computer`} icon="computer">
           {found.name}
         </Fact>
-        <Fact label="Agent" icon="agents">
+        <Fact label={t`Agent`} icon="agents">
           {agentWords(session, provider)}
         </Fact>
       </Facts>
       <MultilineField
-        label="First message"
+        label={t`First message`}
         value={text}
         error={form.problems.prompt}
         onChangeText={(typed) => {
@@ -146,7 +147,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
         tallest={200}
       />
       <FormButtons
-        submitLabel="Start"
+        submitLabel={t`Start`}
         icon="fork"
         busy={form.busy}
         disabled={found.isBlocked}
@@ -161,7 +162,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
 function AnswerSheet(answer: Answer) {
   const { data: session } = useSession(answer.sessionId);
   return (
-    <BottomSheet id={sheetId} title="Go on from here" subtitle="In a new session">
+    <BottomSheet id={sheetId} title={t`Go on from here`} subtitle={t`In a new session`}>
       {session ? <ForkForm session={session} answer={answer} /> : null}
     </BottomSheet>
   );

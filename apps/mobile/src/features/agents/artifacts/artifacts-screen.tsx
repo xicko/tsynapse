@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Filter } from '@tamagui/lucide-icons';
 import { ChoiceGroup, IconButton, Reveal, SearchField } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
@@ -21,22 +22,22 @@ const names = ['review', 'all', 'starred'] as const;
 
 const nothing = {
   review: {
-    title: 'Nothing to review',
-    message: 'Pages, documents, pictures and files from your agents are here until you open them.',
+    title: t`Nothing to review`,
+    message: t`Pages, documents, pictures and files from your agents are here until you open them.`,
   },
   all: {
-    title: 'Nothing yet',
-    message: 'Pages, documents, pictures and files from your agents are here.',
+    title: t`Nothing yet`,
+    message: t`Pages, documents, pictures and files from your agents are here.`,
   },
   starred: {
-    title: 'Nothing has a star',
-    message: 'Give a star to what you want to keep. Without one it goes with its old session.',
+    title: t`Nothing has a star`,
+    message: t`Give a star to what you want to keep. Without one it goes with its old session.`,
   },
 } as const;
 
 const nothingFound = {
-  title: 'Nothing found',
-  message: 'Nothing here fits the search and the filter.',
+  title: t`Nothing found`,
+  message: t`Nothing here fits the search and the filter.`,
   isPlain: true,
 };
 
@@ -56,9 +57,9 @@ function Narrow({ typed, filter, onType, onFilter }: NarrowProps) {
   return (
     <YStack>
       <XStack gap="$2">
-        <SearchField label="Search by title" value={typed} onChange={onType} />
+        <SearchField label={t`Search by title`} value={typed} onChange={onType} />
         <IconButton
-          label="Filter"
+          label={t`Filter`}
           icon={Filter}
           look="secondary"
           onPress={() => void chooseFilter()}
@@ -104,7 +105,7 @@ export function ArtifactsScreen() {
       header={
         <YStack gap="$3" pb="$3">
           <ChoiceGroup
-            label="What to show"
+            label={t`What to show`}
             labelShown={false}
             choices={lists}
             selected={list}
@@ -115,9 +116,9 @@ export function ArtifactsScreen() {
           </Reveal>
         </YStack>
       }
-      loading={isLibrary ? 'Loading what your agents made…' : 'Loading what is to review…'}
+      loading={isLibrary ? t`Loading what your agents made…` : t`Loading what is to review…`}
       failed={
-        isLibrary ? 'Could not load what your agents made' : 'Could not load what is to review'
+        isLibrary ? t`Could not load what your agents made` : t`Could not load what is to review`
       }
       empty={isNarrow ? nothingFound : nothing[list]}
       toReview={isLibrary ? 0 : (toReview.data?.length ?? 0)}

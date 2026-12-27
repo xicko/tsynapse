@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { ChoiceGroup, EmptyState, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -32,7 +33,7 @@ function Computers({ nodes, chosen, onChoose }: ComputersProps) {
   const { data: devices } = useDevices();
   return (
     <ChoiceGroup
-      label="Computer"
+      label={t`Computer`}
       labelShown={false}
       choices={nodes.map((node) => ({
         value: node.id,
@@ -57,17 +58,17 @@ function SkillsOfComputer({ node }: { readonly node: Node }) {
   return (
     <QueryView
       query={query}
-      loading="Reading your skills…"
+      loading={t`Reading your skills…`}
       shape={<SkillsShape />}
-      failed="Could not read your skills"
+      failed={t`Could not read your skills`}
     >
       {(skills) => {
         if (skills.obstacle) return <EmptyState {...obstacleWords(skills.obstacle, computer)} />;
         if (skills.items.length === 0) {
           return (
             <EmptyState
-              title={`No skills on ${computer}`}
-              message="Skills in the folder .claude/skills of this computer appear here."
+              title={t`No skills on ${computer}`}
+              message={t`Skills in the folder .claude/skills of this computer appear here.`}
             />
           );
         }
@@ -75,7 +76,7 @@ function SkillsOfComputer({ node }: { readonly node: Node }) {
           <>
             <PageColumn kind="text" pb={pageEdge}>
               <XStack>
-                <SearchField label="Search skills" value={typed} onChange={setTyped} />
+                <SearchField label={t`Search skills`} value={typed} onChange={setTyped} />
               </XStack>
             </PageColumn>
             <SkillList
@@ -109,8 +110,8 @@ function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
   if (!node) {
     return (
       <EmptyState
-        title="No computer runs agents"
-        message="Skills belong to a computer. Allow agents in the settings of one, under Devices."
+        title={t`No computer runs agents`}
+        message={t`Skills belong to a computer. Allow agents in the settings of one, under Devices.`}
       />
     );
   }
@@ -125,8 +126,8 @@ function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
         <SkillsOfComputer key={node.id} node={node} />
       ) : (
         <EmptyState
-          title={`${node.displayName} is not connected`}
-          message="Its skills appear here when it is on again. What you chose is kept."
+          title={t`${node.displayName} is not connected`}
+          message={t`Its skills appear here when it is on again. What you chose is kept.`}
         />
       )}
     </>
@@ -144,9 +145,9 @@ export function SkillsScreen() {
     <View flex={1} bg="$background">
       <QueryView
         query={{ data: nodes, error, dataUpdatedAt, refetch }}
-        loading="Looking for your computers…"
+        loading={t`Looking for your computers…`}
         shape={<SkillsPageShape />}
-        failed="Could not load your computers"
+        failed={t`Could not load your computers`}
       >
         {(found) => <Chosen nodes={found} />}
       </QueryView>

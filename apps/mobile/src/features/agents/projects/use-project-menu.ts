@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
 import { Eye, EyeOff, Info, Merge, PenLine, Pin, PinOff } from '@tamagui/lucide-icons';
 import { showToast, type MenuItem } from '@tsynapse/ui';
@@ -15,7 +16,7 @@ export function useOrganizeProject(project: AgentProject) {
   const { mutateOnce, isPending } = useChangeProject(projectId);
 
   const change = (body: ChangeProjectInputBody, onSaved?: () => void) =>
-    void mutateOnce(body)?.then(onSaved, (error: unknown) => showFailure('Not saved', error));
+    void mutateOnce(body)?.then(onSaved, (error: unknown) => showFailure(t`Not saved`, error));
   const show = () => change({ hidden: false });
 
   return {
@@ -28,9 +29,9 @@ export function useOrganizeProject(project: AgentProject) {
       else {
         change({ hidden: true }, () =>
           showToast({
-            title: 'Hidden',
-            message: `${revealHidden(name)} is in the archive.`,
-            action: { label: 'Undo', onPress: show },
+            title: t({ message: 'Hidden', context: 'a project was just hidden' }),
+            message: t`${revealHidden(name)} is in the archive.`,
+            action: { label: t`Undo`, onPress: show },
           }),
         );
       }
@@ -41,24 +42,24 @@ export function useOrganizeProject(project: AgentProject) {
 }
 
 export const hideWords = (hidden: boolean) =>
-  hidden ? { label: 'Back to the list', icon: Eye } : { label: 'Hide', icon: EyeOff };
+  hidden ? { label: t`Back to the list`, icon: Eye } : { label: t`Hide`, icon: EyeOff };
 
 export function useProjectMenu(project: AgentProject): readonly MenuItem[] {
   const { pinned, hidden, ...organizing } = useOrganizeProject(project);
   return [
-    { name: 'about', label: 'About the project', icon: Info, run: () => openProject(project.id) },
+    { name: 'about', label: t`About the project`, icon: Info, run: () => openProject(project.id) },
     ...(project.manager
       ? [
           {
             name: 'pin',
-            label: pinned ? 'Unpin' : 'Pin',
+            label: pinned ? t`Unpin` : t`Pin`,
             icon: pinned ? PinOff : Pin,
             run: organizing.togglePinned,
           },
         ]
       : []),
-    { name: 'rename', label: 'Rename', icon: PenLine, run: organizing.rename },
-    { name: 'join', label: 'Join with another project', icon: Merge, run: organizing.join },
+    { name: 'rename', label: t`Rename`, icon: PenLine, run: organizing.rename },
+    { name: 'join', label: t`Join with another project`, icon: Merge, run: organizing.join },
     { name: 'hide', ...hideWords(hidden), run: organizing.toggleHidden },
   ];
 }

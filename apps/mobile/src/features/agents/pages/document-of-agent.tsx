@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentPage } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -32,7 +33,11 @@ export function DocumentOfAgent({ page }: { readonly page: AgentPage }) {
     if (isOpen) review({ contentIds: [page.id] });
   }, [isOpen, review, page.id]);
   return (
-    <QueryView query={query} loading="Getting the document…" failed="Could not get the document">
+    <QueryView
+      query={query}
+      loading={t`Getting the document…`}
+      failed={t`Could not get the document`}
+    >
       {(text) => (
         <ScrollView flex={1} bg="$background">
           <PageColumn kind="text" pt="$4" pb={spaceBelow}>

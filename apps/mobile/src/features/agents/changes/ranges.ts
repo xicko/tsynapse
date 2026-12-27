@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTurn } from '@tsynapse/api';
 
 import type { Side } from '../sessions/steps/numbered-lines';
@@ -31,5 +32,5 @@ export function turnOfView(view: string | undefined): string | undefined {
 }
 
 export function nameOfTurn({ number, last }: AgentTurn): string {
-  return last > number ? `Turns ${number} to ${last}` : `Turn ${number}`;
+  return last > number ? t`Turns ${number} to ${last}` : t`Turn ${number}`;
 }

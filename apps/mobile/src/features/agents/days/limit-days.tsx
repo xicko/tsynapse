@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAccount } from '@tsynapse/api';
 import { useMemo } from 'react';
 
@@ -15,8 +16,8 @@ export function LimitDays({ account: { id, limits } }: LimitDaysProps) {
   const lines = useMemo(() => data && linesOfLimits(data, id, limits), [data, id, limits]);
   return (
     <DaysChart
-      label="Used of the limits on each day"
-      empty="Nothing is known of these days yet."
+      label={t`Used of the limits on each day`}
+      empty={t`Nothing is known of these days yet.`}
       format={inPercent}
       lines={lines}
       query={query}

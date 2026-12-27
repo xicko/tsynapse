@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useMutation } from '@tanstack/react-query';
 import type { AgentPage } from '@tsynapse/api';
 import { Ellipsis, ExternalLink } from '@tamagui/lucide-icons';
@@ -53,7 +54,7 @@ export function PageActions({ page }: { readonly page: AgentPage }) {
     },
     {
       name: 'browser',
-      label: 'Open in the browser',
+      label: t`Open in the browser`,
       icon: ExternalLink,
       run: () => void openAddress(viewAddress(hubAddress, `/agent-pages/${page.id}`)),
       busy: false,
@@ -72,7 +73,7 @@ export function PageActions({ page }: { readonly page: AgentPage }) {
   const title = revealHidden(page.title);
   return (
     <IconButton
-      label={`More for ${title}`}
+      label={t`More for ${title}`}
       icon={Ellipsis}
       busy={actions.some(({ busy }) => busy)}
       onPress={(pressed) => showMenu(title, actions, pressed)}

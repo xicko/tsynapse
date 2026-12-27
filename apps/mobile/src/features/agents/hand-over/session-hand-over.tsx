@@ -20,7 +20,7 @@ export function LimitChoice({ session, choice, onChange }: LimitChoiceProps) {
     <Reveal open={rule !== undefined} inGap="$5">
       {rule ? (
         <ChoiceGroup
-          label="At a usage limit"
+          label={t`At a usage limit`}
           choices={handOverChoices(rule.target)}
           selected={choice}
           onSelect={onChange}

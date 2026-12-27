@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentCheckRun,
   AgentOpenPullRequest,
@@ -22,55 +23,55 @@ export type Obstacle = NonNullable<AgentPullRequestList['obstacle']>;
 
 export type Told = { readonly title: string; readonly message?: string; readonly help?: Help };
 
-const elsewhere = 'Only repositories on github.com can be shown.';
+const elsewhere = t`Only repositories on github.com can be shown.`;
 
 const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
   signed_out: (computer) => ({
-    title: `Sign in to GitHub on ${computer} once`,
+    title: t`Sign in to GitHub on ${computer} once`,
     help: {
-      text: 'The pull requests come through the GitHub CLI there. Run this in a terminal:',
+      text: t`The pull requests come through the GitHub CLI there. Run this in a terminal:`,
       command: 'gh auth login',
     },
   }),
   no_program: (computer) => ({
-    title: `${computer} has no GitHub CLI`,
+    title: t`${computer} has no GitHub CLI`,
     help: {
-      text: 'The pull requests come through it. Install it there and sign in with gh auth login.',
+      text: t`The pull requests come through it. Install it there and sign in with gh auth login.`,
       link: gitHubProgram,
     },
   }),
   older_computer: computerNeedsUpdate,
   no_access: (computer) => ({
-    title: 'This repository is hidden from that login',
-    message: `The GitHub account on ${computer} cannot see it. Sign in there with one that can.`,
+    title: t`This repository is hidden from that login`,
+    message: t`The GitHub account on ${computer} cannot see it. Sign in there with one that can.`,
   }),
-  unreachable: () => ({ title: 'GitHub did not answer' }),
+  unreachable: () => ({ title: t`GitHub did not answer` }),
   no_git: (computer) => ({
-    title: `Git is not installed on ${computer}`,
-    message: 'It tells where the repository of the project is.',
+    title: t`Git is not installed on ${computer}`,
+    message: t`It tells where the repository of the project is.`,
   }),
-  slow: (computer) => ({ title: `${computer} did not answer in time` }),
+  slow: (computer) => ({ title: t`${computer} did not answer in time` }),
   unreadable: (computer) => ({
-    title: 'Git could not read the repository',
-    message: `Look on ${computer} with git status.`,
+    title: t`Git could not read the repository`,
+    message: t`Look on ${computer} with git status.`,
   }),
   above: () => ({
-    title: 'The repository is out of reach',
-    message: 'It begins above the folders where agents may work.',
+    title: t`The repository is out of reach`,
+    message: t`It begins above the folders where agents may work.`,
   }),
   no_folder: (computer) => ({
-    title: 'The folder is gone',
-    message: `It was moved or deleted on ${computer}.`,
+    title: t`The folder is gone`,
+    message: t`It was moved or deleted on ${computer}.`,
   }),
-  no_repository: () => ({ title: 'This project has no Git repository' }),
+  no_repository: () => ({ title: t`This project has no Git repository` }),
   no_remote: () => ({
-    title: 'This repository is only on the computer',
-    message: 'It has no address to push to, so it has no pull requests.',
+    title: t`This repository is only on the computer`,
+    message: t`It has no address to push to, so it has no pull requests.`,
   }),
-  other_host: () => ({ title: 'This repository is not on GitHub', message: elsewhere }),
+  other_host: () => ({ title: t`This repository is not on GitHub`, message: elsewhere }),
   no_computer: () => ({
-    title: 'No computer of this project is connected',
-    message: 'The pull requests come through one. They show up when it is back.',
+    title: t`No computer of this project is connected`,
+    message: t`The pull requests come through one. They show up when it is back.`,
   }),
 };
 
@@ -80,12 +81,12 @@ export const obstacleTold = (obstacle: Obstacle, computer: string): Told =>
 export const isOnGitHub = (repository: string | undefined): boolean =>
   /^(ssh\.)?github\.com\//.test(repository ?? '');
 
-const endings = { merged: 'Merged', closed: 'Closed without a merge' } as const;
+const endings = { merged: t`Merged`, closed: t`Closed without a merge` } as const;
 
 export function standingText({ state, draft, review, checks }: AgentOpenPullRequest): string {
   if (state !== 'open') return endings[state];
   return sentenceOf([
-    ...(draft ? ['draft'] : []),
+    ...(draft ? [t`draft`] : []),
     ...(review ? [reviews[review]] : []),
     ...(checks.failed === 0 ? checksText(checks) : []),
   ]);
@@ -96,7 +97,7 @@ const linesText = ({ added, removed }: AgentOpenPullRequest) =>
 
 export function pullDetail(pull: AgentOpenPullRequest, now: number): string {
   const about = [
-    pull.author ?? 'A deleted account',
+    pull.author ?? t`A deleted account`,
     shortTime(pull.changedAt, now),
     linesText(pull),
   ];
@@ -104,11 +105,13 @@ export function pullDetail(pull: AgentOpenPullRequest, now: number): string {
 }
 
 export function openText({ total, items }: AgentPullRequestList): string {
-  if (total === 0) return 'None is open';
+  if (total === 0) return t`None is open`;
   const failing = items.filter((pull) => pullRequestProblem(pull)).length;
-  const more = total > items.length ? ' or more' : '';
-  const open = `${total.toLocaleString('en')} open`;
-  return failing > 0 ? `${open}, ${failing}${more} with a problem` : open;
+  const count = total.toLocaleString('en');
+  if (failing === 0) return t`${count} open`;
+  return total > items.length
+    ? t`${count} open, ${failing} or more with a problem`
+    : t`${count} open, ${failing} with a problem`;
 }
 
 const checkOrder: readonly AgentCheckRun['state'][] = ['failed', 'running', 'passed', 'skipped'];
@@ -119,17 +122,19 @@ export const checksInOrder = (runs: readonly AgentCheckRun[]): readonly AgentChe
 export const isOpenCheck = ({ state }: AgentCheckRun): boolean =>
   state === 'failed' || state === 'running';
 
-const said = {
-  approved: 'approved',
-  changes_wanted: 'wants changes',
-  commented: 'reviewed',
-  dismissed: 'reviewed, and the review was dismissed',
-} as const;
+type Review = NonNullable<AgentPullRequestRemark['review']>;
 
-export const remarkTitle = ({ author, review }: AgentPullRequestRemark): string =>
-  [revealHidden(author ?? 'A deleted account'), review ? said[review] : '']
-    .filter(Boolean)
-    .join(' ');
+const said: Readonly<Record<Review, (name: string) => string>> = {
+  approved: (name) => t`${name} approved`,
+  changes_wanted: (name) => t`${name} wants changes`,
+  commented: (name) => t`${name} reviewed`,
+  dismissed: (name) => t`${name} reviewed, and the review was dismissed`,
+};
+
+export function remarkTitle({ author, review }: AgentPullRequestRemark): string {
+  const name = revealHidden(author ?? t`A deleted account`);
+  return review ? said[review](name) : name;
+}
 
 const hiddenNote = /<!--[\s\S]*?(?:-->|$)/g;
 const foldingTags = /<\/?(?:details|summary)[^>]*>/gi;

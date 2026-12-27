@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
@@ -25,7 +26,7 @@ export function computersText(computers: readonly NamedComputer[]): string {
   const names = (atWork: boolean) =>
     computers.filter(({ isAtWork }) => isAtWork === atWork).map(({ name }) => name);
   const [busy, resting] = [names(true).join(', '), names(false).join(', ')];
-  return [busy && `at work on ${busy}`, resting && `rests on ${resting}`]
+  return [busy && t`at work on ${busy}`, resting && t`rests on ${resting}`]
     .filter(Boolean)
     .join(', ');
 }

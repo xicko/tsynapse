@@ -20,8 +20,8 @@ function Marks({ skill }: { readonly skill: AgentSkill }) {
       <Text fontSize="$1" color="$textMuted">
         {skill.partial ? t`More than ${size}` : size}
       </Text>
-      {skill.scripts ? <Badge tone="warning">Has scripts</Badge> : null}
-      {skill.hooks ? <Badge>Has hooks</Badge> : null}
+      {skill.scripts ? <Badge tone="warning">{t`Has scripts`}</Badge> : null}
+      {skill.hooks ? <Badge>{t`Has hooks`}</Badge> : null}
     </XStack>
   );
 }

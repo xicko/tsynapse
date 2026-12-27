@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useId, useState } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 
@@ -96,7 +97,7 @@ export function useSuggestions(
   };
 
   return {
-    label: token?.kind === 'file' ? 'Files' : 'Commands',
+    label: token?.kind === 'file' ? t`Files` : t`Commands`,
     items,
     note,
     isOpen,

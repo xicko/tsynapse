@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentPullRequest, AgentSessionBranch } from '@tsynapse/api';
 
 type Unknown = NonNullable<AgentSessionBranch['pullRequestUnknown']>;
@@ -11,11 +11,15 @@ export type Help = {
 
 export const gitHubProgram = 'https://cli.github.com';
 
-const states = { open: 'Open', closed: 'Closed', merged: 'Merged' } as const;
+const states = {
+  open: t({ message: 'Open', context: 'a pull request is open' }),
+  closed: t`Closed`,
+  merged: t`Merged`,
+} as const;
 export const reviews = {
-  approved: 'approved',
-  changes_wanted: 'changes wanted',
-  required: 'waits for a review',
+  approved: t`approved`,
+  changes_wanted: t`changes wanted`,
+  required: t`waits for a review`,
 } as const;
 
 export const notCommitted = (files: number) =>
@@ -37,8 +41,8 @@ function leftHere({ uncommitted = 0, unpushed }: AgentSessionBranch): readonly s
 }
 
 function nothingLeft({ uncommitted, pullRequestUnknown }: AgentSessionBranch): string {
-  if (pullRequestUnknown === 'no_remote') return 'nowhere to push to';
-  return uncommitted === undefined ? 'every commit is pushed' : 'everything is pushed';
+  if (pullRequestUnknown === 'no_remote') return t`nowhere to push to`;
+  return uncommitted === undefined ? t`every commit is pushed` : t`everything is pushed`;
 }
 
 export function branchText(branch: AgentSessionBranch): string {
@@ -47,7 +51,7 @@ export function branchText(branch: AgentSessionBranch): string {
   const hasNone = name && name !== main && !pullRequestUnknown;
   return sentenceOf([
     ...(left.length > 0 ? left : [nothingLeft(branch)]),
-    ...(hasNone ? ['no pull request yet'] : []),
+    ...(hasNone ? [t`no pull request yet`] : []),
   ]);
 }
 
@@ -76,7 +80,7 @@ export function pullRequestProblem({
   if (state !== 'open') return undefined;
   const problems = [
     ...(checks.failed > 0 ? checksText(checks) : []),
-    ...(conflicts ? [`conflicts with ${base}`] : []),
+    ...(conflicts ? [t`conflicts with ${base}`] : []),
   ];
   return problems.length > 0 ? sentenceOf(problems) : undefined;
 }
@@ -87,7 +91,7 @@ export function pullRequestText(
 ): string {
   const isOpen = state === 'open';
   return sentenceOf([
-    isOpen && draft ? 'Draft' : states[state],
+    isOpen && draft ? t`Draft` : states[state],
     ...(isOpen && review ? [reviews[review]] : []),
     ...(isOpen && checks.failed === 0 ? checksText(checks) : []),
     ...leftHere(branch),
@@ -96,17 +100,17 @@ export function pullRequestText(
 
 const helps: Readonly<Partial<Record<Unknown, (computer: string) => Help>>> = {
   signed_out: (computer) => ({
-    text: `To see its pull request here, run this once in a terminal on ${computer}:`,
+    text: t`To see its pull request here, run this once in a terminal on ${computer}:`,
     command: 'gh auth login',
   }),
   no_program: (computer) => ({
-    text: `To see its pull request here, install the GitHub CLI on ${computer} and run gh auth login.`,
+    text: t`To see its pull request here, install the GitHub CLI on ${computer} and run gh auth login.`,
     link: gitHubProgram,
   }),
   no_access: (computer) => ({
-    text: `The GitHub login on ${computer} cannot see this repository, so its pull request is not known.`,
+    text: t`The GitHub login on ${computer} cannot see this repository, so its pull request is not known.`,
   }),
-  unreachable: () => ({ text: 'GitHub did not answer, so its pull request is not known.' }),
+  unreachable: () => ({ text: t`GitHub did not answer, so its pull request is not known.` }),
 };
 
 export function helpFor(unknown: Unknown | undefined, computer: string): Help | undefined {

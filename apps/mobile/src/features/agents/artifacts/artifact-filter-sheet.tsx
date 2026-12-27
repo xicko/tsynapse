@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, ChoiceGroup, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -31,18 +32,18 @@ export function ArtifactFilterSheet({ payload }: SheetProps<'artifact-filter-she
   const projects = project && !listed.some(({ id }) => id === project.id) ? [project] : [];
   const known = [...projects, ...listed].sort((left, right) => left.name.localeCompare(right.name));
   return (
-    <BottomSheet id={sheetId} title="Filter" inWideWindow="panel">
+    <BottomSheet id={sheetId} title={t`Filter`} inWideWindow="panel">
       <ChoiceGroup
-        label="Kind"
+        label={t`Kind`}
         choices={kindChoices}
         selected={kind ?? 'any'}
         onSelect={(chosen) => setFilter({ project, kind: chosen === 'any' ? undefined : chosen })}
       />
       {known.length > 0 ? (
         <ChoiceGroup
-          label="Project"
+          label={t`Project`}
           choices={[
-            { value: anyProject, label: 'All projects' },
+            { value: anyProject, label: t`All projects` },
             ...known.map(({ id, name }) => ({ value: id, label: revealHidden(name) })),
           ]}
           selected={project?.id ?? anyProject}
@@ -51,14 +52,14 @@ export function ArtifactFilterSheet({ payload }: SheetProps<'artifact-filter-she
       ) : null}
       <SheetButtons>
         <SheetButton icon="takeBack" onPress={() => setFilter({})}>
-          Reset
+          {t`Reset`}
         </SheetButton>
         <SheetButton
           look="primary"
           icon="agree"
           onPress={() => void SheetManager.hide(sheetId, { payload: { kind, project } })}
         >
-          Apply
+          {t`Apply`}
         </SheetButton>
       </SheetButtons>
     </BottomSheet>

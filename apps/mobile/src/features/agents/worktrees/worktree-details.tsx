@@ -20,16 +20,16 @@ export function WorktreeFacts({ session: { worktree } }: SessionProps) {
   const { directory, branch = '?', from, removed } = worktree;
   if (!directory)
     return (
-      <Fact label="Worktree" icon="worktrees">
-        Not made
+      <Fact label={t`Worktree`} icon="worktrees">
+        {t`Not made`}
       </Fact>
     );
   return (
     <>
-      <Fact label="Worktree" icon="worktrees" code={!removed}>
-        {removed ? 'Removed' : directory}
+      <Fact label={t`Worktree`} icon="worktrees" code={!removed}>
+        {removed ? t`Removed` : directory}
       </Fact>
-      <Fact label="Branch" icon="branch" code>{t`${branch} from ${from}`}</Fact>
+      <Fact label={t`Branch`} icon="branch" code>{t`${branch} from ${from}`}</Fact>
     </>
   );
 }
@@ -46,7 +46,7 @@ export function RemoveWorktree({ session }: SessionProps) {
         disabled={blocked}
         onPress={() => void askAndRemove()}
       >
-        Remove the worktree
+        {t`Remove the worktree`}
       </Button>
       {blocked ? (
         <Text fontSize="$2" color="$textMuted">
@@ -61,10 +61,10 @@ export function WorktreeGone({ session }: SessionProps) {
   return (
     <YStack gap="$2">
       <Notice
-        title="The worktree was removed"
-        message="This session cannot go on without it. A new one can begin with the same prompt."
+        title={t`The worktree was removed`}
+        message={t`This session cannot go on without it. A new one can begin with the same prompt.`}
       />
-      <Button onPress={() => router.push(startHref(session.id))}>Start again</Button>
+      <Button onPress={() => router.push(startHref(session.id))}>{t`Start again`}</Button>
     </YStack>
   );
 }

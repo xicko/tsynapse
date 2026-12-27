@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentWholePullRequest } from '@tsynapse/api';
 import { GitMerge } from '@tamagui/lucide-icons';
 import { Button, confirm } from '@tsynapse/ui';
@@ -32,17 +33,17 @@ function MergeByCommand({ place, command, old }: ByCommandProps) {
   const host = hostsOf(nodes).find(({ node, obstacle }) => node.id === nodeId && !obstacle);
   const ask = async () => {
     const where = host
-      ? `It is typed into a terminal on ${nameOf(nodeId)}, and starts when you press Enter there.`
-      : `${nameOf(nodeId)} offers no terminal now, so run it there yourself.`;
+      ? t`It is typed into a terminal on ${nameOf(nodeId)}, and starts when you press Enter there.`
+      : t`${nameOf(nodeId)} offers no terminal now, so run it there yourself.`;
     const sure = await confirm({
-      title: `Merge #${number} with the command of this project?`,
-      message: [line, `It runs: ${revealHidden(script)}`, where].join('\n\n'),
-      confirmLabel: host ? 'Open the terminal' : 'Copy the command',
+      title: t`Merge #${number} with the command of this project?`,
+      message: [line, t`It runs: ${revealHidden(script)}`, where].join('\n\n'),
+      confirmLabel: host ? t`Open the terminal` : t`Copy the command`,
       icon: host ? 'shell' : 'copy',
     });
     if (!sure) return;
     if (host) await openOn(host.node, { directory, typed: line });
-    else await copyText(line, 'Command');
+    else await copyText(line, t`Command`);
   };
   return (
     <Button
@@ -53,7 +54,7 @@ function MergeByCommand({ place, command, old }: ByCommandProps) {
       aria-haspopup="dialog"
       onPress={() => void ask()}
     >
-      Merge…
+      {t`Merge…`}
     </Button>
   );
 }
@@ -70,7 +71,7 @@ function MergeOnGitHub({ place, pull, old }: MergeProps) {
       aria-haspopup="dialog"
       onPress={() => void askAndMerge()}
     >
-      Merge…
+      {t`Merge…`}
     </Button>
   );
 }

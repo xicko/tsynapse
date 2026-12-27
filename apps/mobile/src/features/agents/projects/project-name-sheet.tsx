@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 
 import { BottomSheet, TextField } from '@tsynapse/ui';
@@ -23,16 +24,16 @@ declare module '@tsynapse/ui/sheets' {
 function NameForm({ project }: { readonly project: AgentProject }) {
   const [name, setName] = useState(project.name);
   const { mutateAsync } = useChangeProject(project.id);
-  const form = useSheetForm({ sheetId, fields: ['name'], failed: 'The name was not saved' });
+  const form = useSheetForm({ sheetId, fields: ['name'], failed: t`The name was not saved` });
   const save = () =>
     void form.save(async () => {
       const saved = await mutateAsync({ name: name.trim() });
-      return { title: 'Renamed', message: revealHidden(saved.name) };
+      return { title: t`Renamed`, message: revealHidden(saved.name) };
     });
   return (
     <>
       <TextField
-        label="Name"
+        label={t`Name`}
         value={name}
         error={form.problems.name}
         maxLength={longestName}
@@ -46,7 +47,7 @@ function NameForm({ project }: { readonly project: AgentProject }) {
         onSubmitEditing={save}
       />
       <FormButtons
-        submitLabel="Save"
+        submitLabel={t`Save`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -62,7 +63,7 @@ function RenameSheet({ projectId }: { readonly projectId: string }) {
   return (
     <BottomSheet
       id={sheetId}
-      title="Rename the project"
+      title={t`Rename the project`}
       subtitle={project && revealHidden(project.name)}
     >
       {project ? <NameForm project={project} /> : null}

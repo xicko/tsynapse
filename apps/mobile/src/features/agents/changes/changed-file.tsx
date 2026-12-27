@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentChangedFile } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { memo } from 'react';
@@ -16,8 +16,8 @@ import { keyOf, viewOf, type Range } from './ranges';
 import { useComments } from './use-comments';
 
 const hiddenText: Readonly<Record<NonNullable<AgentChangedFile['hidden']>, string>> = {
-  binary: 'This is not text, so there are no lines to compare.',
-  large: 'This file is larger than 5 MB, so its lines are not compared.',
+  binary: t`This is not text, so there are no lines to compare.`,
+  large: t`This file is larger than 5 MB, so its lines are not compared.`,
 };
 
 type FileProps = {
@@ -54,8 +54,8 @@ function FileDiff(props: FileProps) {
     <QueryView
       query={query}
       fits="content"
-      loading="Loading the file…"
-      failed="Could not load the file"
+      loading={t`Loading the file…`}
+      failed={t`Could not load the file`}
     >
       {(change) => (
         <YStack gap="$2">
@@ -67,7 +67,7 @@ function FileDiff(props: FileProps) {
           />
           {change.diff ? null : (
             <Text fontSize="$2" color="$textMuted">
-              {file.kind === 'move' ? 'Its lines are the same.' : 'It has no changed lines.'}
+              {file.kind === 'move' ? t`Its lines are the same.` : t`It has no changed lines.`}
             </Text>
           )}
         </YStack>

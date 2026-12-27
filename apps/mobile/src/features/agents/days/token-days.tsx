@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Card } from '@tsynapse/ui';
 import { useMemo, type ReactNode } from 'react';
 
@@ -10,15 +11,15 @@ import { DaysChart } from './days-chart';
 import { DaysFold } from './days-fold';
 
 const look = {
-  label: 'Tokens of each day',
-  empty: 'No agent used tokens in the last 7 days.',
+  label: t`Tokens of each day`,
+  empty: t`No agent used tokens in the last 7 days.`,
   format: inThousands,
 } as const;
 
 export function TokenDays({ children }: { readonly children: ReactNode }) {
   return (
     <Card py="$2">
-      <DaysFold head="Tokens of the last 7 days">{children}</DaysFold>
+      <DaysFold head={t`Tokens of the last 7 days`}>{children}</DaysFold>
     </Card>
   );
 }

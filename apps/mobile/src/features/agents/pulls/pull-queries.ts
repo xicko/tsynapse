@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentOpenPullRequest,
   AgentPullRequestAnswer,
@@ -60,7 +61,7 @@ export function useOpenPulls(projectId: string, { enabled = true, follows }: Wis
           signal,
         }),
       );
-      if (cursor && page.obstacle) throw notAnswered('GitHub did not send the next page.');
+      if (cursor && page.obstacle) throw notAnswered(t`GitHub did not send the next page.`);
       return keepKnown(page, client.getQueryData(listKey(projectId))?.pages[0]);
     },
     initialData: () => before()?.data as Pages | undefined,
@@ -117,7 +118,7 @@ export function usePullFiles({ projectId, number }: OnePull, head: string | unde
           signal,
         }),
       );
-      if (files.obstacle) throw notAnswered('GitHub did not send the files.');
+      if (files.obstacle) throw notAnswered(t`GitHub did not send the files.`);
       return files.items;
     },
     placeholderData: keepPreviousData,

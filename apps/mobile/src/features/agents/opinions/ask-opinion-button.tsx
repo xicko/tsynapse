@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Scale } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
@@ -12,12 +13,12 @@ export function AskOpinionButton({ judged, offered }: AskOpinionButtonProps) {
       look="outline"
       icon={Scale}
       color="$textMuted"
-      aria-label="Ask the other one for a second opinion"
+      aria-label={t`Ask the other one for a second opinion`}
       aria-haspopup="dialog"
       disabled={!offered}
       onPress={() => openAskOpinion(judged)}
     >
-      Ask the other one
+      {t`Ask the other one`}
     </Button>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTodo, AnswerTodoInputBody, Api, ChangeTodoInputBody } from '@tsynapse/api';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -46,7 +47,7 @@ function useTodos(state: TodoState, enabled: boolean) {
 
 export function useOpenTodos() {
   const query = useTodos('open', true);
-  useTellMissing(query, 'what is left for you');
+  useTellMissing(query, t`what is left for you`);
   return query;
 }
 

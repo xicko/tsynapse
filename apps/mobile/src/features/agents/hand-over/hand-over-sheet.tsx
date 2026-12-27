@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentHandOverRule } from '@tsynapse/api';
 
 import { BottomSheet, ChoiceGroup } from '@tsynapse/ui';
@@ -20,7 +21,7 @@ import { handOverSheetId } from './open-hand-over';
 type Most = ApprovalPolicy | '';
 
 const mostChoices: readonly { readonly value: Most; readonly label: string }[] = [
-  { value: '', label: 'The same as the session' },
+  { value: '', label: t`The same as the session` },
   ...policies.map(({ value, title }) => ({ value, label: title })),
 ];
 
@@ -31,7 +32,7 @@ function HandOverForm({ rule }: { readonly rule: AgentHandOverRule }) {
   const [effort, setEffort] = useState(rule.effort ?? '');
   const [most, setMost] = useState<Most>(rule.approvalPolicy ?? '');
   const change = useChangeRule(rule.provider);
-  const form = useSheetForm({ sheetId: handOverSheetId, fields: [], failed: 'Could not save' });
+  const form = useSheetForm({ sheetId: handOverSheetId, fields: [], failed: t`Could not save` });
   const efforts = provider ? effortsFor(provider, model) : [];
   const fitting = fittingEffort(effort, efforts);
 
@@ -53,15 +54,15 @@ function HandOverForm({ rule }: { readonly rule: AgentHandOverRule }) {
         <ModelChoice models={provider?.models ?? []} model={model} onChange={setModel} />
         <EffortChoice efforts={efforts} effort={fitting} inGap="$5" onChange={setEffort} />
         <ChoiceGroup
-          label="What it may do at most"
+          label={t`What it may do at most`}
           choices={mostChoices}
           selected={most}
           onSelect={setMost}
-          hint="It can never do more than the session that stopped."
+          hint={t`It can never do more than the session that stopped.`}
         />
       </YStack>
       <FormButtons
-        submitLabel="Save"
+        submitLabel={t`Save`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -76,7 +77,7 @@ export function HandOverSheet({ payload }: SheetProps<'hand-over-sheet'>) {
   return (
     <BottomSheet
       id={handOverSheetId}
-      title={payload ? `How ${providerName(payload.rule.target)} works` : ''}
+      title={payload ? t`How ${providerName(payload.rule.target)} works` : ''}
     >
       {payload ? <HandOverForm rule={payload.rule} /> : null}
     </BottomSheet>

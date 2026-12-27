@@ -1,17 +1,18 @@
+import { t } from '@lingui/core/macro';
 import type { AgentArtifact, AgentProject } from '@tsynapse/api';
 
 export const lists = [
-  { value: 'review', label: 'To review' },
-  { value: 'all', label: 'All' },
-  { value: 'starred', label: 'With a star' },
+  { value: 'review', label: t`To review` },
+  { value: 'all', label: t`All` },
+  { value: 'starred', label: t`With a star` },
 ] as const;
 
 export const kindChoices = [
-  { value: 'any', label: 'All kinds' },
-  { value: 'page', label: 'Pages' },
-  { value: 'document', label: 'Documents' },
-  { value: 'picture', label: 'Pictures' },
-  { value: 'file', label: 'Files' },
+  { value: 'any', label: t`All kinds` },
+  { value: 'page', label: t`Pages` },
+  { value: 'document', label: t`Documents` },
+  { value: 'picture', label: t`Pictures` },
+  { value: 'file', label: t`Files` },
 ] as const;
 
 export type ListName = (typeof lists)[number]['value'];

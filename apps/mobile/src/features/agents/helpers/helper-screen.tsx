@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
 import { IconButton, StateRing, Text } from '@tsynapse/ui';
@@ -34,7 +35,7 @@ function Summary({ sessionId, helper }: SummaryProps) {
         <XStack items="center" gap="$2" minH="$true">
           {useHasDetails() ? (
             <IconButton
-              label={parentId ? 'Back to the helper that started it' : 'Back to the agent'}
+              label={parentId ? t`Back to the helper that started it` : t`Back to the agent`}
               icon={ArrowLeft}
               iconSize="$icon.standard"
               ml="$-3"
@@ -79,8 +80,8 @@ export function HelperPage({ sessionId, helperId }: HelperPlace) {
     <View key={helperId} flex={1} bg="$background">
       <QueryView
         query={useHelper(sessionId, helperId)}
-        loading="Loading the helper…"
-        failed="Could not load the helper"
+        loading={t`Loading the helper…`}
+        failed={t`Could not load the helper`}
       >
         {(fetched) => (
           <RestsUnseen>

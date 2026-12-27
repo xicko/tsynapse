@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import {
@@ -56,7 +57,7 @@ export function useToReview() {
     }),
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
-  useTellMissing(query, 'what is to review');
+  useTellMissing(query, t`what is to review`);
   return query;
 }
 
@@ -138,11 +139,11 @@ export function useStar() {
     onSuccess: ({ contentId }, { starred }) => {
       if (!starred || contentId) return;
       showToast({
-        title: 'Only its name is kept so far',
-        message: 'Its computer did not give the file. Open it later, then the hub keeps it.',
+        title: t`Only its name is kept so far`,
+        message: t`Its computer did not give the file. Open it later, then the hub keeps it.`,
       });
     },
-    onError: (error) => showFailure('The star did not change', error),
+    onError: (error) => showFailure(t`The star did not change`, error),
     onSettled: () => loadAgain(queryClient),
   });
 }

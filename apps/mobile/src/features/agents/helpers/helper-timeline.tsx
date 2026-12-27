@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentHelper } from '@tsynapse/api';
 import { scale, StateRing } from '@tsynapse/ui';
 import { useEffect, useMemo } from 'react';
@@ -51,7 +52,7 @@ function State({ helper }: { readonly helper: AgentHelper }) {
         fontSize="$2"
         color={helper.state === 'failed' ? '$dangerText' : '$textMuted'}
       >
-        {endingOf(helper) ?? 'Working'}
+        {endingOf(helper) ?? t`Working`}
       </PlainText>
     </XStack>
   );
@@ -69,7 +70,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
     return (
       <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
         {row.kind === 'event' && event?.kind === 'prompt' ? (
-          <HelperTask id={`${helper.id}:${event.sequence.toString()}`} title="Then asked to do">
+          <HelperTask id={`${helper.id}:${event.sequence.toString()}`} title={t`Then asked to do`}>
             {event.text ?? ''}
           </HelperTask>
         ) : (
@@ -97,13 +98,13 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
         renderRow={renderRow}
         header={
           <YStack>
-            <HelperTask id={`${helper.id}:task`} title="Asked by the agent to do">
+            <HelperTask id={`${helper.id}:task`} title={t`Asked by the agent to do`}>
               {task}
             </HelperTask>
             <EarlierHeader
               earlier={earlier}
-              start="The start of the helper"
-              removed="Its first steps were removed to save room"
+              start={t`The start of the helper`}
+              removed={t`Its first steps were removed to save room`}
             />
           </YStack>
         }
@@ -117,7 +118,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
         onHeld={held}
         onResized={resized}
       />
-      {following ? null : <LatestButton onPress={jumpToEnd}>Latest</LatestButton>}
+      {following ? null : <LatestButton onPress={jumpToEnd}>{t`Latest`}</LatestButton>}
     </View>
   );
 }
@@ -136,7 +137,7 @@ export function HelperTimeline(props: HelperTimelineProps) {
   }, [mayGoOn, refetch]);
 
   return (
-    <QueryView query={newest} loading="Loading its steps…" failed="Could not load its steps">
+    <QueryView query={newest} loading={t`Loading its steps…`} failed={t`Could not load its steps`}>
       {() => (
         <StepsFrom value={source}>
           <Steps {...props} timeline={timeline} end={end} />

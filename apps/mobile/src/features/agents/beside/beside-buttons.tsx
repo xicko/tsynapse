@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { FileDiff, SquareTerminal } from '@tamagui/lucide-icons';
 import { IconButton } from '@tsynapse/ui';
@@ -33,7 +34,7 @@ function TerminalButton({ session }: { readonly session: AgentSession }) {
   if (!isOffered && !isOpen) return null;
   return (
     <PanelButton
-      label="Terminal in this folder"
+      label={t`Terminal in this folder`}
       icon={SquareTerminal}
       busy={isPending}
       isOpen={isOpen}
@@ -48,7 +49,7 @@ export function BesideButtons({ session }: { readonly session: AgentSession }) {
     <>
       {useHasDetails() ? <TerminalButton session={session} /> : null}
       <PanelButton
-        label="Show what changed"
+        label={t`Show what changed`}
         icon={FileDiff}
         isOpen={isOpen}
         onPress={() => (isOpen ? closeBeside(session.id) : openChanges(session.id))}

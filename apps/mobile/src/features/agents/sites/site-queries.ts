@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, AgentSite } from '@tsynapse/api';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
@@ -34,7 +35,7 @@ export function useSites(session: AgentSession): readonly AgentSite[] {
     staleTime: 0,
     retry: false,
   });
-  useTellMissing(query, 'local addresses', runs);
+  useTellMissing(query, t`local addresses`, runs);
   return runs && query.data ? query.data.items : [];
 }
 
@@ -58,7 +59,7 @@ export function useOpenSite(sessionId: string, port: number) {
         throw error;
       }
     },
-    onError: (error) => showFailure('Could not open the page', error),
+    onError: (error) => showFailure(t`Could not open the page`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.sites(sessionId) }),
   });
 }
@@ -75,7 +76,7 @@ export function useCloseSite(sessionId: string, port: number) {
         }),
       );
     },
-    onError: (error) => showFailure('Could not close the page', error),
+    onError: (error) => showFailure(t`Could not close the page`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.sites(sessionId) }),
   });
 }

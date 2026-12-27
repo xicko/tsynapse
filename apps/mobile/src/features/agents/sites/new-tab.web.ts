@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { tellBlocked } from '@/components/tell-blocked';
 import { findShell } from '@/desktop/shell';
 import { openAddress } from '@/features/notes/open-address';
@@ -14,7 +15,7 @@ export function newTab(): NewTab {
   const tab = window.open('about:blank', '_blank');
   if (!tab) return { show: blocked, close: () => undefined };
   tab.opener = null;
-  tab.document.title = 'Opening the page…';
+  tab.document.title = t`Opening the page…`;
   return {
     show: (address) => {
       tab.location.replace(address);
