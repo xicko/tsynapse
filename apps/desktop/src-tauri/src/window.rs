@@ -48,7 +48,7 @@ pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Res
             NewWindowResponse::Deny
         })
         .on_page_load(|window, load| {
-            if load.event() == PageLoadEvent::Started {
+            if window.label() == LABEL && load.event() == PageLoadEvent::Started {
                 window.state::<Arc<Desktop>>().deliveries.stop_all();
             }
         })
