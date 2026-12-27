@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@tamagui/lucide-icons';
-import { useLayoutEffect, type ComponentProps } from 'react';
+import { useEffect, useLayoutEffect, type ComponentProps } from 'react';
 import { Pressable } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,16 @@ import { Button } from '../components/button';
 import { motion } from '../theme/motion';
 import { shadow } from '../theme/shadows';
 import { useAboveKeyboard } from './above-keyboard';
-import { hideToast, keepToastAtTop, useToastOnTop, type ShownToast } from './current-toast';
+import {
+  countToastDown,
+  hideToast,
+  keepToastAtTop,
+  pressToast,
+  useToastOnTop,
+  type ShownToast,
+} from './current-toast';
+import { useLeastTime } from './least-time';
+import { whileUsed } from './while-used';
 
 const looks = {
   done: { icon: CircleCheck, color: '$successText', live: 'polite' },
@@ -35,6 +44,7 @@ const moves = {
 
 function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
   const { icon: Icon, color, live } = looks[tone];
+  useEffect(() => countToastDown, []);
   return (
     <XStack
       width="92%"
@@ -48,6 +58,7 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
       borderWidth="$line.hairline"
       borderColor="$borderColor"
       boxShadow={shadow.menu}
+      {...whileUsed}
     >
       <Pressable
         role="alert"
@@ -71,16 +82,7 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
         </YStack>
       </Pressable>
       {action ? (
-        <Button
-          look="outline"
-          px="$3"
-          color="$accentText"
-          fontWeight="600"
-          onPress={() => {
-            hideToast();
-            action.onPress();
-          }}
-        >
+        <Button look="outline" px="$3" color="$accentText" fontWeight="600" onPress={pressToast}>
           {action.label}
         </Button>
       ) : null}
@@ -119,6 +121,7 @@ function Place({ edge, toast, style }: PlaceProps) {
 
 export function ToastHost({ coversButtons = false }: { readonly coversButtons?: boolean }) {
   const toast = useToastOnTop();
+  useLeastTime();
   const insets = useSafeAreaInsets();
   const bottom = insets.bottom + aboveTabs;
   const aboveKeyboard = useAboveKeyboard(bottom);

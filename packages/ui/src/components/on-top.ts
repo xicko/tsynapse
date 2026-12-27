@@ -1,6 +1,9 @@
 import { useEffect, useId, useSyncExternalStore } from 'react';
 
-export function shownOnTop<Shown>(whenMoved: (shown: Shown) => Shown | undefined) {
+export function shownOnTop<Shown>(
+  whenMoved: (shown: Shown) => Shown | undefined,
+  whenGone?: (shown: Shown) => void,
+) {
   const listeners = new Set<() => void>();
   let hosts: readonly string[] = [];
   let current: Shown | undefined;
@@ -14,8 +17,10 @@ export function shownOnTop<Shown>(whenMoved: (shown: Shown) => Shown | undefined
     return () => listeners.delete(listener);
   };
   const moveTo = (next: readonly string[]): void => {
+    const last = current;
     hosts = next;
-    show(current === undefined || hosts.length === 0 ? undefined : whenMoved(current));
+    show(last === undefined || hosts.length === 0 ? undefined : whenMoved(last));
+    if (last !== undefined && hosts.length === 0) whenGone?.(last);
   };
 
   function useOnTop(): Shown | undefined {

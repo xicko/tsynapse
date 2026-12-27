@@ -1,4 +1,4 @@
-import { showToast, timeToAct } from '@tsynapse/ui';
+import { showToast } from '@tsynapse/ui';
 import { AppState } from 'react-native';
 
 import { addAtCaret } from '@/drafts/caret-store';
@@ -36,7 +36,6 @@ const quietest = -55;
 const loudest = -10;
 
 const levels = new Set<(share: number) => void>();
-const removals = new Map<string, ReturnType<typeof setTimeout>>();
 const recognitions = new Map<string, AbortController>();
 let running: Running | undefined;
 
@@ -59,8 +58,6 @@ function change(draft: string, fields: Partial<Recording>): void {
 function drop(draft: string): void {
   const { byDraft, forget } = stateOf();
   const recording = byDraft[draft];
-  clearTimeout(removals.get(draft));
-  removals.delete(draft);
   if (!recording) return;
   forget(draft);
   useLiveStore.getState().forget(draft);
@@ -293,26 +290,21 @@ export async function finish(draft: string): Promise<void> {
   await turnIntoText(draft);
 }
 
-function takeBack(draft: string, id: string): void {
-  if (stateOf().byDraft[draft]?.id !== id) return;
-  clearTimeout(removals.get(draft));
-  removals.delete(draft);
-  change(draft, { cancelled: false, reason: 'taken_back' });
-}
-
 export async function cancel(draft: string): Promise<void> {
   const recording = stateOf().byDraft[draft];
-  if (!recording) return;
+  if (!recording || recording.cancelled) return;
+  const ifStillThere = (act: () => void) => () => {
+    if (stateOf().byDraft[draft]?.id === recording.id) act();
+  };
   change(draft, { cancelled: true });
   recognitions.get(draft)?.abort();
-  clearTimeout(removals.get(draft));
-  removals.set(
-    draft,
-    setTimeout(() => drop(draft), timeToAct),
-  );
   showToast({
     title: 'The recording is deleted',
-    action: { label: 'Take back', onPress: () => takeBack(draft, recording.id) },
+    action: {
+      label: 'Take back',
+      onPress: ifStillThere(() => change(draft, { cancelled: false, reason: 'taken_back' })),
+      onMissed: ifStillThere(() => drop(draft)),
+    },
   });
   await interrupt(draft, 'taken_back');
 }

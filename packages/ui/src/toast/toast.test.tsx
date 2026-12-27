@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { makeMutable } from 'react-native-reanimated';
 import { Button, View } from 'tamagui';
@@ -115,6 +116,46 @@ test('an action runs once, closes the toast and leaves time to press it', () => 
   fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
   expect(undo).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Deleted')).toBeNull();
+  jest.useRealTimers();
+});
+
+test('what an action missed is told once, also when another toast takes the place', () => {
+  jest.useFakeTimers();
+  const missed: string[] = [];
+  const deleted = (title: string) => {
+    const onMissed = () => void missed.push(title);
+    show({ title, action: { label: 'Undo', onPress: jest.fn(), onMissed } });
+  };
+  const { unmount } = renderThemed(<ToastHost />);
+  deleted('In time');
+  fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  deleted('Too late');
+  act(() => jest.advanceTimersByTime(timeToAct));
+  deleted('Replaced');
+  deleted('Closed');
+  fireEvent.press(screen.getByText('Closed'));
+  deleted('Left');
+  unmount();
+  act(() => jest.advanceTimersByTime(2 * timeToAct));
+  expect(missed).toEqual(['Too late', 'Replaced', 'Closed', 'Left']);
+  jest.useRealTimers();
+});
+
+test('a toast stays as long as the phone gives its owner to act', async () => {
+  jest.useFakeTimers();
+  const recommended = jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis');
+  recommended.mockResolvedValueOnce(30_000);
+  const { unmount } = renderThemed(<ToastHost />);
+  await act(async () => {});
+  show({ title: 'Deleted', action: { label: 'Undo', onPress: jest.fn() } });
+  act(() => jest.advanceTimersByTime(29_000));
+  expect(screen.getByText('Deleted')).toBeOnTheScreen();
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(screen.queryByText('Deleted')).toBeNull();
+  unmount();
+  recommended.mockResolvedValueOnce(0);
+  renderThemed(<ToastHost />);
+  await act(async () => {});
   jest.useRealTimers();
 });
 

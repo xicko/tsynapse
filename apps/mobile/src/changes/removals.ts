@@ -1,5 +1,5 @@
 import { hashKey, type MutationKey, type MutationOptions } from '@tanstack/react-query';
-import { showToast, timeToAct } from '@tsynapse/ui';
+import { showToast } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
@@ -68,22 +68,20 @@ export function useRemoval<Data, Variables extends Removed>(
         hidden: state.hidden.filter((other) => other !== one),
       }));
     const begin = () => {
-      stop();
+      if (!waiting.delete(begin)) return;
+      hideToast();
       const mutation = queryClient.getMutationCache().build(queryClient, options);
       mutation.execute(removed).then(bringBack, bringBack);
     };
-    const timer = setTimeout(begin, timeToAct);
-    const stop = () => {
-      clearTimeout(timer);
-      hideToast();
-      return waiting.delete(begin);
-    };
     const undo = () => {
-      if (stop()) bringBack();
+      if (waiting.delete(begin)) bringBack();
     };
 
     useHiddenStore.setState({ hidden: [...hidden, one] });
     waiting.add(begin);
-    const hideToast = showToast({ title, action: { label: 'Undo', onPress: undo } });
+    const hideToast = showToast({
+      title,
+      action: { label: 'Undo', onPress: undo, onMissed: begin },
+    });
   };
 }
