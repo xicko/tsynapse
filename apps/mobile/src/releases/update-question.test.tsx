@@ -65,10 +65,12 @@ describe('on Android', () => {
     await isAsked();
     expect(screen.getByText(`Version ${next}`)).toBeOnTheScreen();
     expect(screen.getByText(/Last time this took 80 seconds\./)).toBeOnTheScreen();
+    const cat = screen.getByTestId('quiet cat looksAround', { includeHiddenElements: true });
     press('Update now');
     expect(phone.updateCalls).toEqual(['install']);
     act(() => changeUpdate({ step: 'downloading', doneBytes: 20_000_000 }));
     expect(await screen.findByRole('progressbar')).toHaveProp('aria-valuenow', 25);
+    expect(cat).toBeOnTheScreen();
     act(() => changeUpdate({ step: 'installing' }));
     expect(await screen.findByText(/You can go on using the app\./)).toBeOnTheScreen();
     press('Hide');

@@ -70,14 +70,14 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
   const { phase, text, percent } = offer;
   return (
     <>
-      <Swap at={phase}>
-        <XStack items="flex-end" gap="$3">
-          <Spoken role="status" gap="$2" flex={1} minW={0}>
+      <XStack items="center" gap="$3">
+        <Swap at={phase} style={{ flex: 1, minWidth: 0 }}>
+          <Spoken role="status" gap="$2">
             <Text>{text}</Text>
           </Spoken>
-          {phase === 'asks' ? <QuietCat scene="looksAround" /> : null}
-        </XStack>
-      </Swap>
+        </Swap>
+        <QuietCat scene="looksAround" />
+      </XStack>
       <Reveal open={percent !== undefined}>
         <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
       </Reveal>
