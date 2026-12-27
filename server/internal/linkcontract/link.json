@@ -4615,6 +4615,21 @@
         ],
         "type": "object"
       },
+      "EndProgram": {
+        "additionalProperties": true,
+        "properties": {
+          "force": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "Ending": {
         "additionalProperties": true,
         "properties": {
@@ -6069,6 +6084,19 @@
         ],
         "type": "object"
       },
+      "ProgramEnded": {
+        "additionalProperties": true,
+        "properties": {
+          "left": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left"
+        ],
+        "type": "object"
+      },
       "PushOmitted": {
         "additionalProperties": true,
         "properties": {
@@ -6088,6 +6116,9 @@
       "RunningProgram": {
         "additionalProperties": true,
         "properties": {
+          "canEnd": {
+            "type": "boolean"
+          },
           "memoryBytes": {
             "format": "int64",
             "type": "integer"
@@ -10816,6 +10847,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.end_program": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndProgram"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramEnded"
                 }
               }
             },

@@ -58,6 +58,8 @@ On Linux the node reads only the sensor of the processor, because reading the on
 
 **The largest programs are read only while somebody looks:** the ten that hold the most memory, and up to ten others that keep the processor busiest. All processes of one program count together, on macOS all of one app. A program has the name of its file, because its title can hold what it was started with. macOS tells only about the programs of the account that the node runs with.
 
+**A program ends after a question.** The node asks its oldest processes to end, on Windows by closing their windows, and looks for 3 seconds what is left. Only then the app offers force, with a second question. The node compares when a process began right before it ends it, because the system gives the id of an ended one to another.
+
 ## Which device is in use
 
 `tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. The app says "In use now" on its row and its page, there also since when. Two devices can be in use at once.

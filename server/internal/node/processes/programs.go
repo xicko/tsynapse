@@ -3,6 +3,7 @@ package processes
 import (
 	"cmp"
 	"context"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -23,10 +24,13 @@ type Program struct {
 	Processes int
 	Processor float64
 	Memory    int64
+	CanEnd    bool
 }
 
 type running struct {
 	name    string
+	parent  int
+	isOwn   bool
 	started int64
 	spent   time.Duration
 	memory  int64
@@ -78,12 +82,15 @@ func largest(before, now map[int]running, whole time.Duration) []Program {
 		processes int
 		spent     time.Duration
 		memory    int64
+		isOwn     bool
 	}
 	sums := map[string]sum{}
+	kept := keptBy(now, os.Getpid())
 	for id, process := range now {
 		one := sums[process.name]
 		one.processes++
 		one.memory += process.memory
+		one.isOwn = one.isOwn || process.isOwn
 		if earlier, isKnown := before[id]; isKnown && earlier.started == process.started {
 			one.spent += max(0, process.spent-earlier.spent)
 		}
@@ -91,7 +98,10 @@ func largest(before, now map[int]running, whole time.Duration) []Program {
 	}
 	programs := make([]Program, 0, len(sums))
 	for name, one := range sums {
-		programs = append(programs, Program{Name: name, Processes: one.processes, Processor: percent(one.spent, whole), Memory: one.memory})
+		programs = append(programs, Program{
+			Name: name, Processes: one.processes, Processor: percent(one.spent, whole), Memory: one.memory,
+			CanEnd: one.isOwn && !kept.has(name),
+		})
 	}
 	byMemory := func(a, b Program) int { return cmp.Or(cmp.Compare(b.Memory, a.Memory), cmp.Compare(a.Name, b.Name)) }
 	slices.SortFunc(programs, byMemory)

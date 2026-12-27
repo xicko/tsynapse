@@ -127,6 +127,9 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodRunningPrograms: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.largestPrograms(ctx)
 		},
+		nodelink.MethodEndProgram: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.endProgram(ctx, body)
+		},
 		nodelink.MethodFileRequest: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.requests.Take(ctx, node.HubOf(hub), body)
 		},

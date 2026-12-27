@@ -2201,6 +2201,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/running-programs/stop': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** End all processes of one program of the account that tsynapse runs with. Needs a computer that allows terminals. Only for its owner */
+    readonly post: operations['stop-running-program'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/unread-messages': {
     readonly parameters: {
       readonly query?: never;
@@ -6490,6 +6507,12 @@ export interface components {
       /** @description The new text, which also replaces the attachments. Empty only together with attachments */
       readonly text?: string;
     };
+    readonly EndInputBody: {
+      /** @description Ends it without letting it save anything */
+      readonly force?: boolean;
+      /** @description As the list of running programs has it */
+      readonly name: string;
+    };
     readonly ErrorDetail: {
       /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
       readonly location?: string;
@@ -8029,6 +8052,13 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly ProgramEnded: {
+      /**
+       * Format: int64
+       * @description How many of its processes still run a few seconds later. They may wait for an answer on the screen, or need force
+       */
+      readonly left: number;
+    };
     readonly ProgramList: {
       /** @description The apps for phones and desktops that the hub gives out. A release without an app for Macs leaves the one of an earlier release here, with its own version. Absent when there are none */
       readonly apps?: readonly components['schemas']['ReleasedApp'][];
@@ -8354,6 +8384,8 @@ export interface components {
       readonly confirmed?: boolean;
     };
     readonly RunningProgram: {
+      /** @description False when it belongs to another account, or when the computer or its connection needs it */
+      readonly canEnd: boolean;
       /**
        * Format: int64
        * @description Without what it shares with other programs
@@ -9378,6 +9410,7 @@ export type DiskHistory = components['schemas']['DiskHistory'];
 export type DiskOverTime = components['schemas']['DiskOverTime'];
 export type DiskRoom = components['schemas']['DiskRoom'];
 export type EditMessageInputBody = components['schemas']['EditMessageInputBody'];
+export type EndInputBody = components['schemas']['EndInputBody'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
@@ -9507,6 +9540,7 @@ export type ProblemList = components['schemas']['ProblemList'];
 export type ProcessorLoad = components['schemas']['ProcessorLoad'];
 export type ProcessorVitals = components['schemas']['ProcessorVitals'];
 export type Program = components['schemas']['Program'];
+export type ProgramEnded = components['schemas']['ProgramEnded'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type ProjectTokenUse = components['schemas']['ProjectTokenUse'];
 export type Proof = components['schemas']['Proof'];
@@ -14446,6 +14480,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['RunningPrograms'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'stop-running-program': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['EndInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ProgramEnded'];
         };
       };
       /** @description Error */

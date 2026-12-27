@@ -6,6 +6,7 @@ import { percentShown } from '@/features/agents/load/load-words';
 import { formatBytes } from '@/features/files/file-facts';
 import { problemOf } from '@/hub/failure';
 
+import { useEndProgram } from './end-program';
 import { useRunningPrograms } from './use-running-programs';
 
 const columns: readonly Column<RunningProgram>[] = [
@@ -30,23 +31,33 @@ const columns: readonly Column<RunningProgram>[] = [
 
 const busiestFirst = { key: 'processor', descending: true } as const;
 const nothing: readonly RunningProgram[] = [];
+const canBeEnded = ({ canEnd }: RunningProgram) => canEnd;
 
 export function LargestPrograms({ deviceId }: { readonly deviceId: string }) {
   const { data, error, refetch } = useRunningPrograms(deviceId);
+  const { end, isEnding } = useEndProgram(deviceId);
+  const items = data?.items ?? nothing;
   return (
     <YStack gap="$2">
       <DataTable
         label="Largest programs"
         columns={columns}
-        rows={data?.items ?? nothing}
+        rows={items}
         keyOf={({ name }) => name}
         empty="No program is running."
         sortedBy={busiestFirst}
         pageSize={10}
-        busy={!data && !error}
+        busy={isEnding || (!data && !error)}
         problem={problemOf(error)}
         onRetry={() => void refetch()}
+        onPress={(program) => void end(program)}
+        canPress={canBeEnded}
       />
+      {items.some(canBeEnded) ? (
+        <Text fontSize="$2" color="$textMuted">
+          Press a program to end it.
+        </Text>
+      ) : null}
       {data?.ownOnly ? (
         <Text fontSize="$2" color="$textMuted">
           macOS tells only about the programs of this account.

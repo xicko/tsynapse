@@ -92,6 +92,7 @@ var methods = map[string]method{
 	nodelink.MethodFileNotSent:     call(nodelink.FileNotSent{}, nothing{}),
 	nodelink.MethodPackages:        call(nothing{}, nodelink.PackageLists{}),
 	nodelink.MethodRunningPrograms: call(nothing{}, nodelink.RunningPrograms{}),
+	nodelink.MethodEndProgram:      call(nodelink.EndProgram{}, nodelink.ProgramEnded{}),
 	nodelink.MethodPackageFile:     call(nodelink.PackageLists{}, nodelink.PackageCommand{}),
 	nodelink.MethodTmuxList:        call(nothing{}, nodelink.TmuxList{}),
 	nodelink.MethodTmuxAttach:      call(nodelink.TmuxAttach{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),

@@ -18,9 +18,20 @@ func listRunning() (map[int]running, error) {
 		if !isKnown {
 			continue
 		}
-		found[process.id] = running{name: nameOf(process.id), started: process.started, spent: weighed.spent, memory: weighed.memory}
+		found[process.id] = running{
+			name: nameOf(process.id), parent: process.parent, isOwn: true,
+			started: process.started, spent: weighed.spent, memory: weighed.memory,
+		}
 	}
 	return found, nil
+}
+
+func startOf(id int) (int64, bool) {
+	process, err := unix.SysctlKinfoProc("kern.proc.pid", id)
+	if err != nil || process.Proc.P_stat == zombie {
+		return 0, false
+	}
+	return process.Proc.P_starttime.Nano(), true
 }
 
 func nameOf(id int) string {

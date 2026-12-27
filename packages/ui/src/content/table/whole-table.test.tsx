@@ -82,6 +82,13 @@ test('a pressed row says which one it was, after sorting too', () => {
   expect(onPress.mock.calls).toEqual([[some[3]]]);
 });
 
+test('a row that cannot be pressed is no button and still says everything', () => {
+  const canPress = ({ files }: Computer) => files !== 0;
+  renderThemed(table(some, { canPress }));
+  expect(shown().map(nameOf)).toEqual(['desk 10', 'Desk 2', 'Émile']);
+  expect(screen.getByLabelText('attic, Files: 0')).toBeOnTheScreen();
+});
+
 test('a problem never claims that there is nothing, and rows that are known stay', () => {
   const onRetry = jest.fn();
   const { rerender } = renderThemed(table([], { problem: 'The hub is away', onRetry }));

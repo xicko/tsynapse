@@ -80,10 +80,24 @@ type RunningProgram struct {
 	Processes   int     `json:"processes"`
 	Percent     float64 `json:"percent" doc:"Of the processors of the whole computer, in the moment before the answer"`
 	MemoryBytes int64   `json:"memoryBytes" doc:"Without what it shares with other programs"`
+	CanEnd      bool    `json:"canEnd" doc:"False when it belongs to another account, or when the computer or its connection needs it"`
+}
+
+type endInput struct {
+	DeviceID string `path:"deviceId" maxLength:"200"`
+	Body     struct {
+		Name  string `json:"name" minLength:"1" maxLength:"100" doc:"As the list of running programs has it"`
+		Force bool   `json:"force,omitempty" doc:"Ends it without letting it save anything"`
+	}
+}
+
+type ProgramEnded struct {
+	Left int `json:"left" doc:"How many of its processes still run a few seconds later. They may wait for an answer on the screen, or need force"`
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device-vitals", http.MethodGet, "/devices/{deviceId}/vitals", tag, "Ask a connected computer how busy, full and warm it is now. Only for its owner", http.StatusOK), s.live)
 	huma.Register(api, core.Operation("get-device-vital-history", http.MethodGet, "/devices/{deviceId}/vital-history", tag, "Read how busy, full and warm a computer was, in steps of a minute or longer, for up to 7 days. Only for its owner", http.StatusOK), s.history)
 	huma.Register(api, core.Operation("get-running-programs", http.MethodGet, "/devices/{deviceId}/running-programs", tag, "Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.programs)
+	huma.Register(api, core.Operation("stop-running-program", http.MethodPost, "/devices/{deviceId}/running-programs/stop", tag, "End all processes of one program of the account that tsynapse runs with. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.endProgram)
 }

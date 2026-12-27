@@ -32,6 +32,7 @@ type Service struct {
 	queries *store.Queries
 	nodes   core.Nodes
 	devices core.Devices
+	audit   core.Audit
 	logger  *slog.Logger
 	now     func() time.Time
 
@@ -50,6 +51,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries:   store.New(dependencies.Database),
 		nodes:     dependencies.Nodes,
 		devices:   dependencies.Devices,
+		audit:     dependencies.Audit,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,
 		startedAt: dependencies.Now(),

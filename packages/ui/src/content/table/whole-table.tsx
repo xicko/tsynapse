@@ -24,6 +24,7 @@ export type WholeTableProps<Row> = {
   readonly problem?: string | undefined;
   readonly onRetry?: () => void;
   readonly onPress?: (row: Row) => void;
+  readonly canPress?: (row: Row) => boolean;
 };
 
 export function WholeTable<Row extends object>({
@@ -38,6 +39,7 @@ export function WholeTable<Row extends object>({
   problem,
   onRetry,
   onPress,
+  canPress,
 }: WholeTableProps<Row>) {
   const { shown, directionOf, sortBy, page, pages, setPage } = useSortedPages({
     columns,
@@ -83,7 +85,7 @@ export function WholeTable<Row extends object>({
                     columns={columns}
                     row={row}
                     place={first + index}
-                    onPress={onPress}
+                    onPress={!canPress || canPress(row) ? onPress : undefined}
                   />
                 ))}
               </YStack>

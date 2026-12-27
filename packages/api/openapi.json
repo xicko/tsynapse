@@ -6293,6 +6293,25 @@
         ],
         "type": "object"
       },
+      "EndInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "force": {
+            "description": "Ends it without letting it save anything",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "As the list of running programs has it",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -10178,6 +10197,20 @@
         ],
         "type": "object"
       },
+      "ProgramEnded": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "description": "How many of its processes still run a few seconds later. They may wait for an answer on the screen, or need force",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left"
+        ],
+        "type": "object"
+      },
       "ProgramList": {
         "additionalProperties": false,
         "properties": {
@@ -11019,6 +11052,10 @@
       "RunningProgram": {
         "additionalProperties": false,
         "properties": {
+          "canEnd": {
+            "description": "False when it belongs to another account, or when the computer or its connection needs it",
+            "type": "boolean"
+          },
           "memoryBytes": {
             "description": "Without what it shares with other programs",
             "format": "int64",
@@ -11042,7 +11079,8 @@
           "name",
           "processes",
           "percent",
-          "memoryBytes"
+          "memoryBytes",
+          "canEnd"
         ],
         "type": "object"
       },
@@ -20675,6 +20713,58 @@
           }
         },
         "summary": "Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/running-programs/stop": {
+      "post": {
+        "operationId": "stop-running-program",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramEnded"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End all processes of one program of the account that tsynapse runs with. Needs a computer that allows terminals. Only for its owner",
         "tags": [
           "devices"
         ]

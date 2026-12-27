@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"strconv"
 	"strings"
 	"syscall"
@@ -56,6 +57,10 @@ func perform(work []string) {
 		must(left.Start())
 	case "wait":
 		say("waits")
+		forever()
+	case "ignore":
+		signal.Ignore(syscall.SIGTERM)
+		say("ignores")
 		forever()
 	}
 }
