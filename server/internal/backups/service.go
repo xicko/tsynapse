@@ -70,6 +70,7 @@ func (s *Service) Run(ctx context.Context) error {
 	defer s.stop()
 	s.beginAt(s.dependencies.Now().Add(firstDelay))
 	s.attempt(ctx, "remove what an interrupted trial left", func(ctx context.Context) error { return backup.ForgetTrial(ctx, s.place) })
+	s.attempt(ctx, "remove what an interrupted restore left", func(ctx context.Context) error { return backup.ForgetInterrupted(ctx, s.place) })
 	s.pause(ctx, firstDelay)
 	for ctx.Err() == nil {
 		s.attempt(ctx, "look after the backups", s.look)

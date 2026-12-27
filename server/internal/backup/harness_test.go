@@ -58,14 +58,15 @@ func (p hubPlace) administer(t *testing.T, statement string) {
 	t.Helper()
 	settings := p.pool.Config().ConnConfig.Copy()
 	settings.Database = maintenanceDatabase
-	connection, err := pgx.ConnectConfig(t.Context(), settings)
+	ctx := context.WithoutCancel(t.Context())
+	connection, err := pgx.ConnectConfig(ctx, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := connection.Exec(t.Context(), statement); err != nil {
+	if _, err := connection.Exec(ctx, statement); err != nil {
 		t.Fatalf("%s: %v", statement, err)
 	}
-	if err := connection.Close(t.Context()); err != nil {
+	if err := connection.Close(ctx); err != nil {
 		t.Fatal(err)
 	}
 }

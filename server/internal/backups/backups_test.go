@@ -3,7 +3,11 @@ package backups
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
+	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -195,6 +199,27 @@ func TestABackupIsMadeWhenSomebodyAsks(t *testing.T) {
 	go func() { ended <- hub.service.Run(ctx) }()
 	coretest.WantStatus(t, hub.api.Post("/backups").Code, http.StatusAccepted)
 	until.True(t, "a backup is made", func() bool { return hub.state(t).Last != nil })
+	stop()
+	if err := until.Received(t, ended); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAHubThatStartsRemovesWhatAnInterruptedRestoreLeft(t *testing.T) {
+	t.Parallel()
+	hub := newHarness(t)
+	staging := filepath.Join(hub.Dependencies.Config.FilesDir, ".restore")
+	if err := os.Mkdir(staging, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	hub.write(t, ".restore/a file", "on its way back")
+	ctx, stop := context.WithCancel(t.Context())
+	ended := make(chan error, 1)
+	go func() { ended <- hub.service.Run(ctx) }()
+	until.True(t, "the files are removed", func() bool {
+		_, err := os.Lstat(staging)
+		return errors.Is(err, fs.ErrNotExist)
+	})
 	stop()
 	if err := until.Received(t, ended); err != nil {
 		t.Fatal(err)
