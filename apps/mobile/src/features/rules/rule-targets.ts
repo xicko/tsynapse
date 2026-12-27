@@ -29,6 +29,7 @@ export function useRuleTargets() {
     areKnown: devices !== undefined && jobs !== undefined,
     phones: phonesOf(all).map(named),
     devices: all.map(named),
+    everyComputer: all.filter(isComputer).map(named),
     computers: wakeable.map(named),
     ringing: all.filter(({ os }) => os.toLowerCase() === 'android').map(named),
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
@@ -53,7 +54,8 @@ function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
     const app = chosenApp(draft);
     return words || app ? triggerWords({ kind, words }, app?.name) : undefined;
   }
-  if (kind === 'problem' && !problem) return triggerWords({ kind }, undefined);
+  const isForAll = kind === 'problem' ? !problem : kind === 'agent-done' && !deviceId;
+  if (isForAll) return triggerWords({ kind }, undefined);
   const [choices, id] =
     kind === 'problem'
       ? [targets.problems, problem]

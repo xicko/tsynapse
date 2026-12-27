@@ -27,6 +27,7 @@ const happenings: Readonly<Record<string, Happening>> = {
   problem: (problem) => (problem ? inside(problem) : 'there is a problem'),
   'job-done': (job) => `${orLostJob(job)} is done`,
   'job-failed': (job) => `${orLostJob(job)} fails`,
+  'agent-done': (computer) => `an agent${computer ? ` on ${computer}` : ''} is done`,
 } satisfies Record<TriggerKind, Happening>;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {

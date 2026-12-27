@@ -1,6 +1,7 @@
 import type { Rule } from '@tsynapse/api';
 import {
   Bell,
+  Bot,
   CircleCheck,
   CircleX,
   House,
@@ -33,6 +34,7 @@ const icons: Readonly<Record<string, typeof House>> = {
   problem: TriangleAlert,
   'job-done': CircleCheck,
   'job-failed': CircleX,
+  'agent-done': Bot,
 } satisfies Record<TriggerKind, typeof House>;
 
 type RuleRowProps = {

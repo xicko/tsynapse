@@ -195,6 +195,30 @@ test('a problem runs a job, and a job that fails sends a message', async () => {
   await sheetToClose('New rule');
 });
 
+test('a device of one choice is forgotten with another', async () => {
+  rules = [];
+  await openRules();
+  press('New rule');
+  fireEvent.press(await screen.findByRole('radio', { name: 'phone' }));
+  pick('radio', 'An agent is done');
+  expect(screen.queryByRole('radio', { name: 'phone' })).toBeNull();
+  expect(screen.getByRole('radio', { name: 'Any computer' })).toBeChecked();
+  pick('checkbox', 'Ring a phone');
+  pick('checkbox', 'phone');
+  expect(screen.getByText('When an agent is done, ring phone')).toBeOnTheScreen();
+  pick('radio', 'server');
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toMatchObject([
+      {
+        name: 'When an agent on server is done, ring phone',
+        trigger: { kind: 'agent-done', deviceId: 'server' },
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+});
+
 test('a rule is turned off in the list', async () => {
   await openRules();
   fireEvent.press(await screen.findByRole('switch', { name: 'Arrive enabled' }));

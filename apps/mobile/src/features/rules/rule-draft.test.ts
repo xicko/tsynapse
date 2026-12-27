@@ -87,6 +87,18 @@ test('a rule for a problem or for the end of a job stays what it is', () => {
   });
 });
 
+test('a rule for agents takes one computer or every one', () => {
+  const rule = createRule({
+    trigger: { kind: 'agent-done', deviceId: 'desk' },
+    triggerName: 'desk',
+  });
+  expect(sentenceOf(rule)).toBe('When an agent on desk is done, wake desk');
+  expect(checkDraft(draftOf(rule), '')).toMatchObject({ body: { trigger: rule.trigger } });
+  expect(checkDraft({ ...draftOf(rule), deviceId: undefined }, '')).toMatchObject({
+    body: { trigger: { kind: 'agent-done' } },
+  });
+});
+
 test('a rule for every problem lost nothing, one for a deleted job did', () => {
   const { triggerName: _, ...rule } = createRule({ trigger: { kind: 'problem' } });
   expect(sentenceOf(rule)).toBe('When there is a problem, wake desk');

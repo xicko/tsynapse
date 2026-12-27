@@ -15,6 +15,7 @@ const triggers = [
   { value: 'problem', label: 'There is a problem' },
   { value: 'job-done', label: 'A job is done' },
   { value: 'job-failed', label: 'A job fails' },
+  { value: 'agent-done', label: 'An agent is done' },
 ] as const satisfies readonly { readonly value: TriggerKind; readonly label: string }[];
 
 const deeds = [
@@ -43,6 +44,10 @@ function Nothing({ children }: { readonly children: string }) {
 
 const noJobs = 'There is no job yet. Make one under Jobs first.';
 const anyApp = 'any';
+const everywhere = 'any';
+
+const whereOf = (trigger: TriggerKind) =>
+  isAboutHome(trigger) ? 'home' : trigger === 'agent-done' ? 'agent' : 'device';
 
 function MessageFields({ draft, problems, onChange }: Omit<RuleFieldsProps, 'targets'>) {
   const { app, onlyApp, words } = draft;
@@ -122,10 +127,26 @@ function JobField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   );
 }
 
+function AgentField({ draft, targets, problems, onChange }: RuleFieldsProps) {
+  return (
+    <ChoiceGroup
+      label="Computer"
+      choices={[{ value: everywhere, label: 'Any computer' }, ...targets.everyComputer]}
+      selected={draft.deviceId ?? everywhere}
+      error={problems['trigger.deviceId']}
+      hint="An agent that a job started does not count. Choose the job instead."
+      onSelect={(chosen) =>
+        onChange({ deviceId: chosen === everywhere ? undefined : chosen }, 'trigger.deviceId')
+      }
+    />
+  );
+}
+
 function DetailFields(props: RuleFieldsProps) {
   const { trigger } = props.draft;
   if (trigger === 'message') return <MessageFields {...props} />;
   if (trigger === 'problem') return <ProblemField {...props} />;
+  if (trigger === 'agent-done') return <AgentField {...props} />;
   return isAboutJob(trigger) ? <JobField {...props} /> : <DeviceField {...props} />;
 }
 
@@ -135,7 +156,7 @@ export function TriggerFields(props: RuleFieldsProps) {
     onChange(
       {
         trigger,
-        ...(isAboutHome(trigger) === isAboutHome(draft.trigger) ? {} : { deviceId: undefined }),
+        ...(whereOf(trigger) === whereOf(draft.trigger) ? {} : { deviceId: undefined }),
       },
       'trigger.deviceId',
       'trigger.words',

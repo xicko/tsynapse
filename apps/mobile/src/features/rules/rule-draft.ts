@@ -106,6 +106,8 @@ function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
       return messageTrigger(draft);
     case 'problem':
       return { kind, ...(problem ? { problem } : {}) };
+    case 'agent-done':
+      return { kind, ...(deviceId ? { deviceId } : {}) };
     case 'job-done':
     case 'job-failed':
       return jobId ? { kind, jobId } : undefined;
