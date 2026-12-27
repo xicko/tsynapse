@@ -13,6 +13,7 @@ import expo.modules.tsynapsenative.transfers.DamagedFileException
 import expo.modules.tsynapsenative.transfers.FullPhoneException
 import expo.modules.tsynapsenative.transfers.TransferException
 import expo.modules.tsynapsenative.transfers.WifiNeededException
+import expo.modules.tsynapsenative.tryTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,12 +89,12 @@ internal class Updates(
 
   fun look() = plans.lookNow()
 
-  fun processStarted() {
+  fun processStarted() = tryTo("asking how often the app ended") {
     val ends = failures.lately(lately).filter { it.kind.endedTheApp }
     if (ends.size >= TOO_MANY_ENDS && memory.isNewEnd(ends.first().at)) offerRepair()
   }
 
-  fun offerRepair() {
+  fun offerRepair() = tryTo("offering a version that may repair the app") {
     logInfo("the app does not work, a newer version may repair it")
     isBroken = true
     memory.forgetAnswers()
@@ -227,7 +228,7 @@ internal class Updates(
 
   private fun show(view: UpdateView) {
     shown.value = view
-    if (noticeWaits && view.step in failures) notice.tellThatItFailed()
+    if (noticeWaits && view.step in failedSteps) notice.tellThatItFailed()
     noticeWaits = false
   }
 
@@ -282,6 +283,6 @@ internal class Updates(
     val waitsForOwner =
       setOf(PackageInstaller.STATUS_PENDING_USER_ACTION, PackageInstaller.STATUS_FAILURE_ABORTED)
     val asks = setOf(Step.SWITCHED_OFF, Step.WAITS_FOR_WIFI, Step.WAITS_FOR_REST, Step.CONFIRM)
-    val failures = setOf(Step.HUB_AWAY, Step.PHONE_FULL, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
+    val failedSteps = setOf(Step.HUB_AWAY, Step.PHONE_FULL, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
   }
 }

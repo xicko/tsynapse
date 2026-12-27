@@ -8,6 +8,7 @@ import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.SettingName
 import expo.modules.tsynapsenative.storage.readSetting
 import expo.modules.tsynapsenative.storage.saveSetting
+import expo.modules.tsynapsenative.tryTo
 
 internal enum class FailureKind(val value: String, val endedTheApp: Boolean = true) {
   CRASH("crash"),
@@ -32,7 +33,9 @@ internal class AppFailures(
 
   fun lately(millis: Long): List<AppFailure> = since(now() - millis)
 
-  fun pageFailed() = database.writableDatabase.saveSetting(SettingName.PAGE_FAILED, now().toString())
+  fun pageFailed() = tryTo("remembering the page that failed") {
+    database.writableDatabase.saveSetting(SettingName.PAGE_FAILED, now().toString())
+  }
 
   private fun lastFailedPage(): AppFailure? =
     database.readableDatabase.readSetting(SettingName.PAGE_FAILED)?.toLongOrNull()?.let { AppFailure(it, FailureKind.PAGE) }

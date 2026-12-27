@@ -57,7 +57,7 @@ class AppFailuresTest {
   }
 
   @Test
-  @Config(sdk = [29])
+  @Config(sdk = [28])
   fun `an older Android tells no ends, and that is known`() {
     failures.pageFailed()
     assertFalse(failures.knowsEnds)
