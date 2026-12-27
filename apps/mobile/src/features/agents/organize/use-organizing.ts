@@ -11,16 +11,13 @@ import { revealHidden } from '../text/plain-text';
 import { useOrganizeSession } from './organize-queries';
 
 export function useOrganizing(session: AgentSession) {
-  const { mutate, isPending } = useOrganizeSession(session);
+  const { mutateAsync, isPending } = useOrganizeSession(session);
   const pinned = isPinned(session);
   const archived = session.archived === true;
   const knowsArchive = session.archived !== undefined;
 
   const change = (body: ChangeSessionInputBody, onSaved?: () => void) =>
-    mutate(body, {
-      onSuccess: onSaved,
-      onError: (error) => showFailure('Not saved', error),
-    });
+    void mutateAsync(body).then(onSaved, (error: unknown) => showFailure('Not saved', error));
   const takeBack = () => change({ archived: false });
 
   return {

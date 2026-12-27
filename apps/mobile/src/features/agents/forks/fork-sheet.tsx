@@ -9,7 +9,7 @@ import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
-import { useSheetOpen } from '@/components/use-sheet-open';
+import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { failureMessage } from '@/hub/failure';
@@ -88,7 +88,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
   const found = useObstacle(session, answer);
   const provider = useSessionProvider(session);
   const { mutateAsync } = useFork(answer);
-  const open = useSheetOpen();
+  const open = useStillShown();
   const form = useSheetForm({
     sheetId,
     fields: ['prompt'],

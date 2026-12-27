@@ -1,8 +1,11 @@
 import type { AnswerResult, ChatLine, Notification } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { useState } from 'react';
+import { Text } from 'tamagui';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { AnswerArea } from './answer-area';
@@ -25,6 +28,17 @@ const chat: Notification = {
 const field = () => screen.getByLabelText('Answer Ann');
 const answers = () => hub.requests.filter(({ path }) => path.endsWith('/answers'));
 
+function PageToLeave({ notification }: { readonly notification: Notification }) {
+  const [isLeft, setIsLeft] = useState(false);
+  if (isLeft) return null;
+  return (
+    <>
+      <AnswerArea notification={notification} />
+      <Text onPress={() => setIsLeft(true)}>Leave</Text>
+    </>
+  );
+}
+
 function show(notification: Notification = chat, lines: readonly ChatLine[] = []) {
   hub.answer('get', '/devices', {
     items: [
@@ -33,7 +47,7 @@ function show(notification: Notification = chat, lines: readonly ChatLine[] = []
     ],
   });
   hub.answer('get', '/notifications/{notificationId}/chat', { items: lines });
-  renderWithHub(hub, <AnswerArea notification={notification} />);
+  renderWithHub(hub, <PageToLeave notification={notification} />);
 }
 
 const endsWith = (outcome: AnswerResult['outcome']) => hub.answer('post', path, { outcome });
@@ -68,6 +82,23 @@ test.each<[AnswerResult['outcome'], string, RegExp]>([
   expect(await screen.findByText(title)).toBeOnTheScreen();
   expect(screen.getByText(message)).toBeOnTheScreen();
   expect(field()).toHaveDisplayValue(`Yes, ${outcome}`);
+});
+
+test('an answer that did not arrive says so when its page was left', async () => {
+  const phone = createGate();
+  hub.respond('post', path, async () => {
+    await phone.pass();
+    return json(200, { outcome: 'unreachable' });
+  });
+  show();
+  await screen.findByText('On My phone');
+  write('Yes');
+  await waitFor(() => expect(phone.wasReached()).toBe(true));
+  fireEvent.press(screen.getByText('Leave'));
+  expect(screen.queryByLabelText('Answer Ann')).toBeNull();
+  phone.open();
+  expect(await screen.findByText('Nothing was sent')).toBeOnTheScreen();
+  expect(screen.getByText(/^My phone did not fetch it/)).toBeOnTheScreen();
 });
 
 test.each([

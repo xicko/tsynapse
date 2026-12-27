@@ -1,6 +1,7 @@
 import type { AgentSession, AgentTakeBack, AgentTurn, AgentTurnList } from '@tsynapse/api';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { holdThenFail } from '@/testing/hold-then-fail';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { installFakeAgents, noChanges } from '../testing/fake-agents';
@@ -120,6 +121,20 @@ test('files that changed since the look are shown again before anything happens'
   expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
   expect(sent()).toHaveLength(2);
   await sheetToClose('Undo turn 2');
+});
+
+test('an undo that fails after its sheet was closed says so', async () => {
+  const answer = holdThenFail(hub, 'post', path, 'The folder cannot be written.');
+  await openChanges();
+  fireEvent.press(await button('Undo turn 2'));
+  await screen.findByText('2 files change');
+  fireEvent.press(await button('Undo'));
+  await waitFor(() => expect(answer.wasReached()).toBe(true));
+  fireEvent.press(await button('Cancel'));
+  await waitFor(() => expect(screen.queryByText('2 files change')).not.toBeOnTheScreen());
+  answer.open();
+  expect(await screen.findByText('Undo turn 2 did not work')).toBeOnTheScreen();
+  expect(screen.getByText('The folder cannot be written.')).toBeOnTheScreen();
 });
 
 test.each([

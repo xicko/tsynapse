@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';
 
-import { useSheetOpen } from './use-sheet-open';
+import { useStillShown } from './use-still-shown';
 
 type FieldProblems<Field extends string> = Partial<Record<Field, string>>;
 type Problems<Field extends string> = {
@@ -43,7 +43,7 @@ export function useSheetForm<Field extends string>({
   const [problems, setProblems] = useState<Problems<Field>>({ fields: {} });
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
-  const open = useSheetOpen();
+  const open = useStillShown();
 
   const finish = async (success: Success | undefined) => {
     if (open.current) await SheetManager.hide(sheetId);

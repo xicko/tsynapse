@@ -5,6 +5,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -129,16 +130,19 @@ type EndSessionProps = {
 
 function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
   const ending = useEndTmux({ nodeId, id: tmux.sessionId });
+  const shown = useStillShown();
   const session = useTmuxSessions(true).find(
     (known) => known.nodeId === nodeId && known.id === tmux.sessionId,
   );
   const name = sessionTitle(tmux);
   const end = async () => {
     if (!(await confirmEnd({ name, computer, session }))) return;
-    ending.mutate(undefined, {
-      onSuccess: () => void SheetManager.hide(sheetId, { payload: undefined }),
-      onError: (error) => showFailure(`Could not end “${name}”`, error),
-    });
+    await ending.mutateOnce()?.then(
+      () => {
+        if (shown.current) void SheetManager.hide(sheetId, { payload: undefined });
+      },
+      (error: unknown) => showFailure(`Could not end “${name}”`, error),
+    );
   };
   return (
     <Button icon={Trash2} busy={ending.isPending} onPress={() => void end()}>
@@ -149,15 +153,18 @@ function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
 
 function CloseTerminal({ terminalId, computer }: OptionsRequest) {
   const closing = useCloseTerminal(terminalId);
+  const shown = useStillShown();
   const { data: terminals } = useTerminals(true);
   const terminal = terminals?.find(({ id }) => id === terminalId);
   const { running, tmux } = terminal ?? {};
   const close = async () => {
     if (!tmux && !(await confirmClose({ computer, running }))) return;
-    closing.mutate(undefined, {
-      onSuccess: () => void SheetManager.hide(sheetId, { payload: 'closed' }),
-      onError: (error) => showFailure('Could not close the terminal', error),
-    });
+    await closing.mutateOnce()?.then(
+      () => {
+        if (shown.current) void SheetManager.hide(sheetId, { payload: 'closed' });
+      },
+      (error: unknown) => showFailure('Could not close the terminal', error),
+    );
   };
   if (terminal && tmux) {
     return (

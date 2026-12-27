@@ -12,13 +12,10 @@ import { useChangeProject } from './project-queries';
 
 export function useOrganizeProject(project: AgentProject) {
   const { id: projectId, name, pinned = false, hidden = false } = project;
-  const { mutate, isPending } = useChangeProject(projectId);
+  const { mutateOnce, isPending } = useChangeProject(projectId);
 
   const change = (body: ChangeProjectInputBody, onSaved?: () => void) =>
-    mutate(body, {
-      onSuccess: onSaved,
-      onError: (error) => showFailure('Not saved', error),
-    });
+    void mutateOnce(body)?.then(onSaved, (error: unknown) => showFailure('Not saved', error));
   const show = () => change({ hidden: false });
 
   return {

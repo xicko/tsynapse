@@ -5,6 +5,7 @@ import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
+import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { wasRefused } from '@/features/agents/refused';
 import { newId } from '@/features/files/transfers/transfer';
@@ -25,13 +26,17 @@ type AnswerProblemProps = {
   readonly deviceName: string | undefined;
 };
 
-function AnswerProblem({ answer: { data, error, isPending }, deviceName }: AnswerProblemProps) {
+function wordsForError(error: unknown) {
   const isRefused = wasRefused(error);
+  return {
+    title: isRefused ? 'Nothing was sent' : 'Not confirmed',
+    message: `${failureMessage(error)}${isRefused ? '' : ' Send it again, it arrives only once.'}`,
+  };
+}
+
+function AnswerProblem({ answer: { data, error, isPending }, deviceName }: AnswerProblemProps) {
   const words = error
-    ? {
-        title: isRefused ? 'Nothing was sent' : 'Not confirmed',
-        message: `${failureMessage(error)}${isRefused ? '' : ' Send it again, it arrives only once.'}`,
-      }
+    ? wordsForError(error)
     : data && data.outcome !== 'done' && wordsFor(data.outcome, deviceName);
   return (
     <Reveal open={words !== undefined && words !== false && !isPending} inGap="$2">
@@ -49,24 +54,31 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
   const there = `on ${deviceName ?? 'the phone'}`;
   const { text, setText, forgetIfStill, keyFor, renewKey } = useDraft(`answer-${notificationId}`);
   const answer = useAnswer(notificationId);
+  const shown = useStillShown();
   const { isPending, variables, error } = answer;
   const sending = isPending ? variables?.body : undefined;
   const isWriting = sending !== undefined && 'text' in sending;
   const pressed = sending && 'button' in sending ? sending.button : undefined;
 
-  const send = () => {
+  const give = async (given: Parameters<typeof answer.mutateOnce>[0], done: string) => {
+    try {
+      const answered = await answer.mutateOnce(given);
+      if (!answered) return undefined;
+      const { outcome } = answered;
+      if (outcome === 'done') showToast({ title: done });
+      else if (!shown.current) showToast({ ...wordsFor(outcome, deviceName), tone: 'error' });
+      return outcome;
+    } catch (problem) {
+      if (!shown.current) showToast({ ...wordsForError(problem), tone: 'error' });
+      return undefined;
+    }
+  };
+
+  const send = async () => {
     if (isPending || text.trim() === '') return;
-    answer.mutate(
-      { key: keyFor(text), body: { text } },
-      {
-        onSuccess: ({ outcome }) => {
-          if (outcome === 'done') {
-            forgetIfStill(text);
-            showToast({ title: `Answered ${there}` });
-          } else renewKey();
-        },
-      },
-    );
+    const outcome = await give({ key: keyFor(text), body: { text } }, `Answered ${there}`);
+    if (outcome === 'done') forgetIfStill(text);
+    else if (outcome) renewKey();
   };
 
   const keyToPress = (title: string) => {
@@ -83,14 +95,8 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
         confirmLabel: 'Press',
       }));
     if (!isWanted) return;
-    answer.mutate(
-      { key: keyToPress(title), body: { button: title } },
-      {
-        onSuccess: ({ outcome }) => {
-          if (outcome === 'done') showToast({ title: `“${title}” pressed ${there}` });
-        },
-      },
-    );
+    const given = { key: keyToPress(title), body: { button: title } };
+    await give(given, `“${title}” pressed ${there}`);
   };
 
   return (
@@ -106,7 +112,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
           placeholder="Answer"
           value={text}
           onChangeText={setText}
-          onSubmit={send}
+          onSubmit={() => void send()}
           tallest={tallestField}
           maxLength={longestAnswer}
           isDraft
@@ -116,7 +122,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
               icon={Send}
               busy={isWriting}
               disabled={isPending || text.trim() === ''}
-              onPress={send}
+              onPress={() => void send()}
             />
           }
         />

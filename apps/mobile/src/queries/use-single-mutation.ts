@@ -17,8 +17,11 @@ export function useSingleMutation<Data, Variables>(
   const mutation = useMutation(options);
   const same = { mutationKey: options.mutationKey, exact: true };
   const isPending = useIsMutating(same) > 0;
+  const isFree = () => queryClient.isMutating(same) === 0;
   const mutate: typeof mutation.mutate = (...request) => {
-    if (queryClient.isMutating(same) === 0) mutation.mutate(...request);
+    if (isFree()) mutation.mutate(...request);
   };
-  return { ...mutation, mutate, isPending };
+  const mutateOnce = (...request: Parameters<typeof mutation.mutateAsync>) =>
+    isFree() ? mutation.mutateAsync(...request) : undefined;
+  return { ...mutation, mutate, mutateOnce, isPending };
 }

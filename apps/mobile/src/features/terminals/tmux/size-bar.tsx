@@ -11,10 +11,9 @@ export function SizeBar({ terminal }: { readonly terminal: Terminal }) {
   const { id: terminalId, tmux, away } = terminal;
   const fits = tmux?.fits ?? true;
   const choose = () =>
-    change.mutate(
-      { terminalId, fits: !fits },
-      { onError: (error) => showFailure('Could not change the size', error) },
-    );
+    void change
+      .mutateOnce({ terminalId, fits: !fits })
+      ?.catch((error: unknown) => showFailure('Could not change the size', error));
   return (
     <Reveal open={(tmux?.others ?? 0) > 0}>
       <XStack

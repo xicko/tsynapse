@@ -22,7 +22,7 @@ export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
         look={'file' in entry && entry.file.isPage ? 'outline' : 'primary'}
         icon={Download}
         busy={isPending}
-        onPress={() => download({ onSuccess: onStarted })}
+        onPress={() => void download({ onSuccess: onStarted, saysProblem: true })}
       >
         {'group' in entry ? 'Download as a zip' : 'Download'}
       </Button>
@@ -41,7 +41,7 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
         justify="flex-start"
         icon={Trash2}
         busy={isPending}
-        onPress={() => void askAndRemove({ onSuccess: onDelete() })}
+        onPress={() => void askAndRemove({ onSuccess: onDelete(), saysProblem: true })}
       >
         Delete
       </Button>

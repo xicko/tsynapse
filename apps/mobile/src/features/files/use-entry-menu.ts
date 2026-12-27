@@ -3,6 +3,7 @@ import { Copy, Download, Info, ListChecks, PanelsTopLeft, Trash2 } from '@tamagu
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
 
 import { copyText } from '@/components/copy-text';
+import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
@@ -29,36 +30,41 @@ export const openFile = ({ id }: Pick<HubFile, 'id'>) => openEntry(id);
 
 type After = {
   readonly onSuccess?: () => void;
-  readonly onError?: (error: unknown) => void;
+  readonly saysProblem?: boolean;
 };
 
 export function useEntryRemoval(entry: StoredEntry) {
-  const { mutate, isPending, error } = useDeleteFiles();
-  const askAndRemove = async (after: After) => {
+  const { mutateAsync, isPending, error } = useDeleteFiles();
+  const shown = useStillShown();
+  const askAndRemove = async ({ onSuccess, saysProblem = false }: After) => {
     const sure = await confirm({
       ...deletionQuestion([entry]),
       confirmLabel: 'Delete',
       destroys: true,
     });
     if (!sure) return;
-    mutate([entry], {
-      onSuccess: () => {
-        after.onSuccess?.();
+    await mutateAsync([entry]).then(
+      () => {
+        if (shown.current) onSuccess?.();
         const title = 'group' in entry ? 'Files deleted' : 'File deleted';
         showToast({ title, message: nameOf(entry) });
       },
-      onError: after.onError,
-    });
+      (problem: unknown) => {
+        if (saysProblem && shown.current) return;
+        showFailure(`${nameOf(entry)} was not deleted`, problem);
+      },
+    );
   };
   return { askAndRemove, isPending, error };
 }
 
 export function useDownloadWithBrowser(entry: StoredEntry) {
-  const { mutate, isPending, error } = useBrowserDownload();
-  const download = (after: After) =>
-    mutate(entry.id, {
-      onSuccess: () => {
-        after.onSuccess?.();
+  const { mutateAsync, isPending, error } = useBrowserDownload();
+  const shown = useStillShown();
+  const download = ({ onSuccess, saysProblem = false }: After) =>
+    mutateAsync(entry.id).then(
+      () => {
+        if (shown.current) onSuccess?.();
         const what = 'group' in entry ? 'the files as a zip' : 'the file';
         showToast({
           title: `Your browser downloads ${what}`,
@@ -66,8 +72,11 @@ export function useDownloadWithBrowser(entry: StoredEntry) {
           tone: 'info',
         });
       },
-      onError: after.onError,
-    });
+      (problem: unknown) => {
+        if (saysProblem && shown.current) return;
+        showFailure(`${nameOf(entry)} was not downloaded`, problem);
+      },
+    );
   return { download, isPending, error };
 }
 
@@ -80,10 +89,11 @@ export function useEntryMenu(
   const { download } = useDownloadWithBrowser(entry);
   const { askAndRemove } = useEntryRemoval(entry);
   const name = nameOf(entry);
-  const onError = (error: unknown) => showFailure(`${name} was not downloaded`, error);
-  const fetchFiles = () => {
-    if (downloadStore) phone.mutate([entry], { onError });
-    else download({ onError });
+  const fetchFiles = async () => {
+    if (!downloadStore) return download({});
+    await phone
+      .mutateAsync([entry])
+      .catch((error: unknown) => showFailure(`${name} was not downloaded`, error));
   };
   const page: readonly MenuItem[] =
     'file' in entry && entry.file.isPage
@@ -99,7 +109,7 @@ export function useEntryMenu(
   return [
     ...page,
     { name: 'open', label: 'Details', icon: Info, run: () => openEntry(entry.id) },
-    { name: 'download', label: 'Download', icon: Download, run: fetchFiles },
+    { name: 'download', label: 'Download', icon: Download, run: () => void fetchFiles() },
     {
       name: 'copy-name',
       label: 'Copy name',
@@ -112,11 +122,7 @@ export function useEntryMenu(
       label: 'Delete',
       icon: Trash2,
       danger: true,
-      run: () =>
-        void askAndRemove({
-          ...(shown ? { onSuccess: leaveShown() } : {}),
-          onError: (error) => showFailure(`${name} was not deleted`, error),
-        }),
+      run: () => void askAndRemove(shown ? { onSuccess: leaveShown() } : {}),
     },
   ];
 }

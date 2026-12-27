@@ -100,8 +100,8 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
   const toComposer = useComposerDraft(session.id);
 
   const remove = ({ id, text, attachments = [] }: WaitingMessage) => {
-    takeBack.mutate(id, {
-      onSuccess: () =>
+    void takeBack.mutateOnce(id)?.then(
+      () =>
         showToast({
           title: 'Removed from the queue',
           action: {
@@ -109,8 +109,8 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
             onPress: () => toComposer(text, attachedFrom(attachments)),
           },
         }),
-      onError: (error) => showFailure('Could not remove the message', error),
-    });
+      (error: unknown) => showFailure('Could not remove the message', error),
+    );
   };
 
   const next =

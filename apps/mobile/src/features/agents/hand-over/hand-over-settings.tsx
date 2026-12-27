@@ -11,7 +11,7 @@ import { openHandOver } from './open-hand-over';
 import { readsWords, ruleWords } from './hand-over-words';
 
 function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
-  const { mutate, isPending, variables } = useChangeRule(rule.provider);
+  const { mutateAsync, isPending, variables } = useChangeRule(rule.provider);
   const enabled = isPending ? variables.enabled : rule.enabled;
   const { provider: _, ...body } = rule;
   const target = providerName(rule.target);
@@ -23,9 +23,8 @@ function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
         value={enabled}
         saving={isPending}
         onChange={(wanted) =>
-          mutate(
-            { ...body, enabled: wanted },
-            { onError: (error) => showFailure('Not saved', error) },
+          void mutateAsync({ ...body, enabled: wanted }).catch((error: unknown) =>
+            showFailure('Not saved', error),
           )
         }
       />

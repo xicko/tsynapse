@@ -96,15 +96,14 @@ export function useChangeRule(ruleId: string) {
 }
 
 export function useRuleSwitch({ id, name, enabled }: Pick<Rule, 'id' | 'name' | 'enabled'>) {
-  const { mutate, isPending, variables } = useChangeRule(id);
+  const { mutateAsync, isPending, variables } = useChangeRule(id);
   const shown = isPending ? (variables.enabled ?? enabled) : enabled;
   return {
     enabled: shown,
     saving: isPending,
     toggle: () =>
-      mutate(
-        { enabled: !shown },
-        { onError: (error) => showFailure(`${name} was not changed`, error) },
+      void mutateAsync({ enabled: !shown }).catch((error: unknown) =>
+        showFailure(`${name} was not changed`, error),
       ),
   };
 }

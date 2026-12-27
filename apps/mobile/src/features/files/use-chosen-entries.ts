@@ -50,9 +50,9 @@ export function useChosenEntries(
       void downloadWithBrowser();
       return;
     }
-    phone.mutate(chosen, {
-      onError: (error) => showFailure('Not all files are downloaded', error),
-    });
+    void phone
+      .mutateAsync(chosen)
+      .catch((error: unknown) => showFailure('Not all files are downloaded', error));
   };
   const remove = async () => {
     const sure = await confirm({
@@ -63,10 +63,10 @@ export function useChosenEntries(
     if (!sure) return;
     selection.clear();
     const count = countOf(filesIn(chosen));
-    removal.mutate(chosen, {
-      onSuccess: () => showToast({ title: `${count} deleted` }),
-      onError: (error) => showFailure(`${count} not deleted`, error),
-    });
+    await removal.mutateAsync(chosen).then(
+      () => showToast({ title: `${count} deleted` }),
+      (error: unknown) => showFailure(`${count} not deleted`, error),
+    );
   };
 
   return {

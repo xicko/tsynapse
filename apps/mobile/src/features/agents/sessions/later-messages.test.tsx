@@ -1,8 +1,11 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { storage } from '@/storage/storage';
 import { json, problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
+import { holdThenFail } from '@/testing/hold-then-fail';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -60,6 +63,38 @@ test('messages written offline wait, survive the end of the app and go out in or
   );
   await waitFor(() => expect(screen.queryByText('first')).not.toBeOnTheScreen());
   expect(kept()).toHaveLength(0);
+});
+
+const leave = () => act(() => router.replace('/agents'));
+
+test('a message that fails after its page was left says so', async () => {
+  await openSession();
+  const answer = holdThenFail(hub, 'post', messagesPath, 'The hub could not save it.');
+  await write('Count again');
+  await waitFor(() => expect(answer.wasReached()).toBe(true));
+  leave();
+  answer.open();
+  expect(await screen.findByText('Message not sent')).toBeOnTheScreen();
+  expect(screen.getByText('The hub could not save it.')).toBeOnTheScreen();
+});
+
+test('a message that loses the hub after its page was left goes out later', async () => {
+  await openSession();
+  const connection = createGate();
+  let isFirst = true;
+  hub.respond('post', messagesPath, async ({ headers, body }) => {
+    sent.push({ key: headers.get('Idempotency-Key'), body });
+    if (!isFirst) return json(202, { queued: false });
+    isFirst = false;
+    await connection.pass();
+    throw new TypeError('Network request failed');
+  });
+  await write('Count again');
+  await waitFor(() => expect(sent).toHaveLength(1));
+  leave();
+  connection.open();
+  await waitFor(() => expect(sent).toHaveLength(2), { timeout: 5_000 });
+  expect(sent[0]).toEqual(sent[1]);
 });
 
 test('a message whose answer is lost waits and is sent again with the same key', async () => {

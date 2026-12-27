@@ -6,11 +6,13 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';
+import { useStillShown } from '@/components/use-still-shown';
 import { useCaret } from '@/drafts/use-caret';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
 import { hubNeedsUpdate } from '@/hub/needs-update';
+import { showFailure } from '@/hub/show-failure';
 import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';
 
@@ -118,6 +120,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
     forgetIfStill(asked.prompt);
     attachments.forgetSent(asked.attachments ?? []);
   });
+  const shown = useStillShown();
   const toKnow = known && whatToKnow(known.items, chosen, nameOf, now);
   const isBlank = text.trim() === '' && attachments.isEmpty;
   const isReady = first !== undefined && !isBlank && attachments.isUploaded;
@@ -127,20 +130,20 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
     if (!first || !isReady || start.isPending) return;
     const target = targetOf(first, chosen, offered);
     const { ids } = attachments;
-    start.mutate(
-      {
-        start: { prompt: text, targets: [target], ...(ids.length > 0 ? { attachments: ids } : {}) },
-        key: keyFor(text, JSON.stringify([target, ids])),
+    const question = {
+      start: { prompt: text, targets: [target], ...(ids.length > 0 ? { attachments: ids } : {}) },
+      key: keyFor(text, JSON.stringify([target, ids])),
+    };
+    void start.mutateOnce(question)?.then(
+      ({ items: [asked] }) => {
+        if (!shown.current) return;
+        onClose();
+        if (asked) openSession(asked.id);
       },
-      {
-        onSuccess: ({ items: [asked] }) => {
-          onClose();
-          if (asked) openSession(asked.id);
-        },
-        onError: (error) => {
-          if (isAttachmentGone(error)) attachments.uploadAll();
-          void choices.refetch();
-        },
+      (error: unknown) => {
+        if (isAttachmentGone(error)) attachments.uploadAll();
+        if (shown.current) void choices.refetch();
+        else showFailure('Your question was not asked', error);
       },
     );
   };

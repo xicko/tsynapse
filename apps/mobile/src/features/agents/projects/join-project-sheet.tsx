@@ -3,6 +3,7 @@ import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
 import { revealHidden } from '../text/plain-text';
@@ -20,7 +21,8 @@ declare module '@tsynapse/ui/sheets' {
 
 function JoinSheet({ projectId }: { readonly projectId: string }) {
   const { data: project } = useProject(projectId);
-  const { mutate, isPending, variables } = useJoinProject(projectId);
+  const { mutateOnce, isPending, variables } = useJoinProject(projectId);
+  const shown = useStillShown();
   const name = project ? revealHidden(project.name) : '';
 
   const join = async (into: AgentProject) => {
@@ -32,13 +34,13 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
       destroys: true,
     });
     if (!agreed) return;
-    mutate(into.id, {
-      onSuccess: () => {
-        void SheetManager.hide(sheetId);
+    await mutateOnce(into.id)?.then(
+      () => {
+        if (shown.current) void SheetManager.hide(sheetId);
         showToast({ title: 'Joined', message: `${name} is now a part of ${target}.` });
       },
-      onError: (error) => showFailure('Not joined', error),
-    });
+      (error: unknown) => showFailure('Not joined', error),
+    );
   };
 
   return (

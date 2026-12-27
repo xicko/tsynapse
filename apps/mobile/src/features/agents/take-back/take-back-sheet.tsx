@@ -7,7 +7,7 @@ import { Text, XStack, YStack } from 'tamagui';
 import { FormButtons } from '@/components/form-buttons';
 import { NeedsUpdate } from '@/components/needs-update';
 import { SheetScroll } from '@/components/sheet-scroll';
-import { useSheetOpen } from '@/components/use-sheet-open';
+import { useStillShown } from '@/components/use-still-shown';
 import { problemOf } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';
 import { QueryView } from '@/queries/query-view';
@@ -119,8 +119,8 @@ function Stays({ look: { stays, staysUnlisted } }: { readonly look: AgentTakeBac
 type LookProps = TakeBackRequest & { readonly look: AgentTakeBack };
 
 function Look({ sessionId, step, look }: LookProps) {
-  const open = useSheetOpen();
-  const { mutate, isPending, data, error } = useTakeTurnBack(sessionId);
+  const open = useStillShown();
+  const { mutateOnce, isPending, data, error } = useTakeTurnBack(sessionId);
   const words = wordsFor(step);
   const { obstacle, state, turn } = look;
   const isAnother = !obstacle && turn !== step.turn;
@@ -133,14 +133,14 @@ function Look({ sessionId, step, look }: LookProps) {
 
   const takeBack = () => {
     if (!state) return;
-    mutate(state, {
-      onSuccess: ({ takenBack }) => {
+    void mutateOnce(state)?.then(
+      ({ takenBack }) => {
         if (takenBack) void close().then(() => showToast({ title: words.done }));
       },
-      onError: (failure) => {
+      (failure: unknown) => {
         if (!open.current) showFailure(`${words.title} did not work`, failure);
       },
-    });
+    );
   };
 
   return (

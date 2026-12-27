@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
+import { useStillShown } from '@/components/use-still-shown';
+import { showFailure } from '@/hub/show-failure';
 
 import { attachedFrom } from '../attachments/attachment';
 import { useComposerDraft } from '../queue/use-composer-draft';
@@ -19,6 +21,7 @@ export function WaitingMessages({ session, computer }: WaitingMessagesProps) {
   const takeBack = useTakeBack(session.id);
   const toComposer = useComposerDraft(session.id);
   const [chosen, setChosen] = useState<string>();
+  const shown = useStillShown();
   if (messages.length === 0) return <Failure what="Taking back" error={takeBack.error} />;
   return (
     <WaitingList title={`Waits until ${computer} is back, for at most 24 hours`}>
@@ -31,8 +34,8 @@ export function WaitingMessages({ session, computer }: WaitingMessagesProps) {
             busy={takeBack.isPending && chosen === id}
             onTakeBack={() => {
               setChosen(id);
-              takeBack.mutate(id, {
-                onSuccess: () =>
+              void takeBack.mutateOnce(id)?.then(
+                () =>
                   showToast({
                     title: 'Message taken back',
                     action: {
@@ -40,7 +43,10 @@ export function WaitingMessages({ session, computer }: WaitingMessagesProps) {
                       onPress: () => toComposer(text, attachedFrom(attachments)),
                     },
                   }),
-              });
+                (error: unknown) => {
+                  if (!shown.current) showFailure('The message was not taken back', error);
+                },
+              );
             }}
           />
         ))}

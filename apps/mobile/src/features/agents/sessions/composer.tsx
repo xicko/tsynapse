@@ -5,7 +5,9 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
 import { givesWay } from '@/components/giving-way';
+import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
+import { showFailure } from '@/hub/show-failure';
 import { useOffline } from '@/hub/use-offline';
 
 import { AttachButton } from '../attachments/attach-button';
@@ -49,6 +51,7 @@ export function Composer({ session, computer }: ComposerProps) {
     forgetSent(sent.comments);
   };
   const message = useSendMessage(session.id, forget);
+  const shown = useStillShown();
   const offline = useOffline();
   const later = useLaterMessages(session.id);
   const ending = useEndingAgent(session, computer);
@@ -86,12 +89,11 @@ export function Composer({ session, computer }: ComposerProps) {
       keepForLater(outgoing);
       return;
     }
-    message.mutate(outgoing, {
-      onError: (error) => {
-        if (isAttachmentGone(error)) attachments.uploadAll();
-        if (isHubAway(error)) keepForLater(outgoing);
-        if (wasRefused(error)) renewKey();
-      },
+    void message.mutateOnce(outgoing)?.catch((error: unknown) => {
+      if (isAttachmentGone(error)) attachments.uploadAll();
+      if (wasRefused(error)) renewKey();
+      if (isHubAway(error)) keepForLater(outgoing);
+      else if (!shown.current) showFailure('Message not sent', error);
     });
   };
 

@@ -61,10 +61,9 @@ export function TerminalRow({
 
   const close = async () => {
     if (!tmux && !(await confirmClose({ computer, running }))) return;
-    closing.mutate(undefined, {
-      onSuccess: onClosed,
-      onError: (error) => showFailure('Could not close the terminal', error),
-    });
+    await closing
+      .mutateOnce()
+      ?.then(onClosed, (error: unknown) => showFailure('Could not close the terminal', error));
   };
 
   return (

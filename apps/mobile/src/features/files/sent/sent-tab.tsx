@@ -1,12 +1,12 @@
 import type { FileArrival } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { confirm, showToast } from '@tsynapse/ui';
+import { confirm } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
 import { OpenReceiveFolder } from '@/features/settings/open-receive-folder';
-import { failureMessage } from '@/hub/failure';
+import { showFailure } from '@/hub/show-failure';
 import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
 import { QueryList } from '@/queries/query-list';
 import { withRows } from '@/queries/with-data';
@@ -105,7 +105,7 @@ function SentRow({ arrival }: { readonly arrival: FileArrival }) {
 }
 
 function SentCaption() {
-  const { mutate, isPending } = useClearArrivals();
+  const { mutateAsync, isPending } = useClearArrivals();
   const clear = async () => {
     const sure = await confirm({
       title: 'Clear this list?',
@@ -114,10 +114,7 @@ function SentCaption() {
       destroys: true,
     });
     if (!sure) return;
-    mutate(undefined, {
-      onError: (error) =>
-        showToast({ title: 'Not cleared', message: failureMessage(error), tone: 'error' }),
-    });
+    await mutateAsync().catch((error: unknown) => showFailure('Not cleared', error));
   };
   return (
     <ListCaption

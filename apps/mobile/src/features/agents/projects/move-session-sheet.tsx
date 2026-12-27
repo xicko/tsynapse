@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
 import { useOrganizeSession } from '../organize/organize-queries';
@@ -27,19 +28,20 @@ declare module '@tsynapse/ui/sheets' {
 function MoveForm({ session }: { readonly session: AgentSession }) {
   const { data: project } = useProject(session.projectId);
   const [wanted, setWanted] = useState<boolean>();
-  const { mutate, isPending, variables } = useOrganizeSession(session);
+  const { mutateAsync, isPending, variables } = useOrganizeSession(session);
+  const shown = useStillShown();
   const leads = wanted ?? (project !== undefined && isLoneSession(project));
 
   const move = (projectId: string, message: string) =>
-    mutate(
-      { projectId, ...(leads && projectId ? { role: 'manager' as const } : {}) },
-      {
-        onSuccess: () => {
-          void SheetManager.hide(sheetId);
-          showToast({ title: 'Moved', message });
-        },
-        onError: (error) => showFailure('Not moved', error),
+    void mutateAsync({
+      projectId,
+      ...(leads && projectId ? { role: 'manager' as const } : {}),
+    }).then(
+      () => {
+        if (shown.current) void SheetManager.hide(sheetId);
+        showToast({ title: 'Moved', message });
       },
+      (error: unknown) => showFailure('Not moved', error),
     );
 
   return (

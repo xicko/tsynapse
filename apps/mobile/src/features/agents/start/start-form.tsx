@@ -8,11 +8,13 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
+import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { explains } from '@/explained/explained-sheet';
 import { WakingNote } from '@/features/devices/waking/waking-note';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
 
 import { sessionHref } from '../agent-routes';
 import { AttachArea } from '../attachments/attach-area';
@@ -111,6 +113,7 @@ export function StartForm({
   const { text, setText, forgetIfStill, keyFor } = useDraft(draftName, prompt);
   const attachments = useAttachments(draftName, attached);
   const voice = useVoice(draftName, prompt);
+  const shown = useStillShown();
   const start = useStart((started) => {
     forgetIfStill(started.prompt);
     attachments.forgetSent(started.attachments ?? []);
@@ -191,20 +194,21 @@ export function StartForm({
       ...(asManager ? { asManager } : {}),
       ...(ids.length > 0 ? { attachments: ids } : {}),
     };
-    start.mutate(
-      {
-        start: { prompt: text, targets, ...more },
-        key: keyFor(text, JSON.stringify([policy, planFirst, asManager, targets, ...ids])),
+    const order = {
+      start: { prompt: text, targets, ...more },
+      key: keyFor(text, JSON.stringify([policy, planFirst, asManager, targets, ...ids])),
+    };
+    void start.mutateOnce(order)?.then(
+      ({ items }) => {
+        if (!retrying) rememberIt();
+        const [only] = items;
+        if (shown.current && items.length === 1 && only && only.state !== 'failed') {
+          router.replace(sessionHref(only.id));
+        }
       },
-      {
-        onSuccess: ({ items }) => {
-          if (!retrying) rememberIt();
-          const [only] = items;
-          if (items.length === 1 && only && only.state !== 'failed') {
-            router.replace(sessionHref(only.id));
-          }
-        },
-        onError: (error) => isAttachmentGone(error) && attachments.uploadAll(),
+      (error: unknown) => {
+        if (isAttachmentGone(error)) attachments.uploadAll();
+        if (!shown.current) showFailure('The agent did not start', error);
       },
     );
   };

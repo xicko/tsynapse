@@ -3,8 +3,10 @@ import type { AgentConversation } from '@tsynapse/api';
 import { IconButton, Problem, scale } from '@tsynapse/ui';
 import { Text, View, XStack } from 'tamagui';
 
+import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage } from '@/hub/failure';
+import { showFailure } from '@/hub/show-failure';
 
 import { BottomBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
@@ -21,20 +23,19 @@ type GoOnBarProps = { readonly nodeId: string; readonly conversation: AgentConve
 export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps) {
   const { text, setText, forgetIfStill, keyFor, renewKey } = useDraft(`conversation/${id}`);
   const goOn = useGoOn(nodeId, id);
+  const shown = useStillShown();
   const isBlank = text.trim() === '';
 
   const send = () => {
     if (isBlank || goOn.isPending) return;
-    goOn.mutate(
-      { prompt: text, key: keyFor(text) },
-      {
-        onSuccess: (made) => {
-          forgetIfStill(text);
-          openSession(made.id);
-        },
-        onError: (error) => {
-          if (wasRefused(error)) renewKey();
-        },
+    void goOn.mutateOnce({ prompt: text, key: keyFor(text) })?.then(
+      (made) => {
+        forgetIfStill(text);
+        if (shown.current) openSession(made.id);
+      },
+      (error: unknown) => {
+        if (wasRefused(error)) renewKey();
+        if (!shown.current) showFailure('The new session did not start', error);
       },
     );
   };

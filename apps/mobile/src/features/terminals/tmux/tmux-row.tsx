@@ -24,9 +24,9 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
 
   const end = async () => {
     if (!(await confirmEnd({ name, computer, session }))) return;
-    ending.mutate(undefined, {
-      onError: (error) => showFailure(`Could not end “${name}”`, error),
-    });
+    await ending
+      .mutateOnce()
+      ?.catch((error: unknown) => showFailure(`Could not end “${name}”`, error));
   };
 
   return (
