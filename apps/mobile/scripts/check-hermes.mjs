@@ -9,7 +9,8 @@ import { loadPages } from './hermes/pages.mjs';
 
 const helpers = '4';
 const mobile = join(import.meta.dirname, '..');
-const entry = createRequire(join(mobile, 'package.json')).resolve('expo-router/entry');
+const ofApp = createRequire(join(mobile, 'package.json'));
+const entry = ofApp.resolve(ofApp('./package.json').main);
 
 function makeBundle(folder) {
   const bundle = join(folder, 'index.android.bundle');
