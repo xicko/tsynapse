@@ -68,9 +68,11 @@ export function ShortcutsSheet() {
         {groupsHere().map(({ title, keys: rows }) => (
           <Section key={title} label={title}>
             {rows.map(({ action, keys }) => (
-              <XStack key={action} justify="space-between" gap="$4">
-                <Text shrink={1}>{action}</Text>
-                <Text color="$textMuted" shrink={0}>
+              <XStack key={action} flexWrap="wrap" columnGap="$4">
+                <Text grow={1} shrink={1} flexBasis="50%">
+                  {action}
+                </Text>
+                <Text color="$textMuted" maxW="100%">
                   {keys}
                 </Text>
               </XStack>

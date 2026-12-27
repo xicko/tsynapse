@@ -22,7 +22,7 @@ type SheetHeaderProps = Pick<BottomSheetProps, 'title' | 'titleLines' | 'subtitl
   readonly onClose: () => void;
 };
 
-function SheetHeader({ title, titleLines = 1, subtitle, onClose }: SheetHeaderProps) {
+function SheetHeader({ title, titleLines = 2, subtitle, onClose }: SheetHeaderProps) {
   return (
     <XStack justify="space-between" items="center">
       <YStack flex={1} justify="center">
