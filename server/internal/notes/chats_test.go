@@ -1,6 +1,7 @@
 package notes
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var (
@@ -239,6 +241,47 @@ func TestOnlyTheRecipientSaysWhatArrived(t *testing.T) {
 	for _, wrong := range []any{[]string{}, []string{"no id"}, slices.Repeat([]string{unknownNote}, 101)} {
 		coretest.WantStatus(t, fromTablet.Put("/chats/phone1/received", map[string]any{"noteIds": wrong}).Code, http.StatusUnprocessableEntity)
 	}
+}
+
+const (
+	hour = time.Hour
+	blip = 10 * time.Millisecond
+)
+
+func TestAHubThatStartsWaitsBeforeItCleans(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	fromPhone := h.serve(t, phone)
+	sendTo(t, fromPhone, "tablet1", "from before a long time off")
+	h.now = h.now.Add(2 * abandonedAfter)
+	runFor := func(first time.Duration, isDone func() bool) {
+		t.Helper()
+		ctx, stop := context.WithCancel(t.Context())
+		ended := make(chan struct{})
+		go func() {
+			defer close(ended)
+			h.service.cleanEvery(ctx, first, hour)
+		}()
+		until.True(t, "the cleaning", isDone)
+		stop()
+		<-ended
+	}
+	left := func() int { return len(list(t, fromPhone, "?with=tablet1").Items) }
+
+	since := time.Now()
+	runFor(tailnetIsKnown, func() bool { return time.Since(since) > 10*blip })
+	if left() != 1 {
+		t.Fatal("a hub that has just started deleted a chat")
+	}
+	runFor(blip, func() bool { return left() == 0 })
+}
+
+func TestIdsThatNoDatabaseTakesAreNobody(t *testing.T) {
+	t.Parallel()
+	fromPhone := newHarness(t).serve(t, phone)
+	coretest.WantStatus(t, fromPhone.Get("/notes?with=a%00b").Code, http.StatusOK)
+	coretest.WantStatus(t, fromPhone.Post("/notes", map[string]any{"body": "Milk", "recipientId": "a\x00b"}).Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, fromPhone.Put("/chats/a%00b/received", map[string]any{"noteIds": []string{unknownNote}}).Code, http.StatusNoContent)
 }
 
 func TestAChatLeavesWhenBothDevicesAreLongGone(t *testing.T) {

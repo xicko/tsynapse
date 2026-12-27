@@ -60,7 +60,7 @@ func (s *Service) received(ctx context.Context, input *ReceivedInput) (*core.Emp
 		}
 		ids = append(ids, id)
 	}
-	return nil, s.noteReceived(ctx, caller, input.DeviceID, ids)
+	return nil, s.noteReceived(ctx, caller, storable(input.DeviceID), ids)
 }
 
 func (s *Service) listDirect(ctx context.Context, caller identity.Caller, otherID string, page core.PageInput) (*core.Output[core.Page[Note]], error) {

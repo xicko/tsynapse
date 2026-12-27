@@ -23,6 +23,7 @@ import (
 const (
 	abandonedAfter = 90 * 24 * time.Hour
 	cleanInterval  = 24 * time.Hour
+	tailnetIsKnown = time.Hour
 )
 
 var errTakesNone = core.Problem(http.StatusConflict, "notes:takes-none", "this device cannot show messages. Open the tsynapse app there once")
@@ -201,18 +202,19 @@ func (s *Service) noteReceived(ctx context.Context, caller identity.Caller, send
 	return nil
 }
 
-func (s *Service) cleanEvery(ctx context.Context, interval time.Duration) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
+func (s *Service) cleanEvery(ctx context.Context, first, interval time.Duration) {
+	timer := time.NewTimer(first)
+	defer timer.Stop()
 	for {
-		if err := s.clean(ctx); err != nil && ctx.Err() == nil {
-			s.logger.Error("chats of devices that are gone stay in the database", "error", err)
-		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-timer.C:
 		}
+		if err := s.clean(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Error("chats of devices that are gone stay in the database", "error", err)
+		}
+		timer.Reset(interval)
 	}
 }
 

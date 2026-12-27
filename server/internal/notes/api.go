@@ -60,7 +60,7 @@ func (s *Service) list(ctx context.Context, input *ListNotesInput) (*core.Output
 		if !found {
 			return nil, errNoCaller
 		}
-		return s.listDirect(ctx, caller, input.With, input.PageInput)
+		return s.listDirect(ctx, caller, storable(input.With), input.PageInput)
 	}
 	before, err := core.DecodeCursor(input.Cursor)
 	if err != nil {
@@ -85,7 +85,7 @@ func (s *Service) create(ctx context.Context, input *CreateNoteInput) (*core.Cre
 			&huma.ErrorDetail{Location: "body.body", Message: "expected text that is not blank"})
 	}
 	if input.Body.RecipientID != "" {
-		note, err := s.sendTo(ctx, caller, input.Body.RecipientID, body, input.IdempotencyKey)
+		note, err := s.sendTo(ctx, caller, storable(input.Body.RecipientID), body, input.IdempotencyKey)
 		if err != nil {
 			return nil, err
 		}

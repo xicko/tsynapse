@@ -52,7 +52,7 @@ func New(dependencies core.Dependencies) *Service {
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	s.cleanEvery(ctx, cleanInterval)
+	s.cleanEvery(ctx, tailnetIsKnown, cleanInterval)
 	return ctx.Err()
 }
 
