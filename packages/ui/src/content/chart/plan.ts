@@ -32,6 +32,20 @@ function pathOf(points: readonly Point[], { across, down }: Scales): string {
   );
 }
 
+const day = 24 * 3_600_000;
+const longestOfDays = 20;
+
+function atEqualDays(times: readonly Date[]): readonly Date[] {
+  const steps = times.slice(1).map((time, index) => Number(time) - Number(times[index]));
+  const days = Math.round(Math.max(...steps) / day);
+  const last = times.at(-1);
+  if (!last || days < 2 || days > longestOfDays) return times;
+  return times
+    .map((_, index) => new Date(last.getFullYear(), last.getMonth(), last.getDate() - index * days))
+    .filter((time) => time >= (times[0] ?? time))
+    .reverse();
+}
+
 const usualRoomOfTime = 96;
 const leastRoomOfTime = 56;
 const linesAcross = 3;
@@ -48,7 +62,7 @@ function timesOf(across: Scales['across'], width: number): readonly Date[] {
 export function planOf(lines: readonly Line[], range: Range, size: Size) {
   const { moments, across, down } = scalesOf(lines, range, size);
   down.nice(linesAcross);
-  const times = timesOf(across, size.width);
+  const times = atEqualDays(timesOf(across, size.width));
   const step = Number(times[1] ?? 0) - Number(times[0] ?? 0);
   return {
     moments,

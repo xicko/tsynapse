@@ -5,7 +5,7 @@ import { linesOfLimits } from './day-lines';
 import { useLimitDays } from './day-queries';
 import { DaysChart } from './days-chart';
 
-const inPercent = (points: number) => `${points < 10 ? points.toFixed(1) : Math.round(points)}%`;
+const inPercent = (points: number) => `${Number(points.toFixed(points < 10 ? 1 : 0))}%`;
 
 type LimitDaysProps = { readonly account: Pick<AgentAccount, 'id' | 'limits'> };
 

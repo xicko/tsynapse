@@ -43,6 +43,13 @@ test.each([
   expect(paths.join('')).not.toMatch(/NaN|Infinity/);
 });
 
+test('the days on the axis have the same distance, also over the end of a month', () => {
+  const at = (month: number, day: number) => new Date(2026, month, day).getTime();
+  const points = [at(11, 27), at(12, 2)].map((moment) => ({ at: moment, value: 1 }));
+  const { times } = planOf([{ name: 'One', points }], {}, { width: 280, height: 20, edge: 0 });
+  expect(times.map(({ text }) => text)).toEqual(['28 Dec', '30 Dec', '1 Jan']);
+});
+
 test('a finger reads the measure that is nearest', () => {
   const places = [0, 10, 30, 31];
   expect([-9, 4, 5, 6, 20, 30.6, 99].map((x) => nearest(places, x))).toEqual([0, 0, 0, 1, 1, 3, 3]);

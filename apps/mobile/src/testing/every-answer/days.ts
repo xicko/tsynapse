@@ -2,7 +2,7 @@ import { projects } from './agents.ts';
 import { at, listOf } from './basics.ts';
 
 const minutesOfADay = 1_440;
-const days = listOf(7, (index) => at((index - 6) * minutesOfADay - 300));
+const days = listOf(7, (index) => at((index - 6) * minutesOfADay - 900));
 
 export const dayAnswers = {
   '/agent-token-days': {
