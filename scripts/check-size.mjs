@@ -1,6 +1,10 @@
+import { statSync } from 'node:fs';
+
 import { readSource, trackedFiles } from './files.mjs';
 
 const limit = 500;
+const instructions = 'AGENTS.md';
+const mostBytes = 4096;
 const sources = /\.(go|ts|tsx|js|jsx|mjs|kt|swift|rs)$/;
 let failed = false;
 
@@ -17,5 +21,13 @@ if (failed) {
   console.error(
     'Move one topic with everything that belongs to it into a file of its own in the same folder, and name the file after the topic.',
   );
+}
+
+const bytes = statSync(instructions).size;
+if (bytes > mostBytes) {
+  console.error(
+    `${instructions}: ${bytes} bytes, the limit is ${mostBytes}. Every agent reads it each time. Let a check say what a check can find, and take out what the code shows.`,
+  );
+  failed = true;
 }
 process.exit(failed ? 1 : 0);

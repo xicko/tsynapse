@@ -4,7 +4,7 @@ How the hub is installed, updated and backed up, and how it looks after itself. 
 
 ## Installation and updates
 
-- **A release is one archive** with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit. The list of its programs is signed with a key that stays outside of the repository. The programs and the Android app lie packed in it and on the hub, which unpacks them only for a client that does not take gzip. The programs for macOS 12 come from the same source with the older modules in `server/monterey`.
+- **A release is one archive** with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit of `main` on which `pnpm verify --all` passed. The list of its programs is signed with a key that stays outside of the repository. The programs and the Android app lie packed in it and on the hub, which unpacks them only for a client that does not take gzip. The programs for macOS 12 come from the same source with the older modules in `server/monterey`.
 - **The app for macOS may be older than the release,** because only a Mac can build it. It waits in `~/tsynapse/macos` with the signed list that it came with. `pnpm release --only-macos` adds a newer one while the hub runs.
 - **The hub runs in Docker on the network of its host,** because it has to see the Tailscale address of every caller. It ends when that address or its name changes, or when Tailscale is silent for 20 seconds, and Docker starts it again with the present ones.
 - **Its image comes from `docker import`.** Each `docker build` left about 1.6 GB in a cache that all projects on that computer share. Only the release that runs and the one before stay.

@@ -18,7 +18,7 @@ The hub, the computers, the phones and the desktop apps are never all of the sam
 | **A request to the API** | The new field is optional. An older hub refuses it with 422, so the app sends it only when it is used, and says then that the hub is older |
 | **The link of the nodes** | The new field has `omitempty`, because the other side may not have it. Both sides ignore what they do not know |
 | **The link, when ignoring it would be dangerous** | A method of its own, such as `agent.startPlanned`. An older node answers `unknown_method` instead of doing the work without the limit |
-| **The database** | Add tables and columns. A migration that stops the version before says so, see [AGENTS.md](../AGENTS.md#server) |
+| **The database** | Add tables and columns. A migration that stops the version before says so with `INSERT INTO breaking_migrations (version) VALUES (<its own timestamp>);`. A test finds the usual cases |
 
 ## Take something out
 

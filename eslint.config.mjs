@@ -264,6 +264,20 @@ export default defineConfig([
     },
   },
   {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/testing/**', '**/hub/hub-fetch.ts', '**/licenses/own-list.web.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'fetch',
+          message:
+            'Ask the hub through `useHub().api` of @tsynapse/api. It knows each route with its types, the address and the limit of time.',
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
     rules: forbid(words, casts, ...movement, {
       selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',

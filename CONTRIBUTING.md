@@ -17,14 +17,16 @@ pnpm server:hub                             # a hub on http://127.0.0.1:7420
 pnpm --filter @tsynapse/mobile web          # the app in a browser
 ```
 
+`go env -w GOFLAGS=-trimpath` lets several worktrees share what Go has compiled.
+
 The app asks for the address of a hub: `http://127.0.0.1:7420`. The hub of `pnpm server:hub` listens only on this computer and takes everybody here for its owner. When Tailscale runs on this computer, the app shows the real devices of your tailnet, but none of them links to this hub.
 
 ## Before a pull request
 
 ```bash
+pnpm verify --quick                         # everything that your change touches
 pnpm check                                  # types, lint, format and the tests of the apps
 pnpm server:test                            # the tests of the server, with Postgres
-pnpm server:lint
 pnpm generate                               # after a change of an api.go or a queries.sql
 ```
 
@@ -36,8 +38,6 @@ Running only what belongs to your change is fine. Say in the pull request what y
 
 - **No comments in the code.** `pnpm check:comments` fails on one. The reason for a change belongs in the commit or in `docs/`.
 - **No switched off checks,** such as `eslint-disable`, `nolint` or `@ts-ignore`.
-- **A library before own code,** and a published standard before an invented format.
-- **A feature works without setup.** What can be found is not asked for.
 - **Commits** look like `fix(server): keep the address of a phone`, and a repair says below why it was needed.
 - **Examples use invented names** and addresses such as `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. No real device, login or key goes into code, tests, pictures or issues. `pnpm check:private <file>` looks through a text.
 
