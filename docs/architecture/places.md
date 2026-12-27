@@ -24,7 +24,10 @@ The first line that fits is the answer.
 | Form that fills the phone | more than three fields, or a second step. In a wide window it is a dialog |
 | Screen | it has an address, holds a list that grows, or something leads on from it |
 
-**One sheet at a time.** `openSheet` closes the sheet that is open, and lint refuses `SheetManager.show`. Only a menu and a question may stand on top of a sheet, because both are gone after one press.
+**One sheet at a time.** `openSheet` closes the sheet that is open, and lint refuses `SheetManager.show`. Three things may stand on top of a sheet:
+
+- a menu and a question, because both are gone after one press,
+- a picker of one value, such as a day, a time or a span. It returns to the field that opened it, and nothing leads further from there.
 
 **A list that grows is a page.** Lint refuses `QueryList`, `GroupedList`, `FeedList` and `fetchNextPage` in a file named `*-sheet.tsx`.
 
