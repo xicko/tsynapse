@@ -1,21 +1,25 @@
-import { usePathname } from 'expo-router';
+import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
 export const overviewPage = '/agents';
-const notYetKnown = `${overviewPage}/`;
+const anotherPart = `${overviewPage}/`;
 
-const usePartStore = create(() => ({ page: notYetKnown }));
+type PartState = { readonly page: string | undefined };
+
+const usePartStore = create<PartState>(() => ({ page: undefined }));
 
 export function useTellPart(page: string): void {
   useEffect(() => {
     usePartStore.setState({ page });
-    return () => usePartStore.setState({ page: notYetKnown });
+    return () => usePartStore.setState({ page: undefined });
   }, [page]);
 }
 
 export function usePageOnScreen(): string {
   const pathname = usePathname();
+  const { tab } = useGlobalSearchParams();
   const page = usePartStore((state) => state.page);
-  return pathname === overviewPage ? page : pathname;
+  if (pathname !== overviewPage) return pathname;
+  return page ?? (tab === undefined ? overviewPage : anotherPart);
 }
