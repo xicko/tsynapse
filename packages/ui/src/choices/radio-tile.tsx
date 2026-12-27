@@ -14,7 +14,6 @@ const TileFrame = styled(YStack, {
   minH: '$8',
   items: 'center',
   gap: '$1',
-  px: '$1',
   py: '$2',
   borderWidth: '$line.hairline',
   borderColor: 'transparent',
@@ -67,7 +66,7 @@ export function RadioTile({
           <View grow={1} items="center" justify="center">
             <RingOver busy={busy && chosen}>{children}</RingOver>
           </View>
-          <Text fontSize="$1" text="center" numberOfLines={1} color="$color">
+          <Text fontSize="$1" text="center" numberOfLines={2} color="$color">
             {orNoName(label)}
           </Text>
           {detail ? (
