@@ -48,6 +48,11 @@ check('space', {
   ],
   wrong: [
     ['<View p={12} />', '12 has a name for "p": $3.', '<View p="$3" />'],
+    [
+      '<View marginInlineStart={12} />',
+      '12 has a name for "marginInlineStart": $3.',
+      '<View marginInlineStart="$3" />',
+    ],
     ['<View mt={-4} />', '-4 has a name for "mt": $-1.', '<View mt="$-1" />'],
     [
       '<View gap={isWide ? 8 : 0} />',

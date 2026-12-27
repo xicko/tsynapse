@@ -23,7 +23,7 @@ export function InfoRow({ icon, title, detail, problem, isLive = false, children
       <RowPicture icon={icon} isWrong={Boolean(problem)} />
       <RowText title={title} detail={detail} problem={problem} icon={icon} beforeAnEnd />
       {children ? (
-        <XStack shrink={0} ml="auto" items="center">
+        <XStack shrink={0} marginInlineStart="auto" items="center">
           {children}
         </XStack>
       ) : null}

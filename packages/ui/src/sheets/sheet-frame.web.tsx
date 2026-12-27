@@ -36,7 +36,7 @@ const centred = { rounded: '$4', borderWidth: '$line.hairline' } as const;
 const cards = {
   dialog: centred,
   wide: centred,
-  panel: { grow: 1, borderLeftWidth: scale.line.hairline },
+  panel: { grow: 1, borderInlineStartWidth: scale.line.hairline, borderStyle: 'solid' },
   edge: { borderTopLeftRadius: '$7', borderTopRightRadius: '$7' },
 } as const;
 

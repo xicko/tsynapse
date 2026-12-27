@@ -24,7 +24,7 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
         {instead ? (
           <IconButton
             look="secondary"
-            mr="auto"
+            marginInlineEnd="auto"
             self="center"
             label={instead.label}
             icon={instead.icon}

@@ -1,5 +1,5 @@
 const layout =
-  '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
+  '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset.*|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
 const inMotion = '[key.name=/^(transitionDuration|animationDuration)$/]';
 
 export const outsideOfJavaScript = [

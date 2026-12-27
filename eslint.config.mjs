@@ -18,6 +18,7 @@ import {
 } from './scripts/lint/movement.mjs';
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
+import { sidesForBrowsers, sidesOfSharedParts } from './scripts/lint/sides.mjs';
 import { words } from './scripts/lint/words.mjs';
 
 const typescriptFiles = ['**/*.{ts,tsx}'];
@@ -25,7 +26,7 @@ const values = new URL('packages/ui/src/theme/values.json', import.meta.url);
 const designRules = {
   ...noBareValues(JSON.parse(readFileSync(values, 'utf8'))),
   ...picturesInRows,
-  ...linesWithAnEnd,
+  ...sidesForBrowsers,
 };
 const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
 const tests = ['**/*.test.*', '**/testing/**'];
@@ -353,6 +354,12 @@ export default defineConfig([
     ignores: [...tests, '**/theme/**'],
     plugins: { design: { rules: designRules } },
     rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
+  },
+  {
+    files: ['packages/ui/src/**/*.{ts,tsx}', 'apps/mobile/src/components/**/*.{ts,tsx}'],
+    ignores: tests,
+    plugins: { shared: { rules: sidesOfSharedParts } },
+    rules: { 'shared/left-or-right': 'error' },
   },
   { files: partsOfTheApps, ignores: [...tests, '**/gallery/**'], extends: [markedTexts] },
   {

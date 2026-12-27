@@ -1,6 +1,5 @@
 import { isSameDay, type CalendarDate } from '@internationalized/date';
 import { t } from '@lingui/core/macro';
-import { useDirection } from '@tamagui/use-direction';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
@@ -45,17 +44,16 @@ const saidInSpan = {
 type BandProps = { readonly span: PlaceInSpan | undefined; readonly children: ReactNode };
 
 function Band({ span, children }: BandProps) {
-  const isMirrored = useDirection() === 'rtl';
   if (!span || span === 'only') return <View>{children}</View>;
-  const left = span === (isMirrored ? 'last' : 'first') ? '$4' : 0;
-  const right = span === (isMirrored ? 'first' : 'last') ? '$4' : 0;
+  const start = span === 'first' ? '$4' : 0;
+  const end = span === 'last' ? '$4' : 0;
   return (
     <View
       bg="$accentSurface"
-      borderTopLeftRadius={left}
-      borderBottomLeftRadius={left}
-      borderTopRightRadius={right}
-      borderBottomRightRadius={right}
+      borderStartStartRadius={start}
+      borderEndStartRadius={start}
+      borderStartEndRadius={end}
+      borderEndEndRadius={end}
     >
       {children}
     </View>

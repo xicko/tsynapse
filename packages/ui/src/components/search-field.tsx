@@ -70,7 +70,13 @@ export function SearchField({
         px="$2.5"
         {...(list ? asCombobox(list) : {})}
         before={
-          <View width={iconSize} height={iconSize} ml="$3" justify="center" pointerEvents="none">
+          <View
+            width={iconSize}
+            height={iconSize}
+            marginInlineStart="$3"
+            justify="center"
+            pointerEvents="none"
+          >
             {busy ? (
               <FadeIn>
                 <Spinner aria-hidden size="small" color="$textMuted" />

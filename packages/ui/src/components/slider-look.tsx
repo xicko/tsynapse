@@ -75,7 +75,7 @@ export function SliderThumb({ at, width, children }: SliderThumbProps) {
     };
   });
   return (
-    <View position="absolute" start={0}>
+    <View position="absolute" insetInlineStart={0}>
       <Animated.View style={moved}>{children ?? <ThumbLook />}</Animated.View>
     </View>
   );

@@ -13,7 +13,7 @@ import { scale } from '../../theme/scale';
 import { endWords, saidEnd, type End, type MomentSpan } from './moment-spans';
 
 const besideEachOther = oneOff(150, 'a day and a time fit in half of a phone');
-const overTheEdge = { marginTop: -scale.line.hairline, marginStart: -scale.line.hairline };
+const overTheEdge = { marginTop: -scale.line.hairline, marginInlineStart: -scale.line.hairline };
 const names = {
   from: t({ message: 'From', context: 'a span begins' }),
   until: t`Until`,
@@ -39,7 +39,8 @@ const Half = styled(XStack, {
   minW: 0,
   items: 'stretch',
   borderTopWidth: '$line.hairline',
-  borderStartWidth: '$line.hairline',
+  borderInlineStartWidth: '$line.hairline',
+  borderStyle: 'solid',
   borderColor: '$borderColor',
   variants: { active: { true: { bg: '$accentSurface' } } } as const,
 });
@@ -53,8 +54,8 @@ const Pressed = styled(View, {
   minH: '$8',
   justify: 'center',
   items: 'flex-start',
-  paddingStart: '$3',
-  paddingEnd: 0,
+  paddingInlineStart: '$3',
+  paddingInlineEnd: 0,
   py: '$1',
   borderWidth: 0,
   rounded: '$4',

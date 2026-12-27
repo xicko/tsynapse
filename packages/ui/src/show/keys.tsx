@@ -76,7 +76,7 @@ export function Keys({ ways, then }: KeysProps) {
         </Fragment>
       ))}
       {then ? (
-        <Text pl="$1" fontSize="$1" color="$textMuted">
+        <Text paddingInlineStart="$1" fontSize="$1" color="$textMuted">
           {then}
         </Text>
       ) : null}

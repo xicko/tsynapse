@@ -116,7 +116,7 @@ export function RowButton({
 function RowEnd({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
   if (!busy && !children) return null;
   return (
-    <View shrink={0} maxW={mostForTheEnd} ml="auto" items="center" justify="center">
+    <View shrink={0} maxW={mostForTheEnd} marginInlineStart="auto" items="center" justify="center">
       {children ? (
         <View maxW="100%" opacity={busy ? 0 : 1}>
           {children}

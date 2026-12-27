@@ -97,7 +97,7 @@ type LevelsProps = { readonly plan: Plan; readonly format: (value: number) => st
 
 export function Levels({ plan, format }: LevelsProps) {
   return (
-    <View shrink={0} pr="$2" aria-hidden>
+    <View shrink={0} paddingInlineEnd="$2" aria-hidden>
       {plan.levels.map(({ value, y }) => (
         <View key={value} height="$0" y={y} items="flex-end" justify="center">
           <Label>{format(value)}</Label>

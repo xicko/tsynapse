@@ -10,7 +10,7 @@ import {
 
 const onAScale = {
   space: {
-    of: /^(gap|rowGap|columnGap|[pm][xytblr]?|[tblr]|top|bottom|left|right|inset|(padding|margin)(Top|Bottom|Left|Right|Start|End|Horizontal|Vertical)?)$/,
+    of: /^(gap|rowGap|columnGap|[pm][xytblr]?|[tblr]|top|bottom|left|right|inset(Inline(Start|End))?|(padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|(Inline)?(Start|End))?)$/,
     scales: ['space'],
   },
   size: {
@@ -18,10 +18,16 @@ const onAScale = {
     scales: ['size', 'width'],
   },
   icon: { of: /^(size|iconSize)$/, scales: ['icon'] },
-  corner: { of: /^(rounded|border(Top|Bottom)?(Left|Right)?Radius)$/, scales: ['radius'] },
+  corner: {
+    of: /^(rounded|border((Top|Bottom)?(Left|Right)?|(Start|End)(Start|End))Radius)$/,
+    scales: ['radius'],
+  },
   'font-size': { of: /^fontSize$/, scales: ['fontSize'] },
   'line-height': { of: /^lineHeight$/, scales: ['lineHeight'] },
-  line: { of: /^(border(Top|Bottom|Left|Right)?Width|strokeWidth)$/, scales: ['line'] },
+  line: {
+    of: /^(border(Top|Bottom|Left|Right|Inline(Start|End))?Width|strokeWidth)$/,
+    scales: ['line'],
+  },
   layer: { of: /^(z|zIndex)$/, scales: ['zIndex'] },
 };
 

@@ -15,7 +15,7 @@ export function FloatingButtons({ children }: { readonly children: ReactNode }) 
   const { bottom } = useSafeAreaInsets();
   const edge = Number(getTokenValue('$5', 'space'));
   return (
-    <YGroup position="absolute" r="$5" b={edge + bottom}>
+    <YGroup position="absolute" insetInlineEnd="$5" b={edge + bottom}>
       {children}
     </YGroup>
   );
