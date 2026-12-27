@@ -27,7 +27,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-const patience = 30 * time.Second
+var patience = until.Patience()
 
 func sum(content []byte) string {
 	hash := sha256.Sum256(content)

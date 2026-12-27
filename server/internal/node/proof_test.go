@@ -101,7 +101,7 @@ func (n movingNode) linkUntil(t *testing.T, reached func() bool) error {
 	defer cancel()
 	ended := make(chan error, 1)
 	go func() { ended <- n.connect(ctx) }()
-	for deadline := time.Now().Add(20 * time.Second); !reached(); time.Sleep(5 * time.Millisecond) {
+	for deadline := time.Now().Add(until.Patience()); !reached(); time.Sleep(5 * time.Millisecond) {
 		select {
 		case err := <-ended:
 			return err

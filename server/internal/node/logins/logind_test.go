@@ -11,9 +11,10 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/bustest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-const patience = 10 * time.Second
+var patience = until.Patience()
 
 type fakeSession struct {
 	remote  bool

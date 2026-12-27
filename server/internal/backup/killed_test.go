@@ -13,6 +13,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -90,7 +92,7 @@ func TestAProcessThatDiesAtAnyMomentLeavesGoodBackups(t *testing.T) {
 			t.Fatal(err)
 		}
 		before := place.names(t, night(100_000))[0]
-		for deadline := time.Now().Add(20 * time.Second); place.names(t, night(100_000))[0] == before; time.Sleep(time.Millisecond) {
+		for deadline := time.Now().Add(until.Patience()); place.names(t, night(100_000))[0] == before; time.Sleep(time.Millisecond) {
 			if time.Now().After(deadline) {
 				t.Fatal("the process makes no backup")
 			}

@@ -60,7 +60,7 @@ func converseWithCodex(t *testing.T, settings run) *codexBench {
 
 func (b *codexBench) want(parts ...string) {
 	b.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(until.Patience())
 	for {
 		b.mutex.Lock()
 		if b.read < len(b.written) {

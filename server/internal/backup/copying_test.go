@@ -14,6 +14,8 @@ import (
 	"testing"
 	"testing/iotest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -310,7 +312,7 @@ func TestAComputerThatDiesWhileItCopiesGoesOnLater(t *testing.T) {
 			t.Fatal(err)
 		}
 		enough := stored() + total/5
-		for deadline := time.Now().Add(20 * time.Second); stored() < min(enough, total) && time.Now().Before(deadline); {
+		for deadline := time.Now().Add(until.Patience()); stored() < min(enough, total) && time.Now().Before(deadline); {
 			time.Sleep(time.Millisecond)
 		}
 		if err := victim.Process.Kill(); err != nil {

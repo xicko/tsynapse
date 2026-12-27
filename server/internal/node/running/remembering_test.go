@@ -20,7 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-const patience = 20 * time.Second
+var patience = until.Patience()
 
 func inShell(script string) []string { return []string{"/bin/sh", "-c", script} }
 

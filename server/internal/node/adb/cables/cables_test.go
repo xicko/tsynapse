@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -74,7 +75,7 @@ func TestAUsualServerThatRunsIsUsed(t *testing.T) {
 	}
 	release()
 	stop()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(until.Patience())
 	for err == nil && time.Now().Before(deadline) {
 		if _, release, err = servers.Hold(seen.Server); err == nil {
 			release()
