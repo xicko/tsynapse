@@ -10,7 +10,7 @@ import (
 )
 
 func thisDesktop() desktop {
-	return desktop{user: uint32(os.Getuid()), system: dialSystemBus, session: dialSessionBus}
+	return desktop{user: int64(os.Getuid()), system: dialSystemBus, session: dialSessionBus}
 }
 
 func dialSystemBus(ctx context.Context) (*dbus.Conn, error) {

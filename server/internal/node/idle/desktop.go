@@ -32,7 +32,7 @@ var (
 type dial func(ctx context.Context) (*dbus.Conn, error)
 
 type desktop struct {
-	user    uint32
+	user    int64
 	system  dial
 	session dial
 }
@@ -89,8 +89,11 @@ func (d desktop) screen(ctx context.Context) (screenSession, error) {
 }
 
 func (d desktop) pathOfScreen(ctx context.Context, connection *dbus.Conn) (dbus.ObjectPath, error) {
+	if d.user < 0 || d.user > math.MaxUint32 {
+		return "", errNoScreen
+	}
 	var user dbus.ObjectPath
-	if err := connection.Object(loginName, loginPath).CallWithContext(ctx, userOf, 0, d.user).Store(&user); err != nil {
+	if err := connection.Object(loginName, loginPath).CallWithContext(ctx, userOf, 0, uint32(d.user)).Store(&user); err != nil {
 		return "", fmt.Errorf("find the account: %w", err)
 	}
 	var found dbus.Variant
