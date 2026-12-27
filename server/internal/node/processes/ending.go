@@ -23,6 +23,7 @@ var (
 		"kwin_wayland": true, "kwin_x11": true, "launchd": true, "loginwindow": true, "logonui": true, "plasmashell": true,
 		"sihost": true, "sshd": true, "sshd-session": true, "svchost": true, "sway": true, "systemd": true,
 		"tailscale": true, "tailscale-ipn": true, "tailscaled": true, "windowserver": true, "winlogon": true,
+		"wsl": true, "wslhost": true, "wslrelay": true, "wslservice": true, "vmmem": true, "vmmemwsl": true,
 		"xorg": true, "xwayland": true,
 	}
 )

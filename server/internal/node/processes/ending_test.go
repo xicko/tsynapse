@@ -89,7 +89,7 @@ func TestWhatThisProgramNeedsCannotBeEnded(t *testing.T) {
 	}
 	kept := keptBy(found, self)
 	for name, want := range map[string]bool{
-		"node": true, "NODE": true, "session": true, "systemd": true, "Tailscale": true, "tailscaled": true, "explorer": true, "": true, "editor": false,
+		"node": true, "NODE": true, "session": true, "systemd": true, "Tailscale": true, "tailscaled": true, "explorer": true, "wslhost": true, "": true, "editor": false,
 	} {
 		if kept.has(name) != want {
 			t.Errorf("%q is kept: %v", name, !want)
