@@ -12284,6 +12284,10 @@
       "SavedArtifact": {
         "additionalProperties": false,
         "properties": {
+          "changed": {
+            "description": "True when the file that is coming has another size than when the agent sent it, so it is a newer version",
+            "type": "boolean"
+          },
           "fileId": {
             "description": "The file. Missing while it is coming, and for a folder",
             "format": "uuid",

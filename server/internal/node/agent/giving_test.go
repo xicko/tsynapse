@@ -12,6 +12,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -55,6 +57,16 @@ func TestAFileOfAnAgentGoesToTheHubOnlyFromItsFolder(t *testing.T) {
 	}
 	if err := os.WriteFile(filepath.Join(folder, "out", "one.txt"), []byte("one"), 0o600); err != nil {
 		t.Fatal(err)
+	}
+
+	if err := syscall.Mkfifo(filepath.Join(folder, "pipe"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for path, reason := range map[string]string{"out": "it is a folder", "pipe": "it is not a normal file"} {
+		err := b.call(nodelink.MethodAgentFile, nodelink.AgentFileWanted{Directory: folder, Path: path}, nil)
+		if err == nil || !strings.HasSuffix(err.Error(), "because "+reason) {
+			t.Errorf("%q was answered with %v, want %q", path, err, reason)
+		}
 	}
 
 	for path, code := range map[string]nodelink.Code{

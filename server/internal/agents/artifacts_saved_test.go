@@ -122,6 +122,10 @@ func TestASentFileIsFoundInFilesOrComesFromItsComputer(t *testing.T) {
 	if want := (nodelink.AgentFileWanted{Directory: b.manager.Directory, Path: "out/report.pdf", KnownBytes: 10}); len(*asked) != 1 || !reflect.DeepEqual((*asked)[0], want) {
 		t.Fatalf("the computer was asked for %+v, want %+v", *asked, want)
 	}
+	b.answerWith(nodelink.MethodAgentFile, nodelink.AgentFileGiven{Name: "report.pdf", SizeBytes: 11}, nil)
+	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: comingState, Name: "report.pdf", Changed: true}) {
+		t.Fatalf("a file that changed since was saved as %+v", saved)
+	}
 	for failure, status := range map[error]int{
 		nodelink.Errorf(nodelink.CodeUnknownMethod, "agent.file is not supported here"):            http.StatusConflict,
 		nodelink.Errorf(nodelink.CodeNotFound, "the file is no longer in the folder of the agent"): http.StatusNotFound,

@@ -55,12 +55,31 @@ func PackWithin(root, path string, common Parcel) (_ Contained, err error) {
 			return Contained{}, err
 		}
 		if !information.Mode().IsRegular() {
-			return Contained{}, fmt.Errorf("%s is not a normal file", inside)
+			return Contained{}, fmt.Errorf("%s %w", inside, ErrNotNormal)
 		}
 		parcel.seen = &seen{size: information.Size(), written: information.ModTime()}
 		packed.SizeBytes += information.Size()
 	}
 	return packed, nil
+}
+
+func PackFileWithin(root, path string) (Contained, error) {
+	resolved, inside, err := placeWithin(root, path)
+	if err != nil {
+		return Contained{}, err
+	}
+	information, err := os.Stat(filepath.Join(resolved, inside))
+	if err != nil {
+		return Contained{}, err
+	}
+	if err := checkKind(inside, information); err != nil {
+		return Contained{}, err
+	}
+	packed, err := PackWithin(root, path, Parcel{})
+	if err == nil && packed.Bundle.IsGroup() {
+		err = ErrFolder
+	}
+	return packed, err
 }
 
 func placeWithin(root, path string) (resolved, inside string, err error) {

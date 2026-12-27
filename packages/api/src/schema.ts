@@ -9354,6 +9354,8 @@ export interface components {
       readonly id?: string;
     };
     readonly SavedArtifact: {
+      /** @description True when the file that is coming has another size than when the agent sent it, so it is a newer version */
+      readonly changed?: boolean;
       /**
        * Format: uuid
        * @description The file. Missing while it is coming, and for a folder

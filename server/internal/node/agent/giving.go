@@ -26,14 +26,12 @@ func (e *Executor) giveFile(ctx context.Context, hub string, body json.RawMessag
 	if err != nil {
 		return nodelink.AgentFileGiven{}, err
 	}
-	packed, err := send.PackWithin(directory, wanted.Path, send.Parcel{})
-	switch {
-	case errors.Is(err, send.ErrOutside):
+	packed, err := send.PackFileWithin(directory, wanted.Path)
+	if errors.Is(err, send.ErrOutside) {
 		return nodelink.AgentFileGiven{}, errFileMoved
-	case err != nil:
+	}
+	if err != nil {
 		return nodelink.AgentFileGiven{}, filerequests.Explain(err)
-	case packed.Bundle.IsGroup():
-		return nodelink.AgentFileGiven{}, filerequests.Explain(send.ErrFolder)
 	}
 	file, given := packed.Bundle.Parcels[0], nodelink.AgentFileGiven{Name: packed.Bundle.Name, SizeBytes: packed.SizeBytes}
 	if len(wanted.KnownSha256) > 0 && wanted.KnownBytes == packed.SizeBytes {

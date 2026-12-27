@@ -182,7 +182,7 @@ func (s *Service) saveSent(ctx context.Context, session store.AgentSession, left
 	if index := slices.Index(wanted.KnownSha256, given.KnownSha256); index >= 0 {
 		return savedAs(found[index]), nil
 	}
-	return SavedArtifact{State: comingState, Name: given.Name}, nil
+	return SavedArtifact{State: comingState, Name: given.Name, Changed: left.SizeBytes > 0 && given.SizeBytes != left.SizeBytes}, nil
 }
 
 func notCompared(file core.StoredFile) SavedArtifact {

@@ -18,6 +18,7 @@ import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
 
 import type { LibraryChoice } from './artifact-choice';
+import { reviewRequests } from './review-requests';
 
 const atOnce = 50;
 const toReviewAtOnce = 100;
@@ -96,8 +97,12 @@ export function useReview() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: agentKeys.reviewArtifacts,
-    mutationFn: (body: ReviewArtifactsInputBody) =>
-      unwrap(api.PUT('/agent-artifacts/reviewed', { body })),
+    mutationFn: (chosen: ReviewArtifactsInputBody) =>
+      Promise.all(
+        reviewRequests(chosen).map((body) =>
+          unwrap(api.PUT('/agent-artifacts/reviewed', { body })),
+        ),
+      ),
     onSettled: () => loadAgain(queryClient),
   });
 }

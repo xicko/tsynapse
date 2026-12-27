@@ -16,6 +16,8 @@ const olderVersion =
 const notCompared =
   'Name and size are the same. The content could not be compared, so it may be another version.';
 
+const newerVersion = 'It changed since the agent sent it, so this is the newer version.';
+
 const single = {
   saved: ({ name, kept }: SavedArtifact): Words =>
     kept
@@ -25,9 +27,9 @@ const single = {
     kept
       ? { title: 'It is in Files already', message: `${name}. ${notCompared}`, tone: 'warning' }
       : { title: 'It is in Files already', message: name, tone: 'info' },
-  coming: ({ name }: SavedArtifact): Words => ({
+  coming: ({ name, changed }: SavedArtifact): Words => ({
     title: 'On its way to Files',
-    message: `${name} comes from its computer.`,
+    message: `${name} comes from its computer.${changed ? ` ${newerVersion}` : ''}`,
     tone: 'info',
   }),
 };

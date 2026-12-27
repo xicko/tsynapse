@@ -50,6 +50,22 @@ func TestOnlyWhatLiesInTheFolderIsPacked(t *testing.T) {
 	}
 }
 
+func TestOneFileIsPackedAndNothingElse(t *testing.T) {
+	t.Parallel()
+	folder := fill(t, "out/report.pdf")
+	if err := os.Mkdir(filepath.Join(folder, "empty"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if packed, err := PackFileWithin(folder, "out/report.pdf"); err != nil || packed.SizeBytes != 14 {
+		t.Errorf("the file is packed as %+v, %v", packed, err)
+	}
+	for path, want := range map[string]error{"out": ErrFolder, "empty": ErrFolder, ".": ErrFolder, "..": ErrOutside, "none.pdf": ErrOutside} {
+		if packed, err := PackFileWithin(folder, path); !errors.Is(err, want) {
+			t.Errorf("%s is packed as %+v, %v, want %v", path, packed, err, want)
+		}
+	}
+}
+
 func TestAFileThatBecomesALinkOutOfTheFolderIsNotSent(t *testing.T) {
 	t.Parallel()
 	folder := fill(t, "out/report.pdf")
