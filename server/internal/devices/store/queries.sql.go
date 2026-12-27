@@ -291,6 +291,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_configs.always_on,
     coalesce(device_configs.character, '')::text AS character,
+    coalesce(device_configs.language, '')::text AS language,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
@@ -338,6 +339,7 @@ type GetDeviceRow struct {
 	AgentUse           string
 	AlwaysOn           *bool
 	Character          string
+	Language           string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryHolding     *bool
@@ -395,6 +397,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.AgentUse,
 		&i.AlwaysOn,
 		&i.Character,
+		&i.Language,
 		&i.BatteryLevel,
 		&i.BatteryCharging,
 		&i.BatteryHolding,
@@ -737,6 +740,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_configs.always_on,
     coalesce(device_configs.character, '')::text AS character,
+    coalesce(device_configs.language, '')::text AS language,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
@@ -785,6 +789,7 @@ type ListDevicesRow struct {
 	AgentUse           string
 	AlwaysOn           *bool
 	Character          string
+	Language           string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryHolding     *bool
@@ -848,6 +853,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.AgentUse,
 			&i.AlwaysOn,
 			&i.Character,
+			&i.Language,
 			&i.BatteryLevel,
 			&i.BatteryCharging,
 			&i.BatteryHolding,
@@ -1597,8 +1603,8 @@ func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error 
 }
 
 const storeDeviceConfig = `-- name: StoreDeviceConfig :exec
-INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use, always_on, character)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use, always_on, character, language)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (device_id) DO UPDATE
 SET battery_sync_enabled = excluded.battery_sync_enabled,
     alerts_enabled = excluded.alerts_enabled,
@@ -1608,6 +1614,7 @@ SET battery_sync_enabled = excluded.battery_sync_enabled,
     agent_use = excluded.agent_use,
     always_on = excluded.always_on,
     character = excluded.character,
+    language = excluded.language,
     updated_at = now()
 `
 
@@ -1621,6 +1628,7 @@ type StoreDeviceConfigParams struct {
 	AgentUse           string
 	AlwaysOn           *bool
 	Character          string
+	Language           string
 }
 
 func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigParams) error {
@@ -1634,6 +1642,7 @@ func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigPa
 		arg.AgentUse,
 		arg.AlwaysOn,
 		arg.Character,
+		arg.Language,
 	)
 	return err
 }

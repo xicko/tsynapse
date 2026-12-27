@@ -6684,6 +6684,10 @@
             "description": "The small animal that stands for the device, for example penguin. The hub gives each device another one while there are enough. With none it has the picture of its kind. Missing until the hub gave one. A client shows the picture of its kind for a name that it does not know",
             "type": "string"
           },
+          "language": {
+            "description": "The language that the app on the device shows, as a tag of BCP 47 like mn. What the hub writes to the device comes in it, or in English when the hub does not have it. Missing until an app told it",
+            "type": "string"
+          },
           "macAddress": {
             "description": "Typed by the owner. It wins over networkCards",
             "type": "string"
@@ -13524,6 +13528,12 @@
             "description": "The name of an animal, or none for the picture of its kind",
             "maxLength": 32,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "language": {
+            "description": "A tag of BCP 47 like mn. Told by the app on the device itself. An empty string removes it",
+            "maxLength": 35,
+            "pattern": "^$|^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
             "type": "string"
           },
           "macAddress": {

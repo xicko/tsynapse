@@ -33,6 +33,7 @@ type DeviceConfig struct {
 	AgentUse           string `json:"agentUse" required:"false" enum:"ask,allow,never" doc:"What agents may do with the device. With ask they see it, and the owner is asked before they do something with it. With allow nobody is asked. With never it does not exist for them"`
 	AlwaysOn           string `json:"alwaysOn" required:"false" enum:"automatic,yes,no" doc:"Whether the hub says that this computer is gone. With automatic it does so when the computer was on nearly all the time in its last 7 days"`
 	Character          string `json:"character,omitempty" doc:"The small animal that stands for the device, for example penguin. The hub gives each device another one while there are enough. With none it has the picture of its kind. Missing until the hub gave one. A client shows the picture of its kind for a name that it does not know"`
+	Language           string `json:"language,omitempty" doc:"The language that the app on the device shows, as a tag of BCP 47 like mn. What the hub writes to the device comes in it, or in English when the hub does not have it. Missing until an app told it"`
 }
 
 type Device struct {
@@ -102,6 +103,7 @@ type UpdateDeviceConfigInput struct {
 		AgentUse           *string `json:"agentUse,omitempty" enum:"ask,allow,never" doc:"Every device of the owner can make it stricter. Only one that may trust a computer can give agents more"`
 		AlwaysOn           *string `json:"alwaysOn,omitempty" enum:"automatic,yes,no"`
 		Character          *string `json:"character,omitempty" doc:"The name of an animal, or none for the picture of its kind" maxLength:"32" pattern:"^[a-z0-9]+(-[a-z0-9]+)*$"`
+		Language           *string `json:"language,omitempty" doc:"A tag of BCP 47 like mn. Told by the app on the device itself. An empty string removes it" maxLength:"35" pattern:"^$|^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"`
 	}
 }
 

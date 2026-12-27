@@ -62,6 +62,7 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 			AgentUse:           row.AgentUse,
 			AlwaysOn:           row.AlwaysOn,
 			Character:          row.Character,
+			Language:           row.Language,
 		})
 	})
 	if refused {
@@ -109,6 +110,9 @@ func applyConfig(row *store.GetDeviceRow, input *UpdateDeviceConfigInput, macAdd
 	if character := input.Body.Character; character != nil {
 		row.Character = *character
 	}
+	if tag := input.Body.Language; tag != nil {
+		row.Language = *tag
+	}
 	if input.Body.MACAddress != nil {
 		row.MacAddress = macAddress
 	}
@@ -142,6 +146,7 @@ func toConfig(row store.GetDeviceRow) DeviceConfig {
 		AgentUse:           row.AgentUse,
 		AlwaysOn:           shownAlwaysOn(row.AlwaysOn),
 		Character:          row.Character,
+		Language:           row.Language,
 	}
 	if row.OwnName != nil {
 		config.Name = *row.OwnName

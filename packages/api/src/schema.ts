@@ -7066,6 +7066,8 @@ export interface components {
       readonly batterySyncEnabled: boolean;
       /** @description The small animal that stands for the device, for example penguin. The hub gives each device another one while there are enough. With none it has the picture of its kind. Missing until the hub gave one. A client shows the picture of its kind for a name that it does not know */
       readonly character?: string;
+      /** @description The language that the app on the device shows, as a tag of BCP 47 like mn. What the hub writes to the device comes in it, or in English when the hub does not have it. Missing until an app told it */
+      readonly language?: string;
       /** @description Typed by the owner. It wins over networkCards */
       readonly macAddress?: string;
       /** @description Chosen by the owner. It wins over the MagicDNS name in displayName */
@@ -9759,6 +9761,8 @@ export interface components {
       readonly batterySyncEnabled?: boolean;
       /** @description The name of an animal, or none for the picture of its kind */
       readonly character?: string;
+      /** @description A tag of BCP 47 like mn. Told by the app on the device itself. An empty string removes it */
+      readonly language?: string;
       /** @description An empty string removes it */
       readonly macAddress?: string;
       /** @description An empty string removes it */

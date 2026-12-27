@@ -29,6 +29,10 @@ func TestChangeConfig(t *testing.T) {
 		{map[string]any{"name": "  Pocket\n phone "}, DeviceConfig{Name: "Pocket phone"}, false},
 		{map[string]any{"alertsEnabled": true}, DeviceConfig{Name: "Pocket phone", AlertsEnabled: true}, false},
 		{map[string]any{"name": " "}, DeviceConfig{AlertsEnabled: true}, false},
+		{map[string]any{"language": "mn"}, DeviceConfig{AlertsEnabled: true, Language: "mn"}, false},
+		{map[string]any{"language": "mn"}, DeviceConfig{AlertsEnabled: true, Language: "mn"}, true},
+		{map[string]any{"alertsEnabled": false}, DeviceConfig{Language: "mn"}, false},
+		{map[string]any{"language": ""}, DeviceConfig{}, false},
 	}
 	for _, step := range steps {
 		step.want.AgentUse, step.want.AlwaysOn, step.want.Character = core.AgentsAsk, alwaysOnAutomatic, character
@@ -86,6 +90,8 @@ func TestRefusedConfig(t *testing.T) {
 		{"adbPort": -1},
 		{"name": strings.Repeat("é", 65)},
 		{"batterySyncEnabled": "yes"},
+		{"language": "Монгол"},
+		{"language": "mn_MN"},
 		{"unknown": true},
 	} {
 		if response := bench.api.Patch("/devices/"+phoneID+"/config", change); response.Code != http.StatusUnprocessableEntity {

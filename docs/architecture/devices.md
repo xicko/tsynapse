@@ -8,6 +8,7 @@ The list comes from the Tailscale on the computer of the hub, over its local soc
 
 - **The rest a device says by itself** as `facts`, a computer in the greeting of its node and an Android device over REST. They are only shown. Nothing decides by them who may do what, because a device could say anything.
 - **A name of its own** (`displayName`) is used in every list and message. The name on the tailnet stays, because it is the address.
+- **Its language** (`config.language`) is told by the app that runs on it, whenever the app shows another one than the hub knows. It only decides in which language the hub writes to this device. Without it, and for a language that the hub does not have, that is English.
 - **A computer with a connected node is online,** whatever Tailscale says. Tailscale can lose its line to its own server while everything else goes on.
 
 ### Devices of other people
