@@ -11,9 +11,9 @@ import { openSheet } from '@/sheets/open-sheet';
 import { timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { limitName } from '../accounts/limit-words';
 import { isInTurn } from '../live/in-turn';
 import { useSendMessage, useSession } from '../sessions/session-queries';
-import { revealHidden } from '../text/plain-text';
 import { isOffered, useSessionProvider } from '../use-providers';
 
 import { inThousands, percentOf } from './room';
@@ -82,7 +82,7 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
             {limits.map(({ name, used, resetsAt }) => (
               <Meter
                 key={name}
-                name={revealHidden(name)}
+                name={limitName(name)}
                 percent={used}
                 note={
                   resetsAt

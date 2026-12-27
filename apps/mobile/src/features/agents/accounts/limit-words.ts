@@ -15,6 +15,7 @@ import { revealHidden } from '../text/plain-text';
 const full = 100;
 const freshFor = 15 * 60_000;
 const session = '5 hours';
+const spans: Readonly<Record<string, string>> = { [session]: t`5 hours`, '7 days': t`7 days` };
 
 type Told<Item> = { readonly [Key in keyof Item]: Item[Key] };
 
@@ -25,9 +26,14 @@ export type LimitShown = {
   readonly note: string;
 };
 
+export function limitName(told: string): string {
+  const [span = '', ...models] = revealHidden(told).split(', ');
+  return [spans[span] ?? span, ...models].join(', ');
+}
+
 export function limitShown(limit: Told<AgentAccountLimit>, now: number): LimitShown {
   const { used, resetsAt } = limit;
-  const name = revealHidden(limit.name);
+  const name = limitName(limit.name);
   if (resetsAt && Date.parse(resetsAt) <= now) {
     return {
       name,
