@@ -2,9 +2,13 @@ package rules
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -12,41 +16,40 @@ type told struct {
 	trigger, target, trial, step, run string
 }
 
-func (b *bench) readIn(reader wording.Language, rule Rule) told {
+func (b *bench) readIn(spoken string, rule Rule) told {
 	b.t.Helper()
-	ctx := wording.ForReader(b.asCaller(), reader)
-	shown, err := b.service.get(ctx, &PathInput{RuleID: rule.ID})
-	if err != nil {
-		b.t.Fatal(err)
+	shown := coretest.AnswerIn[Rule](b.t, spoken, b.service, http.MethodGet, "/rules/"+rule.ID, nil)
+	trial := coretest.AnswerIn[RuleTrial](b.t, spoken, b.service, http.MethodPost, "/rules/"+rule.ID+"/trials", nil)
+	runs := coretest.AnswerIn[core.Page[RuleRun]](b.t, spoken, b.service, http.MethodGet, "/rules/"+rule.ID+"/runs", nil)
+	if shown.LastRun.Message != runs.Items[0].Message {
+		b.t.Errorf("the list says %q and the rule %q", runs.Items[0].Message, shown.LastRun.Message)
 	}
-	trial, err := b.service.try(ctx, &PathInput{RuleID: rule.ID})
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	last := trial.Body.Steps[len(trial.Body.Steps)-1]
-	return told{trigger: shown.Body.TriggerName, target: shown.Body.Actions[0].TargetName, trial: trial.Body.Steps[0].Text, step: last.Problem, run: shown.Body.LastRun.Message}
+	return told{trigger: shown.TriggerName, target: shown.Actions[0].TargetName, trial: trial.Steps[0].Text, step: trial.Steps[len(trial.Steps)-1].Problem, run: shown.LastRun.Message}
 }
 
 func TestARuleIsToldInTheLanguageOfTheReader(t *testing.T) {
 	t.Parallel()
-	bench := newBench(t)
 	pause := core.Action{Kind: core.ActionPauseAgents}
-	bench.actions.names[pause] = wording.Say("all agents")
-	bench.actions.failures[runReport] = errors.New("password=secret")
-	rule := bench.create("Hot", RuleTrigger{Kind: core.MomentProblem, Problem: "heat"}, pause, runReport)
-	bench.tell(core.Moment{Kind: core.MomentProblem, DeviceID: deskID, Problem: "heat"})
-	for reader, want := range map[wording.Language]told{
-		wording.English: {
-			trigger: "A computer is too hot", target: "all agents", trial: "Does all agents", step: "Something went wrong in the hub",
-			run: "Did all agents\nDid Report: Something went wrong in the hub",
-		},
-		wording.Mongolian: {
-			trigger: "Компьютер хэт халсан", target: "бүх агент", trial: "Does бүх агент", step: "Хабд алдаа гарлаа",
-			run: "Did бүх агент\nDid Report: Хабд алдаа гарлаа",
-		},
+	for _, test := range []struct {
+		failure  error
+		en, inMn string
+	}{
+		{errors.New("password=secret"), "Something went wrong in the hub", "Хабд алдаа гарлаа"},
+		{huma.Error409Conflict("the agent did not start. Its page says why"), "The agent did not start. Its page says why", "Агент эхэлсэнгүй. Шалтгаан нь хуудсан дээр нь бий"},
+		{huma.Error409Conflict("Runs out of memory"), "Runs out of memory", "Runs out of memory"},
 	} {
-		if got := bench.readIn(reader, rule); got != want {
-			t.Errorf("language %d reads %+v, want %+v", reader, got, want)
+		bench := newBench(t)
+		bench.actions.names[pause] = wording.Say("all agents")
+		bench.actions.failures[runReport] = test.failure
+		rule := bench.create("Hot", RuleTrigger{Kind: core.MomentProblem, Problem: "heat"}, pause, runReport)
+		bench.tell(core.Moment{Kind: core.MomentProblem, DeviceID: deskID, Problem: "heat"})
+		for spoken, want := range map[string]told{
+			"en": {trigger: "A computer is too hot", target: "all agents", trial: "Does all agents", step: test.en, run: "Did all agents\nDid Report: " + test.en},
+			"mn": {trigger: "Компьютер хэт халсан", target: "бүх агент", trial: "Does бүх агент", step: test.inMn, run: "Did бүх агент\nDid Report: " + test.inMn},
+		} {
+			if got := bench.readIn(spoken, rule); got != want {
+				t.Errorf("%s reads %+v, want %+v", spoken, got, want)
+			}
 		}
 	}
 }
@@ -56,12 +59,13 @@ func TestARunOfTheVersionBeforeKeepsItsWords(t *testing.T) {
 	bench := newBench(t)
 	rule := bench.create("Off", deskOff, runReport)
 	bench.happen(deskOff)
-	if _, err := bench.Dependencies.Database.Exec(t.Context(), "UPDATE rule_runs SET texts = '{}', message = 'Started Report'"); err != nil {
+	const before = "Waking desk\nStarted Report"
+	if _, err := bench.Dependencies.Database.Exec(t.Context(), "UPDATE rule_runs SET texts = '{}', message = $1", before); err != nil {
 		t.Fatal(err)
 	}
-	for _, reader := range wording.Languages {
-		if got := bench.readIn(reader, rule).run; got != "Started Report" {
-			t.Errorf("language %d reads %q", reader, got)
+	for _, spoken := range []string{"en", "mn"} {
+		if got := bench.readIn(spoken, rule).run; got != before {
+			t.Errorf("%s reads %q", spoken, got)
 		}
 	}
 }

@@ -34,7 +34,7 @@ type NewTagOutput struct {
 
 type TagTap struct {
 	State   string `json:"state" enum:"done,repeated,locked" doc:"repeated: the same tag was tapped a moment ago, and that tap counts. locked: nothing was done, because this needs the app lock"`
-	Message string `json:"message" doc:"What was done, in words" translate:"yes"`
+	Message string `json:"message" doc:"What was done, in words" translate:"no"`
 }
 
 type PathInput struct {

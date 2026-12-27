@@ -90,6 +90,7 @@ type bench struct {
 	t       *testing.T
 	actions *actionsStandIn
 	rules   *rulesStandIn
+	service *Service
 	api     humatest.TestAPI
 	now     time.Time
 }
@@ -103,7 +104,8 @@ func newBench(t *testing.T) *bench {
 	}}
 	made.Dependencies.Now = func() time.Time { return made.now }
 	made.rules = &rulesStandIn{}
-	made.api = coretest.Serve(t, New(made.Dependencies, made.actions, made.rules), coretest.Caller)
+	made.service = New(made.Dependencies, made.actions, made.rules)
+	made.api = coretest.Serve(t, made.service, coretest.Caller)
 	return made
 }
 
@@ -349,18 +351,20 @@ func TestATapAnswersInTheLanguageOfTheReader(t *testing.T) {
 	bench := newBench(t)
 	door := bench.create("Door", startRules)
 	bench.rules.count = 1
-	mongolian := wording.ForReader(t.Context(), wording.Mongolian)
-	listed := coretest.Decode[core.Page[Tag]](t, bench.api.GetCtx(mongolian, "/tags").Body.Bytes()).Items
-	if len(listed) != 1 || listed[0].TargetName != "дүрмүүд нь" {
+	if listed := coretest.AnswerIn[core.Page[Tag]](t, "mn", bench.service, http.MethodGet, "/tags", nil).Items; len(listed) != 1 || listed[0].TargetName != "дүрмүүд нь" {
 		t.Errorf("listed %+v", listed)
 	}
-	for isLocked, want := range map[bool]string{
-		false: "Дүрмүүд нь эхэллээ",
-		true:  "Дүрмүүдийг нь эхлүүлэхийн тулд tsynapse-ийн түгжээг тайлна уу",
+	for _, test := range []struct {
+		isLocked bool
+		want     string
+	}{
+		{true, "Дүрмүүдийг нь эхлүүлэхийн тулд tsynapse-ийн түгжээг тайлна уу"},
+		{false, "Дүрмүүд нь эхэллээ"},
+		{false, "Хоёр удаа уншуулсан, нэг удаад тооцно"},
 	} {
-		response := bench.api.PostCtx(mongolian, "/tag-taps", map[string]any{"code": door.Code, "locked": isLocked})
-		if got := coretest.Decode[TagTap](t, response.Body.Bytes()); got.Message != want {
-			t.Errorf("the tap with a locked phone %t says %q, want %q", isLocked, got.Message, want)
+		tap := map[string]any{"code": door.Code, "locked": test.isLocked}
+		if got := coretest.AnswerIn[TagTap](t, "mn", bench.service, http.MethodPost, "/tag-taps", tap); got.Message != test.want {
+			t.Errorf("the tap says %q, want %q", got.Message, test.want)
 		}
 	}
 }

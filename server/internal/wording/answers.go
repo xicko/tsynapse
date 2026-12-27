@@ -11,6 +11,7 @@ import (
 
 const (
 	fewestLetters      = 4
+	fewestBeforeWords  = 8
 	fewestAfterAnother = 12
 	listed             = ", "
 )
@@ -21,6 +22,8 @@ var (
 	beforeOurs   = []string{", and ", "because ", "changed to ", "tsynapse on ", "too old to ", " about ", " after ", " ran ", " within "}
 	beforeReason = []string{": ", ". "}
 	afterOurs    = []string{", because ", ", but ", ". It goes on afterwards", " ago"}
+
+	sentencesOfRules = []string{"When ", "Asks an agent ", "ask an agent "}
 )
 
 type answer struct {
@@ -121,8 +124,16 @@ func isTelling(english string) bool {
 			letters++
 		}
 	}
-	first := places.FindStringIndex(english)
-	return letters >= fewestAfterAnother || letters >= fewestLetters && (first[0] > 0 || takesOnlyNumbers(english))
+	switch {
+	case slices.ContainsFunc(sentencesOfRules, func(begins string) bool { return strings.HasPrefix(english, begins) }):
+		return false
+	case takesOnlyNumbers(english):
+		return letters >= fewestLetters
+	case places.FindStringIndex(english)[0] > 0:
+		return letters >= fewestBeforeWords
+	default:
+		return letters >= fewestAfterAnother
+	}
 }
 
 func takesOnlyNumbers(english string) bool {

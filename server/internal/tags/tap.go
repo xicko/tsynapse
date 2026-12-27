@@ -80,7 +80,7 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 		return TagTap{}, fmt.Errorf("claim a tap: %w", err)
 	}
 	if claimed == 0 {
-		return TagTap{State: stateRepeated, Message: "Tapped twice, this counts once"}, nil
+		return TagTap{State: stateRepeated, Message: wording.Say("Tapped twice, this counts once").In(wording.OfReader(ctx))}, nil
 	}
 	s.events.Publish(events.TagsUpdated, nil)
 	s.rules.Note(moment)

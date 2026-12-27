@@ -243,7 +243,7 @@ func (s *Service) inWords(row store.Rule, err error) wording.Text {
 	case errors.Is(err, core.ErrNotFound):
 		return wording.Say("What it was for is gone")
 	case errors.As(err, &known):
-		return wording.Known(httperror.BeginLarge(known.Error()))
+		return wording.Known(known.Error()).Changed(func(_ wording.Language, text string) string { return httperror.BeginLarge(text) })
 	case errors.Is(err, context.DeadlineExceeded):
 		return wording.Say("It took too long")
 	default:

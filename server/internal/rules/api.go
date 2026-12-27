@@ -24,7 +24,7 @@ type RuleAction struct {
 type RuleRun struct {
 	ID      string    `json:"id" format:"uuid"`
 	State   string    `json:"state" enum:"done,failed,skipped" doc:"skipped: it happened, and the rule did nothing"`
-	Message string    `json:"message" doc:"What was done, or why not, in words" translate:"yes"`
+	Message string    `json:"message" doc:"What was done, or why not, in words" translate:"no"`
 	At      time.Time `json:"at" doc:"The last time, when there were several"`
 	Count   int32     `json:"count,omitempty" doc:"How often in a row it was skipped for this reason. Absent for once"`
 }
@@ -43,8 +43,8 @@ type Rule struct {
 }
 
 type RuleTrialStep struct {
-	Text    string `json:"text" doc:"What the action would do, in words" translate:"yes"`
-	Problem string `json:"problem,omitempty" doc:"Why it would fail now" translate:"yes"`
+	Text    string `json:"text" doc:"What the action would do, in words" translate:"no"`
+	Problem string `json:"problem,omitempty" doc:"Why it would fail now" translate:"no"`
 }
 
 type RuleTrial struct {

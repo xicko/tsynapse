@@ -141,6 +141,19 @@ func TestAValueThatSomebodyWroteStays(t *testing.T) {
 	}
 }
 
+func TestWhatAProgramWroteStays(t *testing.T) {
+	t.Parallel()
+	for _, own := range []string{
+		"Runs out of memory", "When the computer is back, it goes on", "Sent 4 of 7 files", "Sends “hello” twice", "Asked too often",
+		"Waking up the server", "When the build is done, merge it", "When an agent is done, read its answer", "ask an agent for help",
+		"Rings twice", "Rang nobody", "Wakes nothing", "run tests first", "ring buffer is full", "wake lock is held", "send buffer is full",
+	} {
+		if got := Known(own); got != AsIs(own) {
+			t.Errorf("%q is told as %q", own, got.In(Mongolian))
+		}
+	}
+}
+
 func TestAReasonSaysWhetherItIsTranslated(t *testing.T) {
 	t.Parallel()
 	inspectTheCode(t, func(node ast.Node, folder, at string) {
