@@ -42,11 +42,18 @@ function Terms({ name, source, texts }: Library) {
 export const LibraryRow = memo(function LibraryRow({ library, open, onToggle }: LibraryRowProps) {
   const { name, terms } = library;
   return (
-    <YStack borderBottomWidth={1} borderColor="$borderColor">
-      <FoldHead
-        open={open}
-        name={[name, terms].filter(Boolean).join(', ')}
-        onToggle={() => onToggle(library)}
+    <YStack borderBottomWidth="$line.hairline" borderColor="$borderColor">
+      <Button
+        look="ghost"
+        height="auto"
+        minH={52}
+        mx="$-2"
+        px="$2"
+        py="$2"
+        justify="flex-start"
+        aria-label={[name, terms].filter(Boolean).join(', ')}
+        aria-expanded={open}
+        onPress={() => onToggle(library)}
       >
         <Text fontSize="$3" color="$color">
           {name}

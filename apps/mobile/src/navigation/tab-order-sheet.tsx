@@ -36,7 +36,7 @@ function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: Pla
       minH={52}
       pl="$4"
       pr="$2"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderColor="$borderColor"
       bg="$surface"
     >

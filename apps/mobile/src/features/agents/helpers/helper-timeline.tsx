@@ -3,6 +3,7 @@ import { StateRing } from '@tsynapse/ui';
 import { useEffect, useMemo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -24,7 +25,6 @@ import { HelperTask } from './helper-task';
 import { endingOf, signOf } from './helper-words';
 
 const dayChangeCheck = 10 * 60_000;
-const roomBelow = 100;
 const lineHeight = 44;
 
 const keyOf = ({ key }: TimelineRow) => key;
@@ -43,7 +43,7 @@ type StepsProps = HelperTimelineProps & {
 
 function State({ helper }: { readonly helper: AgentHelper }) {
   return (
-    <XStack items="center" gap="$2" minH={lineHeight} mb={roomBelow}>
+    <XStack items="center" gap="$2" minH={lineHeight} mb={spaceBelow}>
       <StateRing state={signOf(helper)} />
       <PlainText
         flex={1}

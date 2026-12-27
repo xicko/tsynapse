@@ -5,8 +5,8 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { View } from 'tamagui';
 
 import { scale } from '../theme/scale';
-import type { FieldWords } from './field-frame';
-import { thumbSize } from './slider-scale';
+export const thumbSize = scale.size[5];
+const trackHeight = 6;
 
 const trackHeight = scale.size[1.5];
 
@@ -53,9 +53,20 @@ export function SliderTrack({ from, to, width }: TrackProps) {
       <Animated.View
         style={[styles.filled, isRightToLeft ? styles.fromTheRight : styles.fromTheLeft, filled]}
       >
-        <View flex={1} bg="$accent" />
-      </Animated.View>
-    </View>
+        <View height={trackHeight} width={`${share * 100}%`} bg="$accent" />
+      </View>
+      <View position="absolute" l={0} r={thumbSize} pointerEvents="none">
+        <View
+          l={`${share * 100}%`}
+          width={thumbSize}
+          height={thumbSize}
+          rounded="$round"
+          bg="$accent"
+          borderWidth="$line.strong"
+          borderColor="$surface"
+        />
+      </View>
+    </>
   );
 }
 

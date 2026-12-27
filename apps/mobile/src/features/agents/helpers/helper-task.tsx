@@ -11,7 +11,14 @@ type HelperTaskProps = {
 export function HelperTask({ id, title, children }: HelperTaskProps) {
   if (children === '') return null;
   return (
-    <YStack p="$3" gap="$1" rounded="$4" bg="$surface" borderWidth={1} borderColor="$borderColor">
+    <YStack
+      p="$3"
+      gap="$1"
+      rounded="$4"
+      bg="$surface"
+      borderWidth="$line.hairline"
+      borderColor="$borderColor"
+    >
       <Text role="heading" fontSize="$1" color="$textMuted">
         {title}
       </Text>

@@ -63,7 +63,7 @@ export function FilesTab({
     message: `Nothing here has "${search}" in its name.`,
   };
   const header = (
-    <YStack gap="$2" mt={-4} pb="$2.5">
+    <YStack gap="$2" mt="$-1" pb="$2.5">
       <XStack>
         <SearchField label="Search files" value={typed} onChange={onType} />
       </XStack>

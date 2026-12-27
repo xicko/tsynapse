@@ -29,7 +29,7 @@ function DropHint() {
       bg="$background"
       opacity={cover}
     >
-      <FolderDown size={64} strokeWidth={1} />
+      <FolderDown size={64} strokeWidth="$line.hairline" />
       <Text>Drop to upload</Text>
     </View>
   );

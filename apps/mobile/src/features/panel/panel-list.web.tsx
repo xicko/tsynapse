@@ -2,6 +2,7 @@ import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/s
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ScrollView, Text, YStack } from 'tamagui';
 
+import { spaceBelow } from '@/components/page-column';
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 
 import type { PanelEntry } from './panel-entries';
@@ -149,15 +150,40 @@ export function PanelList({ shell, state }: PanelListProps) {
 
   return (
     <>
-      <SearchLine
-        label="Search what you copied"
-        maxLength={100}
-        value={typed}
-        listId={listId}
-        pointedAt={chosen ? optionIdOf(place) : undefined}
-        field={field}
-        onChange={type}
-      />
+      <XStack
+        shrink={0}
+        items="center"
+        gap="$3"
+        px="$4"
+        borderBottomWidth="$line.hairline"
+        borderColor="$borderColor"
+      >
+        <Search size={18} color="$textMuted" />
+        <Input
+          ref={field as never}
+          unstyled
+          flex={1}
+          minW={0}
+          height={48}
+          fontFamily="$body"
+          fontSize="$4"
+          color="$color"
+          placeholderTextColor="$textMuted"
+          placeholder="Search what you copied"
+          role="combobox"
+          aria-label="Search what you copied"
+          aria-expanded
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={chosen ? optionIdOf(place) : undefined}
+          autoCorrect={false}
+          autoCapitalize="none"
+          maxLength={100}
+          value={typed}
+          onChangeText={type}
+          style={{ outlineStyle: 'none' as never }}
+        />
+      </XStack>
       <PanelStrips shell={shell} state={state} />
       <ScrollView flex={1} minH={0}>
         <YStack
@@ -165,7 +191,7 @@ export function PanelList({ shell, state }: PanelListProps) {
           role={'listbox' as never}
           aria-label="What you copied"
           px="$1.5"
-          pb={100}
+          pb={spaceBelow}
         >
           {pinned.length > 0 ? <Heading>Pinned</Heading> : null}
           {pinned.map(row)}

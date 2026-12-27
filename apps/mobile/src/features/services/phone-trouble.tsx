@@ -28,7 +28,7 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
       p="$3"
       gap="$2"
       rounded="$5"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$warningBorder"
       bg="$warningSurface"
     >

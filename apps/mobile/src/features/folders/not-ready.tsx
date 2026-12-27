@@ -16,7 +16,14 @@ function Computer({ node, obstacle }: ComputerProps) {
     node.connected && node.withheldCapabilities.some(({ capability }) => capability === 'folders');
   const mayAllow = isOffered && node.trust?.mayAllow === true;
   return (
-    <LinedRow>
+    <XStack
+      gap="$3"
+      items="center"
+      px="$4"
+      py="$3"
+      borderTopWidth="$line.hairline"
+      borderColor="$borderColor"
+    >
       <PlatformIcon platform={node.os} />
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">

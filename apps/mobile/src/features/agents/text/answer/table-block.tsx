@@ -29,7 +29,7 @@ const Cells = memo(function Cells({ cells, widths, alignments, isHeader = false 
   return (
     <XStack
       role="row"
-      borderTopWidth={isHeader ? 0 : 1}
+      borderTopWidth={isHeader ? 0 : '$line.hairline'}
       borderColor="$borderColor"
       bg={isHeader ? '$field' : 'transparent'}
     >
@@ -60,7 +60,7 @@ export function TableBlock({ table }: { readonly table: Table }) {
   const { header, alignments, rows } = table;
   const widths = columnWidths(table);
   return (
-    <YStack rounded="$4" borderWidth={1} borderColor="$borderColor" overflow="hidden">
+    <YStack rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor" overflow="hidden">
       <ScrollView horizontal contentContainerStyle={inside}>
         <YStack role="table" grow={1} bg="$surface">
           <Cells isHeader cells={header} widths={widths} alignments={alignments} />

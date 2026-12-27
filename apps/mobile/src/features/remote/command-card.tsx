@@ -86,7 +86,7 @@ export function CommandCard({ run, device, onReuse, onRepeat, onLive }: CommandC
   const { text, startedAt, status, result, error, controller } = run;
   const now = useNow();
   return (
-    <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$surface">
+    <YStack rounded="$3" borderWidth="$line.hairline" borderColor="$borderColor" bg="$surface">
       <SmoothHeight>
         <YStack p="$3" gap="$2">
           <XStack items="center" gap="$2">

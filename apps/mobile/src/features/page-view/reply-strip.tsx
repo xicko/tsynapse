@@ -20,7 +20,13 @@ export function ReplyStrip({ words, offered, onTake, onLeave }: ReplyStripProps)
   const below = useBelowBar();
   return (
     <Reveal open={offered !== undefined}>
-      <YStack bg="$surface" borderTopWidth={1} borderColor="$borderColor" pt="$3" pb={below}>
+      <YStack
+        bg="$surface"
+        borderTopWidth="$line.hairline"
+        borderColor="$borderColor"
+        pt="$3"
+        pb={below}
+      >
         <PageColumn kind="text" gap="$3">
           <Text role="heading" fontWeight="600">
             {words.heading}

@@ -33,7 +33,7 @@ function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {
               gap="$3"
               px="$4"
               py="$2.5"
-              borderTopWidth={1}
+              borderTopWidth="$line.hairline"
               borderColor="$borderColor"
             >
               <YStack flex={1} minW={0} gap="$1">

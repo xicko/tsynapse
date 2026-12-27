@@ -1,12 +1,13 @@
 import { useDirection } from '@tamagui/use-direction';
 import { Spinner, View } from 'tamagui';
 
+import { oneOff } from '../theme/one-off';
 import { FadeIn } from './fade-in';
 import { shortWait } from './pressable';
 
 const width = 48;
 const height = 28;
-const inset = 3;
+const inset = oneOff(3, 'the knob keeps an even edge in its track');
 const thumb = height - inset * 2;
 const way = { ltr: width - height, rtl: height - width } as const;
 

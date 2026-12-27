@@ -38,7 +38,13 @@ const platforms = ['windows', 'macos', 'linux', 'android', 'unknown'];
 
 function Page({ children }: { readonly children: ReactNode }) {
   return (
-    <View minH={240} borderWidth={1} borderColor="$borderColor" rounded="$4" overflow="hidden">
+    <View
+      minH={240}
+      borderWidth="$line.hairline"
+      borderColor="$borderColor"
+      rounded="$4"
+      overflow="hidden"
+    >
       {children}
     </View>
   );

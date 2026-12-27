@@ -17,7 +17,15 @@ type FactLineProps = { readonly title: string; readonly fact: Fact };
 
 function FactLine({ title, fact }: FactLineProps) {
   return (
-    <LinedRow role="group" aria-label={title} flexDirection="column" items="stretch" gap="$0.5">
+    <YStack
+      role="group"
+      aria-label={title}
+      gap="$0.5"
+      px="$4"
+      py="$2.5"
+      borderTopWidth="$line.hairline"
+      borderColor="$borderColor"
+    >
       <Text fontSize="$3" fontWeight="500">
         {title}
       </Text>

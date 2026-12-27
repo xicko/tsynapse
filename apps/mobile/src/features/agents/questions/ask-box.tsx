@@ -1,6 +1,6 @@
 import { ApiError } from '@tsynapse/api';
 import { ArrowUp, ChevronDown, MessageCircleQuestion, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal, Swap } from '@tsynapse/ui';
+import { Button, IconButton, Reveal, scale, Swap } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -80,7 +80,7 @@ function WhoLine({ words, canChange }: { readonly words: string; readonly canCha
       height="auto"
       minH={44}
       px="$2"
-      ml={-8}
+      ml="$-2"
       justify="flex-start"
       disabled={!canChange}
       opacity={1}
@@ -175,8 +175,8 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
             maxLength={longestQuestion}
             minH={44}
             tallest={tallestField}
-            pl={44}
-            {...(offersVoice ? { pr: 44 } : {})}
+            pl={scale.size.true}
+            {...(offersVoice ? { pr: scale.size.true } : {})}
             {...caret}
           />
           <View position="absolute" l={0} b={0}>

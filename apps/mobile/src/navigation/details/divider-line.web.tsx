@@ -11,14 +11,14 @@ const upright = {
   t: 0,
   b: 0,
   l: 0,
-  borderLeftWidth: 2,
+  borderLeftWidth: '$line.strong',
   cursor: 'col-resize',
 } as const;
 const level = {
   l: 0,
   r: 0,
   t: 0,
-  borderTopWidth: 2,
+  borderTopWidth: '$line.strong',
   cursor: 'row-resize',
 } as const;
 

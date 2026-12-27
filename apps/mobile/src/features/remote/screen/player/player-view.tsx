@@ -72,7 +72,7 @@ export default function PlayerView({ ref, settings, fillsWindow, ...events }: Pl
         style={{
           position: 'relative',
           flexShrink: 0,
-          borderRadius: 12,
+          borderRadius: settings.corner,
           overflow: 'hidden',
           cursor: 'default',
         }}

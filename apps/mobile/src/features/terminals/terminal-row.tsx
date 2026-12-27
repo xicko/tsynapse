@@ -80,7 +80,7 @@ export function TerminalRow({
         onPress={onShow}
         icon={<ComputerMark id={terminal.deviceId ?? terminal.nodeId} />}
       >
-        <YStack flex={1} minW={0} gap={2}>
+        <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" text="left" numberOfLines={1}>
             {computer}
           </Text>

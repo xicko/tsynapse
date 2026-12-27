@@ -1,9 +1,9 @@
-import { fullnessOf } from '@tsynapse/ui';
+import { fullnessOf, scale } from '@tsynapse/ui';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from 'tamagui';
 
 const size = 20;
-const line = 2.5;
+const line = scale.line.strong;
 const middle = size / 2;
 const radius = (size - line) / 2;
 const around = 2 * Math.PI * radius;

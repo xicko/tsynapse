@@ -41,3 +41,24 @@ export function CopiedPart({ shell, state }: CopiedPartProps) {
     />
   );
 }
+
+export function ClipboardPanel() {
+  const state = useDesktopStore((store) => store.state);
+  usePanelLeaves();
+  return (
+    <View flex={1} bg="$raised">
+      <YStack
+        flex={1}
+        minH={0}
+        borderWidth={state?.system === 'linux' ? '$line.hairline' : 0}
+        borderColor="$borderColor"
+      >
+        {state?.hub ? (
+          <HubSessionProvider key={state.hub} hubUrl={state.hub} saves={false}>
+            <PanelOfHub />
+          </HubSessionProvider>
+        ) : null}
+      </YStack>
+    </View>
+  );
+}

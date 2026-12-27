@@ -82,7 +82,7 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
       items="stretch"
       p="$1"
       bg="$background"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
       <KeyRow label="Control keys">

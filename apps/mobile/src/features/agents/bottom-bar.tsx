@@ -1,4 +1,4 @@
-import { SmoothHeight } from '@tsynapse/ui';
+import { scale, SmoothHeight } from '@tsynapse/ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, YStack } from 'tamagui';
@@ -9,8 +9,8 @@ import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { MeasuredPage } from './room-for-field';
 
-const edge = 12;
-const gap = 8;
+const edge = scale.space[3];
+const gap = scale.space[2];
 const tallestAbove = 200;
 
 const useRoomForSystemBar = () => Math.max(useSafeAreaInsets().bottom - edge, 0);
@@ -55,7 +55,7 @@ export function BottomBar({ urgent, above, children }: BottomBarProps) {
         height={edge - gap}
         shrink={0}
         bg="$surface"
-        borderTopWidth={1}
+        borderTopWidth="$line.hairline"
         borderColor="$borderColor"
       />
       {urgent === undefined ? null : <Area when="late">{urgent}</Area>}

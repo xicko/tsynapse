@@ -1,4 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
+import { scale } from '@tsynapse/ui';
 import { Platform, StyleSheet } from 'react-native';
 import { Text, View } from 'tamagui';
 
@@ -40,12 +41,16 @@ export function TabItem({
       onPress={onPress}
       {...(Platform.OS === 'web' ? {} : { onLongPress })}
     >
-      <View px={14} py={3}>
+      <View px="$3.5" py="$1">
         <Fading shown={active} style={StyleSheet.absoluteFill}>
           <View flex={1} rounded="$round" bg="$accentSurface" />
         </Fading>
         <View>
-          <Icon size={22} strokeWidth={active ? 2 : 1.5} color={color} />
+          <Icon
+            size={22}
+            strokeWidth={active ? scale.line.strong : scale.line.fine}
+            color={color}
+          />
           <LiveMark live={live} />
           <NoticeMark notice={notice} />
         </View>

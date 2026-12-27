@@ -77,7 +77,7 @@ export function NotesScreen() {
             flex={1}
             mb="$3"
             rounded="$5"
-            borderWidth={1}
+            borderWidth="$line.hairline"
             borderColor="$borderColor"
             overflow="hidden"
             bg="$surface"

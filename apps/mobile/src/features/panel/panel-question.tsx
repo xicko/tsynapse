@@ -22,7 +22,7 @@ export function PanelQuestion({ question, onAnswer }: PanelQuestionProps) {
           gap="$3"
           px="$4"
           py="$3"
-          borderTopWidth={1}
+          borderTopWidth="$line.hairline"
           borderColor="$borderColor"
         >
           <Text fontSize="$3">{question.text}</Text>

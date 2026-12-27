@@ -43,7 +43,7 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
         busy={busy}
         onPress={onOpen}
       >
-        <YStack flex={1} minW={0} gap={2}>
+        <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" text="left" numberOfLines={1}>
             {busy ? `Opening ${name}…` : name}
           </Text>

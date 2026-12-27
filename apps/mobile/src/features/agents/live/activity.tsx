@@ -1,5 +1,14 @@
-import { Button, FadeIn, motion, RestsWhen, Reveal, RollingText, StateRing } from '@tsynapse/ui';
-import { FoldArrow } from '@tsynapse/ui/show/fold';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import {
+  Button,
+  FadeIn,
+  motion,
+  RestsWhen,
+  Reveal,
+  RollingText,
+  scale,
+  StateRing,
+} from '@tsynapse/ui';
 import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
@@ -13,7 +22,7 @@ import { useLiveText } from './use-live-text';
 import { openBlock, useWork, type Work, type WorkOptions } from './use-work';
 
 const lineHeight = 44;
-const leastBelow = 12;
+const leastBelow = scale.space[3];
 const roomBelow = 88;
 const shownLines = 6;
 const calmBefore = 300;
@@ -58,7 +67,7 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
             px="$2"
             items="center"
             gap="$2"
-            borderWidth={1}
+            borderWidth="$line.hairline"
             borderColor="transparent"
             pointerEvents="none"
           >
@@ -82,7 +91,7 @@ type TextOfProps = { readonly blocks: LiveBlocks; readonly id: string };
 
 function Thought({ blocks, id }: TextOfProps) {
   return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor="$borderStrong">
+    <YStack pl="$3" borderLeftWidth="$line.strong" borderColor="$borderStrong">
       <PlainText fontSize="$2" color="$textMuted">
         {useLiveText(blocks, id).trimEnd()}
       </PlainText>
@@ -97,7 +106,7 @@ function LastOutput({ blocks, id }: TextOfProps) {
       maxH={shownLines * 20}
       overflow="hidden"
       justify="flex-end"
-      borderLeftWidth={2}
+      borderLeftWidth="$line.strong"
       borderColor="$infoBorder"
     >
       <PlainText code shrink={0} fontSize="$1" lineHeight={20} color="$textMuted">

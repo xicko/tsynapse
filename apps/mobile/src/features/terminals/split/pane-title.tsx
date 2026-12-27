@@ -17,7 +17,7 @@ export function PaneTitle({ name, active, onLeave }: PaneTitleProps) {
       items="center"
       pl="$3"
       gap="$2"
-      borderBottomWidth={1}
+      borderBottomWidth="$line.hairline"
       borderColor="$borderColor"
       bg={active ? '$surface' : '$background'}
     >

@@ -25,7 +25,7 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
           {whole}
         </Text>
       </XStack>
-      <XStack height={10} rounded="$round" overflow="hidden" gap={2} aria-hidden>
+      <XStack height={10} rounded="$round" overflow="hidden" gap="$0.5" aria-hidden>
         {parts.map(({ name, color }) =>
           division[name].percent > 0 ? (
             <View key={name} grow={division[name].percent} flexBasis={0} minW={2} bg={color} />
@@ -40,7 +40,7 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
                 width={8}
                 height={8}
                 rounded="$round"
-                borderWidth={1}
+                borderWidth="$line.hairline"
                 bg={color}
                 borderColor={edge}
                 aria-hidden

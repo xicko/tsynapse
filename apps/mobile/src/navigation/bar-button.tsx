@@ -10,7 +10,7 @@ const Frame = styled(YStack, {
   px: 0,
   pt: '$2',
   pb: '$1.5',
-  gap: 3,
+  gap: '$0.5',
   borderWidth: 0,
   bg: 'transparent',
   rounded: '$4',

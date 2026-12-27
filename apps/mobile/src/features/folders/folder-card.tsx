@@ -25,7 +25,7 @@ const colors = { danger: '$dangerText', success: '$successText' } as const;
 function Computer({ computer, node, state, children }: ComputerProps) {
   const { tone, words } = state;
   return (
-    <LinedRow items="flex-start">
+    <XStack gap="$3" px="$4" py="$3" borderTopWidth="$line.hairline" borderColor="$borderColor">
       <PlatformIcon platform={node?.os} />
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">
@@ -98,7 +98,15 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
           </Computer>
         );
       })}
-      <LinedRow justify="flex-end" flexWrap="wrap" gap="$2">
+      <XStack
+        justify="flex-end"
+        flexWrap="wrap"
+        gap="$2"
+        px="$4"
+        py="$3"
+        borderTopWidth="$line.hairline"
+        borderColor="$borderColor"
+      >
         <Button
           look="outline"
           px="$3"

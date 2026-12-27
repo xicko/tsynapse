@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { useState } from 'react';
 import { View } from 'tamagui';
 
@@ -7,7 +8,7 @@ import { hasProblem, type Transfer, type TransferRecord } from './transfer';
 import { TransferRow } from './transfer-row';
 import { useGroupSpeeds, useTransfers } from './use-transfers';
 
-const rowGap = 8;
+const rowGap = scale.space[2];
 
 export type TransferListRow =
   | { readonly key: string; readonly entry: TransferEntry; readonly inside: readonly Transfer[] }

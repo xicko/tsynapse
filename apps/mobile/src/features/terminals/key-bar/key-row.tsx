@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
@@ -9,7 +10,7 @@ type KeyRowProps = {
   readonly after?: ReactNode;
 };
 
-const content = { flexGrow: 1, gap: 4 };
+const content = { flexGrow: 1, gap: scale.space[1] };
 
 export function KeyRow({ label, children, before, after }: KeyRowProps) {
   return (

@@ -13,7 +13,7 @@ const Strip = styled(XStack, {
   minH: 48,
   px: '$4',
   py: '$1',
-  borderBottomWidth: 1,
+  borderBottomWidth: '$line.hairline',
   borderColor: '$borderColor',
 });
 
@@ -39,6 +39,32 @@ function Line({ icon: Icon, text, children }: LineProps) {
       </Text>
       {children}
     </Strip>
+  );
+}
+
+const requests = (count: number) =>
+  count === 1 ? '1 request of an agent waits' : `${count} requests of agents wait`;
+
+function Waiting({ shell, count }: { readonly shell: DesktopShell; readonly count: number }) {
+  return (
+    <Reveal open={count > 0}>
+      <Strip
+        tag="button"
+        role="link"
+        bg="$accentSurface"
+        width="100%"
+        cursor="pointer"
+        borderWidth={0}
+        borderBottomWidth="$line.hairline"
+        onPress={() => void shell.openFromPanel('page agents')}
+      >
+        <Bot size={18} color="$accentText" />
+        <Text flex={1} text="left" fontSize="$3" fontWeight="500" color="$accentText">
+          {requests(count)}
+        </Text>
+        <ChevronRight size={16} color="$accentText" />
+      </Strip>
+    </Reveal>
   );
 }
 

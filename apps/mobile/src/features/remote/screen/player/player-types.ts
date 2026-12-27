@@ -24,6 +24,7 @@ export type PlayerSettings = {
   readonly label: string;
   readonly focusColor: string;
   readonly touch: boolean;
+  readonly corner: number;
 };
 
 export type PlayerViewProps = PlayerViewEvents & {

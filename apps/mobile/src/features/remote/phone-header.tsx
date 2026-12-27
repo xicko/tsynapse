@@ -37,7 +37,13 @@ type PhonesProps = { readonly phones: readonly Device[] };
 export function ChooseDevice({ phones }: PhonesProps) {
   const choose = useChoice(phones, undefined);
   return (
-    <View items="center" px="$3" py="$2" borderBottomWidth={1} borderBottomColor="$borderColor">
+    <View
+      items="center"
+      px="$3"
+      py="$2"
+      borderBottomWidth="$line.hairline"
+      borderBottomColor="$borderColor"
+    >
       <Button look="outline" iconAfter={ChevronDown} aria-haspopup="menu" onPress={choose}>
         {phonesTitle}
       </Button>
@@ -54,7 +60,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
   const state = shortText(connection);
   const wide = useHasSidebar();
   return (
-    <YStack borderBottomWidth={1} borderBottomColor="$borderColor">
+    <YStack borderBottomWidth="$line.hairline" borderBottomColor="$borderColor">
       <Button
         look="ghost"
         {...(wide ? { self: 'center', maxW: '100%' } : { rounded: 0 })}

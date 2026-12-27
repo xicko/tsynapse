@@ -1,4 +1,4 @@
-import { motion, settleCurve } from '@tsynapse/ui';
+import { motion, scale, settleCurve } from '@tsynapse/ui';
 import { ScrollView } from 'react-native';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack } from 'tamagui';
@@ -14,11 +14,11 @@ import type { Suggestion } from './suggestion';
 import type { Suggestions } from './use-suggestions';
 
 const rowHeight = 44;
-const frame = 1;
-const inset = 4;
+const frame = scale.line.hairline;
+const inset = scale.space[1];
 const mostRowsAbove = 7;
 const mostRowsBelow = 5;
-const gap = 8;
+const gap = scale.space[2];
 const appearing = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const untilItIsWorthANote = 250;
 

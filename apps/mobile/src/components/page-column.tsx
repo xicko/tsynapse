@@ -1,8 +1,9 @@
+import { oneOff, scale } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 import { YStack } from 'tamagui';
 
-export const pageEdge = 16;
-export const spaceBelow = 120;
+export const pageEdge = scale.space[4];
+export const spaceBelow = oneOff(120, 'the end of a list stays clear of the thumb');
 
 const widths = { list: 900, text: 760, controls: 560 } as const;
 

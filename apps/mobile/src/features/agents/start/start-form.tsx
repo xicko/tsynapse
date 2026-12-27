@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
-import { Button, FieldNote, IconButton, Problem, Reveal, Section } from '@tsynapse/ui';
+import { Button, FieldNote, IconButton, Problem, Reveal, scale, Section } from '@tsynapse/ui';
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -261,7 +261,7 @@ export function StartForm({
                     minH={120}
                     {...(offersVoice
                       ? {
-                          pr: 44,
+                          pr: scale.size.true,
                           corner: (
                             <MicrophoneButton voice={voice} label="Speak what it should do" />
                           ),

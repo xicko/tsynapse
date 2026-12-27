@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@tsynapse/ui';
+import { Button, IconButton, scale } from '@tsynapse/ui';
 import { History } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
 import { Text, XStack } from 'tamagui';
@@ -34,7 +34,7 @@ export function CommandSuggestions({ deviceId, typed, onPick }: CommandSuggestio
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: 8 }}
+        contentContainerStyle={{ gap: scale.space[2] }}
       >
         {suggestionsFor(commands, deviceId, typed).map((text) => (
           <Button

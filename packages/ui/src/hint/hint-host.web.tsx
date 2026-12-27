@@ -43,7 +43,7 @@ function HintBox({ text, beside }: Hint) {
       px="$2"
       py="$1"
       rounded="$3"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$borderColor"
       bg="$raised"
       boxShadow={shadow.hint}

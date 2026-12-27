@@ -37,7 +37,7 @@ const ways = { direct: 'directly', hub: 'through the hub' } as const;
 
 function SentFrame({ children }: { readonly children: ReactNode }) {
   return (
-    <LinedRow flexDirection="column" items="stretch">
+    <View px="$4" py="$2.5" borderTopWidth="$line.hairline" borderColor="$borderColor">
       {children}
     </LinedRow>
   );

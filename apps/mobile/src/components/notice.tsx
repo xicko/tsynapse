@@ -18,7 +18,7 @@ export function Notice({ title, message, tone = 'warning', children }: NoticePro
       gap={children ? '$2' : '$1'}
       p="$3"
       rounded="$4"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor={tone === 'error' ? '$dangerBorder' : '$warningBorder'}
     >
       <Text fontWeight="600" color={color}>

@@ -42,7 +42,9 @@ function WorkerPart({ id, worker, isFirst, isOnlyOne }: WorkerPartProps) {
     <YStack
       gap="$3"
       minW={0}
-      {...(isFirst ? {} : { pt: '$4', borderTopWidth: 1, borderColor: '$borderColor' })}
+      {...(isFirst
+        ? {}
+        : { pt: '$4', borderTopWidth: '$line.hairline', borderColor: '$borderColor' })}
     >
       <YStack gap="$0.5">
         <Text role="heading" fontSize="$4" fontWeight="600">

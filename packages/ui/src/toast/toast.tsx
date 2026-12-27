@@ -4,6 +4,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { scale } from '../theme/scale';
 import { Button } from '../components/button';
 import { motion } from '../theme/motion';
 import { shadow } from '../theme/shadows';
@@ -31,7 +32,7 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
       py="$3"
       bg="$raised"
       rounded="$5"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$borderColor"
       boxShadow={shadow.menu}
     >
@@ -40,7 +41,7 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
         aria-live={tone === 'error' ? 'assertive' : 'polite'}
         focusable={false}
         onPress={hideToast}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: scale.space[3] }}
       >
         <View shrink={0}>
           <Icon size={20} color={color} />

@@ -12,7 +12,7 @@ import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
-import { useUnseen } from '../motion/unseen';
+import { scale } from '../theme/scale';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 
@@ -26,7 +26,7 @@ type RevealProps = {
 };
 
 const twoFrames = 60;
-const focusRing = Platform.OS === 'web' ? 4 : 0;
+const focusRing = Platform.OS === 'web' ? scale.space[1] : 0;
 const letsContentKeepItsHeight = Platform.OS === 'web' ? 'hidden' : 'scroll';
 
 function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {

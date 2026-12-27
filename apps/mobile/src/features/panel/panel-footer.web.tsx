@@ -79,7 +79,7 @@ export function PanelFooter({ shell, state, canClear, onClear }: PanelFooterProp
       height={44}
       pl="$4"
       pr="$1.5"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
       <Hint keys="↵" does="Copy" />

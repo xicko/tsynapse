@@ -20,9 +20,7 @@ export function TextField({
   return (
     <FieldFrame {...words} noteId={noteId} disabled={disabled}>
       <Input
-        height="auto"
-        minH="$true"
-        borderWidth={1}
+        borderWidth="$line.hairline"
         borderColor={error ? '$danger' : '$borderColor'}
         {...input}
         {...said}

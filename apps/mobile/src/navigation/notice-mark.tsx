@@ -9,11 +9,11 @@ function Badge({ count }: { readonly count: number }) {
   return (
     <View
       position="absolute"
-      t={-6}
-      l={14}
+      t="$-1.5"
+      l="$3.5"
       minW={18}
       minH={18}
-      px={4}
+      px="$1"
       rounded="$round"
       items="center"
       justify="center"
@@ -31,8 +31,8 @@ function Dot() {
     <View
       testID="problem-dot"
       position="absolute"
-      t={-2}
-      r={-3}
+      t="$-0.5"
+      r="$-1"
       width={9}
       height={9}
       rounded="$round"

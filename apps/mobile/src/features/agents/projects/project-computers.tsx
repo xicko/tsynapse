@@ -35,7 +35,7 @@ export function WorkDot({ isAtWork }: { readonly isAtWork: boolean }) {
       width={8}
       height={8}
       rounded="$round"
-      borderWidth={1.5}
+      borderWidth="$line.fine"
       borderColor={isAtWork ? '$infoText' : '$borderStrong'}
       bg={isAtWork ? '$infoText' : 'transparent'}
     />

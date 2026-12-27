@@ -51,7 +51,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
     </Text>
   );
   return (
-    <XStack items="center" justify="space-between" gap="$1" ml={-8}>
+    <XStack items="center" justify="space-between" gap="$1" ml="$-2">
       {isOffered(provider, 'settings') ? (
         <Button
           look="ghost"

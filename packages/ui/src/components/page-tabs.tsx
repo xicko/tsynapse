@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, View as Box } from 'react-native';
 import { Tabs, Text, View } from 'tamagui';
 
+import { scale } from '../theme/scale';
 import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
 import { oneOff } from '../theme/one-off';
@@ -13,8 +14,9 @@ import { TabLine } from './tab-line';
 import { useChosenInView } from './chosen-in-view';
 
 const rowHeight = 44;
-const insideTab = 12;
-const besideTabs = 4;
+const insideTab = scale.space[3];
+const besideTabs = scale.space[1];
+const nextOnePeeks = 40;
 const widestLabel = 220;
 const aboveTheLine = oneOff(-6, 'the line below the chosen tab stays free');
 const showsRealFocus = { forceStyle: undefined };

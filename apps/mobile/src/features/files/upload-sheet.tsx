@@ -73,7 +73,7 @@ function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps
       <YStack gap="$2">
         <Button
           height={small ? undefined : 160}
-          borderWidth={1}
+          borderWidth="$line.hairline"
           borderStyle="dashed"
           borderColor="$borderStrong"
           bg="$surface"

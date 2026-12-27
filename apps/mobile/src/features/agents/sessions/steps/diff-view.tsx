@@ -66,8 +66,8 @@ const Line = memo(
         aria-label={`Comment on line ${place.line}: ${text}${mark === 'commented' ? ', has a comment' : ''}`}
         bg={bg}
         pr="$3"
-        py={2}
-        borderLeftWidth={3}
+        py="$0.5"
+        borderLeftWidth="$line.strong"
         borderColor={mark ? '$warningText' : 'transparent'}
         cursor="pointer"
         pressStyle={{ opacity: faded.pressed }}
@@ -151,7 +151,12 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
         </XStack>
       )}
       {shown.length > 0 ? (
-        <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" overflow="hidden">
+        <YStack
+          rounded="$3"
+          borderWidth="$line.hairline"
+          borderColor="$borderColor"
+          overflow="hidden"
+        >
           <ScrollView horizontal contentContainerStyle={inside}>
             <YStack grow={1} pb="$1.5">
               {shown.map((run, index) =>

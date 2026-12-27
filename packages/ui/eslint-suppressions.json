@@ -4,13 +4,13 @@
       "count": 2
     }
   },
-  "src/components/card.tsx": {
-    "design/line": {
+  "src/components/chosen-mark.tsx": {
+    "design/icon": {
       "count": 1
     }
   },
-  "src/components/chosen-mark.tsx": {
-    "design/icon": {
+  "src/components/dialog-frame.tsx": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -23,11 +23,8 @@
     "design/icon": {
       "count": 1
     },
-    "design/line": {
-      "count": 3
-    },
-    "design/space": {
-      "count": 2
+    "design/size": {
+      "count": 1
     }
   },
   "src/components/page-tabs.tsx": {
@@ -36,14 +33,11 @@
     },
     "design/size": {
       "count": 3
-    },
-    "design/space": {
-      "count": 2
     }
   },
-  "src/components/reveal.tsx": {
-    "design/space": {
-      "count": 1
+  "src/components/progress-bar.tsx": {
+    "design/size": {
+      "count": 4
     }
   },
   "src/components/sheet-buttons.tsx": {
@@ -52,7 +46,17 @@
     }
   },
   "src/components/slider-look.tsx": {
-    "design/line": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/components/slider.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/slider.web.tsx": {
+    "design/size": {
       "count": 1
     }
   },
@@ -71,23 +75,12 @@
       "count": 2
     }
   },
-  "src/components/text-field.tsx": {
-    "design/line": {
-      "count": 1
-    }
-  },
   "src/components/toggle.tsx": {
     "design/size": {
       "count": 2
-    },
-    "design/space": {
-      "count": 1
     }
   },
   "src/hint/hint-host.web.tsx": {
-    "design/line": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     },
@@ -98,9 +91,6 @@
   "src/menu/menu-host.web.tsx": {
     "design/icon": {
       "count": 2
-    },
-    "design/line": {
-      "count": 1
     },
     "design/size": {
       "count": 3
@@ -118,13 +108,7 @@
     "design/icon": {
       "count": 1
     },
-    "design/line": {
-      "count": 1
-    },
     "design/size": {
-      "count": 1
-    },
-    "design/space": {
       "count": 1
     }
   }

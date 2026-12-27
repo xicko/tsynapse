@@ -66,7 +66,7 @@ export function AttachmentTile({
       height={isPicture ? side : Math.min(side, tallestFile)}
       width={isPicture ? side : side * 2.25}
       rounded="$4"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor={bad ? '$dangerBorder' : '$borderColor'}
       bg="$field"
       overflow="hidden"

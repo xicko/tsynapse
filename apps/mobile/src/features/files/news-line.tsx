@@ -28,7 +28,7 @@ export function NewsLine({ news: { kind, text }, onPress }: NewsLineProps) {
       height={44}
       px="$3"
       rounded="$4"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$borderColor"
       cursor="pointer"
       hoverStyle={{ bg: '$surfaceHover' }}

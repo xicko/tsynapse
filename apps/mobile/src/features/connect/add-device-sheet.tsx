@@ -22,7 +22,12 @@ function Code({ hubUrl }: { readonly hubUrl: string }) {
   return (
     <>
       <YStack items="center">
-        <YStack rounded="$4" overflow="hidden" borderWidth={1} borderColor="$borderColor">
+        <YStack
+          rounded="$4"
+          overflow="hidden"
+          borderWidth="$line.hairline"
+          borderColor="$borderColor"
+        >
           <CodePicture
             text={`${hubUrl}/connect`}
             label="Code with the address of the hub"

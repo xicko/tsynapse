@@ -70,7 +70,7 @@ export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeCho
     <Reveal open={data !== undefined || branch !== undefined}>
       <YStack pl="$4">
         {data?.obstacle ? (
-          <Text pl={24} pr="$2" pb="$2" fontSize="$2" color="$textMuted">
+          <Text pl="$5" pr="$2" pb="$2" fontSize="$2" color="$textMuted">
             {whyNoWorktree(data.obstacle)}
           </Text>
         ) : null}

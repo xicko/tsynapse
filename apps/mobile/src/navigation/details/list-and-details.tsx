@@ -61,7 +61,13 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
       </ListPane>
       {hasDetails ? <PaneDivider {...pane} /> : null}
       {hasDetails ? (
-        <View {...panes.details} flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
+        <View
+          {...panes.details}
+          flex={1}
+          minW={0}
+          borderLeftWidth="$line.hairline"
+          borderColor="$borderColor"
+        >
           <Swap quick at={shown && drawn ? drawn : ''} style={{ flex: 1 }}>
             {shown && drawn ? (
               <PaneWidth value={content.width - pane.width}>{details(drawn)}</PaneWidth>

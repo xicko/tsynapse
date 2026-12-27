@@ -24,7 +24,7 @@ export function SizeBar({ terminal }: { readonly terminal: Terminal }) {
         gap="$3"
         px="$3"
         py="$1"
-        borderBottomWidth={1}
+        borderBottomWidth="$line.hairline"
         borderColor="$borderColor"
       >
         <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={2}>

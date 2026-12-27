@@ -199,7 +199,7 @@ function Column({ data }: ShownProps) {
 
 function Giving({ data }: ShownProps) {
   return (
-    <YStack maxH={140} borderWidth={1} borderColor="$borderColor">
+    <YStack maxH={140} borderWidth="$line.hairline" borderColor="$borderColor">
       <GivingWay>
         <Text>{data.text}</Text>
       </GivingWay>

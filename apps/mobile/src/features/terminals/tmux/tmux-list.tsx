@@ -22,7 +22,7 @@ export function TmuxList({ sessions, computer, openingId, onOpen }: TmuxListProp
         pb="$2"
         pl="$3"
         ml="$3"
-        borderLeftWidth={1}
+        borderLeftWidth="$line.hairline"
         borderColor="$borderColor"
       >
         <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">

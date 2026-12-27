@@ -21,7 +21,7 @@ const wholeWindow = {
   zIndex: scale.zIndex.menu,
   pointerEvents: 'none',
 } as const;
-const edge = 6;
+const edge = scale.space['1.5'];
 
 function useTargetOf(targetId: string | undefined) {
   const target = useRecipients().find(({ id }) => id === targetId);
@@ -43,8 +43,8 @@ export function DropFrame({ targetId, box }: Hovered) {
       : { l: edge, t: edge, r: edge, b: edge, rounded: '$6' as const };
   return (
     <div style={wholeWindow}>
-      <View position="absolute" borderWidth={2} borderColor="$accentText" {...place} />
-      <XStack position="absolute" l={0} r={0} b={32} justify="center">
+      <View position="absolute" borderWidth="$line.strong" borderColor="$accentText" {...place} />
+      <XStack position="absolute" l={0} r={0} b="$6" justify="center">
         <XStack
           theme="accent"
           role="status"

@@ -46,7 +46,7 @@ type WaitingListProps = { readonly title: string; readonly children: ReactNode }
 
 export function WaitingList({ title, children }: WaitingListProps) {
   return (
-    <YStack gap="$2" p="$3" rounded="$4" borderWidth={1} borderColor="$borderColor">
+    <YStack gap="$2" p="$3" rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor">
       <Text role="status" fontSize="$2" fontWeight="600" color="$textMuted">
         {title}
       </Text>

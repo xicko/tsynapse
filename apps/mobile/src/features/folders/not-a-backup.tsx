@@ -12,7 +12,7 @@ export function NotABackup() {
       gap="$3"
       p="$4"
       rounded="$5"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$warningBorder"
       bg="$warningSurface"
     >

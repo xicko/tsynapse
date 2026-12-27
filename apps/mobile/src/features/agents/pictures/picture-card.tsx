@@ -35,7 +35,7 @@ export function PictureCard({ event, now }: PictureCardProps) {
           aria-label={broken ? `Get the picture again: ${about}` : `Look at the picture: ${about}`}
           height={height}
           rounded="$4"
-          borderWidth={1}
+          borderWidth="$line.hairline"
           borderColor="$borderColor"
           bg="$field"
           overflow="hidden"

@@ -1,5 +1,6 @@
 import type { FileGroup } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
+import { oneOff } from '@tsynapse/ui';
 import { useState } from 'react';
 import { View } from 'tamagui';
 
@@ -9,6 +10,7 @@ import { badgeSize } from './file-badge';
 import { thumbnailAddress } from './view/addresses';
 import { Picture } from './view/picture';
 
+const half = oneOff(0.5, 'two pictures share the line between them');
 const shares = ['100%', '100%', '50%', '50%', '50%'] as const;
 
 type SmallPictureProps = {
@@ -19,7 +21,7 @@ type SmallPictureProps = {
 
 function SmallPicture({ address, alone, onFailed }: SmallPictureProps) {
   return (
-    <View width={alone ? '100%' : '50%'} height="100%" borderWidth={0.5} borderColor="$surface">
+    <View width={alone ? '100%' : '50%'} height="100%" borderWidth={half} borderColor="$surface">
       <Picture address={address} label="" fit="cover" onFailed={onFailed} />
     </View>
   );

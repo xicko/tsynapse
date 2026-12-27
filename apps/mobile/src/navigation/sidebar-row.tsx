@@ -1,5 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
-import { focusRing, motion } from '@tsynapse/ui';
+import { focusRing, motion, scale } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -13,9 +13,9 @@ const Frame = styled(XStack, {
   items: 'center',
   shrink: 0,
   height: 44,
-  mx: 8,
-  px: 12,
-  gap: 14,
+  mx: '$2',
+  px: '$3',
+  gap: '$3.5',
   rounded: '$4',
   borderWidth: 0,
   bg: 'transparent',
@@ -71,7 +71,7 @@ export function SidebarRow({
         {Icon ? (
           <Icon
             size={22}
-            strokeWidth={current ? 2 : 1.6}
+            strokeWidth={current ? scale.line.strong : scale.line.fine}
             color={current ? '$accentText' : '$textMuted'}
           />
         ) : (

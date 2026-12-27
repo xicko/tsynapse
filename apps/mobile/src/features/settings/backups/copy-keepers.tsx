@@ -19,7 +19,14 @@ type ComputerProps = {
 
 function Computer({ name, detail, problem, children }: ComputerProps) {
   return (
-    <LinedRow>
+    <XStack
+      gap="$3"
+      items="center"
+      px="$4"
+      py="$2.5"
+      borderTopWidth="$line.hairline"
+      borderColor="$borderColor"
+    >
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">
           {name}

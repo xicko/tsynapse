@@ -40,7 +40,7 @@ type BranchRowProps = {
 function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
   const help = helpFor(branch.pullRequestUnknown, computer);
   return (
-    <LinedRow items="flex-start">
+    <XStack gap="$3" px="$4" py="$2.5" borderTopWidth="$line.hairline" borderColor="$borderColor">
       <View shrink={0}>
         <GitBranch size={20} color="$textMuted" />
       </View>

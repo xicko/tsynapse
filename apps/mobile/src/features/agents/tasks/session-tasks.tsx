@@ -37,7 +37,7 @@ function TaskRow({ task: { text, state }, rests }: TaskRowProps) {
   const shown = revealHidden(text);
   return (
     <XStack {...reachable} role="listitem" aria-label={`${word}: ${shown}`} gap="$2.5" py="$1.5">
-      <View pt={2}>
+      <View pt="$0.5">
         <StateRing state={sign} rests={rests} />
       </View>
       <Animated.View

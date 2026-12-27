@@ -1,6 +1,5 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
-import { motion, settleCurve, StatusDot } from '@tsynapse/ui';
-import { Line } from '@tsynapse/ui/show/line';
+import { motion, scale, settleCurve, StatusDot } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -79,10 +78,13 @@ function Pages() {
       pb={insets.bottom + 8}
       pl={insets.left}
       bg="$surface"
-      borderRightWidth={1}
+      borderRightWidth="$line.hairline"
       borderColor="$borderColor"
     >
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2, overflow: 'hidden' }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: scale.space['0.5'], overflow: 'hidden' }}
+      >
         {hasPalette ? (
           <SidebarRow
             role="button"
@@ -94,12 +96,10 @@ function Pages() {
           />
         ) : null}
         {dailyTabs.map(row)}
-        <View my={8} mx={16}>
-          <Line />
-        </View>
+        <Separator my="$2" mx="$4" borderColor="$borderColor" />
         {otherTabs.map(row)}
       </ScrollView>
-      <View gap={2} pt={8}>
+      <View gap="$0.5" pt="$2">
         {ownPages.map(row)}
         <ConnectionRow open={open} />
         {canOpen ? (

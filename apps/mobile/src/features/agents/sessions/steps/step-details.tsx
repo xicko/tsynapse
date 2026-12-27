@@ -69,7 +69,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
       pr="$2"
       pb="$2"
       ml="$2"
-      borderLeftWidth={2}
+      borderLeftWidth="$line.strong"
       borderColor="$borderStrong"
     >
       {step.notes.map((note) => (

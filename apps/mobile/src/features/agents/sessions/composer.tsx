@@ -1,4 +1,4 @@
-import { IconButton } from '@tsynapse/ui';
+import { IconButton, scale } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
@@ -126,8 +126,8 @@ export function Composer({ session, computer }: ComposerProps) {
               maxLength={messageLimit - size}
               minH={44}
               tallest={tallestField}
-              pl={44}
-              {...(offersVoice ? { pr: 44 } : {})}
+              pl={scale.size.true}
+              {...(offersVoice ? { pr: scale.size.true } : {})}
               {...field}
             />
             <View position="absolute" l={0} b={0}>

@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { confirm, Problem } from '@tsynapse/ui';
+import { confirm, Problem, scale } from '@tsynapse/ui';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { YStack } from 'tamagui';
@@ -81,8 +81,8 @@ export function TerminalTab({ device }: { readonly device: Device }) {
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: 'flex-end',
-            gap: 10,
-            paddingTop: 12,
+            gap: scale.space['2.5'],
+            paddingTop: scale.space[3],
           }}
         >
           {runs.map((shown) => (

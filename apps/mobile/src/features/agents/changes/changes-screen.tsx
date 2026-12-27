@@ -226,7 +226,7 @@ type LineBarProps = { readonly open: boolean; readonly children: ReactNode };
 function LineBar({ open, children }: LineBarProps) {
   return (
     <Reveal open={open} follows keeps="bottom">
-      <View bg="$surface" borderTopWidth={1} borderColor="$borderColor">
+      <View bg="$surface" borderTopWidth="$line.hairline" borderColor="$borderColor">
         <PageColumn kind="text" py="$3">
           {children}
         </PageColumn>

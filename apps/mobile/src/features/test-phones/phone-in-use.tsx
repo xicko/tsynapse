@@ -82,7 +82,7 @@ export function AgentOnPhone({ device }: { readonly device: Device }) {
   const until = restsUntil && Date.parse(restsUntil) > now ? restsUntil : undefined;
   return (
     <Reveal open={use !== undefined || until !== undefined} appears follows>
-      <View px="$3" py="$2" borderBottomWidth={1} borderBottomColor="$borderColor">
+      <View px="$3" py="$2" borderBottomWidth="$line.hairline" borderBottomColor="$borderColor">
         <View width="100%" maxW={560} self="center">
           {use ? <UsedPhone use={use} device={device} now={now} /> : null}
           {until && !use ? <RestingPhone until={until} deviceId={device.id} now={now} /> : null}
@@ -138,7 +138,7 @@ export function PhoneOfSession({ session }: { readonly session: AgentSession }) 
   return (
     <Reveal open={phone !== undefined || simulated !== undefined} appears follows inGap="$2">
       {phone || simulated ? (
-        <View p="$3" rounded="$4" borderWidth={1} borderColor="$borderColor">
+        <View p="$3" rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor">
           {phone ? <RealPhone phone={phone} /> : null}
           {simulated && !phone ? <SimulatedPhone use={simulated} /> : null}
         </View>

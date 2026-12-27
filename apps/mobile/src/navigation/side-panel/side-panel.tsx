@@ -59,7 +59,7 @@ export function SidePanel({ label, panel, children }: SidePanelProps) {
             flex={1}
             width={width}
             bg="$background"
-            borderLeftWidth={covers ? 0 : 1}
+            borderLeftWidth={covers ? 0 : '$line.hairline'}
             borderColor="$borderColor"
           >
             <Place value={covers ? 'over' : 'beside'}>

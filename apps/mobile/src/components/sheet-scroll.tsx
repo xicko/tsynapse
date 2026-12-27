@@ -1,9 +1,9 @@
-import { useSheetScrollLimit } from '@tsynapse/ui';
+import { scale, useSheetScrollLimit } from '@tsynapse/ui';
 import { ScrollView } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
 import { YStack } from 'tamagui';
 
-const focusRing = 4;
+const focusRing = scale.space[1];
 
 type SheetScrollProps = { readonly shareOfScreen?: number; readonly children: ReactNode };
 

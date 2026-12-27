@@ -117,7 +117,7 @@ export function PaneNotice(props: PaneNoticeProps) {
       gap="$2"
       p="$3"
       rounded="$4"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$borderColor"
       bg="$background"
     >

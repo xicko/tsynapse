@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Eye } from '@tamagui/lucide-icons';
-import { Button, EmptyState, faded, FadeIn, tamaguiConfig } from '@tsynapse/ui';
+import { Button, EmptyState, faded, FadeIn, scale, tamaguiConfig } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { View, YStack } from 'tamagui';
@@ -66,6 +66,7 @@ function LiveScreen({ device }: { readonly device: Device }) {
               label: `Screen of ${device.displayName}`,
               focusColor: tamaguiConfig.themes[themeName].outlineColor.val,
               touch,
+              corner: scale.radius[4],
             }}
             onReady={connection.askAgain}
             onShown={() => setShown(true)}

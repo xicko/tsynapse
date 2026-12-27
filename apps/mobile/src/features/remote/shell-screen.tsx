@@ -127,7 +127,7 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
           {views[largeSection]}
         </SectionTabs>
       </View>
-      <View width={controlsWidth} borderLeftWidth={1} borderColor="$borderColor">
+      <View width={controlsWidth} borderLeftWidth="$line.hairline" borderColor="$borderColor">
         <PaneWidth value={controlsWidth}>
           <SectionTabs shown={small} section={smallSection} onSection={onSection}>
             {views[smallSection]}

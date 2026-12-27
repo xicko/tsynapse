@@ -67,7 +67,7 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
       },
     }) as object;
   return (
-    <XStack mr={-6}>
+    <XStack mr="$-1.5">
       {canPin && !entry.isSensitive ? (
         <Tool {...tool(`${pinLabel} (${otherLabel('P')})`, () => onPin(entry))}>
           <Icon size={16} color="$textMuted" />

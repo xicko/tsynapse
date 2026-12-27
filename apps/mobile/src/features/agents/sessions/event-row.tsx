@@ -47,7 +47,9 @@ function Prompt({ id, event, now }: EventProps) {
       p="$3"
       gap="$1"
       rounded="$4"
-      {...(letter ? { borderWidth: 1, borderColor: '$borderColor' } : { bg: '$field' })}
+      {...(letter
+        ? { borderWidth: '$line.hairline', borderColor: '$borderColor' }
+        : { bg: '$field' })}
     >
       <Text fontSize="$1" color="$textMuted">
         {`${senders[detail] ?? 'You'}, ${clockTime(event.at, now)}`}
@@ -79,7 +81,7 @@ function StateChange({ event, now }: EventProps) {
 
 function Problem({ id, event }: EventProps) {
   return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor="$dangerBorder" gap="$2">
+    <YStack pl="$3" borderLeftWidth="$line.strong" borderColor="$dangerBorder" gap="$2">
       <FoldableText id={id} kind="prose" color="$dangerText">
         {event.text ?? ''}
       </FoldableText>

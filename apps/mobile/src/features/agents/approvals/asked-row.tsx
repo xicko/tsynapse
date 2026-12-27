@@ -36,7 +36,7 @@ export function AskedRow({ asked, attachments, at, now }: AskedRowProps) {
   const isChange = kind === 'plan' && outcome === 'denied' && Boolean(reason);
   const label = isChange ? 'You asked for a change of the plan' : outcomes[kind][outcome];
   return (
-    <YStack pl="$3" gap="$2" borderLeftWidth={2} borderColor="$borderStrong">
+    <YStack pl="$3" gap="$2" borderLeftWidth="$line.strong" borderColor="$borderStrong">
       {questions.length > 0 ? (
         <AskedAnswers questions={questions} answers={answers} attachments={attachments} />
       ) : null}

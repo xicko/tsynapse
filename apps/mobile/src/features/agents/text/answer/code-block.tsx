@@ -1,5 +1,5 @@
 import { Copy } from '@tamagui/lucide-icons';
-import { IconButton } from '@tsynapse/ui';
+import { IconButton, scale } from '@tsynapse/ui';
 import { memo } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -11,7 +11,11 @@ import { PlainText } from '../plain-text-view';
 
 const linesPerPiece = 40;
 const longestLine = 1_000;
-const inside = { flexGrow: 1, paddingHorizontal: 12, paddingBottom: 12 } as const;
+const inside = {
+  flexGrow: 1,
+  paddingHorizontal: scale.space[3],
+  paddingBottom: scale.space[3],
+} as const;
 
 const CodePiece = memo(function CodePiece({ children }: { readonly children: string }) {
   return (
@@ -36,7 +40,13 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
   const pieces = piecesOf(lines).map((piece, index) => <CodePiece key={index}>{piece}</CodePiece>);
   const isWrapped = lines.some((line) => line.length > longestLine);
   return (
-    <YStack rounded="$4" borderWidth={1} borderColor="$borderColor" bg="$surface" overflow="hidden">
+    <YStack
+      rounded="$4"
+      borderWidth="$line.hairline"
+      borderColor="$borderColor"
+      bg="$surface"
+      overflow="hidden"
+    >
       <XStack height={44} shrink={0} items="center" justify="space-between" pl="$3">
         <Text fontSize="$1" color="$textMuted" select="none">
           {languageName(language) ?? 'Code'}

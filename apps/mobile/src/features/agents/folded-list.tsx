@@ -22,7 +22,7 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
     </Swap>
   ) : null;
   return (
-    <YStack p="$1" rounded="$4" borderWidth={1} borderColor="$borderColor">
+    <YStack p="$1" rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor">
       {words ? (
         <View role="status">
           {folds ? (

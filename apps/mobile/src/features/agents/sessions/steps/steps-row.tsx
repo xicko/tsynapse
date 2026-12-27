@@ -75,7 +75,7 @@ function Highlight(props: HighlightProps) {
   return (
     <Reveal open={step !== undefined}>
       {step ? (
-        <XStack height={20} pl={32} pr="$2">
+        <XStack height={20} pl="$6" pr="$2">
           <TitleLine parts={titleParts(titleOf(step))} />
         </XStack>
       ) : null}
@@ -158,7 +158,7 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
       <Highlight steps={open || !isGroup ? [] : steps} isGoingOn={goesOn} />
       <Reveal open={open}>
         {isGroup ? (
-          <YStack pl="$2" ml="$2" borderLeftWidth={2} borderColor="$borderColor">
+          <YStack pl="$2" ml="$2" borderLeftWidth="$line.strong" borderColor="$borderColor">
             <Entries id={id} sessionId={sessionId} entries={entries} now={now} />
           </YStack>
         ) : (

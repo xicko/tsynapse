@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { oneOff } from '../theme/one-off';
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
@@ -18,6 +19,11 @@ import { WithInfo, type OnInfo } from './with-info';
 const RowFrame = styled(XStack, {
   ...rowShape,
   tag: 'button',
+  width: '100%',
+  borderWidth: 0,
+  borderTopWidth: '$line.hairline',
+  borderColor: '$borderColor',
+  bg: '$surface',
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
@@ -42,12 +48,19 @@ function stateOf(shown: boolean | undefined, chosen: boolean | undefined) {
     : ({ role: 'button', 'aria-current': shown, shown } as const);
 }
 
+const underTheFrame = oneOff(-1, 'the line of the first row lies under the frame');
 const mostForTheEnd = '50%';
 
 export function Group({ children }: { readonly children: ReactNode }) {
   return (
-    <YStack bg="$surface" borderWidth={1} borderColor="$borderColor" rounded="$5" overflow="hidden">
-      <YStack mt={-1}>{children}</YStack>
+    <YStack
+      bg="$surface"
+      borderWidth="$line.hairline"
+      borderColor="$borderColor"
+      rounded="$5"
+      overflow="hidden"
+    >
+      <YStack mt={underTheFrame}>{children}</YStack>
     </YStack>
   );
 }
@@ -63,15 +76,15 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
     <YStack
       bg="$surface"
       borderColor="$borderColor"
-      borderWidth={1}
-      borderBottomWidth={last ? 1 : 0}
+      borderWidth="$line.hairline"
+      borderBottomWidth={last ? '$line.hairline' : 0}
       borderTopLeftRadius={first ? '$5' : 0}
       borderTopRightRadius={first ? '$5' : 0}
       borderBottomLeftRadius={last ? '$5' : 0}
       borderBottomRightRadius={last ? '$5' : 0}
       overflow="hidden"
     >
-      <YStack mt={-1}>{children}</YStack>
+      <YStack mt={underTheFrame}>{children}</YStack>
     </YStack>
   );
 }

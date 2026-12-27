@@ -37,11 +37,11 @@ function DropHint({ to }: { readonly to: string }) {
     <FadeIn quick style={inFront}>
       <View
         position="absolute"
-        t={6}
-        b={6}
-        l={6}
-        r={6}
-        borderWidth={2}
+        t="$1.5"
+        b="$1.5"
+        l="$1.5"
+        r="$1.5"
+        borderWidth="$line.strong"
         borderColor="$accentText"
         rounded="$6"
       />

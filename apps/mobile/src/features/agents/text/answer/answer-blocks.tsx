@@ -103,7 +103,7 @@ const BlockView = memo(function BlockView({ block, growing }: BlockProps) {
       return <CodeBlock language={block.language}>{block.text}</CodeBlock>;
     case 'quote':
       return (
-        <YStack pl="$3" gap="$2" borderLeftWidth={3} borderColor="$borderStrong">
+        <YStack pl="$3" gap="$2" borderLeftWidth="$line.strong" borderColor="$borderStrong">
           <Blocks blocks={block.blocks} growing={growing} />
         </YStack>
       );

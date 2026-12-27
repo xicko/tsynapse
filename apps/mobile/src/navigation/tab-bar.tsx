@@ -26,8 +26,8 @@ function MoreToSee({ side, shown }: { readonly side: 'l' | 'r'; readonly shown: 
   return (
     <View
       position="absolute"
-      t={5}
-      {...(side === 'l' ? { l: 3 } : { r: 3 })}
+      t="$1"
+      {...(side === 'l' ? { l: '$1' } : { r: '$1' })}
       pointerEvents="none"
       aria-hidden
     >
@@ -99,7 +99,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
       pr={insets.right}
       pb={insets.bottom}
       bg="$surface"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
       <View>

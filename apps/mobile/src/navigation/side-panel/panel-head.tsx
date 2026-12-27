@@ -22,7 +22,7 @@ export function PanelHead({ title, what, back, onClose, closeRef, children }: Pa
       gap="$2"
       px="$2"
       minH={56}
-      borderBottomWidth={1}
+      borderBottomWidth="$line.hairline"
       borderColor="$borderColor"
     >
       <IconButton

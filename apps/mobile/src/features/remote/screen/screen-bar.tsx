@@ -90,7 +90,7 @@ export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: 
       label={`Buttons of ${device.displayName}`}
       justify="center"
       px="$2"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderTopColor="$borderColor"
     >
       <BarButton

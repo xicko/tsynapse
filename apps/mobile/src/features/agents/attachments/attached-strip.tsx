@@ -7,6 +7,7 @@ import {
   Problem,
   ProgressBar,
   Reveal,
+  scale,
   settleEasing,
 } from '@tsynapse/ui';
 import { useRef } from 'react';
@@ -38,7 +39,7 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
       r={0}
       width={44}
       height={44}
-      p={4}
+      p="$1"
       items="flex-end"
       cursor="pointer"
       group
@@ -65,7 +66,7 @@ function AttachedTile({ item, onRemove }: TileProps) {
       bad={progress?.name === 'failed'}
     >
       {progress && progress.name !== 'failed' ? (
-        <View position="absolute" l={6} r={6} b={6} pointerEvents="none">
+        <View position="absolute" l="$1.5" r="$1.5" b="$1.5" pointerEvents="none">
           <FadeIn>
             <ProgressBar label={`Upload of ${name}`} percent={Math.round(share * 100)} />
           </FadeIn>
@@ -115,7 +116,7 @@ export function AttachedStrip({ shown, onRemove, onTryAgain }: AttachedStripProp
           onContentSizeChange={showNewest}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 8 }}
+          contentContainerStyle={{ gap: scale.space[2] }}
         >
           {shown.map((item) => (
             <Animated.View key={item.key} layout={gliding}>

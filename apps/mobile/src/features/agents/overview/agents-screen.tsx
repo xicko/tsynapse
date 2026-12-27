@@ -50,7 +50,13 @@ const noAgent = {
 
 function StartBar() {
   return (
-    <YStack px={pageEdge} py="$2" bg="$background" borderTopWidth={1} borderColor="$borderColor">
+    <YStack
+      px={pageEdge}
+      py="$2"
+      bg="$background"
+      borderTopWidth="$line.hairline"
+      borderColor="$borderColor"
+    >
       <Button
         look="primary"
         icon={start.icon}

@@ -28,7 +28,12 @@ function Menus({ data }: ShownProps) {
       <Button icon={EllipsisVertical} onPress={(pressed) => showMenu(data.line, items, pressed)}>
         Open a menu
       </Button>
-      <Text p="$3" borderWidth={1} borderColor="$borderColor" {...menuTrigger(data.line, items)}>
+      <Text
+        p="$3"
+        borderWidth="$line.hairline"
+        borderColor="$borderColor"
+        {...menuTrigger(data.line, items)}
+      >
         Right click here, or hold
       </Text>
     </YStack>

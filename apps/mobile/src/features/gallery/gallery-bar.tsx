@@ -48,7 +48,7 @@ export function GalleryBar({
       gap="$1"
       px="$2"
       py="$2"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderColor="$borderColor"
       bg="$surface"
     >

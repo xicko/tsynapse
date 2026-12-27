@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { createContext, use, useState, type ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { View, YStack } from 'tamagui';
@@ -7,7 +8,7 @@ import { useKeyboardShown } from '@/keyboard/keyboard-frame';
 
 const linesAround = 168;
 const oneLine = 44;
-const focusRing = 4;
+const focusRing = scale.space[1];
 const lowPage = 500;
 
 const PageHeight = createContext(Infinity);

@@ -38,7 +38,7 @@ export function AgentsTab({ typed, search, onType, ...shown }: AgentsTabProps) {
       testID="agents-list"
       headerStays
       header={
-        <YStack gap="$2" mt={-4}>
+        <YStack gap="$2" mt="$-1">
           <XStack gap="$2">
             <SearchField label="Search agents" value={typed} onChange={onType} />
             <AskButton />

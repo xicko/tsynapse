@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Laptop, Monitor, Server, Smartphone, Tablet } from '@tamagui/lucide-icons';
-import { faded, PlatformIcon } from '@tsynapse/ui';
+import { faded, PlatformIcon, scale } from '@tsynapse/ui';
 import { Text, View } from 'tamagui';
 
 import { Character } from './characters/character';
@@ -31,11 +31,11 @@ function HubMark() {
     <View
       aria-hidden
       position="absolute"
-      t={-9}
-      l={-6}
-      px={5}
+      t="$-2"
+      l="$-1.5"
+      px="$1"
       rounded="$round"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor="$borderStrong"
       bg="$surface"
     >
@@ -50,8 +50,8 @@ function SystemMark({ device }: DeviceProps) {
   return (
     <View
       position="absolute"
-      r={-4}
-      b={-4}
+      r="$-1"
+      b="$-1"
       width={systemSize + 6}
       height={systemSize + 6}
       items="center"
@@ -81,7 +81,7 @@ export function KindPicture({ device }: DeviceProps) {
       bg="$control"
       opacity={device.online ? 1 : faded.past}
     >
-      <Picture size={22} strokeWidth={1.7} color="$color" />
+      <Picture size={22} strokeWidth={scale.line.fine} color="$color" />
     </View>
   );
 }
@@ -97,8 +97,8 @@ function CharacterMark({ device, character }: CharacterMarkProps) {
   });
   return (
     <View mr="$1">
-      <Character character={character} state={state} />
-      <View position="absolute" r={-9} b={0}>
+      <Character character={character} state={stateOf(device, workingAgents)} />
+      <View position="absolute" r="$-2" b={0}>
         <PlatformIcon platform={device.os} size={smallSystemSize} />
       </View>
     </View>

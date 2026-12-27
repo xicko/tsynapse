@@ -110,6 +110,7 @@
     },
     "line": {
       "hairline": 1,
+      "fine": 1.5,
       "strong": 2
     },
     "zIndex": {
