@@ -22,7 +22,7 @@ type WaitingState = {
   readonly notes: readonly WaitingNote[];
   readonly sentAs: ReadonlyMap<string, string>;
   readonly away: boolean;
-  readonly add: (hubUrl: string, body: string, recipientId?: string) => void;
+  readonly add: (hubUrl: string, body: string, recipientId?: string, id?: string) => void;
   readonly refuse: (id: string, problem: string) => void;
   readonly tryAgain: (id: string) => void;
   readonly remove: (id: string) => void;
@@ -87,11 +87,11 @@ export const useWaitingStore = create<WaitingState>((set, get) => {
     notes: savedWaiting(),
     sentAs: new Map(),
     away: false,
-    add: (hubUrl, body, recipientId) => {
+    add: (hubUrl, body, recipientId, id = newId('note')) => {
       const last = get().notes.at(-1)?.writtenAt ?? 0;
       const writtenAt = Math.max(Date.now(), last + 1);
       const note: WaitingNote = {
-        id: newId('note'),
+        id,
         hubUrl,
         ...(recipientId === undefined ? {} : { recipientId }),
         body,

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.RemoteInput
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.tsynapsenative.chat.ChatMessage
 import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.push.RecentWithdrawals
@@ -134,7 +135,8 @@ class QuickAnswerTest {
     val unsent = answers.unsentInShade()
     assertEquals(setOf("go on" to false, "stop there" to true), unsent.map { it.text to it.isLatest }.toSet())
     assertEquals(setOf(AnswerPlace(SESSION, isInShade = true)), unsent.map { it.place }.toSet())
-    unsent.forEach { answers.wasTaken(it.name) }
+    assertEquals(sessions.asked("POST", "/messages").map { it.idempotencyKey }.toSet(), unsent.map { it.key }.toSet())
+    unsent.forEach { assertTrue(answers.take(it.name, it.text)) }
     assertTrue(answers.unsentInShade().isEmpty())
   }
 
@@ -147,6 +149,18 @@ class QuickAnswerTest {
     waitUntil("both say so") { listOf("note:n1", "note:n2").all(shade::sendsAgain) }
     val chats = services.current.answers.unsentInShade().associate { (it.place as ChatPlace).message.chatWith to it.text }
     assertEquals(mapOf("desk-1" to "one", null to "two"), chats)
+  }
+
+  @Test
+  fun `a reply that an earlier version kept is found again, by its message and by the app`() {
+    val kept = mapOf("chat/n1" to Draft("on my way", "sent-before", System.currentTimeMillis()))
+    DraftStore(services.current.settings).write(Drafts(services.hub.url, kept))
+    val answers = services.current.answers
+    val unsent = answers.unsentInShade().single()
+    assertTrue(unsent.isLatest)
+    assertEquals("note:n1", unsent.place.messageKey)
+    assertEquals("on my way", answers.draft(ChatPlace(ChatMessage("n1", "desk-1"))))
+    assertEquals("chat/n1/desk-1" to "sent-before", answers.unsentInShade().single().let { it.name to it.key })
   }
 
   @Test

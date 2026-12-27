@@ -71,7 +71,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
   const notes = useNotes(deviceId);
   const removed = useRemovedNotes();
   const draftName = chatDraft(deviceId);
-  const { text, setText } = useDraft(draftName);
+  const { text, setText, keyFor } = useDraft(draftName);
   const unsent = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
   const waiting = unsent.filter(({ recipientId }) => recipientId === deviceId);
   const sentAs = useWaitingStore((state) => state.sentAs);
@@ -82,7 +82,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
   const room = roomBeside(useContentSize().width, useWindowDimensions().fontScale, framed);
 
   const send = (body: string) => {
-    useWaitingStore.getState().add(hubUrl, body, deviceId);
+    useWaitingStore.getState().add(hubUrl, body, deviceId, keyFor(body));
     setText('');
     notes.showNewest();
   };

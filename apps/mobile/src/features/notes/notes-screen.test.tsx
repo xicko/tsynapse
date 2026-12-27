@@ -5,6 +5,7 @@ import { setStringAsync } from 'expo-clipboard';
 import { Linking } from 'react-native';
 
 import { savedDrafts, useDraftStore } from '@/drafts/draft-store';
+import { addToDraft, keepKeyOfDraft } from '@/drafts/use-draft';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -244,6 +245,20 @@ test('a note whose answer got lost is sent again as the same one', async () => {
   expect(keys).toHaveLength(2);
   expect(keys[0]).toMatch(/^[0-9A-Za-z_-]{8,64}$/);
   expect(keys[1]).toBe(keys[0]);
+});
+
+test('a reply that the notification could not send goes out as the same one', async () => {
+  addToDraft(hub.url, 'note', 'On my way');
+  keepKeyOfDraft(hub.url, 'note', 'On my way', { key: 'sent-before', to: '' });
+  await open();
+  const keys: (string | null)[] = [];
+  hub.respond('post', '/notes', (request) => {
+    keys.push(request.headers.get('idempotency-key'));
+    return Response.json(store(request));
+  });
+  fireEvent.press(button('Send'));
+  await waitFor(() => expect(savedWaiting()).toEqual([]));
+  expect(keys).toEqual(['sent-before']);
 });
 
 test('a discarded note that waits can be brought back in its place', async () => {

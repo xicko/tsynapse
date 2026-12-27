@@ -41,7 +41,7 @@ class BubbleModule : Module() {
       withContext(Dispatchers.IO) { unsentAnswers().map(Unsent::toMap) }
     }
 
-    Function("answerWasTaken") { name: String -> services.answers.wasTaken(name) }
+    Function("takeAnswer") { name: String, text: String -> services.answers.take(name, text) }
 
     Function("openSettings") {
       services.bubbles.waitForSettings()
@@ -63,7 +63,7 @@ class BubbleModule : Module() {
   }
 }
 
-private fun Unsent.toMap(): Map<String, String?> = when (place) {
-  is AnswerPlace -> mapOf("name" to name, "text" to text, "sessionId" to place.sessionId)
-  is ChatPlace -> mapOf("name" to name, "text" to text, "chatWith" to place.message.chatWith)
+private fun Unsent.toMap(): Map<String, String?> = mapOf("name" to name, "text" to text, "key" to key) + when (place) {
+  is AnswerPlace -> mapOf("sessionId" to place.sessionId)
+  is ChatPlace -> mapOf("chatWith" to place.message.chatWith)
 }

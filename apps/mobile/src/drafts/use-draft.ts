@@ -13,6 +13,9 @@ export function addToDraft(hubUrl: string, name: string, more: string, between =
   forgetCaret(key);
 }
 
+export const hasDraft = (hubUrl: string, name: string) =>
+  Boolean(useDraftStore.getState().texts[keyOf(hubUrl, name)]);
+
 export function keepKeyOfDraft(hubUrl: string, name: string, text: string, sentAs: SentAs): void {
   useDraftStore.getState().keepKey(keyOf(hubUrl, name), text, sentAs);
 }

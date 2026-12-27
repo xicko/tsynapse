@@ -376,8 +376,11 @@ export const tsynapseNative: TsynapseNative = {
       phone.bubbleLock = minutes;
     },
     unsentAnswers: () => Promise.resolve(phone.unsentAnswers),
-    answerWasTaken: (taken) => {
-      phone.unsentAnswers = phone.unsentAnswers.filter(({ name }) => name !== taken);
+    takeAnswer: (name, text) => {
+      const others = phone.unsentAnswers.filter((one) => one.name !== name || one.text !== text);
+      const isThere = others.length < phone.unsentAnswers.length;
+      phone.unsentAnswers = others;
+      return isThere;
     },
   },
   commandTile: {

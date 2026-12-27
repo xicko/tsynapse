@@ -130,7 +130,7 @@ declare class BubbleModule extends NativeModule {
   openSettings: SessionBubbles['openSettings'];
   useLock: SessionBubbles['useLock'];
   unsentAnswers: SessionBubbles['unsentAnswers'];
-  answerWasTaken: SessionBubbles['answerWasTaken'];
+  takeAnswer: SessionBubbles['takeAnswer'];
 }
 
 declare class TagsModule extends NativeModule {
@@ -317,7 +317,7 @@ export const tsynapseNative: TsynapseNative = {
     openSettings: () => bubbles.openSettings(),
     useLock: (minutes) => bubbles.useLock(minutes),
     unsentAnswers: () => bubbles.unsentAnswers(),
-    answerWasTaken: (name) => bubbles.answerWasTaken(name),
+    takeAnswer: (name, text) => bubbles.takeAnswer(name, text),
   },
   tags: {
     readState: () => tags.readState(),

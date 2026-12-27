@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -136,6 +137,24 @@ class AnswersTest {
     answers.write(place, "first and more")
     runBlocking { sending.await() }
     assertEquals("first and more", answers.draft(place))
+  }
+
+  @Test
+  fun `the app takes only the answer that it was told about, and none that is on its way`() {
+    val inShade = AnswerPlace(SESSION, isInShade = true)
+    val answers = start()
+    answers.write(inShade, "first")
+    val told = answers.unsentInShade().single()
+    answers.write(inShade, "second")
+    assertFalse(answers.take(told.name, told.text))
+    val sending = checkNotNull(answers.send(inShade))
+    assertTrue(answers.unsentInShade().isEmpty())
+    assertFalse(answers.take(inShade.name, "second"))
+    runBlocking { sending.await() }
+    assertEquals(listOf("second"), hub.answers)
+    answers.write(inShade, "third")
+    assertTrue(answers.take(inShade.name, "third"))
+    assertEquals("", answers.draft(inShade))
   }
 
   @Test

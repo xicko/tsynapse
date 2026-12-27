@@ -406,6 +406,7 @@ export type BubbleOutcome = 'opened' | 'bubbles-off' | 'messages-off' | 'not-sho
 export type UnsentAnswer = {
   readonly name: string;
   readonly text: string;
+  readonly key: string | null;
   readonly sessionId?: string;
   readonly chatWith?: string | null;
 };
@@ -417,7 +418,7 @@ export type SessionBubbles = {
   readonly openSettings: () => boolean;
   readonly useLock: (minutes: number | null) => void;
   readonly unsentAnswers: () => Promise<readonly UnsentAnswer[]>;
-  readonly answerWasTaken: (name: string) => void;
+  readonly takeAnswer: (name: string, text: string) => boolean;
 };
 
 export type StickerResult =

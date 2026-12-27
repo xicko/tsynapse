@@ -25,9 +25,9 @@ internal data class AnswerState(val step: AnswerStep, val detail: String? = null
     get() = step == AnswerStep.SENT || step == AnswerStep.WAITS_FOR_COMPUTER
 }
 
-internal data class Unsent(val name: String, val place: Place, val text: String) {
+internal data class Unsent(val name: String, val place: Place, val text: String, val key: String?) {
   val isLatest: Boolean
-    get() = name == place.name
+    get() = name == place.name || name == (place as? ChatPlace)?.oldName
 }
 
 internal class Answers(
@@ -66,13 +66,15 @@ internal class Answers(
 
   @Synchronized
   fun unsentInShade(): List<Unsent> = drafts().byPlace
-    .mapNotNull { (name, draft) -> placeInShade(name)?.let { Unsent(name, it, draft.text) } }
-    .filterNot { it.isLatest && progress.value[it.place]?.step == AnswerStep.SENDING }
+    .mapNotNull { (name, draft) -> placeInShade(name)?.let { Unsent(name, it, draft.text, draft.key) } }
+    .filterNot { isSending(it.name) }
 
   @Synchronized
-  fun wasTaken(name: String) {
+  fun take(name: String, text: String): Boolean {
+    if (isSending(name) || drafts().byPlace[name]?.text != text) return false
     progress.update { known -> known.filterKeys { it.name != name } }
     keep(name, null)
+    return true
   }
 
   fun send(place: Place): Deferred<AnswerState>? {
@@ -138,7 +140,21 @@ internal class Answers(
     progress.update { it + (place to state) }
   }
 
-  private fun find(place: Place): Draft? = drafts().byPlace[place.name]
+  private fun isSending(name: String) =
+    progress.value.any { (place, state) -> place.name == name && state.step == AnswerStep.SENDING }
+
+  private fun find(place: Place): Draft? {
+    if (place is ChatPlace) rename(place.oldName, place.name)
+    return drafts().byPlace[place.name]
+  }
+
+  private fun rename(oldName: String, name: String) {
+    val kept = drafts().byPlace
+    val draft = kept[oldName] ?: return
+    if (name in kept) return
+    keep(oldName, null)
+    keep(name, draft)
+  }
 
   private fun drafts(): Drafts {
     val drafts = known ?: store.read()

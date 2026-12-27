@@ -66,7 +66,7 @@ jest.mock('expo', () => {
     openSettings: jest.fn(() => true),
     useLock: jest.fn(),
     unsentAnswers: jest.fn(() => Promise.resolve([])),
-    answerWasTaken: jest.fn(),
+    takeAnswer: jest.fn(() => true),
   };
   return { requireNativeModule: () => android };
 });
@@ -176,11 +176,11 @@ test('each request about bubbles reaches its own function of the phone', async (
   bubbles?.useLock(5);
   bubbles?.useLock(null);
   expect(await bubbles?.unsentAnswers()).toEqual([]);
-  bubbles?.answerWasTaken('session-1/shade');
+  expect(bubbles?.takeAnswer('session-1/shade', 'go on')).toBe(true);
   expect(called('open')).toHaveBeenCalledWith('session-1', 'Fix the tests');
   expect(called('remove')).toHaveBeenCalledWith('session-1', true);
   expect(called('useLock')?.mock.calls).toEqual([[5], [null]]);
-  expect(called('answerWasTaken')).toHaveBeenCalledWith('session-1/shade');
+  expect(called('takeAnswer')).toHaveBeenCalledWith('session-1/shade', 'go on');
 });
 
 test('each request about files reaches its own function of the phone', async () => {
