@@ -55,6 +55,28 @@ With 300 notifications a day, 30 agents a month and 1,500 files that is about 25
 go test -run Room -v ./internal/agents ./internal/jobs ./internal/notifications
 ```
 
+### On the other devices
+
+What tsynapse writes on a computer or a phone goes by itself, too:
+
+| Where | Kind | Kept |
+| --- | --- | --- |
+| Computer | `tsyn` | this version and the one before, about 35 MB each |
+| | Log of the node and of the desktop app | 1 MB each. The node keeps the full one before, too |
+| | States of a folder at the turns of an agent | the last 50 turns or about 64 MB beside the first state, until the session is deleted |
+| | Files given to an agent | until the session is deleted |
+| | Pictures pasted into a terminal | 24 hours |
+| | Worktree of an agent | with its session. One with changes stays until it is [surely done](agents.md#what-changed) |
+| | Note about a worktree that was removed | 30 days, so it can come back |
+| | Copies of the backups | the last 14 |
+| | What another computer deleted in a shared folder | 30 days |
+| | Installer of the desktop app, on Windows | until the app starts again |
+| Phone | An app that was downloaded for an update | until the next one, or until it is installed |
+| | Messages that it shows, and the first page of the usual lists | 7 days |
+| | Drafts | 30 days |
+
+The computer that builds the releases keeps the two newest archives.
+
 ## Problems
 
 The hub looks after itself every minute. What it finds is under **Settings > Needs attention** and in a push message that says what to do. A feature hands over a `core.Check` that only says what it sees, and `care` alone decides what is told.
