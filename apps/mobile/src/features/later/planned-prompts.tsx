@@ -22,6 +22,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
       title: 'Remove this planned prompt?',
       message: `Its text is deleted: ${name}`,
       confirmLabel: 'Remove',
+      icon: 'delete',
       destroys: true,
     });
     if (agreed) remove(undefined);

@@ -1,7 +1,5 @@
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
-import { Group, Problem, Text } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
-import type { ReactNode } from 'react';
+import { Group, InfoRow, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
@@ -9,30 +7,6 @@ import { AllowButton, TakeBackButton } from '@/features/nodes/trust';
 
 import { whenOf } from './backup-facts';
 import { useCopyOffers } from './use-copy-offers';
-
-type ComputerProps = {
-  readonly name: string;
-  readonly detail: string;
-  readonly problem?: string | undefined;
-  readonly children?: ReactNode;
-};
-
-function Computer({ name, detail, problem, children }: ComputerProps) {
-  return (
-    <LinedRow>
-      <YStack flex={1} minW={0} gap="$0.5">
-        <Text fontSize="$3" fontWeight="500">
-          {name}
-        </Text>
-        {problem ? <Problem lasts>{problem}</Problem> : null}
-        <Text fontSize="$2" color="$textMuted">
-          {detail}
-        </Text>
-      </YStack>
-      {children}
-    </LinedRow>
-  );
-}
 
 function detailOf({ copiedAt, connected }: BackupKeeper, now: number): string {
   const copied = copiedAt ? `Last copy: ${whenOf(copiedAt, now)}` : 'No copy yet';
@@ -58,9 +32,10 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
       {keepers.length + offers.length > 0 ? (
         <Group>
           {keepers.map((keeper) => (
-            <Computer
+            <InfoRow
               key={keeper.nodeId}
-              name={keeper.name}
+              title={keeper.name}
+              icon="computer"
               detail={detailOf(keeper, now)}
               problem={keeper.problem}
             >
@@ -71,12 +46,12 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
                   label="Stop"
                 />
               )}
-            </Computer>
+            </InfoRow>
           ))}
           {offers.map((node) => (
-            <Computer key={node.id} name={node.displayName} detail={offerOf(node)}>
+            <InfoRow key={node.id} title={node.displayName} icon="computer" detail={offerOf(node)}>
               {node.trust?.mayAllow ? <AllowButton node={node} capability="backup" /> : null}
-            </Computer>
+            </InfoRow>
           ))}
         </Group>
       ) : (

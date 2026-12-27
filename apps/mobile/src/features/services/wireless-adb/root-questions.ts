@@ -15,6 +15,7 @@ export function askToOpen(port: number, hasOtherModule: boolean): Promise<boolea
         ? 'The other module that opens ADB stays as it is.'
         : 'With Magisk, a small module of tsynapse opens it before you unlock the phone.'),
     confirmLabel: 'Open the port',
+    icon: 'connect',
   });
 }
 
@@ -26,5 +27,6 @@ export function askToLimit(port: number): Promise<boolean> {
       fullControl +
       'After a restart it can be open to every network for a quarter of an hour, until tsynapse limits it again.',
     confirmLabel: 'Limit the port',
+    icon: 'lock',
   });
 }

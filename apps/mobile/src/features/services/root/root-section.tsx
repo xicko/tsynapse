@@ -28,6 +28,7 @@ function askToTurnOff(): Promise<boolean> {
     title: 'Stop using root?',
     message: 'tsynapse closes ADB if it opened it. What was allowed stays allowed.',
     confirmLabel: 'Stop using root',
+    icon: 'stop',
   });
 }
 

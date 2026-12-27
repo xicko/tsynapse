@@ -24,6 +24,7 @@ export function useSessionRemoval(session: AgentSession) {
       title: 'Delete this session?',
       message: `What the agent said and did in "${revealHidden(session.title)}" is deleted from the hub. ${filesText(session)}`,
       confirmLabel: 'Delete',
+      icon: 'delete',
       destroys: true,
     });
     if (sure) removal.mutate(goOn);

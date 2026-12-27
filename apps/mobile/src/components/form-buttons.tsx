@@ -1,11 +1,10 @@
-import { Problem, Reveal, SheetButton, SheetButtons } from '@tsynapse/ui';
+import { Problem, Reveal, SheetButton, SheetButtons, type PictureName } from '@tsynapse/ui';
 import { SheetFooter } from '@tsynapse/ui/sheets';
-import { ArrowLeft, type Check } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
 type FormButtonsProps = {
   readonly submitLabel: string;
-  readonly icon: typeof Check;
+  readonly icon: PictureName;
   readonly busy: boolean;
   readonly disabled?: boolean;
   readonly problem?: string | undefined;
@@ -29,7 +28,7 @@ export function FormButtons({
           <Problem>{problem}</Problem>
         </Reveal>
         <SheetButtons>
-          <SheetButton icon={ArrowLeft} onPress={onCancel}>
+          <SheetButton icon="dismiss" onPress={onCancel}>
             Cancel
           </SheetButton>
           <SheetButton

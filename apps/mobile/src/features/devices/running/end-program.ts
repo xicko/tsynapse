@@ -26,6 +26,7 @@ const askToEnd = ({ name, processes }: RunningProgram, hostsHub = false) =>
       .filter(Boolean)
       .join(' '),
     confirmLabel: 'End',
+    icon: 'power',
     destroys: true,
   });
 
@@ -34,6 +35,7 @@ const askToForce = (name: string) =>
     title: `${name} is still running`,
     message: `${waitsThere} By force it ends without saving.`,
     confirmLabel: 'End by force',
+    icon: 'power',
     destroys: true,
   });
 

@@ -1,5 +1,4 @@
 import { apiUrl } from '@tsynapse/api';
-import { Smartphone } from '@tamagui/lucide-icons';
 import { Group, Row, Section, Text } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 
@@ -19,7 +18,7 @@ export function AndroidApp() {
         <Row
           title="Get the Android app"
           detail={`Version ${data.version}, ${formatBytes(app.sizeBytes)}`}
-          icon={Smartphone}
+          icon="phone"
           trailing={null}
           onPress={() => void Linking.openURL(address)}
         />

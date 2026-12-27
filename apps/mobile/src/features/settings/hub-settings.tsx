@@ -20,12 +20,14 @@ export function HubSettings() {
       <Group>
         <SwitchRow
           label="Tell me when devices come or go"
+          icon="devices"
           value={settings?.alertsEnabled}
           {...switchState(unsaved.alertsEnabled !== undefined, waits)}
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
         <SwitchRow
           label="Wake on LAN"
+          icon="power"
           value={settings?.wakeEnabled}
           {...switchState(unsaved.wakeEnabled !== undefined, waits)}
           onChange={(wakeEnabled) => save({ wakeEnabled })}
@@ -33,6 +35,7 @@ export function HubSettings() {
         {settings && settings.quietWhileInUse === undefined ? null : (
           <SwitchRow
             label="Quiet while a computer is in use"
+            icon="quiet"
             value={settings?.quietWhileInUse}
             {...switchState(unsaved.quietWhileInUse !== undefined, waits)}
             onChange={(quietWhileInUse) => save({ quietWhileInUse })}
@@ -41,6 +44,7 @@ export function HubSettings() {
         {settings && settings.ringsOnPhoneInUse === undefined ? null : (
           <SwitchRow
             label="Ring only on the phone in use"
+            icon="ring"
             onInfo={explains('ringing')}
             value={settings?.ringsOnPhoneInUse}
             {...switchState(unsaved.ringsOnPhoneInUse !== undefined, waits)}

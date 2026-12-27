@@ -1,5 +1,5 @@
-import { Button, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { BelowRow, Button, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { AllowButton } from '@/features/nodes/trust';
 import { openSheet } from '@/sheets/open-sheet';
@@ -13,7 +13,7 @@ export function CopiesQuestion() {
   const [first] = offers;
   if (!first) return null;
   return (
-    <YStack gap="$2" px="$4" pb="$3">
+    <BelowRow>
       <Text fontSize="$2">
         {offers.length === 1
           ? `Shall ${first.displayName} keep a copy of each backup?`
@@ -37,6 +37,6 @@ export function CopiesQuestion() {
           No, thanks
         </Button>
       </XStack>
-    </YStack>
+    </BelowRow>
   );
 }

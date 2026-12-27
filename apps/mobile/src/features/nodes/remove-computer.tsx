@@ -35,6 +35,7 @@ export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
       title: `Remove ${node.displayName}?`,
       message: 'What you allowed it is taken back. While tsynapse runs there, it comes back.',
       confirmLabel: 'Remove',
+      icon: 'delete',
       destroys: true,
     });
     if (agreed) mutate(undefined, { onSuccess: () => onRemoved?.() });

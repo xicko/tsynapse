@@ -12,6 +12,7 @@ async function askForMessages(): Promise<void> {
     title: 'Notifications are off',
     message: 'Allow notifications first. A bubble is one that floats.',
     confirmLabel: 'Allow notifications',
+    icon: 'agree',
   });
   if (agrees) await tsynapseNative.services?.allowNotifications();
 }
@@ -21,6 +22,7 @@ async function askForBubbles(bubbles: SessionBubbles): Promise<void> {
     title: 'Bubbles are off for tsynapse',
     message: 'Choose "All conversations can bubble" and come back.',
     confirmLabel: 'Open the settings',
+    icon: 'open',
   });
   if (!agrees || bubbles.openSettings()) return;
   showToast({

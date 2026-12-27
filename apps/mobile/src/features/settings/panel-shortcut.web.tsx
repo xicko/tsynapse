@@ -13,11 +13,13 @@ const parts = [
   {
     part: 'now',
     title: 'Keys for the panel',
+    icon: 'keys',
     keysIn: ({ nowShortcut }: PanelChoices) => nowShortcut,
   },
   {
     part: 'copied',
     title: 'Keys for the copied texts',
+    icon: 'copiedTexts',
     keysIn: ({ shortcut }: PanelChoices) => shortcut,
   },
 ] as const;
@@ -54,7 +56,7 @@ export function PanelShortcut({ shell, state }: PanelShortcutProps) {
 
   return (
     <>
-      {parts.map(({ part, title, keysIn }) => {
+      {parts.map(({ part, title, icon, keysIn }) => {
         const listens = part === listening;
         const keys = keysIn(state.panel);
         const shown = keys === null ? 'None' : globalKeysLabel(keys);
@@ -62,6 +64,7 @@ export function PanelShortcut({ shell, state }: PanelShortcutProps) {
           <Row
             key={part}
             title={title}
+            icon={icon}
             detail={listens ? how : undefined}
             problem={listens ? undefined : (state.shortcutProblems[part] ?? undefined)}
             label={`${title}, ${listens ? how : shown}`}

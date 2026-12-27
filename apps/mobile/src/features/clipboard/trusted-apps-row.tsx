@@ -1,4 +1,3 @@
-import { ClipboardCopy } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
@@ -12,7 +11,7 @@ function AppsRow({ clipboard }: { readonly clipboard: PhoneClipboard }) {
     <Row
       title="Apps that send without asking"
       detail={apps.map(({ name }) => name).join(', ')}
-      icon={ClipboardCopy}
+      icon="clipboard"
       onPress={openTrustedApps}
     />
   );

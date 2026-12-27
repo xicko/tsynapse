@@ -38,13 +38,25 @@ function Actions({ offer }: { readonly offer: UpdateOffer }) {
     offer.install();
   };
   if (offer.phase === 'downloads' || offer.phase === 'installs') {
-    return <SheetButton onPress={close}>Hide</SheetButton>;
+    return (
+      <SheetButton icon="dismiss" onPress={close}>
+        Hide
+      </SheetButton>
+    );
   }
+  const asks = offer.phase === 'asks';
   return (
     <>
-      <SheetButton onPress={close}>{offer.phase === 'asks' ? 'Later' : 'Close'}</SheetButton>
-      <SheetButton look="primary" busy={starts} onPress={install}>
-        {offer.phase === 'asks' ? 'Update now' : 'Try again'}
+      <SheetButton icon={asks ? 'later' : 'dismiss'} onPress={close}>
+        {asks ? 'Later' : 'Close'}
+      </SheetButton>
+      <SheetButton
+        look="primary"
+        icon={asks ? 'download' : 'again'}
+        busy={starts}
+        onPress={install}
+      >
+        {asks ? 'Update now' : 'Try again'}
       </SheetButton>
     </>
   );

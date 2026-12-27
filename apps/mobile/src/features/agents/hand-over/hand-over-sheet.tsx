@@ -1,5 +1,5 @@
 import type { AgentHandOverRule } from '@tsynapse/api';
-import { Check } from '@tamagui/lucide-icons';
+
 import { BottomSheet, ChoiceGroup } from '@tsynapse/ui';
 import type { SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -62,7 +62,7 @@ function HandOverForm({ rule }: { readonly rule: AgentHandOverRule }) {
       </YStack>
       <FormButtons
         submitLabel="Save"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

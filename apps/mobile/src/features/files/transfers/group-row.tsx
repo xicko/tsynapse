@@ -37,8 +37,9 @@ function stopQuestion(group: SentGroup, transfers: readonly Transfer[]) {
     title: `Stop this ${what}?`,
     message: `${start} of "${group.name}" ${stay}.`,
     confirmLabel: `Stop ${what}`,
+    icon: 'stop',
     destroys: true,
-  };
+  } as const;
 }
 
 async function remove(

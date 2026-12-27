@@ -28,6 +28,7 @@ export const agentUse: ConfigQuestion<'agentUse'> = {
           title: `Let agents use ${displayName}?`,
           message: 'They may then wake it and send files to it without asking you.',
           confirmLabel: 'Allow',
+          icon: 'agree',
         })
       : Promise.resolve(true),
 };

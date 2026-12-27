@@ -1,4 +1,3 @@
-import { Send } from '@tamagui/lucide-icons';
 import { BottomSheet, scale, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
@@ -63,7 +62,7 @@ function CommentForm(request: CommentRequest) {
       </Text>
       <FormButtons
         submitLabel="Send"
-        icon={Send}
+        icon="send"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

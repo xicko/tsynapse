@@ -111,6 +111,7 @@ function SentCaption() {
       title: 'Clear this list?',
       message: 'The files stay where they are. The list is cleared for every device.',
       confirmLabel: 'Clear',
+      icon: 'clear',
       destroys: true,
     });
     if (!sure) return;

@@ -1,5 +1,5 @@
 import type { Folder, FolderCheck, Node } from '@tsynapse/api';
-import { Check, FolderPlus } from '@tamagui/lucide-icons';
+
 import {
   BottomSheet,
   Button,
@@ -165,7 +165,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
       <FormButtons
         submitLabel={folder ? 'Save' : 'Sync folder'}
-        icon={folder ? Check : FolderPlus}
+        icon={folder ? 'agree' : 'addFolder'}
         busy={form.busy}
         disabled={name === '' || isShort || isRefused || (together.length > 0 && !joins)}
         problem={form.formProblem}

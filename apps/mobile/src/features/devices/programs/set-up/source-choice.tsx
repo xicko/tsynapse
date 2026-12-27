@@ -22,6 +22,7 @@ export function SourceChoice({ sources, chosen, onChoose }: SourceChoiceProps) {
       title: `Forget the programs of ${chosen.name}?`,
       message: 'The computer is gone, so the hub cannot read this list again.',
       confirmLabel: 'Forget',
+      icon: 'delete',
       destroys: true,
     });
     if (agreed) forget.mutate(chosen.deviceId);

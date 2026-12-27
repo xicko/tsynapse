@@ -1,4 +1,3 @@
-import { Bell } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -6,7 +5,9 @@ import { Platform } from 'react-native';
 import { useBrowserOnIphone } from '@/features/services/use-browser-on-iphone';
 
 function PushMessages() {
-  return <Row title="Push messages" icon={Bell} onPress={() => router.push('/services')} />;
+  return (
+    <Row title="Push messages" icon="notifications" onPress={() => router.push('/services')} />
+  );
 }
 
 function InBrowser() {

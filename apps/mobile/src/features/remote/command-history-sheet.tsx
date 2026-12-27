@@ -65,6 +65,7 @@ export function CommandHistorySheet() {
       )}
       <SheetButtons>
         <SheetButton
+          icon="clear"
           disabled={commands.length === 0}
           onPress={() => {
             forgetCommands();

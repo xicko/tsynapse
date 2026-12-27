@@ -40,7 +40,8 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
     title: `${titleOf(policy)}?`,
     message: `${explanation} This session began with “${titleOf(begun)}”.`,
     confirmLabel: 'Allow it',
-  };
+    icon: 'agree',
+  } as const;
 }
 
 export function inShort(session: AgentSession, provider: AgentProvider | undefined): string {

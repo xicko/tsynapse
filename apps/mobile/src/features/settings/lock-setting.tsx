@@ -33,7 +33,12 @@ export function LockSetting() {
   return (
     <Section label="Security">
       <Group>
-        <SwitchRow label="Biometric lock" value={lockEnabled} onChange={() => void toggleLock()} />
+        <SwitchRow
+          label="Biometric lock"
+          icon="appLock"
+          value={lockEnabled}
+          onChange={() => void toggleLock()}
+        />
       </Group>
       <Reveal open={lockEnabled}>
         <View pt="$3">

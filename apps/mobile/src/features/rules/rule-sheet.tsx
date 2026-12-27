@@ -1,5 +1,5 @@
 import type { Rule } from '@tsynapse/api';
-import { Check, Zap } from '@tamagui/lucide-icons';
+
 import { BottomSheet, Reveal, Text, TextField } from '@tsynapse/ui';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -98,7 +98,7 @@ function RuleForm({ rule, start }: RuleFormProps) {
       </Reveal>
       <FormButtons
         submitLabel={rule ? 'Save' : 'Turn on'}
-        icon={rule ? Check : Zap}
+        icon={rule ? 'agree' : 'rule'}
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

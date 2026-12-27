@@ -1,5 +1,4 @@
-import { Sunrise } from '@tamagui/lucide-icons';
-import { Group, Row } from '@tsynapse/ui';
+import { ChoiceGroup, Group, Reveal, Row } from '@tsynapse/ui';
 import { TimeField } from '@tsynapse/ui/dates/time-field';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
@@ -25,7 +24,7 @@ export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
         onChange={(time = '') => onChange(time)}
       />
       <Group>
-        <Row title="While you were away" icon={Sunrise} onPress={() => router.push(awayHref)} />
+        <Row title="While you were away" icon="away" onPress={() => router.push(awayHref)} />
       </Group>
     </YStack>
   );

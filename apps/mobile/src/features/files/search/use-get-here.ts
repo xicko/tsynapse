@@ -32,6 +32,7 @@ export function useGetHere({ id, displayName }: Pick<Node, 'id' | 'displayName'>
           title: `Get ${name}?`,
           message: `It has ${formatBytes(sizeBytes)}.`,
           confirmLabel: 'Get it here',
+          icon: 'download',
         });
         if (!agrees) return;
         await ask(file.path, key);

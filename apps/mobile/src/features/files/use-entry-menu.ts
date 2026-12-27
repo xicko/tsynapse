@@ -40,6 +40,7 @@ export function useEntryRemoval(entry: StoredEntry) {
     const sure = await confirm({
       ...deletionQuestion([entry]),
       confirmLabel: 'Delete',
+      icon: 'delete',
       destroys: true,
     });
     if (!sure) return;

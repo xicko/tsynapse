@@ -7,7 +7,12 @@ import { renderWithHub } from './render-with-hub';
 import { sheetToClose } from './sheet-to-close';
 
 const hub = installFakeHub();
-const question = { title: 'Delete it?', message: 'It is gone then.', confirmLabel: 'Delete' };
+const question = {
+  title: 'Delete it?',
+  message: 'It is gone then.',
+  confirmLabel: 'Delete',
+  icon: 'delete',
+} as const;
 
 const send = (method: string, path: string) =>
   hub.fetch(new Request(`${hub.url}/api/v1${path}`, { method }));

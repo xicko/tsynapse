@@ -38,6 +38,7 @@ function MergeByCommand({ place, command, old }: ByCommandProps) {
       title: `Merge #${number} with the command of this project?`,
       message: [line, `It runs: ${revealHidden(script)}`, where].join('\n\n'),
       confirmLabel: host ? 'Open the terminal' : 'Copy the command',
+      icon: host ? 'shell' : 'copy',
     });
     if (!sure) return;
     if (host) await openOn(host.node, { directory, typed: line });

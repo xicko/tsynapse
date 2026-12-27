@@ -1,5 +1,5 @@
 import type { AgentTakeBack } from '@tsynapse/api';
-import { Undo2 } from '@tamagui/lucide-icons';
+
 import { BottomSheet, EmptyState, showToast, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { XStack, YStack } from 'tamagui';
@@ -158,7 +158,7 @@ function Look({ sessionId, step, look }: LookProps) {
       ))}
       <FormButtons
         submitLabel={words.submit}
-        icon={Undo2}
+        icon="takeBack"
         busy={isPending}
         disabled={obstacle !== undefined || isAnother}
         problem={

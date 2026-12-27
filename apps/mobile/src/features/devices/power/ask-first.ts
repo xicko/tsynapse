@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
-import { actionNames, wakeWarnings, type PowerAction } from './power-words';
+import { actionNames, pictureOf, wakeWarnings, type PowerAction } from './power-words';
 import { sentenceAbout, type Ends } from './what-ends';
 
 type Question = {
@@ -42,6 +42,7 @@ export function agrees(question: Question, ends: Ends | undefined): Promise<bool
     title: `${label}: ${device.displayName}?`,
     message: parts.filter(Boolean).join(' '),
     confirmLabel: label,
+    icon: pictureOf[action],
     destroys: true,
   });
 }

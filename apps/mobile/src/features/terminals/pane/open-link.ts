@@ -14,6 +14,7 @@ export async function askToOpen(text: string): Promise<void> {
     title: 'Open this link?',
     message: `It leads to ${revealHidden(new URL(target).host)}.\n\n${revealHidden(target)}`,
     confirmLabel: 'Open',
+    icon: 'open',
     instead: {
       label: 'Copy the link',
       icon: Copy,

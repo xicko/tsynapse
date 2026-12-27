@@ -21,6 +21,7 @@ function agrees(days: number): Promise<boolean> {
     title: `Delete output older than ${nameOf(days)}?`,
     message: 'It goes within an hour and does not come back. A session that you keep stays whole.',
     confirmLabel: 'Delete',
+    icon: 'delete',
     destroys: true,
   });
 }

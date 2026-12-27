@@ -1,4 +1,3 @@
-import { Plus } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -112,7 +111,7 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
       />
       <FormButtons
         submitLabel="Add"
-        icon={Plus}
+        icon="add"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

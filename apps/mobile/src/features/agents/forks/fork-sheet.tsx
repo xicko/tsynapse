@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Split } from '@tamagui/lucide-icons';
+
 import { BottomSheet, Button, Reveal, scale, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
@@ -143,7 +143,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
       />
       <FormButtons
         submitLabel="Start"
-        icon={Split}
+        icon="fork"
         busy={form.busy}
         disabled={found.isBlocked}
         problem={form.formProblem}

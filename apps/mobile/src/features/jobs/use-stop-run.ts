@@ -41,7 +41,14 @@ export function useStopRun({ jobId, runId, name, waits = false }: RunToStop) {
     onSettled: () => refreshJobs(queryClient),
   });
   const stop = async () => {
-    if (await confirm(questionAbout(name, waits))) mutate();
+    const agreed = await confirm({
+      title: `Stop ${name}?`,
+      message: 'What it did so far stays, also when it is half done.',
+      confirmLabel: 'Stop',
+      icon: 'stop',
+      destroys: true,
+    });
+    if (agreed) mutate();
   };
   return { stop, stopping: isPending };
 }

@@ -1,5 +1,5 @@
 import type { Job } from '@tsynapse/api';
-import { ArrowRight, Check, Plus } from '@tamagui/lucide-icons';
+
 import {
   BottomSheet,
   ChoiceGroup,
@@ -200,7 +200,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
       </Reveal>
       <FormButtons
         submitLabel={isPrompt ? 'Go on' : job || isCommand ? 'Save' : 'Create job'}
-        icon={isPrompt ? ArrowRight : job ? Check : Plus}
+        icon={isPrompt ? 'next' : job ? 'agree' : 'add'}
         busy={form.busy}
         problem={
           form.formProblem ??

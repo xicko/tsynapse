@@ -13,6 +13,7 @@ const askAbout = (kind: SecretKind) =>
     message:
       'It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes.',
     confirmLabel: 'Send this one',
+    icon: 'send',
   });
 
 export function useShareText() {

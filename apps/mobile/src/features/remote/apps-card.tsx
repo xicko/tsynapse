@@ -22,6 +22,7 @@ function askToUninstall(app: DeviceApp, phone: string): Promise<boolean> {
     title: `Uninstall ${nameOf(app)}?`,
     message: `${nameOf(app)} and its data are removed from ${phone}. This cannot be undone.`,
     confirmLabel: 'Uninstall',
+    icon: 'delete',
     destroys: true,
   });
 }

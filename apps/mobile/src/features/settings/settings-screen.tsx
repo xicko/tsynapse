@@ -1,13 +1,3 @@
-import {
-  Activity,
-  Bot,
-  Globe,
-  HeartPulse,
-  Nfc,
-  PanelBottom,
-  QrCode,
-  ShieldCheck,
-} from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -59,37 +49,37 @@ function Settings() {
           <Group>
             <Row
               title="Change hub address"
-              icon={Globe}
+              icon="address"
               onPress={() => void openSheet('hub-address-sheet')}
             />
             <Row
               title="Connect another device"
-              icon={QrCode}
+              icon="qrCode"
               onPress={() => void openSheet('add-device-sheet')}
             />
-            <Row title="Agents" icon={Bot} onPress={() => router.push('/settings/agents')} />
+            <Row title="Agents" icon="agents" onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row
                 title="Bottom bar"
-                icon={PanelBottom}
+                icon="bottomBar"
                 onPress={() => void openSheet('tab-order-sheet')}
               />
             )}
-            <Row title="Hub" icon={HeartPulse} onPress={() => router.push('/hub')} />
+            <Row title="Hub" icon="hub" onPress={() => router.push('/hub')} />
             <Row
               title="Security"
-              icon={ShieldCheck}
+              icon="security"
               onPress={() => router.push('/settings/security')}
             />
             {tsynapseNative.services ? (
               <Row
                 title="Background services"
-                icon={Activity}
+                icon="services"
                 onPress={() => router.push('/services')}
               />
             ) : null}
             {canUseTags() ? (
-              <Row title="NFC tags" icon={Nfc} onPress={() => router.push('/settings/tags')} />
+              <Row title="NFC tags" icon="tags" onPress={() => router.push('/settings/tags')} />
             ) : null}
             <TrustedAppsRow />
             <PushMessagesRow />

@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Check } from '@tamagui/lucide-icons';
+
 import { BottomSheet, confirm, Reveal, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -124,7 +124,7 @@ function SettingsForm({ session }: SettingsRequest) {
       </Reveal>
       <FormButtons
         submitLabel="Change"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

@@ -37,6 +37,7 @@ export function useJobActions(job: Job) {
       title: `Delete ${job.name}?`,
       message: 'Its history goes too.',
       confirmLabel: 'Delete',
+      icon: 'delete',
       destroys: true,
     });
     if (agreed) mutate(goOn);

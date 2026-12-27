@@ -1,4 +1,4 @@
-import { FileUp, FolderUp, Upload } from '@tamagui/lucide-icons';
+import { FileUp, FolderUp } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
   Button,
@@ -163,13 +163,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
             <Problem>{problem}</Problem>
           </Reveal>
           <SheetButtons>
-            <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
-            <SheetButton look="primary" disabled={!ready} onPress={upload}>
-              <SteadyCaption
-                icon={Upload}
-                shown={target ? 'Send' : 'Upload'}
-                others={['Send', 'Upload']}
-              />
+            <SheetButton icon="dismiss" onPress={() => void SheetManager.hide(sheetId)}>
+              Cancel
+            </SheetButton>
+            <SheetButton look="primary" icon="push" disabled={!ready} onPress={upload}>
+              <SteadyCaption shown={target ? 'Send' : 'Upload'} others={['Send', 'Upload']} />
             </SheetButton>
           </SheetButtons>
         </YStack>

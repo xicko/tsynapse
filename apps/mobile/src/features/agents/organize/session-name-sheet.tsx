@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Check, TextQuote } from '@tamagui/lucide-icons';
+import { TextQuote } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -78,7 +78,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
       ) : null}
       <FormButtons
         submitLabel="Save"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

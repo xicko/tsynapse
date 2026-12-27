@@ -58,6 +58,7 @@ export function useChosenEntries(
     const sure = await confirm({
       ...deletionQuestion(chosen),
       confirmLabel: 'Delete',
+      icon: 'delete',
       destroys: true,
     });
     if (!sure) return;

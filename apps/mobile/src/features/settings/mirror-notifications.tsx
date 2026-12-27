@@ -18,6 +18,7 @@ export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) 
       <SwitchRow
         disabled
         label={label}
+        icon="notifications"
         hint="Not possible on a Mac"
         value={false}
         onChange={nothingToChange}
@@ -27,6 +28,7 @@ export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) 
   return (
     <DesktopSwitch
       label={label}
+      icon="notifications"
       hint="Also private messages and codes"
       value={state.mirror}
       change={shell.setMirror}

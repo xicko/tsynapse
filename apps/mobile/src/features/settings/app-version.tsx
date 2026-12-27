@@ -1,4 +1,3 @@
-import { Download, ShieldCheck } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -51,6 +50,7 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
         {follows ? (
           <SwitchRow
             label="Update by itself"
+            icon="refresh"
             value={state.byItself}
             onChange={(on) => {
               updates.setByItself(on);
@@ -61,12 +61,12 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
         {follows && !state.mayInstall ? (
           <Row
             title="Allow this app to install its updates"
-            icon={ShieldCheck}
+            icon="permission"
             onPress={() => openScreen(() => updates.openInstallPermission())}
           />
         ) : null}
         {told?.canPress ? (
-          <Row title="Install now" icon={Download} trailing={null} onPress={updates.installNow} />
+          <Row title="Install now" icon="download" trailing={null} onPress={updates.installNow} />
         ) : null}
       </Group>
       {told ? (

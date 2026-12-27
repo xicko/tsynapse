@@ -12,6 +12,7 @@ export function useAskToPin() {
         title: 'Pin this text?',
         message: pinNote,
         confirmLabel: 'Pin it',
+        icon: 'pin',
       });
       if (!agreed) return;
       notePinExplained();

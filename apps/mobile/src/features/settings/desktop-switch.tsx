@@ -1,11 +1,10 @@
-import { confirm, SwitchRow, type OnInfo } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
-import { YStack } from 'tamagui';
+import { confirm, SwitchRow, type OnInfo, type PictureName } from '@tsynapse/ui';
 
 import { useDesktopAction } from './use-desktop-action';
 
 type DesktopSwitchProps = {
   readonly label: string;
+  readonly icon: PictureName;
   readonly hint?: string | undefined;
   readonly value: boolean;
   readonly change: (on: boolean) => Promise<void>;
@@ -15,6 +14,7 @@ type DesktopSwitchProps = {
 
 export function DesktopSwitch({
   label,
+  icon,
   hint,
   value,
   change,
@@ -29,19 +29,12 @@ export function DesktopSwitch({
   return (
     <SwitchRow
       label={label}
+      icon={icon}
       hint={hint}
       value={value}
       saving={busy}
       onInfo={onInfo}
       onChange={(on) => void turn(on)}
     />
-  );
-}
-
-export function BelowSwitch({ children }: { readonly children: ReactNode }) {
-  return (
-    <YStack px="$4" pb="$3" gap="$2">
-      {children}
-    </YStack>
   );
 }

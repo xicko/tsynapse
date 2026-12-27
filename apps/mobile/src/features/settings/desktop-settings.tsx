@@ -1,4 +1,4 @@
-import { Group, Section } from '@tsynapse/ui';
+import { BelowRow, Group, Section } from '@tsynapse/ui';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
@@ -8,7 +8,7 @@ import { ClipboardProblem } from '@/features/clipboard/clipboard-problem';
 
 import { AgentFolders } from './agent-folders';
 import { ConnectedElsewhere } from './connected-elsewhere';
-import { BelowSwitch, DesktopSwitch } from './desktop-switch';
+import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
 import { MirrorNotifications } from './mirror-notifications';
 import { hasProblem, NodeStatusText, StatusText } from './node-status';
@@ -24,32 +24,36 @@ const nodeOff = {
   title: 'Disconnect this computer?',
   message: 'Every agent on this computer ends at once, and a terminal may end too.',
   confirmLabel: 'Disconnect',
-};
+  icon: 'disconnect',
+} as const;
 
 const terminalOff = {
   title: 'Turn off the shell on this computer?',
   message: 'Every terminal on this computer ends at once, with what runs in it.',
   confirmLabel: 'Turn off',
-};
+  icon: 'power',
+} as const;
 
 const agentOff = {
   title: 'Turn off agents on this computer?',
   message: 'Every agent on this computer ends at once.',
   confirmLabel: 'Turn off',
-};
+  icon: 'power',
+} as const;
 
 function OfThisComputer({ shell, state }: DesktopProps) {
   return (
     <>
       <DesktopSwitch
         label="Receive files on this computer"
+        icon="receive"
         value={state.receiveFolder !== null}
         change={shell.setReceive}
       />
       {state.receiveFolder ? (
-        <BelowSwitch>
+        <BelowRow>
           <ReceiveFolder shell={shell} folder={state.receiveFolder} />
-        </BelowSwitch>
+        </BelowRow>
       ) : null}
       {state.wake === undefined ? null : (
         <DesktopSwitch
@@ -69,6 +73,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
       {state.power === undefined ? null : (
         <DesktopSwitch
           label="Sleep and shut down from other devices"
+          icon="power"
           hint="Also while somebody works here"
           value={state.power}
           change={shell.setPower}
@@ -76,6 +81,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
       )}
       <DesktopSwitch
         label="Shell on this computer"
+        icon="shell"
         hint="Anyone on this hub can run any command"
         value={state.terminal}
         change={shell.setTerminal}
@@ -83,17 +89,19 @@ function OfThisComputer({ shell, state }: DesktopProps) {
       />
       <DesktopSwitch
         label="Agents on this computer"
+        icon="agents"
         hint="Agents work as you in the folders below"
         value={state.agent}
         change={shell.setAgent}
         offQuestion={agentOff}
       />
-      <BelowSwitch>
+      <BelowRow>
         <AgentFolders shell={shell} folders={state.agentFolders} />
-      </BelowSwitch>
+      </BelowRow>
       {state.folders === undefined ? null : (
         <DesktopSwitch
           label="Sync folders"
+          icon="syncFolders"
           hint="Not a backup. Deletions sync too"
           value={state.folders}
           change={shell.setFolders}
@@ -102,6 +110,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
       )}
       <DesktopSwitch
         label="Stay awake while working"
+        icon="stayAwake"
         value={state.stayAwake}
         change={shell.setStayAwake}
       />
@@ -128,16 +137,17 @@ function Connection({ shell, state }: DesktopProps) {
     <Group>
       <DesktopSwitch
         label="Connect this computer to the hub"
+        icon="connect"
         value={state.node}
         change={shell.setNode}
         offQuestion={isElsewhere ? undefined : nodeOff}
       />
-      <BelowSwitch>
+      <BelowRow>
         <NodeStatusText report={state.nodeReport} />
         {isElsewhere ? (
           <ConnectedElsewhere appReadsNotifications={state.system === 'windows'} />
         ) : null}
-      </BelowSwitch>
+      </BelowRow>
     </Group>
   );
 }
@@ -147,25 +157,27 @@ function ThisApp({ shell, state }: DesktopProps) {
     <Group>
       <DesktopSwitch
         label="Show notifications on this computer"
+        icon="notifications"
         value={state.notifications}
         change={shell.setNotifications}
       />
       {hasProblem(state.newsStatus) ? (
-        <BelowSwitch>
+        <BelowRow>
           <StatusText status={state.newsStatus} />
-        </BelowSwitch>
+        </BelowRow>
       ) : null}
       <DesktopSwitch
         label="Share the clipboard of this computer"
+        icon="clipboard"
         hint="A password of plain words goes along"
         value={state.clipboard}
         change={shell.setClipboard}
         onInfo={explains('copied')}
       />
       {state.clipboardProblem ? (
-        <BelowSwitch>
+        <BelowRow>
           <ClipboardProblem />
-        </BelowSwitch>
+        </BelowRow>
       ) : null}
       <PanelShortcut shell={shell} state={state} />
       {state.canPaste ? (
@@ -178,11 +190,13 @@ function ThisApp({ shell, state }: DesktopProps) {
       ) : null}
       <DesktopSwitch
         label="Start at login"
+        icon="login"
         value={state.startAtLogin}
         change={shell.setStartAtLogin}
       />
       <DesktopSwitch
         label="Tray icon"
+        icon="systemBar"
         hint={state.tray ? undefined : 'Open the app again to see the window'}
         value={state.tray}
         change={shell.setTray}

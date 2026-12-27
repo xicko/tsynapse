@@ -41,7 +41,12 @@ const pressEscape = () =>
 
 async function ask() {
   const answers: boolean[] = [];
-  const request = { title: 'Delete it?', message: 'For good.', confirmLabel: 'Delete' };
+  const request = {
+    title: 'Delete it?',
+    message: 'For good.',
+    confirmLabel: 'Delete',
+    icon: 'delete',
+  } as const;
   await doing(() => void confirm(request).then((answer) => answers.push(answer)));
   return answers;
 }

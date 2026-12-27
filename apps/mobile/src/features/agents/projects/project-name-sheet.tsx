@@ -1,5 +1,5 @@
 import type { AgentProject } from '@tsynapse/api';
-import { Check } from '@tamagui/lucide-icons';
+
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -47,7 +47,7 @@ function NameForm({ project }: { readonly project: AgentProject }) {
       />
       <FormButtons
         submitLabel="Save"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

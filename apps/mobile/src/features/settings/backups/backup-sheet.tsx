@@ -1,10 +1,10 @@
-import { Save } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
   Button,
   ChoiceGroup,
   confirm,
   Group,
+  pictures,
   Problem,
   Reveal,
   SwitchRow,
@@ -38,6 +38,7 @@ async function agreesToFewer(chosen: number, stored: number): Promise<boolean> {
     title: `Keep only ${chosen} backups?`,
     message: `${over === 1 ? 'The oldest one goes' : `The ${over} oldest ones go`} at the next backup and cannot come back.`,
     confirmLabel: over === 1 ? 'Delete 1' : `Delete ${over}`,
+    icon: 'delete',
     destroys: true,
   });
 }
@@ -85,6 +86,7 @@ function Choices({ state }: { readonly state: BackupState }) {
         <Group>
           <SwitchRow
             label="Back up every day"
+            icon="backup"
             value={enabled}
             saving={change.isPending}
             onChange={(value) => change.mutate({ enabled: value })}
@@ -95,7 +97,7 @@ function Choices({ state }: { readonly state: BackupState }) {
         </Reveal>
       </YStack>
       <YStack gap="$2">
-        <Button icon={Save} busy={busy} onPress={() => make.mutate()}>
+        <Button icon={pictures.backup} busy={busy} onPress={() => make.mutate()}>
           Back up now
         </Button>
         {problem ? <Problem lasts>{problem}</Problem> : null}

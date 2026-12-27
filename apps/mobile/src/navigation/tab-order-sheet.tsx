@@ -4,8 +4,8 @@ import {
   ChoiceGroup,
   Group,
   IconButton,
+  InfoRow,
   motion,
-  scale,
   settleEasing,
   Text,
 } from '@tsynapse/ui';
@@ -35,28 +35,15 @@ type PlaceRowProps = {
   readonly onMove: (by: -1 | 1) => void;
 };
 
-function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: PlaceRowProps) {
+function PlaceRow({ tab: { name, title, icon }, first, last, onMove }: PlaceRowProps) {
   return (
-    <XStack
-      items="center"
-      gap="$3"
-      minH="$row"
-      pl="$4"
-      pr="$2"
-      borderTopWidth="$line.hairline"
-      borderColor="$borderColor"
-      bg="$surface"
-    >
-      <Icon size={scale.icon.large} color="$textMuted" />
-      <Text flex={1} fontSize="$3" fontWeight="500">
-        {title}
-      </Text>
+    <InfoRow title={title} icon={icon}>
       {name === 'devices' ? (
-        <Text pr="$2" fontSize="$2" color="$textMuted">
+        <Text fontSize="$2" color="$textMuted">
           Always first
         </Text>
       ) : (
-        <XStack>
+        <XStack mr="$-2">
           <IconButton
             label={`Move ${title} forward`}
             icon={ChevronUp}
@@ -71,7 +58,7 @@ function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: Pla
           />
         </XStack>
       )}
-    </XStack>
+    </InfoRow>
   );
 }
 

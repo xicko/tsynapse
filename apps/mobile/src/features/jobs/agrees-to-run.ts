@@ -8,6 +8,7 @@ export async function agreesToRun({ name, parameters }: Job): Promise<boolean> {
     title: `Run ${name}?`,
     message: command.line,
     confirmLabel: 'Run',
+    icon: 'run',
     destroys: true,
   });
 }

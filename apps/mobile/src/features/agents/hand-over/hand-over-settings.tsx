@@ -19,6 +19,7 @@ function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
     <Group>
       <SwitchRow
         label={`If ${providerName(rule.provider)} reaches its limit, go on with ${target}`}
+        icon="handOver"
         hint={readsWords(rule.target)}
         value={enabled}
         saving={isPending}
@@ -31,6 +32,7 @@ function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
       <Reveal open={enabled}>
         <Row
           title={`How ${target} works`}
+          icon="choices"
           detail={ruleWords(rule)}
           onPress={() => openHandOver({ ...rule, enabled })}
         />

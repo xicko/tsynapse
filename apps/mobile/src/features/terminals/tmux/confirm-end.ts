@@ -14,6 +14,7 @@ export function confirmEnd({ name, computer, session }: Ending): Promise<boolean
     title: `End the tmux session “${name}”?`,
     message: whatEnds(session, computer),
     confirmLabel: 'End the session',
+    icon: 'power',
     destroys: true,
   });
 }

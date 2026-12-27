@@ -64,6 +64,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
         <Group>
           <SwitchRow
             label="Agents go on after a restart or a limit"
+            icon="goOn"
             value={settings.agentsGoOn}
             {...switchState(unsaved.agentsGoOn !== undefined, waits)}
             onChange={(agentsGoOn) => save({ agentsGoOn })}
@@ -74,6 +75,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
         <Group>
           <SwitchRow
             label="Remove finished worktrees"
+            icon="worktrees"
             onInfo={explains('worktrees')}
             value={settings.removeDoneWorktrees}
             {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}
@@ -92,10 +94,9 @@ export function AgentSettingsScreen() {
     <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <Group>
-          <Row title="Accounts and limits" onPress={() => router.push(limitsHref)} />
-          <Row title="What agents take" onPress={() => router.push(loadHref)} />
-          <Row title="Skills" onPress={() => router.push('/settings/skills')} />
-          <Row title={allowedCommands} onPress={() => router.push('/settings/allowed-commands')} />
+          <Row title="Accounts and limits" icon="limits" onPress={() => router.push(limitsHref)} />
+          <Row title="What agents take" icon="load" onPress={() => router.push(loadHref)} />
+          <Row title="Skills" icon="skills" onPress={() => router.push('/settings/skills')} />
         </Group>
         <QueryView
           query={withData(query, settings)}

@@ -18,6 +18,7 @@ const agreeToShrink = () =>
     title: 'Open it at the size of this screen?',
     message: 'It is open on another screen, which then becomes as small as this one.',
     confirmLabel: 'Open it',
+    icon: 'shell',
   });
 
 export function useOpenTmux() {

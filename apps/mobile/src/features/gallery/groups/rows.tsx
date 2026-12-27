@@ -1,16 +1,20 @@
 import { Folder, Inbox, Laptop, Send, Trash2 } from '@tamagui/lucide-icons';
 import {
   Badge,
+  BelowRow,
   Button,
   Card,
   Group,
   GroupPart,
+  InfoRow,
   Name,
+  oneOff,
   PageTabs,
   Row,
   RowButton,
   Section,
   SwipeAway,
+  SwitchRow,
   Text,
 } from '@tsynapse/ui';
 import { useState } from 'react';
@@ -47,6 +51,43 @@ function Rows({ data }: ShownProps) {
           <Row {...shared} trailing={<Badge tone="success">{data.line}</Badge>} />
         </Group>
       </State>
+    </YStack>
+  );
+}
+
+const widthsOfPhones = [320, 375, 450].map((width) => ({
+  width,
+  group: oneOff(width - 32, 'a group on a phone of this width'),
+}));
+
+function WithPictures({ data }: ShownProps) {
+  const [label = ''] = data.labels;
+  return (
+    <YStack gap="$4">
+      {widthsOfPhones.map(({ width, group }) => (
+        <State key={width} name={`on a phone ${width} wide`}>
+          <View width={group} maxW="100%">
+            <Group>
+              <InfoRow title="Last backup" icon="backup" detail={data.line} />
+              <InfoRow title={label} icon="computer" detail={data.line} problem={data.problem}>
+                <Button look="outline" onPress={nothingHappens}>
+                  Stop
+                </Button>
+              </InfoRow>
+              <SwitchRow
+                value
+                label="Quiet while a computer is in use"
+                icon="quiet"
+                onChange={nothingHappens}
+              />
+              <BelowRow>
+                <Text>{data.line}</Text>
+              </BelowRow>
+              <Row title="Backup choices" icon="choices" onPress={nothingHappens} />
+            </Group>
+          </View>
+        </State>
+      ))}
     </YStack>
   );
 }
@@ -117,11 +158,15 @@ function Cards({ data }: ShownProps) {
 function FactLines({ data }: ShownProps) {
   return (
     <Facts>
-      <Fact label="Name">{data.items[0]?.title}</Fact>
-      <Fact label="Command" code>
+      <Fact label="Name" icon="computer">
+        {data.items[0]?.title}
+      </Fact>
+      <Fact label="Command" icon="shell" code>
         {data.address}
       </Fact>
-      <Fact label="About">{data.text}</Fact>
+      <Fact label="About" icon="read">
+        {data.text}
+      </Fact>
     </Facts>
   );
 }
@@ -235,6 +280,11 @@ export const rows: SpecimenGroup = {
   title: 'Rows and cards',
   specimens: [
     { name: 'Row', also: ['Group'], Shown: Rows },
+    {
+      name: 'InfoRow',
+      also: ['BelowRow', 'RowPicture', 'RoomForPictures'],
+      Shown: WithPictures,
+    },
     { name: 'Name', Shown: Names },
     { name: 'RowButton', Shown: RowButtons },
     { name: 'GroupPart', Shown: Parts },

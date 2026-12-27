@@ -97,6 +97,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
         title: `Press “${title}”?`,
         message: `The app ${appNameOf(notification)} gets it ${there}. What it does there cannot be undone here.`,
         confirmLabel: 'Press',
+        icon: 'agree',
       }));
     if (!isWanted) return;
     const given = { key: keyToPress(title), body: { button: title } };

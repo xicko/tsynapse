@@ -89,6 +89,7 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
         <Group>
           <DesktopSwitch
             label="Update by itself"
+            icon="refresh"
             value={state.updateByItself}
             change={shell.setUpdateByItself}
           />

@@ -1,4 +1,5 @@
 import type { ChangePowerInputBody, Device, Power } from '@tsynapse/api';
+import type { PictureName } from '@tsynapse/ui';
 
 export type PowerAction = ChangePowerInputBody['action'];
 export type LeavingAction = NonNullable<Device['powerChange']>['action'];
@@ -9,6 +10,13 @@ export const actionNames: Readonly<Record<PowerAction, string>> = {
   restart: 'Restart',
   lock: 'Lock',
 };
+
+export const pictureOf = {
+  sleep: 'sleep',
+  'shut-down': 'power',
+  restart: 'restart',
+  lock: 'lock',
+} as const satisfies Readonly<Record<PowerAction, PictureName>>;
 
 export const leavingNames: Readonly<Record<LeavingAction, string>> = {
   sleep: 'Going to sleep…',

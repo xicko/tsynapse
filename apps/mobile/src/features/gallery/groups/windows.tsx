@@ -51,7 +51,13 @@ function Menus({ data }: ShownProps) {
 function Questions({ data }: ShownProps) {
   const [label = ''] = data.labels;
   const ask = (destroys: boolean) =>
-    void confirm({ title: data.line, message: data.text, confirmLabel: label, destroys });
+    void confirm({
+      title: data.line,
+      message: data.text,
+      confirmLabel: label,
+      icon: destroys ? 'delete' : 'agree',
+      destroys,
+    });
   return (
     <XStack gap="$2" flexWrap="wrap">
       <Button onPress={() => ask(false)}>Ask</Button>

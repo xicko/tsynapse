@@ -1,4 +1,3 @@
-import { ExternalLink, RefreshCcw, Scale, Shapes } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import { reloadAppAsync } from 'expo';
 import { router } from 'expo-router';
@@ -16,13 +15,17 @@ export function AppActions() {
         {Platform.OS === 'web' ? null : (
           <Row
             title="Permissions of this app"
-            icon={ExternalLink}
+            icon="permission"
             onPress={() => void Linking.openSettings()}
           />
         )}
-        <Row title="Components" icon={Shapes} onPress={() => router.push('/settings/components')} />
-        <Row title="Licenses" icon={Scale} onPress={() => router.push('/settings/licenses')} />
-        <Row title="Reload" icon={RefreshCcw} trailing={null} onPress={reload} />
+        <Row
+          title="Components"
+          icon="components"
+          onPress={() => router.push('/settings/components')}
+        />
+        <Row title="Licenses" icon="licenses" onPress={() => router.push('/settings/licenses')} />
+        <Row title="Reload" icon="restart" trailing={null} onPress={reload} />
       </Group>
     </Section>
   );

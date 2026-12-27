@@ -40,6 +40,7 @@ export function CommandYes({ job, computer }: CommandYesProps) {
       title: `Allow this command on ${computer}?`,
       message: folder ? `In ${folder}:\n\n${line}` : line,
       confirmLabel: 'Allow',
+      icon: 'agree',
     });
     if (agreed && (await ownerAgrees(`Allow ${job.name} on ${computer}`))) mutate();
   };

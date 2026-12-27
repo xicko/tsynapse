@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
+import { Check, Nfc } from '@tamagui/lucide-icons';
 import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View, YStack } from 'tamagui';
@@ -86,17 +86,17 @@ export function WriteSticker({ nfc, code, onWritten, onClose }: WriteStickerProp
       <SheetButtons>
         {step.name === 'asks' ? (
           <>
-            <SheetButton icon={Repeat} onPress={() => go(false)}>
+            <SheetButton icon="another" onPress={() => go(false)}>
               Take another
             </SheetButton>
-            <SheetButton look="danger" icon={PenLine} onPress={() => go(true)}>
+            <SheetButton look="danger" icon="write" onPress={() => go(true)}>
               Write over it
             </SheetButton>
           </>
         ) : (
           <SheetButton
             look={step.name === 'done' ? 'primary' : 'secondary'}
-            icon={step.name === 'done' ? Check : ArrowLeft}
+            icon={step.name === 'done' ? 'agree' : 'dismiss'}
             onPress={onClose}
           >
             {step.name === 'done' ? 'Done' : 'Cancel'}

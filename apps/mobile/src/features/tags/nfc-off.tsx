@@ -1,4 +1,3 @@
-import { Nfc } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row } from '@tsynapse/ui';
 import { tsynapseNative } from 'tsynapse-native';
 
@@ -11,7 +10,7 @@ export function NfcOff() {
         <Row
           title="NFC is off"
           problem="Press here to turn it on"
-          icon={Nfc}
+          icon="tags"
           onPress={() => tsynapseNative.tags?.openSettings()}
         />
       </Group>

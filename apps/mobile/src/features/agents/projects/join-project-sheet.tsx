@@ -30,6 +30,7 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
       title: `Join ${name} with ${target}?`,
       message: `All its agents go to ${target}. You can move single agents back, but not split the projects again.`,
       confirmLabel: 'Join',
+      icon: 'join',
       destroys: true,
     });
     if (!agreed) return;

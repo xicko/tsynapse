@@ -23,6 +23,7 @@ function askFirst(text: string): Promise<boolean> {
     title: titleOf(text),
     message: `Each line may run as soon as it is pasted.\n\n${revealHidden(shown)}${rest}`,
     confirmLabel: 'Paste',
+    icon: 'paste',
   });
 }
 

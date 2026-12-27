@@ -1,5 +1,5 @@
 import type { AgentOpinionChoices, AgentSession } from '@tsynapse/api';
-import { Scale } from '@tamagui/lucide-icons';
+
 import { BottomSheet, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -77,7 +77,7 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
       )}
       <FormButtons
         submitLabel="Ask"
-        icon={Scale}
+        icon="opinion"
         busy={form.busy}
         disabled={!chosen}
         problem={form.formProblem}

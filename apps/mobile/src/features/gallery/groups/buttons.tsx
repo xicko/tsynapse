@@ -1,4 +1,4 @@
-import { Monitor, Pencil, Plus, Trash2 } from '@tamagui/lucide-icons';
+import { Monitor, Pencil, Plus } from '@tamagui/lucide-icons';
 import {
   Button,
   FloatingButton,
@@ -104,8 +104,10 @@ function ButtonsOfSheets({ data }: ShownProps) {
     <YStack gap="$3">
       {data.labels.slice(0, 4).map((label, index) => (
         <SheetButtons key={index}>
-          <SheetButton onPress={nothingHappens}>Cancel</SheetButton>
-          <SheetButton look="primary" icon={Trash2} onPress={nothingHappens}>
+          <SheetButton icon="dismiss" onPress={nothingHappens}>
+            Cancel
+          </SheetButton>
+          <SheetButton look="primary" icon="delete" onPress={nothingHappens}>
             {label}
           </SheetButton>
         </SheetButtons>
@@ -118,10 +120,10 @@ function ButtonsOfForms({ data }: ShownProps) {
   const [label = ''] = data.labels;
   const shared = {
     submitLabel: label,
-    icon: Plus,
+    icon: 'add',
     onCancel: nothingHappens,
     onSubmit: nothingHappens,
-  };
+  } as const;
   return (
     <YStack gap="$4">
       <State name="usual">

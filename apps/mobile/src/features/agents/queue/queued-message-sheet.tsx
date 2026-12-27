@@ -1,5 +1,5 @@
 import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api';
-import { Check } from '@tamagui/lucide-icons';
+
 import { BottomSheet, scale } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -149,7 +149,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
       </XStack>
       <FormButtons
         submitLabel="Save"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={() => {

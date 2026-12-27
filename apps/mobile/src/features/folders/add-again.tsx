@@ -16,6 +16,7 @@ export function AddAgain({ folder, computer, name }: AddAgainProps) {
       title: `Add ${name} to ${folder.name} again?`,
       message: `${name} gets the files of the other computers. Files that lie at ${computer.path} there go to the others, too. Nothing is deleted.`,
       confirmLabel: 'Add again',
+      icon: 'syncFolders',
     });
     if (agreed) mutate();
   };

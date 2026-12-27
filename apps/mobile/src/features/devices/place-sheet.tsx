@@ -1,5 +1,5 @@
 import type { Device, UpdatePlaceInputBody } from '@tsynapse/api';
-import { Check } from '@tamagui/lucide-icons';
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -93,7 +93,7 @@ function PlaceForm({ place }: PlaceFormProps) {
       />
       <FormButtons
         submitLabel="Save"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

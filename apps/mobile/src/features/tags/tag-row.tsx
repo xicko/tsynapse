@@ -1,5 +1,5 @@
 import type { Tag } from '@tsynapse/api';
-import { Nfc, Pencil, Trash2 } from '@tamagui/lucide-icons';
+import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Row, type MenuItem } from '@tsynapse/ui';
 
 import { ruleItem } from '@/features/rules/rule-start';
@@ -27,7 +27,7 @@ export function TagRow({ tag, now }: { readonly tag: Tag; readonly now: number }
   return (
     <Row
       title={tag.name}
-      icon={Nfc}
+      icon="tags"
       problem={gone ? deedOf(tag) : undefined}
       detail={gone ? tapped : `${deedOf(tag)} · ${tapped}`}
       actions={useTagMenu(tag)}

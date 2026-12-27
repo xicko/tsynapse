@@ -38,6 +38,7 @@ async function agrees(name: string, capability: TrustedCapability): Promise<bool
     title: `Allow ${name} to ${uses[capability]}?`,
     message: consequences[capability],
     confirmLabel: 'Allow',
+    icon: 'agree',
   });
   return agreed && (await ownerAgrees(`Allow ${name} to ${uses[capability]}`));
 }
@@ -71,8 +72,8 @@ export function TakeBackButton({ node, capability, label = 'Take back' }: TrustB
   const takeBack = async () => {
     const message = endings[capability];
     const title = `${label} ${capabilityName(capability)} from ${node.displayName}?`;
-    if (message && !(await confirm({ title, message, confirmLabel: label, destroys: true })))
-      return;
+    const question = { title, confirmLabel: label, icon: 'takeBack', destroys: true } as const;
+    if (message && !(await confirm({ ...question, message }))) return;
     mutate(false);
   };
   return (

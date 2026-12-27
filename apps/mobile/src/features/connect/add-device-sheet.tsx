@@ -1,5 +1,4 @@
 import { BottomSheet, Group, oneOff, Row, Text } from '@tsynapse/ui';
-import { Copy } from '@tamagui/lucide-icons';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
@@ -41,7 +40,7 @@ function Code({ hubUrl }: { readonly hubUrl: string }) {
         <Row
           title="Copy the address"
           detail={hubUrl}
-          icon={Copy}
+          icon="copy"
           trailing={null}
           onPress={() => void copyText(hubUrl, 'Address')}
         />

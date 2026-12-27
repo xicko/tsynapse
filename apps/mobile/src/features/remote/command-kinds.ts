@@ -2,6 +2,7 @@ export type Risk = {
   readonly title: string;
   readonly message: string;
   readonly confirmLabel: string;
+  readonly icon: 'send';
 };
 
 const restarts = /(^|[\s;&|"'(])(reboot|shutdown)\b/;
@@ -15,6 +16,7 @@ export function riskOf(words: readonly string[], phone: string): Risk | undefine
       message:
         'Android closes ADB when it restarts. Without root it has to be opened on the phone again.',
       confirmLabel: 'Send it',
+      icon: 'send',
     };
   }
   if (removes.test(text)) {
@@ -22,6 +24,7 @@ export function riskOf(words: readonly string[], phone: string): Risk | undefine
       title: `Remove something from ${phone}?`,
       message: `This command removes an app or its data from ${phone}. It cannot be undone.`,
       confirmLabel: 'Send it',
+      icon: 'send',
     };
   }
   return undefined;

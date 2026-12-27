@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { GitPullRequest } from '@tamagui/lucide-icons';
+
 import { BottomSheet, scale, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -106,7 +106,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
       ) : null}
       <FormButtons
         submitLabel="Ask the agent"
-        icon={GitPullRequest}
+        icon="pullRequest"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

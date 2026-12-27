@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Device, PairAdbInputBody } from '@tsynapse/api';
-import { Link2 } from '@tamagui/lucide-icons';
+
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import { CodeField } from '@tsynapse/ui/fields/code-field';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -134,7 +134,7 @@ function PairForm({ device, onPaired }: PairFormProps) {
       </View>
       <FormButtons
         submitLabel="Pair"
-        icon={Link2}
+        icon="connect"
         busy={form.busy}
         disabled={!computer}
         problem={form.formProblem}

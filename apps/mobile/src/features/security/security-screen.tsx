@@ -1,5 +1,4 @@
 import type { SecurityEvent } from '@tsynapse/api';
-import { ListChecks } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { router } from 'expo-router';
@@ -40,7 +39,7 @@ export function SecurityScreen() {
             <Group>
               <Row
                 title="What is noted"
-                icon={ListChecks}
+                icon="noted"
                 onPress={() => router.push('/settings/noted')}
               />
             </Group>

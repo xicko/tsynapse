@@ -1,5 +1,5 @@
 import type { AgentPrompt, Job } from '@tsynapse/api';
-import { CalendarClock, Check } from '@tamagui/lucide-icons';
+
 import { BottomSheet, Problem, Reveal, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -179,7 +179,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
       </Reveal>
       <FormButtons
         submitLabel={job ? 'Save' : 'Plan it'}
-        icon={job ? Check : CalendarClock}
+        icon={job ? 'agree' : 'schedule'}
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}

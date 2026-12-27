@@ -1,5 +1,5 @@
 import type { NewTag, Tag } from '@tsynapse/api';
-import { ArrowRight, Check } from '@tamagui/lucide-icons';
+
 import { BottomSheet, ChoiceGroup, Text, TextField } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -126,7 +126,7 @@ function EditTag({ tag }: { readonly tag: Tag }) {
       <TagFields draft={draft} problem={form.problems.name} />
       <FormButtons
         submitLabel="Save"
-        icon={Check}
+        icon="agree"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}
@@ -169,7 +169,7 @@ function CreateTag() {
           <TagFields draft={draft} />
           <FormButtons
             submitLabel="Go on"
-            icon={ArrowRight}
+            icon="next"
             busy={isPending}
             problem={error ? failureMessage(error) : undefined}
             onCancel={close}

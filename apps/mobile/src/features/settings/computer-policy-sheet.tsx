@@ -1,4 +1,3 @@
-import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -87,7 +86,7 @@ function PolicyForm({ nodeId }: PolicyRequest) {
           />
         </Section>
       </YStack>
-      <FormButtons submitLabel="Save" icon={Check} busy={false} onCancel={close} onSubmit={save} />
+      <FormButtons submitLabel="Save" icon="agree" busy={false} onCancel={close} onSubmit={save} />
     </>
   );
 }

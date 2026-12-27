@@ -83,8 +83,10 @@ function Help({ deviceId, topic }: HelpProps) {
     <BottomSheet id={sheetId} title={titles[topic]} subtitle={device?.displayName}>
       {device ? waysOf(topic, device).map((way) => <Steps key={way.title} {...way} />) : null}
       <SheetButtons>
-        <SheetButton onPress={() => answer()}>Not now</SheetButton>
-        <SheetButton look="primary" onPress={() => answer('done')}>
+        <SheetButton icon="later" onPress={() => answer()}>
+          Not now
+        </SheetButton>
+        <SheetButton look="primary" icon="agree" onPress={() => answer('done')}>
           Done, try again
         </SheetButton>
       </SheetButtons>

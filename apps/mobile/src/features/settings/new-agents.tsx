@@ -1,5 +1,4 @@
 import type { Settings } from '@tsynapse/api';
-import { MonitorCog, Plus } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -48,13 +47,13 @@ export function NewAgents({ settings, waits, onChange }: NewAgentsProps) {
               key={nodeId}
               title={nameOf(nodeId)}
               detail={policyOf(policy)?.title}
-              icon={MonitorCog}
+              icon="oneComputer"
               onPress={() => openComputerPolicy(nodeId)}
             />
           ))}
           <Row
             title="Another choice for one computer"
-            icon={Plus}
+            icon="add"
             onPress={() => openComputerPolicy()}
           />
         </Group>

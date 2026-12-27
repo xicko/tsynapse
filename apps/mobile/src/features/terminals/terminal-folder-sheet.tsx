@@ -1,4 +1,3 @@
-import { SquareTerminal } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -95,7 +94,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
       ) : null}
       <FormButtons
         submitLabel="Open"
-        icon={SquareTerminal}
+        icon="shell"
         busy={form.busy}
         problem={form.formProblem}
         onCancel={form.cancel}
