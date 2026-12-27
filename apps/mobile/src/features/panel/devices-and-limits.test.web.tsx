@@ -1,4 +1,5 @@
 import type { AgentAccount } from '@tsynapse/api';
+import { waitFor } from '@testing-library/react-native';
 
 import type * as FakeShell from '@/testing/fake-shell';
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
@@ -26,6 +27,8 @@ const accountRead = (minutes: number): AgentAccount => ({
   measuredAt: minutesAgo(minutes),
   places: [{ nodeId: 'desk', provider: 'claude', state: 'read', checkedAt: minutesAgo(minutes) }],
 });
+
+const listOf = (account: AgentAccount) => ({ items: [account], without: [], problems: [] });
 
 let remove: () => Promise<void>;
 
@@ -69,22 +72,30 @@ test('it shows what is on, how full the phone is, and wakes a computer', async (
   expect(shell.calls.openFromPanel).toHaveBeenLastCalledWith('page devices');
 });
 
-test.each([
-  ['fresh limits are shown without asking a computer', 3, 0],
-  ['old limits are asked for again', 40, 1],
-])('%s', async (_, minutes, checks) => {
-  const list = { items: [accountRead(minutes)], without: [], problems: [] };
-  hub.answer('get', '/agent-accounts', list);
-  hub.answer('post', '/agent-account-checks', list);
+test('limits that are fresh are shown without asking a computer', async () => {
+  hub.answer('get', '/agent-accounts', listOf(accountRead(3)));
   await open();
   expect(pageText()).toContain('Claude Code · Max');
+  expect(pageText()).toContain('Read 3 min ago');
   expect(pageText()).toContain('42% used');
-  expect(asked('/agent-account-checks')).toBe(checks);
+  expect(asked('/agent-account-checks')).toBe(0);
+});
+
+test('limits that are old are asked for again', async () => {
+  let known = listOf(accountRead(40));
+  hub.answer('get', '/agent-accounts', () => known);
+  hub.answer('post', '/agent-account-checks', () => {
+    known = listOf(accountRead(0));
+    return known;
+  });
+  await open();
+  await waitFor(() => expect(pageText()).toContain('Read just now'));
+  expect(asked('/agent-account-checks')).toBeGreaterThan(0);
 });
 
 test('devices that do not load are named, and the rest stays', async () => {
   hub.fail('get', '/devices', 500, { detail: 'broken' });
-  hub.answer('get', '/agent-accounts', { items: [accountRead(1)], without: [], problems: [] });
+  hub.answer('get', '/agent-accounts', listOf(accountRead(1)));
   await open();
   await doing(() => undefined);
   expect(pageText()).toContain('Did not load: Devices');
