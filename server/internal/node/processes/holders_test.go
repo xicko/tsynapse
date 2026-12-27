@@ -46,10 +46,9 @@ func TestAPortIsNamedByTheProgramOfSomebodyElse(t *testing.T) {
 		t.Fatal(err)
 	}
 	var held []Holder
-	holders := &Holders{}
 	want := Holder{Port: foreign, Program: filepath.Base(program)}
 	until.True(t, "the program that was left alone is named", func() bool {
-		held, err = holders.Below(t.Context(), math.MaxUint16)
+		held, err = (&Holders{}).Below(t.Context(), math.MaxUint16)
 		return err == nil && slices.Contains(held, want)
 	})
 	if slices.ContainsFunc(held, func(one Holder) bool { return one.Port == ours }) {
