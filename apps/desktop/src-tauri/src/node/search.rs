@@ -43,17 +43,15 @@ async fn answer(mut program: Process) -> Result<Vec<FoundHub>> {
 #[cfg(unix)]
 #[cfg(test)]
 mod tests {
-    use std::{fs, os::unix::fs::PermissionsExt};
-
     use tauri::async_runtime::block_on;
 
     use super::*;
+    use crate::node::install_program;
 
     fn ask(body: &str) -> Result<Vec<FoundHub>> {
         let folder = tempfile::tempdir().unwrap();
         let binary = folder.path().join("tsyn");
-        fs::write(&binary, format!("#!/bin/sh\n{body}\n")).unwrap();
-        fs::set_permissions(&binary, fs::Permissions::from_mode(0o755)).unwrap();
+        install_program(&binary, &format!("#!/bin/sh\n{body}\n"));
         block_on(find_hubs(&binary, BTreeMap::new()))
     }
 

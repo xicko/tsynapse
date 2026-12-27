@@ -1,9 +1,9 @@
-use std::{fs, os::unix::fs::PermissionsExt, sync::mpsc::RecvTimeoutError};
+use std::{fs, sync::mpsc::RecvTimeoutError};
 
 use tempfile::TempDir;
 
 use super::*;
-use crate::testing::written_lines;
+use crate::{node::install_program, testing::written_lines};
 
 const LINKED: &str =
     r#"echo '{"level":"INFO","msg":"linked to the hub","capabilities":["wake"]}' >&2"#;
@@ -16,8 +16,7 @@ fn script(body: &str, pace: Pace) -> (Bench, TempDir) {
         "#!/bin/sh\necho \"$TSYN_HUB_URL\" >> '{}'\n{body}\n",
         starts.display()
     );
-    fs::write(&binary, text).unwrap();
-    fs::set_permissions(&binary, fs::Permissions::from_mode(0o755)).unwrap();
+    install_program(&binary, &text);
     (Bench::new(binary, pace), folder)
 }
 

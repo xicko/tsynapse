@@ -313,9 +313,10 @@ fn a_page_that_is_gone_gets_nothing_until_the_next_one_watches() {
 
 #[cfg(unix)]
 mod with_programs {
-    use std::{os::unix::fs::PermissionsExt, sync::mpsc::RecvTimeoutError, thread, time::Instant};
+    use std::{sync::mpsc::RecvTimeoutError, thread, time::Instant};
 
     use super::*;
+    use crate::node::install_program;
 
     const TSYN: &str = r#"#!/bin/sh
 echo "$1" >> "$0.starts"
@@ -329,9 +330,7 @@ cat
     }
 
     fn install_with_messages_of(folder: &Path, command: &str) {
-        let program = folder.join("tsyn");
-        fs::write(&program, TSYN.replace("news", command)).unwrap();
-        fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+        install_program(&folder.join("tsyn"), &TSYN.replace("news", command));
     }
 
     fn starts(folder: &Path, program: &str) -> usize {
@@ -418,8 +417,7 @@ done
     fn a_computer_shares_its_clipboard_while_the_hub_and_its_owner_want_it() {
         let folder = tempfile::tempdir().unwrap();
         let program = folder.path().join("tsyn");
-        fs::write(&program, SHARES).unwrap();
-        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        install_program(&program, SHARES);
         let (sender, shown) = channel();
         let show = move |message: Message| drop(sender.send(message.title));
         let clipboard = Fake::default();
@@ -471,7 +469,10 @@ done
             settings.use_hub(Some("http://hub.test".into()));
         });
         until(2);
-        choose(&desktop, |settings| settings.notifications = false);
+        choose(&desktop, |settings| {
+            settings.notifications = false;
+            settings.clipboard = false;
+        });
         until(0);
         block_on(desktop.end_programs());
         let after = counts.recv_timeout(Duration::from_millis(100));

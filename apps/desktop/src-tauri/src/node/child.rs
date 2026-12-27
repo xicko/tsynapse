@@ -131,6 +131,16 @@ async fn forward(
     }
 }
 
+#[cfg(unix)]
+#[cfg(test)]
+pub fn install_program(path: &Path, text: &str) {
+    use std::{fs, os::unix::fs::PermissionsExt};
+
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+    fs::write(path, text).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
 #[cfg(test)]
 mod tests {
     #[cfg(unix)]
