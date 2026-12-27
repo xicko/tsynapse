@@ -37,6 +37,10 @@ func (d *doer) Startable(_ context.Context, jobID uuid.UUID) (core.ActionTarget,
 	return core.ActionTarget{Name: "Report", StartsAgent: true}, nil
 }
 
+func (d *doer) MayStart(context.Context, uuid.UUID) error {
+	return d.err
+}
+
 func (d *doer) Start(_ context.Context, jobID uuid.UUID) error {
 	d.did = append(d.did, "start "+jobID.String())
 	return d.err
@@ -156,6 +160,15 @@ func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
 	sent := fixture.Push.Sent()
 	if len(sent) != 1 || sent[0].Title != "Door" || sent[0].Body != "The door is open" || sent[0].Key != "tag:1" || sent[0].Data["ruleId"] != "1" || sent[0].ExpiresAt.IsZero() {
 		t.Fatalf("sent %+v", sent)
+	}
+}
+
+func TestAPreviewSaysWhyAJobCannotStart(t *testing.T) {
+	t.Parallel()
+	service, hands, _ := newService()
+	hands.err = errors.New("no")
+	if would, err := service.Preview(t.Context(), core.Action{Kind: core.ActionRunJob, JobID: reportID}); would != "Runs Report" || !errors.Is(err, hands.err) {
+		t.Fatalf("Preview = %q, %v", would, err)
 	}
 }
 

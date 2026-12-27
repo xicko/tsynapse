@@ -52,6 +52,7 @@ type Waker interface {
 
 type JobStarter interface {
 	Startable(ctx context.Context, jobID uuid.UUID) (ActionTarget, error)
+	MayStart(ctx context.Context, jobID uuid.UUID) error
 	Start(ctx context.Context, jobID uuid.UUID) error
 }
 

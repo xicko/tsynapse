@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 func TestOtherFeaturesStartAJob(t *testing.T) {
@@ -40,6 +41,36 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 			t.Fatalf("starting an unknown job gave %v", err)
 		}
 		if _, err := hub.service.Startable(hub.t.Context(), uuid.New()); !errors.Is(err, core.ErrNotFound) {
+			t.Fatalf("looking for an unknown job gave %v", err)
+		}
+	})
+}
+
+func TestOtherFeaturesHearWhyACommandWillNotStart(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		made := func(name string, asksFirst bool) uuid.UUID {
+			body := command(map[string]any{"asksFirst": asksFirst}, "")
+			body["name"] = name
+			return uuid.MustParse(hub.create(body).ID)
+		}
+		free, asking := made("Free", false), made("Asking", true)
+		hub.giver.refusal = "only a phone or tablet can allow this"
+		waiting := made("Waiting", false)
+
+		person := identity.WithCaller(hub.t.Context(), identity.Caller{Login: "me@example.com"})
+		for jobID, want := range map[uuid.UUID]error{asking: errAsksFirst, waiting: errWaitsForYes} {
+			for doing, err := range map[string]error{"MayStart": hub.service.MayStart(person, jobID), "Start": hub.service.Start(person, jobID)} {
+				var status huma.StatusError
+				if !errors.As(err, &status) || status.GetStatus() != http.StatusConflict || err.Error() != want.Error() {
+					t.Fatalf("%s() = %v, want %v", doing, err, want)
+				}
+			}
+		}
+		hub.wantNothingRun()
+		if err := errors.Join(hub.service.MayStart(person, free), hub.service.Start(person, free)); err != nil {
+			t.Fatalf("a command that may start gave %v", err)
+		}
+		if err := hub.service.MayStart(person, uuid.New()); !errors.Is(err, core.ErrNotFound) {
 			t.Fatalf("looking for an unknown job gave %v", err)
 		}
 	})
