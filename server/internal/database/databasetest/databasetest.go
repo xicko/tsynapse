@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/database"
 )
 
@@ -136,7 +137,7 @@ func removeOldTemplates(t *testing.T, admin *pgx.Conn) {
 
 func waitForRoom(t *testing.T, admin *pgx.Conn) {
 	t.Helper()
-	for deadline := time.Now().Add(longestWait); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+	for deadline := time.Now().Add(longestWait); clock.AwakeUntil(deadline) > 0; time.Sleep(100 * time.Millisecond) {
 		if len(namesFrom(t, admin, `SELECT datname FROM pg_database WHERE datname LIKE 'tested\_%'`)) < mostAtOnce {
 			return
 		}

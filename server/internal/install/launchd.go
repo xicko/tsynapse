@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -108,7 +110,7 @@ func (l launchd) stop(ctx context.Context) error {
 		return nil
 	}
 	_, unloading := l.control(ctx, "bootout", l.target())
-	for deadline := time.Now().Add(unloadTimeout); time.Now().Before(deadline) && ctx.Err() == nil; time.Sleep(unloadPause) {
+	for deadline := time.Now().Add(unloadTimeout); clock.AwakeUntil(deadline) > 0 && ctx.Err() == nil; time.Sleep(unloadPause) {
 		if !l.isLoaded(ctx) {
 			return nil
 		}

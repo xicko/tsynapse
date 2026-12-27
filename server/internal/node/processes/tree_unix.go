@@ -9,6 +9,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -84,7 +86,7 @@ func (t *Tree) Kill() {
 	deadline := time.Now().Add(killTimeout)
 	for {
 		found := t.search(true)
-		if len(found) == 0 || time.Now().After(deadline) {
+		if len(found) == 0 || clock.AwakeUntil(deadline) < 0 {
 			return
 		}
 		for _, process := range found {

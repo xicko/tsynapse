@@ -15,6 +15,8 @@ import (
 
 	"github.com/creack/pty"
 	"golang.org/x/sys/unix"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -171,7 +173,7 @@ func hangUp(leader int) bool {
 }
 
 func killSession(leader int) bool {
-	for deadline := time.Now().Add(killPatience); time.Now().Before(deadline); {
+	for deadline := time.Now().Add(killPatience); clock.AwakeUntil(deadline) > 0; {
 		signalSession(leader, unix.SIGKILL)
 		if sessionEnds(leader, checkInterval) {
 			return true
@@ -186,7 +188,7 @@ func sessionEnds(leader int, patience time.Duration) bool {
 		if err == nil && len(members) == 0 {
 			return true
 		}
-		if time.Now().After(deadline) {
+		if clock.AwakeUntil(deadline) < 0 {
 			return false
 		}
 	}

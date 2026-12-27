@@ -3,6 +3,8 @@ package notifications
 import (
 	"context"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -26,7 +28,7 @@ func newDisk() disk {
 }
 
 func (d *disk) doubtsTheClock() bool {
-	return time.Now().Before(d.doubtedUntil)
+	return clock.AwakeUntil(d.doubtedUntil) > 0
 }
 
 func (o *outbox) keepIn(folder string) {

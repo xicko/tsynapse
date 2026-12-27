@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -82,7 +83,7 @@ func (d *deliveries) forgetExcept(offered []nodelink.WaitingFile, askedAt time.T
 func (d *deliveries) mustWait(fileID string) bool {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	return time.Now().Before(d.setbacks[fileID].until)
+	return clock.Until(d.setbacks[fileID].until) > 0
 }
 
 func (d *deliveries) setBack(fileID string) {

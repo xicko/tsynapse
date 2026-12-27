@@ -171,7 +171,7 @@ func (t *Teller) untilHeard(ctx context.Context, told Told, own note) error {
 			}
 			failures, again = 0, time.Now()
 		}
-		if heard != current.state && (isLast || !time.Now().Before(again)) {
+		if heard != current.state && (isLast || clock.AwakeUntil(again) <= 0) {
 			err := t.tellOnce(ctx, told, current.state)
 			switch {
 			case err == nil && current.state == GoesOn:

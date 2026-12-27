@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
@@ -155,7 +156,7 @@ func removeOnceClosed(path string) error {
 	deadline := time.Now().Add(closingTimeout)
 	for {
 		err := os.RemoveAll(path)
-		if err == nil || time.Now().After(deadline) {
+		if err == nil || clock.AwakeUntil(deadline) < 0 {
 			return err
 		}
 		time.Sleep(progressPause)

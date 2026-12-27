@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
 )
 
@@ -76,7 +77,7 @@ func (e *Executor) TurnOff() {
 	e.closed = true
 	e.mutex.Unlock()
 	e.shutDown(e.running(), turnedOffReason)
-	for deadline := time.Now().Add(lastEvents); e.hasEvents() && time.Now().Before(deadline); {
+	for deadline := time.Now().Add(lastEvents); e.hasEvents() && clock.AwakeUntil(deadline) > 0; {
 		time.Sleep(lastEventsLook)
 	}
 }

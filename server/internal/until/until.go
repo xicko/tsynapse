@@ -5,6 +5,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const longestPause = 50 * time.Millisecond
@@ -47,7 +49,7 @@ func StillAfter(duration time.Duration) {
 func comes(patience time.Duration, isTrue func() bool) bool {
 	deadline := time.Now().Add(patience)
 	for pause := time.Millisecond; !isTrue(); pause = min(2*pause, longestPause) {
-		if time.Now().After(deadline) {
+		if clock.AwakeUntil(deadline) < 0 {
 			return false
 		}
 		time.Sleep(pause)

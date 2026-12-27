@@ -277,7 +277,7 @@ func (r *reception) expiryOf(used *arrival) time.Time {
 
 func (r *reception) expire(expected *arrival) {
 	r.mutex.Lock()
-	due := expected.users == 0 && !time.Now().Before(expected.endsAt) && r.remove(expected)
+	due := expected.users == 0 && clock.AwakeUntil(expected.endsAt) <= 0 && r.remove(expected)
 	r.mutex.Unlock()
 	if due {
 		r.pause(expected)

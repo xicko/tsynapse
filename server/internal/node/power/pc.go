@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -134,7 +135,7 @@ func (p pc) lock(ctx context.Context) error {
 		return fmt.Errorf("lock Windows: %w", err)
 	}
 	defer finish()
-	for deadline := time.Now().Add(lockConfirmation); time.Now().Before(deadline) && ctx.Err() == nil; time.Sleep(lockGlance) {
+	for deadline := time.Now().Add(lockConfirmation); clock.AwakeUntil(deadline) > 0 && ctx.Err() == nil; time.Sleep(lockGlance) {
 		if desktop, err := p.system.Desktop(); err == nil && desktop.IsLocked {
 			return nil
 		}

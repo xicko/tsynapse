@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -136,7 +137,7 @@ func (l linux) lock(ctx context.Context) error {
 			return fmt.Errorf("ask the desktop to lock: %w", err)
 		}
 	}
-	for deadline := time.Now().Add(lockConfirmation); time.Now().Before(deadline) && ctx.Err() == nil; time.Sleep(lockGlance) {
+	for deadline := time.Now().Add(lockConfirmation); clock.AwakeUntil(deadline) > 0 && ctx.Err() == nil; time.Sleep(lockGlance) {
 		if areLocked(ctx, desktops) {
 			return nil
 		}
