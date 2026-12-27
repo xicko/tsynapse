@@ -1,5 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { Row, StatusDot } from '@tsynapse/ui';
+import { Row, StatusDot, type MenuItem } from '@tsynapse/ui';
+import type { ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
@@ -43,12 +44,17 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps, agents: number): s
   return facts.filter(Boolean).join(' · ');
 }
 
-export function DeviceRow(props: DeviceRowProps) {
+type DeviceLineProps = DeviceRowProps & {
+  readonly actions?: readonly MenuItem[];
+  readonly beside?: ReactNode;
+  readonly mark?: ReactNode;
+};
+
+export function DeviceLine({ actions = [], beside, mark, ...props }: DeviceLineProps) {
   const { device, now, shown } = props;
   const { displayName, battery } = device;
   const warning = keyWarning(device, now);
   const workingAgents = useWorkingAgents(device);
-  const menu = useDeviceMenu(device);
   return (
     <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
@@ -59,20 +65,26 @@ export function DeviceRow(props: DeviceRowProps) {
           problem={warning}
           detail={factsOf(props, workingAgents)}
           label={`${[summaryOf(device), warning].filter(Boolean).join('. ')}. Show details`}
-          leading={<DeviceMark device={device} />}
+          leading={mark ?? <DeviceMark device={device} />}
           trailing={
             <XStack items="center" gap="$2">
               {battery ? <BatteryMark battery={battery} now={now} /> : null}
               <StatusDot tone={device.online ? 'success' : 'neutral'} />
             </XStack>
           }
-          actions={menu}
+          actions={actions}
           onPress={() => openDevice(device)}
         />
       </View>
-      <View pr="$2">
-        <UsualAction device={device} menu={menu} />
-      </View>
+      {beside ? <View pr="$2">{beside}</View> : null}
     </XStack>
+  );
+}
+
+export function DeviceRow(props: DeviceRowProps) {
+  const { device } = props;
+  const menu = useDeviceMenu(device);
+  return (
+    <DeviceLine {...props} actions={menu} beside={<UsualAction device={device} menu={menu} />} />
   );
 }

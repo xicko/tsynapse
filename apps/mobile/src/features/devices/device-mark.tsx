@@ -64,6 +64,11 @@ function SystemMark({ device }: DeviceProps) {
   );
 }
 
+export function KindIcon({ device }: DeviceProps) {
+  const Picture = pictures[kindOf(device)];
+  return <Picture size="$icon.standard" color="$textMuted" />;
+}
+
 export function KindPicture({ device }: DeviceProps) {
   const Picture = pictures[kindOf(device)];
   return (

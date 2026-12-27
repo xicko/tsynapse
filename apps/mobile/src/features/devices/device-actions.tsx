@@ -16,7 +16,14 @@ import { wakeResultOf } from './wake-result';
 
 type DeviceProps = { readonly device: Device };
 
-function WakeAction({ device }: DeviceProps) {
+export function mayWake(device: Device): boolean {
+  const { hostsHub, online, current } = device;
+  const isKnown = isComputer(device) && !hostsHub && macAddressOf(device) !== undefined;
+  if (!isKnown || online || current) return false;
+  return !whyNobodyWakes(device) || wakeResultOf(device)?.open === true || isRestarting(device);
+}
+
+export function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);
   const restarting = isRestarting(device);
   const { data: devices = [] } = useDevices();
@@ -30,13 +37,9 @@ function WakeAction({ device }: DeviceProps) {
 type UsualActionProps = DeviceProps & { readonly menu: readonly MenuItem[] };
 
 export function UsualAction({ device, menu }: UsualActionProps) {
-  const { id, displayName, online, current, belongsToOther } = device;
+  const { id, displayName, online, belongsToOther } = device;
   const ways = useWaysToScreens();
-  const mayWake = isComputer(device) && !device.hostsHub && macAddressOf(device) !== undefined;
-  const sleeps = mayWake && !online && !current;
-  if (sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open || isRestarting(device))) {
-    return <WakeAction device={device} />;
-  }
+  if (mayWake(device)) return <WakeAction device={device} />;
   if (isAndroid(device) && online && adbAddress(device)) {
     return (
       <IconButton

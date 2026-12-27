@@ -1,12 +1,15 @@
-import { ApiError, type AgentAccount, type AgentAccountPlace } from '@tsynapse/api';
+import { ApiError, type AgentAccount, type AgentAccountPlace, type Node } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 import { withData } from '@/queries/with-data';
 
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
+
+import { ageShown } from './limit-words';
 
 const checkInterval = 60_000;
 const listInterval = 15_000;
@@ -53,6 +56,20 @@ export function useAccountsPage(looks: boolean) {
     isAsking: check.isFetching,
     ask: () => check.refetch(),
   };
+}
+
+function couldBeNewer(accounts: readonly AgentAccount[], nodes: readonly Node[], now: number) {
+  const connected = new Set(nodes.filter((node) => node.connected).map(({ id }) => id));
+  const isBehind = ({ measuredAt, places }: AgentAccount) =>
+    ageShown(measuredAt, now).isOld && places.some(({ nodeId }) => connected.has(nodeId));
+  return accounts.length === 0 || accounts.some(isBehind);
+}
+
+export function useKnownAccounts(now: number) {
+  const list = useAccounts();
+  const { data: nodes } = useNodes();
+  useAccountCheck(Boolean(list.data && nodes && couldBeNewer(list.data.items, nodes, now)));
+  return list;
 }
 
 type Found = { readonly account?: AgentAccount; readonly place?: AgentAccountPlace };

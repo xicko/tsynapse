@@ -6,6 +6,7 @@ import { hasUnsentText } from '@/desktop/unfinished-work';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 import { installFakeShell } from '@/testing/fake-shell';
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
+import { findNamed, pageText, pressNamed } from '@/testing/find-in-browser';
 
 import { Panel } from './panel';
 
@@ -16,18 +17,6 @@ const shell = installFakeShell();
 const agents = installFakeAgents();
 const { hub } = agents;
 
-const text = () => document.body.textContent;
-const named = (name: string | RegExp) =>
-  [...document.querySelectorAll<HTMLElement>('button, [role=button], [role=tab]')].find((found) => {
-    const label = found.getAttribute('aria-label') ?? found.textContent;
-    return typeof name === 'string' ? label === name : name.test(label);
-  });
-const press = (name: string | RegExp) =>
-  doing(() => {
-    const found = named(name);
-    if (!found) throw new Error(`Nothing is called ${name}: ${text()}`);
-    found.click();
-  });
 const turn = (kind: 'focus' | 'blur') => doing(() => window.dispatchEvent(new Event(kind)));
 const settle = (duration: number) =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, duration)));
@@ -54,14 +43,14 @@ afterEach(async () => {
 test('without a request it shows who works, and leads to the big window', async () => {
   const session = agents.session({ title: 'Repair the checkout' });
   await open();
-  expect(text()).toContain('Repair the checkout');
-  expect(text()).not.toContain('Needs your answer');
-  await press(/^Repair the checkout/);
+  expect(pageText()).toContain('Repair the checkout');
+  expect(pageText()).not.toContain('Needs your answer');
+  await pressNamed(/^Repair the checkout/);
   expect(shell.calls.openFromPanel).toHaveBeenLastCalledWith({
     category: 'agents',
     sessionId: session.id,
   });
-  await press('New agent');
+  await pressNamed('New agent');
   expect(shell.calls.openFromPanel).toHaveBeenLastCalledWith('start agent');
 });
 
@@ -69,14 +58,14 @@ test('a request that waits is there at once, and going back shows the rest', asy
   const session = agents.session({ state: 'waiting', title: 'Deploy the shop' });
   agents.approval(session, { summary: 'command: make deploy' });
   await open();
-  expect(text()).toContain('command: make deploy');
-  expect(named('Allow')).toBeDefined();
-  await press('Back');
-  expect(text()).toContain('Needs your answer');
-  expect(named(/^Deploy the shop/)).toBeUndefined();
-  expect(named('Allow')).toBeUndefined();
-  await press(/^Review the request for Bash/);
-  expect(named('Allow')).toBeDefined();
+  expect(pageText()).toContain('command: make deploy');
+  expect(findNamed('Allow')).toBeDefined();
+  await pressNamed('Back');
+  expect(pageText()).toContain('Needs your answer');
+  expect(findNamed(/^Deploy the shop/)).toBeUndefined();
+  expect(findNamed('Allow')).toBeUndefined();
+  await pressNamed(/^Review the request for Bash/);
+  expect(findNamed('Allow')).toBeDefined();
   expect(shell.calls.openFromPanel).not.toHaveBeenCalled();
 });
 
