@@ -11,3 +11,5 @@ When this happens, do that.
 | A rule belongs to the person who made it, and nobody else sees it | Its runs tell when a phone came home |
 | A rule about home keeps its last run and those of the last hour. Others keep 20 | Twenty would be a diary of when somebody comes and goes |
 | The hub forgets within the rules what it woke when it restarts | It counts only for the 4 minutes in which the computer starts, and the limit still holds |
+| Rules are a tab of the Schedules page | Both say what the hub does by itself, one by the clock and one by what happens. The bar has no room for another place |
+| The button of a new rule says Turn on | One press by the owner is what allows a rule to act. A second switch on the next page would be forgotten |

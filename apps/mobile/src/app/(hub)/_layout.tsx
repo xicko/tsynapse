@@ -120,6 +120,7 @@ function HubPages() {
         options={page('Set up like another computer')}
       />
       <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
+      <Stack.Screen name="rules/[ruleId]" options={page('Rule')} />
       <Stack.Screen
         name="find"
         options={{ title: 'Search all computers', headerLeft: BackToFiles }}

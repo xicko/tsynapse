@@ -1,6 +1,11 @@
-import { Plus } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { Clock, Plus, Workflow } from '@tamagui/lucide-icons';
+import { FloatingButton, FloatingButtons, PageTabs, type PageTab } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
+import { useTabInAddress } from '@/components/tab-in-address';
+import { RulesTab } from '@/features/rules/rules-tab';
+import { useRules } from '@/features/rules/rules-queries';
+import { isMissing } from '@/hub/is-missing';
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { leaveShown } from '@/navigation/details/leave-shown';
@@ -27,7 +32,7 @@ const noJob = {
 };
 const showNoJob = () => showItem(undefined);
 
-export function JobsScreen() {
+function JobsTab() {
   const { shown, isShown } = useShownItem();
   const now = useNow();
   const wide = useHasSidebar();
@@ -58,5 +63,28 @@ export function JobsScreen() {
         </FloatingButtons>
       )}
     </ListAndDetails>
+  );
+}
+
+type TabName = 'jobs' | 'rules';
+
+const tabs: readonly PageTab<TabName>[] = [
+  { name: 'jobs', label: 'Jobs', icon: Clock },
+  { name: 'rules', label: 'Rules', icon: Workflow },
+];
+
+export function JobsScreen() {
+  const knowsRules = !isMissing(useRules().error);
+  const isRuleShown = useShownItem('rule').shown !== undefined;
+  const [tab, setTab] = useTabInAddress<TabName>(['jobs', 'rules'], () =>
+    isRuleShown ? 'rules' : undefined,
+  );
+  if (!knowsRules) return <JobsTab />;
+  return (
+    <View flex={1} bg="$background">
+      <PageTabs label="What the hub does by itself" tabs={tabs} selected={tab} onSelect={setTab}>
+        {tab === 'rules' ? <RulesTab /> : <JobsTab />}
+      </PageTabs>
+    </View>
   );
 }

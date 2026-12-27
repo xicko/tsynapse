@@ -15,6 +15,7 @@ import { remoteKeys } from '@/features/remote/keys';
 import { securityKeys } from '@/features/security/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
+import { ruleKeys } from '@/features/rules/keys';
 import { tagKeys } from '@/features/tags/keys';
 import { testPhoneKeys } from '@/features/test-phones/keys';
 import type { Page } from '@/queries/pages';
@@ -32,6 +33,9 @@ const everyKey = {
   notification: notificationKeys.detail('a'),
   senders: notificationKeys.senders,
   rules: notificationKeys.rules,
+  happenings: ruleKeys.list,
+  happening: ruleKeys.detail('a'),
+  happeningRuns: ruleKeys.runs('a'),
   notes: noteKeys.list,
   jobs: jobKeys.list,
   job: jobKeys.detail('a'),
@@ -137,6 +141,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.todos.updated': ['todos', 'laterTodos', 'projects', 'hiddenProjects', 'project'],
   'test-phones.updated': ['testPhones'],
   'tags.updated': ['tags'],
+  'rules.updated': ['happenings', 'happening', 'happeningRuns'],
   'backups.updated': ['backups'],
   'folders.updated': ['folders'],
   'problem.updated': ['problems'],
@@ -144,7 +149,6 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'terminals.updated': ['terminals'],
   'clipboard.updated': ['clips'],
   'message.announced': [],
-  'rules.updated': [],
   'message.withdrawn': [],
 };
 

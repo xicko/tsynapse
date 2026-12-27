@@ -1,0 +1,174 @@
+import type { Rule, RuleTrial } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { JobsScreen } from '@/features/jobs/jobs-screen';
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub } from '@/testing/fake-hub';
+import { createJob } from '@/testing/job-fixture';
+import { undoRemoval, untilRemoved } from '@/testing/removal';
+import { renderWithHub } from '@/testing/render-with-hub';
+import { createRule, createRuleRun } from '@/testing/rule-fixture';
+import { sheetToClose } from '@/testing/sheet-to-close';
+
+import { RulePage } from './rule-screen';
+
+const hub = installFakeHub();
+let rules: Rule[] = [];
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const press = (name: string | RegExp) => fireEvent.press(button(name));
+const pick = (role: 'radio' | 'checkbox', name: string) =>
+  fireEvent.press(screen.getByRole(role, { name }));
+const bodies = (method: string) =>
+  hub.requests.filter((request) => request.method === method).map(({ body }) => body);
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  rules = [createRule()];
+  hub.answer('get', '/rules', () => ({ items: rules }));
+  hub.answer('get', '/rules/{ruleId}', () => rules[0] ?? createRule());
+  hub.answer('get', '/rules/{ruleId}/runs', { items: [] });
+  hub.answer('post', '/rules', ({ body }) => {
+    const made = createRule({ ...(body as Partial<Rule>), id: 'new' });
+    rules = [...rules, made];
+    return made;
+  });
+  hub.answer('patch', '/rules/{ruleId}', ({ body }) => {
+    rules = rules.map((rule) => ({ ...rule, ...(body as Partial<Rule>) }));
+    return rules[0] ?? createRule();
+  });
+  hub.answer('delete', '/rules/{ruleId}', () => {
+    rules = [];
+    return undefined;
+  });
+  hub.answer('get', '/jobs', { items: [createJob({ id: 'report', name: 'Report' })] });
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'phone', displayName: 'phone', os: 'android' }),
+      createDevice({ id: 'desk', displayName: 'desk', os: 'linux' }),
+      createDevice({ id: 'server', displayName: 'server', os: 'linux', hostsHub: true }),
+    ],
+  });
+});
+
+afterEach(() => jest.useRealTimers());
+
+async function openRules() {
+  renderWithHub(hub, <JobsScreen />);
+  fireEvent.press(await screen.findByRole('tab', { name: 'Rules' }));
+}
+
+test('the list says what each rule does and when it last ran', async () => {
+  const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+  rules = [
+    createRule({ lastRanAt: hourAgo, lastRun: createRuleRun({ at: hourAgo }) }),
+    createRule({
+      id: 'often',
+      name: 'Often',
+      lastRanAt: hourAgo,
+      lastRun: createRuleRun({ state: 'skipped', at: hourAgo, message: 'It ran too often' }),
+    }),
+    createRule({
+      id: 'broken',
+      name: 'Broken',
+      lastRun: createRuleRun({ state: 'failed', message: 'No other node is connected' }),
+    }),
+  ];
+  await openRules();
+  expect(
+    await screen.findByText('When phone comes home, wake desk · ran 1 h ago'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('When phone comes home, wake desk · not run 1 h ago')).toBeOnTheScreen();
+  expect(screen.getByText('No other node is connected')).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: 'Failing' })).toBeOnTheScreen();
+});
+
+test('an older hub shows only schedules', async () => {
+  hub.fail('get', '/rules', 404);
+  renderWithHub(hub, <JobsScreen />);
+  await screen.findByText('Report');
+  await waitFor(() => expect(screen.queryByRole('tab')).not.toBeOnTheScreen());
+});
+
+test('a new rule is made with a few presses and is on', async () => {
+  rules = [];
+  await openRules();
+  await screen.findByText('No rules yet');
+  press('New rule');
+  await screen.findByRole('radio', { name: 'phone' });
+  pick('radio', 'phone');
+  expect(screen.queryByRole('radio', { name: 'desk' })).toBeNull();
+  press('Turn on');
+  expect(await screen.findByText('Choose what it does.')).toBeOnTheScreen();
+  pick('checkbox', 'Wake a computer');
+  expect(screen.queryByRole('checkbox', { name: 'server' })).toBeNull();
+  pick('checkbox', 'desk');
+  pick('checkbox', 'Send me a message');
+  fireEvent.changeText(screen.getByLabelText('Message'), 'Welcome');
+  const sentence = 'When phone comes home, wake desk and send “Welcome”';
+  expect(screen.getByText(sentence)).toBeOnTheScreen();
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toEqual([
+      {
+        name: sentence,
+        trigger: { kind: 'home', deviceId: 'phone' },
+        actions: [
+          { kind: 'wake', deviceId: 'desk' },
+          { kind: 'message', text: 'Welcome' },
+        ],
+        mostPerHour: 6,
+        enabled: true,
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+});
+
+test('a rule is turned off in the list', async () => {
+  await openRules();
+  fireEvent.press(await screen.findByRole('switch', { name: 'Arrive enabled' }));
+  await waitFor(() => expect(bodies('PATCH')).toEqual([{ enabled: false }]));
+});
+
+const leave = jest.fn();
+const openPage = () =>
+  renderWithHub(hub, <RulePage ruleId="arrive" onDelete={() => leave} leave={leave} />);
+
+test('a trial says what would happen and what stands in the way', async () => {
+  const trial: RuleTrial = {
+    works: false,
+    steps: [{ text: 'Wakes desk', problem: 'No network card of this device is known yet' }],
+  };
+  hub.answer('post', '/rules/{ruleId}/trials', trial);
+  openPage();
+  await screen.findByRole('heading', { name: 'Arrive' });
+  press('Try Arrive');
+  expect(await screen.findByText('This would not work now')).toBeOnTheScreen();
+  expect(screen.getByText('Wakes desk')).toBeOnTheScreen();
+  expect(screen.getByText('No network card of this device is known yet')).toBeOnTheScreen();
+  expect(screen.getByText('Only tried. Nothing was done.')).toBeOnTheScreen();
+});
+
+test('the history says why a rule did nothing', async () => {
+  hub.answer('get', '/rules/{ruleId}/runs', {
+    items: [createRuleRun({ state: 'skipped', message: 'It ran too often', count: 3 })],
+  });
+  openPage();
+  expect(await screen.findByText('Not run')).toBeOnTheScreen();
+  expect(screen.getByText('It ran too often')).toBeOnTheScreen();
+  expect(screen.getByText(/^3 times in a row, last /)).toBeOnTheScreen();
+});
+
+test('a deleted rule can be brought back', async () => {
+  openPage();
+  await screen.findByRole('heading', { name: 'Arrive' });
+  press('Delete Arrive');
+  expect(leave).toHaveBeenCalled();
+  await undoRemoval();
+  expect(hub.countOf('delete', '/rules/{ruleId}')).toBe(0);
+  press('Delete Arrive');
+  await untilRemoved();
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(hub.countOf('delete', '/rules/{ruleId}')).toBe(1);
+});

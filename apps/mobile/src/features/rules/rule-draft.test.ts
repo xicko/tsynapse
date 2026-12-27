@@ -1,0 +1,92 @@
+import { createRule } from '@/testing/rule-fixture';
+
+import { actionsOf, checkDraft, draftOf, newDraft } from './rule-draft';
+import { asName, inOneSentence, sentenceOf, whatIsGone } from './rule-words';
+
+const whole = {
+  ...newDraft(),
+  deviceId: 'phone',
+  does: ['wake', 'message'],
+  computers: ['desk'],
+  text: ' Hello ',
+} as const;
+
+test('a rule becomes a draft and the same rule again', () => {
+  const rule = createRule({
+    actions: [
+      { kind: 'wake', deviceId: 'desk', targetName: 'desk' },
+      { kind: 'run-job', jobId: 'report', targetName: 'Report' },
+      { kind: 'message', text: 'Hello', targetName: 'Hello' },
+    ],
+  });
+  expect(checkDraft(draftOf(rule), '')).toEqual({
+    body: {
+      name: 'Arrive',
+      trigger: { kind: 'home', deviceId: 'phone' },
+      actions: [
+        { kind: 'wake', deviceId: 'desk' },
+        { kind: 'run-job', jobId: 'report' },
+        { kind: 'message', text: 'Hello' },
+      ],
+      mostPerHour: 6,
+    },
+  });
+});
+
+test('what is no longer chosen is not done', () => {
+  expect(actionsOf({ ...whole, does: ['message'] })).toEqual([{ kind: 'message', text: 'Hello' }]);
+});
+
+test('a draft says what is missing', () => {
+  expect(checkDraft(newDraft(), '')).toEqual({
+    problems: { 'trigger.deviceId': 'Choose a device.', actions: 'Choose what it does.' },
+  });
+  expect(
+    checkDraft(
+      { ...whole, does: ['wake', 'run-job', 'message'], computers: [], text: ' ', perHour: 61 },
+      '',
+    ),
+  ).toEqual({
+    problems: {
+      computers: 'Choose a computer.',
+      jobs: 'Choose a job.',
+      text: 'Enter a message.',
+      mostPerHour: 'Enter a number from 1 to 60.',
+    },
+  });
+  expect(checkDraft({ ...whole, computers: ['a', 'b', 'c'] }, '')).toEqual({
+    problems: { actions: 'At most 3 things at once.' },
+  });
+});
+
+test('a rule without a name is named after what it does', () => {
+  expect(checkDraft(whole, 'When phone comes home, wake desk')).toMatchObject({
+    body: { name: 'When phone comes home, wake desk' },
+  });
+  expect(asName('long '.repeat(40))).toHaveLength(100);
+});
+
+test('a rule that is named after what it does gets a new name with a new deed', () => {
+  const rule = createRule({ name: sentenceOf(createRule()) });
+  expect(draftOf(rule).name).toBe('');
+  expect(draftOf({ ...rule, name: 'Arrive' }).name).toBe('Arrive');
+});
+
+test('a sentence says what a rule does, also when a part is gone or newer than the app', () => {
+  expect(inOneSentence('phone comes home', ['wake desk', 'run Report', 'send “Hi”'])).toBe(
+    'When phone comes home, wake desk, run Report and send “Hi”',
+  );
+  const { triggerName: _, ...withoutPhone } = createRule();
+  expect(sentenceOf(withoutPhone)).toBe('When a device that is gone comes home, wake desk');
+  expect(whatIsGone(withoutPhone)).toBe('The device that starts it is gone');
+  const withoutDesk = createRule({ actions: [{ kind: 'wake', deviceId: 'desk' }] });
+  expect(sentenceOf(withoutDesk)).toBe('When phone comes home, wake a computer that is gone');
+  expect(whatIsGone(withoutDesk)).toBe('Something that it was for is gone');
+  const newer = createRule({
+    trigger: { kind: 'full-moon' as 'home' },
+    actions: [{ kind: 'dance' as 'wake', targetName: 'desk' }],
+  });
+  expect(sentenceOf(newer)).toBe(
+    'When there is something that this app does not know yet, do something that this app does not know yet',
+  );
+});

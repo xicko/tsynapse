@@ -15,6 +15,7 @@ import {
   Sun,
   SunMoon,
   Upload,
+  Workflow,
 } from '@tamagui/lucide-icons';
 import { router, usePathname } from 'expo-router';
 
@@ -165,6 +166,17 @@ export function useActionEntries(): readonly Entry[] {
       run: () => {
         goTo('crons', pathname);
         void openSheet('job-sheet');
+      },
+    },
+    {
+      id: 'new rule',
+      kind: 'Action',
+      label: 'New rule',
+      words: 'when then automation automatic trigger event home',
+      icon: Workflow,
+      run: () => {
+        goTo('crons', pathname);
+        void openSheet('rule-sheet');
       },
     },
     ...(shortcutLabel('k')

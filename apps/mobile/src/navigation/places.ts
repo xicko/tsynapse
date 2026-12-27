@@ -14,6 +14,7 @@ const parts: Readonly<Record<string, PlaceName>> = {
   folders: 'storage',
   hub: 'settings',
   jobs: 'crons',
+  rules: 'crons',
   services: 'settings',
   shell: 'devices',
 };

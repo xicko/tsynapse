@@ -16,6 +16,7 @@ import { remoteKeys } from '@/features/remote/keys';
 import { securityKeys } from '@/features/security/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
+import { ruleKeys } from '@/features/rules/keys';
 import { tagKeys } from '@/features/tags/keys';
 import { testPhoneKeys } from '@/features/test-phones/keys';
 import { withoutItem } from '@/queries/pages';
@@ -43,7 +44,6 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'heartbeat':
     case 'message.announced':
     case 'message.withdrawn':
-    case 'rules.updated':
       return [];
     case 'device.updated':
       return [
@@ -138,6 +138,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [testPhoneKeys.list];
     case 'tags.updated':
       return [tagKeys.list];
+    case 'rules.updated':
+      return [ruleKeys.all];
     case 'backups.updated':
       return [settingsKeys.backups];
     case 'folders.updated':

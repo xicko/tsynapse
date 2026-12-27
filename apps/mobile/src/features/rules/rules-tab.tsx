@@ -1,0 +1,63 @@
+import { Plus } from '@tamagui/lucide-icons';
+import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { router } from 'expo-router';
+
+import { leaveShown } from '@/navigation/details/leave-shown';
+import { ListAndDetails } from '@/navigation/details/list-and-details';
+import { useShownItem } from '@/navigation/details/shown-item';
+import { HeaderAction } from '@/navigation/header-action';
+import { useHasSidebar } from '@/navigation/layout-store';
+import { GroupedList } from '@/queries/grouped-list';
+import { openSheet } from '@/sheets/open-sheet';
+import { useNow } from '@/time/use-now';
+
+import { RuleRow } from './rule-row';
+import { RulePage } from './rule-screen';
+import { ruleGroups } from './rule-words';
+import { useRules } from './rules-queries';
+
+const newRule = {
+  label: 'New rule',
+  icon: Plus,
+  onPress: () => void openSheet('rule-sheet'),
+};
+
+const noRule = {
+  title: 'Choose a rule',
+  message: 'What it did, and why it did nothing, appears here.',
+};
+
+const showNoRule = () => router.setParams({ rule: undefined });
+
+export function RulesTab() {
+  const { shown, isShown } = useShownItem('rule');
+  const now = useNow();
+  const wide = useHasSidebar();
+  return (
+    <ListAndDetails
+      shown={shown}
+      nothing={noRule}
+      details={(id) => <RulePage ruleId={id} onDelete={leaveShown} leave={showNoRule} />}
+    >
+      <GroupedList
+        query={useRules()}
+        loading="Loading rules…"
+        failed="Could not load rules"
+        empty={{
+          title: 'No rules yet',
+          message: 'For example: when your phone comes home, wake the computer.',
+        }}
+        keyOf={(rule) => rule.id}
+        groupsOf={ruleGroups}
+        renderItem={(rule) => <RuleRow rule={rule} now={now} shown={isShown(rule.id)} />}
+      />
+      {wide ? (
+        <HeaderAction {...newRule} />
+      ) : (
+        <FloatingButtons>
+          <FloatingButton {...newRule} />
+        </FloatingButtons>
+      )}
+    </ListAndDetails>
+  );
+}

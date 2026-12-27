@@ -45,6 +45,7 @@ import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
 import { GallerySheet } from '@/features/gallery/gallery-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
+import { RuleSheet } from '@/features/rules/rule-sheet';
 import { TagSheet } from '@/features/tags/tag-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
@@ -97,6 +98,7 @@ export const sheets = {
   'publish-sheet': PublishSheet,
   'queued-message-sheet': QueuedMessageSheet,
   'quote-sheet': QuoteSheet,
+  'rule-sheet': RuleSheet,
   'session-name-sheet': SessionNameSheet,
   'session-room-sheet': SessionRoomSheet,
   'session-settings-sheet': SessionSettingsSheet,
