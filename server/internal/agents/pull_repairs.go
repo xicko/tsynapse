@@ -25,7 +25,7 @@ const (
 	mayNotWrite = "no_right"
 )
 
-var errOlderRepair = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot tell what a pull request needs. Update it.")
+var errOlderRepair = core.Problem(http.StatusConflict, olderNode, "tsynapse on this computer is too old to tell what a pull request needs. Update it under Devices.")
 
 type AgentRepairByItself struct {
 	On        bool       `json:"on"`

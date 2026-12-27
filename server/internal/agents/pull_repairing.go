@@ -198,7 +198,7 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 	}
 	wishes, err := s.wishesOf(ctx, row.NodeID, row.Directory, found, row.ReadThrough)
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return repairEnds("the computer runs an older version of tsyn"), nil
+		return repairEnds("tsynapse on the computer is too old for it"), nil
 	}
 	if err != nil {
 		s.logger.Warn("the comments of a pull request were not read", "node", row.NodeID, "pullRequest", row.Number, "error", err)
