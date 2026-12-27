@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"mime"
 	"net"
 	"net/http"
@@ -221,11 +222,14 @@ func (h *harness) startDownload(id string) net.Conn {
 func TestAnUnreadDownloadEnds(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
+	log := &notebook{}
+	h.fixture.Dependencies.Logger = slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	h.restart()
 	content := pattern(16<<20, 1)
 	file := h.store("a", content)
 	h.service.idle = 300 * time.Millisecond
 	response := h.hear(h.startDownload(file.ID))
-	time.Sleep(time.Second)
+	until.True(t, "the hub gives up", func() bool { return strings.Contains(log.String(), "a download ended early") })
 	received, err := io.ReadAll(response.Body)
 	if err == nil || errors.Is(err, os.ErrDeadlineExceeded) || len(received) >= len(content) || !bytes.HasPrefix(content, received) {
 		t.Fatalf("received %d bytes, %v; want an early end", len(received), err)
@@ -279,7 +283,7 @@ func TestAConnectionOutlivesADownload(t *testing.T) {
 	if body := ask("/files/" + file.ID + "/content"); body != "abc" {
 		t.Fatalf("body = %q, want abc", body)
 	}
-	time.Sleep(400 * time.Millisecond)
+	<-time.After(2 * h.service.idle)
 	ask("/files/" + file.ID)
 }
 

@@ -136,8 +136,6 @@ linters:
       - { path: ^internal/agents/simulated_live_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/backup/copying_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/backup/killed_test\.go$, linters: [forbidigo], text: time\.Sleep }
-      - { path: ^internal/files/connections_test\.go$, linters: [forbidigo], text: time\.Sleep }
-      - { path: ^internal/files/downloads_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/hub/copies_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/hub/hostile_page_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/hub/news_test\.go$, linters: [forbidigo], text: time\.Sleep }
@@ -147,7 +145,6 @@ linters:
       - { path: ^internal/node/agent/helpers_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/node/agent/limit_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/node/copies/copies_test\.go$, linters: [forbidigo], text: time\.Sleep }
-      - { path: ^internal/node/filesearch/locate_linux_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/node/folders/harness_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/node/folders/keeper_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/node/folders/live_test\.go$, linters: [forbidigo], text: time\.Sleep }

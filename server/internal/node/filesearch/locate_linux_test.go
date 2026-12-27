@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func standIn(t *testing.T, script string) (system list, asked func() []string) {
@@ -77,15 +77,14 @@ func TestWhatASlowListSaidInTimeIsKept(t *testing.T) {
 	caught := newCatch(wanted, home, nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	go func() {
-		for ctx.Err() == nil {
-			if _, err := os.Stat(said); err == nil {
-				cancel()
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-	}()
-	if err := system.ask(ctx, caught); !errors.Is(err, context.Canceled) {
+	ended := make(chan error, 1)
+	go func() { ended <- system.ask(ctx, caught) }()
+	until.True(t, "the list said something", func() bool {
+		_, err := os.Stat(said)
+		return err == nil
+	})
+	cancel()
+	if err := until.Received(t, ended); !errors.Is(err, context.Canceled) {
 		t.Fatalf("a list that was stopped = %v", err)
 	}
 	if files, _ := caught.files(t.Context()); len(files) != 1 || files[0].Name != "plan.txt" {

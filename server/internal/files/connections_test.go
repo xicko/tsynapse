@@ -163,7 +163,7 @@ func TestAnEmptyChunkMayWaitItsTurn(t *testing.T) {
 	connection := h.dial()
 	h.speak(connection, http.MethodPatch, "/uploads/"+upload.ID, promise(10, 0))
 	until.True(h.t, "the empty chunk waits", func() bool { return h.claims(upload.ID) == 2 })
-	time.Sleep(restTimeout + time.Second)
+	<-time.After(restTimeout + time.Second)
 	h.wantAppended(first.finish(), 10, "incomplete")
 	if got := h.hear(connection); got.StatusCode != http.StatusNoContent || got.Header.Get("Upload-Offset") != "10" {
 		t.Fatalf("status = %d, Upload-Offset = %q", got.StatusCode, got.Header.Get("Upload-Offset"))
