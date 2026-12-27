@@ -5,13 +5,10 @@ use clipboard_rs::{
     ClipboardWatcherContext, WatcherShutdown,
 };
 
-use super::{Board, Item, Watching, marks, pictures};
+use super::{Board, Item, Refusal, Watching, marks, pictures};
+use crate::words::Reason;
 
 const LOOK_AGAIN: Duration = Duration::from_millis(500);
-const WAYLAND: &str = "This desktop uses Wayland, so what you copy here is not shared by itself. Send it from the page Copied, or with tsyn copy in a terminal.";
-const NO_CLIPBOARD: &str = "This computer has no clipboard that an app can use.";
-#[cfg(target_os = "macos")]
-const MAC_REFUSES: &str = "macOS does not let tsynapse read the clipboard. Allow it in System Settings, Privacy & Security, Paste from Other Apps.";
 
 pub struct System(ClipboardContext);
 
@@ -33,21 +30,21 @@ pub fn is_closed_to_apps() -> bool {
     env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty())
 }
 
-pub fn open() -> Result<Arc<dyn Board>, &'static str> {
+pub fn open() -> Result<Arc<dyn Board>, Reason> {
     if is_closed_to_apps() {
-        return Err(WAYLAND);
+        return Err(Reason::ClipboardOnWayland);
     }
     match ClipboardContext::new() {
         Ok(context) => Ok(Arc::new(System(context))),
         Err(error) => {
             log::warn!("the clipboard does not open: {error}");
-            Err(NO_CLIPBOARD)
+            Err(Reason::NoClipboard)
         }
     }
 }
 
 impl Board for System {
-    fn refusal(&self) -> Option<&'static str> {
+    fn refusal(&self) -> Refusal {
         refusal()
     }
 
@@ -117,7 +114,7 @@ impl Board for System {
 }
 
 #[cfg(target_os = "macos")]
-fn refusal() -> Option<&'static str> {
+fn refusal() -> Refusal {
     use objc2::available;
     use objc2_app_kit::{NSPasteboard, NSPasteboardAccessBehavior};
 
@@ -130,10 +127,10 @@ fn refusal() -> Option<&'static str> {
         NSPasteboardAccessBehavior::AlwaysDeny,
     ]
     .contains(&behavior)
-    .then_some(MAC_REFUSES)
+    .then_some(Reason::MacKeepsTheClipboard)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn refusal() -> Option<&'static str> {
+fn refusal() -> Refusal {
     None
 }

@@ -1,6 +1,7 @@
 #[cfg(target_os = "macos")]
 use super::Menu;
-use super::{Asks, Choice, Leaving, Tray, Update, Words};
+use super::{Asks, Choice, Download, Leaving, Note, Reason, Rights, Tray, Update, Words};
+use crate::{address::AddressError, error::Error};
 
 pub const MONGOLIAN: Words = Words {
     #[cfg(target_os = "macos")]
@@ -149,4 +150,166 @@ pub const MONGOLIAN: Words = Words {
         },
         on_hub: |release| format!("{release} хувилбар таны хаб дээр байна."),
     },
+    starts_by_itself: Note {
+        title: "tsynapse одоо компьютертой хамт эхэлнэ",
+        body: "Таныг нэвтрэхэд апп цонх нээлгүй холбогдоно. Үүнийг тохиргооноос унтрааж болно.",
+    },
+    shares_texts: Note {
+        title: "Бүх төхөөрөмжид нэг clipboard",
+        body: "Энэ компьютер дээр хуулсан зүйл одооноос бусад төхөөрөмж рүү тань очно, тэнд \
+               хуулсан нь энд ирнэ. Нууц үг шиг харагдах зүйл энд үлдэнэ. Үүнийг энэ аппын \
+               тохиргооноос унтрааж болно.",
+    },
+    shares_pictures: Note {
+        title: "Зураг өөрөө хамт очно",
+        body: "Энэ компьютер дээр хуулсан дэлгэцийн зураг, бусад зураг одооноос бусад төхөөрөмж \
+               рүү тань мөн очно. Зурган дотор нууц үг байгаа эсэхийг шалгадаггүй. Үүнийг \
+               \"Хуулсан\" хуудаснаас унтрааж болно.",
+    },
+    #[cfg(windows)]
+    proves_the_mirror: Note {
+        title: "Энэ компьютерын мэдэгдэл",
+        body: "tsynapse мэдэгдэл уншиж чадаж байгаа эсэхийг үүгээр шалгаж байна.",
+    },
+    another_hub: "Энэ компьютерын хаб солигдлоо",
+    no_longer_offers: |names| {
+        format!(
+            "Энэ аппын тохиргоонд дахин зөвшөөрөх хүртэл дараах зүйл унтраалттай байна: {}.",
+            names.join(", ")
+        )
+    },
+    rights: Rights {
+        receiving: "файл хүлээж авах",
+        terminal: "терминал",
+        agents: "агент",
+        folders: "фолдер синк хийх",
+        mirror: "мэдэгдэл илгээх",
+        paste: "самбараас буулгах",
+        wake: "бусад төхөөрөмжийг асаах",
+        adb: "утас удирдах",
+        sleep: "компьютерыг унтуулах",
+        shutdown: "компьютерыг унтраах",
+    },
+    download: Download {
+        finished: "Татаж дууслаа",
+        is_there: |name| format!("{name} татсан файлын фолдерт байна"),
+        failed: "Татаж чадсангүй",
+        is_missing: |name| format!("{name} хадгалагдсангүй"),
+        unnamed: "Файл",
+    },
+    files: "Файл",
+    reason,
+    problem,
 };
+
+fn reason(reason: Reason) -> &'static str {
+    match reason {
+        Reason::ClipboardOnWayland => {
+            "Энэ компьютер Wayland ашигладаг тул энд хуулсан зүйл бусад төхөөрөмж рүү өөрөө \
+             очихгүй. \"Хуулсан\" хуудаснаас, эсвэл терминалд tsyn copy гэж бичиж илгээнэ үү."
+        }
+        Reason::NoClipboard => "Энэ компьютер дээр апп ашиглаж болох clipboard алга.",
+        #[cfg(target_os = "macos")]
+        Reason::MacKeepsTheClipboard => {
+            "macOS clipboard-г уншихыг tsynapse-д зөвшөөрөхгүй байна. System Settings, Privacy & \
+             Security, Paste from Other Apps дотор зөвшөөрнө үү."
+        }
+        Reason::KeysOnWayland => {
+            "Энэ компьютер Wayland ашигладаг. Тэнд апп товчны хослолыг хүлээж авч чаддаггүй."
+        }
+        Reason::KeysTaken => {
+            "Өөр програм эдгээр товчийг ашиглаж байна. Тохиргооноос өөр товч сонгоно уу."
+        }
+        Reason::WindowOpen => "цонх нээлттэй байна",
+        Reason::PageUnfinished => "хуудсан дээр дуусаагүй зүйл байна",
+        Reason::AskedToUpdate => "шинэчлэх эсэхийг танаас асуусан",
+        Reason::WorkRuns => "энэ компьютер дээр ажил үргэлжилж байна",
+        Reason::NodeSilent => "tsynapse програм хариу өгөхгүй байна",
+        #[cfg(target_os = "macos")]
+        Reason::DidNotOpen => "macOS нээж чадаагүй тул өмнөх хувилбарыг буцаалаа",
+        #[cfg(target_os = "macos")]
+        Reason::DidNotStart => "эхлээгүй тул өмнөх хувилбарыг буцаалаа",
+        #[cfg(target_os = "macos")]
+        Reason::Stopped => "хабтай холбогдохоосоо өмнө зогссон тул өмнөх хувилбарыг буцаалаа",
+        #[cfg(not(windows))]
+        Reason::MacHidesNotifications => {
+            "macOS аль ч аппад бусад аппын мэдэгдлийг уншихыг зөвшөөрдөггүй"
+        }
+        #[cfg(windows)]
+        Reason::WindowsRefuses => {
+            "Windows мэдэгдэл уншихыг энэ аппад зөвшөөрөхгүй байна. Windows-ийн тохиргооны \
+             Privacy & security, Notifications дотор зөвшөөрнө үү"
+        }
+        #[cfg(windows)]
+        Reason::WindowsShowsNone => {
+            "Windows мэдэгдэл уншихыг энэ аппад зөвшөөрсөн ч нэгийг ч харуулахгүй байна. Зарим \
+             компьютер мэдэгдлийг зөвхөн гарын үсэгтэй багцаас суулгасан аппад харуулдаг. Энэ \
+             аппад тийм багц хараахан алга"
+        }
+    }
+}
+
+fn problem(error: &Error) -> String {
+    match error {
+        Error::Address(error) => address(error).into(),
+        Error::Settings(cause) => format!("тохиргоог хадгалж чадсангүй: {cause}"),
+        Error::OwnProgram(cause) => format!("апп өөрийн програмыг олж чадсангүй: {cause}"),
+        Error::StartAtLogin(cause) => {
+            format!("нэвтрэх үед эхлэх тохиргоог өөрчилж чадсангүй: {cause}")
+        }
+        Error::Notification(cause) => format!("мэдэгдлийг харуулж чадсангүй: {cause}"),
+        Error::Message(cause) => format!("мессежийг харуулж чадсангүй: {cause}"),
+        #[cfg(windows)]
+        Error::Toast(cause) => format!("Windows мессежийг хүлээж авсангүй: {cause}"),
+        Error::Update(cause) => format!("шинэчилж чадсангүй: {cause}"),
+        Error::NotLinked => "эхлээд энэ компьютерыг хабтай холбоно уу".into(),
+        Error::NoNews => {
+            "эхлээд \"Мэдэгдэл харуулах\" тохиргоог асаана уу, тэгвэл апп хабтай холбогдоно".into()
+        }
+        Error::AlreadyAsked => "нээлттэй байгаа асуултад эхлээд хариулна уу".into(),
+        Error::JustRefused(seconds) => {
+            format!("сая татгалзсан тул {seconds} секундын турш дахин асуухгүй")
+        }
+        Error::AnotherHub => "асууж байх хооронд хаб солигдсон тул юу ч асаасангүй".into(),
+        Error::NoAgentFolder => "эхлээд агентын фолдерыг сонгоно уу".into(),
+        Error::FolderName => {
+            "фолдерын нэрэнд tsynapse програмын уншиж чадахгүй тэмдэгт байна".into()
+        }
+        Error::NoReceiveFolder => "ирсэн файлын фолдер алга".into(),
+        Error::Open(cause) => format!("фолдерыг нээж чадсангүй: {cause}"),
+        Error::FileToSend(cause) => format!("файлыг уншиж чадсангүй: {cause}"),
+        Error::FileChanged => "файлыг уншиж чадсангүй: сонгосны дараа өөрчлөгдсөн байна".into(),
+        Error::Mirror(cause) => reason(*cause).into(),
+        Error::Clipboard(cause) => format!("текстийг clipboard-д хуулж чадсангүй: {cause}"),
+        Error::Keys(cause) => format!("эдгээр товчоор самбарыг нээх боломжгүй: {cause}"),
+        Error::PlainKey => "Ctrl, Alt эсвэл Cmd товчийг өөр товчтой хамт дарна уу".into(),
+        Error::KeysOfTheOtherPart => "эдгээр товч самбарын нөгөө хэсгийг нээдэг".into(),
+        Error::OutsideTailnet => "энэ хаяг tailnet дотор алга".into(),
+        Error::NoScreenProgram => "энэ компьютерын дэлгэцийг нээх програм энд алга".into(),
+        #[cfg(windows)]
+        Error::RemoteDesktop(cause) => format!("Remote Desktop эхэлсэнгүй: {cause}"),
+        Error::Menu(cause) => format!("цэсийн жагсаалтыг уншиж чадсангүй: {cause}"),
+        Error::Search(cause) => format!("хаб хайж чадсангүй: {cause}"),
+        Error::NoUpdates => "энэ хувилбар өөрийгөө шинэчилж чадахгүй".into(),
+        Error::HubOutside => {
+            "хаб tailnet дотор биш, https хаяг ч алга тул түүнээс шинэчлэлт авахгүй".into()
+        }
+        #[cfg(target_os = "macos")]
+        Error::NotInstalled => "энэ апп суулгах файл эсвэл түр фолдероос ажиллаж байна. Эхлээд \
+                                Applications фолдерт хийнэ үү"
+            .into(),
+        Error::HubSilent => "хаб хариу өгсөнгүй".into(),
+        Error::Untrusted => "хабаас ирсэн файлд энэ аппын гарын үсэг алга".into(),
+        Error::TooLarge => "хабаас ирсэн файл хэт том байна".into(),
+        Error::App(cause) => cause.to_string(),
+    }
+}
+
+fn address(error: &AddressError) -> &'static str {
+    match error {
+        AddressError::NotAnAddress => "энэ нь хаяг биш байна",
+        AddressError::Scheme => "хаяг http:// эсвэл https:// гэж эхлэх ёстой",
+        AddressError::Credentials => "хаягт хэрэглэгчийн нэр, нууц үг байж болохгүй",
+        AddressError::Path => "хаягт зам байж болохгүй",
+    }
+}

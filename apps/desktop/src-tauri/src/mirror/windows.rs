@@ -18,13 +18,9 @@ use super::reader::{Shown, Source};
 use crate::{
     error::{Error, Result},
     notify,
+    words::{Reason, words},
 };
 
-const REFUSED: &str = "Windows does not let this app read notifications. Allow it in the Windows \
-                       settings under Privacy & security, Notifications";
-const SEES_NOTHING: &str = "Windows says that this app may read notifications, but shows it \
-                            none. Some computers show them only to an app from a signed package, \
-                            and this app has none yet";
 const TRIES: usize = 10;
 const BETWEEN_TRIES: Duration = Duration::from_millis(500);
 
@@ -40,7 +36,7 @@ impl Source for Listener {
     fn read(&mut self) -> std::result::Result<Vec<Shown>, String> {
         let status = self.0.GetAccessStatus().map_err(|error| failed(&error))?;
         if status != UserNotificationListenerAccessStatus::Allowed {
-            return Err(REFUSED.into());
+            return Err(Reason::WindowsRefuses.to_string());
         }
         let shown = self
             .0
@@ -81,23 +77,20 @@ fn describe(notification: &UserNotification) -> WindowsResult<Shown> {
 
 pub async fn prove(app: &AppHandle) -> Result<()> {
     if request_access(app).await != Some(UserNotificationListenerAccessStatus::Allowed) {
-        return Err(Error::Mirror(REFUSED));
+        return Err(Error::Mirror(Reason::WindowsRefuses));
     }
     if sees_something().await {
         return Ok(());
     }
-    notify::show(
-        app,
-        "Notifications of this computer",
-        "This one checks that tsynapse can read them.",
-    )?;
+    let note = &words().proves_the_mirror;
+    notify::show(app, note.title, note.body)?;
     for _ in 0..TRIES {
         sleep(BETWEEN_TRIES).await;
         if sees_something().await {
             return Ok(());
         }
     }
-    Err(Error::Mirror(SEES_NOTHING))
+    Err(Error::Mirror(Reason::WindowsShowsNone))
 }
 
 async fn request_access(app: &AppHandle) -> Option<UserNotificationListenerAccessStatus> {

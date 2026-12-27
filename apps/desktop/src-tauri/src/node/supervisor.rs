@@ -17,12 +17,11 @@ use super::{
     child::{Output, Process},
     log::Reader,
 };
-use crate::mirror;
+use crate::{mirror, words::Reason};
 
 const REST: &str = r#"{"rest":true}"#;
 const COULD_REST: &str = r#"{"couldRest":true}"#;
 const ENDS: &str = r#"{"ends":true}"#;
-const NO_ANSWER: &str = "the node does not answer";
 
 #[derive(Clone, Copy)]
 struct Pace {
@@ -133,7 +132,7 @@ impl Supervisor {
         let asked = self.words.send(about(question)).is_ok();
         match timeout(self.keeper.pace.answer, answer).await {
             Ok(Ok(obstacle)) if asked => obstacle,
-            _ => Some(NO_ANSWER.into()),
+            _ => Some(Reason::NodeSilent.said()),
         }
     }
 

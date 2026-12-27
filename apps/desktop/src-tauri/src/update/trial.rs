@@ -11,10 +11,7 @@ use std::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use super::follower::Failure;
-
-const DID_NOT_OPEN: &str = "macOS could not open it, so the version before is back";
-const DID_NOT_START: &str = "it did not start, so the version before is back";
-const STOPPED: &str = "it stopped before it reached the hub, so the version before is back";
+use crate::words::{Language, Reason, spoken};
 
 #[derive(Clone, Copy)]
 pub struct Pace {
@@ -34,6 +31,8 @@ struct Attempt {
     bundle: PathBuf,
     version: String,
     release: String,
+    #[serde(default)]
+    language: Language,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -123,6 +122,7 @@ impl Trial {
                 bundle: bundle.into(),
                 version: version.into(),
                 release: release.into(),
+                language: spoken(),
             },
         )?;
         Ok(kept)
@@ -170,7 +170,7 @@ pub fn accompany(
     };
     let problem = match open(&attempt.bundle) {
         Ok(()) => watch(&folder, pace),
-        Err(_) => Some(DID_NOT_OPEN),
+        Err(_) => Some(Reason::DidNotOpen),
     };
     let Some(reason) = problem else {
         return Ok(());
@@ -180,19 +180,19 @@ pub fn accompany(
         &folder.returned(),
         &Return {
             release: attempt.release,
-            reason: reason.into(),
+            reason: (attempt.language.words().reason)(reason).into(),
         },
     )?;
     folder.forget();
     open(&attempt.bundle)
 }
 
-fn watch(folder: &Folder, pace: Pace) -> Option<&'static str> {
+fn watch(folder: &Folder, pace: Pace) -> Option<Reason> {
     let is_over = || !folder.attempt().exists() || folder.left().exists();
     let opened_at = Instant::now();
     while !is_over() && !folder.running().exists() {
         if opened_at.elapsed() >= pace.start {
-            return Some(DID_NOT_START);
+            return Some(Reason::DidNotStart);
         }
         sleep(pace.look);
     }
@@ -201,7 +201,7 @@ fn watch(folder: &Folder, pace: Pace) -> Option<&'static str> {
         sleep(pace.look);
         if !still_runs(&folder.running()) {
             sleep(pace.look);
-            return (!is_over()).then_some(STOPPED);
+            return (!is_over()).then_some(Reason::Stopped);
         }
     }
     None

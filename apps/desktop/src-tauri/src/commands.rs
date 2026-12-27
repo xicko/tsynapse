@@ -79,20 +79,23 @@ pub fn set_size(desktop: App<'_>, window: WebviewWindow, percent: u16) -> Result
 
 #[tauri::command]
 pub fn set_language(app: AppHandle, desktop: App<'_>, language: Language) -> Result<()> {
-    desktop.change(|settings| {
+    let before = words::spoken();
+    words::speak(language);
+    let changed = desktop.change(|settings| {
         settings.language = language;
         Ok(())
-    })?;
-    let before = words::spoken();
-    if before == language {
-        return Ok(());
-    }
-    words::speak(language);
-    let renamed = menu::rename(&app).and_then(|()| tray::rename(&app));
-    if renamed.is_err() {
+    });
+    let told = changed.and_then(|_| {
+        if before == language {
+            return Ok(());
+        }
+        menu::rename(&app)?;
+        tray::rename(&app)
+    });
+    if told.is_err() {
         words::speak(before);
     }
-    renamed
+    told
 }
 
 #[tauri::command]

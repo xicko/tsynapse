@@ -16,13 +16,15 @@ use std::{
 use base64::prelude::{BASE64_STANDARD, Engine as _};
 use serde::{Deserialize, Deserializer, de::Error as _};
 
+use crate::words::Reason;
+
 const LONGEST_TEXT: usize = 100 * 1024;
 const LARGEST_PICTURE: usize = 10 * 1024 * 1024;
 const SETTLING: Duration = Duration::from_millis(50);
 const CLOCKS_DIFFER: Duration = Duration::from_secs(2);
 const LOOK_AT_THE_TIME: Duration = Duration::from_secs(10);
 
-type Refusal = Option<&'static str>;
+type Refusal = Option<Reason>;
 
 pub trait Watching: Send {}
 
@@ -37,7 +39,7 @@ pub trait Board: Send + Sync {
     fn watch(&self, told: Box<dyn FnMut() + Send>) -> Result<Box<dyn Watching>, String>;
 }
 
-pub type Open = dyn Fn() -> Result<Arc<dyn Board>, &'static str> + Send + Sync;
+pub type Open = dyn Fn() -> Result<Arc<dyn Board>, Reason> + Send + Sync;
 
 #[derive(Clone, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -167,7 +169,7 @@ impl Clipboard {
     pub fn take(&self, text: String, seconds_left: Option<u64>) -> Result<u64, String> {
         let mut state = self.lock();
         if state.board.is_none() {
-            state.board = Some((self.open)()?);
+            state.board = Some((self.open)().map_err(Reason::said)?);
         }
         self.write(&mut state, &Item::Text(text), seconds_left)?;
         state.changed_at = Some(SystemTime::now());

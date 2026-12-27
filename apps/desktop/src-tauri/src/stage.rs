@@ -17,6 +17,7 @@ use crate::{
     page::Stage,
     to_send::ToSend,
     window::{LABEL, bring_forward, create},
+    words::Reason,
 };
 
 const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
@@ -126,13 +127,13 @@ pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
     is_gone
 }
 
-pub async fn in_use(app: &AppHandle) -> Option<&'static str> {
+pub async fn in_use(app: &AppHandle) -> Option<Reason> {
     let window = app.get_webview_window(LABEL)?;
     if window.is_visible().unwrap_or(true) {
-        return Some("the window is open");
+        return Some(Reason::WindowOpen);
     }
     let is_needed = app.state::<Downloads>().are_running() || !may_leave(&window).await;
-    is_needed.then_some("the page holds something unfinished")
+    is_needed.then_some(Reason::PageUnfinished)
 }
 
 pub async fn may_leave(window: &WebviewWindow) -> bool {

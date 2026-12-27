@@ -6,7 +6,7 @@ use std::{
 
 use tauri::{AppHandle, Url, webview::DownloadEvent};
 
-use crate::notify::show;
+use crate::{notify::show, words::words};
 
 #[derive(Default)]
 pub struct Downloads {
@@ -39,17 +39,15 @@ impl Downloads {
     }
 
     fn finish(&self, url: &Url, success: bool) -> (String, String) {
+        let words = &words().download;
         let name = self
             .names()
             .remove(url)
-            .unwrap_or_else(|| "The file".into());
+            .unwrap_or_else(|| words.unnamed.into());
         if success {
-            (
-                "Download finished".into(),
-                format!("{name} is in Downloads"),
-            )
+            (words.finished.into(), (words.is_there)(&name))
         } else {
-            ("Download failed".into(), format!("{name} was not saved"))
+            (words.failed.into(), (words.is_missing)(&name))
         }
     }
 

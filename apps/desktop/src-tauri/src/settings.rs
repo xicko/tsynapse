@@ -9,7 +9,11 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::Url;
 
-use crate::{address::is_page_of_agent, panel::Part, words::Language};
+use crate::{
+    address::is_page_of_agent,
+    panel::Part,
+    words::{Language, Rights},
+};
 
 const A_DAY: u64 = 24 * 60 * 60;
 const SMALLEST_SIZE: u16 = 50;
@@ -125,7 +129,7 @@ impl Allowed {
         *self != without_a_known_hub
     }
 
-    pub fn names(&self) -> Vec<&'static str> {
+    pub fn names(&self, rights: &Rights) -> Vec<&'static str> {
         let Self {
             wake,
             adb,
@@ -138,16 +142,16 @@ impl Allowed {
             paste,
         } = self;
         [
-            (receive_folder.is_some(), "receiving files"),
-            (*terminal, "a shell"),
-            (*agent, "agents"),
-            (*folders, "synced folders"),
-            (*mirror, "its notifications"),
-            (*paste, "pasting from the panel"),
-            (*wake, "waking other devices"),
-            (*adb, "control of phones"),
-            (*power, "sleep"),
-            (*power, "shutdown"),
+            (receive_folder.is_some(), rights.receiving),
+            (*terminal, rights.terminal),
+            (*agent, rights.agents),
+            (*folders, rights.folders),
+            (*mirror, rights.mirror),
+            (*paste, rights.paste),
+            (*wake, rights.wake),
+            (*adb, rights.adb),
+            (*power, rights.sleep),
+            (*power, rights.shutdown),
         ]
         .into_iter()
         .filter_map(|(is_on, name)| is_on.then_some(name))
@@ -473,11 +477,11 @@ mod tests {
     fn the_first_hub_may_wake_control_phones_and_turn_off_and_no_other() {
         let mut settings = Settings::of_a_new_computer();
         let taken = settings.use_hub(Some("http://hub.test:7420".into()));
-        assert!(taken.names().is_empty());
+        assert!(taken.names(&Language::English.words().rights).is_empty());
         assert_eq!(settings.allowed, Settings::of_a_new_computer().allowed);
         let taken = settings.use_hub(Some("http://other.test:7420".into()));
         assert_eq!(
-            taken.names(),
+            taken.names(&Language::English.words().rights),
             [
                 "waking other devices",
                 "control of phones",

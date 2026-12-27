@@ -21,24 +21,7 @@ use crate::{
     screen::System,
     settings::{Allowed, PanelChoices, Settings, SettingsFile},
     update::Step,
-};
-
-const ANOTHER_HUB: &str = "The hub of this computer changed";
-struct Beginning {
-    name: &'static str,
-    title: &'static str,
-    body: &'static str,
-}
-
-const TEXTS_BEGIN: Beginning = Beginning {
-    name: "clipboard",
-    title: "One clipboard for your devices",
-    body: "What you copy on this computer now goes to your other devices, and what you copy there comes here. What looks like a password stays here. You can turn it off in the settings of this app.",
-};
-const PICTURES_BEGIN: Beginning = Beginning {
-    name: "clipboard-pictures",
-    title: "Pictures go along by themselves",
-    body: "Screenshots and other pictures that you copy on this computer now go to your other devices, too. Nothing looks for a password in them. You can turn it off on the page Copied.",
+    words::{Note, Reason, words},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -55,7 +38,7 @@ pub struct View {
     settings: Settings,
     node_report: Report,
     news_status: Status,
-    clipboard_problem: Option<&'static str>,
+    clipboard_problem: Option<Reason>,
     kept: Option<Kept>,
     ignores_next_copy: bool,
     shortcut_problems: Problems,
@@ -261,11 +244,13 @@ impl Desktop {
             settings.other_addresses = others;
             Ok(())
         })?;
-        if let Some(body) = no_longer_offers(&taken.names()) {
+        let words = words();
+        let names = taken.names(&words.rights);
+        if !names.is_empty() {
             (self.show_message)(Message {
                 name: Some("hub".into()),
-                title: ANOTHER_HUB.into(),
-                body,
+                title: words.another_hub.into(),
+                body: (words.no_longer_offers)(&names),
                 about: None,
             });
         }
@@ -329,13 +314,27 @@ impl Desktop {
         if problem.is_some() {
             return;
         }
-        self.say_once(|settings| &mut settings.clipboard_told_for, &TEXTS_BEGIN);
+        let words = words();
+        self.say_once(
+            |settings| &mut settings.clipboard_told_for,
+            "clipboard",
+            &words.shares_texts,
+        );
         if with_pictures {
-            self.say_once(|settings| &mut settings.pictures_told_for, &PICTURES_BEGIN);
+            self.say_once(
+                |settings| &mut settings.pictures_told_for,
+                "clipboard-pictures",
+                &words.shares_pictures,
+            );
         }
     }
 
-    fn say_once(&self, told_for: fn(&mut Settings) -> &mut Option<String>, beginning: &Beginning) {
+    fn say_once(
+        &self,
+        told_for: fn(&mut Settings) -> &mut Option<String>,
+        name: &str,
+        note: &Note,
+    ) {
         let mut settings = self.settings();
         let hub = settings.hub.clone();
         if *told_for(&mut settings) == hub {
@@ -349,9 +348,9 @@ impl Desktop {
             log::warn!("the note about the clipboard will come again: {error}");
         }
         (self.show_message)(Message {
-            name: Some(beginning.name.into()),
-            title: beginning.title.into(),
-            body: beginning.body.into(),
+            name: Some(name.into()),
+            title: note.title.into(),
+            body: note.body.into(),
             about: None,
         });
     }
@@ -505,18 +504,6 @@ fn named_by(status: &Status, settings: &Settings) -> Result<LinkedHub> {
         }),
         _ => Err(Error::NotLinked),
     }
-}
-
-fn no_longer_offers(names: &[&str]) -> Option<String> {
-    let (last, others) = names.split_last()?;
-    let list = if others.is_empty() {
-        (*last).to_owned()
-    } else {
-        format!("{} and {last}", others.join(", "))
-    };
-    Some(format!(
-        "It no longer offers {list}, until you allow that again in the settings of this app."
-    ))
 }
 
 fn tell(state: &State) {

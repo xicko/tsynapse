@@ -1,6 +1,9 @@
 use serde::{Serialize, Serializer};
 
-use crate::address::AddressError;
+use crate::{
+    address::AddressError,
+    words::{Reason, words},
+};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -41,8 +44,10 @@ pub enum Error {
     Open(#[from] tauri_plugin_opener::Error),
     #[error("the file could not be read: {0}")]
     FileToSend(std::io::Error),
+    #[error("the file could not be read: it changed after it was chosen")]
+    FileChanged,
     #[error("{0}")]
-    Mirror(&'static str),
+    Mirror(Reason),
     #[error("the text did not reach the clipboard: {0}")]
     Clipboard(String),
     #[error("these keys cannot open the panel: {0}")]
@@ -81,9 +86,15 @@ pub enum Error {
     App(#[from] tauri::Error),
 }
 
+impl Error {
+    pub fn said(&self) -> String {
+        (words().problem)(self)
+    }
+}
+
 impl Serialize for Error {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        serializer.collect_str(self)
+        serializer.serialize_str(&self.said())
     }
 }
 

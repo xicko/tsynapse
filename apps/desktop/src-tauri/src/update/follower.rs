@@ -10,6 +10,7 @@ use tokio::{
 use crate::{
     error::{Error, Result},
     leaving::Consent,
+    words::Reason,
 };
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -60,8 +61,6 @@ pub const PACE: Pace = Pace {
     between_looks: Duration::from_secs(60),
     time_to_answer: Duration::from_mins(10),
 };
-const WAITS_FOR_AN_ANSWER: &str = "it asked whether to update";
-const WAITS_FOR_WORK: &str = "something still runs on this computer";
 
 pub trait Source: Send + Sync + 'static {
     type Update: Send + Sync;
@@ -240,7 +239,7 @@ impl<S: Source> Round<S> {
             Err(error) => {
                 log::warn!("the hub was not asked for a new version: {error}");
                 self.source.tell(Step::HubAway {
-                    reason: error.to_string(),
+                    reason: error.said(),
                 });
                 News::Missing
             }
@@ -325,7 +324,7 @@ impl<S: Source> Round<S> {
         self.source.tell(if self.waits_for_rest {
             Step::Ready {
                 release,
-                reason: WAITS_FOR_WORK.into(),
+                reason: Reason::WorkRuns.said(),
             }
         } else {
             Step::OnHub { release }
@@ -335,7 +334,7 @@ impl<S: Source> Round<S> {
 
     async fn must_wait(&mut self, release: &str, moment: Moment) -> bool {
         let reason = if self.waits_for_an_answer(release) {
-            Some(WAITS_FOR_AN_ANSWER.into())
+            Some(Reason::AskedToUpdate.said())
         } else {
             match moment {
                 Moment::BeforeTheFile => self.source.obstacle().await,
@@ -388,7 +387,7 @@ impl<S: Source> Round<S> {
 
     fn fails(&mut self, release: String, error: &Error) {
         log::error!("version {release} was not installed: {error}");
-        let reason = error.to_string();
+        let reason = error.said();
         if !matches!(error, Error::HubSilent) {
             let failure = Failure {
                 release: release.clone(),

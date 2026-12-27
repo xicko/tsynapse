@@ -7,11 +7,8 @@ use std::{
 use tauri::{AppHandle, async_runtime::spawn_blocking};
 use tauri_plugin_autostart::{AutoLaunchManager, Error, ManagerExt};
 
-use crate::notify;
+use crate::{notify, words::words};
 
-const TITLE: &str = "tsynapse starts with this computer now";
-const BODY: &str =
-    "It connects in the background when you log in. The settings have a switch for it.";
 const PASSING_PLACES: [&str; 2] = ["/Volumes/", "/AppTranslocation/"];
 
 pub struct Choice {
@@ -74,7 +71,8 @@ fn turn_on(start: &AutoLaunchManager, choice: &Choice) -> Result<bool, Error> {
 
 fn say_so(app: AppHandle) {
     spawn_blocking(move || {
-        if let Err(error) = notify::show(&app, TITLE, BODY) {
+        let note = &words().starts_by_itself;
+        if let Err(error) = notify::show(&app, note.title, note.body) {
             log::warn!("nobody was told that the app starts by itself: {error}");
         }
     });

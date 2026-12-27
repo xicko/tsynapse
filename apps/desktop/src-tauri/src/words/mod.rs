@@ -1,11 +1,14 @@
 mod english;
 mod mongolian;
+mod reason;
 
 use std::sync::{PoisonError, RwLock};
 
 use serde::{Deserialize, Serialize};
 
+pub use self::reason::Reason;
 use self::{english::ENGLISH, mongolian::MONGOLIAN};
+use crate::error::Error;
 
 static SPOKEN: RwLock<Language> = RwLock::new(Language::English);
 
@@ -70,6 +73,18 @@ pub struct Words {
     pub folder_for_files: &'static str,
     pub leaving: Leaving,
     pub update: Update,
+    pub starts_by_itself: Note,
+    pub shares_texts: Note,
+    pub shares_pictures: Note,
+    #[cfg(windows)]
+    pub proves_the_mirror: Note,
+    pub another_hub: &'static str,
+    pub no_longer_offers: fn(&[&str]) -> String,
+    pub rights: Rights,
+    pub download: Download,
+    pub files: &'static str,
+    pub reason: fn(Reason) -> &'static str,
+    pub problem: fn(&Error) -> String,
 }
 
 #[cfg(target_os = "macos")]
@@ -131,6 +146,32 @@ pub struct Update {
     pub later: &'static str,
     pub ready: fn(&str) -> String,
     pub on_hub: fn(&str) -> String,
+}
+
+pub struct Note {
+    pub title: &'static str,
+    pub body: &'static str,
+}
+
+pub struct Rights {
+    pub receiving: &'static str,
+    pub terminal: &'static str,
+    pub agents: &'static str,
+    pub folders: &'static str,
+    pub mirror: &'static str,
+    pub paste: &'static str,
+    pub wake: &'static str,
+    pub adb: &'static str,
+    pub sleep: &'static str,
+    pub shutdown: &'static str,
+}
+
+pub struct Download {
+    pub finished: &'static str,
+    pub is_there: fn(&str) -> String,
+    pub failed: &'static str,
+    pub is_missing: fn(&str) -> String,
+    pub unnamed: &'static str,
 }
 
 #[cfg(test)]
@@ -201,5 +242,46 @@ mod tests {
             assert!((update.ready)("two").contains("two"));
             assert!((update.on_hub)("two").contains("two"));
         }
+    }
+
+    #[test]
+    fn a_problem_keeps_its_cause_and_its_numbers_in_every_language() {
+        for language in LANGUAGES {
+            let Words {
+                problem, download, ..
+            } = language.words();
+            assert!(problem(&Error::JustRefused(42)).contains("42"));
+            let refused = Error::Settings(std::io::Error::other("the disk is full"));
+            assert!(problem(&refused).ends_with(": the disk is full"));
+            assert!((download.is_there)("one.txt").contains("one.txt"));
+            assert!((download.is_missing)("one.txt").contains("one.txt"));
+        }
+    }
+
+    #[test]
+    fn what_another_hub_may_not_do_is_named_in_every_language() {
+        for language in LANGUAGES {
+            let Words {
+                rights,
+                no_longer_offers,
+                ..
+            } = language.words();
+            let names = [rights.terminal, rights.wake, rights.shutdown];
+            for some in [&names[..], &names[..1]] {
+                let text = no_longer_offers(some);
+                assert!(some.iter().all(|name| text.contains(name)), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_log_stays_english() {
+        assert_eq!(Reason::WindowOpen.to_string(), "the window is open");
+        assert_eq!(
+            Error::Mirror(Reason::WindowOpen).to_string(),
+            "the window is open"
+        );
+        let said = (Language::Mongolian.words().problem)(&Error::Mirror(Reason::WindowOpen));
+        assert_eq!(said, "цонх нээлттэй байна");
     }
 }

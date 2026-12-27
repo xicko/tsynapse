@@ -190,7 +190,7 @@ impl Bench {
 fn waits_for_an_answer(release: &str) -> Step {
     Step::Ready {
         release: release.into(),
-        reason: WAITS_FOR_AN_ANSWER.into(),
+        reason: Reason::AskedToUpdate.said(),
     }
 }
 
@@ -318,7 +318,7 @@ fn a_no_lets_the_work_go_on_and_the_update_comes_after_it() {
     bench.follower.install();
     let waits = Step::Ready {
         release: "two".into(),
-        reason: WAITS_FOR_WORK.into(),
+        reason: Reason::WorkRuns.said(),
     };
     assert_eq!(bench.next(), waits);
     std::thread::sleep(A_WHILE);

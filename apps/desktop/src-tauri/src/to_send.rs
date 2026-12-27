@@ -16,12 +16,11 @@ use crate::{
     errand::Errands,
     error::{Error, Result},
     window,
+    words::words,
 };
 
 pub const SEND: &str = "--send";
 const ERRAND: &str = "files to send";
-const UNNAMED: &str = "Files";
-const CHANGED: &str = "it changed after it was chosen";
 const LEFT_BY_SYSTEMS: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
 
 #[derive(Clone, Debug, Serialize)]
@@ -127,8 +126,9 @@ impl ToSend {
         let place = self.state().shown.get(&id).cloned();
         let place = place.ok_or(io::ErrorKind::NotFound.into());
         place
-            .and_then(|place| place.read(start, end))
-            .map_err(Error::FileToSend)
+            .and_then(|place| place.read_unchanged(start, end))
+            .map_err(Error::FileToSend)?
+            .ok_or(Error::FileChanged)
     }
 
     pub fn forget(&self, ids: &[u32]) {
@@ -172,17 +172,17 @@ impl Place {
         }
     }
 
-    fn read(&self, start: u64, end: u64) -> io::Result<Vec<u8>> {
+    fn read_unchanged(&self, start: u64, end: u64) -> io::Result<Option<Vec<u8>>> {
         let mut file = File::open(&self.path)?;
         let about = file.metadata()?;
         if about.len() != self.size || about.modified().ok() != self.changed {
-            return Err(io::Error::other(CHANGED));
+            return Ok(None);
         }
         let length = end.min(self.size).saturating_sub(start);
         let mut piece = Vec::with_capacity(usize::try_from(length).unwrap_or_default());
         file.seek(SeekFrom::Start(start))?;
         file.take(length).read_to_end(&mut piece)?;
-        Ok(piece)
+        Ok(Some(piece))
     }
 }
 
@@ -261,8 +261,10 @@ fn look_into(mut folders: VecDeque<(String, PathBuf)>, limits: Limits, seen: &mu
 }
 
 fn name_of(path: &Path) -> String {
-    path.file_name()
-        .map_or_else(|| UNNAMED.into(), |name| name.to_string_lossy().into())
+    path.file_name().map_or_else(
+        || words().files.into(),
+        |name| name.to_string_lossy().into(),
+    )
 }
 
 #[cfg(test)]
@@ -414,8 +416,7 @@ mod tests {
             .unwrap();
         file.set_modified(SystemTime::now() + Duration::from_secs(60))
             .unwrap();
-        let problem = files.read(id, 0, 3).unwrap_err().to_string();
-        assert!(problem.contains(CHANGED), "{problem}");
+        assert!(matches!(files.read(id, 0, 3), Err(Error::FileChanged)));
     }
 
     #[test]

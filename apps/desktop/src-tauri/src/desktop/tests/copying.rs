@@ -70,7 +70,8 @@ fn a_computer_says_once_that_pictures_go_by_themselves() {
         settings.use_hub(Some("http://hub.test".into()));
     });
     let soon = Duration::from_secs(10);
-    for title in [TEXTS_BEGIN.title, PICTURES_BEGIN.title] {
+    let words = words();
+    for title in [words.shares_texts.title, words.shares_pictures.title] {
         assert_eq!(shown.recv_timeout(soon).as_deref(), Ok(title));
     }
     until(&views, |view| view["kept"]["id"] == "k1");

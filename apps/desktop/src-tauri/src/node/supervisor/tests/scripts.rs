@@ -148,12 +148,12 @@ fn a_node_that_says_nothing_is_not_taken_for_resting() {
     bench.supervisor.want(launch("http://hub.test"));
     bench.until(linked);
     assert_eq!(
-        block_on(bench.supervisor.rest()).as_deref(),
-        Some(NO_ANSWER)
+        block_on(bench.supervisor.rest()),
+        Some(Reason::NodeSilent.said())
     );
     assert_eq!(
-        block_on(bench.supervisor.could_rest()).as_deref(),
-        Some(NO_ANSWER)
+        block_on(bench.supervisor.could_rest()),
+        Some(Reason::NodeSilent.said())
     );
     assert_eq!(block_on(bench.supervisor.ends()), None);
     block_on(bench.supervisor.end());

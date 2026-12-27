@@ -171,11 +171,14 @@ fn a_secret_leaves_by_itself() {
 #[test]
 fn a_mac_that_refuses_is_not_read_until_it_allows_it() {
     let (fake, clipboard, told) = start();
-    fake.with(|content| content.refusal = Some("no"));
+    fake.with(|content| content.refusal = Some(Reason::NoClipboard));
     fake.copy(&[TEXT], "one");
     assert_eq!(fake.reads(), 0);
-    assert!(matches!(told.try_recv(), Ok(Told::Refusal(Some("no")))));
-    assert_eq!(clipboard.start(false), Some("no"));
+    assert!(matches!(
+        told.try_recv(),
+        Ok(Told::Refusal(Some(Reason::NoClipboard)))
+    ));
+    assert_eq!(clipboard.start(false), Some(Reason::NoClipboard));
     fake.with(|content| content.refusal = None);
     fake.copy(&[TEXT], "two");
     assert!(matches!(told.try_recv(), Ok(Told::Refusal(None))));

@@ -1,6 +1,6 @@
 #[cfg(target_os = "macos")]
 use super::Menu;
-use super::{Asks, Choice, Leaving, Tray, Update, Words};
+use super::{Asks, Choice, Download, Leaving, Note, Reason, Rights, Tray, Update, Words};
 
 pub const ENGLISH: Words = Words {
     #[cfg(target_os = "macos")]
@@ -151,4 +151,101 @@ pub const ENGLISH: Words = Words {
         },
         on_hub: |release| format!("Version {release} is on your hub."),
     },
+    starts_by_itself: Note {
+        title: "tsynapse starts with this computer now",
+        body: "It connects in the background when you log in. The settings have a switch for it.",
+    },
+    shares_texts: Note {
+        title: "One clipboard for your devices",
+        body: "What you copy on this computer now goes to your other devices, and what you copy \
+               there comes here. What looks like a password stays here. You can turn it off in \
+               the settings of this app.",
+    },
+    shares_pictures: Note {
+        title: "Pictures go along by themselves",
+        body: "Screenshots and other pictures that you copy on this computer now go to your other \
+               devices, too. Nothing looks for a password in them. You can turn it off on the \
+               page Copied.",
+    },
+    #[cfg(windows)]
+    proves_the_mirror: Note {
+        title: "Notifications of this computer",
+        body: "This one checks that tsynapse can read them.",
+    },
+    another_hub: "The hub of this computer changed",
+    no_longer_offers: |names| {
+        let list = match names {
+            [others @ .., last] if !others.is_empty() => {
+                format!("{} and {last}", others.join(", "))
+            }
+            _ => names.concat(),
+        };
+        format!(
+            "It no longer offers {list}, until you allow that again in the settings of this app."
+        )
+    },
+    rights: Rights {
+        receiving: "receiving files",
+        terminal: "a shell",
+        agents: "agents",
+        folders: "synced folders",
+        mirror: "its notifications",
+        paste: "pasting from the panel",
+        wake: "waking other devices",
+        adb: "control of phones",
+        sleep: "sleep",
+        shutdown: "shutdown",
+    },
+    download: Download {
+        finished: "Download finished",
+        is_there: |name| format!("{name} is in Downloads"),
+        failed: "Download failed",
+        is_missing: |name| format!("{name} was not saved"),
+        unnamed: "The file",
+    },
+    files: "Files",
+    reason,
+    problem: ToString::to_string,
 };
+
+fn reason(reason: Reason) -> &'static str {
+    match reason {
+        Reason::ClipboardOnWayland => {
+            "This desktop uses Wayland, so what you copy here is not shared by itself. Send it \
+             from the page Copied, or with tsyn copy in a terminal."
+        }
+        Reason::NoClipboard => "This computer has no clipboard that an app can use.",
+        #[cfg(target_os = "macos")]
+        Reason::MacKeepsTheClipboard => {
+            "macOS does not let tsynapse read the clipboard. Allow it in System Settings, Privacy \
+             & Security, Paste from Other Apps."
+        }
+        Reason::KeysOnWayland => "This desktop uses Wayland, where no app can wait for keys.",
+        Reason::KeysTaken => "Another program uses these keys. Choose others in the settings.",
+        Reason::WindowOpen => "the window is open",
+        Reason::PageUnfinished => "the page holds something unfinished",
+        Reason::AskedToUpdate => "it asked whether to update",
+        Reason::WorkRuns => "something still runs on this computer",
+        Reason::NodeSilent => "the node does not answer",
+        #[cfg(target_os = "macos")]
+        Reason::DidNotOpen => "macOS could not open it, so the version before is back",
+        #[cfg(target_os = "macos")]
+        Reason::DidNotStart => "it did not start, so the version before is back",
+        #[cfg(target_os = "macos")]
+        Reason::Stopped => "it stopped before it reached the hub, so the version before is back",
+        #[cfg(not(windows))]
+        Reason::MacHidesNotifications => {
+            "macOS does not let any app read the notifications of other apps"
+        }
+        #[cfg(windows)]
+        Reason::WindowsRefuses => {
+            "Windows does not let this app read notifications. Allow it in the Windows settings \
+             under Privacy & security, Notifications"
+        }
+        #[cfg(windows)]
+        Reason::WindowsShowsNone => {
+            "Windows says that this app may read notifications, but shows it none. Some computers \
+             show them only to an app from a signed package, and this app has none yet"
+        }
+    }
+}

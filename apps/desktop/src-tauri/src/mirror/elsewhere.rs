@@ -1,10 +1,12 @@
 use tauri::AppHandle;
 
 use super::reader::{Shown, Source};
-use crate::error::{Error, Result};
+use crate::{
+    error::{Error, Result},
+    words::Reason,
+};
 
 const NOT_HERE: &str = "only Windows needs a program that reads notifications";
-const NOT_ON_A_MAC: &str = "macOS does not let any app read the notifications of other apps";
 
 pub struct Nothing;
 
@@ -20,7 +22,7 @@ pub fn open() -> std::result::Result<Nothing, String> {
 
 pub async fn prove(_: &AppHandle) -> Result<()> {
     if cfg!(target_os = "macos") {
-        return Err(Error::Mirror(NOT_ON_A_MAC));
+        return Err(Error::Mirror(Reason::MacHidesNotifications));
     }
     Ok(())
 }

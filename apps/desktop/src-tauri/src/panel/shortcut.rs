@@ -12,15 +12,13 @@ use crate::{
     desktop::Desktop,
     error::{Error, Result},
     settings::PanelChoices,
+    words::Reason,
 };
-
-const WAYLAND: &str = "This desktop uses Wayland, where no app can wait for keys.";
-const TAKEN: &str = "Another program uses these keys. Choose others in the settings.";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Problems {
-    now: Option<&'static str>,
-    copied: Option<&'static str>,
+    now: Option<Reason>,
+    copied: Option<Reason>,
 }
 
 fn check(keys: &str) -> Result<Shortcut> {
@@ -69,15 +67,15 @@ pub fn follow(app: &AppHandle) {
     });
 }
 
-fn problem_with(app: &AppHandle, part: Part, keys: &str) -> Option<&'static str> {
+fn problem_with(app: &AppHandle, part: Part, keys: &str) -> Option<Reason> {
     if !super::is_possible() {
-        return Some(WAYLAND);
+        return Some(Reason::KeysOnWayland);
     }
     match listen(app, part, keys) {
         Ok(()) => None,
         Err(error) => {
             log::warn!("no keys open the panel at {part:?}: {error}");
-            Some(TAKEN)
+            Some(Reason::KeysTaken)
         }
     }
 }

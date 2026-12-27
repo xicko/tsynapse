@@ -66,12 +66,12 @@ impl Bench {
         assert!(!self.app().folder().join("trial.json").exists());
     }
 
-    fn came_back(&self, reason: &str) {
+    fn came_back(&self, reason: Reason) {
         assert_eq!(self.installed(), "old");
         self.nothing_is_left();
         let told = Failure {
             release: "two".into(),
-            reason: reason.into(),
+            reason: reason.to_string(),
         };
         assert_eq!(self.app().arrive("1.0.0"), Some(told));
     }
@@ -97,7 +97,7 @@ fn a_new_version_that_never_starts_gives_way_to_the_old_one() {
     let bench = Bench::new();
     bench.update();
     assert_eq!(bench.accompany(|_| Ok(())), ["new", "old"]);
-    bench.came_back(DID_NOT_START);
+    bench.came_back(Reason::DidNotStart);
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn a_new_version_that_macos_does_not_open_gives_way_at_once() {
         _ => Ok(()),
     });
     assert_eq!(opened, ["new", "old"]);
-    bench.came_back(DID_NOT_OPEN);
+    bench.came_back(Reason::DidNotOpen);
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn a_new_version_that_crashes_before_it_reaches_the_hub_gives_way() {
         Ok(())
     });
     assert_eq!(opened, ["new", "old"]);
-    bench.came_back(STOPPED);
+    bench.came_back(Reason::Stopped);
 }
 
 #[test]
