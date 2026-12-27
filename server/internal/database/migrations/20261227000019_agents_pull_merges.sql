@@ -13,6 +13,7 @@ CREATE TABLE agent_pull_merges (
     turned_on_by text        NOT NULL,
     turned_on_at timestamptz NOT NULL,
     checks       bigint      NOT NULL,
+    fewer_since  timestamptz,
     at_github    boolean     NOT NULL DEFAULT false,
     told_github  boolean     NOT NULL DEFAULT false,
     refusals     integer     NOT NULL DEFAULT 0,

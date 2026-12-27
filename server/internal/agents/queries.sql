@@ -873,7 +873,7 @@ DELETE FROM agent_github_changes WHERE node_id = $1;
 INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, checks, turned_on_at, look_at, seen_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.arg('now'), sqlc.arg('now'), sqlc.arg('now'))
 ON CONFLICT (project_id, number) DO UPDATE
-SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method, checks = excluded.checks,
+SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method, checks = excluded.checks, fewer_since = NULL,
     login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0;
 
 -- name: GetAgentPullMerge :one
@@ -884,7 +884,7 @@ SELECT * FROM agent_pull_merges ORDER BY look_at;
 
 -- name: PlanAgentPullMerge :exec
 UPDATE agent_pull_merges
-SET look_at = $3, at_github = $4, told_github = told_github OR $4, refusals = $5, seen_at = $6, checks = greatest(checks, sqlc.arg('checks'))
+SET look_at = $3, at_github = $4, told_github = told_github OR $4, refusals = $5, seen_at = $6, checks = $7, fewer_since = $8
 WHERE project_id = $1 AND number = $2;
 
 -- name: NoteAgentPullToldGitHub :exec

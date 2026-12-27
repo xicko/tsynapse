@@ -5126,7 +5126,7 @@ export interface components {
       /** Format: date-time */
       readonly since?: string;
       /**
-       * @description What is missing for the merge. blocked is a rule of the repository, checks_missing means that no check began since the last push, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is
+       * @description What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is
        * @enum {string}
        */
       readonly waitsFor?:

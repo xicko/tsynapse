@@ -29,7 +29,7 @@ const (
 var (
 	soonOver = []string{waitsForChecks, waitsForQuiet, nodelink.MergeUnknown}
 	byRules  = []string{waitsForChecks, waitsForReview, nodelink.MergeBlocked, nodelink.MergeBehind}
-	notByNow = []string{waitsForFailed, waitsForFirstCheck, waitsForChange, waitsForDiscussions}
+	notByNow = []string{waitsForFailed, waitsForLateChecks, waitsForChange, waitsForDiscussions}
 
 	errGitHubSilent = errors.New("GitHub did not answer the computer")
 )
@@ -111,15 +111,16 @@ func (s *Service) careForMerge(ctx context.Context, listed store.AgentPullMerge)
 		return err
 	}
 	if found != nil {
+		row.FewerSince = s.fewerSince(row, found)
 		look, row.SeenAt = s.decideOnMerge(ctx, row, found), s.now()
 	}
 	if look.ended != "" {
 		return s.endMerge(context.WithoutCancel(ctx), row, look)
 	}
 	if found != nil {
-		row.Checks = checksOf(found)
+		row.Checks = max(row.Checks, checksOf(found))
 	}
-	err = s.queries.PlanAgentPullMerge(ctx, store.PlanAgentPullMergeParams{ProjectID: row.ProjectID, Number: row.Number, LookAt: s.now().Add(look.again), AtGithub: look.atGitHub, Refusals: look.refusals, SeenAt: row.SeenAt, Checks: row.Checks})
+	err = s.queries.PlanAgentPullMerge(ctx, store.PlanAgentPullMergeParams{ProjectID: row.ProjectID, Number: row.Number, LookAt: s.now().Add(look.again), AtGithub: look.atGitHub, Refusals: look.refusals, SeenAt: row.SeenAt, Checks: row.Checks, FewerSince: row.FewerSince})
 	if err != nil {
 		return fmt.Errorf("plan the next look: %w", err)
 	}
@@ -180,14 +181,31 @@ func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, f
 		return mergeLook{ended: noLongerByItself + "that was turned off on GitHub"}
 	case quiet >= waitsAtMost:
 		return s.stopMerging(ctx, row, "nothing happened for "+daysText(waitsAtMost))
-	case waitsFor(found, row.Checks, s.now()) == waitsForFirstCheck && s.now().Sub(found.ChangedAt) >= checksGivenUp:
-		return s.stopMerging(ctx, row, fmt.Sprintf("no check began within %d minutes after the last push", int(checksGivenUp.Minutes())))
+	case row.FewerSince != nil && s.now().Sub(*row.FewerSince) >= checksGivenUp:
+		return s.stopMerging(ctx, row, fmt.Sprintf("only %d of %d checks began within %d minutes", checksOf(found), row.Checks, int(checksGivenUp.Minutes())))
 	case found.Merge.Later && slices.Contains(notByNow, waitsFor(found, row.Checks, s.now())):
-		return mergeLook{again: looksSoon, atGitHub: s.takeFromGitHub(ctx, row) != nil}
+		return s.holdMerge(ctx, row)
 	case found.Merge.Later:
 		return mergeLook{again: looksLater, atGitHub: true}
 	}
 	return s.mergeIfReady(ctx, row, found)
+}
+
+func (s *Service) fewerSince(row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) *time.Time {
+	if waitsFor(found, row.Checks, s.now()) != waitsForLateChecks {
+		return nil
+	}
+	if row.FewerSince != nil {
+		return row.FewerSince
+	}
+	return new(s.now())
+}
+
+func (s *Service) holdMerge(ctx context.Context, row store.AgentPullMerge) mergeLook {
+	if err := s.takeFromGitHub(ctx, row); err != nil {
+		s.logger.Warn("a merge was not taken back from GitHub", "pullRequest", row.Number, "error", err)
+	}
+	return mergeLook{again: looksSoon}
 }
 
 func (s *Service) mergeIfReady(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) mergeLook {
@@ -262,7 +280,7 @@ func latest(one, other time.Time) time.Time {
 func (s *Service) stopMerging(ctx context.Context, row store.AgentPullMerge, because string) mergeLook {
 	if row.ToldGithub {
 		if err := s.takeFromGitHub(ctx, row); err != nil {
-			return mergeLook{again: looksSoon, atGitHub: row.AtGithub}
+			return mergeLook{again: looksSoon}
 		}
 	}
 	return mergeLook{ended: noLongerByItself + because, outcome: core.Refused}

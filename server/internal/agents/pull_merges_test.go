@@ -167,21 +167,36 @@ func TestAHeadWhoseChecksDoNotBeginIsNotMerged(t *testing.T) {
 	t.Parallel()
 	m := newMerging(t)
 	m.turnOn()
-	m.pull.Running, m.pull.Passed, m.pull.Head, m.pull.ChangedAt = 0, 1, "def", m.clock.read()
-	m.after(4 * time.Minute)
-	if shown := m.shown(); len(m.merges()) > 0 || shown.WaitsFor != waitsForQuiet {
+	m.pull.Running, m.pull.Passed, m.pull.Head, m.pull.ChangedAt = 0, 0, "def", m.clock.read()
+	m.after(looksLater)
+	m.pull.Passed = 1
+	m.after(checksGivenUp - time.Minute)
+	if shown := m.shown(); len(m.merges()) > 0 || shown.WaitsFor != waitsForLateChecks {
 		t.Fatalf("one of two checks came, and the page shows %+v", shown)
 	}
-	m.pull.Passed, m.pull.ChangedAt = 0, m.clock.read()
-	m.after(checksGivenUp - time.Minute)
-	if shown := m.shown(); len(m.merges()) > 0 || shown.WaitsFor != waitsForFirstCheck {
-		t.Fatalf("no check came, and the page shows %+v", shown)
-	}
 	m.after(looksLater)
-	m.wantEnd("No longer merged by itself: no check began within 30 minutes after the last push")
+	m.wantEnd("No longer merged by itself: only 1 of 2 checks began within 30 minutes")
 	if len(m.merges()) > 0 {
 		t.Fatalf("the computer was asked %+v", m.merges())
 	}
+	m.turnOn()
+	m.after(time.Second)
+	if len(m.merges()) != 1 {
+		t.Fatal("turned on again, it still waits for the checks of the head before")
+	}
+}
+
+func TestChecksThatBeginLateAreWaitedFor(t *testing.T) {
+	t.Parallel()
+	m := newMerging(t)
+	m.turnOn()
+	m.pull.Running, m.pull.Passed, m.pull.Head, m.pull.ChangedAt = 0, 1, "def", m.clock.read()
+	m.after(checksGivenUp - looksLater)
+	m.pull.Running = 1
+	m.after(looksLater)
+	m.pull.Running, m.pull.Passed = 0, 2
+	m.after(looksLater)
+	m.wantEnd("Merged into main")
 }
 
 func TestARepositoryWithoutChecksIsMergedAfterFiveMinutes(t *testing.T) {
@@ -227,6 +242,12 @@ func TestAFailedCheckTakesTheMergeBackFromGitHub(t *testing.T) {
 		t.Fatalf("while nothing failed GitHub was told %+v", taken)
 	}
 	m.pull.Failed, m.pull.Running = 1, 0
+	m.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{}, nodelink.ErrDisconnected)
+	m.after(looksLater)
+	if shown := m.shown(); !shown.On || shown.AtGitHub {
+		t.Fatalf("the answer of GitHub was lost, and the page shows %+v", shown)
+	}
+	m.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{}, nil)
 	m.after(looksLater)
 	if shown := m.shown(); !shown.On || shown.AtGitHub || shown.WaitsFor != waitsForFailed || len(*m.asked[nodelink.MethodAgentMergeNever]) != 1 {
 		t.Fatalf("a check failed, and the page shows %+v", shown)

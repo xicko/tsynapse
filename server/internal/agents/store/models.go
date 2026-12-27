@@ -226,6 +226,7 @@ type AgentPullMerge struct {
 	TurnedOnBy string
 	TurnedOnAt time.Time
 	Checks     int64
+	FewerSince *time.Time
 	AtGithub   bool
 	ToldGithub bool
 	Refusals   int32

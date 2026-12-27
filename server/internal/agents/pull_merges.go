@@ -28,7 +28,7 @@ const (
 	waitsForReview      = "review"
 	waitsForDiscussions = "discussions"
 	waitsForQuiet       = "quiet"
-	waitsForFirstCheck  = "checks_missing"
+	waitsForLateChecks  = "checks_missing"
 
 	settlesFor       = time.Minute
 	checksComeWithin = 5 * time.Minute
@@ -45,7 +45,7 @@ type AgentMergeWhenReady struct {
 	By       string     `json:"by,omitempty" doc:"The name of the device that turned it on"`
 	Since    *time.Time `json:"since,omitempty"`
 	AtGitHub bool       `json:"atGitHub,omitempty" doc:"GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would"`
-	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,checks_missing" doc:"What is missing for the merge. blocked is a rule of the repository, checks_missing means that no check began since the last push, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is"`
+	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,checks_missing" doc:"What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is"`
 }
 
 func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, found *nodelink.AgentWholePullRequest) (*AgentMergeWhenReady, error) {
@@ -89,9 +89,9 @@ func waitsFor(found *nodelink.AgentWholePullRequest, checksBefore int64, now tim
 		return waitsForFailed
 	case found.Running > 0:
 		return waitsForChecks
-	case checks == 0 && checksBefore > 0 && quiet >= settlesFor:
-		return waitsForFirstCheck
-	case checks == 0 && checksBefore > 0:
+	case checks < checksBefore && quiet >= settlesFor:
+		return waitsForLateChecks
+	case checks < checksBefore:
 		return waitsForQuiet
 	case found.Review == nodelink.ReviewChangesWanted || merge.ChangesWanted > 0:
 		return waitsForChange
@@ -101,7 +101,7 @@ func waitsFor(found *nodelink.AgentWholePullRequest, checksBefore int64, now tim
 		return waitsForDiscussions
 	case merge.Hindrance != "":
 		return known(merge.Hindrance, []string{nodelink.MergeBlocked, nodelink.MergeBehind}, nodelink.MergeUnknown)
-	case quiet < settlesFor, checks < max(checksBefore, 1) && quiet < checksComeWithin:
+	case quiet < settlesFor, checks == 0 && quiet < checksComeWithin:
 		return waitsForQuiet
 	default:
 		return ""
