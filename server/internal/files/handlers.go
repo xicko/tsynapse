@@ -192,7 +192,8 @@ func fileFrom(row store.File) File {
 		DeliveredAt:     row.DeliveredAt,
 		DeliveryProblem: row.DeliveryProblem,
 
-		Folder: row.Folder,
+		Folder:      row.Folder,
+		ProjectName: row.ProjectName,
 
 		IsPage:       isPage(row),
 		ViewType:     viewTypeOf(row),

@@ -52,6 +52,7 @@ type Fixture struct {
 	Projects     AgentProjects
 	Releases     *Releases
 	Contents     *Contents
+	Files        *Files
 	Accounts     *Accounts
 }
 
@@ -72,6 +73,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Projects: AgentProjects{},
 		Releases: &Releases{},
 		Contents: &Contents{},
+		Files:    &Files{},
 		Accounts: &Accounts{},
 	}
 	fixture.Dependencies = core.Dependencies{
@@ -91,6 +93,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Projects: fixture.Projects,
 		Releases: fixture.Releases,
 		Contents: fixture.Contents,
+		Files:    fixture.Files,
 		Accounts: fixture.Accounts,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,

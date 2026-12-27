@@ -201,6 +201,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-artifacts/files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Put a copy of something that an agent left into Files, where it stays without the session */
+    readonly post: operations['save-agent-artifact'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-artifacts/reviewed': {
     readonly parameters: {
       readonly query?: never;
@@ -7237,6 +7254,8 @@ export interface components {
       readonly isPage?: boolean;
       readonly mediaType: string;
       readonly name: string;
+      /** @description The project of the agent that made it. Absent when no agent did */
+      readonly projectName?: string;
       /** @description The computer or phone that the file is for. Absent when it is for every device */
       readonly recipientId?: string;
       /** @description Lowercase hex */
@@ -9211,6 +9230,39 @@ export interface components {
       /** @description True when the system of this computer tells only about the programs of the account that tsynapse runs with */
       readonly ownOnly: boolean;
     };
+    readonly SaveArtifactInputBody: {
+      /**
+       * Format: uuid
+       * @description Or the page, document or picture that is open, exactly as it is
+       */
+      readonly contentId?: string;
+      /**
+       * Format: uuid
+       * @description One from the list
+       */
+      readonly id?: string;
+    };
+    readonly SavedArtifact: {
+      /**
+       * Format: uuid
+       * @description The file. Missing while it is coming, and for a folder
+       */
+      readonly fileId?: string;
+      /**
+       * Format: uuid
+       * @description The files of a folder that was sent
+       */
+      readonly groupId?: string;
+      /** @description True when the computer did not answer or no longer has the file, so the copy is of the version that the hub has */
+      readonly kept?: boolean;
+      /** @description Its name in Files */
+      readonly name: string;
+      /**
+       * @description saved: there is a copy in Files now. existing: Files had exactly this already, and nothing was added. coming: the hub does not have the file, so its computer sends it now
+       * @enum {string}
+       */
+      readonly state: 'saved' | 'existing' | 'coming';
+    };
     readonly Screen: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -9954,6 +10006,8 @@ export interface components {
       readonly isPage?: boolean;
       readonly mediaType: string;
       readonly name: string;
+      /** @description The project of the agent that made it. Absent when no agent did */
+      readonly projectName?: string;
       /** @description The computer or phone that the file is for. Absent when it is for every device */
       readonly recipientId?: string;
       /** @description Lowercase hex */
@@ -10426,6 +10480,8 @@ export type RunDelivery = components['schemas']['RunDelivery'];
 export type RunJobBody = components['schemas']['RunJobBody'];
 export type RunningProgram = components['schemas']['RunningProgram'];
 export type RunningPrograms = components['schemas']['RunningPrograms'];
+export type SaveArtifactInputBody = components['schemas']['SaveArtifactInputBody'];
+export type SavedArtifact = components['schemas']['SavedArtifact'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SecurityEvent = components['schemas']['SecurityEvent'];
@@ -10866,6 +10922,39 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PageAgentArtifact'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'save-agent-artifact': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['SaveArtifactInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SavedArtifact'];
         };
       };
       /** @description Error */

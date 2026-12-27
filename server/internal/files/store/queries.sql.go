@@ -155,7 +155,7 @@ VALUES (
     $7, $8, $9, $10,
     $11, $12, $13, $14, $14
 )
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 type CreateUploadParams struct {
@@ -219,6 +219,7 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		&i.PreviewID,
 		&i.PreviewBytes,
 		&i.PreviewSha256,
+		&i.ProjectName,
 	)
 	return i, err
 }
@@ -239,7 +240,7 @@ const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= $1::timestamptz
    OR (completed_at IS NULL AND updated_at <= $2::timestamptz AND id <> ALL($3::uuid[]))
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 type DeleteExpiredParams struct {
@@ -283,6 +284,7 @@ func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -298,7 +300,7 @@ const deleteFiles = `-- name: DeleteFiles :many
 DELETE FROM files
 WHERE id = ANY($1::uuid[])
   AND completed_at IS NOT NULL
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 func (q *Queries) DeleteFiles(ctx context.Context, ids []uuid.UUID) ([]File, error) {
@@ -336,6 +338,7 @@ func (q *Queries) DeleteFiles(ctx context.Context, ids []uuid.UUID) ([]File, err
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -348,7 +351,7 @@ func (q *Queries) DeleteFiles(ctx context.Context, ids []uuid.UUID) ([]File, err
 }
 
 const deleteFilesOfGroups = `-- name: DeleteFilesOfGroups :many
-DELETE FROM files WHERE group_id = ANY($1::uuid[]) RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+DELETE FROM files WHERE group_id = ANY($1::uuid[]) RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 func (q *Queries) DeleteFilesOfGroups(ctx context.Context, groupIds []uuid.UUID) ([]File, error) {
@@ -386,6 +389,7 @@ func (q *Queries) DeleteFilesOfGroups(ctx context.Context, groupIds []uuid.UUID)
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -398,7 +402,7 @@ func (q *Queries) DeleteFilesOfGroups(ctx context.Context, groupIds []uuid.UUID)
 }
 
 const deleteLostFile = `-- name: DeleteLostFile :many
-DELETE FROM files WHERE id = $1 RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+DELETE FROM files WHERE id = $1 RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 func (q *Queries) DeleteLostFile(ctx context.Context, id uuid.UUID) ([]File, error) {
@@ -436,6 +440,7 @@ func (q *Queries) DeleteLostFile(ctx context.Context, id uuid.UUID) ([]File, err
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -448,7 +453,7 @@ func (q *Queries) DeleteLostFile(ctx context.Context, id uuid.UUID) ([]File, err
 }
 
 const discardUpload = `-- name: DiscardUpload :many
-DELETE FROM files WHERE id = $1 AND completed_at IS NULL RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+DELETE FROM files WHERE id = $1 AND completed_at IS NULL RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 func (q *Queries) DiscardUpload(ctx context.Context, id uuid.UUID) ([]File, error) {
@@ -486,6 +491,7 @@ func (q *Queries) DiscardUpload(ctx context.Context, id uuid.UUID) ([]File, erro
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -566,6 +572,56 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 	return items, nil
 }
 
+const findKeptContent = `-- name: FindKeptContent :one
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
+WHERE sha256 = $1::bytea
+  AND size_bytes = $2
+  AND group_id IS NULL
+  AND completed_at IS NOT NULL
+  AND expires_at IS NULL
+ORDER BY id DESC
+LIMIT 1
+`
+
+type FindKeptContentParams struct {
+	Sha256    []byte
+	SizeBytes int64
+}
+
+func (q *Queries) FindKeptContent(ctx context.Context, arg FindKeptContentParams) (File, error) {
+	row := q.db.QueryRow(ctx, findKeptContent, arg.Sha256, arg.SizeBytes)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+		&i.KeepSeconds,
+		&i.IdempotencyKey,
+		&i.RecipientID,
+		&i.DeliveredAt,
+		&i.DeliveryProblem,
+		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
+		&i.PreviewID,
+		&i.PreviewBytes,
+		&i.PreviewSha256,
+		&i.ProjectName,
+	)
+	return i, err
+}
+
 const findPreviewIDs = `-- name: FindPreviewIDs :many
 SELECT preview_id::uuid FROM files WHERE preview_id = ANY($1::uuid[])
 `
@@ -588,6 +644,48 @@ func (q *Queries) FindPreviewIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.U
 		return nil, err
 	}
 	return items, nil
+}
+
+const findSent = `-- name: FindSent :one
+SELECT sent.id, sent.is_group::boolean AS is_group
+FROM (
+    SELECT files.id, false AS is_group FROM files
+    WHERE files.device_id = $1
+      AND files.name = $2
+      AND files.size_bytes = $3::bigint
+      AND files.group_id IS NULL
+      AND files.completed_at IS NOT NULL
+      AND files.expires_at IS NULL
+    UNION ALL
+    SELECT file_groups.id, true AS is_group FROM file_groups
+    JOIN files AS inside ON inside.group_id = file_groups.id
+    WHERE file_groups.device_id = $1
+      AND file_groups.name = $2
+      AND inside.completed_at IS NOT NULL
+      AND inside.expires_at IS NULL
+    GROUP BY file_groups.id
+    HAVING sum(inside.size_bytes) = $3::bigint
+) AS sent
+ORDER BY sent.id DESC
+LIMIT 1
+`
+
+type FindSentParams struct {
+	DeviceID  string
+	Name      string
+	SizeBytes int64
+}
+
+type FindSentRow struct {
+	ID      uuid.UUID
+	IsGroup bool
+}
+
+func (q *Queries) FindSent(ctx context.Context, arg FindSentParams) (FindSentRow, error) {
+	row := q.db.QueryRow(ctx, findSent, arg.DeviceID, arg.Name, arg.SizeBytes)
+	var i FindSentRow
+	err := row.Scan(&i.ID, &i.IsGroup)
+	return i, err
 }
 
 const forgetEmptyGroups = `-- name: ForgetEmptyGroups :exec
@@ -624,7 +722,7 @@ func (q *Queries) ForgetPreview(ctx context.Context, arg ForgetPreviewParams) (i
 }
 
 const getFile = `-- name: GetFile :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
 WHERE id = $1
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $2::timestamptz)
@@ -664,6 +762,7 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) 
 		&i.PreviewID,
 		&i.PreviewBytes,
 		&i.PreviewSha256,
+		&i.ProjectName,
 	)
 	return i, err
 }
@@ -700,7 +799,7 @@ func (q *Queries) GetPreview(ctx context.Context, fileID uuid.UUID) (GetPreviewR
 }
 
 const getRepeatedUpload = `-- name: GetRepeatedUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
 WHERE device_id = $1
   AND idempotency_key = $2::text
   AND (completed_at IS NOT NULL OR updated_at > $3::timestamptz)
@@ -750,12 +849,13 @@ func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadPa
 		&i.PreviewID,
 		&i.PreviewBytes,
 		&i.PreviewSha256,
+		&i.ProjectName,
 	)
 	return i, err
 }
 
 const getUpload = `-- name: GetUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
 WHERE id = $1
   AND (completed_at IS NOT NULL OR updated_at > $2::timestamptz)
   AND (expires_at IS NULL OR expires_at > $3::timestamptz)
@@ -796,6 +896,7 @@ func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, err
 		&i.PreviewID,
 		&i.PreviewBytes,
 		&i.PreviewSha256,
+		&i.ProjectName,
 	)
 	return i, err
 }
@@ -863,6 +964,71 @@ func (q *Queries) JoinGroup(ctx context.Context, arg JoinGroupParams) (FileGroup
 		&i.ArrivedAt,
 		&i.CreatedAt,
 		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const keepFile = `-- name: KeepFile :one
+INSERT INTO files (id, device_id, name, media_type, size_bytes, received_bytes, sha256, view_type, project_name, completed_at, created_at, updated_at)
+VALUES (
+    $1, $2, $3, $4, $5, $5,
+    $6, $7::text, $8, $9::timestamptz, $9::timestamptz, $9::timestamptz
+)
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
+`
+
+type KeepFileParams struct {
+	ID          uuid.UUID
+	DeviceID    string
+	Name        string
+	MediaType   string
+	SizeBytes   int64
+	Sha256      []byte
+	ViewType    string
+	ProjectName string
+	Now         time.Time
+}
+
+func (q *Queries) KeepFile(ctx context.Context, arg KeepFileParams) (File, error) {
+	row := q.db.QueryRow(ctx, keepFile,
+		arg.ID,
+		arg.DeviceID,
+		arg.Name,
+		arg.MediaType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.ViewType,
+		arg.ProjectName,
+		arg.Now,
+	)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+		&i.KeepSeconds,
+		&i.IdempotencyKey,
+		&i.RecipientID,
+		&i.DeliveredAt,
+		&i.DeliveryProblem,
+		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
+		&i.PreviewID,
+		&i.PreviewBytes,
+		&i.PreviewSha256,
+		&i.ProjectName,
 	)
 	return i, err
 }
@@ -979,7 +1145,7 @@ func (q *Queries) ListFileIDs(ctx context.Context, arg ListFileIDsParams) ([]uui
 }
 
 const listFiles = `-- name: ListFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
 WHERE completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $1::timestamptz)
   AND id < $2
@@ -1038,6 +1204,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -1050,7 +1217,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 }
 
 const listFilesByID = `-- name: ListFilesByID :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files WHERE id = ANY($1::uuid[])
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files WHERE id = ANY($1::uuid[])
 `
 
 func (q *Queries) ListFilesByID(ctx context.Context, ids []uuid.UUID) ([]File, error) {
@@ -1088,6 +1255,7 @@ func (q *Queries) ListFilesByID(ctx context.Context, ids []uuid.UUID) ([]File, e
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -1134,7 +1302,7 @@ func (q *Queries) ListFilesWithoutViewType(ctx context.Context, rowLimit int64) 
 }
 
 const listGroupFiles = `-- name: ListGroupFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
 WHERE group_id = $1::uuid
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $2::timestamptz)
@@ -1181,6 +1349,7 @@ func (q *Queries) ListGroupFiles(ctx context.Context, arg ListGroupFilesParams) 
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -1283,6 +1452,33 @@ func (q *Queries) ListLargestEntries(ctx context.Context, arg ListLargestEntries
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNamesLike = `-- name: ListNamesLike :many
+SELECT name FROM files
+WHERE group_id IS NULL
+  AND completed_at IS NOT NULL
+  AND strpos(lower(name), lower($1::text)) = 1
+`
+
+func (q *Queries) ListNamesLike(ctx context.Context, beginning string) ([]string, error) {
+	rows, err := q.db.Query(ctx, listNamesLike, beginning)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1455,7 +1651,7 @@ func (q *Queries) ListThumbnails(ctx context.Context, rowLimit int64) ([]FileThu
 }
 
 const listWaitingFiles = `-- name: ListWaitingFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256 FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
 WHERE recipient_id = $1::text
   AND id > $2
   AND delivered_at IS NULL
@@ -1512,6 +1708,7 @@ func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesPara
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -1643,7 +1840,7 @@ WHERE id = $3
   AND completed_at IS NOT NULL
   AND delivered_at IS NULL
   AND ($1::text IS NULL OR delivery_problem IS DISTINCT FROM $1::text)
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 type ReportDeliveryParams struct {
@@ -1693,6 +1890,7 @@ func (q *Queries) ReportDelivery(ctx context.Context, arg ReportDeliveryParams) 
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}
@@ -1972,7 +2170,7 @@ WHERE recipient_id IS NOT NULL
       expires_at > $1::timestamptz
       AND expires_at - completed_at > $2::timestamptz - $1::timestamptz
   ))
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name
 `
 
 type WarnUndeliveredParams struct {
@@ -2015,6 +2213,7 @@ func (q *Queries) WarnUndelivered(ctx context.Context, arg WarnUndeliveredParams
 			&i.PreviewID,
 			&i.PreviewBytes,
 			&i.PreviewSha256,
+			&i.ProjectName,
 		); err != nil {
 			return nil, err
 		}

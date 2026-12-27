@@ -34,6 +34,8 @@ type File struct {
 	GroupID *string `json:"groupId,omitempty" format:"uuid" doc:"The group that the file was sent in"`
 	Folder  string  `json:"folder,omitempty" doc:"The folder of the file inside its group, its parts split by a slash"`
 
+	ProjectName string `json:"projectName,omitempty" doc:"The project of the agent that made it. Absent when no agent did"`
+
 	IsPage       bool   `json:"isPage,omitempty" doc:"Whether the hub shows it as a page: an HTML file with text, of at most 16 MB. Its scripts run, and it reaches nothing"`
 	ViewType     string `json:"viewType,omitempty" doc:"The type with which the hub sends the file to look at it. Absent when it can only be downloaded"`
 	HasThumbnail bool   `json:"hasThumbnail,omitempty" doc:"Whether there is a small picture of it"`

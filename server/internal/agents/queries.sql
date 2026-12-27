@@ -1531,8 +1531,8 @@ DELETE FROM agent_artifacts WHERE id = $1;
 UPDATE agent_artifacts SET identity = 'row:' || id::text WHERE id = $1;
 
 -- name: LeaveAgentArtifact :exec
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at, size_bytes)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
 
 -- name: FindAgentArtifactAt :one
 SELECT * FROM agent_artifacts
@@ -1598,6 +1598,9 @@ LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: GetAgentArtifact :one
 SELECT * FROM agent_artifacts WHERE id = $1;
+
+-- name: FindAgentArtifactWithContent :one
+SELECT * FROM agent_artifacts WHERE content_id = $1 ORDER BY id DESC LIMIT 1;
 
 -- name: StarAgentArtifact :one
 UPDATE agent_artifacts SET starred_at = sqlc.narg('starred_at')

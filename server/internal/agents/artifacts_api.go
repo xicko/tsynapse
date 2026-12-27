@@ -72,10 +72,26 @@ type ReviewArtifactsInput struct {
 	}
 }
 
+type SaveArtifactInput struct {
+	Body struct {
+		ID        string `json:"id,omitempty" format:"uuid" doc:"One from the list"`
+		ContentID string `json:"contentId,omitempty" format:"uuid" doc:"Or the page, document or picture that is open, exactly as it is"`
+	}
+}
+
+type SavedArtifact struct {
+	State   string `json:"state" enum:"saved,existing,coming" doc:"saved: there is a copy in Files now. existing: Files had exactly this already, and nothing was added. coming: the hub does not have the file, so its computer sends it now"`
+	Name    string `json:"name" doc:"Its name in Files"`
+	FileID  string `json:"fileId,omitempty" format:"uuid" doc:"The file. Missing while it is coming, and for a folder"`
+	GroupID string `json:"groupId,omitempty" format:"uuid" doc:"The files of a folder that was sent"`
+	Kept    bool   `json:"kept,omitempty" doc:"True when the computer did not answer or no longer has the file, so the copy is of the version that the hub has"`
+}
+
 func (s *Service) registerArtifacts(api huma.API) {
 	huma.Register(api, core.Operation("list-agent-artifacts", http.MethodGet, "/agent-sessions/{sessionId}/artifacts", tag, "List the pages, documents, pictures and files that an agent left for the owner, newest first", http.StatusOK), s.listArtifacts)
 	huma.Register(api, core.Operation("list-all-agent-artifacts", http.MethodGet, "/agent-artifacts", tag, "List what agents left, over all sessions, newest first", http.StatusOK), s.listAllArtifacts)
 	huma.Register(api, core.Operation("change-agent-artifact", http.MethodPatch, "/agent-artifacts/{artifactId}", tag, "Give something that an agent left a star, or take it away", http.StatusOK), s.changeArtifact)
+	huma.Register(api, core.Operation("save-agent-artifact", http.MethodPost, "/agent-artifacts/files", tag, "Put a copy of something that an agent left into Files, where it stays without the session", http.StatusOK), s.saveArtifact)
 	huma.Register(api, core.Operation("review-agent-artifacts", http.MethodPut, "/agent-artifacts/reviewed", tag, "Mark what agents left as reviewed, for all devices", http.StatusNoContent), s.reviewArtifacts)
 }
 

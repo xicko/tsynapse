@@ -25,6 +25,34 @@ type Contents interface {
 	Discard(ids ...uuid.UUID)
 }
 
+type Copy struct {
+	ContentID   uuid.UUID
+	Name        string
+	MediaType   string
+	SizeBytes   int64
+	SHA256      []byte
+	DeviceID    string
+	ProjectName string
+}
+
+type SentFile struct {
+	DeviceID  string
+	Name      string
+	SizeBytes int64
+}
+
+type StoredFile struct {
+	ID       uuid.UUID
+	Name     string
+	IsGroup  bool
+	WasThere bool
+}
+
+type Files interface {
+	Keep(ctx context.Context, wanted Copy) (StoredFile, error)
+	FindSent(ctx context.Context, sent SentFile) (found StoredFile, isThere bool, err error)
+}
+
 type ContentOwner interface {
 	ListContents(ctx context.Context, after uuid.UUID, limit int64) ([]uuid.UUID, error)
 	KnownContents(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)

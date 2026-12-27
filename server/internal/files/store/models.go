@@ -36,6 +36,7 @@ type File struct {
 	PreviewID       *uuid.UUID
 	PreviewBytes    *int64
 	PreviewSha256   []byte
+	ProjectName     string
 }
 
 type FileArrival struct {

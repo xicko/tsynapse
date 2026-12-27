@@ -52,6 +52,7 @@ type Dependencies struct {
 	Security Security
 	Backups  Backups
 	Contents Contents
+	Files    Files
 	Phones   Phones
 	AppNames AppNames
 	Releases Releases

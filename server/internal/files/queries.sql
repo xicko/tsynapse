@@ -38,6 +38,53 @@ VALUES (
 )
 RETURNING *;
 
+-- name: KeepFile :one
+INSERT INTO files (id, device_id, name, media_type, size_bytes, received_bytes, sha256, view_type, project_name, completed_at, created_at, updated_at)
+VALUES (
+    sqlc.arg('id'), sqlc.arg('device_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'), sqlc.arg('size_bytes'),
+    sqlc.arg('sha256'), sqlc.arg('view_type')::text, sqlc.arg('project_name'), sqlc.arg('now')::timestamptz, sqlc.arg('now')::timestamptz, sqlc.arg('now')::timestamptz
+)
+RETURNING *;
+
+-- name: FindKeptContent :one
+SELECT * FROM files
+WHERE sha256 = sqlc.arg('sha256')::bytea
+  AND size_bytes = sqlc.arg('size_bytes')
+  AND group_id IS NULL
+  AND completed_at IS NOT NULL
+  AND expires_at IS NULL
+ORDER BY id DESC
+LIMIT 1;
+
+-- name: ListNamesLike :many
+SELECT name FROM files
+WHERE group_id IS NULL
+  AND completed_at IS NOT NULL
+  AND strpos(lower(name), lower(sqlc.arg('beginning')::text)) = 1;
+
+-- name: FindSent :one
+SELECT sent.id, sent.is_group::boolean AS is_group
+FROM (
+    SELECT files.id, false AS is_group FROM files
+    WHERE files.device_id = sqlc.arg('device_id')
+      AND files.name = sqlc.arg('name')
+      AND files.size_bytes = sqlc.arg('size_bytes')::bigint
+      AND files.group_id IS NULL
+      AND files.completed_at IS NOT NULL
+      AND files.expires_at IS NULL
+    UNION ALL
+    SELECT file_groups.id, true AS is_group FROM file_groups
+    JOIN files AS inside ON inside.group_id = file_groups.id
+    WHERE file_groups.device_id = sqlc.arg('device_id')
+      AND file_groups.name = sqlc.arg('name')
+      AND inside.completed_at IS NOT NULL
+      AND inside.expires_at IS NULL
+    GROUP BY file_groups.id
+    HAVING sum(inside.size_bytes) = sqlc.arg('size_bytes')::bigint
+) AS sent
+ORDER BY sent.id DESC
+LIMIT 1;
+
 -- name: ContinueUpload :execrows
 UPDATE files SET updated_at = sqlc.arg('now') WHERE id = sqlc.arg('id') AND completed_at IS NULL;
 

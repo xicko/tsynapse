@@ -81,6 +81,7 @@ type Service struct {
 	live          *liveViews
 	crew          *crewBoard
 	contents      core.Contents
+	files         core.Files
 	mayUse        func(caller identity.Caller) bool
 	tell          core.TellMoment
 	pauses        core.Pauses
@@ -105,6 +106,7 @@ func New(dependencies core.Dependencies) *Service {
 		audit:         dependencies.Audit,
 		security:      dependencies.Security,
 		contents:      dependencies.Contents,
+		files:         dependencies.Files,
 		logger:        dependencies.Logger,
 		now:           dependencies.Now,
 		locks:         newLocks(),

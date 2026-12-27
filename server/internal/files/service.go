@@ -36,6 +36,7 @@ type Service struct {
 	expiring     *gathering.Gatherer[undeliveredFiles]
 	expired      *gathering.Gatherer[undeliveredFiles]
 	admission    sync.Mutex
+	keeping      sync.Mutex
 	receiving    map[uuid.UUID]bool
 	owners       []core.ContentOwner
 	measure      func(directory string) (diskspace.Space, error)

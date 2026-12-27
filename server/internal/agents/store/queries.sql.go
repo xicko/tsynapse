@@ -1307,7 +1307,7 @@ func (q *Queries) FillAgentArtifact(ctx context.Context, arg FillAgentArtifactPa
 }
 
 const findAgentArtifact = `-- name: FindAgentArtifact :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes FROM agent_artifacts
 WHERE session_id = $1
     AND (identity = $2 OR $3::text <> '' AND identity = 'address:' || $3::text)
 ORDER BY identity = $2 DESC
@@ -1342,12 +1342,13 @@ func (q *Queries) FindAgentArtifact(ctx context.Context, arg FindAgentArtifactPa
 		&i.ToldAt,
 		&i.RemindedAt,
 		&i.StarredAt,
+		&i.SizeBytes,
 	)
 	return i, err
 }
 
 const findAgentArtifactAt = `-- name: FindAgentArtifactAt :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes FROM agent_artifacts
 WHERE session_id = $1 AND $2::text = ANY(spellings)
 ORDER BY id DESC
 LIMIT 1
@@ -1380,6 +1381,38 @@ func (q *Queries) FindAgentArtifactAt(ctx context.Context, arg FindAgentArtifact
 		&i.ToldAt,
 		&i.RemindedAt,
 		&i.StarredAt,
+		&i.SizeBytes,
+	)
+	return i, err
+}
+
+const findAgentArtifactWithContent = `-- name: FindAgentArtifactWithContent :one
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes FROM agent_artifacts WHERE content_id = $1 ORDER BY id DESC LIMIT 1
+`
+
+func (q *Queries) FindAgentArtifactWithContent(ctx context.Context, contentID *uuid.UUID) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, findAgentArtifactWithContent, contentID)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Spellings,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+		&i.ToldAt,
+		&i.RemindedAt,
+		&i.StarredAt,
+		&i.SizeBytes,
 	)
 	return i, err
 }
@@ -1931,7 +1964,7 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 }
 
 const getAgentArtifact = `-- name: GetAgentArtifact :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts WHERE id = $1
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes FROM agent_artifacts WHERE id = $1
 `
 
 func (q *Queries) GetAgentArtifact(ctx context.Context, id uuid.UUID) (AgentArtifact, error) {
@@ -1956,6 +1989,7 @@ func (q *Queries) GetAgentArtifact(ctx context.Context, id uuid.UUID) (AgentArti
 		&i.ToldAt,
 		&i.RemindedAt,
 		&i.StarredAt,
+		&i.SizeBytes,
 	)
 	return i, err
 }
@@ -2834,8 +2868,8 @@ func (q *Queries) KnownAgentAttachmentIDs(ctx context.Context, ids []uuid.UUID) 
 }
 
 const leaveAgentArtifact = `-- name: LeaveAgentArtifact :exec
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at, size_bytes)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 `
 
 type LeaveAgentArtifactParams struct {
@@ -2854,6 +2888,7 @@ type LeaveAgentArtifactParams struct {
 	Seal       string
 	Recipient  string
 	StarredAt  *time.Time
+	SizeBytes  int64
 }
 
 func (q *Queries) LeaveAgentArtifact(ctx context.Context, arg LeaveAgentArtifactParams) error {
@@ -2873,6 +2908,7 @@ func (q *Queries) LeaveAgentArtifact(ctx context.Context, arg LeaveAgentArtifact
 		arg.Seal,
 		arg.Recipient,
 		arg.StarredAt,
+		arg.SizeBytes,
 	)
 	return err
 }
@@ -3106,7 +3142,7 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 }
 
 const listAgentArtifacts = `-- name: ListAgentArtifacts :many
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes FROM agent_artifacts
 WHERE session_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -3146,6 +3182,7 @@ func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifacts
 			&i.ToldAt,
 			&i.RemindedAt,
 			&i.StarredAt,
+			&i.SizeBytes,
 		); err != nil {
 			return nil, err
 		}
@@ -5311,7 +5348,7 @@ func (q *Queries) ListAgentWorkplaces(ctx context.Context, nodeID string) ([]Lis
 }
 
 const listAllAgentArtifacts = `-- name: ListAllAgentArtifacts :many
-SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, artifact.starred_at, session.title AS session_title, session.removed_through
+SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, artifact.starred_at, artifact.size_bytes, session.title AS session_title, session.removed_through
 FROM agent_artifacts AS artifact
 JOIN agent_sessions AS session ON session.id = artifact.session_id
 WHERE artifact.id < $1
@@ -5379,6 +5416,7 @@ func (q *Queries) ListAllAgentArtifacts(ctx context.Context, arg ListAllAgentArt
 			&i.AgentArtifact.ToldAt,
 			&i.AgentArtifact.RemindedAt,
 			&i.AgentArtifact.StarredAt,
+			&i.AgentArtifact.SizeBytes,
 			&i.SessionTitle,
 			&i.RemovedThrough,
 		); err != nil {
@@ -8763,7 +8801,7 @@ func (q *Queries) ShowAgentProject(ctx context.Context, id uuid.UUID) error {
 const starAgentArtifact = `-- name: StarAgentArtifact :one
 UPDATE agent_artifacts SET starred_at = $1
 WHERE id = $2 AND kind <> 'file'
-RETURNING id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at
+RETURNING id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes
 `
 
 type StarAgentArtifactParams struct {
@@ -8793,6 +8831,7 @@ func (q *Queries) StarAgentArtifact(ctx context.Context, arg StarAgentArtifactPa
 		&i.ToldAt,
 		&i.RemindedAt,
 		&i.StarredAt,
+		&i.SizeBytes,
 	)
 	return i, err
 }

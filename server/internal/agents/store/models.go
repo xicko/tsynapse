@@ -67,6 +67,7 @@ type AgentArtifact struct {
 	ToldAt     *time.Time
 	RemindedAt *time.Time
 	StarredAt  *time.Time
+	SizeBytes  int64
 }
 
 type AgentAttachment struct {

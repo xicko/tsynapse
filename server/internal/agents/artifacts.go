@@ -45,6 +45,7 @@ type artifact struct {
 	seal      string
 	sha256    string
 	recipient string
+	sizeBytes int64
 	content   *store.AgentAttachment
 	isWork    bool
 }
@@ -114,7 +115,7 @@ func (c *change) leave(ctx context.Context, left artifact) error {
 	row := store.LeaveAgentArtifactParams{
 		SessionID: c.session.ID, Identity: identity, Kind: left.kind, Title: left.title, Sequence: c.session.LastSequence, LeftAt: c.now,
 		Sha256: left.sha256, Address: left.address, Spellings: spellings, Path: left.path, Seal: seal, Recipient: left.recipient,
-		StarredAt: starredAt,
+		StarredAt: starredAt, SizeBytes: left.sizeBytes,
 	}
 	if left.content != nil || starredAt != nil {
 		row.ContentID = contentID
@@ -158,7 +159,7 @@ func (s *Service) noteSent(ctx context.Context, session store.AgentSession, sent
 	place := storable(sent.Path)
 	name := oneLine(path.Base(strings.ReplaceAll(place, `\`, "/")), pageTitleLimit)
 	_, err := s.change(ctx, session.ID, func(ctx context.Context, made *change) error {
-		return made.leave(ctx, artifact{kind: artifactFile, title: cmp.Or(name, untitledFile), path: place, recipient: oneLine(recipient.Name, pageTitleLimit)})
+		return made.leave(ctx, artifact{kind: artifactFile, title: cmp.Or(name, untitledFile), path: place, recipient: oneLine(recipient.Name, pageTitleLimit), sizeBytes: sent.SizeBytes})
 	})
 	return err
 }

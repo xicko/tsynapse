@@ -7099,6 +7099,10 @@
           "name": {
             "type": "string"
           },
+          "projectName": {
+            "description": "The project of the agent that made it. Absent when no agent did",
+            "type": "string"
+          },
           "recipientId": {
             "description": "The computer or phone that the file is for. Absent when it is for every device",
             "type": "string"
@@ -12120,6 +12124,59 @@
         ],
         "type": "object"
       },
+      "SaveArtifactInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "contentId": {
+            "description": "Or the page, document or picture that is open, exactly as it is",
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "description": "One from the list",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SavedArtifact": {
+        "additionalProperties": false,
+        "properties": {
+          "fileId": {
+            "description": "The file. Missing while it is coming, and for a folder",
+            "format": "uuid",
+            "type": "string"
+          },
+          "groupId": {
+            "description": "The files of a folder that was sent",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kept": {
+            "description": "True when the computer did not answer or no longer has the file, so the copy is of the version that the hub has",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name in Files",
+            "type": "string"
+          },
+          "state": {
+            "description": "saved: there is a copy in Files now. existing: Files had exactly this already, and nothing was added. coming: the hub does not have the file, so its computer sends it now",
+            "enum": [
+              "saved",
+              "existing",
+              "coming"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "name"
+        ],
+        "type": "object"
+      },
       "Screen": {
         "additionalProperties": false,
         "properties": {
@@ -14013,6 +14070,10 @@
           "name": {
             "type": "string"
           },
+          "projectName": {
+            "description": "The project of the agent that made it. Absent when no agent did",
+            "type": "string"
+          },
           "recipientId": {
             "description": "The computer or phone that the file is for. Absent when it is for every device",
             "type": "string"
@@ -14836,6 +14897,47 @@
           }
         },
         "summary": "List what agents left, over all sessions, newest first",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-artifacts/files": {
+      "post": {
+        "operationId": "save-agent-artifact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveArtifactInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedArtifact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put a copy of something that an agent left into Files, where it stays without the session",
         "tags": [
           "agents"
         ]

@@ -118,7 +118,7 @@ func (h *Hub) buildModules() []core.Module {
 	programsService := programs.New(dependencies)
 	dependencies.Releases = programsService
 	filesService := files.New(dependencies)
-	dependencies.Contents = filesService
+	dependencies.Contents, dependencies.Files = filesService, filesService
 	agentsService := agents.New(dependencies)
 	dependencies.Prompts = agentsService
 	dependencies.Projects = agentsService
