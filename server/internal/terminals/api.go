@@ -81,6 +81,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-terminal-projects", http.MethodGet, "/terminal-projects", tag, "List the commands that the projects on a node name", http.StatusOK), s.listProjects)
 	huma.Register(api, pictureOperation(), s.pastePicture)
 	s.registerTmux(api)
+	s.registerAgents(api)
 	sockets.Get("/terminals/{terminalId}/stream", s.stream)
 }
 

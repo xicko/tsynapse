@@ -3807,6 +3807,23 @@ export interface paths {
     readonly patch: operations['update-tag'];
     readonly trace?: never;
   };
+  readonly '/terminal-agents/{agentId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Tell every device that an agent in a terminal of the calling computer waits, is done or goes on */
+    readonly put: operations['tell-terminal-agent'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/terminal-folders': {
     readonly parameters: {
       readonly query?: never;
@@ -5842,6 +5859,21 @@ export interface components {
        * @description About how many tokens Codex keeps for its list of skills, which is 2 percent of the conversation size that its last session told. Missing before the first one
        */
       readonly room?: number;
+    };
+    readonly AgentStateInputBody: {
+      /** @enum {string} */
+      readonly program: 'claude' | 'codex';
+      /** @description The name of its folder */
+      readonly project?: string;
+      /**
+       * @description goesOn takes back what was told before
+       * @enum {string}
+       */
+      readonly state: 'waits' | 'done' | 'failed' | 'goesOn';
+      /** @description What the program calls its session */
+      readonly title?: string;
+      /** @description The window of tmux in which it runs */
+      readonly tmux?: components['schemas']['TmuxChoice'];
     };
     readonly AgentStayingFile: {
       readonly path: string;
@@ -9940,6 +9972,7 @@ export type AgentSiteList = components['schemas']['AgentSiteList'];
 export type AgentSiteView = components['schemas']['AgentSiteView'];
 export type AgentSkill = components['schemas']['AgentSkill'];
 export type AgentSkillList = components['schemas']['AgentSkillList'];
+export type AgentStateInputBody = components['schemas']['AgentStateInputBody'];
 export type AgentStayingFile = components['schemas']['AgentStayingFile'];
 export type AgentTakeBack = components['schemas']['AgentTakeBack'];
 export type AgentTarget = components['schemas']['AgentTarget'];
@@ -18848,6 +18881,40 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Tag'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'tell-terminal-agent': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        /** @description The id that the program itself gave its session */
+        readonly agentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AgentStateInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

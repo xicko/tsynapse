@@ -3910,6 +3910,47 @@
         ],
         "type": "object"
       },
+      "AgentStateInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "program": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "type": "string"
+          },
+          "project": {
+            "description": "The name of its folder",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "state": {
+            "description": "goesOn takes back what was told before",
+            "enum": [
+              "waits",
+              "done",
+              "failed",
+              "goesOn"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "description": "What the program calls its session",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "tmux": {
+            "$ref": "#/components/schemas/TmuxChoice",
+            "description": "The window of tmux in which it runs"
+          }
+        },
+        "required": [
+          "program",
+          "state"
+        ],
+        "type": "object"
+      },
       "AgentStayingFile": {
         "additionalProperties": false,
         "properties": {
@@ -26821,6 +26862,53 @@
         "summary": "Change the name of a tag or what it does",
         "tags": [
           "tags"
+        ]
+      }
+    },
+    "/terminal-agents/{agentId}": {
+      "put": {
+        "operationId": "tell-terminal-agent",
+        "parameters": [
+          {
+            "description": "The id that the program itself gave its session",
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "description": "The id that the program itself gave its session",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tell every device that an agent in a terminal of the calling computer waits, is done or goes on",
+        "tags": [
+          "terminals"
         ]
       }
     },

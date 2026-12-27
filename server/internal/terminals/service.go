@@ -41,6 +41,8 @@ type Service struct {
 	restoring  sync.Mutex
 	isRestored bool
 
+	byHand agentsByHand
+
 	repeats  singleflight.Group
 	pictures picture.Door
 
