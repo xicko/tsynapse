@@ -81,7 +81,7 @@ test('the page says what takes the room, and an older hub leaves that out', asyn
 test('one button copies the text of the hub', async () => {
   const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
   await openApp(hub, '/hub');
-  fireEvent.press(await screen.findByRole('button', { name: 'Copy as Text' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Copy as text' }));
   expect(copy).toHaveBeenCalledWith(status.text);
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
 });

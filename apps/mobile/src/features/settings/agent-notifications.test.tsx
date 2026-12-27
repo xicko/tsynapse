@@ -99,7 +99,7 @@ test('an older hub offers no summary', async () => {
 
 test('the owner leaves out an app and allows another one, but never a bank', async () => {
   await openApp(hub, '/settings');
-  fireEvent.press(await screen.findByRole('button', { name: /Apps for Agents/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /Apps for agents/ }));
   await waitFor(() => expect(screen).toHavePathname('/settings/agent-apps'));
   const choice = (name: string) => screen.getByRole('switch', { name });
   await waitFor(() => expect(choice('Chat')).toBeChecked());

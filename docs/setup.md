@@ -209,11 +209,11 @@ An agent that only rests is not counted, because the next message starts it agai
 The app needs Android 8 or newer.
 
 1. Install Tailscale from the Play Store, sign in with the same account and turn it on.
-2. In the browser of a computer, open the hub and go to **Settings > Connect Another Device**. Scan the code with the camera of the phone and open the link.
+2. In the browser of a computer, open the hub and go to **Settings > Connect another device**. Scan the code with the camera of the phone and open the link.
 3. The app is not there yet, so press **Go on in the browser** on the phone. Then open **Settings > Get the Android app**. This entry is only there when the release has the app, see [step 1](#the-android-app).
 4. Open the file that arrives and install it. Android asks once whether the browser may install apps.
 5. Scan the code again and press **Open in the app**, then **Connect**. Or open the app: it finds a hub with the name `hub` or `tsynapse` by itself, and otherwise you type the address.
-6. The app leads once through the three permissions that it needs. If Android calls one of them a restricted setting, open **App Info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > Background Services**.
+6. The app leads once through the three permissions that it needs. If Android calls one of them a restricted setting, open **App info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > Background services**.
 
 **For push messages** the hub also needs a key of your Firebase project: steps 3 and 4 of [push messages](../apps/mobile/README.md#push-messages). The hub finds it by itself. With several keys in `~/tsynapse/credentials/` the hub uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
 
@@ -231,7 +231,7 @@ There is no app for it yet. Open the hub in Safari.
 An iPhone gets push messages through [Bark](https://github.com/Finb/Bark), a free app. The hub needs no setting for it. Nobody has confirmed this on a real iPhone yet:
 
 1. Install Bark from the App Store, open it and allow its notifications.
-2. Open the hub in Safari on that iPhone, and there **Settings > Push Messages**.
+2. Open the hub in Safari on that iPhone, and there **Settings > Push messages**.
 3. Copy the address that Bark shows, paste it and press **Connect and test**.
 
 Messages then go through the server of that address, first the public one of Bark. With a [server of your own](https://github.com/Finb/bark-server), add it in Bark and paste the new address. The hub has to reach it.

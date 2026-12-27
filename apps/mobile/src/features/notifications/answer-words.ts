@@ -10,7 +10,7 @@ const messages: Readonly<Record<Outcome, (deviceName: string) => string>> = {
   changed: (deviceName) =>
     `${deviceName} shows something else in its place now. Look at the newest message.`,
   off: (deviceName) =>
-    `${deviceName} takes no answers from other devices. Turn it on there, under Background Services.`,
+    `${deviceName} takes no answers from other devices. Turn it on there, under Background services.`,
   failed: (deviceName) => `${deviceName} could not pass it on to the app.`,
   unreachable: (deviceName) =>
     `${deviceName} did not fetch it in 20 seconds. See if it is on and has a network.`,

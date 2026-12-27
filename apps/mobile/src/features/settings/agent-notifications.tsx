@@ -42,7 +42,7 @@ export function AgentNotifications({
           />
         )}
         <Row
-          title="Apps for Agents"
+          title="Apps for agents"
           icon={ListChecks}
           onPress={() => router.push('/settings/agent-apps')}
         />

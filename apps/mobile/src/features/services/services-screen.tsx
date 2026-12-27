@@ -67,7 +67,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
 function OnIphone() {
   return (
     <>
-      <PageTitle>Push Messages</PageTitle>
+      <PageTitle>Push messages</PageTitle>
       <IphoneMessages />
     </>
   );

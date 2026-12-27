@@ -20,6 +20,11 @@ const textsWith = (words, message) =>
     `JSXText[value=/${words}/]`,
   ].map((selector) => ({ selector, message }));
 
+const names = [
+  'Allow|Android|Anthropic|Bark|Claude|Code|Codex|December|Desktop|Disturb|Do|English|Enter|February',
+  'Git|Google|Homebrew|Linux|Mac|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Wake|Wi',
+].join('|');
+
 const words = [
   ...textsWith(
     '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
@@ -35,6 +40,10 @@ const words = [
     message:
       'The line below a row has at most 40 letters. Leave it out unless somebody would do something wrong, lose something or pay without it. More belongs in the sheet of the info icon, see explained/facts.ts.',
   },
+  ...textsWith(
+    `^\\s*(?=[\\w’',-]+( [\\w’',-]+)+[?…]?\\s*$)[A-Z].* (?!(${names})\\b)[A-Z][a-z]+\\b`,
+    'Only the first word of a title, a label or a button has a capital, and names have theirs. Is the word the name of a product, a key or a button of another program? Then add it to `names`.',
+  ),
   ...textsWith(
     '^(?=[^{]*$)(?=\\s*(?:\\S+\\s+){12})\\s*(?:\\S\\s*){101}',
     'A text of the app has about 120 letters at most, 100 without the spaces. Say it in one or two short sentences, or move it into the sheet of the info icon, see explained/facts.ts.',

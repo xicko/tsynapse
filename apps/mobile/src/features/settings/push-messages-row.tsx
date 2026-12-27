@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { useBrowserOnIphone } from '@/features/services/use-browser-on-iphone';
 
 function PushMessages() {
-  return <Row title="Push Messages" icon={Bell} onPress={() => router.push('/services')} />;
+  return <Row title="Push messages" icon={Bell} onPress={() => router.push('/services')} />;
 }
 
 function InBrowser() {

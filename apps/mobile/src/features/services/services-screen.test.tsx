@@ -42,7 +42,7 @@ test('leads to the setting that is missing', async () => {
   expect(screen.queryByText(/Allow restricted/)).toBeNull();
   fireEvent.press(screen.getByRole('button', access));
   expect(screen.getByText(/Allow restricted settings/)).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: 'App Info' }));
+  fireEvent.press(screen.getByRole('button', { name: 'App info' }));
   fireEvent.press(screen.getByRole('button', { name: 'Battery use: Restricted' }));
   expect(phone.calls).toEqual(['mirror settings', 'app info', 'battery question']);
 });

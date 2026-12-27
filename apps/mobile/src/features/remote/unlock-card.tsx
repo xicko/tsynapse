@@ -36,7 +36,7 @@ export function UnlockCard({ device }: { readonly device: Device }) {
   };
 
   return (
-    <ToolCard title="Remote Unlock" icon={Unlock} description="It is sent once and not kept.">
+    <ToolCard title="Remote unlock" icon={Unlock} description="It is sent once and not kept.">
       <SecretField
         label="PIN or password"
         error={mistake ?? problem}

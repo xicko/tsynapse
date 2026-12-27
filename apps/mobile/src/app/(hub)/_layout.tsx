@@ -61,7 +61,7 @@ function StackPage({ options, children }: StackPageProps) {
 
 const noBackButton = () => null;
 
-const servicesTitle = Platform.OS === 'ios' ? 'Push Messages' : 'Background Services';
+const servicesTitle = Platform.OS === 'ios' ? 'Push messages' : 'Background services';
 
 function BackToAgents() {
   return <BackOrTo fallback="/agents" />;
@@ -110,7 +110,7 @@ function HubPages() {
       <Stack.Screen name="settings/tags" options={page('NFC tags')} />
       <Stack.Screen
         name="setup"
-        options={{ ...page('Set Up This Phone'), headerLeft: noBackButton }}
+        options={{ ...page('Set up this phone'), headerLeft: noBackButton }}
       />
       <Stack.Screen name="hub" options={page('Hub')} />
       <Stack.Screen name="shell" options={page('Phone control')} />

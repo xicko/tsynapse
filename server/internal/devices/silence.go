@@ -58,7 +58,7 @@ func (s *Service) aboutSilence(device core.Device, online time.Duration, now tim
 	finding.Level = 1
 	finding.Title = fmt.Sprintf("The app no longer runs on %s", name)
 	finding.Detail = fmt.Sprintf("The phone is online, but it has not reported for %d hours. Its battery and its notifications do not arrive.", int(silent.Hours()))
-	finding.Action = "Open tsynapse there, and look under Settings > Background Services. If the app was removed, turn off battery sync for this device."
+	finding.Action = "Open tsynapse there, and look under Settings > Background services. If the app was removed, turn off battery sync for this device."
 	return finding
 }
 

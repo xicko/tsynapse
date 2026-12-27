@@ -28,6 +28,9 @@ const refused = {
     "const text = 'The hub finds this out from the network of the phone, without its location. It keeps only what is true now, and it has no history.';",
   'a paragraph in a page':
     '<Text>On a phone, turn on Tailscale, point the camera at this code and open the link. The desktop app finds the hub by itself, without a code.</Text>;',
+  'capitals in a title': '<Row title="Change Hub Address" />;',
+  'capitals in a button': '<Button>Copy as Text</Button>;',
+  'capitals beside a name': "const title = 'Open Tailscale Settings';",
   'two lines below a switch':
     '<SwitchRow label="Wake" hint="Lets this hub turn on computers that sleep" />;',
   'two lines below a row, put together':
@@ -41,6 +44,9 @@ const allowed = {
     "const text = 'https://example.com/workspaces/acme/projects/launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved&sort=newest&page=2';",
   'one line below a switch':
     '<SwitchRow label="Sum up" hint="The texts go to Anthropic or OpenAI" />;',
+  'the names of other programs': "const label = 'Approvals during Do Not Disturb';",
+  'a name in letters of its own': "const label = 'Open on GitHub over Wi-Fi with ADB';",
+  'the name of a page in a sentence': "const text = 'Add one with the plus under Devices.';",
   'the name that people know': "const text = 'tsynapse does not answer there.';",
 };
 

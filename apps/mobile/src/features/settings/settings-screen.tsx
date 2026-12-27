@@ -58,19 +58,19 @@ function Settings() {
         <Section label="General">
           <Group>
             <Row
-              title="Change Hub Address"
+              title="Change hub address"
               icon={Globe}
               onPress={() => void openSheet('hub-address-sheet')}
             />
             <Row
-              title="Connect Another Device"
+              title="Connect another device"
               icon={QrCode}
               onPress={() => void openSheet('add-device-sheet')}
             />
             <Row title="Agents" icon={Bot} onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row
-                title="Bottom Bar"
+                title="Bottom bar"
                 icon={PanelBottom}
                 onPress={() => void openSheet('tab-order-sheet')}
               />
@@ -83,13 +83,13 @@ function Settings() {
             />
             {tsynapseNative.services ? (
               <Row
-                title="Background Services"
+                title="Background services"
                 icon={Activity}
                 onPress={() => router.push('/services')}
               />
             ) : null}
             {canUseTags() ? (
-              <Row title="NFC Tags" icon={Nfc} onPress={() => router.push('/settings/tags')} />
+              <Row title="NFC tags" icon={Nfc} onPress={() => router.push('/settings/tags')} />
             ) : null}
             <TrustedAppsRow />
             <PushMessagesRow />

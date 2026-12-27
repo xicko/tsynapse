@@ -42,12 +42,12 @@ function MirrorSection(props: ServiceSectionProps) {
           {mirrorAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
         {mayBeRestricted ? (
-          <Row title="App Info" icon={Info} onPress={() => openScreen(services.openAppInfo)} />
+          <Row title="App info" icon={Info} onPress={() => openScreen(services.openAppInfo)} />
         ) : null}
       </Group>
       {mayBeRestricted ? (
         <Hint>
-          Restricted setting? Open App Info, the menu at the top right, and Allow restricted
+          Restricted setting? Open App info, the menu at the top right, and Allow restricted
           settings.
         </Hint>
       ) : null}

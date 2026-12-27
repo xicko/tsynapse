@@ -37,7 +37,7 @@ test('a new phone is led through the permissions once', async () => {
 
   expect(screen.queryByText(/restricted setting/)).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'Open the list' }));
-  fireEvent.press(screen.getByRole('button', { name: 'App Info' }));
+  fireEvent.press(screen.getByRole('button', { name: 'App info' }));
   expect(step(mirror, 'to do')).toBeOnTheScreen();
   change({ mirrorAllowed: true });
   await lookAgain();

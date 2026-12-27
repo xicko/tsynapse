@@ -139,7 +139,7 @@ describe('a schedule that fails', () => {
 
 describe('the order', () => {
   const openSheet = async () => {
-    fireEvent.press(await screen.findByRole('button', { name: 'Bottom Bar' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Bottom bar' }));
     return within(await screen.findByTestId('tab-order-sheet'));
   };
 

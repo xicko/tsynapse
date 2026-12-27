@@ -18,12 +18,12 @@ function openOn(system: 'web' | 'ios' | 'android', current: string) {
   renderWithHub(hub, <PushMessagesRow />);
 }
 
-const row = () => screen.queryByRole('button', { name: 'Push Messages' });
+const row = () => screen.queryByRole('button', { name: 'Push messages' });
 const wait = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
 test('the browser of an iPhone has the row, because the hub knows what asks', async () => {
   openOn('web', 'iOS');
-  expect(await screen.findByRole('button', { name: 'Push Messages' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Push messages' })).toBeOnTheScreen();
 });
 
 test('the browser of a computer does not, also with an iPhone in the list', async () => {

@@ -7,7 +7,7 @@ import { openApp } from '@/testing/open-app';
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
-const row = /^Apps That Send Without Asking/;
+const row = /^Apps that send without asking/;
 const browser = { packageName: 'com.example.browser', name: 'Browser' };
 const reader = { packageName: 'com.example.reader', name: 'Reader' };
 
@@ -29,6 +29,6 @@ test('an app that may send without asking can be taken back in the settings', as
 
 test('the settings say nothing about it while no app may do it', async () => {
   await openApp(hub, '/settings');
-  await screen.findByRole('button', { name: /^Change Hub Address/ });
+  await screen.findByRole('button', { name: /^Change hub address/ });
   expect(screen.queryByRole('button', { name: row })).toBeNull();
 });

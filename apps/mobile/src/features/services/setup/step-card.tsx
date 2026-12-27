@@ -21,9 +21,9 @@ function RestrictedHelp({ services }: { readonly services: BackgroundServices })
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$textMuted">
-        Restricted setting? Open App Info, the menu at the top right, and Allow restricted settings.
+        Restricted setting? Open App info, the menu at the top right, and Allow restricted settings.
       </Text>
-      <Button onPress={() => openScreen(services.openAppInfo)}>App Info</Button>
+      <Button onPress={() => openScreen(services.openAppInfo)}>App info</Button>
     </YStack>
   );
 }

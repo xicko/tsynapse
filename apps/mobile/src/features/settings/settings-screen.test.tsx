@@ -164,7 +164,7 @@ test('the rest of the screen works while the hub fails', async () => {
 test('the hub address changes only after the new one was checked', async () => {
   act(() => useHubStore.getState().saveHubUrl(hub.url));
   await open();
-  fireEvent.press(screen.getByText('Change Hub Address'));
+  fireEvent.press(screen.getByText('Change hub address'));
   const field = await screen.findByLabelText('Hub address');
 
   hub.reachable = false;

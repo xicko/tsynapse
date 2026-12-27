@@ -56,11 +56,11 @@ export const quickActionGroups: readonly QuickActionGroup[] = [
     rows: [
       [
         { label: 'Mute', icon: VolumeX, input: press('VOLUME_MUTE') },
-        { label: 'Vol Up', name: 'Volume up', icon: Volume2, input: press('VOLUME_UP') },
+        { label: 'Vol up', name: 'Volume up', icon: Volume2, input: press('VOLUME_UP') },
       ],
       [
-        { label: 'Play/Pause', icon: Play, input: press('MEDIA_PLAY_PAUSE') },
-        { label: 'Vol Down', name: 'Volume down', icon: Volume1, input: press('VOLUME_DOWN') },
+        { label: 'Play/pause', icon: Play, input: press('MEDIA_PLAY_PAUSE') },
+        { label: 'Vol down', name: 'Volume down', icon: Volume1, input: press('VOLUME_DOWN') },
       ],
     ],
   },

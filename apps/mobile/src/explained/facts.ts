@@ -49,7 +49,7 @@ export const explained = {
     'When a device was away, an agent on one of your computers says in a few sentences what matters.',
     'With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this.',
     'Codes, passwords and news about money are left out. Long numbers and links are taken out.',
-    'You choose the apps under Apps for Agents. Banks and payments are never sent.',
+    'You choose the apps under Apps for agents. Banks and payments are never sent.',
   ],
   backups: [
     'A backup has the database and all files of the hub, and it is checked after it is made.',

@@ -82,30 +82,32 @@ export function TabOrderSheet() {
   const setByUse = useTabOrderStore((state) => state.setByUse);
   const places = order.flatMap((name) => tabNamed(name) ?? []);
   return (
-    <BottomSheet id="tab-order-sheet" title="Bottom Bar">
-      <ChoiceGroup
-        label="Order"
-        choices={orders}
-        selected={byUse ? 'use' : 'own'}
-        onSelect={(chosen) => setByUse(chosen === 'use', Date.now())}
-        hint={
-          byUse
-            ? 'Most used first, sorted while you are away.'
-            : 'The pages stay where you put them.'
-        }
-      />
-      <Group>
-        {places.map((tab, index) => (
-          <Animated.View key={tab.name} layout={gliding}>
-            <PlaceRow
-              tab={tab}
-              first={index <= 1}
-              last={index === places.length - 1}
-              onMove={(by) => move(tab.name, by)}
-            />
-          </Animated.View>
-        ))}
-      </Group>
+    <BottomSheet id="tab-order-sheet" title="Bottom bar">
+      <SheetScroll>
+        <ChoiceGroup
+          label="Order"
+          choices={orders}
+          selected={byUse ? 'use' : 'own'}
+          onSelect={(chosen) => setByUse(chosen === 'use', Date.now())}
+          hint={
+            byUse
+              ? 'Most used first, sorted while you are away.'
+              : 'The pages stay where you put them.'
+          }
+        />
+        <Group>
+          {places.map((tab, index) => (
+            <Animated.View key={tab.name} layout={gliding}>
+              <PlaceRow
+                tab={tab}
+                first={index <= 1}
+                last={index === places.length - 1}
+                onMove={(by) => move(tab.name, by)}
+              />
+            </Animated.View>
+          ))}
+        </Group>
+      </SheetScroll>
     </BottomSheet>
   );
 }

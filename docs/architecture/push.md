@@ -34,7 +34,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 - The app has one channel for each kind of message, so the owner can silence one kind or let one through Do Not Disturb.
 - When the summary of a bundle goes, Android takes all of its messages away, too.
 
-**Bark** is the way to an iPhone as long as tsynapse is no app of the App Store. The owner opens the hub in Safari there and pastes the address that Bark shows under **Settings > Push Messages**.
+**Bark** is the way to an iPhone as long as tsynapse is no app of the App Store. The owner opens the hub in Safari there and pastes the address that Bark shows under **Settings > Push messages**.
 
 - Taking a message back needs a silent push, which Apple holds back when they are many, and Background App Refresh for Bark. So a message can stay.
 - An iPhone that Bark does not know any more is a problem in **Needs attention**.

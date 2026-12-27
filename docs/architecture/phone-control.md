@@ -18,7 +18,7 @@ The hub needs one port for each phone. It takes the first that is known: the one
 
 **Wireless debugging needs pairing.** The app takes the 6 digits and the port of the window "Pair device with pairing code", and one computer that it named before runs `adb pair`. Wireless debugging has a second port, on the page before that window, which does not pair. `adb` prints the same line for a wrong code and for a port where nobody listens. The owner takes a pairing back on the phone.
 
-**On the phone itself nobody types a port** (Android 11 and newer, **Settings > Background Services > Wireless debugging**). Android closes the window with the code when somebody leaves it, so the 6 digits go into a notification. The app finds the port of the window with mDNS and takes only one that belongs to an address of this phone. The section is hidden while root has opened a port, because that way needs no code.
+**On the phone itself nobody types a port** (Android 11 and newer, **Settings > Background services > Wireless debugging**). Android closes the window with the code when somebody leaves it, so the 6 digits go into a notification. The app finds the port of the window with mDNS and takes only one that belongs to an address of this phone. The section is hidden while root has opened a port, because that way needs no code.
 
 ## A phone, live
 

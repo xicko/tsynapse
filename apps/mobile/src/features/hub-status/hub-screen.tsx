@@ -98,7 +98,7 @@ function Report({ status }: { readonly status: HubStatus }) {
         ) : null}
         <DevicesTold devices={devices} now={now} />
         <YStack gap="$2">
-          <CopyButton label="Copy as Text" text={status.text} />
+          <CopyButton label="Copy as text" text={status.text} />
           <Text px="$1" fontSize="$2" color="$textMuted">
             With the names of your devices, without addresses, notes or notifications.
           </Text>

@@ -141,7 +141,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 
 ## Android background services
 
-`modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.
+`modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background services**.
 
 One SQLite file in `storage/`, left out of backups, holds the address of the hub, the choices and what waits. Each other folder is one service, such as `mirror/`, `push/`, `update/`, `bubble/` or `wireless/`.
 
@@ -159,7 +159,7 @@ An error of Android Lint fails `test:android`. The warnings that were there befo
 
 ### What the owner has to allow
 
-Notification access, notifications and unrestricted battery use are chosen on that screen. Android 13 and newer refuse notification access to an app that came from a file: open App Info, then the menu at the top right, and choose **Allow restricted settings**.
+Notification access, notifications and unrestricted battery use are chosen on that screen. Android 13 and newer refuse notification access to an app that came from a file: open App info, then the menu at the top right, and choose **Allow restricted settings**.
 
 ### Wireless ADB on a rooted phone
 

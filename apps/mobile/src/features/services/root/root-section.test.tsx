@@ -173,7 +173,7 @@ describe('one-time codes', () => {
 
 test('missing access is set up with root, without the settings of Android', async () => {
   await openScreen(rootIs('on'), { mirrorAllowed: false });
-  expect(screen.queryByRole('button', { name: 'App Info' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'App info' })).toBeNull();
   fireEvent.press(
     screen.getByRole('button', { name: 'Send notifications to the hub: Not allowed' }),
   );

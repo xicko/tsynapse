@@ -152,7 +152,7 @@ function AgentField({ draft, targets, problems, onChange }: RuleFieldsProps) {
 
 function TagField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.tags?.length === 0) {
-    return <Nothing>There is no tag yet. Make one under Settings, NFC Tags first.</Nothing>;
+    return <Nothing>There is no tag yet. Make one under Settings, NFC tags first.</Nothing>;
   }
   return (
     <ChoiceGroup
