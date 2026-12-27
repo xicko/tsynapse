@@ -43,6 +43,7 @@ export const session = sessionOf(ids.session, 'Fix the checkout', {
     directory: '/projects/shop/.worktrees/fix-checkout',
     branch: 'fix/checkout',
   },
+  opinions: 1,
   helpers: 1,
   tasks: {
     total: 3,
