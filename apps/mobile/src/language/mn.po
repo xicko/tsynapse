@@ -5084,7 +5084,7 @@ msgstr "Брахиозавр"
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 #, fuzzy
 msgid "branch"
-msgstr "салбар"
+msgstr "branch"
 
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
@@ -5100,7 +5100,7 @@ msgstr "{folder}-ийн worktree эхлэх branch"
 #: apps/mobile/src/features/agents/worktrees/worktree-choice.tsx
 #, fuzzy
 msgid "branches"
-msgstr "салбарууд"
+msgstr "branch-ууд"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
