@@ -17260,7 +17260,7 @@ msgstr "{computer} дээр ажиллаж байна"
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
 #, fuzzy
 msgid "Runs on {computer}, open for this device"
-msgstr "{computer} дээр ажиллаж, энд нээлттэй"
+msgstr "{computer} дээр, энд нээлттэй"
 
 #: apps/mobile/src/features/agents/load/heavy-queue.tsx
 #, fuzzy
