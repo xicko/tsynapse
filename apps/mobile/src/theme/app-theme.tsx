@@ -39,6 +39,8 @@ export const headerOptions = {
   headerShadowVisible: false,
 } as const;
 
+export const lettersInHeader = { maxFontSizeMultiplier: 1.4 } as const;
+
 export function AppTheme({ children }: { readonly children: ReactNode }) {
   const theme = useThemeStore((state) => state.theme);
   const navigation = navigationTheme(theme, useThemeColors());

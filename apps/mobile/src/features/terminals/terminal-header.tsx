@@ -16,6 +16,7 @@ import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 import { ConnectionLine } from '@/events/connection-line';
 import { useArrowShortcut, useShortcut } from '@/keyboard/use-shortcut';
 import type { Direction } from '@/navigation/split/layout';
+import { lettersInHeader } from '@/theme/app-theme';
 
 import type { Split } from './split/use-split';
 
@@ -45,7 +46,7 @@ export function TerminalSelector({ ref, name, onPress }: SelectorProps) {
     >
       <YStack items="center" maxW="100%">
         <XStack items="center" gap="$2" maxW="100%">
-          <Text shrink={1} fontWeight="600" numberOfLines={1}>
+          <Text {...lettersInHeader} shrink={1} fontWeight="600" numberOfLines={1}>
             {name}
           </Text>
           <View shrink={0}>

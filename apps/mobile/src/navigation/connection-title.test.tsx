@@ -53,12 +53,15 @@ test('a page tells once how old its oldest part is, and hidden pages do not coun
   expect(screen.getByRole('heading')).toHaveTextContent('Computers');
 });
 
-test('the title stays as large as the native titles, which do not grow with the letters', () => {
+test('with large letters the title and the line below it still fit into the header', async () => {
   renderWithHub(
     hub,
     <ConnectionWatch>
       <ConnectionTitle>Computers</ConnectionTitle>
     </ConnectionWatch>,
   );
+  await wait(5_000);
   expect(screen.getByRole('heading')).toHaveProp('allowFontScaling', false);
+  const line = screen.getByText('No connection', { includeHiddenElements: true });
+  expect(line).toHaveProp('maxFontSizeMultiplier', 1.4);
 });

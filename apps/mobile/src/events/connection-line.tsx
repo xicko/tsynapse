@@ -4,6 +4,7 @@ import { Reveal, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { useWaitingChanges } from '@/changes/use-pending-changes';
+import { lettersInHeader } from '@/theme/app-theme';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -45,7 +46,13 @@ export function ConnectionLine({ isAlone = false }: { readonly isAlone?: boolean
         maxW="100%"
       >
         <WifiOff size="$icon.small" color="$warningText" />
-        <Text shrink={1} fontSize="$1" color="$warningText" numberOfLines={1}>
+        <Text
+          {...(isAlone ? {} : lettersInHeader)}
+          shrink={1}
+          fontSize="$1"
+          color="$warningText"
+          numberOfLines={1}
+        >
           {text}
         </Text>
       </XStack>
