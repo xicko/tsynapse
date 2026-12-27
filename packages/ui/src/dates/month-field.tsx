@@ -5,7 +5,7 @@ import type { LoadChoosing } from './parts/pick';
 import { PickerField, type PickerFieldProps } from './parts/picker-field';
 import type { DayLimits } from './parts/writings';
 
-const loadChoosing: LoadChoosing = async () => (await import('./parts/choose-month')).ChooseMonth;
+const loadChoosing: LoadChoosing = async () => (await import('./parts/choosing')).ChooseMonth;
 
 export function MonthField({ earliest, latest, ...field }: PickerFieldProps & DayLimits) {
   return (

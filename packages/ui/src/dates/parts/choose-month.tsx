@@ -1,9 +1,9 @@
-import { Months } from '../months';
 import type { ChoosingProps } from './pick';
+import { TwelveMonths } from './twelve-months';
 
 export function ChooseMonth({ label, value, request, onChange }: ChoosingProps) {
   return (
-    <Months
+    <TwelveMonths
       label={label}
       value={value}
       earliest={request.earliest}

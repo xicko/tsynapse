@@ -13,7 +13,10 @@ import {
   SwitchRow,
   Reveal,
 } from '@tsynapse/ui';
+import { Chip } from '@tsynapse/ui/choices/chip';
 import { DateSpanField } from '@tsynapse/ui/dates/date-span-field';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 

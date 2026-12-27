@@ -13,7 +13,7 @@ import {
 
 export type { TimeSpan };
 
-const loadChoosing: LoadChoosing = async () => (await import('./parts/choose-span')).ChooseTimes;
+const loadChoosing: LoadChoosing = async () => (await import('./parts/choosing')).ChooseTimes;
 
 export function TimeSpanField({ value, onChange, ...field }: FieldOf<TimeSpan | undefined>) {
   return (

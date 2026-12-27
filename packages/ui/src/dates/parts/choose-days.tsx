@@ -1,9 +1,9 @@
-import { DaysCalendar } from '../days-calendar';
 import type { ChoosingProps } from './pick';
+import { SeveralDays } from './several-days';
 
 export function ChooseDays({ label, value, request, onChange }: ChoosingProps) {
   return (
-    <DaysCalendar
+    <SeveralDays
       takesFocus
       label={label}
       value={value?.split(',') ?? []}

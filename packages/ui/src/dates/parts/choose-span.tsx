@@ -1,14 +1,14 @@
 import { useState } from 'react';
 
-import { Clock } from '../clock';
-import { SpanCalendar } from '../span-calendar';
+import { HoursAndMinutes } from './hours-and-minutes';
 import type { ChoosingProps } from './pick';
+import { SpanDays } from './span-days';
 import { dateSpanOf, dateSpanText } from './spans';
 import { TwoParts, useHalves, type Side } from './two-parts';
 
 export function ChooseDates({ label, value, request, onChange }: ChoosingProps) {
   return (
-    <SpanCalendar
+    <SpanDays
       takesFocus
       label={label}
       value={dateSpanOf(value)}
@@ -30,9 +30,17 @@ export function ChooseTimes({ label, value, onChange }: ChoosingProps) {
       onSide={setSide}
     >
       {side === 'first' ? (
-        <Clock label={`${label}, from`} value={from} onChange={(first) => change({ first })} />
+        <HoursAndMinutes
+          label={`${label}, from`}
+          value={from}
+          onChange={(first) => change({ first })}
+        />
       ) : (
-        <Clock label={`${label}, to`} value={to} onChange={(second) => change({ second })} />
+        <HoursAndMinutes
+          label={`${label}, to`}
+          value={to}
+          onChange={(second) => change({ second })}
+        />
       )}
     </TwoParts>
   );

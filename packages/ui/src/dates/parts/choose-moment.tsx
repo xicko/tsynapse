@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import { Calendar } from '../calendar';
-import { Clock } from '../clock';
+import { DayCalendar } from './day-calendar';
 import { shortDay } from './day-text';
+import { HoursAndMinutes } from './hours-and-minutes';
 import type { ChoosingProps } from './pick';
 import { TwoParts, useHalves, type Side } from './two-parts';
 
@@ -16,7 +16,7 @@ export function ChooseMoment({ label, value, request, onChange }: ChoosingProps)
       onSide={setSide}
     >
       {side === 'first' ? (
-        <Calendar
+        <DayCalendar
           takesFocus
           label={label}
           value={day}
@@ -28,7 +28,7 @@ export function ChooseMoment({ label, value, request, onChange }: ChoosingProps)
           }}
         />
       ) : (
-        <Clock label={label} value={time} onChange={(second) => change({ second })} />
+        <HoursAndMinutes label={label} value={time} onChange={(second) => change({ second })} />
       )}
     </TwoParts>
   );
