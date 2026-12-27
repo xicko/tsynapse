@@ -1,7 +1,23 @@
-import { pbkdf2 } from 'node:crypto';
-import { promisify } from 'node:util';
-
 import { growthOf, surelyNotLinear, timesLonger } from './growth-of';
+
+type Crypto = {
+  readonly pbkdf2: (
+    password: string,
+    salt: string,
+    rounds: number,
+    length: number,
+    digest: string,
+    done: () => void,
+  ) => void;
+};
+
+const { pbkdf2 } = jest.requireActual<Crypto>('node:crypto');
+
+function workOfAnotherThread(): Promise<void> {
+  return new Promise((done) => {
+    pbkdf2('a', 'b', 100_000, 64, 'sha512', done);
+  });
+}
 
 function steps(count: number): number {
   let sum = 0;
@@ -18,12 +34,10 @@ it('does not take a moment for growth', () => {
   expect(growthOf(timesLonger, steps)).toBeLessThan(surelyNotLinear);
 });
 
-it('does not count what other threads do meanwhile', async () => {
-  const derive = promisify(pbkdf2);
-  const beside: Promise<Buffer>[] = [];
+it.each([1, 2, 3, 4])('does not count what other threads do meanwhile, time %i', async () => {
+  const beside: Promise<void>[] = [];
   const growth = growthOf(timesLonger, (size) => {
-    if (size === timesLonger)
-      beside.push(...Array.from({ length: 4 }, () => derive('a', 'b', 100_000, 64, 'sha512')));
+    if (size === timesLonger) beside.push(...Array.from({ length: 4 }, workOfAnotherThread));
     steps(size * 500_000);
   });
   await Promise.all(beside);
