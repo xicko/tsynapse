@@ -46,7 +46,7 @@ import { mostComments } from './comment-text';
 import { countOfFiles, filesText } from './counts';
 import { obstacleText } from './obstacles';
 import { RangeBar } from './range-bar';
-import { aboutRange, nothingIn } from './range-text';
+import { aboutRange, leftOutText, nothingIn } from './range-text';
 import { everything, keyOf, turnIn, viewOf, type Range } from './ranges';
 import { useComments } from './use-comments';
 import { useLastLook } from './use-last-look';
@@ -68,6 +68,7 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
   const now = useNow();
   const isPanel = usePanelPlace() !== undefined;
   const { added, removed } = changes;
+  const leftOut = leftOutText(changes);
   return (
     <YStack gap="$1" pb="$3">
       <XStack items="center" gap="$2">
@@ -79,6 +80,11 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
       <Text fontSize="$2" color="$textMuted">
         {aboutRange(range, turns, changes, now)}
       </Text>
+      {leftOut ? (
+        <Text fontSize="$2" color="$textMuted">
+          {leftOut}
+        </Text>
+      ) : null}
       <XStack mt="$1" gap="$2" flexWrap="wrap">
         {isPanel ? null : (
           <Button look="outline" onPress={() => returnToSession(session.id)}>
@@ -131,7 +137,7 @@ function FileList(props: FileListProps) {
       return next;
     });
 
-  const nothing = changes.obstacle ? obstacleText(changes.obstacle) : nothingIn(range);
+  const nothing = changes.obstacle ? obstacleText(changes.obstacle) : nothingIn(range, changes);
   const isOver = turnIn(range, turns)?.endedAt !== undefined;
   const isSeenHere = ({ side, view }: LineComment) => view === viewOf(range, side, isOver);
   const isEmpty = countOfFiles(changes) === 0;

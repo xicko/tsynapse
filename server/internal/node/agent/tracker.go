@@ -53,6 +53,7 @@ type tracker struct {
 	held   map[string]chan struct{}
 	noting map[string]chan struct{}
 	paces  map[string]pace
+	others map[string]others
 	closed bool
 }
 
@@ -68,7 +69,7 @@ func openTracker(state *os.Root, directory string, program func(ctx context.Cont
 	return &tracker{
 		state: state, base: base, program: program, patience: patience, limits: limits, logger: logger,
 		lanes: make(chan struct{}, comparedAtOnce), background: background, cancel: cancel,
-		held: map[string]chan struct{}{}, noting: map[string]chan struct{}{}, paces: map[string]pace{},
+		held: map[string]chan struct{}{}, noting: map[string]chan struct{}{}, paces: map[string]pace{}, others: map[string]others{},
 	}, nil
 }
 
@@ -142,6 +143,7 @@ func (t *tracker) begin(ctx context.Context, sessionID, folder string) {
 }
 
 func (t *tracker) capture(ctx context.Context, sessionID, folder string) (git.Baseline, error) {
+	t.forgetOthers(sessionID)
 	if err := t.state.RemoveAll(path.Join(trackedFolder, sessionID)); err != nil {
 		return git.Baseline{}, err
 	}
@@ -257,5 +259,6 @@ func (t *tracker) forget(ctx context.Context, sessionID string) error {
 	defer t.mutex.Unlock()
 	delete(t.held, sessionID)
 	delete(t.paces, sessionID)
+	delete(t.others, sessionID)
 	return nil
 }

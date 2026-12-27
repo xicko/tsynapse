@@ -63,8 +63,12 @@ func (p private) between(ctx context.Context, from, to string) ([]entry, error) 
 	if err != nil {
 		return nil, fmt.Errorf("compare two states of a folder: %w", err)
 	}
+	return entriesOf(records(output))
+}
+
+func entriesOf(listed []string) ([]entry, error) {
 	var entries []entry
-	for pair := range slices.Chunk(records(output), 2) {
+	for pair := range slices.Chunk(listed, 2) {
 		details := strings.Fields(strings.TrimPrefix(pair[0], ":"))
 		if len(pair) != 2 || len(details) != partsOfRaw {
 			return nil, errListing

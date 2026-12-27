@@ -285,14 +285,7 @@ func TestWhatCameFromElsewhereStays(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t)
 			b.repository(map[string]string{"mine.txt": "one\n", "both.txt": first + middle + last, "theirs.txt": "one\n", "gone.txt": "one\n"})
-			elsewhere := filepath.Join(b.home, "elsewhere")
-			b.git(b.folder, "worktree", "add", "-q", "-b", "elsewhere", elsewhere)
-			for path, content := range map[string]string{"both.txt": first + middle + "theirs\n", "theirs.txt": "two\n", "new.txt": "two\n"} {
-				b.write(filepath.Join("..", "home", "elsewhere", path), content)
-			}
-			b.git(elsewhere, "rm", "-q", "gone.txt")
-			b.git(elsewhere, "add", "-A")
-			b.gitAt("2026-01-02T03:04:05Z", elsewhere, "commit", "-qm", "theirs")
+			b.elsewhere(map[string]string{"both.txt": first + middle + "theirs\n", "theirs.txt": "two\n", "new.txt": "two\n", "gone.txt": ""})
 			baseline := b.begin()
 			from := b.snapshot(baseline)
 			b.write("mine.txt", "two\n")

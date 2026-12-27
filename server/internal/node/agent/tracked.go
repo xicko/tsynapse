@@ -39,7 +39,17 @@ func (e *Executor) changes(ctx context.Context, body json.RawMessage, _ *nodelin
 		return nil, errNoSession
 	}
 	return e.compared(ctx, asked.SessionID, func(ctx context.Context, program git.Program, baseline git.Baseline) (git.Changes, time.Time, error) {
-		found, err := program.Changes(ctx, e.tracker.folderOf(asked.SessionID), baseline)
+		folder := e.tracker.folderOf(asked.SessionID)
+		span, isJoined, err := e.tracker.sinceTheBeginning(ctx, program, asked.SessionID, baseline)
+		if err != nil {
+			return git.Changes{}, baseline.Taken, err
+		}
+		if !isJoined {
+			found, err := program.Changes(ctx, folder, baseline)
+			return found, baseline.Taken, err
+		}
+		found, err := program.Between(ctx, folder, baseline, span.from, span.to)
+		found.LeftOut = span.leftOut
 		return found, baseline.Taken, err
 	})
 }
@@ -105,7 +115,7 @@ func (e *Executor) compareFolder(ctx context.Context, sessionID string, compare 
 }
 
 func listed(found git.Changes, since time.Time) nodelink.AgentChanges {
-	answer := nodelink.AgentChanges{Since: since, Nested: found.Nested[:min(len(found.Nested), nestedListed)]}
+	answer := nodelink.AgentChanges{Since: since, LeftOut: found.LeftOut, Nested: found.Nested[:min(len(found.Nested), nestedListed)]}
 	room := pathsListed
 	for _, file := range found.Files {
 		answer.Added += file.Added
@@ -143,7 +153,15 @@ func (e *Executor) diff(ctx context.Context, body json.RawMessage, _ *nodelink.S
 		return nil, errNoSession
 	}
 	return e.comparedFile(ctx, asked, func(ctx context.Context, program git.Program, baseline git.Baseline) ([]string, error) {
-		return program.Diff(ctx, e.tracker.folderOf(asked.SessionID), baseline, asked.Path, asked.From)
+		folder := e.tracker.folderOf(asked.SessionID)
+		span, isJoined, err := e.tracker.sinceTheBeginning(ctx, program, asked.SessionID, baseline)
+		if err != nil {
+			return nil, err
+		}
+		if !isJoined {
+			return program.Diff(ctx, folder, baseline, asked.Path, asked.From)
+		}
+		return program.DiffBetween(ctx, folder, baseline, span.from, span.to, asked.Path, asked.From)
 	})
 }
 

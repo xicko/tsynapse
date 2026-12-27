@@ -44,12 +44,21 @@ func (e *Executor) turns(ctx context.Context, body json.RawMessage, _ *nodelink.
 }
 
 type span struct {
-	from  git.Snapshot
-	to    git.Snapshot
-	since time.Time
+	from    git.Snapshot
+	to      git.Snapshot
+	since   time.Time
+	leftOut int64
 }
 
 func (t *tracker) spanOf(ctx context.Context, program git.Program, sessionID string, baseline git.Baseline, asked nodelink.AgentSpan) (span, error) {
+	found, err := t.wholeSpanOf(ctx, program, sessionID, baseline, asked)
+	if err == nil {
+		found.from, found.leftOut = t.apart(ctx, program, sessionID, baseline, found.from, found.to)
+	}
+	return found, err
+}
+
+func (t *tracker) wholeSpanOf(ctx context.Context, program git.Program, sessionID string, baseline git.Baseline, asked nodelink.AgentSpan) (span, error) {
 	kept, err := t.turnsOf(sessionID)
 	if err != nil {
 		return span{}, err
@@ -83,6 +92,7 @@ func (e *Executor) turnChanges(ctx context.Context, body json.RawMessage, _ *nod
 			return git.Changes{}, span.since, err
 		}
 		found, err := program.Between(ctx, e.tracker.folderOf(asked.SessionID), baseline, span.from, span.to)
+		found.LeftOut = span.leftOut
 		return found, span.since, err
 	})
 }

@@ -234,7 +234,8 @@ func (n *notes) end(ctx context.Context, ended time.Time) {
 
 func (n *notes) close(ctx context.Context, open *turn, now git.Snapshot) {
 	open.To = &now
-	found, err := n.program.Between(ctx, n.tracker.folderOf(n.sessionID), n.baseline, open.From, now)
+	from, _ := n.tracker.apart(ctx, n.program, n.sessionID, n.baseline, open.From, now)
+	found, err := n.program.Between(ctx, n.tracker.folderOf(n.sessionID), n.baseline, from, now)
 	if err != nil {
 		n.tracker.logger.Warn("the changes of a turn are not counted", "session", n.sessionID, "error", withoutPath(err))
 		return
@@ -267,6 +268,7 @@ func (n *notes) tidy() {
 			n.tracker.logger.Warn("old states of a folder stay", "session", n.sessionID, "error", withoutPath(err))
 			return
 		}
+		n.tracker.forgetOthers(n.sessionID)
 		stored, err := git.Stored(folder)
 		if err != nil || stored-n.Stored <= turnsStored*3/4 || len(n.Turns) < 2 {
 			return

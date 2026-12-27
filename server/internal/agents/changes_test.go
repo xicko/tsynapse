@@ -46,7 +46,7 @@ func TestTheChangesOfASessionComeFromItsNode(t *testing.T) {
 	id := b.startOne().ID
 	since := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
 	asked := b.answerWith(nodelink.MethodAgentChanges, nodelink.AgentChanges{
-		Since: since, Unlisted: 2, Added: 12, Removed: 3, Nested: []string{"vendored"},
+		Since: since, Unlisted: 2, Added: 12, Removed: 3, Nested: []string{"vendored"}, LeftOut: 3619,
 		Files: []nodelink.AgentChangedFile{
 			{Kind: "create", Path: "private/new.go", Added: 10, Version: "1.2"},
 			{Kind: "renamed", Path: "logo.png", Hidden: "binary", Version: "1.3"},
@@ -63,7 +63,7 @@ func TestTheChangesOfASessionComeFromItsNode(t *testing.T) {
 		{Kind: "create", Path: "private/new.go", Added: 10, Version: "1.2"},
 		{Kind: "change", Path: "logo.png", Hidden: "binary", Version: "1.3"},
 	}
-	if !slices.Equal(found.Files, wanted) || found.Unlisted != 3 || found.Added != 12 || !found.Since.Equal(since) || !slices.Equal(found.Nested, []string{"vendored"}) {
+	if !slices.Equal(found.Files, wanted) || found.Unlisted != 3 || found.LeftOut != 3619 || found.Added != 12 || !found.Since.Equal(since) || !slices.Equal(found.Nested, []string{"vendored"}) {
 		t.Fatalf("the phone received %+v", found)
 	}
 	if !slices.Equal(*asked, []any{nodelink.AgentChangesAsk{SessionID: id}}) {

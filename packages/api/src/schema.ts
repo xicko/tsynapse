@@ -4361,6 +4361,11 @@ export interface components {
        */
       readonly added: number;
       readonly files: readonly components['schemas']['AgentChangedFile'][];
+      /**
+       * Format: int64
+       * @description How many files are missing in all of this because only commits from elsewhere changed them, for example when the agent took over the main branch
+       */
+      readonly leftOut?: number;
       /** @description Folders with a Git repository of their own, which are left out */
       readonly nested: readonly string[];
       /**

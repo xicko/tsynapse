@@ -60,6 +60,7 @@ const changes: AgentFolderChanges = {
   removed: 3,
   unlisted: 0,
   nested: [],
+  leftOut: 41,
   since: at(-120),
   files: listOf(3, (index) => ({
     path: `src/cart/part-${index}.ts`,

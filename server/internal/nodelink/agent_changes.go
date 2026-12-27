@@ -32,6 +32,7 @@ type AgentChanges struct {
 	Added    int64              `json:"added,omitempty"`
 	Removed  int64              `json:"removed,omitempty"`
 	Nested   []string           `json:"nested,omitempty"`
+	LeftOut  int64              `json:"leftOut,omitempty"`
 }
 
 type AgentChangedFile struct {

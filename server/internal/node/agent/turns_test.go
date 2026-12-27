@@ -92,6 +92,37 @@ func TestEachTurnShowsWhatItChanged(t *testing.T) {
 	}
 }
 
+func TestWhatCameWithMainIsNotOfTheSession(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", "both.txt": "one\n2\n3\n4\n5\n6\n", "theirs.txt": "one\n"})
+	request := b.request(claudeName, folder, "run echo two >> a.txt")
+	b.apart(request)
+	id := request.SessionID
+	b.turnsEnd(id, 1)
+	agenttest.Write(t, filepath.Join(folder, "both.txt"), "theirs\n2\n3\n4\n5\n6\n")
+	agenttest.Write(t, filepath.Join(folder, "theirs.txt"), "two\n")
+	b.computer.Git(folder, "commit", "-qam", "theirs")
+	b.say(id, "run echo mine >> both.txt && git -c user.name=Agent -c user.email=agent@example.com commit -qam mine && git -c user.name=Agent -c user.email=agent@example.com merge -q --no-edit main")
+	if turn := b.turnsEnd(id, 2)[1]; turn.Files != 1 || turn.Added != 1 || turn.Removed != 0 {
+		t.Fatalf("the turn is %+v", turn)
+	}
+	b.expectSpan(id, nodelink.AgentSpan{Turn: 2}, "change both.txt")
+	b.expectSpan(id, nodelink.AgentSpan{After: 1}, "change both.txt")
+	if whole := b.changesOf(id); !slices.Equal(namesOf(whole), []string{"change a.txt", "change both.txt"}) || whole.LeftOut != 1 || whole.Added != 2 {
+		t.Fatalf("the changes are %+v", whole)
+	}
+	for method, asked := range map[string]any{
+		nodelink.MethodAgentDiff:     nodelink.AgentDiff{SessionID: id, Path: "both.txt"},
+		nodelink.MethodAgentTurnDiff: nodelink.AgentTurnDiff{AgentDiff: nodelink.AgentDiff{SessionID: id, Path: "both.txt"}, AgentSpan: nodelink.AgentSpan{Turn: 2}},
+	} {
+		var change nodelink.AgentChange
+		if err := b.call(method, asked, &change); err != nil || change.Diff != "@@ -4,3 +4,4 @@ theirs\n 4\n 5\n 6\n+mine" {
+			t.Errorf("%s gives %+v, %v", method, change, err)
+		}
+	}
+}
+
 func TestTheRunningTurnIsComparedWithTheFolder(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)

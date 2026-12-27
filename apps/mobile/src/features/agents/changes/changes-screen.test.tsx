@@ -104,6 +104,18 @@ test('lists every file and loads a diff only when it is opened', async () => {
   expect(requested()).toHaveLength(1);
 });
 
+test('says how many files came from elsewhere', async () => {
+  await openChanges({ ...changes, leftOut: 3_619 });
+  const leftOut = '3,619 files from commits made elsewhere are left out.';
+  expect(await screen.findByText(leftOut)).toBeOnTheScreen();
+});
+
+test('a folder where only others changed something says so', async () => {
+  await openChanges({ leftOut: 1 });
+  expect(await screen.findByText('Nothing else is different')).toBeOnTheScreen();
+  expect(screen.getByText('1 file from commits made elsewhere is left out.')).toBeOnTheScreen();
+});
+
 test('only a moved file says its path again, and where it was', async () => {
   await openChanges({
     ...changes,

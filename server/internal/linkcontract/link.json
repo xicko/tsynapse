@@ -713,6 +713,10 @@
               "null"
             ]
           },
+          "leftOut": {
+            "format": "int64",
+            "type": "integer"
+          },
           "nested": {
             "items": {
               "type": "string"

@@ -165,14 +165,18 @@ func (p private) commit(ctx context.Context, found gathered, parent, branch stri
 	if parent != "" {
 		arguments = append(arguments, "-p", parent)
 	}
-	output, err := p.runWith(ctx, []string{
-		"GIT_AUTHOR_NAME=" + name, "GIT_AUTHOR_EMAIL=" + email, "GIT_AUTHOR_DATE=" + date,
-		"GIT_COMMITTER_NAME=" + name, "GIT_COMMITTER_EMAIL=" + email, "GIT_COMMITTER_DATE=" + date,
-	}, []byte(message+quietBuilds+"\n"), arguments...)
+	output, err := p.runWith(ctx, signedBy(name, email, date), []byte(message+quietBuilds+"\n"), arguments...)
 	if err != nil {
 		return "", fmt.Errorf("commit the files of a folder: %w", err)
 	}
 	return strings.TrimSpace(string(output)), nil
+}
+
+func signedBy(name, email, date string) []string {
+	return []string{
+		"GIT_AUTHOR_NAME=" + name, "GIT_AUTHOR_EMAIL=" + email, "GIT_AUTHOR_DATE=" + date,
+		"GIT_COMMITTER_NAME=" + name, "GIT_COMMITTER_EMAIL=" + email, "GIT_COMMITTER_DATE=" + date,
+	}
 }
 
 func (p private) newest(files []string) time.Time {

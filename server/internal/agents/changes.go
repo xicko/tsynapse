@@ -43,6 +43,7 @@ type AgentFolderChanges struct {
 	Added    int64              `json:"added" doc:"Lines in all files, also in those that are not in the list"`
 	Removed  int64              `json:"removed"`
 	Nested   []string           `json:"nested" nullable:"false" doc:"Folders with a Git repository of their own, which are left out"`
+	LeftOut  int64              `json:"leftOut,omitempty" doc:"How many files are missing in all of this because only commits from elsewhere changed them, for example when the agent took over the main branch"`
 }
 
 type AgentChangedFile struct {
@@ -137,6 +138,7 @@ func toFolderChanges(found nodelink.AgentChanges) AgentFolderChanges {
 		Added:    max(found.Added, 0),
 		Removed:  max(found.Removed, 0),
 		Nested:   append([]string{}, found.Nested[:min(len(found.Nested), nestedMax)]...),
+		LeftOut:  max(found.LeftOut, 0),
 	}
 	if !found.Since.IsZero() {
 		changes.Since = &found.Since

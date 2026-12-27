@@ -42,8 +42,9 @@ type File struct {
 }
 
 type Changes struct {
-	Files  []File
-	Nested []string
+	Files   []File
+	Nested  []string
+	LeftOut int64
 }
 
 func (p Program) Changes(ctx context.Context, directory string, baseline Baseline) (Changes, error) {

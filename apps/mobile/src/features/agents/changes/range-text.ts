@@ -47,7 +47,16 @@ export function aboutRange(
     : `Everything that is different since ${from}, ${others}. ${hint}`;
 }
 
-export function nothingIn(range: Range): { readonly title: string; readonly message: string } {
+export function leftOutText({ leftOut = 0 }: AgentFolderChanges): string | undefined {
+  if (leftOut === 0) return undefined;
+  return `${filesText(leftOut)} from commits made elsewhere ${leftOut === 1 ? 'is' : 'are'} left out.`;
+}
+
+type Nothing = { readonly title: string; readonly message: string };
+
+export function nothingIn(range: Range, changes: AgentFolderChanges): Nothing {
+  const leftOut = leftOutText(changes);
+  if (leftOut) return { title: 'Nothing else is different', message: leftOut };
   switch (range.name) {
     case 'everything':
       return { title: 'Nothing is different', message: unchanged };

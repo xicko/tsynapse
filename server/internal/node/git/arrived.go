@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -35,10 +36,11 @@ func (p Program) commitsBetween(ctx context.Context, folder string, from, now Sn
 	if err != nil {
 		return Commits{}, err
 	}
-	isHere, err := p.madeIn(ctx, folder)
+	moves, err := p.journal(ctx, folder)
 	if err != nil {
 		return Commits{}, err
 	}
+	isHere := moves.made()
 	var found Commits
 	for _, commit := range all {
 		switch {
@@ -54,24 +56,46 @@ func (p Program) commitsBetween(ctx context.Context, folder string, from, now Sn
 	return found, nil
 }
 
-func (p Program) madeIn(ctx context.Context, folder string) (isHere func(commit string) bool, err error) {
-	moves, err := p.lines(ctx, call{folder: folder, arguments: []string{
-		"log", "--walk-reflogs", "--max-count=" + mostMoves, "--date=unix", "--no-show-signature", "--no-color", "--format=%H %ct %gd", "HEAD",
+type move struct {
+	commit  string
+	parents []string
+	at      int64
+	isMade  bool
+}
+
+type journal []move
+
+func (p Program) journal(ctx context.Context, folder string) (journal, error) {
+	lines, err := p.lines(ctx, call{folder: folder, arguments: []string{
+		"log", "--walk-reflogs", "--max-count=" + mostMoves, "--date=unix", "--no-show-signature", "--no-color", "--format=%H %gd %ct %P", "HEAD",
 	}})
 	if err != nil {
 		return nil, err
 	}
-	here := make(map[string]bool, len(moves))
-	for _, move := range moves {
-		parts := strings.Fields(move)
-		if len(parts) != partsOfMove {
+	moves := make(journal, 0, len(lines))
+	for _, line := range lines {
+		parts := strings.Fields(line)
+		if len(parts) < partsOfMove {
 			return nil, errJournal
 		}
-		if parts[2] == "HEAD@{"+parts[1]+"}" {
-			here[parts[0]] = true
+		written := strings.TrimSuffix(strings.TrimPrefix(parts[1], "HEAD@{"), "}")
+		at, err := strconv.ParseInt(written, 10, 64)
+		if err != nil {
+			return nil, errors.Join(errJournal, err)
+		}
+		moves = append(moves, move{commit: parts[0], parents: parts[partsOfMove:], at: at, isMade: written == parts[2]})
+	}
+	return moves, nil
+}
+
+func (j journal) made() (isHere func(commit string) bool) {
+	here := make(map[string]bool, len(j))
+	for _, move := range j {
+		if move.isMade {
+			here[move.commit] = true
 		}
 	}
-	return func(commit string) bool { return len(moves) == 0 || here[commit] }, nil
+	return func(commit string) bool { return len(j) == 0 || here[commit] }
 }
 
 func (p Program) touchedBy(ctx context.Context, folder string, commits []string) (map[string]bool, error) {
