@@ -6308,6 +6308,8 @@ msgstr "Компьютер {clockTime} үеэс хойш холболтгүй"
 #: apps/mobile/src/features/agents/use-computers.ts
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 #: apps/mobile/src/features/jobs/command-fields.tsx
+#: apps/mobile/src/features/jobs/job-row.tsx
+#: apps/mobile/src/features/problems/largest-left.tsx
 #: apps/mobile/src/features/remote/phone-connection.ts
 #: apps/mobile/src/features/settings/backups/use-copy-offers.ts
 #: apps/mobile/src/features/tags/tag-targets.ts
@@ -18201,6 +18203,7 @@ msgid "Set up this phone"
 msgstr "Энэ утсыг тохируулах"
 
 #: apps/mobile/src/features/agents/start/standing-policy.ts
+#: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 #, fuzzy
 msgid "settings"
 msgstr "тохиргоо"
@@ -24323,6 +24326,11 @@ msgstr "агентуудын хийж чадах зүйлс"
 msgid "What agents do by themselves in the evening and at night appears here."
 msgstr "Агентуудын орой, шөнө өөрсдөө хийсэн зүйл энд гарна."
 
+#: apps/mobile/src/features/problems/largest-left.tsx
+#, fuzzy
+msgid "what agents left"
+msgstr "агентуудын үлдээсэн зүйл"
+
 #: apps/mobile/src/features/devices/agent-use.ts
 #, fuzzy
 msgid "What agents may do"
@@ -24362,6 +24370,11 @@ msgstr "Багцын менежер ашиглалгүй суулгасан пр
 #, fuzzy
 msgid "What devices sent"
 msgstr "Төхөөрөмжүүдийн илгээсэн зүйлс"
+
+#: apps/mobile/src/features/devices/not-back/not-back-section.tsx
+#, fuzzy
+msgid "what did not come back"
+msgstr "дахин эхлээгүй зүйлс"
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 #, fuzzy
@@ -24735,6 +24748,11 @@ msgstr "Хаашаа илгээх вэ?"
 #, fuzzy
 msgid "Where this page is"
 msgstr "Энэ хуудас хаана байгаа нь"
+
+#: apps/mobile/src/features/terminals/watch/agent-watch-queries.ts
+#, fuzzy
+msgid "whether agents tell when they wait"
+msgstr "агент хүлээхдээ мэдэгдэх эсэх"
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 #, fuzzy

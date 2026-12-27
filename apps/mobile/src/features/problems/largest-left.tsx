@@ -6,13 +6,18 @@ import { YStack } from 'tamagui';
 
 import { useLeftByAgents } from '@/features/devices/left-by-agents/left-by-agents-queries';
 import { largestOf, leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
-import { useNode } from '@/features/nodes/nodes-queries';
+import { isTooOld } from '@/features/devices/vitals/vital-queries';
+import { useNodes } from '@/features/nodes/nodes-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 
 export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
-  const node = useNode(deviceId);
+  const nodes = useNodes();
+  useTellMissing(nodes, t`computers`);
+  const node = nodes.data?.find(({ id }) => id === deviceId);
   const isAsked = node?.connected === true && node.capabilities.includes('agent');
-  const { data } = useLeftByAgents(deviceId, isAsked);
-  const largest = data && largestOf(data);
+  const query = useLeftByAgents(deviceId, isAsked);
+  useTellMissing(query, t`what agents left`, !isTooOld(query.error));
+  const largest = query.data && largestOf(query.data);
   const computer = node?.displayName ?? '';
   return (
     <Reveal open={largest !== undefined} inGap="$2.5">

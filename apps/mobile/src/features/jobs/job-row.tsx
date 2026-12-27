@@ -4,9 +4,10 @@ import { Activity, Bell, Bot, CalendarDays, Play } from '@tamagui/lucide-icons';
 import { IconButton, Row } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
 import { deviceTimeZone, timeUntil } from '@/time/format-time';
 
-import { useNode } from '../nodes/nodes-queries';
+import { useNodes } from '../nodes/nodes-queries';
 import { whenWords } from '../later/moments';
 
 import { iconOf, isCommand, isPressed } from './commands';
@@ -67,7 +68,9 @@ function End({ job }: Pick<JobRowProps, 'job'>) {
 
 export function JobRow({ job, now, shown, saysWhere = true }: JobRowProps) {
   const { command } = job.parameters;
-  const computer = useNode(command?.nodeId ?? '')?.displayName;
+  const nodes = useNodes();
+  useTellMissing(nodes, t`computers`, saysWhere && command !== undefined);
+  const computer = nodes.data?.find(({ id }) => id === command?.nodeId)?.displayName;
   const where = saysWhere && computer ? t`On ${computer}` : undefined;
   const detail = command
     ? [where, commandState(job, now)].filter(Boolean).join(' · ')

@@ -5,11 +5,14 @@ import type { Api, Node } from '@tsynapse/api';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
+import { together } from '@/queries/together';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { terminalKeys } from '../keys';
 
 const lastsFor = 5 * 60_000;
+const watchName = () => t`whether agents tell when they wait`;
 
 const watchOptions = (api: Api, nodeId: Node['id']) =>
   queryOptions({
@@ -22,12 +25,17 @@ const watchOptions = (api: Api, nodeId: Node['id']) =>
 
 export function useAgentWatch(nodeId: Node['id'], enabled: boolean) {
   const { api } = useHub();
-  return useQuery({ ...watchOptions(api, nodeId), enabled }).data;
+  const query = useQuery({ ...watchOptions(api, nodeId), enabled });
+  useTellMissing(query, watchName());
+  return query.data;
 }
 
 export function useSilentComputers(nodeIds: readonly Node['id'][]): readonly Node['id'][] {
   const { api } = useHub();
   const watches = useQueries({ queries: nodeIds.map((nodeId) => watchOptions(api, nodeId)) });
+  const isLoading = watches.some((watch) => watch.isLoading);
+  const asked = together(Object.fromEntries(watches.entries()));
+  useTellMissing({ ...asked, isLoading }, watchName());
   return nodeIds.filter((_, index) => {
     const watch = watches[index]?.data;
     return watch?.available && (!watch.on || watch.silent?.length) && !watch.unreadable;

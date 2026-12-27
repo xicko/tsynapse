@@ -10,6 +10,7 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useSettings } from '@/features/settings/settings-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -33,7 +34,8 @@ const goesByItself = t`A finished worktree of an agent goes by itself after a qu
 type WorktreesProps = { readonly node: Node; readonly list: AgentLeftoverList };
 
 function AboutWorktrees({ node, list }: WorktreesProps) {
-  const { settings } = useSettings();
+  const { query, settings } = useSettings();
+  useTellMissing(query, t`settings`);
   const isRemoving = settings?.removeDoneWorktrees === true && node.os !== 'windows';
   return (
     <Text px="$1" fontSize="$2" color="$textMuted">

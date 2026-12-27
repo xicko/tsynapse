@@ -5,10 +5,11 @@ import { type MenuItem, Reveal, Row, Section, showMenu, Text } from '@tsynapse/u
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 
 import { useBelongsHere, type WhenItComes } from '@/queries/arrives-together';
-import { useAwaited } from '@/queries/awaited-parts';
+import { useTellMissing } from '@/queries/missing-parts';
 import { sinceTime } from '@/time/format-time';
 
 import { useIsOwn } from '../history/use-is-own';
+import { isTooOld } from '../vitals/vital-queries';
 
 import { useChooseNotBack, useNotBack } from './not-back-queries';
 
@@ -53,9 +54,10 @@ type NotBackSectionProps = {
 };
 
 export function NotBackSection({ device, now, onlyIf }: NotBackSectionProps) {
-  const { data, isLoading } = useNotBack(device.id);
-  useAwaited(isLoading);
+  const query = useNotBack(device.id);
+  const { data, error } = query;
   const isOwn = useIsOwn(device);
+  useTellMissing(query, t`what did not come back`, isOwn && !isTooOld(error));
   const items = isOwn ? (data?.items ?? []) : [];
   const belongsHere = useBelongsHere(items.length > 0, onlyIf);
   return (

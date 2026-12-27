@@ -103,3 +103,18 @@ test('waits for the computer of a device that the list knows already', async () 
   expect(inOrder()).toEqual(inTime);
   expect(screen.queryByText('Show the processor and the memory')).not.toBeOnTheScreen();
 });
+
+test.each([
+  { who: 'a computer that fails', status: 500, isSaid: true },
+  { who: 'a computer that is too old for it', status: 409, isSaid: false },
+])('$who says so only when Retry can help', async ({ status, isSaid }) => {
+  const gate = createGate();
+  gate.open();
+  answerWithComputerAt(gate);
+  hub.fail('get', '/devices/{deviceId}/not-back', status);
+  await openApp(hub, '/devices/desk');
+  await pass(500);
+  expect(screen.getByText('Battery')).toBeOnTheScreen();
+  const said = screen.queryAllByText(/^Did not load: .*what did not come back/);
+  expect(said).toHaveLength(isSaid ? 1 : 0);
+});
