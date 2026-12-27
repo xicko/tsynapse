@@ -67,8 +67,8 @@ function useWindowKeys(run: (event: KeyboardEvent, isHeld: boolean) => void) {
   };
 }
 
-const isInMenu = ({ target }: KeyboardEvent) =>
-  target instanceof Element && target.closest('[role=menu]') !== null;
+const isIn = (part: 'menu' | 'alertdialog', { target }: KeyboardEvent) =>
+  target instanceof Element && target.closest(`[role=${part}]`) !== null;
 
 function Heading({ children }: { readonly children: string }) {
   return (
@@ -100,17 +100,19 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
     remove(entry);
   };
 
+  const reply = (agreed: boolean) => {
+    answer(agreed);
+    focusOn(field);
+  };
+
   const act = (key: PanelKey) => {
     if (key.kind === 'leave') {
-      if (question) answer(false);
+      if (question) reply(false);
       else void shell.hidePanel();
     } else if (key.kind === 'move') {
       choose(place + key.by);
     } else if (key.kind === 'take') {
-      if (question) {
-        answer(true);
-        return;
-      }
+      if (question) return;
       const entry = key.place === undefined ? chosen : entries[key.place];
       if (entry) take(entry);
     } else if (chosen && key.kind === 'pin' && canPin) {
@@ -121,7 +123,8 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
   };
 
   const forgetKeys = useWindowKeys((event, isHeld) => {
-    if (isInMenu(event)) return;
+    if (isIn('menu', event)) return;
+    if (isIn('alertdialog', event) && event.key !== 'Escape') return;
     const key = panelKeyOf(event, typed);
     if (!key) {
       focusOn(field);
@@ -207,7 +210,7 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
           </Text>
         ) : null}
       </ScrollView>
-      <PanelQuestion question={question} onAnswer={answer} />
+      <PanelQuestion question={question} onAnswer={reply} />
       <PanelFooter
         shell={shell}
         state={state}

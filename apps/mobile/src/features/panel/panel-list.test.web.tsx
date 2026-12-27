@@ -1,4 +1,5 @@
 import type { Clip, PinnedClip } from '@tsynapse/api';
+import { MenuHost } from '@tsynapse/ui';
 
 import type * as ClipQueries from '@/features/clipboard/clip-queries';
 import { useDesktopStore } from '@/desktop/desktop-store';
@@ -52,7 +53,12 @@ const clip = (id: string, text: string, part: Partial<Clip> = {}): Clip => ({
 function Drawn() {
   const state = useDesktopStore((store) => store.state);
   const found = findShell();
-  return found && state ? <PanelList shell={found} state={state} withPictures /> : null;
+  return found && state ? (
+    <>
+      <PanelList shell={found} state={state} withPictures />
+      <MenuHost />
+    </>
+  ) : null;
 }
 
 const field = () => document.querySelector('input') as HTMLInputElement;
@@ -184,6 +190,7 @@ test('the first pin asks once, and a secret cannot be pinned', async () => {
   await press('π', { altKey: true }, 'KeyP');
   expect(mockPin).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain('and in its backups');
+  expect(document.activeElement).toBe(button('Pin it'));
   await press('Escape');
   await isGone('and in its backups');
   expect(shell.calls.hidePanel).not.toHaveBeenCalled();
@@ -196,6 +203,26 @@ test('the first pin asks once, and a secret cannot be pinned', async () => {
   await press('ArrowDown');
   await press('π', { altKey: true }, 'KeyP');
   expect(mockPin.mock.lastCall?.[0].id).toBe('3');
+});
+
+test('before everything goes, the keyboard starts on Cancel', async () => {
+  const ask = async () => {
+    await doing(() => document.querySelector<HTMLElement>('button[aria-label="More"]')?.click());
+    const entries = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    await doing(() => entries.find(({ textContent }) => textContent === 'Clear…')?.click());
+  };
+  await ask();
+  expect(document.activeElement).toBe(button('Cancel'));
+  await press('Enter');
+  expect(mockDeleteAll).not.toHaveBeenCalled();
+  await press('Escape');
+  await isGone('that is not pinned');
+  expect(document.activeElement).toBe(field());
+  expect(shell.calls.hidePanel).not.toHaveBeenCalled();
+  await ask();
+  await doing(() => button('Delete')?.click());
+  expect(mockDeleteAll).toHaveBeenCalledTimes(1);
+  expect(taken()).toBeUndefined();
 });
 
 test('a text is deleted with the keys, but not by a held key or while somebody corrects the search', async () => {

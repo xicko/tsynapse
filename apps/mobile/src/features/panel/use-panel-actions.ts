@@ -59,6 +59,7 @@ export function usePanelActions(shell: DesktopShell) {
         setQuestion({
           text: pinNote,
           yes: t`Pin it`,
+          because: 'access',
           run: () => {
             notePinExplained();
             pinClip(clip);
@@ -77,6 +78,7 @@ export function usePanelActions(shell: DesktopShell) {
     setQuestion({
       text: t`Delete everything that is not pinned, on all your devices?`,
       yes: t`Delete`,
+      because: 'lost',
       run: () => deleteAll(),
     });
 
