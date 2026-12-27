@@ -3,6 +3,7 @@ import { act, waitFor } from '@testing-library/react-native';
 
 import { FakeSocket, lastSocket } from './fake-socket';
 import { GuardWatch } from './guard-watch';
+import { patternOf } from './path-pattern';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Path = keyof paths;
@@ -35,10 +36,6 @@ type PublishedEvent = { [E in HubEvent as E['type']]: Pick<E, 'type' | 'data'> }
 
 const prefix = '/api/v1';
 const heartbeat = 30_000;
-
-function patternOf(path: string): RegExp {
-  return new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
-}
 
 export function json(status: number, body: unknown, type = 'application/json'): Response {
   if (body === undefined) return new Response(null, { status: 204 });

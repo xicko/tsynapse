@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
+import { isRecord } from '@/storage/is-record';
 
 import { policies, type ApprovalPolicy } from '../names';
 
@@ -19,10 +20,6 @@ type LastStartState = {
   readonly byHub: StartsByHub;
   readonly remember: (hubUrl: string, start: LastStart) => void;
 };
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null;
-}
 
 function isBranches(value: unknown): boolean {
   return isRecord(value) && Object.values(value).every((branch) => typeof branch === 'string');

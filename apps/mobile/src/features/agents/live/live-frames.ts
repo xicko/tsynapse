@@ -1,3 +1,5 @@
+import { isRecord } from '@/storage/is-record';
+
 export type LiveKind = 'message' | 'thinking' | 'output' | 'checking';
 
 export type LiveBlock = {
@@ -27,10 +29,6 @@ const kinds: ReadonlySet<unknown> = new Set<LiveKind>([
   'checking',
 ]);
 
-function isObject(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null;
-}
-
 function isKind(value: unknown): value is LiveKind {
   return kinds.has(value);
 }
@@ -50,7 +48,7 @@ function readAll<Item>(
   read: (fields: Fields) => Item | undefined,
 ): readonly Item[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(isObject).flatMap((fields) => read(fields) ?? []);
+  return value.filter(isRecord).flatMap((fields) => read(fields) ?? []);
 }
 
 function readFrame(fields: Fields): LiveFrame | undefined {
@@ -80,7 +78,7 @@ function readFrame(fields: Fields): LiveFrame | undefined {
 export function parseLiveFrame(message: string): LiveFrame | undefined {
   try {
     const value: unknown = JSON.parse(message);
-    return isObject(value) ? readFrame(value) : undefined;
+    return isRecord(value) ? readFrame(value) : undefined;
   } catch {
     return undefined;
   }

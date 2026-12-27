@@ -212,6 +212,15 @@ const casts = [
   },
 ];
 
+const comparisons = [
+  {
+    selector:
+      "BinaryExpression[operator=/^[!=]==?$/][left.callee.object.name='JSON'][right.callee.object.name='JSON']",
+    message:
+      'The same values in another order would count as different. Use shallow of zustand/shallow.',
+  },
+];
+
 const wholeStore =
   'This draws the component again with each change of the store. Take only what it shows: useThemeStore((state) => state.choice).';
 const stores = [
@@ -236,7 +245,7 @@ const keysOfQueries = [
   selector: `CallExpression[callee.property.name=/^[gs]etQueryData$/]${written}`,
   message: typeFromOptions,
 }));
-const code = [...casts, ...stores, ...keysOfQueries];
+const code = [...casts, ...comparisons, ...stores, ...keysOfQueries];
 
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',

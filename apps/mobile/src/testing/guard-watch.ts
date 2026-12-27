@@ -4,9 +4,9 @@ import { SheetManager } from '@tsynapse/ui/sheets';
 import { guards, type Guard } from '@/changes/guards';
 import { useHiddenStore } from '@/changes/hidden-store';
 
-type Sent = { readonly method: string; readonly path: string };
+import { patternOf } from './path-pattern';
 
-const patternOf = (path: string) => new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
+type Sent = { readonly method: string; readonly path: string };
 
 const known = Object.entries(guards).map(([route, guard]) => ({
   route,

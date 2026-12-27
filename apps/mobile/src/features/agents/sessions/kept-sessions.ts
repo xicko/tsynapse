@@ -4,6 +4,7 @@ import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
 import { listedItems, withoutItem, type Pages } from '@/queries/pages';
 
 import { agentKeys } from '../keys';
+import { isAtWork } from '../live/in-turn';
 import { isPinned } from '../overview/arrange-sessions';
 
 import { sessionOptions } from './session-options';
@@ -12,8 +13,6 @@ type Hub = { readonly api: Api; readonly queryClient: QueryClient };
 type Change = (known: AgentSession | undefined) => AgentSession | undefined;
 type SessionPages = Pages<AgentSession>;
 type Projects = readonly AgentProject[];
-
-const atWork: ReadonlySet<AgentSession['state']> = new Set(['starting', 'working', 'waiting']);
 
 const pagedLists: readonly {
   readonly queryKey: QueryKey;
@@ -121,10 +120,10 @@ function changeRunning(queryClient: QueryClient, id: string, change: Change) {
     const known = data?.find((item) => item.id === id);
     const session = change(known);
     if (!data || !session || session === known) continue;
-    const isAtWork = atWork.has(session.state) && !session.archived;
+    const isListed = isAtWork(session) && !session.archived;
     const others = data.filter((item) => item.id !== id);
     const inPlace = data.map((item) => (item.id === id ? session : item));
-    if (isAtWork) write(queryClient, queryKey, known ? inPlace : [session, ...others]);
+    if (isListed) write(queryClient, queryKey, known ? inPlace : [session, ...others]);
     else if (known) write(queryClient, queryKey, others);
   }
 }

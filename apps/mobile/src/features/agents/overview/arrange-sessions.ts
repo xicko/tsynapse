@@ -1,9 +1,9 @@
 import type { AgentSession } from '@tsynapse/api';
 
-const running: ReadonlySet<AgentSession['state']> = new Set(['starting', 'working', 'waiting']);
+import { isAtWork } from '../live/in-turn';
 
 export function isRunning(session: AgentSession): boolean {
-  return running.has(session.state) || session.continues !== undefined;
+  return isAtWork(session) || session.continues !== undefined;
 }
 
 export function isOpinion({ begunBy }: AgentSession): boolean {

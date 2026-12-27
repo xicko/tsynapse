@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
+import { isRecord } from '@/storage/is-record';
 
 export type Answerer = {
   readonly nodeId: string;
@@ -15,10 +16,6 @@ type AnswererState = {
   readonly byHub: AnswererByHub;
   readonly choose: (hubUrl: string, answerer: Answerer | undefined) => void;
 };
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null;
-}
 
 function isAnswerer(value: unknown): value is Answerer {
   return (

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
+import { isRecord } from '@/storage/is-record';
 
 import { completeOrder, countOpening, moveTab, rankTabs, type TabUse, type Use } from './rank-tabs';
 import { tabNamed, type TabName } from './tabs';
@@ -13,10 +14,6 @@ type TabOrderState = SavedOrder & {
   readonly move: (name: TabName, by: -1 | 1) => void;
   readonly setByUse: (byUse: boolean, now: number) => void;
 };
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null;
-}
 
 function isUse(value: unknown): value is Use {
   return isRecord(value) && Number.isFinite(value['score']) && Number.isFinite(value['at']);

@@ -1,4 +1,6 @@
 import { t } from '@lingui/core/macro';
+import { shallow } from 'zustand/shallow';
+
 import { retryDelay } from '@/hub/retry-delay';
 import { openSocket } from '@/hub/traffic';
 
@@ -135,7 +137,7 @@ export function createScreenConnection({
 
   function follow() {
     const wanted = pace.review();
-    if (JSON.stringify(wanted) === JSON.stringify(asked)) return;
+    if (shallow(wanted, asked)) return;
     asked = wanted;
     tell({ quality: wanted });
   }

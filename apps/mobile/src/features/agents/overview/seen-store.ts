@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
+import { isRecord } from '@/storage/is-record';
 
 const keptSessions = 500;
 
@@ -17,10 +18,6 @@ type SeenState = {
   readonly begin: (hubUrl: string) => void;
   readonly look: (hubUrl: string, sessionId: string, sequence: number) => void;
 };
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null;
-}
 
 function isSeen(value: unknown): value is Seen {
   return isRecord(value) && typeof value['since'] === 'number' && isRecord(value['sequences']);

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { faded, focusRing, scale, StatusDot, Text, useChosenInView } from '@tsynapse/ui';
-import { Platform, ScrollView } from 'react-native';
+import { faded, focusRing, readAsOne, scale, StatusDot, Text, useChosenInView } from '@tsynapse/ui';
+import { ScrollView } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { pageEdge } from '@/components/page-column';
@@ -9,7 +9,6 @@ import { arrowKeys } from '@/navigation/arrow-keys';
 import { ChatFace, chatFaceSize } from './chat-face';
 import type { ChatPlace } from './chat-places';
 
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const itemWidth = scale.space[9];
 const beside = pageEdge / 2;
 
@@ -24,7 +23,7 @@ function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
   const isNew = place.isNew && !shown;
   return (
     <View
-      {...reachable}
+      {...readAsOne}
       tag="button"
       role="tab"
       aria-selected={shown}

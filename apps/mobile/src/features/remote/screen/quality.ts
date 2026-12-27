@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { ScreenQuality } from '@tsynapse/api';
+import { shallow } from 'zustand/shallow';
 
 export type Quality = ScreenQuality;
 
@@ -39,8 +40,6 @@ const bitsInByte = 8;
 const sharpEnough = 0.9;
 
 const middleOf = (sorted: readonly number[]) => sorted[Math.floor(sorted.length / 2)] ?? 0;
-
-const isSame = (one: Quality, other: Quality) => JSON.stringify(one) === JSON.stringify(other);
 
 function withSide(level: number, largestSide: number): Quality {
   const wanted = levels[level] ?? standard;
@@ -100,7 +99,7 @@ export function createPace(now: () => number = Date.now) {
 
   function raise() {
     if (level >= levels.length - 1 || now() - calmSince < patience) return;
-    if (isSame(withSide(level + 1, largestSide), current())) return;
+    if (shallow(withSide(level + 1, largestSide), current())) return;
     level += 1;
     raisedAt = now();
     calmSince = now();

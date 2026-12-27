@@ -1,3 +1,5 @@
+import { isRecord } from '@/storage/is-record';
+
 export type Replay = {
   readonly bytes: number;
   readonly complete: boolean;
@@ -10,10 +12,6 @@ export type HubNotice =
   | { readonly kind: 'input'; readonly room: number }
   | { readonly kind: 'computer'; readonly isAway: boolean }
   | { readonly kind: 'exit'; readonly exitCode: number };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 function read(text: string): unknown {
   try {
