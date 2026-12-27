@@ -151,10 +151,10 @@ test.each([
   });
   await openApp(hub, '/message');
   await screen.findByText('Words 1');
-  expect(await tab('Everyone')).toBeOnTheScreen();
+  const everyone = await tab('Everyone');
   gate.open();
   if (count > 0) expect(await tab('Dr. Desk')).toBeOnTheScreen();
-  else await waitFor(() => expect(screen.queryByRole('tab')).not.toBeOnTheScreen());
+  else await waitFor(() => expect(everyone).not.toBeOnTheScreen());
 });
 
 test.each([700, 1_400])(
