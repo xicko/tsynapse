@@ -1,5 +1,6 @@
 import type { Device, Job } from '@tsynapse/api';
 
+import { useComputersWithAgents } from '@/features/agents/conversations/computers-with-agents';
 import { isComputer } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
 import { phonesOf } from '@/features/devices/presence';
@@ -21,36 +22,59 @@ const named = ({ id, displayName }: Device): Choice => ({ value: id, label: disp
 const labelOf = (choices: readonly Choice[], id: string) =>
   choices.find(({ value }) => value === id)?.label;
 
+const ringsLoudly = 'At alarm volume, also when silent, for 2 minutes.';
+
 const shortAddress = (page: string) => page.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
-export function useRuleTargets() {
+export function useRuleTargets(before: RuleDraft) {
   const { data: devices } = useDevices();
   const { data: jobs } = useJobs();
-  const { kinds } = useProblems();
+  const { kinds, query: problems } = useProblems();
   const { data: tags } = useTags();
   const { data: shown } = usePageScreens();
+  const withAgents = useComputersWithAgents();
   const all = devices ?? [];
-  const wakeable = all.filter((device) => isComputer(device) && !device.hostsHub);
+  const computers = all.filter(isComputer);
+  const sleepers = computers.filter(({ hostsHub }) => !hostsHub);
+  const wakeable = sleepers.filter(
+    ({ id, wakeHelp }) => wakeHelp?.chance !== 'no-card' || before.computers.includes(id),
+  );
+  const agentWas = before.trigger === 'agent-done' ? before.deviceId : undefined;
+  const androids = all.filter(({ os }) => os.toLowerCase() === 'android');
+  const ringing = androids.filter(
+    ({ id, facts }) => facts?.appVersion !== undefined || before.phones.includes(id),
+  );
   return {
     areKnown: devices !== undefined && jobs !== undefined,
     phones: phonesOf(all).map(named),
     devices: all.map(named),
-    everyComputer: all.filter(isComputer).map(named),
+    agentComputers: computers
+      .filter(
+        ({ id }) =>
+          id === agentWas || id === before.agentOn || withAgents.some(({ node }) => node.id === id),
+      )
+      .map(named),
     computers: wakeable.map(named),
-    ringing: all.filter(({ os }) => os.toLowerCase() === 'android').map(named),
+    ringing: ringing.map(named),
+    aboutRinging:
+      ringing.length < androids.length
+        ? `Only phones with the tsynapse app. ${ringsLoudly}`
+        : ringsLoudly,
     screens: all.filter(({ id }) => shown?.items.some((one) => one.deviceId === id)).map(named),
     screensAreKnown: devices !== undefined && shown !== undefined,
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
     problems: kinds.map(({ kind, label }): Choice => ({ value: kind, label })),
+    problemsAreLoading: problems.isLoading,
     tags: tags?.map(({ id, name }): Choice => ({ value: id, label: name })),
-    whyNot: (ids: readonly string[]) =>
+    aboutWaking: (ids: readonly string[]) =>
       wakeable
         .filter(({ id }) => ids.includes(id))
         .flatMap((device) => {
           const reason = whyNobodyWakes(device);
           return reason ? [`${device.displayName}: ${reason}`] : [];
         })
-        .join('\n'),
+        .join('\n') ||
+      (wakeable.length < sleepers.length ? 'Only computers with a known network card.' : undefined),
   };
 }
 
@@ -77,9 +101,9 @@ function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
   return name ? triggerWords({ kind }, name) : undefined;
 }
 
-function agentWords(task: string, on: string | undefined, { everyComputer }: RuleTargets): string {
+function agentWords(task: string, on: string | undefined, { agentComputers }: RuleTargets): string {
   if (!on) return actionWords('start-agent', `“${task}”`);
-  const computer = labelOf(everyComputer, on);
+  const computer = labelOf(agentComputers, on);
   return actionWords('start-agent', computer && `on ${computer} “${task}”`);
 }
 

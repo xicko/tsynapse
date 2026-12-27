@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { useDraftStore } from '@/drafts/draft-store';
 import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
+import { computer } from '@/features/agents/testing/fake-agents';
 import { JobsScreen } from '@/features/jobs/jobs-screen';
 import { openPage as goTo } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
@@ -30,6 +31,12 @@ const pick = (role: 'radio' | 'checkbox', name: string) =>
   fireEvent.press(screen.getByRole(role, { name }));
 const bodies = (method: string) =>
   hub.requests.filter((request) => request.method === method).map(({ body }) => body);
+
+async function chooseProblem(name: string) {
+  fireEvent.press(await screen.findByRole('button', { name: /^Which problem, / }));
+  fireEvent.press(await screen.findByRole('radio', { name }));
+  await sheetToClose('Which problem');
+}
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -59,9 +66,17 @@ beforeEach(() => {
   hub.answer('get', '/message-computers', {
     items: [{ deviceId: 'desk', readAt: '2026-12-26T00:00:00Z' }],
   });
+  hub.answer('get', '/nodes', {
+    items: [computer('desk', { capabilities: [] }), computer('server')],
+  });
   hub.answer('get', '/devices', {
     items: [
-      createDevice({ id: 'phone', displayName: 'phone', os: 'android' }),
+      createDevice({
+        id: 'phone',
+        displayName: 'phone',
+        os: 'android',
+        facts: { kind: 'phone', appVersion: 'test' },
+      }),
       createDevice({ id: 'desk', displayName: 'desk', os: 'linux' }),
       createDevice({ id: 'server', displayName: 'server', os: 'linux', hostsHub: true }),
     ],
@@ -218,7 +233,7 @@ test('a problem starts an agent with a task', async () => {
   press('New rule');
   await screen.findByRole('radio', { name: 'phone' });
   pick('radio', 'There is a problem');
-  fireEvent.press(await screen.findByRole('radio', { name: 'The disk of a computer is full' }));
+  await chooseProblem('The disk of a computer is full');
   pick('checkbox', 'Start an agent');
   fireEvent.changeText(screen.getByLabelText('What should it do?'), 'Look what fills it');
   const sentence = 'When the disk of a computer is full, ask an agent “Look what fills it”';
@@ -238,6 +253,40 @@ test('a problem starts an agent with a task', async () => {
   await sheetToClose('New rule');
 });
 
+test('the form offers what can work, and what the rule has already', async () => {
+  const nobody = { chance: 'no-card', helpers: [] } as const;
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'desk', displayName: 'desk', os: 'linux' }),
+      createDevice({ id: 'cloud', displayName: 'cloud', os: 'linux', wakeHelp: nobody }),
+      createDevice({ id: 'old', displayName: 'old', os: 'linux', wakeHelp: nobody }),
+      createDevice({ id: 'spare', displayName: 'spare', os: 'android' }),
+    ],
+  });
+  hub.answer('get', '/nodes', {
+    items: [computer('desk'), computer('cloud', { capabilities: [] })],
+  });
+  const rule = createRule({
+    trigger: { kind: 'problem' },
+    actions: [{ kind: 'wake', deviceId: 'old' }],
+  });
+  rules = [rule];
+  await openRules();
+  act(() => void openSheet('rule-sheet', { rule }));
+  expect(await screen.findByRole('checkbox', { name: 'desk' })).toBeOnTheScreen();
+  expect(screen.getByRole('checkbox', { name: 'old' })).toBeChecked();
+  expect(screen.queryByRole('checkbox', { name: 'cloud' })).toBeNull();
+  expect(screen.getByText('old: No network card of it is known')).toBeOnTheScreen();
+  pick('checkbox', 'old');
+  expect(screen.getByRole('checkbox', { name: 'old' })).not.toBeChecked();
+  expect(screen.getByText('Only computers with a known network card.')).toBeOnTheScreen();
+  pick('checkbox', 'Ring a phone');
+  expect(screen.queryByRole('checkbox', { name: 'spare' })).toBeNull();
+  pick('checkbox', 'Start an agent');
+  expect(await screen.findByRole('radio', { name: 'desk' })).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: 'cloud' })).toBeNull();
+});
+
 test('a problem runs a job, and a job that fails sends a message', async () => {
   rules = [];
   await openRules();
@@ -246,7 +295,7 @@ test('a problem runs a job, and a job that fails sends a message', async () => {
   pick('checkbox', 'Run a job');
   fireEvent.press(await screen.findByRole('checkbox', { name: 'Report' }));
   expect(screen.getByText('When there is a problem, run Report')).toBeOnTheScreen();
-  fireEvent.press(await screen.findByRole('radio', { name: 'The disk of a computer is full' }));
+  await chooseProblem('The disk of a computer is full');
   press('Turn on');
   await waitFor(() =>
     expect(bodies('POST')).toMatchObject([

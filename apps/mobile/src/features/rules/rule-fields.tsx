@@ -1,5 +1,5 @@
-import { ChoiceGroup, MultiChoiceGroup, Reveal, Section, TextField, scale } from '@tsynapse/ui';
-import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { ChoiceGroup, MultiChoiceGroup, Reveal, TextField, scale } from '@tsynapse/ui';
+import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { Text, YStack } from 'tamagui';
 
 import { MultilineField } from '@/features/agents/multiline-field';
@@ -107,16 +107,17 @@ function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
 
 function ProblemField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   return (
-    <Section label="Which problem">
-      <ChoiceList
-        label="Which problem"
-        choices={[{ value: undefined, label: 'Any problem' }, ...targets.problems]}
-        selected={draft.problem}
-        error={problems['trigger.problem']}
-        hint="One that comes and goes counts once a day."
-        onSelect={(problem) => onChange({ problem }, 'trigger.problem')}
-      />
-    </Section>
+    <Combobox
+      label="Which problem"
+      value={draft.problem ?? everywhere}
+      choices={[{ value: everywhere, label: 'Any problem' }, ...targets.problems]}
+      busy={targets.problemsAreLoading}
+      error={problems['trigger.problem']}
+      hint="One that comes and goes counts once a day."
+      onChange={(chosen) =>
+        onChange({ problem: chosen === everywhere ? undefined : chosen }, 'trigger.problem')
+      }
+    />
   );
 }
 
@@ -138,7 +139,7 @@ function AgentField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   return (
     <ChoiceGroup
       label="Computer"
-      choices={[{ value: everywhere, label: 'Any computer' }, ...targets.everyComputer]}
+      choices={[{ value: everywhere, label: 'Any computer' }, ...targets.agentComputers]}
       selected={draft.deviceId ?? everywhere}
       error={problems['trigger.deviceId']}
       hint="An agent that a job started does not count. Choose the job instead."
@@ -240,7 +241,7 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
       />
       <ChoiceGroup
         label="On"
-        choices={[{ value: everywhere, label: 'Where it fits' }, ...targets.everyComputer]}
+        choices={[{ value: everywhere, label: 'Where it fits' }, ...targets.agentComputers]}
         selected={draft.agentOn ?? everywhere}
         hint="It hears what happened, and asks you before it does something."
         onSelect={(chosen) =>
@@ -272,7 +273,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
             choices={targets.computers}
             selected={computers}
             error={problems.computers}
-            hint={targets.whyNot(computers) || undefined}
+            hint={targets.aboutWaking(computers)}
             onChange={(chosen) => onChange({ computers: chosen }, 'computers', 'actions')}
           />
         )}
@@ -292,14 +293,14 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       </Reveal>
       <Reveal open={does.includes('ring')} follows inGap="$4">
         {isKnown && targets.ringing.length === 0 ? (
-          <Nothing>Only a phone with Android can ring, and none is here.</Nothing>
+          <Nothing>Only a phone with Android and the tsynapse app can ring.</Nothing>
         ) : (
           <MultiChoiceGroup
             label="Phones"
             choices={targets.ringing}
             selected={phones}
             error={problems.phones}
-            hint="At alarm volume, also when silent, for 2 minutes."
+            hint={targets.aboutRinging}
             onChange={(chosen) => onChange({ phones: chosen }, 'phones', 'actions')}
           />
         )}

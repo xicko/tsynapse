@@ -37,8 +37,9 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 function RuleForm({ rule, app }: RuleFormProps) {
-  const [draft, setDraft] = useState(() => (rule ? draftOf(rule) : newDraft(app)));
-  const targets = useRuleTargets();
+  const [before] = useState(() => (rule ? draftOf(rule) : newDraft(app)));
+  const [draft, setDraft] = useState(before);
+  const targets = useRuleTargets(before);
   const { mutateAsync: create } = useCreateRule();
   const { mutateAsync: change } = useChangeRule(rule?.id ?? '');
   const form = useSheetForm({
