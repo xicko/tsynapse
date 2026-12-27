@@ -90,7 +90,9 @@ in a second terminal, in the same folder:
 pnpm --filter @tsynapse/mobile web
 ```
 
-open `http://localhost:8081` and enter `http://127.0.0.1:7420` as the address of the hub. this hub only listens on your computer and treats every program there as its owner. files, the chat, schedules and all settings work. terminals, agents and notifications need the installation below.
+open `http://localhost:8081` and enter `http://127.0.0.1:7420` as the address of the hub. the first start takes about a minute. files, the chat, schedules and all settings work. terminals, agents and notifications need the installation below, and the list of devices stays empty without Tailscale.
+
+this hub only listens on your computer and treats every program there as its owner.
 
 Ctrl+C stops the hub and the app. the database keeps running: `docker compose -f server/compose.dev.yml down` stops it, and with `--volumes` it also deletes the data.
 
