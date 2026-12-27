@@ -3,6 +3,8 @@ import { Button, FadeIn, PlatformIcon, scale, SmoothHeight } from '@tsynapse/ui'
 import type { ReactNode } from 'react';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 
+import { isMissing } from '@/hub/is-missing';
+import { hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
 
 import { sentence } from './capabilities';
@@ -30,7 +32,8 @@ export function ComputerAnswer<Data>({
   children,
 }: ComputerAnswerProps<Data>) {
   const problem = useProblem(error);
-  const said = problem ? sentence(problem) : data && noteOf(data);
+  const isOlderHub = isMissing(error);
+  const said = isOlderHub ? hubTooOld : problem ? sentence(problem) : data && noteOf(data);
   const status = problem ? 'No answer' : data && countOf(data);
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>
@@ -53,7 +56,7 @@ export function ComputerAnswer<Data>({
                 {said}
               </Text>
             ) : null}
-            {problem && !isFetching ? (
+            {problem && !isOlderHub && !isFetching ? (
               <Button
                 look="outline"
                 self="flex-start"

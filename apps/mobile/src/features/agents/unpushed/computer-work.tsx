@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
-import { computerTooOld } from '@/hub/needs-update';
+import { computerTooOld, hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
 import { useNow } from '@/time/use-now';
 
@@ -36,6 +36,7 @@ import { usePush, type Doing } from './use-push';
 import { useWorkMenu } from './use-work-menu';
 
 const shownAtFirst = 5;
+const tooOld = { hub: hubTooOld, computer: computerTooOld } as const;
 
 type WorkRowProps = {
   readonly work: UnfinishedCode;
@@ -100,14 +101,9 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
 export function ComputerWork({ node }: { readonly node: Node }) {
   const { data, error, isFetching, refetch } = useUnpushed(node.id);
   const problem = useProblem(error);
-  const pushing = usePush(node);
-  const menuOf = useWorkMenu(node, pushing);
-  const isTooOld = whoIsOlder(error) === 'computer';
-  const said = isTooOld
-    ? computerTooOld
-    : problem
-      ? sentence(problem)
-      : data && whatIsMissing(data);
+  const menuOf = useWorkMenu(node);
+  const older = whoIsOlder(error);
+  const said = older ? tooOld[older] : problem ? sentence(problem) : data && whatIsMissing(data);
   const answer = isFetching ? 'Looking…' : problem ? 'No answer' : data && shortAnswer(data);
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>
@@ -138,7 +134,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
                 {said}
               </Text>
             ) : null}
-            {problem && !isTooOld && !isFetching ? (
+            {problem && !older && !isFetching ? (
               <Button
                 look="outline"
                 self="flex-start"

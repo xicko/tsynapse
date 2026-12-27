@@ -82,6 +82,15 @@ test('each computer with agents is asked, below what the hub found', async () =>
   ]);
 });
 
+test('an older hub says that it needs an update, and no button asks it again', async () => {
+  known.nodes = [computer('desk')];
+  answer({ desk: () => problem(404, { detail: 'no route for GET' }) });
+  await agents.open('/agents?q=cart');
+  expect(await on('desk').findByText('The hub needs an update for this.')).toBeOnTheScreen();
+  expect(screen.queryByText(/no route/i)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ask desk again' })).toBeNull();
+});
+
 test('many agents do not hide the computers, and one letter asks none of them', async () => {
   const sessions = Array.from({ length: 9 }, (_, index) => agents.session({ title: `t${index}` }));
   hub.answer('get', '/agent-search', { items: sessions.map((session) => ({ session })) });

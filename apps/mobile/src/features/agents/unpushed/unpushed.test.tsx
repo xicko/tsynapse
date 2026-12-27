@@ -112,6 +112,15 @@ test('what was not looked at never looks finished', async () => {
   expect(await on('attic').findByText('Everything is pushed')).toBeOnTheScreen();
 });
 
+test('an older hub says that it needs an update, and no button asks it again', async () => {
+  known.nodes = [computer('desk', { capabilities: ['agent'] })];
+  hub.respond('get', '/unfinished-code', () => problem(404, { detail: 'no route for GET' }));
+  await open();
+  expect(await on('desk').findByText('The hub needs an update for this.')).toBeOnTheScreen();
+  expect(screen.queryByText(/no route/i)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ask desk again' })).toBeNull();
+});
+
 test('a row leads to an agent and to a terminal in its folder', async () => {
   known.nodes = known.nodes.slice(0, 1);
   const session = agents.session({ title: 'Fix the cart' });
