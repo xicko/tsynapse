@@ -25,6 +25,30 @@ private const val START_AGAIN = """
   esac
 """
 
+private const val START_MODULE_AGAIN = """
+  found=
+  cd "$1" || exit 3
+  for module in *; do
+    [ -f "${'$'}module/service.sh" ] && [ ! -e "${'$'}module/disable" ] && [ ! -e "${'$'}module/remove" ] || continue
+    grep -Eiq '^(id|name)=.*tailscale' "${'$'}module/module.prop" || continue
+    [ -z "${'$'}found" ] || exit 3
+    found=${'$'}PWD/${'$'}module
+  done
+  [ -n "${'$'}found" ] || exit 3
+  if running=$(pidof tailscaled); then
+    [ "$2" = up ] || exit 3
+    kill ${'$'}running
+    sleep 3
+    kill -9 ${'$'}running 2>/dev/null
+    sleep 1
+    pidof tailscaled >/dev/null && exit 0
+  fi
+  export ASH_STANDALONE=1
+  set -- /data/adb/magisk/busybox sh
+  [ -x "$1" ] || shift
+  nsenter -t 1 -m setsid "$@" "${'$'}found/service.sh" </dev/null >/dev/null 2>&1 &
+"""
+
 private const val INSTALL = """
   found=$(sha256sum "$1") || exit 3
   [ "${'$'}{found%% *}" = "$3" ] || { echo 'the file changed'; exit 3; }
@@ -81,6 +105,9 @@ internal class RootCommand private constructor(
       require(packageShape.matches(action)) { "this is not the name of an action" }
       return RootCommand(listOf("sh", "-c", START_AGAIN.trimIndent(), "sh", app.user, app.packageName, action))
     }
+
+    fun startModuleAgain(modules: File, isUp: Boolean) =
+      RootCommand(listOf("sh", "-c", START_MODULE_AGAIN.trimIndent(), "sh", modules.path, if (isUp) "up" else "down"))
 
     fun allowBackgroundData(app: AppOnPhone) =
       RootCommand(listOf("cmd", "netpolicy", "add", "restrict-background-whitelist", app.uid.toString()))

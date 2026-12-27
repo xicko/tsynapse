@@ -19,12 +19,14 @@ internal data class RescueRecord(
   val inVain: Int = 0,
   val computers: List<String> = emptyList(),
   val readAt: Long = 0,
+  val isModule: Boolean = false,
 ) {
   fun write(): String = JSONObject()
     .put("lookedAt", lookedAt)
     .put("inVain", inVain)
     .put("computers", JSONArray(computers))
     .put("readAt", readAt)
+    .put("isModule", isModule)
     .toString()
 
   companion object {
@@ -35,6 +37,7 @@ internal data class RescueRecord(
         inVain = saved.optInt("inVain"),
         computers = saved.optJSONArray("computers")?.let { list -> List(list.length()) { list.optString(it) } }.orEmpty(),
         readAt = saved.optLong("readAt"),
+        isModule = saved.optBoolean("isModule"),
       )
     } catch (_: JSONException) {
       RescueRecord()

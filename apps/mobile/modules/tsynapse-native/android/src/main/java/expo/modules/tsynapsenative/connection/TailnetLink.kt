@@ -27,9 +27,17 @@ internal class TailnetLink(
     get() = tunnel.isUp
 
   val isWanted: Boolean
-    get() = isKeptUp() && !settings.tailnetLeftOff && !tunnel.otherVpnIsActive
+    get() = isKept && (tailscale.isInstalled || isOfModule) && !settings.tailnetLeftOff && !tunnel.otherVpnIsActive
 
-  fun isKeptUp(): Boolean = settings.connectionServiceEnabled && settings.hubIsOnTailnet && tailscale.isInstalled
+  val isOfModule: Boolean
+    get() = !tailscale.isInstalled && settings.rescue.isModule
+
+  private val isKept: Boolean
+    get() = settings.connectionServiceEnabled && settings.hubIsOnTailnet
+
+  fun isKeptUp(): Boolean = isKept && tailscale.isInstalled
+
+  fun isKeptUpByModule(): Boolean = isKept && !tailscale.isInstalled && tunnel.isUpWithoutApp
 
   fun connect() {
     settings.tailnetLeftOff = false

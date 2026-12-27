@@ -33,6 +33,9 @@ internal class TailscaleTunnel(
   val isUp: Boolean
     get() = vpnOfTailscale() != null || addressOfInterface() != null
 
+  val isUpWithoutApp: Boolean
+    get() = vpnOfTailscale() == null && addressOfInterface() != null
+
   val otherVpnIsActive: Boolean
     get() = activeVpn()?.isOfTailscale == false
 
