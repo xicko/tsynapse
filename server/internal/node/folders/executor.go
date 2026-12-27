@@ -63,6 +63,7 @@ func (e *Executor) Available(context.Context) error {
 
 		firstRetry:  firstRetry,
 		hubPatience: hubPatience,
+		lookAgain:   lookAgain,
 	}
 	if err := made.open(); err != nil {
 		return err

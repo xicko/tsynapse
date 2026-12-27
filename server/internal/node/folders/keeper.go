@@ -26,6 +26,7 @@ const (
 	firstRetry    = 5 * time.Second
 	lastRetry     = 30 * time.Minute
 	hubPatience   = time.Minute
+	lookAgain     = time.Minute
 	longestReason = 300
 )
 
@@ -41,6 +42,7 @@ type keeper struct {
 
 	firstRetry  time.Duration
 	hubPatience time.Duration
+	lookAgain   time.Duration
 
 	news chan struct{}
 	told chan struct{}
@@ -50,7 +52,8 @@ type keeper struct {
 	report *nodelink.FoldersReport
 	live   *live
 
-	engine *engine
+	engine  *engine
+	hasGone bool
 }
 
 func (k *keeper) want(folders []nodelink.WantedFolder) error {
@@ -138,10 +141,16 @@ func (k *keeper) waitForNews(ctx context.Context) (goesOn bool) {
 	if k.engine != nil {
 		ended = k.engine.ended
 	}
+	var lookAgain <-chan time.Time
+	if k.hasGone {
+		lookAgain = time.After(k.lookAgain)
+	}
 	select {
 	case <-ctx.Done():
 		return true
 	case <-k.news:
+		return true
+	case <-lookAgain:
 		return true
 	case <-ended:
 	}
@@ -168,6 +177,7 @@ func (k *keeper) settle(ctx context.Context) error {
 			return err
 		}
 	}
+	k.hasGone = false
 	now := k.current()
 	if now.Rests {
 		k.stopEngine()
@@ -207,6 +217,7 @@ func (k *keeper) settle(ctx context.Context) error {
 		told := nodelink.FolderReport{ID: one.ID, Joining: one.Joining}
 		if err != nil {
 			told.Problem = reasonOf(err)
+			k.hasGone = k.hasGone || errors.Is(err, errGone)
 		}
 		report.Folders = append(report.Folders, told)
 		if full == "" {
@@ -280,7 +291,7 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 		if err != nil {
 			return k.lastPlace(held), true, err
 		}
-		if entry, err := os.Stat(filepath.Join(at.full, marker)); err != nil || !entry.IsDir() {
+		if !isMarked(at.full) {
 			return at.full, true, errGone
 		}
 		if err := guard(at.full); err != nil {
@@ -306,6 +317,17 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 		return "", false, err
 	}
 	return at.full, false, k.change(func(state *state) { state.Kept[wanted.ID] = kept{Path: at.shown, Joining: wanted.Joining} })
+}
+
+func isMarked(full string) bool {
+	entry, err := os.Stat(filepath.Join(full, marker))
+	return err == nil && entry.IsDir()
+}
+
+func (k *keeper) lookWhetherGone(id string) {
+	if held, isKept := k.current().Kept[id]; isKept && !isMarked(k.lastPlace(held)) {
+		poke.Send(k.news)
+	}
 }
 
 func (k *keeper) lastPlace(held kept) string {

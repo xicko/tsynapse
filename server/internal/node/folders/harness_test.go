@@ -106,6 +106,7 @@ func (b *bench) settleIn(pin pinned, from source) {
 		},
 		logger:     slog.New(slog.DiscardHandler),
 		firstRetry: 20 * time.Millisecond,
+		lookAgain:  20 * time.Millisecond,
 	}
 	b.Cleanup(func() {
 		if b.stop != nil {

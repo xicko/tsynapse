@@ -87,6 +87,9 @@ func (k *keeper) states(ctx context.Context) (nodelink.FolderStates, error) {
 		if err != nil {
 			return told, err
 		}
+		if state.Phase == nodelink.FolderFails {
+			k.lookWhetherGone(folder.id)
+		}
 		told.Folders = append(told.Folders, state)
 	}
 	return told, nil

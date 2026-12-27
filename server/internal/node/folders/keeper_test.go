@@ -109,6 +109,30 @@ func TestAFolderThatIsGoneIsNotMadeAgain(t *testing.T) {
 	b.start()
 }
 
+func TestAFolderThatGoesAwayIsNoticedAndGoesOnWhenItIsBack(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal")
+	b.want(personal)
+	b.engineHolds("Personal")
+	b.until("the folder is told", func() bool { _, isTold := b.keeper.reported(); return isTold })
+	b.engineSays(map[string]string{personal.ID: `{"state":"error","error":"no space left"}`})
+	if b.onlyState(); b.problemOf(personal) != "" {
+		t.Fatalf("a folder that is there is called %q", b.problemOf(personal))
+	}
+
+	here, away := filepath.Join(b.home, "Synced"), filepath.Join(b.home, "Elsewhere")
+	if err := os.Rename(here, away); err != nil {
+		t.Fatal(err)
+	}
+	b.engineSays(map[string]string{personal.ID: `{"state":"error","error":"folder path missing"}`})
+	b.onlyState()
+	b.until("the loss is told", func() bool { return b.problemOf(personal) == errGone.Error() })
+	if err := os.Rename(away, here); err != nil {
+		t.Fatal(err)
+	}
+	b.until("the folder goes on", func() bool { return b.problemOf(personal) == "" && !b.engine().Folders[0].Paused })
+}
+
 func TestLettingGoOfAFolderLeavesItsFiles(t *testing.T) {
 	b := newBench(t)
 	personal, letters := b.folder("Personal"), b.folder("Letters")
