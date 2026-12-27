@@ -51,6 +51,10 @@ func TestAMessageThatWaitedOverARestartKeepsItsLanguages(t *testing.T) {
 	running.keep(t.Context(), []leftMessage{{message: message{id: "0190a000-0000-7000-8000-000000000001", Message: core.Message{
 		Title: wording.Say("The hub is back"), Key: "hub", ExpiresAt: running.dependencies.Now().Add(usefulFor),
 	}}, reason: errStopped}})
+	var before struct{ Title string }
+	if err := running.dependencies.Database.QueryRow(t.Context(), "SELECT content FROM push_kept").Scan(&before); err != nil || before.Title != "The hub is back" {
+		t.Errorf("the version before reads %q, %v", before.Title, err)
+	}
 	running.start(t)
 	until.True(t, "the kept message", func() bool { return len(running.fcm.sent()) == 1 })
 	running.finish(t)

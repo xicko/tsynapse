@@ -8,6 +8,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 
 - **A message has a key** that names its subject, such as `note:<id>`. A newer one with the same key takes its place: in the hub, on its way and on the screen.
 - **A message has an end.** After that nobody gets it any more.
+- **A message is said once and read in the language of its device.** The sender writes `wording.Say("New file from %s", name)`, and the text holds itself in every language of the hub. The language is picked when the message leaves for a device, and when a computer reads its list. ntfy has no device and gets English. Names and what people, agents or commands wrote go in with `wording.AsIs` or as a value, and stay as they are.
 - **It waits in memory.** Only what is left when the hub stops is stored until the next start. A slow device or server holds up no other one.
 - **Mirrored notifications give way** to everything else.
 - **Phones stay quiet while somebody works at a computer** that shows the same. A request of an agent, a job, an alert and a problem always ring.

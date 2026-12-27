@@ -45,17 +45,3 @@ func TestATextIsSaidInTheLanguageOfItsReader(t *testing.T) {
 		}
 	}
 }
-
-func TestATextFromBeforeTheLanguagesIsRead(t *testing.T) {
-	t.Parallel()
-	var read Text
-	if err := json.Unmarshal([]byte(`"The hub is back"`), &read); err != nil {
-		t.Fatal(err)
-	}
-	if read != AsIs("The hub is back") {
-		t.Errorf("read %q", read)
-	}
-	if err := json.Unmarshal([]byte(`3`), &read); err == nil {
-		t.Error("a number was read as a text")
-	}
-}

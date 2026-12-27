@@ -25,7 +25,7 @@ type Announcement struct {
 	AnnouncedAt time.Time         `json:"announcedAt"`
 }
 
-type announcedTexts struct {
+type spokenTexts struct {
 	Title wording.Text `json:"title"`
 	Body  wording.Text `json:"body"`
 }
@@ -47,7 +47,7 @@ func (s *Service) saveAnnouncement(ctx context.Context, id uuid.UUID, outgoing c
 	if err != nil {
 		return fmt.Errorf("write what a message is about: %w", err)
 	}
-	texts, err := json.Marshal(announcedTexts{Title: outgoing.Title, Body: outgoing.Body})
+	texts, err := json.Marshal(spokenTexts{Title: outgoing.Title, Body: outgoing.Body})
 	if err != nil {
 		return fmt.Errorf("write what a message says: %w", err)
 	}
@@ -84,7 +84,7 @@ func (s *Service) listAnnouncements(ctx context.Context, input *core.PageInput) 
 		if err := json.Unmarshal(row.Data, &item.Data); err != nil {
 			return nil, fmt.Errorf("read what a message is about: %w", err)
 		}
-		texts := announcedTexts{Title: wording.AsIs(row.Title), Body: wording.AsIs(row.Body)}
+		texts := spokenTexts{Title: wording.AsIs(row.Title), Body: wording.AsIs(row.Body)}
 		if err := json.Unmarshal(row.Texts, &texts); err != nil {
 			return nil, fmt.Errorf("read what a message says: %w", err)
 		}

@@ -78,11 +78,6 @@ func (t Text) MarshalJSON() ([]byte, error) {
 }
 
 func (t *Text) UnmarshalJSON(data []byte) error {
-	var text string
-	if json.Unmarshal(data, &text) == nil {
-		*t = AsIs(text)
-		return nil
-	}
 	var texts map[string]string
 	if err := json.Unmarshal(data, &texts); err != nil {
 		return err

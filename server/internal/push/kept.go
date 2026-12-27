@@ -10,9 +10,18 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var everyone = target{}
+
+type keptMessage struct {
+	core.Message
+
+	Title string      `json:"title"`
+	Body  string      `json:"body"`
+	Texts spokenTexts `json:"texts"`
+}
 
 type leftMessage struct {
 	target
@@ -37,7 +46,9 @@ func (s *Service) keepOne(ctx context.Context, one leftMessage) error {
 	if err != nil {
 		return fmt.Errorf("name a push message: %w", err)
 	}
-	content, err := json.Marshal(one.Message)
+	content, err := json.Marshal(keptMessage{
+		Message: one.Message, Title: one.Title.String(), Body: one.Body.String(), Texts: spokenTexts{Title: one.Title, Body: one.Body},
+	})
 	if err != nil {
 		return fmt.Errorf("write a push message: %w", err)
 	}
@@ -59,12 +70,16 @@ func (s *Service) goOn(ctx context.Context, courier *courier) {
 	for _, row := range kept {
 		to := target{provider: row.Provider, deviceID: row.DeviceID}
 		waiting := message{id: row.ID.String()}
-		var content core.Message
+		var content keptMessage
 		if err := json.Unmarshal(row.Content, &content); err != nil {
 			s.dependencies.Logger.Error("read a push message from before the restart", "message", row.ID, "error", err)
 			continue
 		}
-		waiting.Message = content
+		waiting.Message = content.Message
+		waiting.Title, waiting.Body = content.Texts.Title, content.Texts.Body
+		if content.Texts == (spokenTexts{}) {
+			waiting.Title, waiting.Body = wording.AsIs(content.Title), wording.AsIs(content.Body)
+		}
 		switch {
 		case to == everyone:
 			s.putBack(waiting)
