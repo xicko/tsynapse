@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CalendarClock } from '@tamagui/lucide-icons';
 
 import { dayInWords } from './parts/day-text';
@@ -32,7 +33,7 @@ export function MomentField({ earliest, latest, ...field }: PickerFieldProps & D
     <PickerField
       {...field}
       icon={CalendarClock}
-      nothing="No day and time chosen"
+      nothing={t`No day and time chosen`}
       writing={asMoment}
       closesAtOnce={false}
       inWords={(moment) => `${dayInWords(moment.slice(0, 10))}, ${moment.slice(11, 16)}`}

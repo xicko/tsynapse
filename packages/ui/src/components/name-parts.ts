@@ -1,8 +1,10 @@
+import { t } from '@lingui/core/macro';
+
 const beforeTheEnding = 4;
 const longestEnding = 8;
 const rightToLeft = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
-export const noName = 'No name';
+export const noName = t`No name`;
 
 export const isBlank = (name: string): boolean => name.trim() === '';
 

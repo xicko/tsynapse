@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ReactNode } from 'react';
 import { Spinner, View, YStack } from 'tamagui';
 
@@ -26,7 +27,7 @@ export function ProblemWithRetry({ problem, onRetry }: ProblemWithRetryProps) {
   return (
     <Beside>
       <Problem text="center">{problem}</Problem>
-      {onRetry ? <Button onPress={onRetry}>Retry</Button> : null}
+      {onRetry ? <Button onPress={onRetry}>{t`Retry`}</Button> : null}
     </Beside>
   );
 }
@@ -40,7 +41,7 @@ export function InsteadOfRows({ busy, problem, empty, onRetry }: InsteadOfRowsPr
   if (busy) {
     return (
       <Beside>
-        <View {...readAsOne} role="status" aria-label="Loading">
+        <View {...readAsOne} role="status" aria-label={t`Loading`}>
           <FadeIn after={shortWait}>
             <Spinner aria-hidden size="small" color="$textMuted" />
           </FadeIn>

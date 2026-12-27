@@ -1,12 +1,13 @@
+import { t } from '@lingui/core/macro';
 import { CalendarRange } from '@tamagui/lucide-icons';
 
-import { dayInWords } from './parts/day-text';
 import type { LoadChoosing } from './parts/pick';
 import { PickerField, type FieldOf } from './parts/picker-field';
 import {
   asDateSpan,
   dateSpanOf,
   dateSpanText,
+  datesInWords,
   howManyDays,
   problemInDates,
   type DateSpan,
@@ -28,12 +29,12 @@ export function DateSpanField({
     <PickerField
       {...field}
       icon={CalendarRange}
-      nothing="No days chosen"
+      nothing={t`No days chosen`}
       writing={asDateSpan}
       closesAtOnce={false}
       value={value && dateSpanText(value)}
-      inWords={(span) => span.split('/').map(dayInWords).join(' to ')}
-      noteOf={(span) => (span ? howManyDays(span) : 'Choose the first day, then the last one')}
+      inWords={datesInWords}
+      noteOf={(span) => (span ? howManyDays(span) : t`Choose the first day, then the last one`)}
       loadChoosing={loadChoosing}
       earliest={earliest}
       latest={latest}

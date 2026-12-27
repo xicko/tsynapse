@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { X } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import { useId, useState } from 'react';
@@ -125,7 +126,7 @@ export function PickerField({
             {...opensADialog}
             look="outline"
             icon={Icon}
-            label={`Choose: ${said}`}
+            label={t`Choose: ${said}`}
             busy={busy}
             disabled={disabled}
             onPress={() => void open()}

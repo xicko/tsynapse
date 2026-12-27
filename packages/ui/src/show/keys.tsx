@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Fragment } from 'react';
 import { View, XStack } from 'tamagui';
 
@@ -10,17 +11,19 @@ const spoken: Readonly<Record<string, string>> = {
   '⌃': 'Control',
   '⌫': 'Backspace',
   '↵': 'Enter',
-  '↑': 'Up',
-  '↓': 'Down',
-  '←': 'Left',
-  '→': 'Right',
-  '/': 'Slash',
-  ',': 'Comma',
-  '?': 'Question mark',
+  '↑': t`Up`,
+  '↓': t`Down`,
+  '←': t`Left`,
+  '→': t`Right`,
+  '/': t`Slash`,
+  ',': t`Comma`,
+  '?': t`Question mark`,
   Ctrl: 'Control',
   Esc: 'Escape',
-  '1–9': '1 to 9',
+  '1–9': t`1 to 9`,
 };
+
+const or = t`or`;
 
 type Together = readonly string[];
 
@@ -47,7 +50,7 @@ function KeyCap({ children }: { readonly children: string }) {
 type KeysProps = { readonly ways: readonly Together[]; readonly then?: string };
 
 export function Keys({ ways, then }: KeysProps) {
-  const said = ways.map((keys) => keys.map((key) => spoken[key] ?? key).join(' ')).join(' or ');
+  const said = ways.map((keys) => keys.map((key) => spoken[key] ?? key).join(' ')).join(` ${or} `);
   const label = then ? `${said} ${then}` : said;
   return (
     <XStack
@@ -64,7 +67,7 @@ export function Keys({ ways, then }: KeysProps) {
         <Fragment key={keys.join('+')}>
           {way > 0 ? (
             <Text px="$1" fontSize="$1" color="$textMuted">
-              or
+              {or}
             </Text>
           ) : null}
           {keys.map((key) => (

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CalendarCheck2 } from '@tamagui/lucide-icons';
 
 import { asDays, countOfDays } from './parts/moments';
@@ -16,13 +17,13 @@ export function DaysField({
     <PickerField
       {...field}
       icon={CalendarCheck2}
-      nothing="No days chosen"
+      nothing={t`No days chosen`}
       writing={asDays}
       isTyped={false}
       closesAtOnce={false}
       value={value.length > 0 ? value.join(',') : undefined}
       inWords={(days) => `${countOfDays(days)}: ${asDays.shown(days)}`}
-      noteOf={(days) => (days ? countOfDays(days) : 'Choose one day or more')}
+      noteOf={(days) => (days ? countOfDays(days) : t`Choose one day or more`)}
       loadChoosing={loadChoosing}
       onChange={(days) => onChange(days?.split(',') ?? [])}
     />

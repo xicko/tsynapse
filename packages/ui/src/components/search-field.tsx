@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Search, X } from '@tamagui/lucide-icons';
 import { Platform, type TextInputProps } from 'react-native';
 import { Spinner, View } from 'tamagui';
@@ -82,7 +83,7 @@ export function SearchField({
         after={
           value && !disabled ? (
             <FadeIn>
-              <IconButton label="Clear the search" icon={X} onPress={() => onChange('')} />
+              <IconButton label={t`Clear the search`} icon={X} onPress={() => onChange('')} />
             </FadeIn>
           ) : null
         }

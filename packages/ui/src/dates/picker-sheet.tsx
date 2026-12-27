@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -36,7 +37,7 @@ function PickerBody({ request, Choosing }: Opened) {
         <YStack>
           <XStack>
             <TypedValue
-              label={`Write ${title.toLowerCase()}`}
+              label={t`Write ${{ title: title.toLowerCase() }}`}
               text={typed.text}
               example={writing.example}
               isWrong={typed.problem !== undefined}
@@ -61,16 +62,15 @@ function PickerBody({ request, Choosing }: Opened) {
       <FieldNote hint={noteOf?.(value)} error={problem} />
       <SheetButtons>
         {canBeEmpty && request.value ? (
-          <SheetButton icon="clear" onPress={() => close({ value: undefined })}>
-            Clear
-          </SheetButton>
+          <SheetButton
+            icon="clear"
+            onPress={() => close({ value: undefined })}
+          >{t`Clear`}</SheetButton>
         ) : (
-          <SheetButton icon="dismiss" onPress={() => close()}>
-            Cancel
-          </SheetButton>
+          <SheetButton icon="dismiss" onPress={() => close()}>{t`Cancel`}</SheetButton>
         )}
         <SheetButton look="primary" icon="agree" disabled={!isReady} onPress={finish}>
-          Done
+          {t({ message: 'Done', context: 'a button that closes a list' })}
         </SheetButton>
       </SheetButtons>
     </>

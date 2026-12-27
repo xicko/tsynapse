@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CalendarDays } from '@tamagui/lucide-icons';
 
 import { dayInWords } from './parts/day-text';
@@ -12,7 +13,7 @@ export function DateField({ earliest, latest, ...field }: PickerFieldProps & Day
     <PickerField
       {...field}
       icon={CalendarDays}
-      nothing="No day chosen"
+      nothing={t`No day chosen`}
       writing={asDay}
       closesAtOnce
       inWords={dayInWords}

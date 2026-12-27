@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -14,7 +15,6 @@ import {
   clockIn,
   clockLimits,
   dayOf,
-  isOutside,
   limitsOf,
   momentSpanText,
   onDay,
@@ -29,7 +29,7 @@ import type { Side } from './two-parts';
 import { TypedValue, useTypedValue } from './typed-value';
 import { asClock, type DayLimits } from './writings';
 
-const wholeDay = 'Whole day';
+const wholeDay = t`Whole day`;
 
 type ClockOfDayProps = {
   readonly label: string;
@@ -40,8 +40,8 @@ type ClockOfDayProps = {
 
 function outsideWords({ earliest, latest }: DayLimits) {
   return (clock: string): string | undefined => {
-    if (!isOutside(clock, { earliest, latest })) return undefined;
-    return earliest && clock < earliest ? `Not before ${earliest}` : `Not after ${latest}`;
+    if (earliest && clock < earliest) return t`Not before ${earliest}`;
+    return latest && clock > latest ? t`Not after ${latest}` : undefined;
   };
 }
 
@@ -63,7 +63,7 @@ function ClockOfDay({ label, clock, limits, onChange }: ClockOfDayProps) {
       <YStack>
         <XStack items="center" gap="$2">
           <TypedValue
-            label={`Write ${label.toLowerCase()}`}
+            label={t`Write ${{ label: label.toLowerCase() }}`}
             text={typed.text}
             example={asClock.example}
             isWrong={typed.problem !== undefined}
@@ -90,7 +90,7 @@ type ShortcutsProps = {
 function Shortcuts({ quick, chosen, onChoose }: ShortcutsProps) {
   if (quick.length === 0) return null;
   return (
-    <XStack role="group" aria-label="Shortcuts" flexWrap="wrap" gap="$2">
+    <XStack role="group" aria-label={t`Shortcuts`} flexWrap="wrap" gap="$2">
       {quick.map(({ label, name, span }) => {
         const value = momentSpanText(span);
         return (
@@ -136,7 +136,7 @@ export function ChooseMomentSpan({
   };
   const day = moment && dayOf(moment);
   const clock = moment && clockIn(moment);
-  const name = `${label}, ${end}`;
+  const name = end === 'from' ? t`${label}, from` : t`${label}, until`;
   return (
     <YStack gap="$3">
       <Shortcuts quick={quick} chosen={momentSpanText(span)} onChoose={onFinish} />
@@ -156,8 +156,8 @@ export function ChooseMomentSpan({
         labelShown={false}
         selected={side}
         choices={[
-          { value: 'first', label: day ? shortDay(day) : 'Day' },
-          { value: 'second', label: clock ?? 'Add a time', disabled: !day },
+          { value: 'first', label: day ? shortDay(day) : t`Day` },
+          { value: 'second', label: clock ?? t`Add a time`, disabled: !day },
         ]}
         onSelect={setSide}
       />
@@ -165,7 +165,7 @@ export function ChooseMomentSpan({
         <Swap quick at={`${end} ${side}`}>
           {day && side === 'second' ? (
             <ClockOfDay
-              label={`${name}, time`}
+              label={t`${name}, time`}
               clock={clock}
               limits={clockLimits(day, limits)}
               onChange={(next) => change(next ? `${day}T${next}` : day)}

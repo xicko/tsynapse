@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Eye, EyeOff } from '@tamagui/lucide-icons';
 import { useState, type ComponentProps } from 'react';
 import { Platform } from 'react-native';
@@ -44,7 +45,7 @@ export function SecretField({
         disabled={disabled}
         after={
           <IconButton
-            label={shown ? 'Hide what is typed' : 'Show what is typed'}
+            label={shown ? t`Hide what is typed` : t`Show what is typed`}
             icon={shown ? EyeOff : Eye}
             iconColor="$textMuted"
             disabled={disabled || value === ''}

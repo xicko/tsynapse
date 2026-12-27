@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ReactNode } from 'react';
 import { YStack } from 'tamagui';
 
@@ -96,7 +97,7 @@ export function WholeTable<Row extends object>({
           ) : null}
         </SmoothHeight>
       </YStack>
-      <Pagination label={`Pages of ${label}`} page={page} pages={pages} onChange={setPage} />
+      <Pagination label={t`Pages of ${label}`} page={page} pages={pages} onChange={setPage} />
     </YStack>
   );
 }

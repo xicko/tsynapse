@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import type { ReactElement } from 'react';
 import { styled, View } from 'tamagui';
@@ -61,7 +62,7 @@ type ChipProps = {
 
 function roleOf(chip: ChipProps, shown: string) {
   if ('onRemove' in chip) {
-    const { name = `Remove ${shown}`, onRemove } = chip;
+    const { name = t`Remove ${shown}`, onRemove } = chip;
     return { role: 'button', 'aria-label': name, onPress: onRemove } as const;
   }
   const { name = shown, chosen, onChange } = chip;

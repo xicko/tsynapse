@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Info } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
@@ -30,7 +31,7 @@ export function WithInfo({ label, onInfo, children }: WithInfoProps) {
         {children}
       </View>
       <IconButton
-        label={`About ${label}`}
+        label={t`About ${label}`}
         icon={Info}
         iconColor="$textMuted"
         aria-haspopup="dialog"

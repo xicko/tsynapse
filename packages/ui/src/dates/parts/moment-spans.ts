@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { parseClock } from './clock-text';
 import { dayInWords, nearDay, parseDay } from './day-text';
 import type { DayLimits } from './writings';
@@ -65,7 +67,7 @@ export function onDay(day: string, before: string | undefined, limits: DayLimits
   return clock && !isOutside(moment, limits) ? moment : day;
 }
 
-const nothingChosen = { from: 'Any time', until: 'Now' } as const satisfies Record<End, string>;
+const nothingChosen = { from: t`Any time`, until: t`Now` } as const satisfies Record<End, string>;
 
 export function endWords(end: End, moment: string | undefined, today: string): string {
   if (!moment) return nothingChosen[end];
@@ -82,10 +84,10 @@ const insideOfALine = (words: string) =>
 
 export function momentSpanWords({ from, until }: MomentSpan, today: string): string {
   const [first, last] = [endWords('from', from, today), endWords('until', until, today)];
-  if (!from) return until ? `Until ${insideOfALine(last)}` : first;
-  if (!until) return from === today ? first : `${first} to now`;
-  if (dayOf(from) !== dayOf(until)) return `${first} to ${insideOfALine(last)}`;
+  if (!from) return until ? t`Until ${{ last: insideOfALine(last) }}` : first;
+  if (!until) return from === today ? first : t`${first} to now`;
+  if (dayOf(from) !== dayOf(until)) return t`${first} to ${{ last: insideOfALine(last) }}`;
   const [start, end] = [clockIn(from), clockIn(until)];
-  if (!end) return start ? `${nearDay(dayOf(from), today)} from ${start}` : first;
-  return start ? `${first} to ${end}` : `${first} until ${end}`;
+  if (!end) return start ? t`${{ day: nearDay(dayOf(from), today) }} from ${start}` : first;
+  return start ? t`${first} to ${{ last: end }}` : t`${first} until ${end}`;
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useMemo } from 'react';
 
 import { DataTable, type Column } from '../data-table';
@@ -18,7 +19,7 @@ const keyOf = ({ at }: Moment) => String(at);
 export function ValuesTable({ label, lines, moments, format, whenOf }: ValuesTableProps) {
   const columns = useMemo(
     (): readonly Column<Moment>[] => [
-      { key: 'time', title: 'Time', value: ({ at }) => at, text: ({ at }) => whenOf(at) },
+      { key: 'time', title: t`Time`, value: ({ at }) => at, text: ({ at }) => whenOf(at) },
       ...lines.map(({ name }, index) => ({
         key: `line-${index}`,
         title: name,
@@ -40,7 +41,7 @@ export function ValuesTable({ label, lines, moments, format, whenOf }: ValuesTab
       keyOf={keyOf}
       sortedBy={newestFirst}
       pageSize={8}
-      empty="No values"
+      empty={t`No values`}
     />
   );
 }

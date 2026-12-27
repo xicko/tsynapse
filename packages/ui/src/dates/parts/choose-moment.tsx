@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 
 import { DayCalendar } from './day-calendar';
@@ -12,7 +13,7 @@ export function ChooseMoment({ label, value, request, onChange }: ChoosingProps)
   return (
     <TwoParts
       side={side}
-      names={{ first: day ? shortDay(day) : 'Day', second: time ?? 'Time' }}
+      names={{ first: day ? shortDay(day) : t`Day`, second: time ?? t`Time` }}
       onSide={setSide}
     >
       {side === 'first' ? (

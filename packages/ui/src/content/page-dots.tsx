@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useDirection } from '@tamagui/use-direction';
 import { View, XStack } from 'tamagui';
 
@@ -35,7 +36,7 @@ export function PageDots({ label, page: wanted, pages, onChange }: PageDotsProps
   if (pages <= 1) return null;
   const page = inside(wanted, pages);
   const hasDots = pages <= mostDots;
-  const said = `Page ${page.toLocaleString('en')} of ${pages.toLocaleString('en')}`;
+  const said = t`Page ${{ page: page.toLocaleString('en') }} of ${{ pages: pages.toLocaleString('en') }}`;
   return (
     <Dots
       label={label}

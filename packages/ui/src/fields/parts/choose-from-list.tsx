@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useId, useMemo, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { Spinner, View, YStack } from 'tamagui';
@@ -101,16 +102,16 @@ export function ChooseFromList({
   const nothing =
     loaded === 'failed' ? (
       <YStack gap="$3" items="center">
-        <Problem text="center">The list could not be loaded.</Problem>
-        <Button onPress={retry}>Try again</Button>
+        <Problem text="center">{t`The list could not be loaded.`}</Problem>
+        <Button onPress={retry}>{t`Try again`}</Button>
       </YStack>
     ) : loaded === undefined ? (
       <FadeIn after={shortWait}>
-        <Spinner aria-label="Loading the list" size="small" color="$textMuted" />
+        <Spinner aria-label={t`Loading the list`} size="small" color="$textMuted" />
       </FadeIn>
     ) : (
       <Text role="status" text="center" color="$textMuted">
-        {typed ? 'Nothing found' : 'Nothing to choose from'}
+        {typed ? t`Nothing found` : t`Nothing to choose from`}
       </Text>
     );
 

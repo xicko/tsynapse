@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Platform } from 'react-native';
 import { styled, View } from 'tamagui';
 
@@ -48,7 +49,7 @@ const isBrowser = Platform.OS === 'web';
 function saidOf({ role, said, chosen }: Pick<CellProps, 'role' | 'said' | 'chosen'>) {
   if (role === 'radio') return { 'aria-label': said, 'aria-checked': chosen };
   if (!isBrowser) return { 'aria-label': said, 'aria-selected': chosen };
-  return { 'aria-label': chosen ? `${said}, chosen` : said };
+  return { 'aria-label': chosen ? t`${said}, chosen` : said };
 }
 
 export function Cell({

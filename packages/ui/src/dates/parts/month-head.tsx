@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import { useWindowDimensions } from 'react-native';
@@ -41,7 +42,7 @@ export function MonthHead({
       <IconButton
         large
         icon={isMirrored ? ChevronRight : ChevronLeft}
-        label={`The ${unit} before`}
+        label={picksDay ? t`The month before` : t`The year before`}
         disabled={disabled || !hasBefore}
         onPress={onBefore}
       />
@@ -52,7 +53,7 @@ export function MonthHead({
           minH="$8"
           px={isLarge ? '$1' : '$3'}
           disabled={disabled}
-          aria-label={picksDay ? `${title}. Choose another month` : `${title}. Back to the days`}
+          aria-label={picksDay ? t`${title}. Choose another month` : t`${title}. Back to the days`}
           aria-expanded={!picksDay}
           iconAfter={picksDay ? ChevronDown : ChevronUp}
           onPress={onTitle}
@@ -75,7 +76,7 @@ export function MonthHead({
       <IconButton
         large
         icon={isMirrored ? ChevronLeft : ChevronRight}
-        label={`The ${unit} after`}
+        label={picksDay ? t`The month after` : t`The year after`}
         disabled={disabled || !hasAfter}
         onPress={onAfter}
       />

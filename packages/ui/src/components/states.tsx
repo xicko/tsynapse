@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ReactNode } from 'react';
 import { Spinner, View } from 'tamagui';
 import { Button } from './button';
@@ -51,11 +52,7 @@ function Message({ children }: { readonly children: string | undefined }) {
 
 function RetryButton({ onRetry }: RetryProps) {
   if (!onRetry) return null;
-  return (
-    <Button shrink={0} onPress={onRetry}>
-      Retry
-    </Button>
-  );
+  return <Button shrink={0} onPress={onRetry}>{t`Retry`}</Button>;
 }
 
 type LoadingStateProps = RetryProps & {

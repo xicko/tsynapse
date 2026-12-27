@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { withoutNoise, writeNumber } from './number-text';
 
 export type NumberLimits = {
@@ -9,15 +11,16 @@ export type NumberLimits = {
 export function rangeInWords({ least, most }: NumberLimits): string | undefined {
   const hasLeast = Number.isFinite(least);
   const hasMost = Number.isFinite(most);
-  if (hasLeast && hasMost) return `From ${writeNumber(least)} to ${writeNumber(most)}`;
-  if (hasLeast) return `At least ${writeNumber(least)}`;
-  return hasMost ? `At most ${writeNumber(most)}` : undefined;
+  if (hasLeast && hasMost)
+    return t`From ${{ least: writeNumber(least) }} to ${{ most: writeNumber(most) }}`;
+  if (hasLeast) return t`At least ${{ least: writeNumber(least) }}`;
+  return hasMost ? t`At most ${{ most: writeNumber(most) }}` : undefined;
 }
 
 export function problemOfNumber(value: number, limits: NumberLimits): string | undefined {
   if (value < limits.least || value > limits.most) return rangeInWords(limits);
   const isWhole = Number.isInteger(value) || !Number.isInteger(limits.step);
-  return isWhole ? undefined : 'A whole number';
+  return isWhole ? undefined : t`A whole number`;
 }
 
 function onAStep(value: number, up: boolean, { step }: NumberLimits): number {

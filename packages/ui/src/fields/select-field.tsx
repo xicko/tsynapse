@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import type { FieldWords } from '../components/field-frame';
 import type { MenuItem } from '../menu/open-menu';
 import { showMenu } from '../menu/show-menu';
@@ -23,7 +25,7 @@ type SelectFieldProps<Value extends string> = FieldWords & {
 export function SelectField<Value extends string>({
   value,
   offers,
-  nothing = 'Choose one',
+  nothing = t`Choose one`,
   busy = false,
   disabled = false,
   onChange,

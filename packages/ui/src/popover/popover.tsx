@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useDirection } from '@tamagui/use-direction';
 import { useState, type ReactNode, type RefCallback } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, type LayoutChangeEvent } from 'react-native';
@@ -20,7 +21,7 @@ const takesTheFocus = isWeb ? ({ tabIndex: -1, style: { outlineStyle: 'none' } }
 const fromTheLeft = { direction: 'ltr' } as const;
 const beside = isWeb
   ? { 'aria-hidden': true }
-  : ({ ...reachable, role: 'button', 'aria-label': 'Close' } as const);
+  : ({ ...reachable, role: 'button', 'aria-label': t`Close` } as const);
 
 export type OpensPopover = {
   readonly ref: RefCallback<object>;

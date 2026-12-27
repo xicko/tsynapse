@@ -7,13 +7,13 @@ import type { DayLimits } from './writings';
 const beforeTheClock = /^(.+?)(?:,\s*|T|\s+(?:at\s+)?)(\d{1,2}(?:[:.h]\d{2})?\s*(?:am|pm)?)$/i;
 
 export const asMonth: Writing = {
-  example: 'Dec 2026',
+  example: t`Dec 2026`,
   parse: parseMonth,
   shown: (month) => monthInWords(Number(month.slice(0, 4)), Number(month.slice(5, 7))),
 };
 
 export const asMoment: Writing = {
-  example: '26 Dec 2026, 07:30',
+  example: t`26 Dec 2026, 07:30`,
   parse: (text) => {
     const [, typedDay = '', typedClock = ''] = beforeTheClock.exec(text.trim()) ?? [];
     const [day, clock] = [parseDay(typedDay), parseClock(typedClock)];
@@ -24,16 +24,19 @@ export const asMoment: Writing = {
 
 export function outsideMonths({ earliest, latest }: DayLimits) {
   return (month: string): string | undefined => {
-    if (earliest && month < earliest.slice(0, 7)) return `Not before ${asMonth.shown(earliest)}`;
-    if (latest && month > latest.slice(0, 7)) return `Not after ${asMonth.shown(latest)}`;
+    if (earliest && month < earliest.slice(0, 7))
+      return t`Not before ${{ earliest: asMonth.shown(earliest) }}`;
+    if (latest && month > latest.slice(0, 7))
+      return t`Not after ${{ latest: asMonth.shown(latest) }}`;
     return undefined;
   };
 }
 
 export function outsideMoments({ earliest, latest }: DayLimits) {
   return (moment: string): string | undefined => {
-    if (earliest && moment < earliest) return `Not before ${asMoment.shown(earliest)}`;
-    if (latest && moment > latest) return `Not after ${asMoment.shown(latest)}`;
+    if (earliest && moment < earliest)
+      return t`Not before ${{ earliest: asMoment.shown(earliest) }}`;
+    if (latest && moment > latest) return t`Not after ${{ latest: asMoment.shown(latest) }}`;
     return undefined;
   };
 }

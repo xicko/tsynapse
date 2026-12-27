@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronLeft, ChevronRight } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import { useState } from 'react';
@@ -39,7 +40,7 @@ function usePlaces(pages: number) {
 export function Pagination({
   page: wanted,
   pages,
-  label = 'Pages',
+  label = t`Pages`,
   busy = false,
   disabled = false,
   onChange,
@@ -60,7 +61,7 @@ export function Pagination({
     >
       <IconButton
         large
-        label="Previous page"
+        label={t`Previous page`}
         icon={isMirrored ? ChevronRight : ChevronLeft}
         keepsFocus={!disabled}
         disabled={disabled || page === 1}
@@ -68,7 +69,7 @@ export function Pagination({
       />
       {places === undefined ? (
         <Text grow={1} shrink={1} text="center" aria-live="polite" fontVariant={['tabular-nums']}>
-          {`Page ${inFull(page)} of ${inFull(pages)}`}
+          {t`Page ${{ page: inFull(page) }} of ${{ pages: inFull(pages) }}`}
         </Text>
       ) : (
         shownPages(page, pages, places).map((place) =>
@@ -79,7 +80,7 @@ export function Pagination({
               width={side}
               height="$8"
               p="$0"
-              aria-label={`Page ${inFull(place)}`}
+              aria-label={t`Page ${{ page: inFull(place) }}`}
               busy={busy && place === page}
               disabled={disabled}
               {...(place === page ? isCurrentPage : { onPress: () => onChange(place) })}
@@ -95,7 +96,7 @@ export function Pagination({
       )}
       <IconButton
         large
-        label="Next page"
+        label={t`Next page`}
         icon={isMirrored ? ChevronLeft : ChevronRight}
         keepsFocus={!disabled}
         disabled={disabled || page === pages}

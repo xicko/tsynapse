@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 
 import { HoursAndMinutes } from './hours-and-minutes';
@@ -26,18 +27,21 @@ export function ChooseTimes({ label, value, onChange }: ChoosingProps) {
   return (
     <TwoParts
       side={side}
-      names={{ first: from ? `From ${from}` : 'From', second: to ? `To ${to}` : 'To' }}
+      names={{
+        first: from ? t`From ${from}` : t({ message: 'From', context: 'a span begins' }),
+        second: to ? t`To ${to}` : t({ message: 'To', context: 'a span ends' }),
+      }}
       onSide={setSide}
     >
       {side === 'first' ? (
         <HoursAndMinutes
-          label={`${label}, from`}
+          label={t`${label}, from`}
           value={from}
           onChange={(first) => change({ first })}
         />
       ) : (
         <HoursAndMinutes
-          label={`${label}, to`}
+          label={t`${label}, to`}
           value={to}
           onChange={(second) => change({ second })}
         />

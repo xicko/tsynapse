@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import { parseClock, partsOfClock } from './clock-text';
-import { parseDay, shortDay } from './day-text';
+import { dayInWords, parseDay, shortDay } from './day-text';
 import type { Writing } from './typed-value';
 import { outsideOf, type DayLimits } from './writings';
 
@@ -44,7 +44,7 @@ export function timeSpanOf(value: string | undefined): TimeSpan | undefined {
 }
 
 export const asDateSpan: Writing = {
-  example: '26 Dec 2026 – 3 Jan 2027',
+  example: t`26 Dec 2026 – 3 Jan 2027`,
   parse: (text) => parsePair(text.split(betweenDays), parseDay),
   shown: (value) => pairOf(value).map(shortDay).join(' – '),
 };
@@ -57,6 +57,16 @@ export const asTimeSpan: Writing = {
     return to < from ? t`${from} – ${to}, next day` : `${from} – ${to}`;
   },
 };
+
+export function datesInWords(value: string): string {
+  const [first, last] = pairOf(value);
+  return t`${{ first: dayInWords(first) }} to ${{ last: dayInWords(last) }}`;
+}
+
+export function timesInWords(value: string): string {
+  const [first, last] = pairOf(value);
+  return last < first ? t`${first} to ${last}, next day` : t`${first} to ${last}`;
+}
 
 export function howManyDays(value: string): string {
   const [first, last] = pairOf(value).map((day) => Date.parse(`${day}T00:00:00Z`));
@@ -80,12 +90,12 @@ export function problemInDates(limits: DayLimits) {
   const outside = outsideOf(limits);
   return (value: string): string | undefined => {
     const [first, last] = pairOf(value);
-    if (last < first) return 'The last day is before the first';
+    if (last < first) return t`The last day is before the first`;
     return outside(first) ?? outside(last);
   };
 }
 
 export function problemInTimes(value: string): string | undefined {
   const [from, to] = pairOf(value);
-  return from === to ? 'Both times are the same' : undefined;
+  return from === to ? t`Both times are the same` : undefined;
 }

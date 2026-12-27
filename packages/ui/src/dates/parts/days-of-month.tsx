@@ -1,4 +1,5 @@
 import { isSameDay, type CalendarDate } from '@internationalized/date';
+import { t } from '@lingui/core/macro';
 import { useDirection } from '@tamagui/use-direction';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -35,10 +36,10 @@ type PlaceInSpan = 'only' | 'first' | 'between' | 'last';
 export type DayLook = { readonly chosen: boolean; readonly span?: PlaceInSpan };
 
 const saidInSpan = {
-  only: 'first and last day',
-  first: 'first day',
-  between: 'in between',
-  last: 'last day',
+  only: t`first and last day`,
+  first: t`first day`,
+  between: t`in between`,
+  last: t`last day`,
 } as const satisfies Record<PlaceInSpan, string>;
 
 type BandProps = { readonly span: PlaceInSpan | undefined; readonly children: ReactNode };
@@ -91,7 +92,7 @@ export function DaysOfMonth({ label, state, today, lookOf, onReach, onChoose }: 
             const { chosen, span } = lookOf(day);
             const isOff = state.isCellDisabled(day) || state.isCellUnavailable(day);
             const words = [
-              isToday && 'Today',
+              isToday && t`Today`,
               dayInWords(day.toString()),
               span && saidInSpan[span],
             ];

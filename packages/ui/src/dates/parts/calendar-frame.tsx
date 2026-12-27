@@ -1,4 +1,5 @@
 import { isSameDay, type CalendarDate } from '@internationalized/date';
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
@@ -57,7 +58,7 @@ export function CalendarFrame({
           <Swap quick at={showsMonths ? `months of ${start.year}` : start.toString()}>
             {showsMonths ? (
               <MonthsOfYear
-                label={`Months of ${start.year}`}
+                label={t`Months of ${{ year: start.year }}`}
                 year={start.year}
                 chosen={start.toString()}
                 earliest={state.minValue?.toString()}

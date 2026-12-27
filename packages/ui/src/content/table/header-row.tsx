@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
 import { styled, View, XStack } from 'tamagui';
@@ -11,6 +12,11 @@ import { fromTheStart } from './from-the-start';
 
 export type SortDirection = 'ascending' | 'descending' | undefined;
 
+const saidSorted = {
+  ascending: t`ascending`,
+  descending: t`descending`,
+  none: t`not sorted`,
+} as const;
 const marks = { ascending: ArrowUp, descending: ArrowDown, none: ChevronsUpDown } as const;
 
 const Inside = styled(XStack, {
@@ -44,7 +50,7 @@ function Title({ children }: { readonly children: string }) {
 }
 
 function valueOf(direction: SortDirection) {
-  return Platform.OS === 'web' ? {} : { 'aria-valuetext': direction ?? 'not sorted' };
+  return Platform.OS === 'web' ? {} : { 'aria-valuetext': saidSorted[direction ?? 'none'] };
 }
 
 type HeaderCellProps<Row> = {

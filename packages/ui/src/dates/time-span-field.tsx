@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Clock } from '@tamagui/lucide-icons';
 
 import type { LoadChoosing } from './parts/pick';
@@ -8,6 +9,7 @@ import {
   problemInTimes,
   timeSpanOf,
   timeSpanText,
+  timesInWords,
   type TimeSpan,
 } from './parts/spans';
 
@@ -20,12 +22,12 @@ export function TimeSpanField({ value, onChange, ...field }: FieldOf<TimeSpan | 
     <PickerField
       {...field}
       icon={Clock}
-      nothing="No times chosen"
+      nothing={t`No times chosen`}
       writing={asTimeSpan}
       closesAtOnce={false}
       value={value && timeSpanText(value)}
-      inWords={(span) => asTimeSpan.shown(span).replace(' – ', ' to ')}
-      noteOf={(span) => (span ? howLong(span) : 'Choose both times')}
+      inWords={timesInWords}
+      noteOf={(span) => (span ? howLong(span) : t`Choose both times`)}
       loadChoosing={loadChoosing}
       problemOf={problemInTimes}
       onChange={(span) => onChange(timeSpanOf(span))}

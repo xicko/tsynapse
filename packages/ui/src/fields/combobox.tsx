@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 
 import type { FieldWords } from '../components/field-frame';
@@ -29,7 +30,7 @@ function OneFromList<Value extends string>({
   label,
   value,
   choices,
-  searchLabel = 'Search',
+  searchLabel = t`Search`,
   canBeEmpty = false,
   onChange,
 }: ListProps<Value>) {
@@ -50,9 +51,7 @@ function OneFromList<Value extends string>({
       />
       {canBeEmpty && value !== undefined ? (
         <SheetButtons>
-          <SheetButton icon="clear" onPress={() => finish(undefined)}>
-            Clear
-          </SheetButton>
+          <SheetButton icon="clear" onPress={() => finish(undefined)}>{t`Clear`}</SheetButton>
         </SheetButtons>
       ) : null}
     </>
@@ -62,7 +61,7 @@ function OneFromList<Value extends string>({
 export function Combobox<Value extends string>({
   hint,
   error,
-  nothing = 'Choose one',
+  nothing = t`Choose one`,
   busy = false,
   disabled = false,
   ...list

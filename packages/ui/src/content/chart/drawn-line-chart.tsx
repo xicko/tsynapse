@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChartLine, Table } from '@tamagui/lucide-icons';
 import { useCallback, useMemo, useState } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -81,7 +82,7 @@ export function DrawnLineChart({
           <Readout {...shown} />
           <IconButton
             large
-            label={isTable ? 'Show as a line' : 'Show as a table'}
+            label={isTable ? t`Show as a line` : t`Show as a table`}
             icon={isTable ? ChartLine : Table}
             iconColor="$textMuted"
             onPress={() => setTable(!isTable)}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Minus, Plus } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Platform } from 'react-native';
@@ -56,7 +57,7 @@ export function NumberField({
   const found = () => {
     if (read !== undefined) return problemOfNumber(read, limits);
     if (text.trim() === '' && canBeEmpty) return undefined;
-    return rangeInWords(limits) ?? 'Digits only';
+    return rangeInWords(limits) ?? t`Digits only`;
   };
   const words = { label, hint, error: (isLeft ? found() : undefined) ?? error };
   const off = disabled || busy;
@@ -128,14 +129,14 @@ export function NumberField({
             ) : null}
             <IconButton
               {...notInTabOrder}
-              label={`Less: ${label}`}
+              label={t`Less: ${label}`}
               icon={Minus}
               disabled={off || (value ?? read ?? Infinity) <= least}
               onPress={() => moveBy(-1)}
             />
             <IconButton
               {...notInTabOrder}
-              label={`More: ${label}`}
+              label={t`More: ${label}`}
               icon={Plus}
               disabled={off || (value ?? read ?? -Infinity) >= most}
               onPress={() => moveBy(1)}

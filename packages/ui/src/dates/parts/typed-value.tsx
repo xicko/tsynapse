@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useId, useState } from 'react';
 import { Input } from 'tamagui';
 
@@ -44,7 +45,7 @@ export function useTypedValue({
     const read = writing.parse(written);
     if (read) return problemOf(read);
     const isAllowed = !isLeft || (canBeEmpty && written.trim() === '');
-    return isAllowed ? undefined : `Write it as ${writing.example}`;
+    return isAllowed ? undefined : t`Write it as ${{ example: writing.example }}`;
   };
   const tell = (gives: string | undefined) => {
     if (gives !== value) onChange(gives);

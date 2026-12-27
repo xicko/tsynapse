@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronRight } from '@tamagui/lucide-icons';
 import { useId, type ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
@@ -283,7 +284,7 @@ export function SwitchRow({
 }: SwitchRowProps) {
   const off = disabled || value === undefined;
   const detailId = useId();
-  const detail = value === undefined && !saving ? 'No data' : hint;
+  const detail = value === undefined && !saving ? t`No data` : hint;
   const text = {
     title: label,
     detail,

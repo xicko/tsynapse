@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { YStack } from 'tamagui';
 
 import { ChoiceGrid } from './choice-grid';
@@ -64,7 +65,7 @@ export function HoursAndMinutes({
   return (
     <YStack gap="$3">
       <Part
-        name="Hour"
+        name={t`Hour`}
         label={label}
         values={hours}
         chosen={hour}
@@ -76,12 +77,12 @@ export function HoursAndMinutes({
       />
       {wholeHours ? null : (
         <Part
-          name="Minute"
+          name={t`Minute`}
           label={label}
           values={minutes}
           chosen={minute}
           isOff={(one) => isOff(clockText({ hour: hour ?? 0, minute: one }))}
-          said={(one) => `${one} minutes past`}
+          said={(one) => t`${one} minutes past`}
           onChoose={(one) => choose(clockText({ hour: hour ?? 0, minute: one }))}
         />
       )}

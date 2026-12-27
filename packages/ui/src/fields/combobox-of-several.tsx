@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 
 import type { FieldWords } from '../components/field-frame';
@@ -26,7 +27,7 @@ function SeveralFromList<Value extends string>({
   label,
   values,
   choices,
-  searchLabel = 'Search',
+  searchLabel = t`Search`,
   onChange,
 }: ListProps<Value>) {
   const [chosen, setChosen] = useState<readonly string[]>(values);
@@ -47,9 +48,7 @@ function SeveralFromList<Value extends string>({
         onChoose={change}
       />
       <SheetButtons>
-        <SheetButton icon="dismiss" onPress={() => void closeCombobox()}>
-          Cancel
-        </SheetButton>
+        <SheetButton icon="dismiss" onPress={() => void closeCombobox()}>{t`Cancel`}</SheetButton>
         <SheetButton
           look="primary"
           icon="agree"
@@ -58,7 +57,7 @@ function SeveralFromList<Value extends string>({
             void closeCombobox();
           }}
         >
-          Done
+          {t({ message: 'Done', context: 'a button that closes a list' })}
         </SheetButton>
       </SheetButtons>
     </>
@@ -68,7 +67,7 @@ function SeveralFromList<Value extends string>({
 export function ComboboxOfSeveral<Value extends string>({
   hint,
   error,
-  nothing = 'Choose some',
+  nothing = t`Choose some`,
   busy = false,
   disabled = false,
   ...list

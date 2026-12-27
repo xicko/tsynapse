@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
 import { PixelRatio, Platform } from 'react-native';
 import { Spinner, styled, View, XStack } from 'tamagui';
@@ -12,7 +13,14 @@ import { endWords, saidEnd, type End, type MomentSpan } from './moment-spans';
 
 const besideEachOther = oneOff(150, 'a day and a time fit in half of a phone');
 const overTheEdge = { marginTop: -scale.line.hairline, marginStart: -scale.line.hairline };
-const names = { from: 'From', until: 'Until' } as const satisfies Record<End, string>;
+const names = {
+  from: t({ message: 'From', context: 'a span begins' }),
+  until: t`Until`,
+} as const satisfies Record<End, string>;
+const takeAway = {
+  from: t`Take away from`,
+  until: t`Take away until`,
+} as const satisfies Record<End, string>;
 
 const Frame = styled(XStack, {
   flexWrap: 'wrap',
@@ -85,7 +93,7 @@ function AtTheEnd({ end, moment, active, disabled = false, busy = false, onEmpty
   if (moment && !busy) {
     return (
       <IconButton
-        label={`Take away ${names[end].toLowerCase()}`}
+        label={takeAway[end]}
         icon={X}
         iconSize="$icon.standard"
         iconColor="$textMuted"
@@ -103,6 +111,7 @@ function OneEnd(props: OneEndProps) {
   const isActive = active && active === end;
   const color = !moment ? '$placeholderColor' : isActive ? '$accentText' : '$color';
   const off = disabled || busy;
+  const value = saidEnd(end, moment);
   return (
     <Half
       active={isActive === true}
@@ -113,7 +122,7 @@ function OneEnd(props: OneEndProps) {
         {...reachable}
         role="button"
         {...stateOf(isActive)}
-        aria-label={`${label}, ${names[end].toLowerCase()}: ${saidEnd(end, moment)}`}
+        aria-label={end === 'from' ? t`${label}, from: ${value}` : t`${label}, until: ${value}`}
         aria-describedby={noteId}
         aria-disabled={off}
         aria-busy={busy}

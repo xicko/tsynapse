@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CalendarRange } from '@tamagui/lucide-icons';
 
 import { asMonth, outsideMonths } from './parts/moments';
@@ -12,7 +13,7 @@ export function MonthField({ earliest, latest, ...field }: PickerFieldProps & Da
     <PickerField
       {...field}
       icon={CalendarRange}
-      nothing="No month chosen"
+      nothing={t`No month chosen`}
       writing={asMonth}
       closesAtOnce
       inWords={asMonth.shown}

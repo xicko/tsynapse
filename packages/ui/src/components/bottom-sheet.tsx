@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import { use, type ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -37,7 +38,7 @@ function SheetHeader({ title, titleLines = 2, subtitle, onClose }: SheetHeaderPr
           </Text>
         </Reveal>
       </YStack>
-      <IconButton label="Close" icon={X} onPress={onClose} />
+      <IconButton label={t`Close`} icon={X} onPress={onClose} />
     </XStack>
   );
 }

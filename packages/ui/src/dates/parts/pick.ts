@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ComponentType } from 'react';
 
 import { SheetManager } from '../../sheets';
@@ -39,6 +40,6 @@ export async function pick(
 ): Promise<Picked | undefined> {
   const Choosing = await loadChoosing().catch(() => undefined);
   if (Choosing) return SheetManager.show('picker-sheet', { payload: { request, Choosing } });
-  showToast({ title: 'This needs the hub. Try again when it is there', tone: 'error' });
+  showToast({ title: t`This needs the hub. Try again when it is there`, tone: 'error' });
   return undefined;
 }

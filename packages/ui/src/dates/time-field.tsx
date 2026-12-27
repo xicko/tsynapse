@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Clock } from '@tamagui/lucide-icons';
 
 import type { LoadChoosing } from './parts/pick';
@@ -22,7 +23,7 @@ type TimeFieldProps = PickerFieldProps & {
 
 export function TimeField({
   wholeHours = false,
-  nothing = 'No time chosen',
+  nothing = t`No time chosen`,
   ...field
 }: TimeFieldProps) {
   return (

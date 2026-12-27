@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { X } from '@tamagui/lucide-icons';
 
 import { SheetManager, type SheetProps } from '../sheets';
@@ -50,9 +51,7 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
             onPress={chooseInstead}
           />
         ) : null}
-        <SheetButton icon="dismiss" onPress={() => answer()}>
-          Cancel
-        </SheetButton>
+        <SheetButton icon="dismiss" onPress={() => answer()}>{t`Cancel`}</SheetButton>
         <SheetButton
           icon={payload?.icon ?? 'agree'}
           look={payload?.destroys ? 'danger' : 'primary'}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState, type ReactNode } from 'react';
 import { YStack } from 'tamagui';
 
@@ -36,7 +37,7 @@ export function TwoParts({ side, names, onSide, children }: TwoPartsProps) {
   return (
     <YStack gap="$3">
       <ChoiceGroup
-        label="Now choosing"
+        label={t`Now choosing`}
         selected={side}
         choices={[
           { value: 'first', label: names.first },

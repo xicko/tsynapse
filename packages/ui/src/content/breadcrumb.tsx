@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronLeft, ChevronRight, Ellipsis } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import type { ReactNode } from 'react';
@@ -66,7 +67,7 @@ function StepButton({ name, onPress }: Pick<Step, 'name' | 'onPress'>) {
   );
 }
 
-export function Breadcrumb({ label = 'Where this page is', steps, here }: BreadcrumbProps) {
+export function Breadcrumb({ label = t`Where this page is`, steps, here }: BreadcrumbProps) {
   const isLong = steps.length > mostSteps;
   const [first] = steps;
   const hidden = isLong ? steps.slice(1, -1) : [];
@@ -83,7 +84,7 @@ export function Breadcrumb({ label = 'Where this page is', steps, here }: Breadc
           <Part>
             <IconButton
               large
-              label={`${hidden.length} pages between`}
+              label={t`${{ count: hidden.length }} pages between`}
               icon={Ellipsis}
               iconColor="$textMuted"
               aria-haspopup="menu"
