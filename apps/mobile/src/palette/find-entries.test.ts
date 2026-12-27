@@ -44,6 +44,8 @@ test('shows at most 30', () => {
 
 test.each([
   ['Tell me when devices come or go', 'Settings'],
+  ['Tell me when the hub is away', 'Settings'],
+  ['Pictures by themselves', 'Copied'],
   ['Quiet while a computer is in use', 'Settings'],
   ['Ring only on the phone in use', 'Settings'],
   ['Let agents read notifications', 'Settings'],

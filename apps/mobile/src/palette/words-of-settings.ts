@@ -1,5 +1,5 @@
 export const wordsOfSettings = [
-  'theme light dark bottom bar order security noted hub address wake on lan',
+  'theme light dark bottom bar order security noted watch hub is away address wake on lan',
   'tell me when devices come and go or online offline alerts',
   'quiet while at a computer is in use ring only where i am on the phone in use',
   'sum up late notifications ones let agents read them apps',
@@ -18,4 +18,5 @@ export const wordsOfAgentSettings = [
   'if reaches its limit go on with claude code codex hand over',
 ].join(' ');
 
-export const wordsOfCopied = 'share what i copy clipboard pictures add a tile to send copied texts';
+export const wordsOfCopied =
+  'share what i copy clipboard pictures new screenshots by themselves add a tile to send copied texts';
