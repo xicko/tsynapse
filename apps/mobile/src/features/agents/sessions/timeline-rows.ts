@@ -28,7 +28,12 @@ type LiveRow = {
 
 export type StoredRow =
   | { readonly kind: 'news'; readonly key: 'news'; readonly events: readonly [] }
-  | { readonly kind: 'event'; readonly key: string; readonly events: readonly [AgentEvent] }
+  | {
+      readonly kind: 'event';
+      readonly key: string;
+      readonly events: readonly [AgentEvent];
+      readonly isUnread?: boolean;
+    }
   | {
       readonly kind: 'answer';
       readonly key: string;
@@ -94,6 +99,10 @@ function bySequence(first: AgentEvent, second: AgentEvent): number {
   return first.sequence - second.sequence;
 }
 
+export function isBehindTheWork(row: { readonly kind: string; readonly isUnread?: boolean }) {
+  return row.kind === 'news' || Boolean(row.isUnread);
+}
+
 function liveRow(id: string) {
   return { kind: 'live', key: `live:${id}`, id, events: [] } as const;
 }
@@ -105,6 +114,7 @@ class RowBuilder {
   private running: { readonly step: OpenStep; readonly row: OpenRow }[] = [];
   private readonly answers = new Map<string, number>();
   private readonly helpers = new Set<string>();
+  private readonly unread = new Set<string>();
   private pageStart: number | undefined;
   private newsAfter: number | undefined;
   private readonly live: Written | undefined;
@@ -122,14 +132,18 @@ class RowBuilder {
     else if (event.kind === 'tool') this.addStep(event);
     else if (event.kind === 'result') this.end(event);
     else if (!isNote(event) || !this.note(event)) this.addOther(event);
+    if (this.running.length === 0) this.unread.clear();
   }
 
   finish(): readonly TimelineRow[] {
     for (const block of this.live ? waitingMessages(this.live) : []) {
       this.rows.push({ ...liveRow(block.id), block });
     }
-    const last = this.rows.length - 1;
-    return this.rows.map((row, index) =>
+    const rows = this.rows.map((row) =>
+      row.kind === 'event' && this.unread.has(row.key) ? { ...row, isUnread: true } : row,
+    );
+    const last = rows.findLastIndex((row) => !isBehindTheWork(row));
+    return rows.map((row, index) =>
       row.kind === 'steps'
         ? { ...row, events: row.events.sort(bySequence), isLast: index === last }
         : row,
@@ -242,9 +256,11 @@ class RowBuilder {
     const key = this.keyFor(event);
     if (event.kind !== 'message') {
       this.rows.push({ kind: 'event', key, events: [event] });
+      if (event.kind === 'prompt') this.unread.add(key);
       if (endsTurn(event)) this.endTurn();
       return;
     }
+    this.unread.clear();
     const id = this.live?.places.get(event.sequence);
     if (id !== undefined) {
       this.rows.push({ ...liveRow(id), events: [event], event });

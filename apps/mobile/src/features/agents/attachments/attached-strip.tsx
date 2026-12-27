@@ -13,7 +13,7 @@ import {
   Reveal,
   scale,
   settleEasing,
-  textBeforeAnEnd,
+  Text,
 } from '@tsynapse/ui';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';
@@ -62,7 +62,7 @@ function AttachedTile({ item, onRemove }: TileProps) {
   const hubAddress = useHubAddress();
   const { key, id, name, progress } = item;
   const address = addressOfCopy(key) ?? (id && attachmentAddress(hubAddress, id));
-  const share = progress?.name === 'uploading' ? progress.share : 0;
+  const percent = progress?.name === 'uploading' ? Math.round(progress.share * 100) : 0;
   return (
     <AttachmentTile
       attachment={item}
@@ -73,7 +73,12 @@ function AttachedTile({ item, onRemove }: TileProps) {
       {progress && progress.name !== 'failed' ? (
         <View position="absolute" l="$1.5" r="$1.5" b="$1.5" pointerEvents="none">
           <FadeIn>
-            <ProgressBar label={t`Upload of ${name}`} percent={Math.round(share * 100)} />
+            <YStack gap="$1">
+              <View self="flex-end" px="$1" rounded="$2" bg="$raised" aria-hidden>
+                <Text fontSize="$1" fontVariant={['tabular-nums']}>{`${percent}%`}</Text>
+              </View>
+              <ProgressBar label={t`Upload of ${name}`} percent={percent} />
+            </YStack>
           </FadeIn>
         </View>
       ) : null}

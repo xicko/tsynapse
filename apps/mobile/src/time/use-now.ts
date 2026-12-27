@@ -4,6 +4,7 @@ import { PageIsShown } from '@/events/shown-age';
 
 import { startOfDay } from './start-of-day';
 
+const second = 1_000;
 const halfAMinute = 30_000;
 
 type Clock = {
@@ -35,6 +36,7 @@ function followClock(interval: number, listener: () => void): () => void {
 }
 
 const followSlowly = (listener: () => void) => followClock(halfAMinute, listener);
+export const everySecond = (listener: () => void) => followClock(second, listener);
 const standStill = () => () => undefined;
 
 export function useNow(interval = halfAMinute): number {
@@ -57,9 +59,10 @@ export function useNow(interval = halfAMinute): number {
 
 export function useClock<Told extends string | number | boolean | undefined>(
   tell: (now: number) => Told,
+  follow = followSlowly,
 ): Told {
   const read = () => tell(Date.now());
-  return useSyncExternalStore(use(PageIsShown) ? followSlowly : standStill, read, read);
+  return useSyncExternalStore(use(PageIsShown) ? follow : standStill, read, read);
 }
 
 export const useToday = (): number => useClock((now) => startOfDay(now).getTime());

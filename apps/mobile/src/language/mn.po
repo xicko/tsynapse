@@ -16659,6 +16659,11 @@ msgstr "Зөвшөөрөхийн тулд төлөвлөгөөг төгсгөл 
 msgid "Read the request to its end to allow it."
 msgstr "Зөвшөөрөхийн тулд хүсэлтийг төгсгөл хүртэл уншина уу."
 
+#: apps/mobile/src/features/agents/sessions/event-row.tsx
+#, fuzzy
+msgid "Read when this step ends"
+msgstr "Энэ алхам дуусахад уншина"
+
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 #, fuzzy
 msgid "Reading {file}"
@@ -18009,6 +18014,7 @@ msgstr "Зургийг {computer} руу илгээж байна"
 msgid "Sending, {sending} waiting…"
 msgstr "Илгээж байна, {sending} хүлээж байна…"
 
+#: apps/mobile/src/components/sending-line.tsx
 #: apps/mobile/src/features/agents/sessions/later-messages.tsx
 #: apps/mobile/src/features/jobs/delivery-text.ts
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx

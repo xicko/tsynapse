@@ -14,12 +14,15 @@ import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
+import { PageIsShown } from '@/events/shown-age';
+
 import { useIsCramped } from '../room-for-field';
 import { useShownWorkStore, type ShownWork } from '../shown/shown-work';
 import { PlainText } from '../text/plain-text-view';
 
 import { lastLines } from './last-lines';
 import type { LiveBlocks, LiveState } from './live-blocks';
+import { SoFar } from './so-far';
 import { useLiveText } from './use-live-text';
 import { openBlock, useWork, type Work, type WorkOptions } from './use-work';
 
@@ -45,9 +48,13 @@ function ThoughtsButton({ isOpen, onPress }: ThoughtsProps) {
   );
 }
 
-type LineProps = { readonly work: Work; readonly thoughts: ThoughtsProps | undefined };
+type LineProps = {
+  readonly work: Work;
+  readonly thoughts: ThoughtsProps | undefined;
+  readonly isSeen: boolean;
+};
 
-function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
+function Line({ work: { sign, caption, isShown, since }, thoughts, isSeen }: LineProps) {
   const isStill = useReducedMotion();
   return (
     <Animated.View
@@ -74,9 +81,12 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
             pointerEvents="none"
           >
             <StateRing state={sign} />
-            <View flex={1} minW={0} aria-live={sign === 'working' ? 'off' : 'polite'}>
+            <XStack flex={1} minW={0} gap="$1" aria-live={sign === 'working' ? 'off' : 'polite'}>
               <RollingText by="phrases" fontSize="$2" color="$textMuted" parts={caption} />
-            </View>
+              <PageIsShown value={isSeen && isShown}>
+                {since ? <SoFar since={since} /> : null}
+              </PageIsShown>
+            </XStack>
             {thoughts ? (
               <FadeIn>
                 <FoldArrow open={thoughts.isOpen} />
@@ -120,9 +130,10 @@ function LastOutput({ blocks, id }: TextOfProps) {
 
 type ActivityProps = Omit<WorkOptions, 'live'> & {
   readonly live: { readonly blocks: LiveBlocks; readonly state: LiveState };
+  readonly isSeen: boolean;
 };
 
-export function Activity({ live, ...options }: ActivityProps) {
+export function Activity({ live, isSeen, ...options }: ActivityProps) {
   const shown = useShownWorkStore((state) => state.shown);
   const [turned, setTurned] = useState<{ readonly in: ShownWork; readonly isOpen: boolean }>();
   const isOpen = turned?.in === shown ? turned.isOpen : shown === 'everything';
@@ -136,6 +147,7 @@ export function Activity({ live, ...options }: ActivityProps) {
         <Reveal open={work.isShown || !isCramped} follows>
           <Line
             work={work}
+            isSeen={isSeen}
             thoughts={
               thinking === undefined
                 ? undefined

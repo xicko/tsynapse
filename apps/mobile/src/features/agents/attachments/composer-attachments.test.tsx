@@ -2,7 +2,7 @@ import type { AgentMessageInputBody, WaitingMessage } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Directory, Paths } from 'expo-file-system';
 
-import { problem } from '@/testing/fake-hub';
+import { json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
@@ -138,10 +138,27 @@ test('the message waits for an upload that is on its way', async () => {
   fireEvent.changeText(field(), 'Look at this');
   await addPhoto('a.jpg');
   expect(await screen.findByRole('progressbar', { name: 'Upload of a.jpg' })).toBeOnTheScreen();
+  expect(await screen.findByText('50%', { includeHiddenElements: true })).toBeOnTheScreen();
   expect(sendButton()).toBeDisabled();
   slow.open();
   await isReady();
   expect(screen.queryByRole('progressbar')).toBeNull();
+});
+
+test('a message that takes long says that it is being sent', async () => {
+  await openSession();
+  const slow = createGate();
+  hub.respond('post', messagesPath, async () => {
+    await slow.pass();
+    return json(202, { queued: false });
+  });
+  fireEvent.changeText(field(), 'Look at this');
+  fireEvent.press(sendButton());
+  await waitFor(() => expect(slow.wasReached()).toBe(true));
+  expect(screen.queryByText('Sending…')).toBeNull();
+  expect(await screen.findByText('Sending…')).toBeOnTheScreen();
+  slow.open();
+  await waitFor(() => expect(screen.queryByText('Sending…')).not.toBeOnTheScreen());
 });
 
 test('a lost connection and a refusal for good read differently', async () => {

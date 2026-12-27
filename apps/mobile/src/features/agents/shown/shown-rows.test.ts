@@ -117,6 +117,13 @@ test('what runs now is known while the steps are not shown', () => {
   expect(newestRunning(rows)?.started?.call).toBe('a');
 });
 
+test('a step still runs after a message that the agent has not read', () => {
+  const rows = timelineRows(
+    events({ kind: 'tool', tool: 'Bash', call: 'a' }, { kind: 'prompt', text: 'Also this' }),
+  );
+  expect(newestRunning(rows)?.started?.call).toBe('a');
+});
+
 describe('the place in the chat', () => {
   const inSteps = shownRows(work, 'steps');
   const inAnswers = shownRows(work, 'answers');

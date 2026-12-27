@@ -70,6 +70,7 @@ describe('on Android', () => {
     expect(phone.updateCalls).toEqual(['install']);
     act(() => changeUpdate({ step: 'downloading', doneBytes: 20_000_000 }));
     expect(await screen.findByRole('progressbar')).toHaveProp('aria-valuenow', 25);
+    expect(screen.getByText('25%', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(cat).toBeOnTheScreen();
     act(() => changeUpdate({ step: 'installing' }));
     expect(await screen.findByText(/You can go on using the app\./)).toBeOnTheScreen();

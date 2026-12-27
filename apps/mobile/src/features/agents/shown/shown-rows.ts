@@ -1,7 +1,12 @@
 import type { AgentEvent } from '@tsynapse/api';
 
 import { firstEventOf, isStep, statusOf, type Entry, type Step } from '../sessions/steps/step';
-import { endsTurn, type StepsRow, type TimelineRow } from '../sessions/timeline-rows';
+import {
+  endsTurn,
+  isBehindTheWork,
+  type StepsRow,
+  type TimelineRow,
+} from '../sessions/timeline-rows';
 
 import type { ShownWork } from './shown-work';
 
@@ -61,7 +66,7 @@ export function shownRows(
 }
 
 export function newestRunning(rows: readonly TimelineRow[]): Step | undefined {
-  const last = rows.at(-1);
+  const last = rows.findLast((row) => !isBehindTheWork(row));
   if (last?.kind !== 'steps') return undefined;
   return last.entries.filter(isStep).findLast((step) => statusOf(step) === 'running');
 }

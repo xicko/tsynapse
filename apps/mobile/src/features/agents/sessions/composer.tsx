@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
-import { IconButton, scale } from '@tsynapse/ui';
+import { IconButton, scale, Swap } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
 import { givesWay } from '@/components/giving-way';
+import { SendingLine, useIsSlow } from '@/components/sending-line';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { showFailure } from '@/hub/show-failure';
@@ -53,6 +54,7 @@ export function Composer({ session, computer }: ComposerProps) {
     forgetSent(sent.comments);
   };
   const message = useSendMessage(session.id, forget);
+  const isSlow = useIsSlow(message.isPending);
   const shown = useStillShown();
   const offline = useOffline();
   const later = useLaterMessages(session.id);
@@ -153,7 +155,9 @@ export function Composer({ session, computer }: ComposerProps) {
         </WithVoice>
         <XStack items="center" gap="$2">
           <View flex={1} minW={0}>
-            <SettingsLine session={session} />
+            <Swap at={isSlow ? 'sending' : 'settings'}>
+              {isSlow ? <SendingLine /> : <SettingsLine session={session} />}
+            </Swap>
           </View>
           <StopButton session={session} turn={turn} ending={ending} />
           <IconButton

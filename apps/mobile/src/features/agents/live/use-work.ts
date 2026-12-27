@@ -2,6 +2,8 @@ import { t } from '@lingui/core/macro';
 import type { AgentEvent, AgentSession } from '@tsynapse/api';
 import { useState } from 'react';
 
+import { useLate } from '@/time/use-late';
+
 import { helpersWork } from '../helpers/helper-words';
 import type { Step } from '../sessions/steps/step';
 import { doingOf } from '../sessions/steps/words';
@@ -10,7 +12,6 @@ import { endsTurn } from '../sessions/timeline-rows';
 import type { LiveState } from './live-blocks';
 import type { LiveKind } from './live-frames';
 import { currentTurn, lastTurnTook } from './turn-time';
-import { useLate } from './use-late';
 
 const usual = t`Working`;
 const calmBeforeUsual = 400;
@@ -33,7 +34,10 @@ type WorkShown = {
   readonly caption: string;
 };
 
-export type Work = WorkShown & { readonly isShown: boolean };
+export type Work = WorkShown & {
+  readonly isShown: boolean;
+  readonly since: string | undefined;
+};
 
 export type WorkOptions = {
   readonly session: AgentSession;
@@ -47,13 +51,19 @@ export function openBlock({ blocks }: LiveState, kind: LiveKind): string | undef
   return blocks.findLast((block) => block.kind === kind && !block.end)?.id;
 }
 
-function nowDoing({ session, step, live }: WorkOptions): string | undefined {
-  if (session.state === 'starting') return t`Starting`;
+type Doing = { readonly word: string; readonly since?: string | undefined };
+
+function nowDoing({ session, step, live, events }: WorkOptions): Doing | undefined {
+  const lastAt = events.at(-1)?.at;
+  const stepAt = step?.started?.at;
+  if (session.state === 'starting') return { word: t`Starting`, since: lastAt };
   if (session.state !== 'working') return undefined;
-  if (openBlock(live, 'thinking') !== undefined) return t`Thinking`;
-  if (openBlock(live, 'message') !== undefined) return t`Writing`;
-  if (openBlock(live, 'checking') !== undefined) return t`Checking if this step is safe`;
-  return (step && doingOf(step)) ?? usual;
+  if (openBlock(live, 'thinking') !== undefined) return { word: t`Thinking`, since: lastAt };
+  if (openBlock(live, 'message') !== undefined) return { word: t`Writing` };
+  if (openBlock(live, 'checking') !== undefined) {
+    return { word: t`Checking if this step is safe`, since: stepAt };
+  }
+  return { word: (step && doingOf(step)) ?? usual, since: stepAt ?? lastAt };
 }
 
 function endingOf({ state, helpers = 0, continues, unanswered }: AgentSession) {
@@ -73,7 +83,7 @@ function useBeginning(events: readonly AgentEvent[], isBusy: boolean): string | 
 export function useWork(options: WorkOptions): Work {
   const { session, events, standsStill } = options;
   const now = nowDoing(options);
-  const doing = useLate(now, now === usual ? calmBeforeUsual : 0);
+  const doing = useLate(now?.word, now?.word === usual ? calmBeforeUsual : 0);
   const helpers = session.helpers ? helpersWork(session.helpers) : undefined;
   const isBusy = doing !== undefined || helpers !== undefined;
   const beganAt = useBeginning(events, isBusy);
@@ -98,5 +108,10 @@ export function useWork(options: WorkOptions): Work {
     const { sign, word, wordAfter } = ending;
     show({ sign, caption: took === undefined ? word : wordAfter(took) });
   }
-  return { sign: shown.sign, caption: shown.caption, isShown: (hasWork || isOver) && !standsStill };
+  return {
+    sign: shown.sign,
+    caption: shown.caption,
+    isShown: (hasWork || isOver) && !standsStill,
+    since: doing === now?.word ? now?.since : undefined,
+  };
 }

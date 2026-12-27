@@ -4,6 +4,7 @@ import { getImageAsync, getStringAsync, hasImageAsync, setImageAsync } from 'exp
 
 import { encodeBase64 } from '@/features/terminals/connection/bytes';
 import { installFakeHub, json } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 
@@ -44,6 +45,11 @@ const answered = () => ({
 });
 
 const row = () => screen.findByRole('button', { name: /^Picture, 1.2 MB, desk .* gone in 30 min/ });
+const copied = (content: Uint8Array) =>
+  jest.mocked(getImageAsync).mockResolvedValue({
+    data: `data:image/png;base64,${encodeBase64(content)}`,
+    size,
+  });
 const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
 
 beforeEach(() => {
@@ -129,11 +135,6 @@ test('sends the picture that was copied here, but not one that is too large', as
   });
   renderWithHub(hub, <CopiedScreen />);
   await screen.findByText('Nothing here yet');
-  const copied = (content: Uint8Array) =>
-    jest.mocked(getImageAsync).mockResolvedValue({
-      data: `data:image/png;base64,${encodeBase64(content)}`,
-      size,
-    });
   copied(new Uint8Array(10 * 1024 * 1024 + 1));
   await press('Send what I copied here');
   expect(await screen.findByText('The picture is too large')).toBeOnTheScreen();
@@ -141,6 +142,20 @@ test('sends the picture that was copied here, but not one that is too large', as
   await press('Send what I copied here');
   expect(await row()).toBeOnTheScreen();
   expect(sent.map((one) => [...one])).toEqual([[...pixels]]);
+});
+
+test('a picture that takes long says that it is being sent', async () => {
+  const slow = createGate();
+  hub.respond('post', '/clips/pictures', async () => {
+    await slow.pass();
+    return json(201, picture('2'));
+  });
+  copied(pixels);
+  renderWithHub(hub, <CopiedScreen />);
+  await press('Send what I copied here');
+  expect(await screen.findByText('Sending…', {}, { timeout: 3_000 })).toBeOnTheScreen();
+  slow.open();
+  await waitFor(() => expect(screen.queryByText('Sending…')).not.toBeOnTheScreen());
 });
 
 test('without the switch only a text is read from the clipboard', async () => {

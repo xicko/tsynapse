@@ -35,7 +35,14 @@ export function TimelineRowView(props: TimelineRowViewProps) {
       return <StepsRowView sessionId={id} row={row} isGoingOn={isGoingOn} now={now} />;
     case 'event': {
       const [event] = row.events;
-      return <EventRow id={`${id}:${event.sequence.toString()}`} event={event} now={now} />;
+      return (
+        <EventRow
+          id={`${id}:${event.sequence.toString()}`}
+          event={event}
+          isUnread={isGoingOn && row.isUnread}
+          now={now}
+        />
+      );
     }
   }
 }

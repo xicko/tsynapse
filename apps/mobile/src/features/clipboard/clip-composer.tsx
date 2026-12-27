@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
 import { ClipboardPaste } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, FadeIn } from '@tsynapse/ui';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { ClipboardPasteButton, isPasteButtonAvailable } from 'expo-clipboard';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { SendingLine, useIsSlow } from '@/components/sending-line';
 import {
   canReadClipboard,
   readClipboard,
@@ -62,6 +63,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
   const [text, setText] = useState('');
   const { share, isPending } = useShareText();
   const { share: sharePicture, isPending: isSendingPicture } = useSharePicture();
+  const isSlow = useIsSlow(isPending || isSendingPicture);
   usePastedPicture(sharePicture, withPictures);
 
   const send = async () => {
@@ -87,13 +89,18 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
           >{t`Send`}</Button>
         }
       />
-      <XStack>
+      <XStack items="center" gap="$2">
         <SendCopied
           busy={isPending || isSendingPicture}
           withPictures={withPictures}
           onText={(copied) => void share(copied)}
           onPicture={(address) => sharePicture(pictureAt(address))}
         />
+        {isSlow ? (
+          <FadeIn style={{ flexShrink: 1, minWidth: 0 }}>
+            <SendingLine />
+          </FadeIn>
+        ) : null}
       </XStack>
     </YStack>
   );

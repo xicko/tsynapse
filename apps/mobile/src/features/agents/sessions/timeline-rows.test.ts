@@ -325,6 +325,35 @@ describe('the words for steps', () => {
   });
 });
 
+describe('a message that comes while a step runs', () => {
+  const asks: Written = { kind: 'prompt', text: 'Also this' };
+  const unread = (events: readonly Written[]) =>
+    timelineRows(numbered(events))
+      .filter((row) => row.kind === 'event' && row.isUnread)
+      .map(({ key }) => key);
+
+  it('is unread until every step that ran beside it has ended', () => {
+    const both = [asks, tool('Bash', 'a'), tool('Read', 'b'), asks];
+    expect(unread(both)).toEqual(['4']);
+    expect(unread([...both, result('Bash', 'a')])).toEqual(['4']);
+    expect(unread([...both, result('Bash', 'a'), result('Read', 'b')])).toEqual([]);
+  });
+
+  it.each([
+    ['the agent says something', message],
+    ['the turn ends', state('idle')],
+  ])('is read when %s', (_, next) => {
+    expect(unread([tool('Bash', 'a'), asks, next])).toEqual([]);
+  });
+
+  it('leaves the step the one that goes on', () => {
+    const lasts = (events: readonly Written[]) =>
+      timelineRows(numbered(events)).map((row) => row.kind === 'steps' && row.isLast);
+    expect(lasts([tool('Bash', 'a'), asks])).toEqual([true, false]);
+    expect(lasts([tool('Bash', 'a'), result('Bash', 'a'), asks])).toEqual([false, false]);
+  });
+});
+
 it('takes no more time for each event of a long session', () => {
   const growth = growthOf(8_000, (count) => {
     const events = numbered(

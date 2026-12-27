@@ -82,7 +82,8 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
   const newsAfter = useNewsLine(session, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
-  const looked = useLooking(session, newest, isShown && visible && focused && following);
+  const isSeen = isShown && visible && focused;
+  const looked = useLooking(session, newest, isSeen && following);
   const hasHelpers = events.some(({ helperId }) => helperId);
   const { data: helpers } = useHelpers(session.id, hasHelpers);
 
@@ -149,6 +150,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
             step={newestRunning(all)}
             standsStill={standsStill}
             live={live}
+            isSeen={isSeen}
           />
         }
         onMoved={onMoved}

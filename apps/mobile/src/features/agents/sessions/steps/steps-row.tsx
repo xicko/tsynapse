@@ -5,7 +5,8 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useLayoutEffect, useRef } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { useLate } from '../../live/use-late';
+import { useLate } from '@/time/use-late';
+
 import { useStepOpen } from '../../shown/use-step-open';
 import { useUnfoldedStore } from '../../text/unfolded-store';
 import { useShare } from '../../text/use-share';

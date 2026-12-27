@@ -3,11 +3,14 @@ import { screen, waitFor, within } from '@testing-library/react-native';
 import { StateRing } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
+import { installFakeAppState } from '@/testing/fake-app-state';
+
 import { installFakeAgents } from '../testing/fake-agents';
 import { sendLive } from '../testing/fake-live';
 
 const agents = installFakeAgents();
 const { hub } = agents;
+const appState = installFakeAppState();
 
 const run = { tool: 'Bash', call: 'a', action: 'run', about: 'make test' } as const;
 const read = { tool: 'Read', call: 'b', action: 'read', about: 'cart.ts' } as const;
@@ -129,4 +132,52 @@ test('while the agent waits for an answer the line is away', async () => {
   const session = await open();
   await change(session, { state: 'waiting' });
   expect(line('Working')).toBe(0);
+});
+
+const ago = (seconds: number) => new Date(Date.now() - seconds * 1_000).toISOString();
+const soFar = () => {
+  const [time] = within(screen.getByTestId('timeline')).queryAllByText(/^· \d+:\d\d$/);
+  const [minutes = 0, seconds = 0] =
+    (time?.props as { children: string } | undefined)?.children.slice(2).split(':').map(Number) ??
+    [];
+  return minutes * 60 + seconds;
+};
+
+test('from ten seconds on the line says for how long, and counts on', async () => {
+  const session = await open();
+  store(session, { kind: 'tool', ...run, at: ago(5) });
+  await waitFor(() => expect(line('Running a command')).toBe(1));
+  expect(soFar()).toBe(0);
+  await agents.wait(7_000);
+  const first = soFar();
+  expect(first).toBeGreaterThan(10);
+  await agents.wait(3_000);
+  expect(soFar()).toBe(first + 3);
+  store(session, { kind: 'result', ...run }, { kind: 'tool', ...read, at: ago(0) });
+  await waitFor(() => expect(line('Reading a file')).toBe(1));
+  expect(soFar()).toBe(0);
+});
+
+test('nothing counts in the background, and the time is right on coming back', async () => {
+  const session = await open();
+  store(session, { kind: 'tool', ...run, at: ago(60) });
+  await waitFor(() => expect(soFar()).toBe(60));
+  appState.change('background');
+  await agents.wait(5_000);
+  expect(soFar()).toBe(60);
+  appState.change('active');
+  expect(soFar()).toBeGreaterThanOrEqual(65);
+});
+
+test('a message sent during a step says when it is read, and the line keeps the step', async () => {
+  const session = await open();
+  store(session, { kind: 'tool', ...run }, { kind: 'prompt', text: 'Also the cart' });
+  await screen.findByText('Also the cart');
+  expect(line('Read when this step ends')).toBe(1);
+  await agents.wait(2_000);
+  expect(line('Running a command')).toBe(1);
+  store(session, { kind: 'result', ...run });
+  await agents.wait(2_000);
+  expect(line('Read when this step ends')).toBe(0);
+  expect(line('Also the cart')).toBe(1);
 });

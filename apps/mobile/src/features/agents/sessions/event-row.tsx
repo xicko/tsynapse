@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
-import { Text } from '@tsynapse/ui';
+import { Reveal, Text } from '@tsynapse/ui';
 import { memo } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -95,10 +95,29 @@ function Problem({ id, event }: EventProps) {
   );
 }
 
-export const EventRow = memo(function EventRow(props: EventProps) {
+function Unread({ open }: { readonly open: boolean }) {
+  return (
+    <Reveal open={open}>
+      <Text pt="$1" fontSize="$1" color="$textMuted" text="right">
+        {t`Read when this step ends`}
+      </Text>
+    </Reveal>
+  );
+}
+
+type EventRowProps = EventProps & { readonly isUnread?: boolean | undefined };
+
+export const EventRow = memo(function EventRow({ isUnread = false, ...props }: EventRowProps) {
   const { kind, asked, attachments, at } = props.event;
   if (asked) return <AskedRow asked={asked} attachments={attachments} at={at} now={props.now} />;
-  if (kind === 'prompt') return <Prompt {...props} />;
+  if (kind === 'prompt') {
+    return (
+      <>
+        <Prompt {...props} />
+        <Unread open={isUnread} />
+      </>
+    );
+  }
   if (kind === 'page') return <PageCard event={props.event} now={props.now} />;
   if (kind === 'picture') return <PictureCard event={props.event} now={props.now} />;
   return kind === 'error' ? <Problem {...props} /> : <StateChange {...props} />;

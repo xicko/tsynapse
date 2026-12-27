@@ -11,7 +11,7 @@ import {
 } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
-import { XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { QuietCat } from '@/features/devices/characters/quiet-cat';
 
@@ -79,7 +79,21 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
         <QuietCat scene="looksAround" />
       </XStack>
       <Reveal open={percent !== undefined} inGap="$4">
-        <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
+        <XStack items="center" gap="$3">
+          <View flex={1}>
+            <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
+          </View>
+          <Text
+            aria-hidden
+            minW="$4"
+            text="right"
+            fontSize="$2"
+            color="$textMuted"
+            fontVariant={['tabular-nums']}
+          >
+            {`${percent ?? 100}%`}
+          </Text>
+        </XStack>
       </Reveal>
       <SheetButtons>
         <Actions offer={offer} />
