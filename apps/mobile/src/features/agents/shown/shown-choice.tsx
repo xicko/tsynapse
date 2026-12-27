@@ -1,19 +1,20 @@
+import { Text } from '@tsynapse/ui';
 import { Segments } from '@tsynapse/ui/choices/segments';
-import { View } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useShownWorkStore, workChoices } from './shown-work';
+
+const label = 'Shown in the chat';
 
 export function ShownChoice() {
   const shown = useShownWorkStore((state) => state.shown);
   const show = useShownWorkStore((state) => state.show);
   return (
-    <View pb="$3">
-      <Segments
-        label="What is shown of the work"
-        choices={workChoices}
-        selected={shown}
-        onSelect={show}
-      />
-    </View>
+    <YStack gap="$1.5" pt="$1" pb="$3">
+      <Text aria-hidden fontSize="$2" color="$textMuted">
+        {label}
+      </Text>
+      <Segments label={label} choices={workChoices} selected={shown} onSelect={show} />
+    </YStack>
   );
 }
