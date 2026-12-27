@@ -15,7 +15,7 @@
   <string name="tsynapse_channel_quiet">Дуугүй хураангуй</string>
   <string name="tsynapse_channel_ring">Энэ утсыг олох дуут дохио</string>
   <string name="tsynapse_ring_stop">Зогсоох</string>
-  <string name="tsynapse_channel_before_unlock">Дахин эхэлснээс хойш анх түгжээ тайлахаас өмнө хүлээж байгаа зүйл</string>
+  <string name="tsynapse_channel_before_unlock">Дахин асаасны дараа түгжээ тайлахыг хүлээж байна</string>
   <string name="tsynapse_before_unlock">tsynapse дээр ямар нэг зүйл хүлээж байна. Харахын тулд түгжээг тайлна уу</string>
   <string name="tsynapse_channel_connection">Холболт</string>
   <string name="tsynapse_channel_transfers">Файл дамжуулалт</string>
@@ -26,7 +26,7 @@
   <string name="tsynapse_arrival_label">Өөр төхөөрөмж дээр хуулсан</string>
   <string name="tsynapse_arrival_title">Таны clipboard энэ утсан дээр ч байна</string>
   <string name="tsynapse_arrival_text">Бусад төхөөрөмж дээрээ хуулсан зүйл тань одоо энэ утасны clipboard-д ч орно. Үүнийг “Хуулсан” хэсэгт унтрааж болно.</string>
-  <string name="tsynapse_card_covered">Өөр апп энэ цонхыг халхалж байгаа тул таны даралт тооцогдсонгүй. Тэр аппыг хаагаад дахин дарна уу.</string>
+  <string name="tsynapse_card_covered">Өөр апп энэ цонхыг халхалсан тул таны дарсан товч ажилласангүй. Тэр аппыг хаагаад дахин дарна уу.</string>
   <string name="tsynapse_send_working">Бусад төхөөрөмж рүү тань илгээж байна</string>
   <string name="tsynapse_send_done">Бусад төхөөрөмжид тань хууллаа</string>
   <string name="tsynapse_send_done_sensitive">Бусад төхөөрөмжид тань 10 минутын хугацаатай хууллаа</string>
@@ -57,7 +57,7 @@
   <string name="tsynapse_transfer_cancel">Цуцлах</string>
   <string name="tsynapse_transfer_continue">Үргэлжлүүлэх</string>
   <string name="tsynapse_transfer_use_mobile_data">Мобайл дата ашиглах</string>
-  <string name="tsynapse_transfer_waits_for_wifi">Wi-Fi хүлээж байна, %2$s-аас %1$s</string>
+  <string name="tsynapse_transfer_waits_for_wifi">Wi-Fi хүлээж байна, %1$s / %2$s</string>
   <string name="tsynapse_transfers_pause">Бүгдийг түр зогсоох</string>
   <string name="tsynapse_transfers_ending">Файл дамжуулалт</string>
   <string name="tsynapse_transfer_sent">Хабад байршууллаа</string>
@@ -78,7 +78,7 @@
   <string name="tsynapse_group_arrived">%1$s компьютерт очлоо</string>
   <string name="tsynapse_group_downloaded">%1$s энэ утсанд татлаа</string>
   <string name="tsynapse_group_saved_in">%1$s, хадгалсан газар: %2$s</string>
-  <string name="tsynapse_group_stopped">%1$s. %2$s</string>
+  <string name="tsynapse_group_stopped">Дууссан: %1$s. %2$s</string>
   <string name="tsynapse_share_target">Өөр төхөөрөмж</string>
   <string name="tsynapse_file_saved_in">Хадгалсан газар: %1$s</string>
   <string name="tsynapse_file_open">Нээх</string>
@@ -145,7 +145,7 @@
   <string name="tsynapse_pair_build_number">“%2$s” дээр 7 удаа дараад энд дарна уу. Wireless debugging-г асааж, нээгээд “%1$s” дээр дарна уу. Дараа нь кодыг энд бичнэ үү.</string>
   <string name="tsynapse_build_number">“%1$s” дээр 7 удаа дарна уу.</string>
   <string name="tsynapse_use_this_folder">“%1$s”, дараа нь “%2$s” дээр дарна уу.</string>
-  <string name="tsynapse_pair_asking_title">6 оронтой кодыг бичнэ үү. Хослуулах: %1$s</string>
+  <string name="tsynapse_pair_asking_title">%1$s төхөөрөмжийг хослуулахын тулд 6 оронтой кодыг оруулна уу</string>
   <string name="tsynapse_pair_asking_text">Кодтой цонхыг нээлттэй орхиод, энэ мэдэгдлийг доош татна уу.</string>
   <string name="tsynapse_pair_problem_title">Хараахан хослуулаагүй</string>
   <string name="tsynapse_pair_not_six">Код 6 оронтой. Дахин бичнэ үү.</string>
@@ -226,7 +226,7 @@
   <string name="tsynapse_widget_is_offline">холболтгүй</string>
   <string name="tsynapse_widget_battery">батарей %1$d хувь</string>
   <string name="tsynapse_widget_battery_charging">батарей %1$d хувь, цэнэглэж байна</string>
-  <string name="tsynapse_widget_battery_held">батарей %1$d хувь, залгаатай ч цэнэглэлтийг барьсан</string>
+  <string name="tsynapse_widget_battery_held">батарей %1$d хувь, залгаатай, цэнэглэлтийг түр барьсан</string>
   <string name="tsynapse_widget_wants">%1$s ашиглахыг хүсэж байна</string>
   <string name="tsynapse_widget_asks">Танаас ямар нэг зүйл асууж байна</string>
   <string name="tsynapse_widget_plans">Уншуулах төлөвлөгөөтэй байна</string>
