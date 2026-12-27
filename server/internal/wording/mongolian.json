@@ -228,7 +228,7 @@
   "Its light blinks until you press Stop, or for 2 minutes": "“Зогсоох” товчийг дарах хүртэл эсвэл 2 минут гэрэл нь анивчина",
   "Its notifications no longer reach the hub. Notification access is off.": "Мэдэгдлүүд нь хабад хүрэхээ больсон. Мэдэгдэлд хандах зөвшөөрөл унтраалттай байна.",
   "Its notifications no longer reach the hub. The system does not hand them over.": "Мэдэгдлүүд нь хабад хүрэхээ больсон. Систем тэдгээрийг дамжуулахгүй байна.",
-  "Its owner may not use this hub any more": "Эзэн нь энэ хабыг ашиглах эрхгүй болсон",
+  "Its owner may not use this hub any more": "Эзэмшигч нь энэ хабыг ашиглах эрхгүй болсон",
   "Its processor has been that hot for 10 minutes although it had little to do.": "Ачаалал багатай байсан ч процессор нь 10 минут ийм халуун байлаа.",
   "Its processor has been that hot for 10 minutes. It works more slowly then, and it can switch itself off.": "Процессор нь 10 минут ийм халуун байлаа. Ингэхэд удааширч, өөрөө унтарч ч магадгүй.",
   "Its session was deleted, so no prompt is sent any more": "Session нь устсан тул цаашид мессеж илгээхгүй",

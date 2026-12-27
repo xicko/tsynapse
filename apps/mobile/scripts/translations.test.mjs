@@ -150,6 +150,7 @@ test('the words that a reader of Mongolian refused do not come back', () => {
     { english: /background services/i, words: /арын үйлчилгээ/i },
     { english: /\btakes?\b/i, words: /орж болно/i },
     { english: /\b(?:tsynapse|Tailscale)\b/, words: /(?:tsynapse|Tailscale)-ийг/ },
+    { english: /\bowner/i, words: /(?<!\p{L})эзэн/iu },
   ];
   const translated = androidTexts('values-mn');
   const ofTheHub = ['mongolian.json', 'mongolian-answers.json'].flatMap((name) => {
