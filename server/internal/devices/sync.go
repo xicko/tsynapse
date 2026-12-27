@@ -23,6 +23,7 @@ type changes struct {
 	updated  []store.Device
 	removed  []string
 	newLooks int
+	lastSync time.Time
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -97,9 +98,6 @@ func (s *Service) sync(ctx context.Context) error {
 		s.dependencies.Logger.Error("look for new devices and names that moved", "error", err)
 	}
 	s.hubDevice.Store(&observed[0].ID)
-	if last := s.lastSync(); !last.IsZero() && s.isOutdated(last) {
-		s.reconnectedAt.Store(new(s.dependencies.Now()))
-	}
 	s.syncedAt.Store(new(s.dependencies.Now()))
 	before := s.presence.sightings
 	alerts := s.presence.next(observed, &s.power, s.dependencies.Now())
@@ -112,6 +110,9 @@ func (s *Service) keep(ctx context.Context, observed []store.Device) error {
 	found, err := s.storeTailnet(ctx, observed)
 	if err != nil {
 		return err
+	}
+	if !found.lastSync.IsZero() && s.isOutdated(found.lastSync) {
+		s.reconnectedAt.Store(new(s.dependencies.Now()))
 	}
 	if len(found.added) > 0 || len(found.removed) > 0 || found.newLooks > 0 {
 		s.dependencies.Events.Publish(events.DevicesSynced, nil)
@@ -178,10 +179,11 @@ func (s *Service) publishUpdate(deviceID string) {
 
 func compare(stored, observed []store.Device) changes {
 	missing := make(map[string]store.Device, len(stored))
+	found := changes{removed: []string{}}
 	for _, device := range stored {
 		missing[device.ID] = device
+		found.lastSync = later(found.lastSync, device.SyncedAt)
 	}
-	found := changes{removed: []string{}}
 	for _, device := range observed {
 		previous, known := missing[device.ID]
 		delete(missing, device.ID)

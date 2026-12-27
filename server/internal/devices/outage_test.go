@@ -250,3 +250,28 @@ func TestAHubThatWasCutOffItselfBlamesNoHome(t *testing.T) {
 	home.pass(20)
 	home.wantTold("Solved: The hub sees your tailnet again.")
 }
+
+func TestAHubThatStartsAgainAfterAPowerCutBlamesNoHome(t *testing.T) {
+	t.Parallel()
+	home := newFarHome(t, serverID)
+	home.turnOff(serverID, tvID, tabletID)
+	home.clock.advance(12 * time.Minute)
+	home.restartHub()
+	home.pass(2)
+	home.turnOn(serverID, tvID, tabletID)
+	home.pass(20)
+	home.wantTold("3 devices: Now online: server, tablet, tv")
+}
+
+func TestAnOutageDuringAPowerCutOfTheHubIsToldSoonAfter(t *testing.T) {
+	t.Parallel()
+	home := newFarHome(t, serverID)
+	home.turnOff(serverID, tvID, tabletID)
+	home.clock.advance(12 * time.Minute)
+	home.restartHub()
+	home.pass(4)
+	home.wantTold(homeIsOffline)
+	home.turnOn(serverID, tvID, tabletID)
+	home.pass(20)
+	home.wantTold("Solved: Home is online again.")
+}
