@@ -47,7 +47,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
   if (!session.begunPolicy) return null;
   const words = inShort(session, provider);
   const text = (
-    <Text {...small} shrink={1} minW={0} numberOfLines={oneLineOrTwo()}>
+    <Text {...small} shrink={1} minW={0} text="left" numberOfLines={oneLineOrTwo()}>
       {words}
     </Text>
   );

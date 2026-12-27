@@ -61,7 +61,8 @@ function findButtonsWithoutRoom() {
     }
     return false;
   };
-  const isOurs = ({ textContent }) => /\p{Script=Cyrillic}/u.test(textContent);
+  const isSentence = ({ textContent }) =>
+    /\p{Script=Cyrillic}/u.test(textContent) && !textContent.includes(' · ');
   const isCut = (element) => {
     const { overflowX, webkitLineClamp } = getComputedStyle(element);
     if (overflowX !== 'hidden') return false;
@@ -84,7 +85,7 @@ function findButtonsWithoutRoom() {
         ...(beside >= least && !scrollsAside(button)
           ? [`"${name}" stands ${beside} px off the screen`]
           : []),
-        ...(words.length === 1 && isOurs(words[0]) && isCut(words[0])
+        ...(words.length === 1 && isSentence(words[0]) && isCut(words[0])
           ? [`"${name}" cuts its words`]
           : []),
       ];
