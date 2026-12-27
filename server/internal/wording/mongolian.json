@@ -216,7 +216,7 @@
   "It ran before its restart: a service, a tmux session or a program with a port.": "Унтрааж асаахаас өмнө ажиллаж байсан: үйлчилгээ, tmux session эсвэл порттой програм.",
   "It rings until you press Stop, or for 2 minutes": "“Зогсоох” товчийг дарах хүртэл эсвэл 2 минут дуугарна",
   "It started %d times in 10 minutes.": "10 минутад %d удаа эхэллээ.",
-  "It took too long": "Хэт удаж байна",
+  "It took too long": "Хэт удлаа",
   "It wants to %s.": "Хүссэн зүйл: %s.",
   "It wants to use %s": "%s ашиглахыг хүсэж байна",
   "Its credentials folder cannot be read or holds several keys, so phones get no push messages over Firebase.": "Түлхүүрийн фолдерыг нь унших боломжгүй эсвэл дотор нь хэд хэдэн түлхүүр байгаа тул утсууд Firebase-ээр push мэдэгдэл авахгүй.",
