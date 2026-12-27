@@ -1,6 +1,5 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
-import { SkeletonCard } from '@tsynapse/ui/show/skeleton-card';
 import { View } from 'tamagui';
 
 import { HeaderAction } from '@/navigation/header-action';
@@ -10,6 +9,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { NodeCard } from './node-card';
+import { NodeShape } from './node-shape';
 import { useNodes } from './nodes-queries';
 
 const addComputer = {
@@ -26,7 +26,7 @@ export function NodesScreen() {
       <QueryList
         query={useNodes()}
         loading="Loading computers…"
-        shape={<SkeletonCard lines={['$4', '$2', '$2', '$2', '$3', '$2']} buttons={1} />}
+        shape={<NodeShape />}
         failed="Could not load computers"
         empty={{
           title: 'No computers yet',

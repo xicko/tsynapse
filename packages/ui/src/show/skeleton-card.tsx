@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react';
-import { XStack, type FontSizeTokens } from 'tamagui';
+import { styled, XStack, type FontSizeTokens } from 'tamagui';
 
 import { Card } from '../components/card';
 
 import { Skeleton, SkeletonText } from './skeleton';
+
+export const SkeletonButton = styled(Skeleton, {
+  width: '$10',
+  height: '$true',
+  rounded: '$4',
+});
 
 type SkeletonCardProps = {
   readonly lines: readonly FontSizeTokens[];
@@ -21,7 +27,7 @@ export function SkeletonCard({ lines, buttons = 0, children }: SkeletonCardProps
       {buttons > 0 ? (
         <XStack gap="$2">
           {Array.from({ length: buttons }, (_, button) => (
-            <Skeleton key={button} width="$10" height="$8" rounded="$4" />
+            <SkeletonButton key={button} />
           ))}
         </XStack>
       ) : null}

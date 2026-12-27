@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { Group } from '../components/list';
@@ -23,6 +24,10 @@ export function SkeletonHeading() {
   );
 }
 
+export function SkeletonRow({ children }: { readonly children: ReactNode }) {
+  return <XStack {...rowShape}>{children}</XStack>;
+}
+
 export function SkeletonGroup({
   rows = usualRows,
   icon = false,
@@ -36,7 +41,7 @@ export function SkeletonGroup({
       {heading ? <SkeletonHeading /> : null}
       <Group>
         {Array.from({ length: rows }, (_, row) => (
-          <XStack key={row} {...rowShape}>
+          <SkeletonRow key={row}>
             {size ? <Skeleton width={size} height={size} /> : null}
             <YStack flex={1} minW={0} gap={rowGap}>
               <SkeletonText size={rowTitle.fontSize} at={row} />
@@ -45,7 +50,7 @@ export function SkeletonGroup({
               ) : null}
             </YStack>
             {end ? <Skeleton width={end} /> : null}
-          </XStack>
+          </SkeletonRow>
         ))}
       </Group>
     </YStack>

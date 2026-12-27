@@ -10,6 +10,9 @@ import { Fold } from './fold';
 import { isSafeAddress, Link } from './link';
 import { ProgressRing } from './progress-ring';
 import { moreWords, ShowMore } from './show-more';
+import { SkeletonCard } from './skeleton-card';
+import { SkeletonRows } from './skeleton-rows';
+import { LoadingShape } from './skeleton';
 
 test.each([
   ['Sam Lee', 'SL'],
@@ -141,4 +144,21 @@ test('progress without a known end is busy and names no value', () => {
     expect(part.props['aria-valuenow']).toBeUndefined();
   }
   expect(screen.getByLabelText('Too much')).toHaveAccessibilityValue({ now: 100 });
+});
+
+test('a shape is one thing that loads, and nothing in it can be read', () => {
+  renderThemed(
+    <>
+      <SkeletonRows heading icon end={48} label="Loading devices" />
+      <LoadingShape label="Loading todos">
+        <SkeletonCard lines={['$4', '$2']} buttons={2} />
+      </LoadingShape>
+    </>,
+  );
+  const shapes = screen.getAllByRole('status', { busy: true });
+  expect(shapes.map(({ props }) => props['aria-label'] as string)).toEqual([
+    'Loading devices',
+    'Loading todos',
+  ]);
+  expect(screen.queryAllByText(/\S/)).toHaveLength(0);
 });

@@ -16,7 +16,7 @@ import { useProviders } from '../use-providers';
 import { SkillList } from './skill-list';
 import { useSkills } from './skill-queries';
 import { obstacleWords } from './skill-words';
-import { SkillsShape } from './skills-shape';
+import { SkillsPageShape, SkillsShape } from './skills-shape';
 
 const providersLast = 5 * 60_000;
 
@@ -138,6 +138,7 @@ export function SkillsScreen() {
       <QueryView
         query={{ data: nodes, error, dataUpdatedAt, refetch }}
         loading="Looking for your computers…"
+        shape={<SkillsPageShape />}
         failed="Could not load your computers"
       >
         {(found) => <Chosen nodes={found} />}

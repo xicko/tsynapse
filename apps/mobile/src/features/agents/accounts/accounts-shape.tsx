@@ -1,5 +1,6 @@
 import { Card, oneOff } from '@tsynapse/ui';
 import { Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton';
+import { SkeletonButton } from '@tsynapse/ui/show/skeleton-card';
 import { View, XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
@@ -11,7 +12,7 @@ function LimitShape() {
   return (
     <YStack gap="$1.5">
       <SkeletonText size="$3" />
-      <Skeleton height="$2" width="100%" rounded="$round" />
+      <Skeleton height="$1.5" width="100%" rounded="$round" />
       <SkeletonText size="$2" at={2} />
     </YStack>
   );
@@ -24,7 +25,7 @@ export function AccountsShape() {
         <View flex={1}>
           <SkeletonText size="$2" />
         </View>
-        <Skeleton width="$12" height="$8" rounded="$4" />
+        <SkeletonButton width="$12" />
       </XStack>
       {accounts.map((account) => (
         <Card key={account} gap="$3">

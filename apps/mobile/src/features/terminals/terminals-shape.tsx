@@ -1,3 +1,4 @@
+import { oneOff } from '@tsynapse/ui';
 import { Skeleton } from '@tsynapse/ui/show/skeleton';
 import { SkeletonHeading } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
@@ -5,6 +6,7 @@ import { View, XStack, YStack } from 'tamagui';
 import { PageColumn, pageEdge } from '@/components/page-column';
 
 const sections = [2, 3];
+const high = oneOff(52, 'as high as one terminal');
 
 export function TerminalsShape() {
   return (
@@ -15,9 +17,9 @@ export function TerminalsShape() {
           {Array.from({ length: rows }, (_, row) => (
             <XStack key={row} gap="$2">
               <View flex={1}>
-                <Skeleton width="100%" height="$9" rounded="$4" />
+                <Skeleton width="100%" height={high} rounded="$4" />
               </View>
-              <Skeleton width="$9" height="$9" rounded="$4" />
+              <Skeleton width={high} height={high} rounded="$4" />
             </XStack>
           ))}
         </YStack>

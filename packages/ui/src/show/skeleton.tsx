@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { View as Frame } from 'react-native';
 import { styled, Text, View, YStack, type FontSizeTokens } from 'tamagui';
 
 import { FadeIn } from '../components/fade-in';
@@ -52,12 +53,12 @@ type LoadingShapeProps = { readonly label: string; readonly children: ReactNode 
 
 export function LoadingShape({ label, children }: LoadingShapeProps) {
   return (
-    <View role="status" aria-busy aria-label={label}>
+    <Frame accessible role="status" aria-busy aria-label={label}>
       <FadeIn after={shortWait}>
         <View aria-hidden pointerEvents="none">
           {children}
         </View>
       </FadeIn>
-    </View>
+    </Frame>
   );
 }

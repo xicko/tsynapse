@@ -1,7 +1,6 @@
 import type { FileArrival } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { confirm, showToast } from '@tsynapse/ui';
-import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
@@ -26,6 +25,7 @@ import { useTransferListRows, type TransferListRow } from '../transfers/transfer
 import { UploadButton } from '../upload-button';
 import { arrivalsByDay } from './arrivals-by-day';
 import { useArrivals, useClearArrivals } from './arrivals-queries';
+import { SentShape } from './sent-shape';
 
 type Sent = FileArrival | TransferEntry;
 type SentListRow = TransferListRow | GroupedRow<Sent> | typeof caption;
@@ -164,7 +164,7 @@ export function SentTab() {
         headerStays
         header={<OpenReceiveFolder />}
         loading="Loading what was sent…"
-        shape={<SkeletonGroup heading icon={40} detail={2} />}
+        shape={<SentShape />}
         failed="Could not load what was sent"
         empty={nothingSent}
         keyOf={({ key }) => key}

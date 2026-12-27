@@ -37,6 +37,8 @@ function NotesList() {
       query={query}
       loading="Loading notes…"
       failed="Could not load notes"
+      shape={<Text testID="shape">.</Text>}
+      shapes={3}
       empty={{ title: 'No notes yet', message: 'Write one.' }}
       keyOf={({ id }) => id}
       renderItem={({ body }) => <Text>{body}</Text>}
@@ -60,6 +62,20 @@ test('loads the next page at the end of the list and then stops', async () => {
   expect(await screen.findByText('note c')).toBeOnTheScreen();
   fireEvent(list(), 'endReached');
   expect(hub.requests.map(({ query }) => query['cursor'])).toEqual([undefined, 'next']);
+});
+
+test('draws rows until the first page is there, and none over the notes', async () => {
+  const shapes = () => screen.queryAllByTestId('shape', { includeHiddenElements: true });
+  const gate = createGate();
+  hub.answer('get', '/notes', async () => {
+    await gate.pass();
+    return { items: [note('a')] };
+  });
+  renderWithHub(hub, <NotesList />);
+  expect(shapes()).toHaveLength(3);
+  gate.open();
+  await screen.findByText('note a');
+  expect(shapes()).toHaveLength(0);
 });
 
 test('one trip to the end loads one page, however often the end is reported', async () => {

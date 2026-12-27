@@ -3,7 +3,7 @@ import { Button, EmptyState, faded, FadeIn } from '@tsynapse/ui';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { View } from 'tamagui';
 
-import { columnStyle, type ColumnKind } from '@/components/page-column';
+import { PageColumn, type ColumnKind } from '@/components/page-column';
 
 import type { FeedItem } from './feed-pages';
 import { FeedRows } from './feed-rows';
@@ -101,7 +101,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
       <QueryView
         query={{ data: rows, error, dataUpdatedAt, refetch }}
         loading={loading}
-        shape={shape && <View style={column ? columnStyle(column) : undefined}>{shape}</View>}
+        shape={shape && column ? <PageColumn kind={column}>{shape}</PageColumn> : shape}
         failed={failed}
       >
         {() => (

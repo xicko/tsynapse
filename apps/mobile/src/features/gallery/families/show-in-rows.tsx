@@ -4,7 +4,8 @@ import { Accordion } from '@tsynapse/ui/show/accordion';
 import { Fold, FoldArrow, FoldHead } from '@tsynapse/ui/show/fold';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { LoadingShape, Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton';
-import { SkeletonRows } from '@tsynapse/ui/show/skeleton-rows';
+import { SkeletonCard } from '@tsynapse/ui/show/skeleton-card';
+import { SkeletonGroup, SkeletonRows } from '@tsynapse/ui/show/skeleton-rows';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -35,11 +36,25 @@ export const skeleton: SpecimenOfFamily = {
 
 export const skeletonRows: SpecimenOfFamily = {
   name: 'SkeletonRows',
+  also: ['SkeletonGroup', 'SkeletonHeading'],
   Shown: () => (
     <YStack gap="$3">
       <SkeletonRows icon label="Loading devices" rows={3} />
       <SkeletonRows icon={36} label="Loading notes" rows={2} detail={false} />
+      <LoadingShape label="Loading apps">
+        <SkeletonGroup heading icon detail={3} end={48} rows={2} />
+      </LoadingShape>
     </YStack>
+  ),
+  states: 'only shows',
+};
+
+export const skeletonCard: SpecimenOfFamily = {
+  name: 'SkeletonCard',
+  Shown: () => (
+    <LoadingShape label="Loading todos">
+      <SkeletonCard lines={['$4', '$2', '$2']} buttons={2} />
+    </LoadingShape>
   ),
   states: 'only shows',
 };

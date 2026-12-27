@@ -86,3 +86,19 @@ test('says after eight seconds that the hub takes long, and not before', async (
   expect(late()).toBeOnTheScreen();
   expect(screen.getByText(loading)).toBeOnTheScreen();
 });
+
+test('draws the shape of the page while it waits, and words once it takes long', async () => {
+  const shape = <Text testID="shape">.</Text>;
+  const drawn = () => screen.queryByTestId('shape', { includeHiddenElements: true });
+  renderWithHub(
+    hub,
+    <ArrivesTogether loading={loading} shape={shape}>
+      {undefined}
+    </ArrivesTogether>,
+  );
+  expect(drawn()).toBeOnTheScreen();
+  expect(screen.getByLabelText(loading)).toBeBusy();
+  await pass(8_500);
+  expect(drawn()).not.toBeOnTheScreen();
+  expect(screen.getByText('The hub takes long to answer.')).toBeOnTheScreen();
+});

@@ -1,31 +1,63 @@
 import { Card } from '@tsynapse/ui';
 import { Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton';
+import { SkeletonButton } from '@tsynapse/ui/show/skeleton-card';
 import { SkeletonHeading } from '@tsynapse/ui/show/skeleton-rows';
-import { YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 
 const computers = [0, 1];
-const bars = [0, 1, 2];
+const bars = [0, 1];
+const shares = [0, 1, 2];
+
+function BarShape() {
+  return (
+    <YStack gap="$2">
+      <SkeletonText at={1} />
+      <Skeleton width="100%" height="$2.5" rounded="$round" />
+      <XStack gap="$3">
+        {shares.map((share) => (
+          <View key={share} flex={1}>
+            <SkeletonText size="$2" />
+            <Skeleton width="$7" height="$5" />
+          </View>
+        ))}
+      </XStack>
+    </YStack>
+  );
+}
+
+function LimitShape() {
+  return (
+    <YStack gap="$2">
+      <SkeletonText size="$5" at={1} />
+      <XStack items="center" gap="$2">
+        <SkeletonButton width="$true" />
+        <View flex={1}>
+          <Skeleton width="100%" height="$1.5" rounded="$round" />
+        </View>
+        <SkeletonButton width="$true" />
+      </XStack>
+      <SkeletonText size="$2" lines={2} />
+    </YStack>
+  );
+}
 
 export function LoadShape() {
   return (
     <PageColumn kind="text" pt="$3" gap="$5">
       <YStack gap="$2">
-        <Skeleton width="100%" height="$8" rounded="$4" />
-        <SkeletonText size="$2" lines={3} />
+        <SkeletonButton width="100%" />
+        <SkeletonText size="$2" lines={4} />
       </YStack>
       {computers.map((computer) => (
         <YStack key={computer} gap="$2">
           <SkeletonHeading />
           <Card gap="$4">
             {bars.map((bar) => (
-              <YStack key={bar} gap="$2">
-                <SkeletonText size="$3" at={bar} />
-                <Skeleton width="100%" height="$2.5" rounded="$round" />
-                <SkeletonText size="$2" lines={2} at={bar} />
-              </YStack>
+              <BarShape key={bar} />
             ))}
+            <LimitShape />
           </Card>
         </YStack>
       ))}

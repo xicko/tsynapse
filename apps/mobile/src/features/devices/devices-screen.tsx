@@ -1,5 +1,3 @@
-import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
-
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
@@ -14,9 +12,7 @@ import { DeviceRow } from './device-row';
 import { DevicePage } from './device-screen';
 import { DevicesHeader } from './devices-header';
 import { useDevices } from './devices-queries';
-import { GoneComputerRow } from './gone-computer';
-
-const isNode = (listed: Device | Node): listed is Node => 'capabilities' in listed;
+import { DevicesShape } from './devices-shape';
 
 const noDevice = {
   title: 'Choose a device',
@@ -51,7 +47,7 @@ export function DevicesScreen() {
       <GroupedList<Device | Node>
         query={query}
         loading="Fetching devices…"
-        shape={<SkeletonGroup heading icon={40} rows={4} />}
+        shape={<DevicesShape />}
         failed="Failed to load devices"
         empty={noDevices}
         keyOf={(device) => device.id}
