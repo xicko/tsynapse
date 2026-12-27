@@ -81,7 +81,7 @@ export function Link({
     <LinkText
       aria-disabled={off}
       aria-busy={busy}
-      {...(inText ? {} : { shrink: 1, minW: 0, fontSize: '$3', py: '$3' })}
+      {...(inText ? {} : { shrink: 1, minW: 0, fontSize: '$3', py: '$4' })}
       {...offLook(off && !busy)}
       {...(off ? {} : opens)}
     >
