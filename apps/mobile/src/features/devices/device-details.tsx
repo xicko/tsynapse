@@ -7,7 +7,7 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
 import { useNode } from '@/features/nodes/nodes-queries';
 import { openAddress } from '@/features/notes/open-address';
-import { fullTime, timeAgo } from '@/time/format-time';
+import { fullTime, sinceTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BatteryBar } from './battery-bar';
@@ -59,7 +59,7 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
 
 function Facts({ device, now }: DeviceProps & { readonly now: number }) {
   const hasOwnSection = useNode(device.id) !== undefined;
-  const { battery, facts } = device;
+  const { battery, facts, inUseSince } = device;
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />
@@ -75,6 +75,7 @@ function Facts({ device, now }: DeviceProps & { readonly now: number }) {
           <FactRow label="tsynapse" value={facts.appVersion} />
         ) : null}
         <FactRow label="Last seen" value={lastSeen(device, now)} />
+        {inUseSince ? <FactRow label="In use since" value={sinceTime(inUseSince, now)} /> : null}
       </FactSection>
       {battery || !isComputer(device) ? (
         <FactSection title="Battery">
@@ -110,7 +111,7 @@ export function DeviceDetails({ device }: DeviceProps) {
               </Text>
             ) : null}
           </YStack>
-          <OnlineBadge online={device.online} />
+          <OnlineBadge online={device.online} isInUse={device.inUseSince !== undefined} />
         </XStack>
         <LostLineNote device={device} />
         <DeviceControls device={device} />

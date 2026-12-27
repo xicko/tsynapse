@@ -31,6 +31,7 @@ const laptop = createDevice({
   os: 'macOS',
   battery: { level: 61, charging: true, measuredAt: at(-4) },
   facts: { ...computer, kind: 'laptop', model: 'Example Book', system: 'macOS 26.2' },
+  inUseSince: at(-25),
   power: {
     actions: ['sleep', 'restart', 'shut-down', 'lock'],
     forces: true,

@@ -87,4 +87,7 @@ test('the summary for a screen reader says what the colours show', () => {
     'phone, online, battery 12%, held, plugged in',
   );
   expect(summaryOf(createDevice({ online: false }))).toBe('phone, offline');
+  expect(summaryOf(createDevice({ inUseSince: '2026-01-10T12:00:00Z' }))).toBe(
+    'phone, online, in use now',
+  );
 });

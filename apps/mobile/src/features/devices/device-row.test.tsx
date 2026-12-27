@@ -63,3 +63,10 @@ test('a computer that is being woken says so, and its animal stirs', () => {
   expect(screen.getByText('Waking…')).toBeOnTheScreen();
   expect(screen.getByTestId('penguin waking', { includeHiddenElements: true })).toBeOnTheScreen();
 });
+
+test('a device that is in use says so before what it is', () => {
+  const facts = { kind: 'laptop', model: 'Example Book' } as const;
+  const device = createDevice({ os: 'macOS', facts, inUseSince: measuredAt });
+  renderWithHub(hub, <DeviceRow device={device} usualOwner={undefined} now={now} />);
+  expect(screen.getByText(/^In use now · Example Book/)).toBeOnTheScreen();
+});

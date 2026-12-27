@@ -1,5 +1,10 @@
 import { Badge } from '@tsynapse/ui';
 
-export function OnlineBadge({ online }: { readonly online: boolean }) {
-  return <Badge tone={online ? 'success' : 'neutral'}>{online ? 'Online' : 'Offline'}</Badge>;
+import { inUseNow } from './device-facts';
+
+type OnlineBadgeProps = { readonly online: boolean; readonly isInUse?: boolean };
+
+export function OnlineBadge({ online, isInUse = false }: OnlineBadgeProps) {
+  if (!online) return <Badge>Offline</Badge>;
+  return <Badge tone="success">{isInUse ? inUseNow : 'Online'}</Badge>;
 }

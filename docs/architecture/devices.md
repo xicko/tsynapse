@@ -56,7 +56,7 @@ On Linux the node reads only the sensor of the processor, because reading the on
 
 ## Which device is in use
 
-`tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. Two devices can be in use at once.
+`tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. The app says "In use now" on its row and its page, there also since when. Two devices can be in use at once.
 
 - **Only that, and only now.** The hub keeps it in memory, without a history and without what is done there. Only the owner of the device reads it.
 - **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once.

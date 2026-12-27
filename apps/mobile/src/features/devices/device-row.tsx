@@ -9,7 +9,7 @@ import { timeAgo } from '@/time/format-time';
 import { BatteryMark } from './battery-mark';
 import { useWorkingAgents } from './characters/use-working-agents';
 import { UsualAction } from './device-actions';
-import { hasBattery, mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
+import { hasBattery, inUseNow, mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
 import { keyWarning } from './device-key';
 import { DeviceMark } from './device-mark';
 import { powerStateOf } from './power/power-view';
@@ -29,13 +29,13 @@ function workOf(agents: number): string {
 }
 
 function factsOf({ device, usualOwner, now }: DeviceRowProps, agents: number): string {
-  const { online, facts: said, lastSeenAt, config } = device;
+  const { online, facts: said, lastSeenAt, config, inUseSince } = device;
   const seen = lastSeenAt ? `Seen ${timeAgo(lastSeenAt, now)}` : 'Never seen';
   const isWaking = wakeResultOf(device)?.open === true;
   const about = said?.model
     ? [said.model, systemOf(device)]
     : [systemOf(device), mainAddress(device)];
-  const doing = agents > 0 ? [workOf(agents)] : about;
+  const doing = [inUseSince && inUseNow, ...(agents > 0 ? [workOf(agents)] : about)];
   const powerState = powerStateOf(device);
   const facts = powerState ? [powerState] : online ? doing : [isWaking ? 'Waking…' : seen];
   const hasOtherOwner = usualOwner !== undefined && ownerOf(device) !== usualOwner;

@@ -103,6 +103,7 @@ function OnlineBadges() {
   return (
     <InLine>
       <OnlineBadge online />
+      <OnlineBadge online isInUse />
       <OnlineBadge online={false} />
     </InLine>
   );

@@ -80,8 +80,11 @@ export function ownerOf({ ownerLogin, tags }: Pick<Device, 'ownerLogin' | 'tags'
   return ownerLogin || tags.join(', ') || 'No owner';
 }
 
-export function summaryOf({ displayName, online, battery, hostsHub }: Device): string {
+export const inUseNow = 'In use now';
+
+export function summaryOf({ displayName, online, battery, hostsHub, inUseSince }: Device): string {
   const facts = [displayName, online ? 'online' : 'offline'];
+  if (inUseSince) facts.push('in use now');
   if (hostsHub) facts.push('runs the hub');
   if (battery) facts.push(`battery ${battery.level}%`);
   if (battery?.holding) facts.push('held, plugged in');
