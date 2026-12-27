@@ -1,0 +1,27 @@
+import type { AgentTakeBack } from '@tsynapse/api';
+
+import { at, listOf } from './basics.ts';
+
+const look: AgentTakeBack = {
+  takenBack: false,
+  state: 'one',
+  turn: 3,
+  prompt: 'Why is the total wrong?',
+  beganAt: at(-40),
+  files: listOf(3, (index) => ({
+    path: `src/cart/part-${index}.ts`,
+    kind: 'change',
+    version: 'one',
+    added: 1,
+    removed: 2,
+  })),
+  unlisted: 0,
+  added: 3,
+  removed: 6,
+  stays: [{ path: 'films/checkout.mp4', reason: 'large' }],
+  staysUnlisted: 0,
+  commits: 2,
+  pushed: 1,
+};
+
+export const takeBackAnswers = { '/agent-sessions/{sessionId}/take-back': look };
