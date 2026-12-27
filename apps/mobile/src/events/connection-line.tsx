@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import { WifiOff } from '@tamagui/lucide-icons';
 import { Reveal, Text } from '@tsynapse/ui';
-import { XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { useWaitingChanges } from '@/changes/use-pending-changes';
 import { lettersInHeader } from '@/theme/app-theme';
@@ -37,25 +37,27 @@ export function ConnectionLine({ isAlone = false }: { readonly isAlone?: boolean
   const missing = useHubMissing();
   const text = useConnectionText();
   return (
-    <Reveal open={missing} appears>
-      <XStack
-        {...(isAlone ? { role: 'status' as const, py: '$1' as const } : { 'aria-hidden': true })}
-        items="center"
-        justify="center"
-        gap="$1"
-        maxW="100%"
-      >
-        <WifiOff size="$icon.small" color="$warningText" />
-        <Text
-          {...(isAlone ? {} : lettersInHeader)}
-          shrink={1}
-          fontSize="$1"
-          color="$warningText"
-          numberOfLines={1}
+    <View shrink={1} maxW="100%">
+      <Reveal open={missing} appears>
+        <XStack
+          {...(isAlone ? { role: 'status' as const, py: '$1' as const } : { 'aria-hidden': true })}
+          items="center"
+          justify="center"
+          gap="$1"
+          maxW="100%"
         >
-          {text}
-        </Text>
-      </XStack>
-    </Reveal>
+          <WifiOff size="$icon.small" color="$warningText" />
+          <Text
+            {...(isAlone ? {} : lettersInHeader)}
+            shrink={1}
+            fontSize="$1"
+            color="$warningText"
+            numberOfLines={1}
+          >
+            {text}
+          </Text>
+        </XStack>
+      </Reveal>
+    </View>
   );
 }
