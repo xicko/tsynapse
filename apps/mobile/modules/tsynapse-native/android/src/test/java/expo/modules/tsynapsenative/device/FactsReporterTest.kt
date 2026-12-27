@@ -89,6 +89,18 @@ class FactsReporterTest {
   }
 
   @Test
+  fun `a hub that does not know chats still hears that this phone takes copies`() {
+    fixture.hub.respond = {
+      if (it.path.endsWith("/facts") && it.json.has("receivesChats")) TestHub.problem(422) else null
+    }
+    facts = facts.copy(receivesCopies = true, receivesChats = true)
+    assertTrue(report())
+    assertEquals(listOf(9, 8, 7), received().map { it.json.length() })
+    assertTrue(received().first().json.getBoolean("receivesChats"))
+    assertTrue(received().last().json.getBoolean("receivesCopies"))
+  }
+
+  @Test
   fun `a hub that does not know phones that fetch files straight hears the rest`() {
     fixture.hub.respond = {
       if (it.path.endsWith("/facts") && it.json.has("fetchesStraight")) TestHub.problem(422) else null
