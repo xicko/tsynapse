@@ -97,6 +97,10 @@ class OfferTest {
     return fetched
   }
 
+  private fun takeWhenWithdrawn(offer: FakeFileHub.Made, answer: MockResponse? = null) {
+    hub.before = { request -> if (request.method == "DELETE") answer.also { offer.state = "taken" } else null }
+  }
+
   private fun isDoorOpen(port: Int): Boolean = try {
     Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 1_000) }
     true
@@ -391,7 +395,7 @@ class OfferTest {
     startWith(patient.copy(later = 1.minutes, soon = 1.minutes))
     val offer = send()
     fetchOnceReady(offer)
-    offer.state = "taken"
+    takeWhenWithdrawn(offer)
     runBlocking { test.transfers.engine.cancel(listOf(FILM)) }
     assertEquals(Outcome.TOO_LATE, test.waitForEnd(FILM))
   }
@@ -401,8 +405,7 @@ class OfferTest {
     startWith(patient.copy(later = 1.minutes, soon = 1.minutes))
     val offer = send()
     fetchOnceReady(offer)
-    offer.state = "taken"
-    hub.before = { if (it.method == "DELETE") problem(403) else null }
+    takeWhenWithdrawn(offer, answer = problem(403))
     runBlocking { test.transfers.engine.cancel(listOf(FILM)) }
     assertEquals(Outcome.TOO_LATE, test.waitForEnd(FILM))
   }
