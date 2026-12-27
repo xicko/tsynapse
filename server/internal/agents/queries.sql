@@ -896,6 +896,31 @@ UPDATE agent_pull_merges SET look_at = sqlc.arg('now') WHERE node_id = sqlc.arg(
 -- name: EndAgentPullMerge :exec
 DELETE FROM agent_pull_merges WHERE project_id = $1 AND number = $2;
 
+-- name: RepairAgentPullByItself :exec
+INSERT INTO agent_pull_repairs (project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.arg('now'), sqlc.arg('now'), sqlc.arg('now'), sqlc.arg('now'))
+ON CONFLICT (project_id, number) DO UPDATE
+SET title = excluded.title, provider = excluded.provider, model = excluded.model, effort = excluded.effort, approval_policy = excluded.approval_policy,
+    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at,
+    repairs = 0;
+
+-- name: GetAgentPullRepair :one
+SELECT * FROM agent_pull_repairs WHERE project_id = $1 AND number = $2;
+
+-- name: ListAgentPullRepairs :many
+SELECT * FROM agent_pull_repairs ORDER BY look_at;
+
+-- name: SaveAgentPullRepair :exec
+UPDATE agent_pull_repairs
+SET look_at = $3, seen_at = $4, read_through = $5, repairs = $6, repaired_head = $7, session_id = $8, run_id = $9, run_text = $10, run_from = $11, run_begun = $12
+WHERE project_id = $1 AND number = $2;
+
+-- name: LookAtAgentPullRepair :exec
+UPDATE agent_pull_repairs SET look_at = sqlc.arg('now') WHERE project_id = sqlc.arg('project_id') AND number = sqlc.arg('number');
+
+-- name: EndAgentPullRepair :exec
+DELETE FROM agent_pull_repairs WHERE project_id = $1 AND number = $2;
+
 -- name: GetLastAgentRoom :one
 SELECT room_size FROM agent_sessions
 WHERE provider = sqlc.arg('provider') AND room_size > 0
@@ -993,7 +1018,7 @@ WHERE project.id = $1 AND NOT EXISTS (
     SELECT 1 FROM agent_sessions AS manager
     WHERE manager.id = project.manager_id AND NOT manager.archived
         AND (manager.state NOT IN ('stopped', 'failed') OR manager.continues <> '')
-        AND (project.manager_chosen OR manager.begun_by <> 'schedule')
+        AND (project.manager_chosen OR manager.begun_by NOT IN ('schedule', 'repair'))
 );
 
 -- name: FollowAgentChains :many
@@ -1018,7 +1043,7 @@ WITH vacant AS (
     LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
     WHERE NOT session.archived AND NOT session.is_worker AND session.opinion_of IS NULL
     ORDER BY session.project_id,
-        session.begun_by <> 'schedule' DESC,
+        session.begun_by NOT IN ('schedule', 'repair') DESC,
         session.forked_from IS NULL DESC,
         (session.state NOT IN ('stopped', 'failed') OR session.continues <> '') DESC,
         session.pinned DESC,

@@ -28,6 +28,7 @@ var harmless = map[int64]string{
 	20261226000061: "the check of what begins a session only allows one more, which the version before treats as a session of the owner",
 	20261227000006: "the check of what begins a session only allows one more, which the version before treats as a session of the owner",
 	20261227000009: "the check of what starts a run only allows two more, which the version before hands on as they are",
+	20261227000022: "the check of what begins a session only allows one more, which the version before treats as a session of the owner",
 }
 
 var (

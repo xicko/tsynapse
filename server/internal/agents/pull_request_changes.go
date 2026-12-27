@@ -158,16 +158,9 @@ func (s *Service) pullToChange(ctx context.Context, action string, path *PullReq
 	if _, err := callerOf(ctx); err != nil {
 		return "", err
 	}
-	projectID, err := projectIDFrom(path.ProjectID)
+	projectID, err := s.placeOfPull(ctx, path, at)
 	if err != nil {
 		return "", err
-	}
-	places, err := s.placesOfProject(ctx, projectID)
-	if err != nil {
-		return "", err
-	}
-	if !slices.Contains(places, projectFolder{nodeID: at.NodeID, folder: at.Directory}) {
-		return "", huma.Error404NotFound("the project is not in this folder of this computer")
 	}
 	target = pullTarget(at.NodeID, projectID, path.Number)
 	isAllowed, err := s.queries.MayChangeGitHub(ctx, at.NodeID)
@@ -179,6 +172,21 @@ func (s *Service) pullToChange(ctx context.Context, action string, path *PullReq
 		return "", huma.Error403Forbidden("nobody allowed changes on GitHub through this computer yet")
 	}
 	return target, nil
+}
+
+func (s *Service) placeOfPull(ctx context.Context, path *PullRequestPathInput, at PullRequestPlace) (projectID uuid.UUID, err error) {
+	projectID, err = projectIDFrom(path.ProjectID)
+	if err != nil {
+		return uuid.UUID{}, err
+	}
+	places, err := s.placesOfProject(ctx, projectID)
+	if err != nil {
+		return uuid.UUID{}, err
+	}
+	if !slices.Contains(places, projectFolder{nodeID: at.NodeID, folder: at.Directory}) {
+		return uuid.UUID{}, huma.Error404NotFound("the project is not in this folder of this computer")
+	}
+	return projectID, nil
 }
 
 func pullTarget(nodeID string, projectID uuid.UUID, number int64) string {

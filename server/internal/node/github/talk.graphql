@@ -1,0 +1,52 @@
+query ($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      comments(last: 50) {
+        nodes {
+          ...said
+          createdAt
+        }
+      }
+      reviews(last: 50) {
+        nodes {
+          ...said
+          state
+          submittedAt
+        }
+      }
+      reviewThreads(last: 50) {
+        nodes {
+          isResolved
+          path
+          line
+          comments(last: 10) {
+            nodes {
+              ...said
+              createdAt
+              pullRequestReview {
+                submittedAt
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment said on Comment {
+  author {
+    __typename
+    login
+  }
+  body
+  ... on IssueComment {
+    url
+  }
+  ... on PullRequestReview {
+    url
+  }
+  ... on PullRequestReviewComment {
+    url
+  }
+}

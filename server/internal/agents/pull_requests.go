@@ -61,6 +61,7 @@ type projectFolder struct{ nodeID, folder string }
 
 func (s *Service) registerPullRequests(api huma.API) {
 	s.registerGitHubChanges(api)
+	s.registerRepairs(api)
 	huma.Register(api, core.Operation("get-agent-project-pull-request", http.MethodGet, "/agent-projects/{projectId}/pull-requests/{number}", tag, "Read a pull request with its checks, commits and comments", http.StatusOK), s.readPullRequest)
 	huma.Register(api, core.Operation("list-agent-project-pull-request-files", http.MethodGet, "/agent-projects/{projectId}/pull-requests/{number}/files", tag, "List the changed files of a pull request with their lines", http.StatusOK), s.listPullRequestFiles)
 	huma.Register(api, core.Operation("list-agent-project-pull-requests", http.MethodGet, "/agent-projects/{projectId}/pull-requests", tag, "List the open pull requests of a project, which one of its computers asks GitHub for", http.StatusOK), s.listPullRequests)

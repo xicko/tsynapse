@@ -234,6 +234,32 @@ type AgentPullMerge struct {
 	SeenAt     time.Time
 }
 
+type AgentPullRepair struct {
+	ProjectID      uuid.UUID
+	Number         int64
+	Title          string
+	NodeID         string
+	Directory      string
+	Provider       string
+	Model          string
+	Effort         string
+	ApprovalPolicy string
+	Login          string
+	DeviceID       string
+	TurnedOnBy     string
+	TurnedOnAt     time.Time
+	LookAt         time.Time
+	SeenAt         time.Time
+	ReadThrough    time.Time
+	Repairs        int32
+	RepairedHead   string
+	SessionID      *uuid.UUID
+	RunID          *uuid.UUID
+	RunText        string
+	RunFrom        string
+	RunBegun       bool
+}
+
 type AgentSession struct {
 	ID                uuid.UUID
 	GroupID           *uuid.UUID

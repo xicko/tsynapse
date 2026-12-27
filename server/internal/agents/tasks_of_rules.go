@@ -17,7 +17,7 @@ const (
 	rulePrompt  = "rule"
 )
 
-var firstSenders = map[string]string{begunBySchedule: scheduledPrompt, begunByRule: rulePrompt}
+var firstSenders = map[string]string{begunBySchedule: scheduledPrompt, begunByRule: rulePrompt, begunByRepair: repairPrompt}
 
 func (s *Service) WhyNoAgent(ctx context.Context, nodeID string) error {
 	_, err := s.whoTakes(ctx, core.AgentTask{NodeID: nodeID, OnlyHere: nodeID != ""})

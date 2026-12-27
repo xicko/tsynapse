@@ -1170,7 +1170,7 @@ WITH vacant AS (
     LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
     WHERE NOT session.archived AND NOT session.is_worker AND session.opinion_of IS NULL
     ORDER BY session.project_id,
-        session.begun_by <> 'schedule' DESC,
+        session.begun_by NOT IN ('schedule', 'repair') DESC,
         session.forked_from IS NULL DESC,
         (session.state NOT IN ('stopped', 'failed') OR session.continues <> '') DESC,
         session.pinned DESC,
@@ -1216,6 +1216,20 @@ type EndAgentPullMergeParams struct {
 
 func (q *Queries) EndAgentPullMerge(ctx context.Context, arg EndAgentPullMergeParams) error {
 	_, err := q.db.Exec(ctx, endAgentPullMerge, arg.ProjectID, arg.Number)
+	return err
+}
+
+const endAgentPullRepair = `-- name: EndAgentPullRepair :exec
+DELETE FROM agent_pull_repairs WHERE project_id = $1 AND number = $2
+`
+
+type EndAgentPullRepairParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+func (q *Queries) EndAgentPullRepair(ctx context.Context, arg EndAgentPullRepairParams) error {
+	_, err := q.db.Exec(ctx, endAgentPullRepair, arg.ProjectID, arg.Number)
 	return err
 }
 
@@ -2052,6 +2066,46 @@ func (q *Queries) GetAgentPullMerge(ctx context.Context, arg GetAgentPullMergePa
 		&i.Refusals,
 		&i.LookAt,
 		&i.SeenAt,
+	)
+	return i, err
+}
+
+const getAgentPullRepair = `-- name: GetAgentPullRepair :one
+SELECT project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through, repairs, repaired_head, session_id, run_id, run_text, run_from, run_begun FROM agent_pull_repairs WHERE project_id = $1 AND number = $2
+`
+
+type GetAgentPullRepairParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+func (q *Queries) GetAgentPullRepair(ctx context.Context, arg GetAgentPullRepairParams) (AgentPullRepair, error) {
+	row := q.db.QueryRow(ctx, getAgentPullRepair, arg.ProjectID, arg.Number)
+	var i AgentPullRepair
+	err := row.Scan(
+		&i.ProjectID,
+		&i.Number,
+		&i.Title,
+		&i.NodeID,
+		&i.Directory,
+		&i.Provider,
+		&i.Model,
+		&i.Effort,
+		&i.ApprovalPolicy,
+		&i.Login,
+		&i.DeviceID,
+		&i.TurnedOnBy,
+		&i.TurnedOnAt,
+		&i.LookAt,
+		&i.SeenAt,
+		&i.ReadThrough,
+		&i.Repairs,
+		&i.RepairedHead,
+		&i.SessionID,
+		&i.RunID,
+		&i.RunText,
+		&i.RunFrom,
+		&i.RunBegun,
 	)
 	return i, err
 }
@@ -4164,6 +4218,54 @@ func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, er
 			&i.Refusals,
 			&i.LookAt,
 			&i.SeenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentPullRepairs = `-- name: ListAgentPullRepairs :many
+SELECT project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through, repairs, repaired_head, session_id, run_id, run_text, run_from, run_begun FROM agent_pull_repairs ORDER BY look_at
+`
+
+func (q *Queries) ListAgentPullRepairs(ctx context.Context) ([]AgentPullRepair, error) {
+	rows, err := q.db.Query(ctx, listAgentPullRepairs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentPullRepair{}
+	for rows.Next() {
+		var i AgentPullRepair
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Number,
+			&i.Title,
+			&i.NodeID,
+			&i.Directory,
+			&i.Provider,
+			&i.Model,
+			&i.Effort,
+			&i.ApprovalPolicy,
+			&i.Login,
+			&i.DeviceID,
+			&i.TurnedOnBy,
+			&i.TurnedOnAt,
+			&i.LookAt,
+			&i.SeenAt,
+			&i.ReadThrough,
+			&i.Repairs,
+			&i.RepairedHead,
+			&i.SessionID,
+			&i.RunID,
+			&i.RunText,
+			&i.RunFrom,
+			&i.RunBegun,
 		); err != nil {
 			return nil, err
 		}
@@ -6863,6 +6965,21 @@ func (q *Queries) LookAtAgentPullMergesOf(ctx context.Context, arg LookAtAgentPu
 	return err
 }
 
+const lookAtAgentPullRepair = `-- name: LookAtAgentPullRepair :exec
+UPDATE agent_pull_repairs SET look_at = $1 WHERE project_id = $2 AND number = $3
+`
+
+type LookAtAgentPullRepairParams struct {
+	Now       time.Time
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+func (q *Queries) LookAtAgentPullRepair(ctx context.Context, arg LookAtAgentPullRepairParams) error {
+	_, err := q.db.Exec(ctx, lookAtAgentPullRepair, arg.Now, arg.ProjectID, arg.Number)
+	return err
+}
+
 const mayChangeGitHub = `-- name: MayChangeGitHub :one
 SELECT EXISTS (SELECT 1 FROM agent_github_changes WHERE node_id = $1)
 `
@@ -7681,6 +7798,50 @@ func (q *Queries) RemoveOpenAgentTodos(ctx context.Context, ids []uuid.UUID) (in
 	return result.RowsAffected(), nil
 }
 
+const repairAgentPullByItself = `-- name: RepairAgentPullByItself :exec
+INSERT INTO agent_pull_repairs (project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $13, $13)
+ON CONFLICT (project_id, number) DO UPDATE
+SET title = excluded.title, provider = excluded.provider, model = excluded.model, effort = excluded.effort, approval_policy = excluded.approval_policy,
+    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at,
+    repairs = 0
+`
+
+type RepairAgentPullByItselfParams struct {
+	ProjectID      uuid.UUID
+	Number         int64
+	Title          string
+	NodeID         string
+	Directory      string
+	Provider       string
+	Model          string
+	Effort         string
+	ApprovalPolicy string
+	Login          string
+	DeviceID       string
+	TurnedOnBy     string
+	Now            time.Time
+}
+
+func (q *Queries) RepairAgentPullByItself(ctx context.Context, arg RepairAgentPullByItselfParams) error {
+	_, err := q.db.Exec(ctx, repairAgentPullByItself,
+		arg.ProjectID,
+		arg.Number,
+		arg.Title,
+		arg.NodeID,
+		arg.Directory,
+		arg.Provider,
+		arg.Model,
+		arg.Effort,
+		arg.ApprovalPolicy,
+		arg.Login,
+		arg.DeviceID,
+		arg.TurnedOnBy,
+		arg.Now,
+	)
+	return err
+}
+
 const retitleAgentWorker = `-- name: RetitleAgentWorker :execrows
 UPDATE agent_sessions SET title = $2, title_by = $3
 WHERE id = $1 AND is_worker AND title_by <> 'person' AND (title, title_by) <> ($2, $3)
@@ -7914,6 +8075,45 @@ func (q *Queries) SaveAgentProject(ctx context.Context, arg SaveAgentProjectPara
 		arg.Hidden,
 		arg.ManagerID,
 		arg.ManagerChosen,
+	)
+	return err
+}
+
+const saveAgentPullRepair = `-- name: SaveAgentPullRepair :exec
+UPDATE agent_pull_repairs
+SET look_at = $3, seen_at = $4, read_through = $5, repairs = $6, repaired_head = $7, session_id = $8, run_id = $9, run_text = $10, run_from = $11, run_begun = $12
+WHERE project_id = $1 AND number = $2
+`
+
+type SaveAgentPullRepairParams struct {
+	ProjectID    uuid.UUID
+	Number       int64
+	LookAt       time.Time
+	SeenAt       time.Time
+	ReadThrough  time.Time
+	Repairs      int32
+	RepairedHead string
+	SessionID    *uuid.UUID
+	RunID        *uuid.UUID
+	RunText      string
+	RunFrom      string
+	RunBegun     bool
+}
+
+func (q *Queries) SaveAgentPullRepair(ctx context.Context, arg SaveAgentPullRepairParams) error {
+	_, err := q.db.Exec(ctx, saveAgentPullRepair,
+		arg.ProjectID,
+		arg.Number,
+		arg.LookAt,
+		arg.SeenAt,
+		arg.ReadThrough,
+		arg.Repairs,
+		arg.RepairedHead,
+		arg.SessionID,
+		arg.RunID,
+		arg.RunText,
+		arg.RunFrom,
+		arg.RunBegun,
 	)
 	return err
 }
@@ -8404,7 +8604,7 @@ WHERE project.id = $1 AND NOT EXISTS (
     SELECT 1 FROM agent_sessions AS manager
     WHERE manager.id = project.manager_id AND NOT manager.archived
         AND (manager.state NOT IN ('stopped', 'failed') OR manager.continues <> '')
-        AND (project.manager_chosen OR manager.begun_by <> 'schedule')
+        AND (project.manager_chosen OR manager.begun_by NOT IN ('schedule', 'repair'))
 )
 `
 

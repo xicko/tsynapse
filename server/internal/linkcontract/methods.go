@@ -170,6 +170,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentCommentOnRequest: call(nodelink.AgentCommentAsk{}, nodelink.AgentPullRequestDone{}),
 	nodelink.MethodAgentMergeLater:       call(nodelink.AgentMergeAsk{}, nodelink.AgentPullRequestDone{}),
 	nodelink.MethodAgentMergeNever:       call(nodelink.AgentPullRequestAsk{}, nodelink.AgentPullRequestDone{}),
+	nodelink.MethodAgentPullWishes:       call(nodelink.AgentPullWishesAsk{}, nodelink.AgentPullWishes{}),
 
 	nodelink.MethodAgentEvents:    call(nodelink.AgentEvents{}, nodelink.AgentReceipt{}),
 	nodelink.MethodAgentApproval:  call(nodelink.AgentApproval{}, nodelink.AgentDecision{}),

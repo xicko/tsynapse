@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -174,7 +175,7 @@ func (s *Service) createScheduled(ctx context.Context, wanted core.ScheduledProm
 		title:   wanted.Title,
 		policy:  policy,
 		key:     wanted.RunID.String(),
-		begunBy: begunBySchedule,
+		begunBy: cmp.Or(wanted.BegunBy, begunBySchedule),
 
 		planFirst:   wanted.PlanFirst,
 		attachments: []uuid.UUID{},

@@ -2250,7 +2250,7 @@
             "type": "string"
           },
           "waitsFor": {
-            "description": "What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is",
+            "description": "What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, quiet that something was pushed or written less than a minute ago, and repair that an agent works on it. Missing when nothing is",
             "enum": [
               "draft",
               "conflicts",
@@ -2263,7 +2263,7 @@
               "blocked",
               "unknown",
               "quiet",
-              "checks_missing"
+              "repair"
             ],
             "type": "string"
           }
@@ -3039,6 +3039,10 @@
           },
           "pullRequest": {
             "$ref": "#/components/schemas/AgentWholePullRequest"
+          },
+          "repairByItself": {
+            "$ref": "#/components/schemas/AgentRepairByItself",
+            "description": "Missing when it cannot be turned on: the pull request is not open or comes from another repository, or the computer runs an older version of tsyn"
           }
         },
         "required": [
@@ -3418,6 +3422,47 @@
         ],
         "type": "object"
       },
+      "AgentRepairByItself": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "description": "The name of the device that turned it on",
+            "type": "string"
+          },
+          "most": {
+            "description": "After so many repairs it turns itself off and says so",
+            "format": "int32",
+            "type": "integer"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "repairs": {
+            "description": "How many repairs an agent began since it was turned on",
+            "format": "int32",
+            "type": "integer"
+          },
+          "running": {
+            "description": "A repair is on its way or an agent works on it",
+            "type": "boolean"
+          },
+          "sessionId": {
+            "description": "The session of the last repair",
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "repairs",
+          "most"
+        ],
+        "type": "object"
+      },
       "AgentRoom": {
         "additionalProperties": false,
         "properties": {
@@ -3488,13 +3533,14 @@
             "type": "integer"
           },
           "begunBy": {
-            "description": "What started the session, when it was not the owner: a schedule, a rule, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion",
+            "description": "What started the session, when it was not the owner: a schedule, a rule, a pull request that is repaired by itself, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion",
             "enum": [
               "schedule",
               "hand_over",
               "manager",
               "opinion",
-              "rule"
+              "rule",
+              "repair"
             ],
             "type": "string"
           },
@@ -11513,6 +11559,50 @@
         ],
         "type": "object"
       },
+      "RepairPullRequestInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "description": "What a new agent may do without a question. Without it the setting for this computer holds",
+            "enum": [
+              "ask",
+              "edit",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "directory": {
+            "description": "The folder that the answer about the pull request named",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "effort": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The computer that read the pull request",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "provider": {
+            "description": "The agent that repairs when the one that made the pull request cannot go on",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "nodeId",
+          "directory"
+        ],
+        "type": "object"
+      },
       "ReportADBPortInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -16677,6 +16767,106 @@
           }
         },
         "summary": "Merge a pull request by itself, once its checks pass and nobody asks for more",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}/pull-requests/{number}/repair-by-itself": {
+      "delete": {
+        "operationId": "repair-agent-project-pull-request-by-hand",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "No longer repair a pull request by itself",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "repair-agent-project-pull-request-by-itself",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairPullRequestInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send failed checks and new comments of a pull request to an agent, without another press",
         "tags": [
           "agents"
         ]

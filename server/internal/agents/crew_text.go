@@ -33,6 +33,8 @@ func crewSender(prompt string) string {
 		return managerPrompt
 	case strings.HasPrefix(prompt, newsOpening):
 		return crewPrompt
+	case strings.HasPrefix(prompt, repairOpening):
+		return repairPrompt
 	default:
 		return ""
 	}

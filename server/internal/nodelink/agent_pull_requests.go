@@ -10,6 +10,7 @@ const (
 	MethodAgentCommentOnRequest = "agent.commentOnPullRequest"
 	MethodAgentMergeLater       = "agent.mergePullRequestLater"
 	MethodAgentMergeNever       = "agent.mergePullRequestNever"
+	MethodAgentPullWishes       = "agent.pullRequestWishes"
 )
 
 const (
@@ -118,6 +119,32 @@ type AgentPullRequestDone struct {
 	Obstacle  string `json:"obstacle,omitempty"`
 	Hindrance string `json:"hindrance,omitempty"`
 	Said      string `json:"said,omitempty"`
+}
+
+type AgentPullWishesAsk struct {
+	AgentPullRequestAsk
+
+	Branch string    `json:"branch"`
+	Base   string    `json:"base"`
+	Head   string    `json:"head"`
+	Since  time.Time `json:"since"`
+}
+
+type AgentPullWishes struct {
+	Obstacle string          `json:"obstacle,omitempty"`
+	Items    []AgentPullWish `json:"items,omitempty"`
+	Through  time.Time       `json:"through"`
+	Folder   string          `json:"folder,omitempty"`
+	From     string          `json:"from,omitempty"`
+}
+
+type AgentPullWish struct {
+	Author string    `json:"author"`
+	Body   string    `json:"body"`
+	Path   string    `json:"path,omitempty"`
+	Line   int64     `json:"line,omitempty"`
+	URL    string    `json:"url,omitempty"`
+	At     time.Time `json:"at"`
 }
 
 type AgentCheckRun struct {

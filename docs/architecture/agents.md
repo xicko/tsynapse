@@ -82,6 +82,16 @@ On the page of a pull request the switch **Merge when ready** merges it later, w
 
 The switch needs **Comment and merge through** that computer, below the comments. A project with a merge command of its own has no use of it, because that command starts only by hand, and neither has a repository with a merge queue. [What ends it](../security-of-agents.md) stands with the rest about GitHub.
 
+### Repairing by itself
+
+The switch **Repair by itself** on the same page sends an agent what the pull request needs, without another press: checks that failed, once none runs any more, and comments that came after the switch was turned on. It is off at first and belongs to that pull request.
+
+- **Who hears of it:** the agent of the last repair, then the last session in the folder where the branch or its newest commit is checked out. When none of them can go on, a new agent starts in a worktree from that branch, with the agent and model that this device used last. An agent that is in the middle of a turn is left alone until it ends.
+- **Which comments count:** those of people who may write to the repository, which `agent.pullRequestWishes` asks GitHub for each writer. A line comment counts from the moment its review was sent. Bots, approvals and settled discussions do not count.
+- **When it ends:** after three repairs, when the agent ended its turn without a push and the checks still fail, or when the agent failed. A message says why. It ends silently with the pull request.
+
+The hub sends it like a planned message, with one id for each repair, so a restart of the hub sends nothing twice. It looks as often as for the merge, and asks GitHub for the comments only when something changed. **A merge waits** until the agent is done and each comment was read. The automatic merge on GitHub is taken back for that time.
+
 ### Helpers
 
 A helper that an agent starts has a timeline of its own, and the session keeps one event for it. Claude Code sends the texts of helpers only with `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT`. In Codex each helper is a thread. What is kept of helpers is limited, because they can do many times more than the agent itself.

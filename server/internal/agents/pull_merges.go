@@ -28,10 +28,7 @@ const (
 	waitsForReview      = "review"
 	waitsForDiscussions = "discussions"
 	waitsForQuiet       = "quiet"
-	waitsForLateChecks  = "checks_missing"
-
-	settlesFor       = time.Minute
-	checksComeWithin = 5 * time.Minute
+	waitsForRepair      = "repair"
 )
 
 var (
@@ -45,7 +42,7 @@ type AgentMergeWhenReady struct {
 	By       string     `json:"by,omitempty" doc:"The name of the device that turned it on"`
 	Since    *time.Time `json:"since,omitempty"`
 	AtGitHub bool       `json:"atGitHub,omitempty" doc:"GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would"`
-	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,checks_missing" doc:"What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is"`
+	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,repair" doc:"What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, quiet that something was pushed or written less than a minute ago, and repair that an agent works on it. Missing when nothing is"`
 }
 
 func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, found *nodelink.AgentWholePullRequest) (*AgentMergeWhenReady, error) {
@@ -54,7 +51,18 @@ func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, foun
 		return nil, err
 	}
 	row, isOn, err := s.findMerge(ctx, projectID, input.Number)
-	switch waits := waitsFor(found, row.Checks, s.now()); {
+	if err != nil {
+		return nil, err
+	}
+	repair, err := s.repairStandingOf(ctx, projectID, found)
+	waits := waitsFor(found, s.now())
+	switch {
+	case repair == repairRuns:
+		waits = waitsForRepair
+	case repair == notReadYet && waits == "":
+		waits = waitsForQuiet
+	}
+	switch {
 	case err != nil:
 		return nil, err
 	case found.State == nodelink.PullRequestOpen && isOn:

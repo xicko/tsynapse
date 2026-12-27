@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
@@ -16,6 +17,7 @@ type merging struct {
 	*bench
 
 	path  string
+	place map[string]any
 	pull  *nodelink.AgentWholePullRequest
 	asked map[string]*[]any
 }
@@ -24,9 +26,14 @@ func newMerging(t *testing.T) *merging {
 	t.Helper()
 	b := newBench(t)
 	path, _ := b.onGitHub("")
-	coretest.WantStatus(t, b.phone.Put("/agent-github-changes/laptop", map[string]any{"allowed": true}).Code, http.StatusNoContent)
+	return b.caringFor(path, "laptop", "/laptop/app")
+}
+
+func (b *bench) caringFor(path, nodeID, directory string) *merging {
+	b.t.Helper()
+	coretest.WantStatus(b.t, b.phone.Put("/agent-github-changes/"+nodeID, map[string]any{"allowed": true}).Code, http.StatusNoContent)
 	none := int64(0)
-	m := &merging{bench: b, path: path, pull: &nodelink.AgentWholePullRequest{
+	m := &merging{bench: b, path: path, place: map[string]any{"nodeId": nodeID, "directory": directory}, pull: &nodelink.AgentWholePullRequest{
 		AgentOpenPullRequest: nodelink.AgentOpenPullRequest{
 			AgentPullRequest: nodelink.AgentPullRequest{Number: 12, Title: "Fix the cart", URL: "https://github.com/team/app/pull/12", State: "open", Base: "main", Passed: 1, Running: 1},
 			Branch:           "fix/cart", ChangedAt: b.clock.read().Add(-time.Hour),
@@ -52,7 +59,8 @@ func (m *merging) merges() []any { return *m.asked[nodelink.MethodAgentMergePull
 
 func (m *merging) turnOn() {
 	m.t.Helper()
-	wish := map[string]any{"nodeId": "laptop", "directory": "/laptop/app", "head": m.pull.Head, "method": "squash"}
+	wish := maps.Clone(m.place)
+	wish["head"], wish["method"] = m.pull.Head, "squash"
 	response := m.phone.Put(m.path+"/merge-when-ready", wish)
 	coretest.WantStatus(m.t, response.Code, http.StatusOK)
 	if done := coretest.Decode[AgentPullRequestDone](m.t, response.Body.Bytes()); done.Hindrance != "" {

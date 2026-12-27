@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
@@ -15,10 +14,7 @@ import (
 )
 
 const (
-	looksSoon      = time.Minute
-	looksLater     = 5 * time.Minute
 	oneLookTimeout = time.Minute
-	waitsAtMost    = 14 * 24 * time.Hour
 	mostRefusals   = 3
 	checksGivenUp  = 30 * time.Minute
 
@@ -43,54 +39,15 @@ type mergeLook struct {
 }
 
 func (s *Service) expectMerges() {
-	select {
-	case s.mergesMoved <- struct{}{}:
-	default:
-	}
-}
-
-func (s *Service) keepMerging(ctx context.Context) {
-	for {
-		next, isAny, err := s.mergeWhatIsReady(ctx)
-		if err != nil && ctx.Err() == nil {
-			s.logger.Error("merge pull requests that are ready", "error", err)
-			next, isAny = looksSoon, true
-		}
-		var due <-chan time.Time
-		if isAny {
-			due = time.After(max(next, time.Second))
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-due:
-		case <-s.mergesMoved:
-		}
-	}
+	nudge(s.mergesMoved)
 }
 
 func (s *Service) mergeWhatIsReady(ctx context.Context) (next time.Duration, isAny bool, err error) {
-	rows, err := s.queries.ListAgentPullMerges(ctx)
-	if err != nil {
-		return 0, false, fmt.Errorf("list the pull requests that are merged by themselves: %w", err)
-	}
-	var failures []error
-	for _, row := range rows {
-		if s.now().Before(row.LookAt) {
-			break
-		}
-		if err := s.careForMerge(ctx, row); err != nil {
-			failures = append(failures, fmt.Errorf("look after pull request %d: %w", row.Number, err))
-		}
-	}
-	if len(failures) > 0 {
-		return 0, false, errors.Join(failures...)
-	}
-	rows, err = s.queries.ListAgentPullMerges(ctx)
-	if err != nil || len(rows) == 0 {
-		return 0, false, err
-	}
-	return rows[0].LookAt.Sub(s.now()), true, nil
+	return careForDue(ctx, s.now, s.queries.ListAgentPullMerges, func(row store.AgentPullMerge) time.Time { return row.LookAt }, s.careForMerge)
+}
+
+func mergeKept(row store.AgentPullMerge) pullKept {
+	return pullKept{projectID: row.ProjectID, number: row.Number, title: row.Title, nodeID: row.NodeID, login: row.Login, seenAt: row.SeenAt, movedAt: row.TurnedOnAt}
 }
 
 func (s *Service) careForMerge(ctx context.Context, listed store.AgentPullMerge) error {
@@ -111,8 +68,11 @@ func (s *Service) careForMerge(ctx context.Context, listed store.AgentPullMerge)
 		return err
 	}
 	if found != nil {
-		row.FewerSince = s.fewerSince(row, found)
-		look, row.SeenAt = s.decideOnMerge(ctx, row, found), s.now()
+		repair, err := s.repairStandingOf(ctx, row.ProjectID, found)
+		if err != nil {
+			return err
+		}
+		look, row.SeenAt = s.decideOnMerge(ctx, row, found, repair), s.now()
 	}
 	if look.ended != "" {
 		return s.endMerge(context.WithoutCancel(ctx), row, look)
@@ -128,11 +88,12 @@ func (s *Service) careForMerge(ctx context.Context, listed store.AgentPullMerge)
 }
 
 func (s *Service) lookForMerge(ctx context.Context, row store.AgentPullMerge) (look mergeLook, found *nodelink.AgentWholePullRequest, err error) {
-	if s.now().Sub(row.SeenAt) >= waitsAtMost {
-		return mergeLook{ended: noLongerByItself + s.computer(ctx, row.NodeID) + " could not look at it for " + daysText(waitsAtMost) + leftAtGitHub(row), outcome: core.Refused}, nil, nil
-	}
-	if !s.mayUse(identity.Caller{Login: row.Login}) {
-		return s.stopMerging(ctx, row, "the login that turned it on may no longer use this hub"), nil, nil
+	switch because := s.whyLeft(ctx, mergeKept(row)); because {
+	case "":
+	case loginGone:
+		return s.stopMerging(ctx, row, because), nil, nil
+	default:
+		return mergeLook{ended: noLongerByItself + because + leftAtGitHub(row), outcome: core.Refused}, nil, nil
 	}
 	isAllowed, err := s.queries.MayChangeGitHub(ctx, row.NodeID)
 	if err != nil {
@@ -154,10 +115,6 @@ func (s *Service) lookForMerge(ctx context.Context, row store.AgentPullMerge) (l
 	return mergeLook{again: looksLater, atGitHub: row.AtGithub}, read.PullRequest, nil
 }
 
-func daysText(span time.Duration) string {
-	return fmt.Sprintf("%d days", int(span.Hours()/24))
-}
-
 func leftAtGitHub(row store.AgentPullMerge) string {
 	if !row.ToldGithub {
 		return ""
@@ -165,8 +122,8 @@ func leftAtGitHub(row store.AgentPullMerge) string {
 	return ". GitHub may still merge it"
 }
 
-func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) mergeLook {
-	switch quiet := s.now().Sub(latest(found.ChangedAt, row.TurnedOnAt)); {
+func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest, repair repairStanding) mergeLook {
+	switch {
 	case found.State == nodelink.PullRequestMerged:
 		return mergeLook{ended: "Merged into " + found.Base}
 	case found.State != nodelink.PullRequestOpen:
@@ -179,37 +136,31 @@ func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, f
 		return s.stopMerging(ctx, row, "the project or the repository merges in another way now")
 	case row.AtGithub && !found.Merge.Later:
 		return mergeLook{ended: noLongerByItself + "that was turned off on GitHub"}
-	case quiet >= waitsAtMost:
-		return s.stopMerging(ctx, row, "nothing happened for "+daysText(waitsAtMost))
-	case row.FewerSince != nil && s.now().Sub(*row.FewerSince) >= checksGivenUp:
-		return s.stopMerging(ctx, row, fmt.Sprintf("only %d of %d checks began within %d minutes", checksOf(found), row.Checks, int(checksGivenUp.Minutes())))
-	case found.Merge.Later && slices.Contains(notByNow, waitsFor(found, row.Checks, s.now())):
-		return s.holdMerge(ctx, row)
+	case s.isStill(found, mergeKept(row)):
+		return s.stopMerging(ctx, row, nothingMoved+daysText(waitsAtMost))
+	case repair == repairRuns:
+		return s.holdMerge(ctx, row, found)
 	case found.Merge.Later:
 		return mergeLook{again: looksLater, atGitHub: true}
 	}
-	return s.mergeIfReady(ctx, row, found)
+	return s.mergeIfReady(ctx, row, found, repair)
 }
 
-func (s *Service) fewerSince(row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) *time.Time {
-	if waitsFor(found, row.Checks, s.now()) != waitsForLateChecks {
-		return nil
-	}
-	if row.FewerSince != nil {
-		return row.FewerSince
-	}
-	return new(s.now())
+func (s *Service) holdMerge(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) mergeLook {
+	isLeft := found.Merge.Later && s.takeFromGitHub(ctx, row) != nil
+	return mergeLook{again: looksSoon, atGitHub: isLeft}
 }
 
-func (s *Service) holdMerge(ctx context.Context, row store.AgentPullMerge) mergeLook {
-	if err := s.takeFromGitHub(ctx, row); err != nil {
-		s.logger.Warn("a merge was not taken back from GitHub", "pullRequest", row.Number, "error", err)
+func (s *Service) readFirst(ctx context.Context, row store.AgentPullMerge) mergeLook {
+	if err := s.queries.LookAtAgentPullRepair(ctx, store.LookAtAgentPullRepairParams{Now: s.now(), ProjectID: row.ProjectID, Number: row.Number}); err != nil {
+		s.logger.Warn("look at a pull request before it is merged", "pullRequest", row.Number, "error", err)
 	}
+	nudge(s.repairsMoved)
 	return mergeLook{again: looksSoon}
 }
 
-func (s *Service) mergeIfReady(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) mergeLook {
-	missing := waitsFor(found, row.Checks, s.now())
+func (s *Service) mergeIfReady(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest, repair repairStanding) mergeLook {
+	missing := waitsFor(found, s.now())
 	look := mergeLook{again: looksLater}
 	if slices.Contains(soonOver, missing) {
 		look.again = looksSoon
@@ -220,6 +171,8 @@ func (s *Service) mergeIfReady(ctx context.Context, row store.AgentPullMerge, fo
 		return s.leaveToGitHub(ctx, row, ask, look)
 	case missing != "":
 		return look
+	case repair == notReadYet:
+		return s.readFirst(ctx, row)
 	}
 	done, err := s.tellGitHub(ctx, row, nodelink.MethodAgentMergePullRequest, ask)
 	switch {
@@ -270,13 +223,6 @@ func isHeldByRule(found *nodelink.AgentWholePullRequest) bool {
 	return found.Merge.Hindrance == nodelink.MergeBlocked || found.Merge.Hindrance == nodelink.MergeBehind
 }
 
-func latest(one, other time.Time) time.Time {
-	if one.After(other) {
-		return one
-	}
-	return other
-}
-
 func (s *Service) stopMerging(ctx context.Context, row store.AgentPullMerge, because string) mergeLook {
 	if row.ToldGithub {
 		if err := s.takeFromGitHub(ctx, row); err != nil {
@@ -317,25 +263,5 @@ func (s *Service) endMerge(ctx context.Context, row store.AgentPullMerge, look m
 	if look.outcome != "" {
 		s.record(ctx, mergeAction, pullTarget(row.NodeID, row.ProjectID, row.Number), look.outcome)
 	}
-	return nil
-}
-
-func (s *Service) pushPull(ctx context.Context, row store.AgentPullMerge, body string) error {
-	project, err := s.queries.GetAgentProject(ctx, row.ProjectID)
-	if err != nil {
-		return fmt.Errorf("read the project of a pull request: %w", err)
-	}
-	number := strconv.FormatInt(row.Number, 10)
-	err = s.push.Send(ctx, core.Message{
-		Title:       oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, row.Title), pushLimit),
-		Body:        oneLine(body, pushLimit),
-		Category:    pushCategory,
-		Key:         "pull:" + row.ProjectID.String() + "#" + number,
-		OnComputers: true,
-		Data:        map[string]string{"projectId": row.ProjectID.String(), "pullRequest": number},
-	})
-	if err != nil {
-		return fmt.Errorf("tell the end of a pull request: %w", err)
-	}
-	return nil
+	return s.pushPull(ctx, mergeKept(row), look.ended)
 }

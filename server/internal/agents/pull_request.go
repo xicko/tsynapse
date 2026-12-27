@@ -36,6 +36,7 @@ type AgentPullRequestAnswer struct {
 	MayChange   bool                   `json:"mayChange" doc:"Comments and merges through this computer were allowed once"`
 	PullRequest *AgentWholePullRequest `json:"pullRequest,omitempty"`
 
+	RepairByItself *AgentRepairByItself `json:"repairByItself,omitempty" doc:"Missing when it cannot be turned on: the pull request is not open or comes from another repository, or the computer runs an older version of tsyn"`
 	MergeWhenReady *AgentMergeWhenReady `json:"mergeWhenReady,omitempty" doc:"Missing when it cannot be turned on: the pull request is not open, the login may not merge, a command or a queue does it, or the computer runs an older version of tsyn"`
 }
 
@@ -115,6 +116,9 @@ func (s *Service) readPullRequest(ctx context.Context, input *PullRequestPathInp
 	answer.PullRequest = toWholePullRequest(*found.PullRequest)
 	if answer.MayChange, err = s.queries.MayChangeGitHub(ctx, at.nodeID); err != nil {
 		return nil, fmt.Errorf("find out if a computer may write to GitHub: %w", err)
+	}
+	if answer.RepairByItself, err = s.repairOf(ctx, input, found.PullRequest); err != nil {
+		return nil, err
 	}
 	if answer.MergeWhenReady, err = s.mergeOf(ctx, input, found.PullRequest); err != nil {
 		return nil, err

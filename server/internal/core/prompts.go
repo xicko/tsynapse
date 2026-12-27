@@ -25,6 +25,8 @@ type ScheduledPrompt struct {
 	ApprovalPolicy string
 	WorktreeFrom   string
 	PlanFirst      bool
+
+	BegunBy string
 }
 
 type CheckedPrompt struct {

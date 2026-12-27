@@ -817,6 +817,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-projects/{projectId}/pull-requests/{number}/repair-by-itself': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Send failed checks and new comments of a pull request to an agent, without another press */
+    readonly put: operations['repair-agent-project-pull-request-by-itself'];
+    readonly post?: never;
+    /** No longer repair a pull request by itself */
+    readonly delete: operations['repair-agent-project-pull-request-by-hand'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -5126,7 +5144,7 @@ export interface components {
       /** Format: date-time */
       readonly since?: string;
       /**
-       * @description What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is
+       * @description What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, quiet that something was pushed or written less than a minute ago, and repair that an agent works on it. Missing when nothing is
        * @enum {string}
        */
       readonly waitsFor?:
@@ -5141,7 +5159,7 @@ export interface components {
         | 'blocked'
         | 'unknown'
         | 'quiet'
-        | 'checks_missing';
+        | 'repair';
     };
     readonly AgentMessageInputBody: {
       /** @description The ids of the uploaded pictures and files that go with the message */
@@ -5480,6 +5498,8 @@ export interface components {
         | 'other_host'
         | 'no_computer';
       readonly pullRequest?: components['schemas']['AgentWholePullRequest'];
+      /** @description Missing when it cannot be turned on: the pull request is not open or comes from another repository, or the computer runs an older version of tsyn */
+      readonly repairByItself?: components['schemas']['AgentRepairByItself'];
     };
     readonly AgentPullRequestChecks: {
       /** Format: int64 */
@@ -5660,6 +5680,30 @@ export interface components {
       /** @description Missing when no agent of this computer can answer */
       readonly provider?: string;
     };
+    readonly AgentRepairByItself: {
+      /** @description The name of the device that turned it on */
+      readonly by?: string;
+      /**
+       * Format: int32
+       * @description After so many repairs it turns itself off and says so
+       */
+      readonly most: number;
+      readonly on: boolean;
+      /**
+       * Format: int32
+       * @description How many repairs an agent began since it was turned on
+       */
+      readonly repairs: number;
+      /** @description A repair is on its way or an agent works on it */
+      readonly running?: boolean;
+      /**
+       * Format: uuid
+       * @description The session of the last repair
+       */
+      readonly sessionId?: string;
+      /** Format: date-time */
+      readonly since?: string;
+    };
     readonly AgentRoom: {
       /**
        * Format: int64
@@ -5695,10 +5739,10 @@ export interface components {
        */
       readonly background?: number;
       /**
-       * @description What started the session, when it was not the owner: a schedule, a rule, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion
+       * @description What started the session, when it was not the owner: a schedule, a rule, a pull request that is repaired by itself, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion
        * @enum {string}
        */
-      readonly begunBy?: 'schedule' | 'hand_over' | 'manager' | 'opinion' | 'rule';
+      readonly begunBy?: 'schedule' | 'hand_over' | 'manager' | 'opinion' | 'rule' | 'repair';
       /**
        * @description The approval policy that the session started with
        * @enum {string}
@@ -8900,6 +8944,21 @@ export interface components {
        */
       readonly sizeBytes: number;
     };
+    readonly RepairPullRequestInputBody: {
+      /**
+       * @description What a new agent may do without a question. Without it the setting for this computer holds
+       * @enum {string}
+       */
+      readonly approvalPolicy?: 'ask' | 'edit' | 'auto';
+      /** @description The folder that the answer about the pull request named */
+      readonly directory: string;
+      readonly effort?: string;
+      readonly model?: string;
+      /** @description The computer that read the pull request */
+      readonly nodeId: string;
+      /** @description The agent that repairs when the one that made the pull request cannot go on */
+      readonly provider: string;
+    };
     readonly ReportADBPortInputBody: {
       /**
        * Format: int32
@@ -10047,6 +10106,7 @@ export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentQuestionChoice = components['schemas']['AgentQuestionChoice'];
 export type AgentQuestionChoiceList = components['schemas']['AgentQuestionChoiceList'];
 export type AgentQuestionObstacle = components['schemas']['AgentQuestionObstacle'];
+export type AgentRepairByItself = components['schemas']['AgentRepairByItself'];
 export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
@@ -10300,6 +10360,7 @@ export type RememberedComputers = components['schemas']['RememberedComputers'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type RemoveWorktreeInputBody = components['schemas']['RemoveWorktreeInputBody'];
 export type RemovedWorktree = components['schemas']['RemovedWorktree'];
+export type RepairPullRequestInputBody = components['schemas']['RepairPullRequestInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
@@ -12006,6 +12067,70 @@ export interface operations {
     };
   };
   readonly 'merge-agent-project-pull-request-by-hand': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'repair-agent-project-pull-request-by-itself': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RepairPullRequestInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'repair-agent-project-pull-request-by-hand': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;

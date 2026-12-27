@@ -228,7 +228,7 @@ func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, curr
 		return "", nil, err
 	}
 	isScheduled, err := c.beginScheduled(ctx, messageID)
-	if isScheduled {
+	if isScheduled && sender != repairPrompt {
 		sender = scheduledPrompt
 	}
 	return sender, attachments, err

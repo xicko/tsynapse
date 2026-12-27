@@ -2683,6 +2683,102 @@
         ],
         "type": "object"
       },
+      "AgentPullWish": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "line": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "author",
+          "body",
+          "at"
+        ],
+        "type": "object"
+      },
+      "AgentPullWishes": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentPullWish"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "through": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "through"
+        ],
+        "type": "object"
+      },
+      "AgentPullWishesAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "head": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branch",
+          "base",
+          "head",
+          "since",
+          "directory",
+          "number"
+        ],
+        "type": "object"
+      },
       "AgentPush": {
         "additionalProperties": true,
         "properties": {
@@ -9830,6 +9926,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentPullRequestFiles"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.pullRequestWishes": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPullWishesAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullWishes"
                 }
               }
             },

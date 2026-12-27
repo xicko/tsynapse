@@ -81,5 +81,6 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentCommentOnRequest: e.commentOnPullRequest,
 		nodelink.MethodAgentMergeLater:       e.mergePullRequestLater,
 		nodelink.MethodAgentMergeNever:       e.mergePullRequestNever,
+		nodelink.MethodAgentPullWishes:       e.pullRequestWishes,
 	}
 }
