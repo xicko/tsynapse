@@ -8,11 +8,12 @@ const (
 	DeviceSend          = "send_file"
 	DeviceRun           = "run_command"
 	DeviceNotifications = "read_notifications"
+	DeviceRule          = "propose_rule"
 
 	MostNotificationsRead = 20
 )
 
-var deviceTools = []string{DeviceList, DeviceWake, DeviceSend, DeviceRun, DeviceNotifications}
+var deviceTools = []string{DeviceList, DeviceWake, DeviceSend, DeviceRun, DeviceNotifications, DeviceRule}
 
 func IsDeviceTool(name string) bool {
 	return slices.Contains(deviceTools, name)
@@ -43,6 +44,25 @@ type DeviceNotificationsAsk struct {
 	Since  string `json:"since,omitempty" jsonschema:"what came at this time or later, such as 2026-01-31T18:30:00+01:00. Without it, what came in 24 hours"`
 	Before string `json:"before,omitempty" jsonschema:"what came before this time. An answer names the time to go on from. Without it, until now"`
 	Most   int    `json:"most,omitempty" jsonschema:"how many at most, from 1 to 20. Without it, 10"`
+}
+
+type DeviceRuleAsk struct {
+	When        string       `json:"when" jsonschema:"what starts it: home, away, device-on, device-off, message, problem, job-done, job-failed, agent-done or tag. home and away: a phone of the owner comes home or leaves. tag: a phone is held on an NFC tag"`
+	Device      string       `json:"device,omitempty" jsonschema:"for home, away, device-on and device-off: the device, as list_devices gives it. For agent-done: the computer, or none for every computer"`
+	Words       string       `json:"words,omitempty" jsonschema:"for message: words that a notification has to contain"`
+	Problem     string       `json:"problem,omitempty" jsonschema:"for problem: what the hub finds, such as a full disk. None for every problem. You are told what there is"`
+	Job         string       `json:"job,omitempty" jsonschema:"for job-done and job-failed: the name of the job"`
+	Tag         string       `json:"tag,omitempty" jsonschema:"for tag: the name of the tag"`
+	Do          []DeviceDeed `json:"do" jsonschema:"one to three things to do, in this order"`
+	Name        string       `json:"name,omitempty" jsonschema:"a short name. Without it, the rule is named after what it does"`
+	MostPerHour int32        `json:"mostPerHour,omitempty" jsonschema:"how often it runs in an hour at most, up to 60. Without it, 6"`
+}
+
+type DeviceDeed struct {
+	Kind   string `json:"kind" jsonschema:"wake, ring, run-job, message, pause-agents or resume-agents"`
+	Device string `json:"device,omitempty" jsonschema:"for wake: the computer. For ring: the phone, which needs Android"`
+	Job    string `json:"job,omitempty" jsonschema:"for run-job: the name of the job. A job can be a prompt for an agent"`
+	Text   string `json:"text,omitempty" jsonschema:"for message: what the owner reads"`
 }
 
 type AgentRecipient struct {

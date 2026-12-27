@@ -38,6 +38,7 @@ type Rules interface {
 
 type Tags interface {
 	NameOf(ctx context.Context, tagID string) (string, error)
+	Names(ctx context.Context) ([]Named, error)
 }
 
 type PhoneFollower interface {

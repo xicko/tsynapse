@@ -18,6 +18,7 @@ import (
 
 const (
 	mostRules      = 50
+	mostActions    = 3
 	waitingMoments = 256
 )
 
@@ -31,6 +32,7 @@ type Service struct {
 	causes       causes
 	problems     map[string]string
 	tags         core.Tags
+	jobs         core.JobNames
 }
 
 func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core.Actions) *Service {

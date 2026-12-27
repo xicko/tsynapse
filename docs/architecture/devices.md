@@ -96,7 +96,7 @@ The hub remembers which programs each computer has, so that the list is there on
 
 ## The devices of the owner for agents
 
-A session that may do more than read has tools to list devices, wake one, send a file to one, and run one command on another computer. `agentUse` of a device says `ask` (the default), `allow` or `never`. A command always asks, also with `allow` and in `auto`.
+A session that may do more than read has tools to list devices, wake one, send a file to one, run one command on another computer, and suggest a [rule](rules.md). `agentUse` of a device says `ask` (the default), `allow` or `never`. A command and a rule always ask, also with `allow` and in `auto`.
 
 - **The hub decides that it has to ask, and the computer of the agent asks,** as for any other request of the session. A yes counts for exactly this question.
 - **Nobody is asked in vain:** what cannot work is said to the agent before the owner hears of it.

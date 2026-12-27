@@ -23,6 +23,11 @@ const crewSteps: Readonly<Record<string, CrewStep>> = {
     whom: 'a command on another computer',
     named: 'on another computer:',
   },
+  propose_rule: {
+    verb: ['Suggesting', 'Suggested', 'suggest'],
+    whom: 'a rule',
+    named: 'a rule about',
+  },
   leave_for_owner: {
     verb: ['Leaving', 'Left', 'leave'],
     whom: 'something for you',

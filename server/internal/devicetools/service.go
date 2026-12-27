@@ -36,11 +36,12 @@ type Service struct {
 	hands     core.DeviceHands
 	computers core.Computers
 	reader    core.NotificationReader
+	rules     core.RuleSuggestions
 	now       func() time.Time
 	pace      pace
 }
 
-func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers, reader core.NotificationReader) *Service {
+func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers, reader core.NotificationReader, rules core.RuleSuggestions) *Service {
 	return &Service{
 		devices:   dependencies.Devices,
 		nodes:     dependencies.Nodes,
@@ -50,6 +51,7 @@ func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.
 		hands:     hands,
 		computers: computers,
 		reader:    reader,
+		rules:     rules,
 		now:       dependencies.Now,
 		pace:      defaultPace,
 	}
@@ -88,6 +90,12 @@ func (s *Service) use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAns
 			return core.DeviceAnswer{}, errBadArguments
 		}
 		return s.read(ctx, asked, wanted)
+	case nodelink.DeviceRule:
+		var wanted nodelink.DeviceRuleAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.propose(ctx, asked, wanted)
 	default:
 		return core.DeviceAnswer{}, errUnknownTool
 	}

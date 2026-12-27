@@ -551,6 +551,35 @@ func (q *Queries) ListEnabledJobs(ctx context.Context) ([]ListEnabledJobsRow, er
 	return items, nil
 }
 
+const listJobNames = `-- name: ListJobNames :many
+SELECT id, name FROM jobs ORDER BY id DESC LIMIT $1::bigint
+`
+
+type ListJobNamesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListJobNames(ctx context.Context, rowLimit int64) ([]ListJobNamesRow, error) {
+	rows, err := q.db.Query(ctx, listJobNames, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListJobNamesRow{}
+	for rows.Next() {
+		var i ListJobNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listJobs = `-- name: ListJobs :many
 SELECT id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy, run_at, due_at, ends_at, most_runs, runs_made, failures_in_row, over, over_at, created_by, login, tags, allowed_at, allowed_by FROM jobs WHERE id < $1 ORDER BY id DESC LIMIT $2::bigint
 `

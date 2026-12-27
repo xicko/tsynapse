@@ -4105,6 +4105,27 @@
         },
         "type": "object"
       },
+      "DeviceDeed": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "DeviceNotificationsAsk": {
         "additionalProperties": true,
         "properties": {
@@ -4128,6 +4149,50 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "DeviceRuleAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "do": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceDeed"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "job": {
+            "type": "string"
+          },
+          "mostPerHour": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "when",
+          "do"
+        ],
         "type": "object"
       },
       "DeviceRunAsk": {
@@ -7653,6 +7718,32 @@
         }
       }
     },
+    "/agent.crew/propose_rule": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRuleAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/read_app_log": {
       "post": {
         "requestBody": {
@@ -10816,6 +10907,7 @@
                   "press_key",
                   "program",
                   "prompt",
+                  "propose_rule",
                   "question",
                   "queue",
                   "read",

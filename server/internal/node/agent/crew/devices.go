@@ -11,6 +11,7 @@ type FileToSend struct {
 const deviceWords = "You can see the devices of the owner with list_devices and wake one that is off with wake_device, for example a computer that your task needs. " +
 	"With send_file you put a file or a folder on one, for example a report or an app that you built and the owner wants there. " +
 	"With run_command you run one command on another computer, for example a build that needs its system. The owner is asked for each one. " +
+	"With propose_rule you suggest what the hub does by itself from then on, for example wake a computer when the phone comes home. Do it when the owner asks for that. " +
 	"The owner may be asked first, and can take a long time to answer. When the owner says no, do not ask again. " +
 	"Use a device only when your task needs it."
 
@@ -21,4 +22,6 @@ var deviceTools = []tool{
 	acting[nodelink.DeviceRunAsk](nodelink.DeviceRun, "Run a command on another computer", "Runs one command on another computer of the owner, after a yes, and gives its exit code and the end of its output. "+
 		"It gets no input, ends after at most 10 minutes and ends with your turn. The folder is one on that computer, and your files are not there unless you sent them. "+
 		"Run what belongs on your own computer yourself. For a task of its own on another computer, a manager starts a worker instead."),
+	acting[nodelink.DeviceRuleAsk](nodelink.DeviceRule, "Suggest a rule", "Suggests a rule: when this happens, do that. The owner reads it as one sentence and turns it on with a yes. "+
+		"When something in it does not exist, you are told what there is. Something that a rule cannot do needs a job or a task of your own."),
 }

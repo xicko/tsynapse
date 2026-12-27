@@ -74,7 +74,7 @@ func TestDevicesAreOfferedToSessionsThatMayDoMoreThanRead(t *testing.T) {
 		t.Fatalf("a session that only reads got %+v", answer)
 	}
 	b.manage(nodelink.DeviceList, struct{}{}, "The devices")
-	if asked := tools.asked[0]; asked.NodeID != workshop || asked.Approved != nil {
+	if asked := tools.asked[0]; asked.NodeID != workshop || asked.Approved != nil || asked.Asker.Login != coretest.Caller.Login {
 		t.Fatalf("asked %+v", asked)
 	}
 }

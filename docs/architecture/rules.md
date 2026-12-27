@@ -17,5 +17,6 @@ A rule says: when this happens, do that. The code is in `server/internal/rules`.
 - **A tag starts its rules besides what it does itself,** or only them. While the app lock is closed, a rule that starts an agent is skipped, and a tag that only starts rules asks for the lock.
 - **What a rule sent is no message.** The hub remembers it for 12 hours in memory, because a computer can show what a phone got.
 - **A message of a rule opens the rule,** and shares its kind of notification with reminders.
+- **An agent can suggest a rule** with the tool `propose_rule`. It gives names, and the hub looks up the ids and says what there is when a name does not fit. The question to the owner has the sentence that the hub makes from the rule (`rules/words.go`, the same words as in `rule-words.ts` of the app), never a sentence of the agent. The yes makes the rule and turns it on, for the person who asked the agent last.
 - **A run is done, failed or skipped,** with the reason in words. The same reason again only counts up.
 - **A trial** checks everything that a run checks, asks each action what it would do, and does nothing.

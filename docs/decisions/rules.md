@@ -21,3 +21,5 @@ When this happens, do that.
 | A job that a rule ran starts no other rule, also hours later | A rule for a failed job that runs the same job again would never end |
 | A rule pauses all agents, never some of them | It is the same pause as the button, with one way back for all |
 | A tag can do nothing but start rules | A sticker can do several things then, and its history says why one did not run. Tapped without such a rule it says so |
+| An agent suggests a rule in a question, and the yes turns it on. There is no list of drafts | A draft would need a table, a page and a time after which it goes. The question is there already, reaches the phone and keeps what was answered |
+| The sentence in the question is made by the hub | A rule can look right in the words of an agent and mean something else |

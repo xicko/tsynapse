@@ -149,6 +149,7 @@ func (h *Hub) buildModules() []core.Module {
 	notificationsService.TellMoments(rulesService.Note)
 	tagsService := tags.New(dependencies, actionsService, rulesService)
 	rulesService.UseTags(tagsService)
+	rulesService.UseJobs(jobsService)
 	jobsService.TellMoments(rulesService.Note)
 	agentsService.TellMoments(rulesService.Note)
 	testPhonesService.UseGivers(nodesService)
@@ -158,7 +159,7 @@ func (h *Hub) buildModules() []core.Module {
 	jobsService.UseGivers(nodesService)
 	clipboardService := clipboard.New(dependencies)
 	settingsService.UseClipboard(clipboardService)
-	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService))
+	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService, rulesService))
 	vitalsService := vitals.New(dependencies)
 	devicesService.UseHabits(vitalsService)
 	h.care = care.New(dependencies, slices.Concat(

@@ -188,6 +188,7 @@ var parts = map[string]exchange{
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceSend:          {asks: nodelink.DeviceSendAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceRun:           {asks: nodelink.DeviceRunAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceNotifications: {asks: nodelink.DeviceNotificationsAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.DeviceRule:          {asks: nodelink.DeviceRuleAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.ShowPage:            {asks: nodelink.AgentPageShown{}, answers: nothing{}},
 
 	nodelink.MethodAgentCrew + "/" + nodelink.ShowPicture: {asks: nodelink.AgentPictureShown{}, answers: nothing{}},

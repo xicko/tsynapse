@@ -133,6 +133,35 @@ func (q *Queries) FindTagName(ctx context.Context, id uuid.UUID) (string, error)
 	return name, err
 }
 
+const listTagNames = `-- name: ListTagNames :many
+SELECT id, name FROM tags ORDER BY id DESC LIMIT $1::bigint
+`
+
+type ListTagNamesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListTagNames(ctx context.Context, rowLimit int64) ([]ListTagNamesRow, error) {
+	rows, err := q.db.Query(ctx, listTagNames, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTagNamesRow{}
+	for rows.Next() {
+		var i ListTagNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTags = `-- name: ListTags :many
 SELECT id, name, code_hash, action, last_tapped_at, created_at FROM tags
 WHERE id < $1

@@ -1,6 +1,9 @@
 -- name: ListJobs :many
 SELECT * FROM jobs WHERE id < sqlc.arg('before') ORDER BY id DESC LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: ListJobNames :many
+SELECT id, name FROM jobs ORDER BY id DESC LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: ListEnabledJobs :many
 SELECT id, schedule, time_zone FROM jobs WHERE enabled AND kind <> 'agent_prompt' AND schedule <> '' AND (kind <> 'command' OR allowed_at IS NOT NULL);
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -18,6 +19,7 @@ type DeviceAsk struct {
 	Tool      string
 	Arguments json.RawMessage
 	Approved  *nodelink.AgentCrewQuestion
+	Asker     identity.Caller
 }
 
 type DeviceAnswer struct {

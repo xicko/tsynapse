@@ -88,6 +88,14 @@ func (n tagNames) NameOf(_ context.Context, id string) (string, error) {
 	return name, nil
 }
 
+func (n tagNames) Names(context.Context) ([]core.Named, error) {
+	var names []core.Named
+	for id, name := range n {
+		names = append(names, core.Named{ID: id, Name: name})
+	}
+	return names, nil
+}
+
 type bench struct {
 	*coretest.Fixture
 	t       *testing.T
@@ -110,6 +118,7 @@ func newBench(t *testing.T) *bench {
 	made.service = New(made.Dependencies, made.phones, made.actions)
 	made.tags = tagNames{tagID: "Door"}
 	made.service.UseTags(made.tags)
+	made.service.UseJobs(tagNames{jobID: "Report"})
 	made.service.KnowProblems(map[string]string{"disk": "The disk of a computer is full", "heat": "A computer is too hot"})
 	made.api = made.serve(coretest.Caller)
 	return made
