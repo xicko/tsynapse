@@ -267,7 +267,7 @@ func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
 func TestAnAgentIsToldWhatHappenedButNoText(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
-	look := core.Action{Kind: core.ActionStartAgent, Text: "Look what fills it"}
+	look := core.Action{Kind: core.ActionStartAgent, Task: "Look what fills it"}
 	bench.actions.names[look] = "“Look what fills it”"
 	bench.create("Disk", RuleTrigger{Kind: core.MomentProblem}, look)
 	bench.create("Mail", RuleTrigger{Kind: core.MomentMessage, Words: "urgent"}, look)

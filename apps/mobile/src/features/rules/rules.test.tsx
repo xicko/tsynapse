@@ -244,7 +244,7 @@ test('a problem starts an agent with a task', async () => {
       {
         name: sentence,
         trigger: { kind: 'problem', problem: 'computer-disk' },
-        actions: [{ kind: 'start-agent', text: 'Look what fills it' }],
+        actions: [{ kind: 'start-agent', task: 'Look what fills it' }],
         mostPerHour: 6,
         enabled: true,
       },

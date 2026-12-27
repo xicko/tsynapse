@@ -70,7 +70,7 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 		return core.ActionTarget{Name: shortAddress(page) + " to " + device.DisplayName()}, nil
 	case core.ActionStartAgent:
 		where, err := s.whereAgentWorks(ctx, action.DeviceID)
-		return core.ActionTarget{Name: where + "“" + action.Text + "”", StartsAgent: true}, err
+		return core.ActionTarget{Name: where + "“" + action.Task + "”", StartsAgent: true}, err
 	case core.ActionPauseAgents, core.ActionResumeAgents:
 		return core.ActionTarget{Name: allAgents, StartsAgent: action.Kind == core.ActionResumeAgents}, nil
 	default:
@@ -116,10 +116,10 @@ func misfit(action core.Action) string {
 			return fmt.Sprintf("a message has up to %d letters", longestMessage)
 		}
 	case core.ActionStartAgent:
-		if strings.TrimSpace(action.Text) == "" || strings.ContainsRune(action.Text, 0) || action != (core.Action{Kind: action.Kind, Text: action.Text, DeviceID: action.DeviceID}) {
-			return "starting an agent needs a text that is not blank, and at most a deviceId with it"
+		if strings.TrimSpace(action.Task) == "" || strings.ContainsRune(action.Task, 0) || action != (core.Action{Kind: action.Kind, Task: action.Task, DeviceID: action.DeviceID}) {
+			return "starting an agent needs a task that is not blank, and at most a deviceId with it"
 		}
-		if utf8.RuneCountInString(action.Text) > longestTask {
+		if utf8.RuneCountInString(action.Task) > longestTask {
 			return fmt.Sprintf("the task of an agent has up to %d letters", longestTask)
 		}
 	case core.ActionSendPage:
@@ -195,7 +195,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 }
 
 func (s *Service) startAgent(ctx context.Context, source core.ActionSource, action core.Action) (string, error) {
-	task := core.AgentTask{Text: action.Text, Title: action.Text, NodeID: action.DeviceID, OnlyHere: action.DeviceID != ""}
+	task := core.AgentTask{Text: action.Task, Title: action.Task, NodeID: action.DeviceID, OnlyHere: action.DeviceID != ""}
 	if task.NodeID == "" {
 		task.NodeID = source.DeviceID
 	}

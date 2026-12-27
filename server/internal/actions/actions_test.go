@@ -117,8 +117,8 @@ func TestActionsAreDone(t *testing.T) {
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
 		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, core.ActionTarget{Name: "example.com to desk"}, "Sends example.com to desk", "Sent example.com to desk", "send https://example.com/ to n1 from Door"},
-		{core.Action{Kind: core.ActionStartAgent, Text: "Look"}, core.ActionTarget{Name: "“Look”", StartsAgent: true}, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},
-		{core.Action{Kind: core.ActionStartAgent, Text: "Look", DeviceID: "n1"}, core.ActionTarget{Name: "on desk “Look”", StartsAgent: true}, "Asks an agent on desk “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n1 OnlyHere:true}"},
+		{core.Action{Kind: core.ActionStartAgent, Task: "Look"}, core.ActionTarget{Name: "“Look”", StartsAgent: true}, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},
+		{core.Action{Kind: core.ActionStartAgent, Task: "Look", DeviceID: "n1"}, core.ActionTarget{Name: "on desk “Look”", StartsAgent: true}, "Asks an agent on desk “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n1 OnlyHere:true}"},
 		{core.Action{Kind: core.ActionPauseAgents}, core.ActionTarget{Name: "all agents"}, "Pauses all agents", "Paused all agents", "pause"},
 		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents", StartsAgent: true}, "Lets all agents go on", "Let all agents go on", "resume"},
 	} {
@@ -162,8 +162,8 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com", Text: "Look"},
 		{Kind: core.ActionStartRules},
 		{Kind: core.ActionStartAgent, DeviceID: "n1"},
-		{Kind: core.ActionStartAgent, Text: "Look", URL: "https://example.com"},
-		{Kind: core.ActionStartAgent, Text: strings.Repeat("a", longestTask+1)},
+		{Kind: core.ActionStartAgent, Task: "Look", URL: "https://example.com"},
+		{Kind: core.ActionStartAgent, Task: strings.Repeat("a", longestTask+1)},
 		{Kind: core.ActionMessage, Text: strings.Repeat("a", longestMessage+1)},
 		{Kind: core.ActionMessage, Text: "  "},
 		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
@@ -177,7 +177,7 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 	for _, action := range []core.Action{
 		{Kind: core.ActionWake, DeviceID: "n2"},
 		{Kind: core.ActionRing, DeviceID: "n2"},
-		{Kind: core.ActionStartAgent, Text: "Look", DeviceID: "n2"},
+		{Kind: core.ActionStartAgent, Task: "Look", DeviceID: "n2"},
 		{Kind: core.ActionSendPage, DeviceID: "n2", URL: "https://example.com"},
 		{Kind: core.ActionRunJob, JobID: uuid.NewString()},
 	} {

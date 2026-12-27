@@ -82,8 +82,7 @@ const present = (ids: readonly (string | undefined)[]) => ids.filter((id) => id 
 const devicesFor = (actions: Rule['actions'], wanted: ActionKind) =>
   present(actions.filter(({ kind }) => kind === wanted).map(({ deviceId }) => deviceId));
 
-const textsOf = (actions: Rule['actions'], wanted: ActionKind) =>
-  present(actions.filter(({ kind }) => kind === wanted).map(({ text }) => text)).join('\n');
+const textsOf = (actions: Rule['actions']) => present(actions.map(({ text }) => text)).join('\n');
 
 export function draftOf(rule: Rule): RuleDraft {
   const { name, trigger, triggerName, mostPerHour: perHour } = rule;
@@ -108,9 +107,9 @@ export function draftOf(rule: Rule): RuleDraft {
     page: actions.find(({ url }) => url)?.url ?? '',
     screens: devicesFor(actions, 'send-page'),
     jobs: present(actions.map(({ jobId }) => jobId)),
-    task: textsOf(actions, 'start-agent'),
+    task: actions.find(({ kind }) => kind === 'start-agent')?.task ?? '',
     agentOn: devicesFor(actions, 'start-agent')[0],
-    text: textsOf(actions, 'message'),
+    text: textsOf(actions),
     perHour,
   };
 }
@@ -169,7 +168,7 @@ export function actionsOf(draft: RuleDraft): Action[] {
       ? screens.map((deviceId): Action => ({ kind: 'send-page', deviceId, url }))
       : []),
     ...(does.includes('start-agent') && task
-      ? [{ kind: 'start-agent', text: task, ...(agentOn ? { deviceId: agentOn } : {}) } as const]
+      ? [{ kind: 'start-agent', task, ...(agentOn ? { deviceId: agentOn } : {}) } as const]
       : []),
     ...(does.includes('message') && text.trim()
       ? [{ kind: 'message', text: text.trim() } as const]

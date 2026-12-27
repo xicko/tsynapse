@@ -3915,7 +3915,9 @@ export interface components {
         | 'send-page'
         | 'start-agent'
         | 'start-rules';
-      /** @description For message: what the devices of the owner show, up to 500 letters. For start-agent: its task */
+      /** @description Only for start-agent: what it should do */
+      readonly task?: string;
+      /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
       /** @description Only for send-page: the address of the page, with http or https */
       readonly url?: string;
@@ -8322,7 +8324,9 @@ export interface components {
         | 'start-rules';
       /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
       readonly targetName?: string;
-      /** @description For message: what the devices of the owner show, up to 500 letters. For start-agent: its task */
+      /** @description Only for start-agent: what it should do */
+      readonly task?: string;
+      /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
       /** @description Only for send-page: the address of the page, with http or https */
       readonly url?: string;

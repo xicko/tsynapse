@@ -107,3 +107,12 @@ func TestAnAgentIsToldWhatARuleCanName(t *testing.T) {
 		t.Errorf("a long list says %v", err)
 	}
 }
+
+func TestTheTaskOfASuggestedAgentIsNoMessage(t *testing.T) {
+	t.Parallel()
+	_, service := newProposing()
+	suggested, err := service.suggestedBy(t.Context(), nodelink.DeviceRuleAsk{When: "problem", Do: []nodelink.DeviceDeed{{Kind: "start-agent", Text: " Look "}, {Kind: "message", Text: "Full"}}})
+	if want := []core.Action{{Kind: core.ActionStartAgent, Task: "Look"}, {Kind: core.ActionMessage, Text: "Full"}}; err != nil || !slices.Equal(suggested.Actions, want) {
+		t.Fatalf("suggested %+v, %v", suggested.Actions, err)
+	}
+}

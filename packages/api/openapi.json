@@ -179,9 +179,14 @@
             ],
             "type": "string"
           },
-          "text": {
-            "description": "For message: what the devices of the owner show, up to 500 letters. For start-agent: its task",
+          "task": {
+            "description": "Only for start-agent: what it should do",
             "maxLength": 2000,
+            "type": "string"
+          },
+          "text": {
+            "description": "Only for message: what the devices of the owner show",
+            "maxLength": 500,
             "type": "string"
           },
           "url": {
@@ -10871,9 +10876,14 @@
             "description": "The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails",
             "type": "string"
           },
-          "text": {
-            "description": "For message: what the devices of the owner show, up to 500 letters. For start-agent: its task",
+          "task": {
+            "description": "Only for start-agent: what it should do",
             "maxLength": 2000,
+            "type": "string"
+          },
+          "text": {
+            "description": "Only for message: what the devices of the owner show",
+            "maxLength": 500,
             "type": "string"
           },
           "url": {

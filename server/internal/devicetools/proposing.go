@@ -71,7 +71,12 @@ func (s *Service) suggestedBy(ctx context.Context, wanted nodelink.DeviceRuleAsk
 	}
 	suggested.Trigger = trigger
 	for _, deed := range wanted.Do {
-		action := core.Action{Kind: core.ActionKind(deed.Kind), Text: strings.TrimSpace(deed.Text)}
+		action := core.Action{Kind: core.ActionKind(deed.Kind)}
+		if words := strings.TrimSpace(deed.Text); action.Kind == core.ActionStartAgent {
+			action.Task = words
+		} else {
+			action.Text = words
+		}
 		if action.DeviceID, err = s.deviceOf(ctx, deed.Device); err != nil {
 			return core.SuggestedRule{}, err
 		}

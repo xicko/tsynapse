@@ -27,7 +27,8 @@ type Action struct {
 	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring,pause-agents,resume-agents,send-page,start-agent,start-rules" doc:"pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-agent: a new session without a folder gets a task, and it asks before it does something. start-rules: only for a tag, which then does nothing but start the rules that name it"`
 	DeviceID string     `json:"deviceId,omitempty" maxLength:"200" doc:"For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it. For start-agent: the computer it works on, absent for the one that it is about, or one with room"`
 	JobID    string     `json:"jobId,omitempty" format:"uuid" doc:"Only for run-job: the job that runs now"`
-	Text     string     `json:"text,omitempty" maxLength:"2000" doc:"For message: what the devices of the owner show, up to 500 letters. For start-agent: its task"`
+	Text     string     `json:"text,omitempty" maxLength:"500" doc:"Only for message: what the devices of the owner show"`
+	Task     string     `json:"task,omitempty" maxLength:"2000" doc:"Only for start-agent: what it should do"`
 	URL      string     `json:"url,omitempty" maxLength:"2000" doc:"Only for send-page: the address of the page, with http or https"`
 }
 
