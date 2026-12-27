@@ -57,28 +57,15 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
 	}
-	isInterrupted := slices.ContainsFunc(batch.Events, func(event nodelink.AgentEvent) bool { return event.Interrupted })
-	mayGoOn := isInterrupted && n.service.agentsGoOn(ctx)
-	maySuggest := slices.ContainsFunc(batch.Events, func(event nodelink.AgentEvent) bool { return event.SuggestedMessage != "" }) && n.service.agentsSuggest(ctx)
+	mayGoOn := slices.ContainsFunc(batch.Events, wasInterrupted) && n.service.agentsGoOn(ctx)
+	maySuggest := slices.ContainsFunc(batch.Events, suggestsMessage) && n.service.agentsSuggest(ctx)
 	session, err := n.service.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		made.mayGoOn, made.maySuggest = mayGoOn, maySuggest
 		if made.session.NodeID != n.nodeID {
 			return errUnknownSession
 		}
-		for _, event := range batch.Events {
-			if event.Number <= made.session.NodeEvent {
-				continue
-			}
-			if event.Number != made.session.NodeEvent+1 {
-				break
-			}
-			made.session.NodeEvent = event.Number
-			event.Unknown = n.service.stillUnknown(n.nodeID, made.session.Provider, event.Unknown)
-			stored := len(made.entries)
-			if err := made.take(ctx, event); err != nil {
-				return err
-			}
-			made.keepPlace(event.Number, len(made.entries) > stored)
+		if err := n.takeNew(ctx, made, batch.Events); err != nil {
+			return err
 		}
 		return n.service.finishQuietly(ctx, made)
 	})
@@ -94,6 +81,29 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 	return nodelink.AgentReceipt{LastEvent: session.NodeEvent}, nil
 }
 
+func wasInterrupted(event nodelink.AgentEvent) bool { return event.Interrupted }
+
+func suggestsMessage(event nodelink.AgentEvent) bool { return event.SuggestedMessage != "" }
+
+func (n *nodeHandlers) takeNew(ctx context.Context, made *change, events []nodelink.AgentEvent) error {
+	for _, event := range events {
+		if event.Number <= made.session.NodeEvent {
+			continue
+		}
+		if event.Number != made.session.NodeEvent+1 {
+			return nil
+		}
+		made.session.NodeEvent = event.Number
+		event.Unknown = n.service.stillUnknown(n.nodeID, made.session.Provider, event.Unknown)
+		stored := len(made.entries)
+		if err := made.take(ctx, event); err != nil {
+			return err
+		}
+		made.keepPlace(event.Number, len(made.entries) > stored)
+	}
+	return nil
+}
+
 func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	current := event.Run == c.session.Run && isActive(c.session.State)
 	if current && event.ResumeToken != "" && len(event.ResumeToken) <= tokenLimit {
@@ -107,71 +117,73 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	if err := c.countUnknown(ctx, event.Unknown); err != nil {
 		return err
 	}
-	if event.Kind == kindState {
-		if !current {
-			return nil
-		}
-		c.countBackground(event)
-		c.takeRoom(event.Room)
-		c.takeRunning(event.Running)
-		c.takeSuggestion(event.SuggestedMessage)
-		c.takeActing(event.Acting, c.moment(event.At))
-		if err := c.takeTasks(event.Tasks); err != nil {
-			return err
-		}
-		if told, isKnown := toldSettings(event.Settings); isKnown {
-			c.adjustThrough(event.Number, c.meantBy(told))
-		}
-		if event.State == "" && event.Detail != "" && event.Background == nil {
-			c.add(store.CreateAgentEventsParams{
-				Kind: kindState, Body: c.session.State, Tool: shorten.Line(event.Tool, toolLimit), Detail: shorten.Line(event.Detail, detailLimit), At: c.moment(event.At),
-			})
-		}
-		before := len(c.entries)
-		if err := c.follow(ctx, event.State, shorten.Line(event.Tool, toolLimit), shorten.Line(event.Detail, detailLimit)); err != nil {
-			return err
-		}
-		c.placeAnswer(event, before)
-		c.heedLimit(event)
-		if event.Interrupted && event.State == stateFailed {
-			c.goOnAfterRestart(c.moment(event.At))
-		}
-		if event.Interrupted && event.State == stateIdle {
-			c.outcome, c.paused = outcome{}, true
-		}
-		c.holdQueue(event)
+	switch {
+	case event.Kind == kindState && current:
+		return c.takeState(ctx, event)
+	case event.Kind == kindState, event.IsTask:
 		return nil
-	}
-	if event.HelperID != "" && !event.IsTask {
+	case event.HelperID != "":
 		return c.takeFromHelper(ctx, event, current)
-	}
-	if !slices.Contains(eventKinds, event.Kind) || event.IsTask {
+	case slices.Contains(eventKinds, event.Kind):
+		return c.takeStep(ctx, event, current)
+	default:
 		return nil
 	}
-	if event.Kind == kindTool && current {
-		c.session.LastTool = shorten.Line(event.Tool, toolLimit)
+}
+
+func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error {
+	tool, detail, at := shorten.Line(event.Tool, toolLimit), shorten.Line(event.Detail, detailLimit), c.moment(event.At)
+	c.countBackground(event)
+	c.takeRoom(event.Room)
+	c.takeRunning(event.Running)
+	c.takeSuggestion(event.SuggestedMessage)
+	c.takeActing(event.Acting, at)
+	if err := c.takeTasks(event.Tasks); err != nil {
+		return err
 	}
-	limit, text, detail := eventTextLimit, event.Text, event.Detail
-	var attachments []uuid.UUID
-	if event.Kind == kindPrompt {
-		limit = promptLimit
-		sender, attached, err := c.takePrompt(ctx, event, current)
-		if err != nil {
-			return err
-		}
-		detail, attachments = cmp.Or(sender, detail), attached
-		if isHandOver(event) || isOpinion(event) {
-			text = c.session.Prompt
-		}
+	if told, isKnown := toldSettings(event.Settings); isKnown {
+		c.adjustThrough(event.Number, c.meantBy(told))
 	}
+	if event.State == "" && event.Detail != "" && event.Background == nil {
+		c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Tool: tool, Detail: detail, At: at})
+	}
+	before := len(c.entries)
+	if err := c.follow(ctx, event.State, tool, detail); err != nil {
+		return err
+	}
+	c.placeAnswer(event, before)
+	c.heedLimit(event)
+	if event.Interrupted {
+		c.takeInterruption(event.State, at)
+	}
+	c.holdQueue(event)
+	return nil
+}
+
+func (c *change) takeInterruption(state string, at time.Time) {
+	switch state {
+	case stateFailed:
+		c.goOnAfterRestart(at)
+	case stateIdle:
+		c.outcome, c.paused = outcome{}, true
+	}
+}
+
+func (c *change) takeStep(ctx context.Context, event nodelink.AgentEvent, current bool) error {
 	entry := store.CreateAgentEventsParams{
 		Kind:   event.Kind,
-		Body:   shorten.Counted(storable(text), limit),
+		Body:   shorten.Counted(storable(event.Text), eventTextLimit),
 		Tool:   shorten.Line(event.Tool, toolLimit),
-		Detail: shorten.Counted(storable(detail), eventToolDetail),
+		Detail: shorten.Counted(storable(event.Detail), eventToolDetail),
 		At:     c.moment(event.At),
-
-		Attachments: attachments,
+	}
+	if event.Kind == kindTool && current {
+		c.session.LastTool = entry.Tool
+	}
+	if event.Kind == kindPrompt {
+		if err := c.takePrompt(ctx, &entry, event, current); err != nil {
+			return err
+		}
 	}
 	holdsEdit, err := describeStep(&entry, event, agentDiffs)
 	if err != nil {
@@ -207,36 +219,48 @@ func (c *change) tieToHelper(ctx context.Context, entry *store.CreateAgentEvents
 	return err
 }
 
-func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, current bool) (sender string, attachments []uuid.UUID, err error) {
+func (c *change) takePrompt(ctx context.Context, entry *store.CreateAgentEventsParams, event nodelink.AgentEvent, current bool) error {
+	attachments, err := c.attachedTo(ctx, event)
+	if err != nil {
+		return err
+	}
+	sender := c.senderOf(event)
+	if messageID, isMessage := messageIDFrom(event); isMessage && current {
+		if err := c.noteArrival(ctx, messageID); err != nil {
+			return err
+		}
+		isScheduled, err := c.beginScheduled(ctx, messageID)
+		if err != nil {
+			return err
+		}
+		if isScheduled && sender != repairPrompt {
+			sender = scheduledPrompt
+		}
+	}
+	text := event.Text
+	if isHandOver(event) || isOpinion(event) {
+		text = c.session.Prompt
+	}
+	entry.Body = shorten.Counted(storable(text), promptLimit)
+	entry.Detail = shorten.Counted(storable(cmp.Or(sender, event.Detail)), eventToolDetail)
+	entry.Attachments = attachments
+	return nil
+}
+
+func (c *change) senderOf(event nodelink.AgentEvent) string {
+	switch {
+	case isOpinion(event):
+		return opinionPrompt
+	case isHandOver(event):
+		return handOverPrompt
+	}
+	if first := firstSenders[c.session.BegunBy]; first != "" && c.session.LastSequence == 0 {
+		return first
+	}
 	if isAutomatic(event.Text) {
-		sender = automaticPrompt
+		return automaticPrompt
 	}
-	if c.session.LastSequence == 0 {
-		sender = cmp.Or(firstSenders[c.session.BegunBy], sender)
-	}
-	if isHandOver(event) {
-		sender = handOverPrompt
-	}
-	if isOpinion(event) {
-		sender = opinionPrompt
-	}
-	sender = cmp.Or(sender, crewSender(event.Text))
-	if attachments, err = c.attachedTo(ctx, event); err != nil {
-		return "", nil, err
-	}
-	c.prompted = c.prompted || current
-	messageID, isMessage := messageIDFrom(event)
-	if !isMessage || !current {
-		return sender, attachments, nil
-	}
-	if err := c.noteArrival(ctx, messageID); err != nil {
-		return "", nil, err
-	}
-	isScheduled, err := c.beginScheduled(ctx, messageID)
-	if isScheduled && sender != repairPrompt {
-		sender = scheduledPrompt
-	}
-	return sender, attachments, err
+	return crewSender(event.Text)
 }
 
 func messageIDFrom(event nodelink.AgentEvent) (uuid.UUID, bool) {

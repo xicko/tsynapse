@@ -245,45 +245,12 @@ func (c *change) numbers() *events.AgentSessionNumbers {
 }
 
 func (s *Service) announce(ctx context.Context, made *change) {
-	sessionID := made.session.ID.String()
 	s.live.stored(made.session, made.places)
-	if made.touched && made.session.State == stateIdle {
-		s.expectDeliveries()
-	}
-	if made.touched && isTurnOver(made.session) {
-		poke.Send(s.promptsMoved)
-	}
-	if made.touched && made.session.ChainID != nil {
-		poke.Send(s.projectsMoved)
-	}
-	if made.touched || made.asked != nil || len(made.approvals) > 0 {
-		poke.Send(s.workMoved)
-	}
+	s.wakeAfter(made)
 	s.announceCrew(made)
-	if made.touched || made.arrived || made.left {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID, Numbers: made.numbers()})
-	}
-	if made.left {
-		s.events.Publish(events.AgentArtifactsUpdated, events.AgentArtifactsData{SessionID: sessionID})
-	}
-	if made.touched && !made.onlyRoom && made.session.OpinionOf != nil {
-		s.announceJudged(made.session)
-	}
-	if len(made.entries) > 0 {
-		s.events.Publish(events.AgentEventCreated, events.AgentEventData{SessionID: sessionID, Sequence: made.session.LastSequence})
-	}
-	if made.helpers.isNews {
-		s.events.Publish(events.AgentHelperUpdated, events.AgentHelperData{SessionID: sessionID, Revision: made.session.HelpersRevision})
-	}
+	s.publish(made)
 	for _, approval := range made.approvals {
-		s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: sessionID})
-		s.waiters.wake(waiting{nodeID: made.session.NodeID, approvalID: approval.ID})
-		if approval.Status != statusPending || approval.KeptAnswer != nil {
-			s.push.Withdraw(approvalKey(approval))
-		}
-		if approval.Status != statusPending && approval.KeptAnswer != nil && made.session.State != stateStopped {
-			s.pushDropped(ctx, made.session, approval)
-		}
+		s.announceApproval(ctx, made, approval)
 	}
 	if made.asked != nil {
 		s.pushRequest(ctx, made.session, *made.asked)
@@ -302,5 +269,51 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	if made.outcome.text != "" {
 		s.pushOutcome(ctx, made.session, made.outcome)
+	}
+}
+
+func (s *Service) wakeAfter(made *change) {
+	if made.touched && made.session.State == stateIdle {
+		s.expectDeliveries()
+	}
+	if made.touched && isTurnOver(made.session) {
+		poke.Send(s.promptsMoved)
+	}
+	if made.touched && made.session.ChainID != nil {
+		poke.Send(s.projectsMoved)
+	}
+	if made.touched || made.asked != nil || len(made.approvals) > 0 {
+		poke.Send(s.workMoved)
+	}
+}
+
+func (s *Service) publish(made *change) {
+	sessionID := made.session.ID.String()
+	if made.touched || made.arrived || made.left {
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID, Numbers: made.numbers()})
+	}
+	if made.left {
+		s.events.Publish(events.AgentArtifactsUpdated, events.AgentArtifactsData{SessionID: sessionID})
+	}
+	if made.touched && !made.onlyRoom && made.session.OpinionOf != nil {
+		s.announceJudged(made.session)
+	}
+	if len(made.entries) > 0 {
+		s.events.Publish(events.AgentEventCreated, events.AgentEventData{SessionID: sessionID, Sequence: made.session.LastSequence})
+	}
+	if made.helpers.isNews {
+		s.events.Publish(events.AgentHelperUpdated, events.AgentHelperData{SessionID: sessionID, Revision: made.session.HelpersRevision})
+	}
+}
+
+func (s *Service) announceApproval(ctx context.Context, made *change, approval store.AgentApproval) {
+	isSettled, wasAnswered := approval.Status != statusPending, approval.KeptAnswer != nil
+	s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: made.session.ID.String()})
+	s.waiters.wake(waiting{nodeID: made.session.NodeID, approvalID: approval.ID})
+	if isSettled || wasAnswered {
+		s.push.Withdraw(approvalKey(approval))
+	}
+	if isSettled && wasAnswered && made.session.State != stateStopped {
+		s.pushDropped(ctx, made.session, approval)
 	}
 }
