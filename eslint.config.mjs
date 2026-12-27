@@ -95,7 +95,8 @@ const foldedByHand = [
 ];
 const opensNoFold = [
   'apps/mobile/src/components/app-error-boundary.tsx',
-  'apps/mobile/src/features/agents/{beside/beside-buttons,live/activity,questions/ask-box}.tsx',
+  'apps/mobile/src/features/agents/{beside/beside-buttons,live/activity}.tsx',
+  'apps/mobile/src/features/agents/{opinions/opinion-row,questions/ask-box}.tsx',
   'apps/mobile/src/features/agents/sessions/steps/step-row.tsx',
   'apps/mobile/src/features/agents/{suggestions/use-suggestions.ts,todos/todo-card.tsx}',
   'apps/mobile/src/features/panel/panel-list.web.tsx',
