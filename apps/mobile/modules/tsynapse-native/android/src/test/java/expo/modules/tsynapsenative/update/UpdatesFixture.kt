@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.update
 
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import expo.modules.tsynapsenative.failures.AppFailures
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.TailnetGuard
@@ -98,6 +99,7 @@ internal class UpdatesFixture : AutoCloseable {
     memory = memory,
     plans = plans,
     rest = rest,
+    failures = AppFailures(context, database) { now },
     mayMove = { !isMetered },
     packages = packages,
     installer = installer,

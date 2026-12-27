@@ -20,10 +20,11 @@ private val longestRun = TimeUnit.MINUTES.toMillis(10)
 internal class UpdateNotice(private val context: Context) {
   private val notifications = NotificationManagerCompat.from(context)
 
-  fun ask(offer: OfferedApp, isByItself: Boolean): Boolean {
+  fun ask(offer: OfferedApp, isByItself: Boolean, isRepair: Boolean): Boolean {
+    val title = if (isRepair) R.string.tsynapse_update_repair_title else R.string.tsynapse_update_ask_title
     val text = if (isByItself) R.string.tsynapse_update_ask_text_by_itself else R.string.tsynapse_update_ask_text
-    return show(R.string.tsynapse_update_ask_title, text, offer.release, openAppIntent(context, TAG)) {
-      setSilent(isByItself)
+    return show(title, text, offer.release, openAppIntent(context, TAG)) {
+      setSilent(isByItself && !isRepair)
       addAction(0, context.getString(R.string.tsynapse_update_now), UpdateAction.NOW.intent(context, offer))
       addAction(0, context.getString(R.string.tsynapse_update_later), UpdateAction.LATER.intent(context, offer))
     }

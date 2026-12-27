@@ -30,6 +30,8 @@ internal class AppFailures(
   fun since(moment: Long): List<AppFailure> =
     (ends() + listOfNotNull(lastFailedPage())).filter { it.at >= moment }.sortedByDescending { it.at }
 
+  fun lately(millis: Long): List<AppFailure> = since(now() - millis)
+
   fun pageFailed() = database.writableDatabase.saveSetting(SettingName.PAGE_FAILED, now().toString())
 
   private fun lastFailedPage(): AppFailure? =

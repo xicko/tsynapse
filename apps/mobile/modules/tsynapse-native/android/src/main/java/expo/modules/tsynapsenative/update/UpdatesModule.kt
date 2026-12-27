@@ -38,6 +38,10 @@ class UpdatesModule : Module() {
     Function("setByItself") { enabled: Boolean -> updates.isByItself = enabled }
     Function("setUnfinishedWork") { unfinished: Boolean -> Services.of(context).rest.hasUnfinishedWork = unfinished }
     Function("pageFailed") { Services.of(context).failures.pageFailed() }
+    Function("appFailed") {
+      Services.of(context).failures.pageFailed()
+      updates.offerRepair()
+    }
     Function("openInstallPermission") { SystemScreens(context).openInstallPermission() }
   }
 

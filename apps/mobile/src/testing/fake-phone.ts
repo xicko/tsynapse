@@ -420,6 +420,7 @@ export const tsynapseNative: TsynapseNative = {
       phone.unfinishedWork = unfinished;
     },
     pageFailed: () => phone.updateCalls.push('page failed'),
+    appFailed: () => phone.updateCalls.push('app failed'),
     openInstallPermission: () => open('install permission'),
   },
 };

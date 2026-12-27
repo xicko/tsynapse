@@ -112,6 +112,7 @@
   <string name="tsynapse_lost_messages_title">Some messages did not reach this phone</string>
   <string name="tsynapse_lost_messages_text">Too many were waiting, or the phone was away for too long. Open tsynapse to see everything.</string>
   <string name="tsynapse_update_ask_title">Do you want to update tsynapse?</string>
+  <string name="tsynapse_update_repair_title">tsynapse stopped working. Do you want to update it?</string>
   <string name="tsynapse_update_ask_text">Version %1$s is on your hub.</string>
   <string name="tsynapse_update_ask_text_by_itself">Version %1$s is ready. Without an answer it is installed while you do not use tsynapse.</string>
   <string name="tsynapse_update_now">Update now</string>

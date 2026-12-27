@@ -13,7 +13,11 @@ import { forgetSavedQueries } from '@/saved/saved-queries';
 type StoppedProps = ErrorBoundaryProps & {
   readonly title: string;
   readonly message: string;
+  readonly tell: () => void;
 };
+
+const appFailed = () => tsynapseNative.updates?.appFailed();
+const pageFailed = () => tsynapseNative.updates?.pageFailed();
 
 function Details({ text }: { readonly text: string }) {
   const [open, setOpen] = useState(false);
@@ -34,15 +38,15 @@ function Details({ text }: { readonly text: string }) {
   );
 }
 
-function Stopped({ title, message, error, retry }: StoppedProps) {
+function Stopped({ title, message, tell, error, retry }: StoppedProps) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const isMissing = hubUrl !== null && isMissingScript(error) && isPageOfHub(hubUrl);
 
   useEffect(() => {
     if (isMissing) return;
     forgetSavedQueries();
-    tsynapseNative.updates?.pageFailed();
-  }, [isMissing]);
+    tell();
+  }, [isMissing, tell]);
 
   if (isMissing) return <MissingScript hubUrl={hubUrl} />;
   return (
@@ -58,6 +62,7 @@ export function AppErrorBoundary(props: ErrorBoundaryProps) {
       {...props}
       title="The app stopped working"
       message="Something went wrong. Try again."
+      tell={appFailed}
     />
   );
 }
@@ -68,6 +73,7 @@ export function PageErrorBoundary(props: ErrorBoundaryProps) {
       {...props}
       title="This page stopped working"
       message="Try again, or open another page."
+      tell={pageFailed}
     />
   );
 }

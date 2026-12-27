@@ -2,12 +2,14 @@ package expo.modules.tsynapsenative.update
 
 import android.Manifest
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
+import expo.modules.tsynapsenative.failures.appEnded
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.context
 import org.junit.After
@@ -19,8 +21,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
 
 private const val QUESTION = "Do you want to update tsynapse?"
+private const val REPAIR = "tsynapse stopped working. Do you want to update it?"
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateQuestionTest {
@@ -174,5 +178,53 @@ class UpdateQuestionTest {
     assertEquals(60_000L, test.updates.lastTook)
     test.updates.wasReplaced()
     assertEquals(60_000L, test.updates.lastTook)
+  }
+
+  private fun endsAt(vararg minutesAgo: Long) = minutesAgo.forEach { ago ->
+    appEnded(at = test.now - TimeUnit.MINUTES.toMillis(ago), ApplicationExitInfo.REASON_CRASH)
+  }
+
+  @Test
+  fun `an app that ended twice offers the new version while it is in front, and again after later`() {
+    test.follow()
+    test.updates.later()
+    assertEquals(Step.PUT_OFF, test.follow())
+    endsAt(2, 1)
+    test.updates.processStarted()
+    assertEquals(1, test.plans.now)
+    test.updates.appIsInFront(true)
+    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    test.updates.appIsInFront(false)
+    test.updates.appIsInFront(true)
+    assertEquals(REPAIR, title())
+    assertEquals(listOf("Update now", "Later"), notice()?.actions?.map { it.title })
+    test.updates.installFromNotice("2026-12-24-ba9876543210")
+    assertEquals(Step.INSTALLING, test.follow())
+  }
+
+  @Test
+  fun `it offers too with updates switched off and over mobile data`() {
+    test.isMetered = true
+    endsAt(2, 1)
+    test.updates.processStarted()
+    test.updates.appIsInFront(true)
+    assertEquals(Step.WAITS_FOR_WIFI, test.follow())
+    assertEquals(REPAIR, title())
+    test.updates.putOff(test.digest)
+    test.memory.isByItself = false
+    test.updates.offerRepair()
+    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(REPAIR, title())
+  }
+
+  @Test
+  fun `one end, old ends and ends that were answered ask for nothing`() {
+    endsAt(30, 20, 1)
+    test.updates.processStarted()
+    assertEquals(0, test.plans.now)
+    endsAt(0)
+    test.updates.processStarted()
+    test.updates.processStarted()
+    assertEquals(1, test.plans.now)
   }
 }

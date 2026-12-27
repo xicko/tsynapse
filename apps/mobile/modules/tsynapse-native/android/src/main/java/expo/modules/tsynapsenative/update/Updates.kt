@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.SystemClock
+import expo.modules.tsynapsenative.failures.AppFailures
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.logInfo
@@ -26,6 +27,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 private const val LONGEST_INSTALL = 120_000L
+private const val TOO_MANY_ENDS = 2
+private val lately = TimeUnit.MINUTES.toMillis(10)
 private val timeToAnswer = TimeUnit.MINUTES.toMillis(LEFT_ALONE_MINUTES)
 
 internal interface UpdatePlans {
@@ -42,6 +45,7 @@ internal class Updates(
   private val memory: UpdateMemory,
   private val plans: UpdatePlans,
   private val rest: Rest,
+  private val failures: AppFailures,
   private val mayMove: () -> Boolean,
   private val packages: Packages = PhonePackages(context),
   private val installer: Installer,
@@ -58,6 +62,9 @@ internal class Updates(
 
   @Volatile
   private var noticeWaits = false
+
+  @Volatile
+  private var isBroken = false
 
   @Volatile
   private var handedOverAt = 0L
@@ -80,6 +87,19 @@ internal class Updates(
   fun installed(): AppIdentity = packages.installed()
 
   fun look() = plans.lookNow()
+
+  fun processStarted() {
+    val ends = failures.lately(lately).filter { it.kind.endedTheApp }
+    if (ends.size >= TOO_MANY_ENDS && memory.isNewEnd(ends.first().at)) offerRepair()
+  }
+
+  fun offerRepair() {
+    logInfo("the app does not work, a newer version may repair it")
+    isBroken = true
+    memory.forgetAnswers()
+    notice.hide()
+    plans.lookNow()
+  }
 
   fun installNow() {
     isPressed = true
@@ -105,7 +125,7 @@ internal class Updates(
 
   fun appIsInFront(inFront: Boolean) {
     rest.appIsInFront(inFront)
-    if (inFront && !noticeWaits) notice.hide()
+    if (inFront && !noticeWaits && !isBroken) notice.hide()
     if (isInstalling) memory.comesBack = inFront
     if (!inFront && shown.value.step == Step.WAITS_FOR_REST) plans.lookWhenLeftAlone()
   }
@@ -136,6 +156,7 @@ internal class Updates(
     val failed = memory.recentFailure(offer.sha256)
     if (failed != null && !isPressed) return UpdateView(failed.step, offer, detail = failed.detail)
     if (!isPressed && memory.isPutOff(offer.sha256)) return UpdateView(Step.PUT_OFF, offer)
+    if (!isPressed && isBroken) waitsForAnswer(offer)
     if (!isPressed && !memory.isByItself) {
       if (!rest.isInFront) waitsForAnswer(offer)
       return UpdateView(Step.SWITCHED_OFF, offer)
@@ -198,7 +219,7 @@ internal class Updates(
 
   private fun waitsForAnswer(offer: OfferedApp): Boolean {
     memory.toldAgo(offer.sha256)?.let { return it < timeToAnswer }
-    if (!notice.ask(offer, memory.isByItself)) return false
+    if (!notice.ask(offer, memory.isByItself, isRepair = isBroken)) return false
     memory.rememberTold(offer.sha256)
     if (memory.isByItself) plans.lookWhenLeftAlone()
     return true

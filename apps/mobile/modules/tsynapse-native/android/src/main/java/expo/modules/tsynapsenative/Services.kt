@@ -305,11 +305,13 @@ internal class Services(
     openAgain = ::openAgain,
     plans = schedule,
     rest = rest,
+    failures = failures,
     mayMove = { !network.isMetered || settings.largeFilesOverMobileData },
   )
 
   init {
     scope.launch { inbox.follow(transfers.endings) }
+    scope.launch(Dispatchers.IO) { updates.processStarted() }
   }
 
   fun useHub(hubUrl: String) {

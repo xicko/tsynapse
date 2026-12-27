@@ -19,6 +19,13 @@ private val aboutOneRelease = listOf(
   SettingName.UPDATE_BEGAN,
 )
 
+private val answers = listOf(
+  SettingName.UPDATE_FAILED,
+  SettingName.UPDATE_ASKED,
+  SettingName.UPDATE_PUT_OFF,
+  SettingName.UPDATE_TOLD,
+)
+
 internal data class Failed(val step: Step, val detail: String?)
 
 internal class UpdateMemory(
@@ -76,6 +83,14 @@ internal class UpdateMemory(
   }
 
   fun forgetAll() = aboutOneRelease.forEach(::forget)
+
+  fun forgetAnswers() = answers.forEach(::forget)
+
+  fun isNewEnd(at: Long): Boolean {
+    if (read(SettingName.UPDATE_AFTER_END) == at.toString()) return false
+    write(SettingName.UPDATE_AFTER_END, at.toString())
+    return true
+  }
 
   private fun note(name: String, sha256: String) = write(name, "${now()} $sha256")
 
