@@ -80,9 +80,19 @@ test('is gone after somebody pulled it away, and can open again', async () => {
   expect(screen.getByText('Dear reader')).toBeOnTheScreen();
 });
 
-test('goes at once with the page below it', () => {
-  open().unmount();
+test('goes at once with the page below it, and whoever opened it goes on', async () => {
+  const { closed, unmount } = open();
+  unmount();
   expect(dismiss).toHaveBeenCalledWith(false);
+  await waitFor(() => expect(closed).toHaveBeenCalledWith(undefined));
+});
+
+test('is taken out also when the phone cannot close it', async () => {
+  dismiss.mockRejectedValueOnce(new Error('no window'));
+  const { closed } = open();
+  fireEvent.press(screen.getByText('Done'));
+  await waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText('Dear reader')).toBeNull();
 });
 
 test('keeps its buttons below what scrolls', () => {
