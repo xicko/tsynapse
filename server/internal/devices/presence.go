@@ -123,6 +123,17 @@ func (s *Service) carriedBy(ctx context.Context, caller identity.Caller) (store.
 	return row.DevicePresence, s.mayLocate(caller, row.Device), nil
 }
 
+func (s *Service) CarriedPhone(ctx context.Context) (string, error) {
+	row, err := s.queries.GetCarriedDevice(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read which phone is carried: %w", err)
+	}
+	return row.DevicePresence.DeviceID, nil
+}
+
 func (s *Service) getPresence(ctx context.Context, _ *core.Empty) (*core.Output[Presence], error) {
 	caller, _ := identity.FromContext(ctx)
 	carried, isOwn, err := s.carriedBy(ctx, caller)

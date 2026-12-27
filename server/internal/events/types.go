@@ -37,6 +37,7 @@ const (
 	AgentTodosUpdated     Type = "agent.todos.updated"
 	AgentArtifactsUpdated Type = "agent.artifacts.updated"
 	TestPhonesUpdated     Type = "test-phones.updated"
+	AppTrialUpdated       Type = "app-trial.updated"
 	TagsUpdated           Type = "tags.updated"
 	RulesUpdated          Type = "rules.updated"
 	BackupsUpdated        Type = "backups.updated"

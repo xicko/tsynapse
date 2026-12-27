@@ -82,6 +82,14 @@ type MarkedPhones interface {
 	IsTestPhone(ctx context.Context, deviceID string) (bool, error)
 }
 
+type CarriedPhone interface {
+	CarriedPhone(ctx context.Context) (deviceID string, err error)
+}
+
+type AndroidApps interface {
+	AndroidApp() (version string, versionCode int64)
+}
+
 type Givers interface {
 	WhyNotGiver(ctx context.Context, caller identity.Caller) (string, error)
 }

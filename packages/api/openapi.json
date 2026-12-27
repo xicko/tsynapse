@@ -5036,6 +5036,160 @@
         ],
         "type": "object"
       },
+      "AppRun": {
+        "additionalProperties": false,
+        "properties": {
+          "badEnds": {
+            "description": "How often this version ended by a fault, or could not show a page",
+            "format": "int32",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "follows": {
+            "description": "It installs a new version by itself",
+            "type": "boolean"
+          },
+          "knowsEnds": {
+            "description": "Android tells it why it ended, from Android 11 on. Without that the device tries nothing for the others",
+            "type": "boolean"
+          },
+          "next": {
+            "$ref": "#/components/schemas/NextApp",
+            "description": "The version that it wants. Absent when it only says how its own runs"
+          },
+          "onScreenSeconds": {
+            "description": "How long this version was on the screen, since it came or last ended by a fault",
+            "format": "int64",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quietSeconds": {
+            "description": "How long ago it came or last ended by a fault",
+            "format": "int64",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "versionCode": {
+            "description": "The app that is on the device, by the number that Android compares",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "versionCode",
+          "follows",
+          "knowsEnds",
+          "onScreenSeconds",
+          "quietSeconds",
+          "badEnds"
+        ],
+        "type": "object"
+      },
+      "AppTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "installed": {
+            "description": "The version is on that phone",
+            "type": "boolean"
+          },
+          "neededSeconds": {
+            "description": "How long it has to be there before the other phones get it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "onScreenSeconds": {
+            "description": "How long it was on the screen there, since it came or last ended by a fault",
+            "format": "int64",
+            "type": "integer"
+          },
+          "passesAt": {
+            "description": "When the others get it although nobody opened it there",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "none while no phone knows the version yet. silent when the first phone took it and was not heard since. given when somebody gave it to all phones",
+            "enum": [
+              "none",
+              "trying",
+              "silent",
+              "passed",
+              "failed",
+              "given"
+            ],
+            "type": "string"
+          },
+          "triedBy": {
+            "$ref": "#/components/schemas/TrialPhone",
+            "description": "The phone that tries it, or that is the next to do so"
+          },
+          "version": {
+            "description": "The release that the app belongs to",
+            "type": "string"
+          },
+          "versionCode": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "The other phones that would install it by themselves",
+            "items": {
+              "$ref": "#/components/schemas/TrialPhone"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "state",
+          "waiting"
+        ],
+        "type": "object"
+      },
+      "AppTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "goes": {
+            "description": "The device may install the version that it wants",
+            "type": "boolean"
+          },
+          "neededSeconds": {
+            "description": "How long it has to be there",
+            "format": "int64",
+            "type": "integer"
+          },
+          "onScreenSeconds": {
+            "description": "How long the version was on the screen there",
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "description": "The trial of the version that it wants, or of the one that it has. none when that is not the one of the hub",
+            "enum": [
+              "none",
+              "trying",
+              "silent",
+              "passed",
+              "failed",
+              "given"
+            ],
+            "type": "string"
+          },
+          "triedBy": {
+            "description": "The name of the phone that tries the version first",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goes",
+          "state"
+        ],
+        "type": "object"
+      },
       "ArrivedGroup": {
         "additionalProperties": false,
         "properties": {
@@ -7969,6 +8123,21 @@
         ],
         "type": "object"
       },
+      "GiveAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "versionCode": {
+            "description": "The version that somebody saw, so that a press on an old page gives out no newer one",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "versionCode"
+        ],
+        "type": "object"
+      },
       "GivenTrust": {
         "additionalProperties": false,
         "properties": {
@@ -9331,6 +9500,25 @@
         "required": [
           "tag",
           "code"
+        ],
+        "type": "object"
+      },
+      "NextApp": {
+        "additionalProperties": false,
+        "properties": {
+          "ready": {
+            "description": "It installs the version now when it may, so it takes the turn. False when it only wants to know",
+            "type": "boolean"
+          },
+          "versionCode": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "versionCode",
+          "ready"
         ],
         "type": "object"
       },
@@ -13486,6 +13674,22 @@
           "id",
           "name",
           "agents"
+        ],
+        "type": "object"
+      },
+      "TrialPhone": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name"
         ],
         "type": "object"
       },
@@ -20252,6 +20456,71 @@
         ]
       }
     },
+    "/app-trial": {
+      "get": {
+        "operationId": "get-app-trial",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppTrial"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read which phone tries the Android app of the hub first, and who waits for it",
+        "tags": [
+          "app-trials"
+        ]
+      }
+    },
+    "/app-trial/given": {
+      "put": {
+        "operationId": "give-app-to-all",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Give the Android app of the hub to all phones, without waiting for the one that tries it",
+        "tags": [
+          "app-trials"
+        ]
+      }
+    },
     "/audit-entries": {
       "get": {
         "operationId": "list-audit-entries",
@@ -21724,6 +21993,58 @@
         "summary": "Unlock an Android device",
         "tags": [
           "adb"
+        ]
+      }
+    },
+    "/devices/{deviceId}/app-run": {
+      "put": {
+        "operationId": "report-app-run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppTurn"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say how the app on this phone runs, and ask whether it may install the next version",
+        "tags": [
+          "app-trials"
         ]
       }
     },

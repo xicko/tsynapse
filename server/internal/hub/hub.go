@@ -20,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/actions"
 	"github.com/xicko/tsynapse/server/internal/adb"
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apptrials"
 	"github.com/xicko/tsynapse/server/internal/audit"
 	"github.com/xicko/tsynapse/server/internal/backups"
 	"github.com/xicko/tsynapse/server/internal/care"
@@ -206,6 +207,7 @@ func (h *Hub) buildModules() []core.Module {
 		accountsService,
 		loadService,
 		programsService,
+		apptrials.New(dependencies, programsService, testPhonesService, devicesService),
 		backupsService,
 		h.care,
 		securityService,

@@ -1571,6 +1571,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/app-trial': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read which phone tries the Android app of the hub first, and who waits for it */
+    readonly get: operations['get-app-trial'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/app-trial/given': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Give the Android app of the hub to all phones, without waiting for the one that tries it */
+    readonly put: operations['give-app-to-all'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/audit-entries': {
     readonly parameters: {
       readonly query?: never;
@@ -2056,6 +2090,23 @@ export interface paths {
     readonly put?: never;
     /** Unlock an Android device */
     readonly post: operations['unlock-device'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/app-run': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Say how the app on this phone runs, and ask whether it may install the next version */
+    readonly put: operations['report-app-run'];
+    readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -6524,6 +6575,87 @@ export interface components {
       /** @description An answer in own words, or more words to a choice. Without both, something to try or to do is done, and the agent is told so */
       readonly text?: string;
     };
+    readonly AppRun: {
+      /**
+       * Format: int32
+       * @description How often this version ended by a fault, or could not show a page
+       */
+      readonly badEnds: number;
+      /** @description It installs a new version by itself */
+      readonly follows: boolean;
+      /** @description Android tells it why it ended, from Android 11 on. Without that the device tries nothing for the others */
+      readonly knowsEnds: boolean;
+      /** @description The version that it wants. Absent when it only says how its own runs */
+      readonly next?: components['schemas']['NextApp'];
+      /**
+       * Format: int64
+       * @description How long this version was on the screen, since it came or last ended by a fault
+       */
+      readonly onScreenSeconds: number;
+      /**
+       * Format: int64
+       * @description How long ago it came or last ended by a fault
+       */
+      readonly quietSeconds: number;
+      /**
+       * Format: int64
+       * @description The app that is on the device, by the number that Android compares
+       */
+      readonly versionCode: number;
+    };
+    readonly AppTrial: {
+      /** @description The version is on that phone */
+      readonly installed?: boolean;
+      /**
+       * Format: int64
+       * @description How long it has to be there before the other phones get it
+       */
+      readonly neededSeconds?: number;
+      /**
+       * Format: int64
+       * @description How long it was on the screen there, since it came or last ended by a fault
+       */
+      readonly onScreenSeconds?: number;
+      /**
+       * Format: date-time
+       * @description When the others get it although nobody opened it there
+       */
+      readonly passesAt?: string;
+      /**
+       * @description none while no phone knows the version yet. silent when the first phone took it and was not heard since. given when somebody gave it to all phones
+       * @enum {string}
+       */
+      readonly state: 'none' | 'trying' | 'silent' | 'passed' | 'failed' | 'given';
+      /** @description The phone that tries it, or that is the next to do so */
+      readonly triedBy?: components['schemas']['TrialPhone'];
+      /** @description The release that the app belongs to */
+      readonly version?: string;
+      /** Format: int64 */
+      readonly versionCode?: number;
+      /** @description The other phones that would install it by themselves */
+      readonly waiting: readonly components['schemas']['TrialPhone'][];
+    };
+    readonly AppTurn: {
+      /** @description The device may install the version that it wants */
+      readonly goes: boolean;
+      /**
+       * Format: int64
+       * @description How long it has to be there
+       */
+      readonly neededSeconds?: number;
+      /**
+       * Format: int64
+       * @description How long the version was on the screen there
+       */
+      readonly onScreenSeconds?: number;
+      /**
+       * @description The trial of the version that it wants, or of the one that it has. none when that is not the one of the hub
+       * @enum {string}
+       */
+      readonly state: 'none' | 'trying' | 'silent' | 'passed' | 'failed' | 'given';
+      /** @description The name of the phone that tries the version first */
+      readonly triedBy?: string;
+    };
     readonly ArrivedGroup: {
       /**
        * Format: int64
@@ -7670,6 +7802,13 @@ export interface components {
       /** @description Only a device that may trust computers can turn this on, usually a phone */
       readonly allowed: boolean;
     };
+    readonly GiveAppInputBody: {
+      /**
+       * Format: int64
+       * @description The version that somebody saw, so that a press on an old page gives out no newer one
+       */
+      readonly versionCode: number;
+    };
     readonly GivenTrust: {
       /** Format: date-time */
       readonly at?: string;
@@ -8273,6 +8412,12 @@ export interface components {
       /** @description What is written on the sticker. The hub keeps only a hash of it and never answers it again */
       readonly code: string;
       readonly tag: components['schemas']['Tag'];
+    };
+    readonly NextApp: {
+      /** @description It installs the version now when it may, so it takes the turn. False when it only wants to know */
+      readonly ready: boolean;
+      /** Format: int64 */
+      readonly versionCode: number;
     };
     readonly Node: {
       readonly arch: string;
@@ -9814,6 +9959,10 @@ export interface components {
       /** @description The program in its active pane */
       readonly running?: string;
     };
+    readonly TrialPhone: {
+      readonly deviceId: string;
+      readonly name: string;
+    };
     readonly UnavailableCapability: {
       /** @enum {string} */
       readonly capability:
@@ -10397,6 +10546,9 @@ export type Announcement = components['schemas']['Announcement'];
 export type AnswerInputBody = components['schemas']['AnswerInputBody'];
 export type AnswerResult = components['schemas']['AnswerResult'];
 export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
+export type AppRun = components['schemas']['AppRun'];
+export type AppTrial = components['schemas']['AppTrial'];
+export type AppTurn = components['schemas']['AppTurn'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AskOpinionInputBody = components['schemas']['AskOpinionInputBody'];
 export type AuditEntry = components['schemas']['AuditEntry'];
@@ -10491,6 +10643,7 @@ export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
 export type FoundFile = components['schemas']['FoundFile'];
 export type GitHubChangesInputBody = components['schemas']['GitHubChangesInputBody'];
+export type GiveAppInputBody = components['schemas']['GiveAppInputBody'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
 export type HeavyWork = components['schemas']['HeavyWork'];
@@ -10533,6 +10686,7 @@ export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NetworkVitals = components['schemas']['NetworkVitals'];
 export type NewTag = components['schemas']['NewTag'];
+export type NextApp = components['schemas']['NextApp'];
 export type Node = components['schemas']['Node'];
 export type NodeDisk = components['schemas']['NodeDisk'];
 export type NodeList = components['schemas']['NodeList'];
@@ -10681,6 +10835,7 @@ export type TmuxSession = components['schemas']['TmuxSession'];
 export type TmuxSessionList = components['schemas']['TmuxSessionList'];
 export type TmuxStruct = components['schemas']['TmuxStruct'];
 export type TmuxWindow = components['schemas']['TmuxWindow'];
+export type TrialPhone = components['schemas']['TrialPhone'];
 export type UnavailableCapability = components['schemas']['UnavailableCapability'];
 export type UnfinishedCode = components['schemas']['UnfinishedCode'];
 export type UnfinishedCodeList = components['schemas']['UnfinishedCodeList'];
@@ -14220,6 +14375,66 @@ export interface operations {
       };
     };
   };
+  readonly 'get-app-trial': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AppTrial'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'give-app-to-all': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['GiveAppInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-audit-entries': {
     readonly parameters: {
       readonly query?: {
@@ -15217,6 +15432,41 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'report-app-run': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AppRun'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AppTurn'];
+        };
       };
       /** @description Error */
       readonly default: {

@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/release"
 )
 
 type Service struct {
@@ -31,6 +32,19 @@ func (s *Service) Release() string {
 		return ""
 	}
 	return described.Version
+}
+
+func (s *Service) AndroidApp() (version string, versionCode int64) {
+	described, err := s.manifest()
+	if err != nil {
+		return "", 0
+	}
+	for _, app := range described.Apps {
+		if app.OS == release.Android {
+			versionCode = max(versionCode, app.VersionCode)
+		}
+	}
+	return described.Version, versionCode
 }
 
 func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList], error) {

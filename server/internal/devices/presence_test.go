@@ -58,6 +58,9 @@ func TestTheOwnerLeavesAndComesHome(t *testing.T) {
 	if got := town.wantState(stateHome); got.DeviceID != phoneID || got.DeviceChosen {
 		t.Fatalf("presence = %+v", got)
 	}
+	if carried, err := town.service.CarriedPhone(t.Context()); err != nil || carried != phoneID {
+		t.Fatalf("the carried phone is %q, %v", carried, err)
+	}
 
 	town.leaveHome()
 	town.look()

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/release"
@@ -44,6 +46,20 @@ func releaseWithApps(t *testing.T, apps []ReleasedApp) (directory string, descri
 	described.Apps, described.PublicKey, described.Signed = apps, key.Public, key.Sign(t, statement)
 	writeManifest(t, directory, described)
 	return directory, described
+}
+
+func TestTheHubKnowsItsAndroidApp(t *testing.T) {
+	t.Parallel()
+	directory, described := releaseWithApps(t, everyApp())
+	for _, one := range []struct {
+		directory, version string
+		code               int64
+	}{{directory, described.Version, 515_040}, {"", "", 0}} {
+		service := New(core.Dependencies{Config: config.Hub{ProgramsDir: one.directory}})
+		if version, code := service.AndroidApp(); version != one.version || code != one.code {
+			t.Errorf("the hub gives out %q with %d, want %q with %d", version, code, one.version, one.code)
+		}
+	}
 }
 
 func TestTheAppsGoTheSameWayAsThePrograms(t *testing.T) {
