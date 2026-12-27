@@ -29,7 +29,20 @@ type Search struct {
 	Allowed func(folder string) bool
 }
 
-func (s Search) Look(ctx context.Context) nodelink.AgentUnfinished {
+type Work struct {
+	nodelink.AgentUnfinishedWork
+
+	Mark string
+}
+
+type Found struct {
+	Work         []Work
+	MoreBranches int64
+	Unread       []string
+	Complete     bool
+}
+
+func (s Search) Look(ctx context.Context) Found {
 	found := checkouts.Find(ctx, s.Program, s.Roots, s.Folders)
 	repositories := make([]*repository, 0, len(found.Repositories))
 	for _, one := range found.Repositories {
@@ -40,7 +53,7 @@ func (s Search) Look(ctx context.Context) nodelink.AgentUnfinished {
 	}
 	inTurn(repositories, func(one *repository) { one.readTips(ctx, s.Program) })
 
-	answer := nodelink.AgentUnfinished{Work: []nodelink.AgentUnfinishedWork{}, Complete: found.Complete}
+	answer := Found{Complete: found.Complete}
 	var places []*place
 	for _, one := range repositories {
 		if !one.isRead {
@@ -61,7 +74,7 @@ func (s Search) Look(ctx context.Context) nodelink.AgentUnfinished {
 			answer.Work = append(answer.Work, one.work)
 		}
 	}
-	slices.SortFunc(answer.Work, func(left, right nodelink.AgentUnfinishedWork) int {
+	slices.SortFunc(answer.Work, func(left, right Work) int {
 		return cmp.Or(
 			right.ChangedAt.Compare(left.ChangedAt),
 			strings.Compare(left.Repository, right.Repository), strings.Compare(left.Folder, right.Folder), strings.Compare(left.Branch, right.Branch),

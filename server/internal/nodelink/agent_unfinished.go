@@ -21,4 +21,6 @@ type AgentUnfinishedWork struct {
 	Files      *int64    `json:"files,omitempty"`
 	Commits    *int64    `json:"commits,omitempty"`
 	ChangedAt  time.Time `json:"changedAt"`
+	PushedAs   string    `json:"pushedAs,omitempty"`
+	LeftOut    int64     `json:"leftOut,omitempty"`
 }

@@ -35,6 +35,8 @@ type UnfinishedCode struct {
 	Commits    *int64    `json:"commits,omitempty" doc:"How many commits no remote has, as far as the computer knows. Missing when they were not counted, and without a remote"`
 	ChangedAt  time.Time `json:"changedAt" doc:"When this work last changed"`
 	SessionID  string    `json:"sessionId,omitempty" format:"uuid" doc:"The last agent session in this folder"`
+	PushedAs   string    `json:"pushedAs,omitempty" doc:"The branch of its own that this computer pushed exactly this work to"`
+	LeftOut    int64     `json:"leftOut,omitempty" doc:"How many files stayed on the computer in that push"`
 }
 
 type UnfinishedCodeList struct {
@@ -82,6 +84,7 @@ func toUnfinished(found nodelink.AgentUnfinished) UnfinishedCodeList {
 		list.Items = append(list.Items, UnfinishedCode{
 			Repository: work.Repository, Folder: work.Folder, Branch: shortened(work.Branch, branchLimit),
 			HasRemote: work.HasRemote, WasPushed: work.WasPushed, Files: counted(work.Files), Commits: counted(work.Commits), ChangedAt: work.ChangedAt,
+			PushedAs: shortened(storable(work.PushedAs), branchLimit), LeftOut: max(work.LeftOut, 0),
 		})
 	}
 	for _, path := range found.Unread[:min(len(found.Unread), mostUnread)] {

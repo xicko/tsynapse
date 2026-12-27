@@ -26,6 +26,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/simulated"
 	"github.com/xicko/tsynapse/server/internal/node/skills"
+	"github.com/xicko/tsynapse/server/internal/node/unfinished"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -75,7 +76,8 @@ type Executor struct {
 	limits         *limitBoard
 	accounts       *accountBoard
 	repositories   *answers[nodelink.AgentFolders]
-	unpushed       *answers[nodelink.AgentUnfinished]
+	unpushed       *answers[unfinished.Found]
+	pushing        sync.Mutex
 	chosen         map[string]string
 	skillPlaces    func() (skills.Places, error)
 	skillShelf     *skills.Shelf

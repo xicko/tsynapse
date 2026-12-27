@@ -11690,6 +11690,15 @@
             "description": "False when the whole repository is only on this computer",
             "type": "boolean"
           },
+          "leftOut": {
+            "description": "How many files stayed on the computer in that push",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pushedAs": {
+            "description": "The branch of its own that this computer pushed exactly this work to",
+            "type": "string"
+          },
           "repository": {
             "description": "The main folder of the repository",
             "type": "string"

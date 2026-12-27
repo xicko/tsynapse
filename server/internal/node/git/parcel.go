@@ -3,8 +3,6 @@ package git
 import (
 	"cmp"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -39,6 +37,7 @@ type Parcel struct {
 	Files   []string
 	Omitted []Omitted
 	Seal    string
+	Mark    string
 
 	inside private
 	commit string
@@ -71,7 +70,13 @@ func (p Program) Pack(ctx context.Context, directory string, place Place, branch
 			return Parcel{}, err
 		}
 	}
+	parcel.Mark = parcel.commit
 	if withFiles {
+		uncommitted, err := p.LookForUncommitted(ctx, directory, place.Top)
+		if err != nil {
+			return Parcel{}, err
+		}
+		parcel.Mark = uncommitted.Mark
 		if err := parcel.addFiles(ctx, place, branch); err != nil {
 			return Parcel{}, err
 		}
@@ -120,8 +125,7 @@ func (p *Parcel) sealed() string {
 	for _, omitted := range p.Omitted {
 		content = append(content, omitted.Path, strconv.Itoa(int(omitted.Why)))
 	}
-	sum := sha256.Sum256(joined(content))
-	return hex.EncodeToString(sum[:])
+	return sealOf(content)
 }
 
 func (p *Parcel) addFiles(ctx context.Context, place Place, branch string) error {

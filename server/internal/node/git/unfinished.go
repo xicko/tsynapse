@@ -3,6 +3,8 @@ package git
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -34,6 +36,7 @@ type Tips struct {
 type Uncommitted struct {
 	Files     int64
 	ChangedAt time.Time
+	Mark      string
 }
 
 func (p Program) Tips(ctx context.Context, folder string) (Tips, error) {
@@ -121,16 +124,36 @@ func (p Program) LookForUncommitted(ctx context.Context, directory, folder strin
 	if err != nil {
 		return Uncommitted{}, err
 	}
-	found := Uncommitted{Files: int64(len(changed))}
+	found := Uncommitted{Files: int64(len(changed)), Mark: commit}
+	seen := []string{commit}
 	for _, name := range changed {
 		if ctx.Err() != nil {
 			return Uncommitted{}, ctx.Err()
 		}
-		if changedAt := lastTouched(filepath.Join(place.Top, filepath.FromSlash(name))); changedAt.After(found.ChangedAt) {
+		path := filepath.Join(place.Top, filepath.FromSlash(name))
+		if changedAt := lastTouched(path); changedAt.After(found.ChangedAt) {
 			found.ChangedAt = changedAt
 		}
+		seen = append(seen, name, stateOf(path))
+	}
+	if len(changed) > 0 {
+		found.Mark = sealOf(seen)
 	}
 	return found, nil
+}
+
+func stateOf(path string) string {
+	details, err := os.Lstat(path)
+	if err != nil {
+		return ""
+	}
+	mark := markOf(details)
+	return fmt.Sprint(mark.Size, mark.Changed, details.Mode())
+}
+
+func sealOf(content []string) string {
+	sum := sha256.Sum256(joined(content))
+	return hex.EncodeToString(sum[:])
 }
 
 func (p Place) nothing() string {

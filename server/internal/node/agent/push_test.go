@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -42,6 +44,48 @@ func TestAPushAsksFirstAndSendsOnlyWhatWasSeen(t *testing.T) {
 	agenttest.Write(t, filepath.Join(folder, "a.txt"), "three\n")
 	if again := b.push(nodelink.AgentPushAsk{Folder: folder, Seen: asked.Seal}); again.Pushed || again.Obstacle != "" || again.Seal == asked.Seal {
 		t.Fatalf("after another change it answers %+v", again)
+	}
+}
+
+func TestPushedWorkIsKnownUntilItChanges(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
+	b := startBench(t, nil)
+	b.computer.Use()
+	standIn := filepath.Join(b.computer.Home, "ssh")
+	if err := executabletest.WriteFile(standIn, []byte("#!/bin/sh\nfor last; do :; done\nexec sh -c \"$last\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	agenttest.Write(t, filepath.Join(b.computer.Home, ".gitconfig"), "[core]\n\tsshCommand = "+standIn+"\n[ssh]\n\tvariant = ssh\n")
+	there := filepath.Join(b.computer.Home, "shop.git")
+	b.computer.Git(b.computer.Home, "init", "-q", "--bare", there)
+	folder := b.computer.Repository("shop", map[string]string{"a.txt": "one\n"})
+	b.computer.Git(folder, "remote", "add", "origin", "git@example.com:"+there)
+	agenttest.Write(t, filepath.Join(folder, "a.txt"), "two\n")
+	agenttest.Write(t, filepath.Join(folder, ".env"), "NAME=value\n")
+	listed := func() nodelink.AgentUnfinishedWork {
+		t.Helper()
+		b.executor.unpushed.forget()
+		var found nodelink.AgentUnfinished
+		if err := b.call(nodelink.MethodAgentUnfinished, struct{}{}, &found); err != nil || len(found.Work) != 1 {
+			t.Fatalf("the work is %+v, %v", found, err)
+		}
+		return found.Work[0]
+	}
+	if work := listed(); work.PushedAs != "" {
+		t.Fatalf("before the push the work is %+v", work)
+	}
+	asked := b.push(nodelink.AgentPushAsk{Folder: folder})
+	if sent := b.push(nodelink.AgentPushAsk{Folder: folder, Seen: asked.Seal}); !sent.Pushed || sent.Branch != asked.Branch {
+		t.Fatalf("the push answers %+v", sent)
+	}
+	if work := listed(); work.PushedAs != asked.Branch || work.LeftOut != 1 || *work.Files != 2 {
+		t.Fatalf("after the push the work is %+v", work)
+	}
+	agenttest.Write(t, filepath.Join(folder, "a.txt"), "three\n")
+	if work := listed(); work.PushedAs != "" {
+		t.Fatalf("after another change the work is %+v", work)
 	}
 }
 

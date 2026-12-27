@@ -26,7 +26,7 @@ type place struct {
 	isUnpushed  bool
 	isOnlyHere  bool
 	isReached   bool
-	work        nodelink.AgentUnfinishedWork
+	work        Work
 }
 
 func (r *repository) readTips(ctx context.Context, program git.Program) {
@@ -43,7 +43,9 @@ func (r *repository) places() (places []*place, more int64) {
 		one := &place{
 			from: checkout.Path, commit: checkout.Commit, isUnpushed: checkout.Commit != "" && checkout.Branch == "",
 			isOnlyHere: !r.tips.HasRemote && index == 0 && checkout.Commit != "",
-			work:       nodelink.AgentUnfinishedWork{Repository: r.path, Folder: checkout.Path, Branch: checkout.Branch, HasRemote: r.tips.HasRemote},
+			work: Work{AgentUnfinishedWork: nodelink.AgentUnfinishedWork{
+				Repository: r.path, Folder: checkout.Path, Branch: checkout.Branch, HasRemote: r.tips.HasRemote,
+			}},
 		}
 		if at := slices.IndexFunc(unpushed, func(tip git.Tip) bool { return tip.Name == checkout.Branch }); at >= 0 {
 			one.isUnpushed, one.committedAt, one.work.WasPushed = true, unpushed[at].CommittedAt, unpushed[at].WasPushed
@@ -57,7 +59,9 @@ func (r *repository) places() (places []*place, more int64) {
 	for _, tip := range unpushed[:min(len(unpushed), mostBranches)] {
 		places = append(places, &place{
 			from: r.checkouts[0].Path, commit: tip.Commit, committedAt: tip.CommittedAt, isUnpushed: true,
-			work: nodelink.AgentUnfinishedWork{Repository: r.path, Branch: tip.Name, HasRemote: true, WasPushed: tip.WasPushed},
+			work: Work{Mark: tip.Commit, AgentUnfinishedWork: nodelink.AgentUnfinishedWork{
+				Repository: r.path, Branch: tip.Name, HasRemote: true, WasPushed: tip.WasPushed,
+			}},
 		})
 	}
 	return places, int64(max(len(unpushed)-mostBranches, 0))
@@ -101,7 +105,7 @@ func (p *place) countFiles(ctx context.Context, program git.Program) {
 	if err != nil {
 		return
 	}
-	p.work.Files, p.work.ChangedAt = &found.Files, found.ChangedAt
+	p.work.Files, p.work.ChangedAt, p.work.Mark = &found.Files, found.ChangedAt, found.Mark
 }
 
 func (p *place) date() {

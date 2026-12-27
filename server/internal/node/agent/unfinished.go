@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/node/unfinished"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -16,8 +17,8 @@ const (
 	unfinishedLifetime = 10 * time.Second
 )
 
-func newUnfinished() *answers[nodelink.AgentUnfinished] {
-	return newAnswers(func(nodelink.AgentUnfinished, error) time.Duration { return unfinishedLifetime })
+func newUnfinished() *answers[unfinished.Found] {
+	return newAnswers(func(unfinished.Found, error) time.Duration { return unfinishedLifetime })
 }
 
 func (e *Executor) unfinished(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -25,22 +26,33 @@ func (e *Executor) unfinished(ctx context.Context, _ json.RawMessage, _ *nodelin
 	roots := e.allowed()
 	ctx, cancel := context.WithTimeout(ctx, unfinishedPatience)
 	defer cancel()
-	found, err := e.unpushed.get(ctx, strings.Join(roots, "\x00"), func(ctx context.Context) (nodelink.AgentUnfinished, error) {
-		return e.lookForUnfinished(ctx, roots), nil
+	program, err := e.git(ctx)
+	if err != nil {
+		return nodelink.AgentUnfinished{Obstacle: obstacleOf(err), Work: []nodelink.AgentUnfinishedWork{}}, nil
+	}
+	found, err := e.unpushed.get(ctx, strings.Join(roots, "\x00"), func(ctx context.Context) (unfinished.Found, error) {
+		return e.lookForUnfinished(ctx, program, roots), nil
 	})
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the repositories of this computer answer too slowly")
 	}
-	return found, nil
+	return e.toUnfinished(found), nil
 }
 
-func (e *Executor) lookForUnfinished(ctx context.Context, roots []string) nodelink.AgentUnfinished {
+func (e *Executor) toUnfinished(found unfinished.Found) nodelink.AgentUnfinished {
+	answer := nodelink.AgentUnfinished{Work: []nodelink.AgentUnfinishedWork{}, MoreBranches: found.MoreBranches, Unread: found.Unread, Complete: found.Complete}
+	pushed := e.pushedBefore()
+	for _, one := range found.Work {
+		before := pushed[one.Mark]
+		one.PushedAs, one.LeftOut = before.Branch, before.LeftOut
+		answer.Work = append(answer.Work, one.AgentUnfinishedWork)
+	}
+	return answer
+}
+
+func (e *Executor) lookForUnfinished(ctx context.Context, program git.Program, roots []string) unfinished.Found {
 	ctx, cancel := context.WithTimeout(ctx, unfinishedTimeout)
 	defer cancel()
-	program, err := e.git(ctx)
-	if err != nil {
-		return nodelink.AgentUnfinished{Obstacle: obstacleOf(err), Work: []nodelink.AgentUnfinishedWork{}}
-	}
 	search := unfinished.Search{Program: program, Roots: roots, Allowed: func(folder string) bool { return isAllowed(roots, folder) }}
 	for _, running := range e.running() {
 		if isAllowed(roots, running.directory) {

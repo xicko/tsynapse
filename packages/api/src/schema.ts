@@ -8444,6 +8444,13 @@ export interface components {
       readonly folder?: string;
       /** @description False when the whole repository is only on this computer */
       readonly hasRemote: boolean;
+      /**
+       * Format: int64
+       * @description How many files stayed on the computer in that push
+       */
+      readonly leftOut?: number;
+      /** @description The branch of its own that this computer pushed exactly this work to */
+      readonly pushedAs?: string;
       /** @description The main folder of the repository */
       readonly repository: string;
       /**

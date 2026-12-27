@@ -3625,6 +3625,13 @@
           "hasRemote": {
             "type": "boolean"
           },
+          "leftOut": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pushedAs": {
+            "type": "string"
+          },
           "repository": {
             "type": "string"
           },

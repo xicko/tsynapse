@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/git"
-	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 type bench struct {
@@ -96,7 +95,7 @@ func (b *bench) pushed(folder string) {
 	b.git(folder, "update-ref", "refs/remotes/origin/main", "HEAD")
 }
 
-func (b *bench) look(ctx context.Context) nodelink.AgentUnfinished {
+func (b *bench) look(ctx context.Context) Found {
 	work := b.in("work")
 	return Search{
 		Program: git.New(b.path, b.environment()), Roots: []string{work},
@@ -104,7 +103,7 @@ func (b *bench) look(ctx context.Context) nodelink.AgentUnfinished {
 	}.Look(ctx)
 }
 
-func (b *bench) shown(found nodelink.AgentUnfinished) []string {
+func (b *bench) shown(found Found) []string {
 	b.t.Helper()
 	number := func(counted *int64) string {
 		if counted == nil {
@@ -132,7 +131,7 @@ func (b *bench) shown(found nodelink.AgentUnfinished) []string {
 	return lines
 }
 
-func (b *bench) want(found nodelink.AgentUnfinished, wanted ...string) {
+func (b *bench) want(found Found, wanted ...string) {
 	b.t.Helper()
 	if lines := b.shown(found); !slices.Equal(lines, wanted) {
 		b.t.Errorf("the work is\n%s\nnot\n%s", strings.Join(lines, "\n"), strings.Join(wanted, "\n"))

@@ -36,7 +36,7 @@ func TestUnfinishedCodeComesFromTheNode(t *testing.T) {
 		Work: []nodelink.AgentUnfinishedWork{
 			{Repository: "/work/shop", Folder: "/work/shop", Branch: "secret-cart", HasRemote: true, Files: &two, Commits: &odd, ChangedAt: at},
 			{Repository: "/work/notes", Folder: "/work/notes", ChangedAt: at},
-			{Repository: "/work/shop", Branch: "old", HasRemote: true, WasPushed: true, Commits: &two, ChangedAt: at},
+			{Repository: "/work/shop", Branch: "old", HasRemote: true, WasPushed: true, Commits: &two, ChangedAt: at, PushedAs: "unfinished/old-1a2b3c4d", LeftOut: 1},
 		},
 	}, nil)
 	none := int64(0)
@@ -45,7 +45,7 @@ func TestUnfinishedCodeComesFromTheNode(t *testing.T) {
 		Items: []UnfinishedCode{
 			{Repository: "/work/shop", Folder: "/work/shop", Branch: "secret-cart", HasRemote: true, Files: &two, Commits: &none, ChangedAt: at, SessionID: newest.ID},
 			{Repository: "/work/notes", Folder: "/work/notes", ChangedAt: at},
-			{Repository: "/work/shop", Branch: "old", HasRemote: true, WasPushed: true, Commits: &two, ChangedAt: at},
+			{Repository: "/work/shop", Branch: "old", HasRemote: true, WasPushed: true, Commits: &two, ChangedAt: at, PushedAs: "unfinished/old-1a2b3c4d", LeftOut: 1},
 		},
 	}
 	if shown := b.unfinished(); !reflect.DeepEqual(shown, wanted) {

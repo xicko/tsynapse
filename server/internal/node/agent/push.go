@@ -86,6 +86,7 @@ func (e *Executor) pushFrom(ctx context.Context, folder string, asked nodelink.A
 		return answer, err
 	}
 	e.logger.Info("pushed unfinished work to a branch of its own", "commits", parcel.Commits, "files", len(parcel.Files))
+	e.rememberPush(parcel)
 	answer.Pushed = true
 	return answer, nil
 }
