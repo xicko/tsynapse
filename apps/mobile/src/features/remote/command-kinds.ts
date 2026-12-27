@@ -8,6 +8,8 @@ export type Risk = {
 
 const restarts = /(^|[\s;&|"'(])(reboot|shutdown)\b/;
 const removes = /\b(uninstall|pm clear)\b/;
+const deletesFiles = /(^|[\s;&|"'(/])rm\s/;
+const overwritesFiles = /(^|[^>=-])>(?![>&]|\s*(\/dev\/null\b|=|\d))/;
 
 export function riskOf(words: readonly string[], phone: string): Risk | undefined {
   const text = words.join(' ');
@@ -23,6 +25,14 @@ export function riskOf(words: readonly string[], phone: string): Risk | undefine
     return {
       title: t`Remove something from ${phone}?`,
       message: t`This command removes an app or its data from ${phone}. It cannot be undone.`,
+      confirmLabel: t`Send it`,
+      icon: 'send',
+    };
+  }
+  if (deletesFiles.test(text) || overwritesFiles.test(text)) {
+    return {
+      title: t`Delete or overwrite files on ${phone}?`,
+      message: t`This command cannot be undone.`,
       confirmLabel: t`Send it`,
       icon: 'send',
     };

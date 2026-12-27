@@ -7650,6 +7650,11 @@ msgstr "Мессежийг устгах"
 msgid "Delete message for both"
 msgstr "Мессежийг хоёуланд нь устгах"
 
+#: apps/mobile/src/features/remote/command-kinds.ts
+#, fuzzy
+msgid "Delete or overwrite files on {phone}?"
+msgstr "{phone} утасны файлуудыг устгах эсвэл дарж бичих үү?"
+
 #: apps/mobile/src/features/settings/history-time.tsx
 #, fuzzy
 msgid "Delete output older than {age}?"
@@ -21496,6 +21501,11 @@ msgstr "Аппын энэ хувилбар гэмтэлтэй тул root-оор
 #, fuzzy
 msgid "This cannot be undone."
 msgstr "Үүнийг буцаах боломжгүй."
+
+#: apps/mobile/src/features/remote/command-kinds.ts
+#, fuzzy
+msgid "This command cannot be undone."
+msgstr "Энэ command-ыг буцаах боломжгүй."
 
 #: apps/mobile/src/features/remote/command-kinds.ts
 #, fuzzy

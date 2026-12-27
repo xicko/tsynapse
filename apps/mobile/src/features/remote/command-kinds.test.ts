@@ -47,10 +47,29 @@ test.each([
   expect(riskOf(wordsOf(text), 'pixel')?.title).toBe('Remove something from pixel?'),
 );
 
-test.each(['shell getprop ro.boot.bootreason', 'shell pm list packages', 'logcat -t 200'])(
-  '%s does not ask',
-  (text) => expect(riskOf(wordsOf(text), 'pixel')).toBeUndefined(),
+test.each([
+  'shell rm -rf /sdcard/DCIM',
+  'shell "cd /sdcard && rm notes.txt"',
+  'shell su -c "rm /data/local/tmp/x"',
+  'shell /system/bin/rm /sdcard/notes.txt',
+  'shell "find /sdcard -name x -exec rm {} +"',
+  'shell "echo 1 > /sdcard/notes.txt"',
+  'shell "ls 2>/sdcard/notes.txt"',
+])('%s asks before files are deleted or overwritten', (text) =>
+  expect(riskOf(wordsOf(text), 'pixel')?.title).toBe('Delete or overwrite files on pixel?'),
 );
+
+test.each([
+  'shell getprop ro.boot.bootreason',
+  'shell pm list packages',
+  'logcat -t 200',
+  'shell ls /sdcard/rm',
+  'shell pm list permissions',
+  'shell "echo 1 >> /sdcard/notes.txt"',
+  'shell "ls /data 2>/dev/null"',
+  'shell "ls /data > /dev/null 2>&1"',
+  `shell "ps -A | awk '$2 > 100'"`,
+])('%s does not ask', (text) => expect(riskOf(wordsOf(text), 'pixel')).toBeUndefined());
 
 test('the offered commands can be read, end by themselves and are remembered', () => {
   expect(starterCommands).toHaveLength(8);
