@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -39,6 +40,7 @@ type Service struct {
 	running  bool
 	isAsked  bool
 	suspects []string
+	beginsAt time.Time
 	retryAt  time.Time
 	retry    time.Duration
 }
@@ -65,6 +67,7 @@ func (s *Service) UseTrust(trust core.Trust) {
 
 func (s *Service) Run(ctx context.Context) error {
 	defer s.stop()
+	s.beginAt(s.dependencies.Now().Add(firstDelay))
 	s.attempt(ctx, "remove what an interrupted trial left", func(ctx context.Context) error { return backup.ForgetTrial(ctx, s.place) })
 	s.pause(ctx, firstDelay)
 	for ctx.Err() == nil {
@@ -73,6 +76,12 @@ func (s *Service) Run(ctx context.Context) error {
 		s.pause(ctx, lookEvery)
 	}
 	return nil
+}
+
+func (s *Service) beginAt(first time.Time) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.beginsAt = first
 }
 
 func (s *Service) attempt(ctx context.Context, name string, task func(context.Context) error) {
@@ -189,10 +198,8 @@ func (s *Service) nextAt(settings store.GetSettingsRow, kept []backup.Kept, now 
 	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.retryAt.After(now) {
-		return &s.retryAt, nil
-	}
-	return &now, nil
+	due := slices.MaxFunc([]time.Time{now, s.beginsAt, s.retryAt}, time.Time.Compare)
+	return &due, nil
 }
 
 func scheduled(settings store.GetSettingsRow, now time.Time) (previous, next time.Time, err error) {

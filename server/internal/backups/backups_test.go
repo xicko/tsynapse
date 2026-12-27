@@ -201,6 +201,22 @@ func TestABackupIsMadeWhenSomebodyAsks(t *testing.T) {
 	}
 }
 
+func TestANewHubTellsWhenItsFirstBackupComes(t *testing.T) {
+	t.Parallel()
+	hub := newHarness(t)
+	ctx, stop := context.WithCancel(t.Context())
+	ended := make(chan error, 1)
+	go func() { ended <- hub.service.Run(ctx) }()
+	until.True(t, "the hub waits before its first backup", func() bool {
+		next := hub.state(t).NextAt
+		return next != nil && next.Equal(hub.now.Add(firstDelay))
+	})
+	stop()
+	if err := until.Received(t, ended); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDamagedFilesAreCounted(t *testing.T) {
 	t.Parallel()
 	hub := newHarness(t)
