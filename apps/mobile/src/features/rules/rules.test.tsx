@@ -35,7 +35,7 @@ const bodies = (method: string) =>
 async function chooseProblem(name: string) {
   fireEvent.press(await screen.findByRole('button', { name: /^Which problem, / }));
   fireEvent.press(await screen.findByRole('radio', { name }));
-  await waitFor(() => expect(screen.queryByRole('radio', { name })).not.toBeOnTheScreen());
+  await sheetToClose('Any problem');
 }
 
 beforeEach(() => {
