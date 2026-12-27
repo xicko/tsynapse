@@ -1,3 +1,5 @@
+pub mod files;
+
 use std::{net::IpAddr, sync::Arc};
 
 use serde::Deserialize;

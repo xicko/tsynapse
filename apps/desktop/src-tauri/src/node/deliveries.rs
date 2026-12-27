@@ -73,6 +73,7 @@ type Outcome = Result<String>;
 
 struct Delivery {
     launch: Launch,
+    page: String,
     id: String,
     line: String,
     tell: Box<dyn Fn(Progress) + Send>,
@@ -82,7 +83,7 @@ struct Delivery {
 enum Word {
     Begin(Box<Delivery>),
     Stop(String),
-    StopAll,
+    StopPage(String),
     Close(oneshot::Sender<()>),
     OpenAgain,
 }
@@ -105,6 +106,7 @@ impl Deliveries {
     pub async fn deliver(
         &self,
         launch: Launch,
+        page: &str,
         wish: &Wish,
         path: &Path,
         tell: impl Fn(Progress) + Send + 'static,
@@ -114,6 +116,7 @@ impl Deliveries {
         let (end, ended) = oneshot::channel();
         self.say(Word::Begin(Box::new(Delivery {
             launch,
+            page: page.to_owned(),
             id: wish.id.clone(),
             line,
             tell: Box::new(tell),
@@ -128,8 +131,8 @@ impl Deliveries {
         self.say(Word::Stop(id));
     }
 
-    pub fn stop_all(&self) {
-        self.say(Word::StopAll);
+    pub fn stop_page(&self, page: &str) {
+        self.say(Word::StopPage(page.to_owned()));
     }
 
     pub async fn end(&self) {
@@ -171,7 +174,7 @@ impl Carrier {
                 }
                 Word::Begin(late) => drop(late),
                 Word::Stop(id) => drop(self.stopped.insert(id)),
-                Word::StopAll => {}
+                Word::StopPage(_) => {}
                 Word::Close(closed) => {
                     is_open = false;
                     let _ = closed.send(());
@@ -212,9 +215,7 @@ impl Carrier {
                     }
                     Some(Word::Begin(other)) => drop(other),
                     Some(Word::Stop(id)) if open.contains_key(&id) => {
-                        if let Ok(line) = serde_json::to_string(&Said::Stop(&id)) {
-                            process.tell(&line).await;
-                        }
+                        stop(&mut process, &id).await;
                     }
                     Some(Word::Stop(id)) => drop(self.stopped.insert(id)),
                     Some(Word::Close(closed)) => {
@@ -222,7 +223,13 @@ impl Carrier {
                         break;
                     }
                     Some(Word::OpenAgain) => {}
-                    Some(Word::StopAll) | None => break,
+                    Some(Word::StopPage(page)) => {
+                        let its_own = open.extract_if(|_, delivery| delivery.page == page);
+                        for id in its_own.map(|(id, _)| id).collect::<Vec<_>>() {
+                            stop(&mut process, &id).await;
+                        }
+                    }
+                    None => break,
                 },
             }
         }
@@ -237,6 +244,12 @@ async fn begin(
 ) {
     if process.tell(&delivery.line).await {
         open.insert(delivery.id.clone(), delivery);
+    }
+}
+
+async fn stop(process: &mut Process, id: &str) {
+    if let Ok(line) = serde_json::to_string(&Said::Stop(id)) {
+        process.tell(&line).await;
     }
 }
 

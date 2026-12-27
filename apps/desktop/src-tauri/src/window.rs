@@ -18,6 +18,7 @@ use crate::{
     panel::{self, Panel},
     screen,
     settings::{Settings, Theme},
+    stage,
 };
 
 pub const LABEL: &str = "main";
@@ -48,8 +49,8 @@ pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Res
             NewWindowResponse::Deny
         })
         .on_page_load(|window, load| {
-            if window.label() == LABEL && load.event() == PageLoadEvent::Started {
-                window.state::<Arc<Desktop>>().deliveries.stop_all();
+            if load.event() == PageLoadEvent::Started {
+                stage::forget_files(window.app_handle(), window.label());
             }
         })
         .on_download(|webview, event| {

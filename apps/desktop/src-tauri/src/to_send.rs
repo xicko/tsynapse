@@ -63,10 +63,15 @@ struct Place {
     changed: Option<SystemTime>,
 }
 
+struct Shown {
+    page: String,
+    place: Place,
+}
+
 #[derive(Default)]
 struct State {
     waiting: Vec<PathBuf>,
-    shown: HashMap<u32, Place>,
+    shown: HashMap<u32, Shown>,
     last: u32,
 }
 
@@ -133,19 +138,20 @@ impl ToSend {
         self.state().waiting.extend(paths);
     }
 
-    pub fn take(&self, limits: Limits) -> Option<Chosen> {
+    pub fn take(&self, page: &str, limits: Limits) -> Option<Chosen> {
         let paths = mem::take(&mut self.state().waiting);
-        (!paths.is_empty()).then(|| self.show(paths, limits))
+        (!paths.is_empty()).then(|| self.show(page, paths, limits))
     }
 
-    pub fn show(&self, paths: Vec<PathBuf>, limits: Limits) -> Chosen {
+    pub fn show(&self, page: &str, paths: Vec<PathBuf>, limits: Limits) -> Chosen {
         let Sight {
             places,
             count,
             unread,
         } = look_at(paths, limits);
         let mut state = self.state();
-        let files = places.into_iter().map(|place| state.show(place)).collect();
+        let shown = places.into_iter().map(|place| state.show(page, place));
+        let files = shown.collect();
         Chosen {
             files,
             count,
@@ -166,7 +172,8 @@ impl ToSend {
     }
 
     fn place(&self, id: u32) -> Result<Place> {
-        let place = self.state().shown.get(&id).cloned();
+        let state = self.state();
+        let place = state.shown.get(&id).map(|shown| shown.place.clone());
         place.ok_or_else(|| Error::FileToSend(io::ErrorKind::NotFound.into()))
     }
 
@@ -177,8 +184,8 @@ impl ToSend {
         }
     }
 
-    pub fn forget_shown(&self) {
-        self.state().shown.clear();
+    pub fn forget_shown(&self, page: &str) {
+        self.state().shown.retain(|_, shown| shown.page != page);
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -187,7 +194,7 @@ impl ToSend {
 }
 
 impl State {
-    fn show(&mut self, place: Place) -> FileToSend {
+    fn show(&mut self, page: &str, place: Place) -> FileToSend {
         self.last += 1;
         let file = FileToSend {
             id: self.last,
@@ -196,7 +203,8 @@ impl State {
             media_type: mime_guess::from_path(&place.path).first_raw(),
             size_bytes: place.size,
         };
-        self.shown.insert(file.id, place);
+        let page = page.to_owned();
+        self.shown.insert(file.id, Shown { page, place });
         file
     }
 }
@@ -319,6 +327,7 @@ mod tests {
     use super::*;
     use crate::comeback::Comeback;
 
+    const PAGE: &str = "main";
     const ROOMY: Limits = Limits {
         most: 500,
         most_counted: 10_000,
@@ -337,7 +346,7 @@ mod tests {
     fn choose(folder: &TempDir, names: &[&str], limits: Limits) -> (ToSend, Chosen) {
         let files = ToSend::default();
         files.add(names.iter().map(|name| folder.path().join(name)).collect());
-        let chosen = files.take(limits).unwrap();
+        let chosen = files.take(PAGE, limits).unwrap();
         (files, chosen)
     }
 
@@ -390,7 +399,10 @@ mod tests {
             (photo.media_type, photo.size_bytes),
             (Some("image/jpeg"), 5)
         );
-        assert!(files.take(ROOMY).is_none(), "nothing is offered twice");
+        assert!(
+            files.take(PAGE, ROOMY).is_none(),
+            "nothing is offered twice"
+        );
     }
 
     #[test]
@@ -399,7 +411,10 @@ mod tests {
         let files = ToSend::default();
         files.add(vec![folder.path().join("a.txt")]);
         files.add(vec![folder.path().join("b.txt")]);
-        assert_eq!(places(&files.take(ROOMY).unwrap()), ["a.txt", "b.txt"]);
+        assert_eq!(
+            places(&files.take(PAGE, ROOMY).unwrap()),
+            ["a.txt", "b.txt"]
+        );
     }
 
     #[test]
@@ -465,9 +480,9 @@ mod tests {
         let folder = folder_with(&["a.txt", "b.txt"]);
         let files = ToSend::default();
         files.add(vec![folder.path().join("a.txt")]);
-        let chosen = files.show(vec![folder.path().join("b.txt")], ROOMY);
+        let chosen = files.show(PAGE, vec![folder.path().join("b.txt")], ROOMY);
         assert_eq!(places(&chosen), ["b.txt"]);
-        assert_eq!(places(&files.take(ROOMY).unwrap()), ["a.txt"]);
+        assert_eq!(places(&files.take(PAGE, ROOMY).unwrap()), ["a.txt"]);
     }
 
     #[test]
@@ -485,12 +500,14 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_page_leaves_what_nobody_has_seen_yet() {
+    fn a_closed_page_leaves_what_another_has_and_what_nobody_has_seen_yet() {
         let folder = folder_with(&["a.txt", "b.txt"]);
         let (files, chosen) = choose(&folder, &["a.txt"], ROOMY);
+        let beside = files.show("session-1", vec![folder.path().join("a.txt")], ROOMY);
         files.add(vec![folder.path().join("b.txt")]);
-        files.forget_shown();
+        files.forget_shown(PAGE);
         assert!(files.read(chosen.files[0].id, 0, 1).is_err());
-        assert_eq!(places(&files.take(ROOMY).unwrap()), ["b.txt"]);
+        assert_eq!(files.read(beside.files[0].id, 0, 1).unwrap(), b"a");
+        assert_eq!(places(&files.take(PAGE, ROOMY).unwrap()), ["b.txt"]);
     }
 }

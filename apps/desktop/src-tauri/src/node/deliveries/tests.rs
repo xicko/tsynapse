@@ -10,6 +10,8 @@ use tauri::async_runtime::block_on;
 use super::*;
 use crate::{node::sidecar, settings::Settings};
 
+const PAGE: &str = "main";
+
 fn launch(hub: &str) -> Launch {
     Launch::deliveries(&Settings {
         hub: Some(hub.into()),
@@ -67,7 +69,7 @@ fn a_program_that_is_not_there_is_said_at_once() {
     for _ in 0..2 {
         let wish = wish("one");
         let launch = launch("http://hub.test");
-        let outcome = deliveries.deliver(launch, &wish, folder.path(), |_| {});
+        let outcome = deliveries.deliver(launch, PAGE, &wish, folder.path(), |_| {});
         assert!(!problem(block_on(outcome)).is_empty());
     }
 }
@@ -86,7 +88,7 @@ fn the_real_program_understands_the_app() {
     let launch = launch(&hub).at_home_in(folder.path());
     let sending = thread::spawn(move || {
         let tell = move |progress| drop(read.send(progress));
-        block_on(carrier.deliver(launch, &wish("one"), &path, tell))
+        block_on(carrier.deliver(launch, PAGE, &wish("one"), &path, tell))
     });
     let step = reads.recv_timeout(Duration::from_secs(20)).unwrap();
     assert_eq!((step.step.as_str(), step.done_bytes), ("reading", 7));
@@ -129,10 +131,18 @@ mod scripts {
     }
 
     fn send(deliveries: &Arc<Deliveries>, id: &'static str) -> thread::JoinHandle<Outcome> {
+        send_from(PAGE, deliveries, id)
+    }
+
+    fn send_from(
+        page: &'static str,
+        deliveries: &Arc<Deliveries>,
+        id: &'static str,
+    ) -> thread::JoinHandle<Outcome> {
         let deliveries = Arc::clone(deliveries);
         thread::spawn(move || {
-            let path = Path::new("/work/a.jpg");
-            block_on(deliveries.deliver(launch("http://hub.test"), &wish(id), path, |_| {}))
+            let (launch, path) = (launch("http://hub.test"), Path::new("/work/a.jpg"));
+            block_on(deliveries.deliver(launch, page, &wish(id), path, |_| {}))
         })
     }
 
@@ -151,7 +161,7 @@ while read line; do :; done"#,
             let (sender, steps) = channel();
             let tell = move |progress| sender.send(progress).unwrap();
             let (wish, path) = (wish("one"), Path::new("/work/a.jpg"));
-            let sending = deliveries.deliver(launch("http://hub.test"), &wish, path, tell);
+            let sending = deliveries.deliver(launch("http://hub.test"), PAGE, &wish, path, tell);
             assert_eq!(block_on(sending).unwrap(), "hub");
             let steps: Vec<_> = steps.iter().collect();
             let step = |step: &str, done_bytes, upload_id: Option<&str>| Progress {
@@ -192,7 +202,7 @@ done"#,
         until("it starts", || lines(&folder, "tsyn.starts") == 1);
         deliveries.stop("three".into());
         assert!(send(&deliveries, "three").join().unwrap().is_err());
-        deliveries.stop_all();
+        deliveries.stop_page(PAGE);
         assert!(two.join().unwrap().is_err());
     }
 
@@ -201,9 +211,31 @@ done"#,
         let (deliveries, folder) = program(ENDS_WITH_THE_INPUT);
         let sending = send(&deliveries, "one");
         until("it starts", || lines(&folder, "tsyn.starts") == 1);
-        deliveries.stop_all();
+        deliveries.stop_page(PAGE);
         assert!(problem(sending.join().unwrap()).ends_with("it was interrupted"));
         until("the program ends", || lines(&folder, "tsyn.ends") == 1);
+    }
+
+    #[test]
+    fn a_page_that_opens_or_goes_leaves_the_files_of_the_others() {
+        let (deliveries, folder) = program(
+            r#"while read line; do
+case "$line" in
+*stop*one*) echo '{"id":"two","ended":{"way":"direct"}}';;
+*begin*) echo x >> "$0.begun";;
+esac
+done"#,
+        );
+        let (one, two) = (
+            send_from("session-1", &deliveries, "one"),
+            send(&deliveries, "two"),
+        );
+        until("both begin", || lines(&folder, "tsyn.begun") == 2);
+        deliveries.stop_page("session-2");
+        deliveries.stop_page("session-1");
+        assert!(problem(one.join().unwrap()).ends_with("it was interrupted"));
+        assert_eq!(two.join().unwrap().unwrap(), "direct");
+        assert_eq!(lines(&folder, "tsyn.starts"), 1);
     }
 
     #[test]

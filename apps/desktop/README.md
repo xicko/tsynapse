@@ -22,7 +22,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 |---|---|
 | `scripts/` | builds `tsyn` for the target of the app, adds the licenses, checks the oldest macOS |
 | `src-tauri/src/node/` | starts, watches and ends `tsyn node`, `tsyn news` and `tsyn deliver` |
-| `src-tauri/src/commands.rs`, `commands/` | everything that the page may ask for |
+| `src-tauri/src/commands.rs`, `commands/files.rs` | everything that the page may ask for |
 | `src-tauri/src/permission.rs` | the questions before a shell, agents or notifications are allowed |
 | `src-tauri/src/notify.rs`, `click.rs`, `shown.rs`, `closing.rs`, `center.rs`, `toast.rs` | messages: showing them, taking them away, and hearing a click or a close |
 | `src-tauri/src/page.rs`, `stage.rs`, `dead_page.rs` | when a hidden page is closed, and what happens when its process dies |
@@ -33,7 +33,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 | `src-tauri/capabilities/` | the commands that the page may call, and the fewer ones of the panel |
 | `apps/mobile/src/desktop/` | the other side: the page's link to this app |
 
-**A new command has five places:** `commands.rs`, `lib.rs`, `build.rs`, `shell.web.ts`, and `main.json` or `panel.json` in `capabilities/`. `scripts/commands.test.mjs` fails when one is missing.
+**A new command has five places:** `commands.rs` or a file in `commands/`, `lib.rs`, `build.rs`, `shell.web.ts`, and `main.json` or `panel.json` in `capabilities/`. `scripts/commands.test.mjs` fails when one is missing.
 
 ## What to know
 

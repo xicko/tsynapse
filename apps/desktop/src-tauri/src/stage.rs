@@ -102,7 +102,6 @@ impl Stage for MainWindow {
             return;
         };
         self.left_at(window.url().ok());
-        self.app.state::<ToSend>().forget_shown();
         if let Err(error) = end(&self.app, &window) {
             log::error!("the page could not be closed: {error}");
             return;
@@ -117,9 +116,15 @@ impl Stage for MainWindow {
 pub fn end(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
     app.state::<Arc<Desktop>>().forget_page(window.label());
     app.state::<Errands>().forget_page(window.label());
+    forget_files(app, window.label());
     #[cfg(target_os = "linux")]
     crate::dead_page::end(app, window.label());
     window.destroy()
+}
+
+pub fn forget_files(app: &AppHandle, page: &str) {
+    app.state::<Arc<Desktop>>().deliveries.stop_page(page);
+    app.state::<ToSend>().forget_shown(page);
 }
 
 pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
