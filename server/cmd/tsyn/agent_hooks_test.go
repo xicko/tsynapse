@@ -67,7 +67,7 @@ func TestClaudeCodeInATmuxOfTheOwnerTellsTheHub(t *testing.T) {
 		if err := os.WriteFile(said, []byte(`{"session_id":"0a1b2c3d-0000-4000-8000-000000000001","cwd":"/home/me/shop",`+fields+`}`), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		command := `env -u AGENT_SESSION_ID ` + tmux + ` -S ` + socket + ` new-session -d "printf '\033]2;Fix the cart\007'; sleep 1; ` + strings.ReplaceAll(call, `"`, `\"`) + ` < ` + said + `; sleep 20"`
+		command := `env -u AGENT_SESSION_ID ` + tmux + ` -S ` + socket + ` new-session -d "printf '\033]2;Fix the cart\007'; until ` + tmux + ` display-message -p '#{pane_title}' | grep -q cart; do sleep 0.1; done; ` + strings.ReplaceAll(call, `"`, `\"`) + ` < ` + said + `; sleep 20"`
 		if output, err := laptop.run(t, command); err != nil {
 			t.Fatalf("%v:\n%s", err, output)
 		}
