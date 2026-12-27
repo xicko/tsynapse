@@ -16,7 +16,8 @@ function Drawn() {
   return found && state ? <PanelShortcut shell={found} state={state} /> : null;
 }
 
-const row = () => document.querySelector<HTMLElement>('[aria-label^="Keys for"]');
+const row = (name = 'copied texts') =>
+  document.querySelector<HTMLElement>(`[aria-label^="Keys for the ${name}"]`);
 const press = (init: KeyboardEventInit) =>
   doing(() => window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init })));
 
@@ -25,7 +26,7 @@ let remove: () => Promise<void>;
 beforeEach(async () => {
   jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Windows');
   remove = await drawInBrowser(<Drawn />);
-  await shell.show({ shortcutProblem: 'Another program uses these keys.' });
+  await shell.show({ shortcutProblems: { now: null, copied: 'Another program uses these keys.' } });
 });
 
 afterEach(async () => {
@@ -43,7 +44,7 @@ test('the next keys with Ctrl, Alt or Cmd open the panel from then on', async ()
   await press({ code: 'KeyV' });
   expect(shell.calls.setPanelShortcut).not.toHaveBeenCalled();
   await press({ code: 'KeyV', ctrlKey: true, altKey: true });
-  expect(shell.calls.setPanelShortcut).toHaveBeenLastCalledWith('Ctrl+Alt+V');
+  expect(shell.calls.setPanelShortcut).toHaveBeenLastCalledWith('copied', 'Ctrl+Alt+V');
 });
 
 test('Esc keeps the keys, and Backspace takes none', async () => {
@@ -53,5 +54,19 @@ test('Esc keeps the keys, and Backspace takes none', async () => {
   expect(shell.calls.setPanelShortcut).not.toHaveBeenCalled();
   await doing(() => row()?.click());
   await press({ code: 'Backspace', key: 'Backspace' });
-  expect(shell.calls.setPanelShortcut).toHaveBeenLastCalledWith(null);
+  expect(shell.calls.setPanelShortcut).toHaveBeenLastCalledWith('copied', null);
+});
+
+test('the panel itself has keys of its own, and only one row listens at a time', async () => {
+  expect(row('panel')?.getAttribute('aria-label')).toBe('Keys for the panel, None');
+  expect(row('panel')?.textContent).not.toContain('Another program uses these keys.');
+  await doing(() => row()?.click());
+  await doing(() => row('panel')?.click());
+  expect(row()?.getAttribute('aria-label')).toContain('Alt+Shift+C');
+  await press({ code: 'KeyP', ctrlKey: true, shiftKey: true });
+  expect(shell.calls.setPanelShortcut).toHaveBeenCalledTimes(1);
+  expect(shell.calls.setPanelShortcut).toHaveBeenLastCalledWith('now', 'Ctrl+Shift+P');
+  await shell.show({ panel: { nowShortcut: 'Ctrl+Shift+P', shortcut: null } });
+  expect(row('panel')?.getAttribute('aria-label')).toBe('Keys for the panel, Ctrl+Shift+P');
+  expect(row()?.getAttribute('aria-label')).toBe('Keys for the copied texts, None');
 });

@@ -34,9 +34,14 @@ export type KeptText = {
   readonly since: number;
 };
 
-export type PanelOpening = { readonly part: 'now' | 'copied'; readonly times: number };
+export type PanelPart = 'now' | 'copied';
 
-export type PanelChoices = { readonly shortcut: string | null };
+export type PanelOpening = { readonly part: PanelPart; readonly times: number };
+
+export type PanelChoices = {
+  readonly nowShortcut: string | null;
+  readonly shortcut: string | null;
+};
 
 export type TakenText = {
   readonly text: string;
@@ -63,7 +68,7 @@ export type DesktopState = {
   readonly kept: KeptText | null;
   readonly panel: PanelChoices;
   readonly ignoresNextCopy: boolean;
-  readonly shortcutProblem: string | null;
+  readonly shortcutProblems: Readonly<Record<PanelPart, string | null>>;
   readonly panelOpening: PanelOpening;
   readonly requestsWaiting: number;
   readonly nodeReport: NodeReport;
@@ -110,7 +115,7 @@ export type DesktopShell = {
   readonly ignoreNextCopy: (on: boolean) => Promise<void>;
   readonly hidePanel: () => Promise<void>;
   readonly openFromPanel: (errand: Errand) => Promise<void>;
-  readonly setPanelShortcut: (keys: string | null) => Promise<void>;
+  readonly setPanelShortcut: (part: PanelPart, keys: string | null) => Promise<void>;
   readonly setUpdateByItself: (on: boolean) => Promise<void>;
   readonly checkForUpdate: () => Promise<void>;
   readonly installUpdate: () => Promise<void>;

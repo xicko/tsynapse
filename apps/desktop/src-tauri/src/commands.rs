@@ -13,7 +13,7 @@ use crate::{
     login::Choice,
     mirror,
     node::{Copying, FoundHub},
-    panel,
+    panel::{self, Part},
     permission::{self, Questions},
     screen::{self, System},
     settings::{Settings, Theme},
@@ -338,14 +338,8 @@ pub fn open_from_panel(app: AppHandle, errands: State<'_, Errands>, errand: Erra
 }
 
 #[tauri::command]
-pub fn set_panel_shortcut(desktop: App<'_>, keys: Option<String>) -> Result<()> {
-    if let Some(keys) = &keys {
-        panel::shortcut::check(keys)?;
-    }
-    desktop.change(|settings| {
-        settings.panel.shortcut = keys;
-        Ok(())
-    })?;
+pub fn set_panel_shortcut(desktop: App<'_>, part: Part, keys: Option<String>) -> Result<()> {
+    desktop.change(|settings| panel::shortcut::choose(&mut settings.panel, part, keys))?;
     Ok(())
 }
 

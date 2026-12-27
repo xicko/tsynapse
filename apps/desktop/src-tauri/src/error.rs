@@ -49,6 +49,8 @@ pub enum Error {
     Keys(#[from] tauri_plugin_global_shortcut::Error),
     #[error("use Ctrl, Alt or Cmd together with another key")]
     PlainKey,
+    #[error("these keys open the other part of the panel")]
+    KeysOfTheOtherPart,
     #[error("this address is not in the tailnet")]
     OutsideTailnet,
     #[error("no program here opens the screen of this computer")]

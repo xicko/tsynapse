@@ -8,13 +8,18 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::Url;
 
-use crate::address::is_page_of_agent;
+use crate::{address::is_page_of_agent, panel::Part};
 
 const A_DAY: u64 = 24 * 60 * 60;
-const PANEL_KEYS: &str = if cfg!(target_os = "macos") {
+const COPIED_KEYS: &str = if cfg!(target_os = "macos") {
     "Shift+Cmd+C"
 } else {
     "Alt+Shift+C"
+};
+const NOW_KEYS: Option<&str> = if cfg!(target_os = "macos") {
+    Some("Ctrl+Alt+Cmd+T")
+} else {
+    None
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,13 +60,31 @@ fn seconds(time: SystemTime) -> u64 {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PanelChoices {
+    pub now_shortcut: Option<String>,
     pub shortcut: Option<String>,
 }
 
 impl Default for PanelChoices {
     fn default() -> Self {
         Self {
-            shortcut: Some(PANEL_KEYS.into()),
+            now_shortcut: NOW_KEYS.map(Into::into),
+            shortcut: Some(COPIED_KEYS.into()),
+        }
+    }
+}
+
+impl PanelChoices {
+    pub fn keys_of(&self, part: Part) -> Option<&str> {
+        match part {
+            Part::Now => self.now_shortcut.as_deref(),
+            Part::Copied => self.shortcut.as_deref(),
+        }
+    }
+
+    pub fn choose(&mut self, part: Part, keys: Option<String>) {
+        match part {
+            Part::Now => self.now_shortcut = keys,
+            Part::Copied => self.shortcut = keys,
         }
     }
 }

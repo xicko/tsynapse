@@ -16,9 +16,9 @@ use crate::{
         Copying, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report, Status,
         Supervisor, find_hubs, inherited,
     },
-    panel::{Opening, Part},
+    panel::{Opening, Part, shortcut::Problems},
     screen::System,
-    settings::{Settings, SettingsFile},
+    settings::{PanelChoices, Settings, SettingsFile},
     update::Step,
 };
 
@@ -41,7 +41,7 @@ pub struct View {
     clipboard_problem: Option<&'static str>,
     kept: Option<Kept>,
     ignores_next_copy: bool,
-    shortcut_problem: Option<&'static str>,
+    shortcut_problems: Problems,
     panel_opening: Opening,
     requests_waiting: usize,
     start_at_login: bool,
@@ -114,7 +114,7 @@ impl Desktop {
                         clipboard_problem: None,
                         kept: None,
                         ignores_next_copy: false,
-                        shortcut_problem: None,
+                        shortcut_problems: Problems::default(),
                         panel_opening: Opening::default(),
                         requests_waiting: 0,
                         start_at_login: setup.start_at_login,
@@ -312,12 +312,20 @@ impl Desktop {
         self.show(|view| view.ignores_next_copy = on);
     }
 
-    pub fn keys_of_the_panel(&self) -> Option<String> {
+    pub fn keys_of_the_panel(&self) -> PanelChoices {
         let state = self.lock();
         let settings = &state.view.settings;
+        let has_hub = settings.hub.is_some();
         let was_shared = settings.clipboard_told_for == settings.hub;
-        let is_wanted = settings.hub.is_some() && state.is_shared.unwrap_or(was_shared);
-        settings.panel.shortcut.clone().filter(|_| is_wanted)
+        let is_shared = has_hub && state.is_shared.unwrap_or(was_shared);
+        let PanelChoices {
+            now_shortcut,
+            shortcut,
+        } = settings.panel.clone();
+        PanelChoices {
+            now_shortcut: now_shortcut.filter(|_| has_hub),
+            shortcut: shortcut.filter(|_| is_shared),
+        }
     }
 
     pub fn part_of_the_panel(&self) -> Part {
@@ -328,8 +336,8 @@ impl Desktop {
         self.show(|view| view.panel_opening = view.panel_opening.next(part));
     }
 
-    pub fn show_shortcut_problem(&self, problem: Option<&'static str>) {
-        self.show(|view| view.shortcut_problem = problem);
+    pub fn show_shortcut_problems(&self, problems: Problems) {
+        self.show(|view| view.shortcut_problems = problems);
     }
 
     fn count_requests(&self, waiting: usize) {

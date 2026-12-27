@@ -1,6 +1,12 @@
 import { act } from '@testing-library/react-native';
 
-import type { DesktopShell, DesktopState, Errand, TakenText } from '@/desktop/desktop-shell';
+import type {
+  DesktopShell,
+  DesktopState,
+  Errand,
+  PanelPart,
+  TakenText,
+} from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 
 import initialState from './desktop-state.json';
@@ -56,7 +62,9 @@ function createShell(): jest.Mocked<DesktopShell> {
     ignoreNextCopy: jest.fn((ignoresNextCopy: boolean) => show({ ignoresNextCopy })),
     hidePanel: jest.fn(() => Promise.resolve()),
     openFromPanel: jest.fn((_errand: Errand) => Promise.resolve()),
-    setPanelShortcut: jest.fn((shortcut: string | null) => show({ panel: { shortcut } })),
+    setPanelShortcut: jest.fn((part: PanelPart, keys: string | null) =>
+      show({ panel: { ...state.panel, [part === 'now' ? 'nowShortcut' : 'shortcut']: keys } }),
+    ),
     setUpdateByItself: jest.fn((updateByItself: boolean) => show({ updateByItself })),
     checkForUpdate: jest.fn(() => Promise.resolve()),
     installUpdate: jest.fn(() => Promise.resolve()),

@@ -39,5 +39,5 @@ A program marks a text that nobody else should keep, with the marks of [nspasteb
 
 One part of the [panel](panel.md) shows the copied texts on top of any app. Enter puts the chosen one into the clipboard.
 
-- **Its keys belong to other apps** until the clipboard is shared.
+- **The keys of the copied texts belong to other apps** until the clipboard is shared.
 - **A pointer that rests** where the panel opens chooses nothing. A web view reports it as a move, and Enter would take the wrong text.

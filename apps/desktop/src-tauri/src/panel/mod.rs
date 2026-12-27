@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, WindowEvent, async_runtime::spawn};
 use tokio::time::sleep;
 
@@ -28,7 +28,7 @@ pub const LABEL: &str = "panel";
 const FOCUS_SETTLES: Duration = Duration::from_millis(60);
 const SAME_CLICK: Duration = Duration::from_millis(400);
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Part {
     #[default]
@@ -37,6 +37,13 @@ pub enum Part {
 }
 
 impl Part {
+    fn other(self) -> Self {
+        match self {
+            Self::Now => Self::Copied,
+            Self::Copied => Self::Now,
+        }
+    }
+
     fn page_instead(self) -> &'static str {
         match self {
             Self::Now => "page agents",

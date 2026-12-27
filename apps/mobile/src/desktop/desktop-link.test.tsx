@@ -59,7 +59,7 @@ test('a refused hub is said, not swallowed', async () => {
   expect(await screen.findByText(/the disk is full/)).toBeOnTheScreen();
 });
 
-test('the clipboard panel hears the state, and chooses neither hub nor theme', async () => {
+test('the panel hears the state, and chooses neither hub nor theme', async () => {
   jest.mocked(usePathname).mockReturnValue('/panel');
   renderInApp(<DesktopLink />);
   await waitFor(() => expect(useDesktopStore.getState().state).toBeDefined());

@@ -15,6 +15,7 @@
   "notifications": true,
   "clipboard": true,
   "panel": {
+    "nowShortcut": null,
     "shortcut": "Alt+Shift+C"
   },
   "nodeReport": {
@@ -29,7 +30,10 @@
   "clipboardProblem": null,
   "kept": null,
   "ignoresNextCopy": false,
-  "shortcutProblem": null,
+  "shortcutProblems": {
+    "now": null,
+    "copied": null
+  },
   "panelOpening": {
     "part": "now",
     "times": 0
