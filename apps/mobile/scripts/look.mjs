@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright-core';
 
+import { markAsCache } from '../../../scripts/mark-cache.mjs';
 import { drawSheet } from './look/sheet.mjs';
 import { look } from './look/view.mjs';
 import { listPages, readWishes } from './look/wishes.mjs';
@@ -31,7 +32,7 @@ async function save(name, picture) {
 }
 
 async function lookAt({ page, steps, views }) {
-  await mkdir(folder, { recursive: true });
+  markAsCache(folder);
   const { origin, close } = await serveExport(join(root, 'apps/mobile/dist'));
   const browser = await chromium.launch({ channel: 'chrome' });
   try {

@@ -19,6 +19,11 @@ NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/inst
 .PHONY: build check cross current generate hub lint lint-other-systems test tidy vuln
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln
 
+build lint-other-systems test monterey-tidy monterey-build monterey-test: | bin/CACHEDIR.TAG
+
+bin/CACHEDIR.TAG:
+	node ../scripts/mark-cache.mjs bin
+
 build:
 	go build -o bin/tsyn ./cmd/tsyn
 
@@ -42,7 +47,7 @@ generate:
 
 hub: export TSYN_ENV ?= development
 hub: export TSYN_DATABASE_URL ?= postgres://tsynapse:tsynapse@127.0.0.1:54820/tsynapse
-hub: export TSYN_FILES_DIR ?= $(CURDIR)/bin/files
+hub: export TSYN_FILES_DIR ?= $(CURDIR)/data/files
 hub:
 	go run ./cmd/tsyn hub
 

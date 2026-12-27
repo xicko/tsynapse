@@ -46,7 +46,7 @@ for (const [what, change, reason = /not committed:\n.*(generated|new)\.txt$/m] o
   [
     'a source file that Git ignores',
     (project) => {
-      project.commit('.gitignore', '*.log\nbuild/\n');
+      project.commit('.gitignore', '*.log\n.verify/\nbuild/\n');
       project.write('build/new.txt', 'unseen\n');
     },
     /ignored by Git, so not in a merge:\n +build\/$/m,
@@ -111,7 +111,7 @@ for (const [what, commands] of [
 
 test('a folder that holds only the output of a tool does not stop the run', async (t) => {
   const project = await newProject(t);
-  project.commit('.gitignore', '*.log\nnode_modules/\ndist/\n');
+  project.commit('.gitignore', '*.log\n.verify/\nnode_modules/\ndist/\n');
   project.write('packages/gone/node_modules/dependency/index.js', 'installed\n');
   project.write('deploy/dist/release.tar.gz', 'built\n');
   const { passes, output } = await project.verify([install, [good]]);
@@ -146,7 +146,7 @@ test('a check that cannot run is a failure that says what is missing', async (t)
 
 test('a test that failed by chance is named', async (t) => {
   const project = await newProject(t);
-  project.commit('.gitignore', '*.log\nserver/bin/\n');
+  project.commit('.gitignore', '*.log\n.verify/\nserver/bin/\n');
   const lines = [
     'example.com/hub/server/internal/push.TestOnce: 2 runs, 1 failures',
     'example.com/hub/server/cmd/hub.TestTwice/a: b: 2 runs, 1 failures',

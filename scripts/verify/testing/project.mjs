@@ -13,7 +13,7 @@ import { withoutRepository } from '../tools.mjs';
 const program = fileURLToPath(new URL('program.mjs', import.meta.url));
 const patience = 20_000;
 const files = {
-  '.gitignore': '*.log\n',
+  '.gitignore': '*.log\n.verify/\n',
   '.github/workflows/tools.yml': "on:\n  pull_request:\n    paths: ['tools/**']\n",
   'generated.txt': 'current\n',
   'tools/saw.txt': 'sharp\n',

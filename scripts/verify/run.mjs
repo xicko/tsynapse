@@ -1,6 +1,7 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { markAsCache } from '../mark-cache.mjs';
 import { readChanceFailures } from './chance.mjs';
 import { runCommands } from './command.mjs';
 import { openGuard } from './guard.mjs';
@@ -84,7 +85,7 @@ async function perform(options, { report, environment, guard, sayWait }) {
 
   const logs = join(folder, '.verify');
   await rm(logs, { recursive: true, force: true });
-  await mkdir(logs);
+  markAsCache(logs);
   const run = async (check, log) => {
     const leave =
       check.heavy && (await takeTurn({ ports: [options.buildPort], holder, onWait: sayWait }));

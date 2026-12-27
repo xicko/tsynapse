@@ -111,6 +111,7 @@ For both:
 - **A feature package imports no other feature package.** It takes a small interface from `internal/core` instead, and `internal/hub` wires them.
 - **Tests run against real Postgres** through `databasetest.New(t)`. External services sit behind an interface with a fake.
 - **Go by hand gets `-trimpath`,** as `make` and `pnpm verify` give it. Without it each worktree compiles everything again and adds a copy of its own to the cache. `go env -w GOFLAGS=-trimpath` sets it once for a computer.
+- **A script that fills a folder which Git ignores marks it** with `markAsCache` from `scripts/mark-cache.mjs`, when everything in it can be made again. Without the mark, a finished worktree with such a folder is kept. So put nothing of your own into a marked folder.
 - **Tests run in parallel** with `t.Parallel()`. A test that needs its own `HOME`, `PATH` or other environment begins with `if apart.Ran(t) { return }` and runs in a process of its own.
 
 ## Apps

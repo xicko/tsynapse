@@ -65,6 +65,7 @@
         { "faceIDPermission": "Allow tsynapse to use Face ID to unlock the app." }
       ],
       "./modules/tsynapse-native/app.plugin.js",
+      "./plugins/cache-mark.js",
       "./plugins/release-key.js",
       "./plugins/licenses.js",
       "./plugins/licenses-ios.js",
