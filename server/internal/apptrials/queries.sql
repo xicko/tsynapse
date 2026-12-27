@@ -33,9 +33,12 @@ UPDATE app_trials SET device_id = @device_id, turn_at = @turn_at, heard = @heard
 UPDATE app_trials SET heard = true WHERE device_id = @device_id AND NOT heard AND state <> 'silent';
 
 -- name: BeginAgain :execrows
-UPDATE app_trials SET state = 'trying', began_at = @began_at, device_id = NULL, turn_at = NULL
+UPDATE app_trials SET state = 'trying', began_at = @began_at, device_id = NULL, turn_at = NULL, untold = false
 WHERE (device_id = @device_id AND state = 'silent')
    OR (state IN ('trying', 'silent') AND device_id IN (SELECT id FROM devices WHERE removed_at IS NOT NULL));
 
 -- name: DecideTrial :exec
-UPDATE app_trials SET state = @state WHERE version_code = @version_code;
+UPDATE app_trials SET state = @state, untold = @untold WHERE version_code = @version_code;
+
+-- name: RememberTold :exec
+UPDATE app_trials SET untold = false WHERE version_code = $1;

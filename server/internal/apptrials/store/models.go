@@ -26,4 +26,5 @@ type AppTrial struct {
 	DeviceID    *string
 	TurnAt      *time.Time
 	Heard       bool
+	Untold      bool
 }

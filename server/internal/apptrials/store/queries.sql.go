@@ -11,7 +11,7 @@ import (
 )
 
 const beginAgain = `-- name: BeginAgain :execrows
-UPDATE app_trials SET state = 'trying', began_at = $1, device_id = NULL, turn_at = NULL
+UPDATE app_trials SET state = 'trying', began_at = $1, device_id = NULL, turn_at = NULL, untold = false
 WHERE (device_id = $2 AND state = 'silent')
    OR (state IN ('trying', 'silent') AND device_id IN (SELECT id FROM devices WHERE removed_at IS NOT NULL))
 `
@@ -47,21 +47,22 @@ func (q *Queries) BeginTrial(ctx context.Context, arg BeginTrialParams) error {
 }
 
 const decideTrial = `-- name: DecideTrial :exec
-UPDATE app_trials SET state = $1 WHERE version_code = $2
+UPDATE app_trials SET state = $1, untold = $2 WHERE version_code = $3
 `
 
 type DecideTrialParams struct {
 	State       string
+	Untold      bool
 	VersionCode int64
 }
 
 func (q *Queries) DecideTrial(ctx context.Context, arg DecideTrialParams) error {
-	_, err := q.db.Exec(ctx, decideTrial, arg.State, arg.VersionCode)
+	_, err := q.db.Exec(ctx, decideTrial, arg.State, arg.Untold, arg.VersionCode)
 	return err
 }
 
 const getTrial = `-- name: GetTrial :one
-SELECT version_code, state, began_at, device_id, turn_at, heard FROM app_trials WHERE version_code = $1
+SELECT version_code, state, began_at, device_id, turn_at, heard, untold FROM app_trials WHERE version_code = $1
 `
 
 func (q *Queries) GetTrial(ctx context.Context, versionCode int64) (AppTrial, error) {
@@ -74,6 +75,7 @@ func (q *Queries) GetTrial(ctx context.Context, versionCode int64) (AppTrial, er
 		&i.DeviceID,
 		&i.TurnAt,
 		&i.Heard,
+		&i.Untold,
 	)
 	return i, err
 }
@@ -142,6 +144,15 @@ func (q *Queries) ListRunsSince(ctx context.Context, since time.Time) ([]AppRun,
 		return nil, err
 	}
 	return items, nil
+}
+
+const rememberTold = `-- name: RememberTold :exec
+UPDATE app_trials SET untold = false WHERE version_code = $1
+`
+
+func (q *Queries) RememberTold(ctx context.Context, versionCode int64) error {
+	_, err := q.db.Exec(ctx, rememberTold, versionCode)
+	return err
 }
 
 const storeRun = `-- name: StoreRun :one

@@ -279,7 +279,7 @@ func (p *brokenPush) Send(ctx context.Context, message core.Message) error {
 	return p.Push.Send(ctx, message)
 }
 
-func TestAWarningThatWasNotTakenIsTriedAgain(t *testing.T) {
+func TestAWarningThatWasNotTakenIsTriedAgainAlsoAfterARestart(t *testing.T) {
 	t.Parallel()
 	for name, reports := range map[string]AppRun{
 		"it fails":     {VersionCode: newApp, Follows: true, KnowsEnds: true, BadEnds: 2},
@@ -300,6 +300,7 @@ func TestAWarningThatWasNotTakenIsTriedAgain(t *testing.T) {
 			}
 			h.says(teller, reports)
 			h.wantGoes(tablet, true, false)
+			h.service = New(h.service.dependencies, h, h, h)
 			push.isBroken = false
 			for range 2 {
 				h.says(teller, reports)
