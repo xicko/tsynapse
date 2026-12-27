@@ -1127,7 +1127,7 @@ msgstr "{deviceName} одоо оронд нь өөр зүйл харуулж б�
 #: apps/mobile/src/features/notifications/answer-words.ts
 #, fuzzy
 msgid "{deviceName} takes no answers from other devices. Turn it on there, under Background services."
-msgstr "{deviceName} бусад төхөөрөмжөөс хариу авдаггүй. Тэнд Арын үйлчилгээ дотор асаана уу."
+msgstr "{deviceName} бусад төхөөрөмжөөс хариу авдаггүй. Тэнд Background үйлчилгээ дотор асаана уу."
 
 #: apps/mobile/src/features/jobs/delivery-text.ts
 #, fuzzy
@@ -1811,7 +1811,7 @@ msgstr "{name} унтсангүй"
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "{name} did not restart"
-msgstr "{name} дахин ассангүй"
+msgstr "{name} унтраад ассангүй"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
@@ -3767,7 +3767,7 @@ msgstr "Эхлээд мэдэгдлийг зөвшөөрнө үү. Бөмбөл�
 #: apps/mobile/src/features/devices/power/turn-on-power.tsx
 #, fuzzy
 msgid "Allow sleep and shutdown"
-msgstr "Унтуулах, унтраахыг зөвшөөрөх"
+msgstr "Sleep-хийх, унтраахыг зөвшөөрөх"
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 #, fuzzy
@@ -3988,7 +3988,7 @@ msgstr "NFC таг уншуулахад"
 #: apps/mobile/src/features/services/phone-trouble.tsx
 #, fuzzy
 msgid "And {more} more under Background services."
-msgstr "Арын үйлчилгээ дотор бас {more} зүйл байна."
+msgstr "Background үйлчилгээ дотор бас {more} зүйл байна."
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #, fuzzy
@@ -4925,7 +4925,7 @@ msgstr "Одоо нөөцлөх"
 #: apps/mobile/src/features/settings/settings-screen.tsx
 #, fuzzy
 msgid "Background services"
-msgstr "Арын үйлчилгээ"
+msgstr "Background үйлчилгээ"
 
 #: apps/mobile/src/features/terminals/key-bar/key-bar.tsx
 #, fuzzy
@@ -9411,7 +9411,7 @@ msgstr "Төхөөрөмжүүд рүү очих"
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
 msgid "Go to Settings, then Background services, then Wireless ADB."
-msgstr "Тохиргоо, дараа нь Арын үйлчилгээ, дараа нь Утасгүй ADB руу орно уу."
+msgstr "Тохиргоо, дараа нь Background үйлчилгээ, дараа нь Утасгүй ADB руу орно уу."
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #, fuzzy
@@ -10650,7 +10650,7 @@ msgstr "Одоогоор гаралт алга"
 #: apps/mobile/src/features/devices/use-device-menu.ts
 #, fuzzy
 msgid "It restarts now"
-msgstr "Одоо дахин асаж байна"
+msgstr "Одоо унтраад асаж байна"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
@@ -11927,7 +11927,7 @@ msgstr "{device}-г түгжих"
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Lock anyway"
-msgstr "Албадан түгжих"
+msgstr "Хүчээр түгжих"
 
 #: apps/mobile/src/features/settings/lock-setting.tsx
 #, fuzzy
@@ -15598,7 +15598,7 @@ msgstr "эсвэл баруун товч дарах"
 #: apps/mobile/src/features/devices/power/power-view.ts
 #, fuzzy
 msgid "Or restart or lock it"
-msgstr "Эсвэл дахин асаах, түгжих"
+msgstr "Эсвэл унтрааж асаах, түгжих"
 
 #: apps/mobile/src/theme/theme-store.ts
 #, fuzzy
@@ -17052,37 +17052,37 @@ msgstr "Шинэчлэгдэх цаг мэдэгдэхгүй"
 #: apps/mobile/src/features/remote/command-kinds.ts
 #, fuzzy
 msgid "Restart"
-msgstr "Дахин асаах"
+msgstr "Унтрааж асаах"
 
 #: apps/mobile/src/palette/device-entries.ts
 #, fuzzy
 msgid "Restart {device}"
-msgstr "{device}-г дахин асаах"
+msgstr "{device}-г унтрааж асаах"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Restart anyway"
-msgstr "Албадан дахин асаах"
+msgstr "Хүчээр унтрааж асаах"
 
 #: apps/mobile/src/features/remote/command-kinds.ts
 #, fuzzy
 msgid "Restart or turn off {phone}?"
-msgstr "{phone}-г дахин асаах эсвэл унтраах уу?"
+msgstr "{phone}-г унтрааж асаах эсвэл унтраах уу?"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
 msgid "Restart the web server"
-msgstr "Вэб серверийг дахин асаах"
+msgstr "Вэб серверийг унтрааж асаах"
 
 #: apps/mobile/src/features/devices/device-actions.tsx
 #, fuzzy
 msgid "Restarting {name}"
-msgstr "{name} дахин асаж байна"
+msgstr "{name} унтраад асаж байна"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Restarting…"
-msgstr "Дахин асаж байна…"
+msgstr "Унтраад асаж байна…"
 
 #: apps/mobile/src/features/services/permission-sections.tsx
 #, fuzzy
@@ -18546,7 +18546,7 @@ msgstr "{device}-г унтраах"
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Shut down anyway"
-msgstr "Албадан унтраах"
+msgstr "Хүчээр унтраах"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
@@ -18614,13 +18614,13 @@ msgstr "Session эхэлснээс хойш"
 #: apps/mobile/src/features/agents/changes/range-text.ts
 #, fuzzy
 msgid "Since you last looked"
-msgstr "Таны сүүлд харснаас хойш"
+msgstr "Таныг сүүлд харснаас хойш"
 
 #: apps/mobile/src/features/agents/overview/overview-rows.ts
 #: apps/mobile/src/features/agents/sessions/timeline-row-view.tsx
 #, fuzzy
 msgid "Since you looked"
-msgstr "Таны харснаас хойш"
+msgstr "Таныг харснаас хойш"
 
 #: apps/mobile/src/features/terminals/key-bar/key-bar.tsx
 #, fuzzy
@@ -18662,33 +18662,33 @@ msgstr "Налуу зураас"
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Sleep"
-msgstr "Унтуулах"
+msgstr "Sleep-хийх"
 
 #: apps/mobile/src/palette/device-entries.ts
 #, fuzzy
 msgid "Sleep {device}"
-msgstr "{device}-г унтуулах"
+msgstr "{device}-г sleep-хийх"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Sleep and shut down"
-msgstr "Унтуулах ба унтраах"
+msgstr "Sleep-хийх ба унтраах"
 
 #: apps/mobile/src/features/nodes/capabilities.ts
 #, fuzzy
 msgid "sleep and shutdown"
-msgstr "унтуулах ба унтраах"
+msgstr "sleep-хийх ба унтраах"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Sleep anyway"
-msgstr "Албадан унтуулах"
+msgstr "Хүчээр sleep-хийх"
 
 #: apps/mobile/src/features/devices/power/needs-program.tsx
 #: apps/mobile/src/features/devices/power/power-view.ts
 #, fuzzy
 msgid "Sleep or shut down"
-msgstr "Унтуулах эсвэл унтраах"
+msgstr "Sleep-хийх эсвэл унтраах"
 
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 #, fuzzy
@@ -22834,12 +22834,12 @@ msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу.
 #: apps/mobile/src/features/devices/power/turn-on.ts
 #, fuzzy
 msgid "Turn on \"Sleep and shut down\" in the app on {displayName}. Or run this command in PowerShell as administrator."
-msgstr "{displayName} дээрх аппаас “Унтуулах ба унтраах” тохиргоог асаана уу. Эсвэл PowerShell-ийг администратороор нээж, энэ command-ыг ажиллуулна уу."
+msgstr "{displayName} дээрх аппаас “Sleep-хийх ба унтраах” тохиргоог асаана уу. Эсвэл PowerShell-ийг администратороор нээж, энэ command-ыг ажиллуулна уу."
 
 #: apps/mobile/src/features/devices/power/turn-on.ts
 #, fuzzy
 msgid "Turn on \"Sleep and shut down\" in the app on {displayName}. Or run this command there."
-msgstr "{displayName} дээрх аппаас “Унтуулах ба унтраах” тохиргоог асаана уу. Эсвэл энэ command-ыг тэнд ажиллуулна уу."
+msgstr "{displayName} дээрх аппаас “Sleep-хийх ба унтраах” тохиргоог асаана уу. Эсвэл энэ command-ыг тэнд ажиллуулна уу."
 
 #: apps/mobile/src/features/folders/folder-text.ts
 #, fuzzy
