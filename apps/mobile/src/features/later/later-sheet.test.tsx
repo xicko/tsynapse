@@ -228,7 +228,7 @@ test('the schedules show what became of a prompt', async () => {
   const app = await agents.open('/crons');
   expect(await screen.findByText('Over')).toBeOnTheScreen();
   expect(screen.getByText(/3 runs in a row failed/)).toBeOnTheScreen();
-  expect(screen.queryByRole('switch', { name: 'Night enabled' })).toBeNull();
+  expect(screen.queryByRole('switch', { name: 'Night' })).toBeNull();
   fireEvent.press(button(/^Night/));
   expect(await screen.findByText(/^Done/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Run Night now' })).toBeNull();

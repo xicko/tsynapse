@@ -15,7 +15,7 @@ const hub = installFakeHub();
 let jobs: Job[] = [];
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const toggle = (name: string) => screen.getByRole('switch', { name: `${name} enabled` });
+const toggle = (name: string) => screen.getByRole('switch', { name });
 const change = (id: string, part: Partial<Job>) => {
   jobs = jobs.map((job) => (job.id === id ? { ...job, ...part } : job));
   return jobs.find((job) => job.id === id) ?? createJob();

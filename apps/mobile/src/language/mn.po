@@ -1824,12 +1824,6 @@ msgstr "{name} эхэлсэнгүй"
 msgid "{name} effort"
 msgstr "чармайлт: {name}"
 
-#: apps/mobile/src/features/jobs/job-switch.tsx
-#: apps/mobile/src/features/rules/rule-switch.tsx
-#, fuzzy
-msgid "{name} enabled"
-msgstr "{name} асаалттай"
-
 #: apps/mobile/src/features/files/send-to.tsx
 #, fuzzy
 msgid "{name} fetches it from the hub by itself."

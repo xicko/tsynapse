@@ -1,6 +1,7 @@
+import { t } from '@lingui/core/macro';
 import type { Tabs } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack } from 'tamagui';
@@ -113,7 +114,12 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
           onContentSizeChange={start}
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         >
-          <XStack testID="tab-list" role="tablist" {...arrowKeys}>
+          <XStack
+            testID="tab-list"
+            role="tablist"
+            {...(Platform.OS === 'web' ? { 'aria-label': t`Pages` } : {})}
+            {...arrowKeys}
+          >
             {places.map(({ name, title, icon }, index) => (
               <TabItem
                 key={name}

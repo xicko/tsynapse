@@ -411,7 +411,7 @@ test('a tag starts a rule', async () => {
 
 test('a rule is turned off in the list', async () => {
   await openRules();
-  fireEvent.press(await screen.findByRole('switch', { name: 'Arrive enabled' }));
+  fireEvent.press(await screen.findByRole('switch', { name: 'Arrive' }));
   await waitFor(() => expect(bodies('PATCH')).toEqual([{ enabled: false }]));
 });
 
