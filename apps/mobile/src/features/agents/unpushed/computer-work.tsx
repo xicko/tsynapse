@@ -99,16 +99,10 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
   );
 }
 
-export function WorkQuestion({ node }: { readonly node: Node }) {
-  useUnpushed(node.id);
-  return null;
-}
-
 export function ComputerWork({ node }: { readonly node: Node }) {
   const { data, error, isFetching, refetch } = useUnpushed(node.id);
   const problem = useProblem(error);
-  const hasAnswered = data !== undefined || problem !== undefined;
-  useTellAnswer(node.id, hasAnswered);
+  const isHeard = useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const pushing = usePush(node);
   const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);
@@ -128,7 +122,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
           {answer}
         </Text>
       </XStack>
-      <SmoothHeight key={hasAnswered ? 'answered' : 'asked'}>
+      <SmoothHeight>
         <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
           <YStack gap="$4">
             {byRepository(data?.items ?? []).map((repository) => (

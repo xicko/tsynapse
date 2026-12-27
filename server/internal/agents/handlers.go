@@ -481,6 +481,12 @@ func toApproval(row store.AgentApproval) (AgentApproval, error) {
 	if approval.Helper, err = toHelperName(row.Helper); err != nil {
 		return AgentApproval{}, err
 	}
+	if approval.Command, err = toApprovalCommand(row); err != nil {
+		return AgentApproval{}, err
+	}
+	if row.RuleID != nil {
+		approval.RuleID = row.RuleID.String()
+	}
 	if approval.Answers, err = read[AgentAnswer](row.Answers); err != nil {
 		return AgentApproval{}, err
 	}

@@ -4314,12 +4314,9 @@ export interface components {
        * @description The widest approval policy of a session where always would count. Missing when it cannot be allowed always
        * @enum {string}
        */
-      readonly sequence: number;
-      /** Format: uuid */
-      readonly sessionId: string;
-      /** @description Only in the list over all sessions */
-      readonly sessionTitle?: string;
-      readonly title: string;
+      readonly policy?: 'ask' | 'edit';
+      /** @description True when other computers can be chosen, too, because the repository has an address */
+      readonly shared?: boolean;
     };
     readonly AgentApprovalRule: {
       /**
@@ -4358,6 +4355,52 @@ export interface components {
     };
     readonly AgentApprovalRuleList: {
       readonly items: readonly components['schemas']['AgentApprovalRule'][];
+    };
+    readonly AgentArtifact: {
+      /** @description What to open it with when an answer names it */
+      readonly address?: string;
+      /** Format: date-time */
+      readonly at: string;
+      /**
+       * Format: uuid
+       * @description The page, document or picture on the hub. Missing until something that an answer only names was opened
+       */
+      readonly contentId?: string;
+      /** @description The name of the file on the computer. Missing for what never was a file */
+      readonly fileName?: string;
+      /**
+       * Format: uuid
+       * @description A new version of the same page or file has another one
+       */
+      readonly id: string;
+      /**
+       * @description An HTML page, a Markdown document, a picture, or a file that was sent to a device
+       * @enum {string}
+       */
+      readonly kind: 'page' | 'document' | 'picture' | 'file';
+      /** @description The device that a file was sent to */
+      readonly recipient?: string;
+      /** @description True after somebody opened it on any device, or marked it */
+      readonly reviewed: boolean;
+      /**
+       * Format: int64
+       * @description Its place in the chat: the event with it, or the last one before it. 0 when the place is not known
+       */
+      readonly sequence: number;
+      /** Format: uuid */
+      readonly sessionId: string;
+      /** @description Only in the list over all sessions */
+      readonly sessionTitle?: string;
+      readonly title: string;
+    };
+    readonly AgentArtifactCount: {
+      /** Format: int64 */
+      readonly count: number;
+      /**
+       * Format: int64
+       * @description How many of them nobody has opened yet
+       */
+      readonly toReview?: number;
     };
     readonly AgentAsked: {
       /** @description One for each question */
@@ -9708,6 +9751,8 @@ export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentApprovalCommand = components['schemas']['AgentApprovalCommand'];
 export type AgentApprovalRule = components['schemas']['AgentApprovalRule'];
 export type AgentApprovalRuleList = components['schemas']['AgentApprovalRuleList'];
+export type AgentArtifact = components['schemas']['AgentArtifact'];
+export type AgentArtifactCount = components['schemas']['AgentArtifactCount'];
 export type AgentAsked = components['schemas']['AgentAsked'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentBranch = components['schemas']['AgentBranch'];
@@ -10422,6 +10467,37 @@ export interface operations {
       };
     };
   };
+  readonly 'take-back-agent-answer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly approvalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentApproval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-artifacts-to-review': {
     readonly parameters: {
       readonly query?: {
@@ -10460,21 +10536,21 @@ export interface operations {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
-      readonly path: {
-        readonly approvalId: string;
-      };
+      readonly path?: never;
       readonly cookie?: never;
     };
-    readonly requestBody?: never;
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReviewArtifactsInputBody'];
+      };
+    };
     readonly responses: {
-      /** @description OK */
-      readonly 200: {
+      /** @description No Content */
+      readonly 204: {
         headers: {
           readonly [name: string]: unknown;
         };
-        content: {
-          readonly 'application/json': components['schemas']['AgentApproval'];
-        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

@@ -110,6 +110,8 @@ function explainOlderHub(error: unknown): never {
 
 export function useDecide(approvalId: string, isAway: boolean) {
   const { api } = useHub();
+  const queryClient = useQueryClient();
+  const showing = useShowing(approvalId);
   return useSingleMutation({
     mutationKey: agentKeys.decide(approvalId),
     mutationFn: (decision: Decision) =>
@@ -120,7 +122,11 @@ export function useDecide(approvalId: string, isAway: boolean) {
           fetch: hubFetchWithin(answerLimit),
         }),
       ).catch(explainOlderHub),
-    ...useShowing(approvalId),
+    ...showing,
+    onSettled: (_, __, { always }) => {
+      if (always) void queryClient.invalidateQueries({ queryKey: agentKeys.allowedCommands });
+      return showing.onSettled();
+    },
   });
 }
 

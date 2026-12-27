@@ -68,7 +68,7 @@ function AlwaysForm({ approval, command, session }: AlwaysRequest) {
   const warning = whatItAllows(command, provider);
   const { data: nodes = [] } = useNodes();
   const [chosen, setChosen] = useState<readonly string[]>([]);
-  const { mutate, isPending, error } = useDecide(approval.id);
+  const { mutate, isPending, error } = useDecide(approval.id, false);
   const ready = useOpenFor(doubleTap);
   const asking = nodes.find(({ id }) => id === nodeId)?.displayName ?? 'this computer';
   const others = nodes.filter(

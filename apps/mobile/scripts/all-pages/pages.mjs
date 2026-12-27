@@ -56,7 +56,7 @@ export const pages = [
   { name: 'services', path: '/services', shows: 'Only on Android' },
   { name: 'settings', path: '/settings', shows: 'Wake on LAN' },
   { name: 'settings-agents', path: '/settings/agents', shows: 'laptop' },
-  { name: 'agent-apps', path: '/settings/agent-apps', shows: 'App 0' },
+  { name: 'agent-apps', path: '/settings/agent-apps', shows: 'Gallery' },
   { name: 'allowed-commands', path: '/settings/allowed-commands', shows: 'pnpm test' },
   { name: 'components', path: '/settings/components', shows: 'Button' },
   { name: 'licenses', path: '/settings/licenses', shows: 'The libraries inside' },

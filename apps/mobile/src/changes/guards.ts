@@ -16,6 +16,7 @@ type Ending = Extract<
 export type Destroying = `DELETE ${Deleted}` | `POST ${Ending}`;
 
 export const guards: Readonly<Record<Destroying, Guard>> = {
+  'DELETE /agent-approval-rules/{ruleId}': { unasked: 'The command only asks again' },
   'DELETE /agent-approvals/{approvalId}/decision': {
     unasked: 'The question can be answered again',
   },

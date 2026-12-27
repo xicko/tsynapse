@@ -1,4 +1,4 @@
-import type { AgentArtifact, AgentSession } from '@tsynapse/api';
+import type { AgentArtifact, AgentSession, ReviewArtifactsInputBody } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -49,10 +49,10 @@ beforeEach(() => {
   hub.answer('get', '/agent-sessions/{sessionId}/artifacts', () => ({ items: left }));
   hub.answer('get', '/agent-artifacts', () => ({ items: left.filter((one) => !one.reviewed) }));
   hub.answer('put', '/agent-artifacts/reviewed', ({ body }) => {
-    const { ids = [], through } = body as { ids?: string[]; through?: string };
-    left = left.map((one) =>
-      through !== undefined || ids.includes(one.id) ? { ...one, reviewed: true } : one,
-    );
+    const { ids = [], contentIds = [], through } = body as ReviewArtifactsInputBody;
+    const isMarked = ({ id, contentId = '' }: AgentArtifact) =>
+      through !== undefined || ids.includes(id) || contentIds.includes(contentId);
+    left = left.map((one) => (isMarked(one) ? { ...one, reviewed: true } : one));
     agents.change(session, { artifacts: counted() });
     return undefined;
   });

@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import type { PictureProps } from './picture-props';
 
-export function Picture({ address, label, fit, onFailed, onShown }: PictureProps) {
+export function Picture({ address, label, fit, isShortLived, onFailed, onShown }: PictureProps) {
   return (
     <Image
       source={{ uri: address }}

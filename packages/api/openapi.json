@@ -647,11 +647,8 @@
             "format": "uuid",
             "type": "string"
           },
-          "sessionTitle": {
-            "description": "Only in the list over all sessions",
-            "type": "string"
-          },
-          "title": {
+          "line": {
+            "description": "The one command that is allowed, character for character",
             "type": "string"
           },
           "madeAt": {
@@ -718,6 +715,95 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "AgentArtifact": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "What to open it with when an answer names it",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "contentId": {
+            "description": "The page, document or picture on the hub. Missing until something that an answer only names was opened",
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The name of the file on the computer. Missing for what never was a file",
+            "type": "string"
+          },
+          "id": {
+            "description": "A new version of the same page or file has another one",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "An HTML page, a Markdown document, a picture, or a file that was sent to a device",
+            "enum": [
+              "page",
+              "document",
+              "picture",
+              "file"
+            ],
+            "type": "string"
+          },
+          "recipient": {
+            "description": "The device that a file was sent to",
+            "type": "string"
+          },
+          "reviewed": {
+            "description": "True after somebody opened it on any device, or marked it",
+            "type": "boolean"
+          },
+          "sequence": {
+            "description": "Its place in the chat: the event with it, or the last one before it. 0 when the place is not known",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sessionTitle": {
+            "description": "Only in the list over all sessions",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "title",
+          "sequence",
+          "at",
+          "reviewed"
+        ],
+        "type": "object"
+      },
+      "AgentArtifactCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toReview": {
+            "description": "How many of them nobody has opened yet",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
         ],
         "type": "object"
       },

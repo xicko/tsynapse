@@ -14,7 +14,8 @@ type PictureViewerProps = {
   readonly onShown?: () => void;
 };
 
-export function PictureViewer({ address, name, onClose, onShown }: PictureViewerProps) {
+export function PictureViewer(props: PictureViewerProps) {
+  const { address, name, isShortLived = false, onClose, onShown } = props;
   const { top } = useSafeAreaInsets();
   return (
     <Modal
@@ -30,6 +31,7 @@ export function PictureViewer({ address, name, onClose, onShown }: PictureViewer
           <ZoomPicture
             address={address}
             label={name}
+            isShortLived={isShortLived}
             onFailed={onClose}
             onShown={onShown}
             onLeave={onClose}

@@ -3,7 +3,7 @@ import { ExternalLink, GitBranch, GitMerge, GitPullRequest } from '@tamagui/luci
 import { Group, Reveal, Row, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonRows } from '@tsynapse/ui/show/skeleton-rows';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { openPull } from '../open-agent';
 import { askToOpen } from '../text/answer/ask-to-open';

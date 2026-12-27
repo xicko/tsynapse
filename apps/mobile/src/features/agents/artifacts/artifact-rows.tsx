@@ -129,11 +129,13 @@ export function ArtifactRows({
 
   const mark = (body: ReviewArtifactsInputBody) =>
     review(body, { onError: (error) => showFailure('Not marked', error) });
+  const seen = ({ id, reviewed }: AgentArtifact) => reviewed || review({ ids: [id] });
   const open = (artifact: AgentArtifact) => {
-    const { id, sessionId, kind, contentId, address, reviewed } = artifact;
-    if (!reviewed) review({ ids: [id] });
-    if (kind === 'file') openPage(sentFiles);
-    else if (kind === 'picture') setPicture(artifact);
+    const { sessionId, kind, contentId, address } = artifact;
+    if (kind === 'file') {
+      seen(artifact);
+      openPage(sentFiles);
+    } else if (kind === 'picture') setPicture(artifact);
     else if (address) pagesOf(sessionId).openAt(address);
     else if (contentId) pagesOf(sessionId).open(contentId);
   };
@@ -165,6 +167,7 @@ export function ArtifactRows({
           address={attachmentAddress(hubAddress, picture.contentId)}
           name={revealHidden(picture.title)}
           onClose={() => setPicture(undefined)}
+          onShown={() => seen(picture)}
         />
       ) : null}
     </>

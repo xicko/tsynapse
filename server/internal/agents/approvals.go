@@ -179,7 +179,12 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	}
 	ctx = context.WithoutCancel(ctx)
 	given.deviceID, given.by, given.sender = caller.DeviceID, core.CallerName(ctx, s.devices, caller), caller
-	approval, err = s.answer(ctx, approval, given)
+	if len(given.always) > 0 {
+		err = s.checkAlways(ctx, caller, approval, given.always)
+	}
+	if err == nil {
+		approval, err = s.answer(ctx, approval, given)
+	}
 	s.record(ctx, given.action(approval.Kind), approvalID.String(), outcomeOf(err))
 	s.noteUse(ctx, approval.SessionID, err)
 	return approval, err
@@ -205,7 +210,6 @@ type answer struct {
 	expired    bool
 	reason     string
 	deviceID   string
-	login      string
 	by         string
 	sender     identity.Caller
 	answers    []AgentAnswer
@@ -296,7 +300,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 				refusal = errDecided
 			}
 			return nil
-		case given.allow && !given.keep && !isHeard:
+		case given.allow && !isHeard && (!given.keep || len(given.always) > 0):
 			refusal = errNotAsking
 			return nil
 		}
@@ -314,6 +318,12 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 }
 
 func (c *change) decide(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
+	if len(given.always) > 0 {
+		var err error
+		if given.ruleID, err = c.keepRules(ctx, asked, given); err != nil {
+			return store.AgentApproval{}, err
+		}
+	}
 	settled, err := c.settle(ctx, asked.ID, given)
 	if err != nil {
 		return store.AgentApproval{}, err

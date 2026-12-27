@@ -281,3 +281,40 @@ func TestWhatCannotBeAllowedAlways(t *testing.T) {
 		})
 	}
 }
+
+func TestAlwaysIsNeverKeptForAComputerThatIsAway(t *testing.T) {
+	t.Parallel()
+	b := newRulesBench(t)
+	question := nodelink.AgentApproval{
+		ID: uuid.Must(uuid.NewV7()).String(), SessionID: b.session, Run: 1, Tool: "Bash", Summary: "command: pnpm test", Command: commandIn(shop, "web", "pnpm test"),
+	}
+	asked := b.askFor(question)
+	asked.cancel()
+	asked.waitForLoss(t)
+	always := func(keep bool) int {
+		return b.phone.Post("/agent-approvals/"+asked.id+"/decision", map[string]any{"decision": "allow", "keep": keep, "always": map[string]any{"nodeIds": []string{workshop}}}).Code
+	}
+	for _, keep := range []bool{false, true} {
+		coretest.WantStatus(t, always(keep), http.StatusServiceUnavailable)
+	}
+	if open := b.approval(asked.id); open.Status != statusPending || open.KeptAnswer != nil {
+		t.Fatalf("the request is %+v", open)
+	}
+
+	b.keep(b.phone, asked.id, "allow")
+	for _, keep := range []bool{false, true} {
+		coretest.WantStatus(t, always(keep), http.StatusConflict)
+	}
+	if kept := b.rules(); len(kept) > 0 {
+		t.Fatalf("a yes that only waits made the rules %+v", kept)
+	}
+	if !b.askFor(question).wait(t).Allowed {
+		t.Fatal("the kept yes did not reach the computer")
+	}
+	if kept := b.rules(); len(kept) > 0 {
+		t.Fatalf("a kept yes made the rules %+v", kept)
+	}
+	if _, isAllowed := b.runs(workshop, b.session, commandIn(shop, "web", "pnpm test")); isAllowed {
+		t.Fatal("the next one was allowed without a question")
+	}
+}

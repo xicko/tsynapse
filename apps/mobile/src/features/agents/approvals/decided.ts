@@ -25,6 +25,11 @@ function decisionOf(approval: AgentApproval): string {
   }
 }
 
+const withoutAsking = 'Allowed without asking you';
+
+const isByRule = ({ status, decidedBy, ruleId }: AgentApproval) =>
+  status === 'allowed' && !decidedBy && ruleId !== undefined;
+
 export function keptAnswerName(approval: AgentApproval): string {
   const { decision, reason } = approval.keptAnswer ?? {};
   const kind = kindOf(approval);
@@ -48,6 +53,7 @@ export function outcomeInShort(approval: AgentApproval): string | undefined {
   if (approval.status === 'pending') return undefined;
   if (approval.status === 'expired')
     return approval.keptAnswer ? 'Too late' : 'Not answered in time';
+  if (isByRule(approval)) return withoutAsking;
   return approval.decidedBy ? decisionOf(approval) : 'Closed';
 }
 

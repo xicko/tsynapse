@@ -9,40 +9,19 @@ import { NotSearched } from './not-searched';
 type SearchedComputersProps = {
   readonly hosts: readonly Host[];
   readonly words: string;
-  readonly renderQuestion: (node: Host['node']) => ReactElement;
   readonly renderAnswer: (node: Host['node']) => ReactElement;
 };
 
-const idOf = ({ node }: Host) => node.id;
-const isAsked = ({ obstacle }: Host) => obstacle === undefined;
-
-export function SearchedComputers({
-  hosts,
-  words,
-  renderQuestion,
-  renderAnswer,
-}: SearchedComputersProps) {
-  const [searchedAtFirst] = useState(() => new Set(hosts.filter(isAsked).map(idOf)));
+export function SearchedComputers({ hosts, words, renderAnswer }: SearchedComputersProps) {
   return (
     <InOrderOfAnswers
       looking="Searching"
       looked="Searched"
       round={words}
       items={hosts}
-      idOf={idOf}
-      isAsked={isAsked}
-      renderQuestion={({ node }) => renderQuestion(node)}
-      renderItem={(host) => (
-        <Reveal
-          key={host.node.id}
-          open={isAsked(host)}
-          appears={!searchedAtFirst.has(host.node.id)}
-          follows={!searchedAtFirst.has(host.node.id)}
-          inGap="$5"
-        >
-          {renderAnswer(host.node)}
-        </Reveal>
-      )}
+      computerOf={({ node }) => node}
+      isAsked={({ obstacle }) => obstacle === undefined}
+      renderItem={({ node }) => renderAnswer(node)}
       after={<NotSearched hosts={hosts} here={useIsFocused()} />}
     />
   );

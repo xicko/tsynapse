@@ -68,7 +68,7 @@ type SummaryProps = {
 };
 
 function Summary(props: SummaryProps) {
-  const { session, changes, computer, range, turns, branch, awaitsBranch } = props;
+  const { session, changes, computer, range, turns, inWorktree, branch, awaitsBranch } = props;
   const now = useNow();
   const isPanel = usePanelPlace() !== undefined;
   const { added, removed } = changes;
@@ -98,7 +98,7 @@ function Summary(props: SummaryProps) {
         <TakeBackButton {...{ session, computer, turns, inWorktree, range }} />
         <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
-      <WhyNotTakenBack session={session} turns={turns} range={range} />
+      <WhyNotTakenBack {...{ session, turns, inWorktree, range }} />
       <BranchLine branch={branch} isAwaited={awaitsBranch} computer={computer} session={session} />
     </YStack>
   );
@@ -130,7 +130,7 @@ type FileListProps = SummaryProps & {
 const fileKey = ({ path }: AgentChangedFile) => path;
 
 function FileList(props: FileListProps) {
-  const { session, changes, computer, range, turns, branch, awaitsBranch } = props;
+  const { session, changes, computer, range, turns, inWorktree, branch, awaitsBranch } = props;
   const { refetch, picked, onPick } = props;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const { comments } = useComments(session.id);

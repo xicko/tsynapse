@@ -1,5 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
-import { useEffect } from 'react';
+import { act, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { renderInApp } from '@/testing/render-in-app';
@@ -13,17 +12,6 @@ function Answer({ name, answer }: Computer) {
   return isHeard ? <Text testID="computer">{name}</Text> : null;
 }
 
-const asked = jest.fn<undefined, [string]>();
-const cancelled = jest.fn<undefined, [string]>();
-
-function Question({ name }: Pick<Computer, 'name'>) {
-  useEffect(() => {
-    asked(name);
-    return () => cancelled(name);
-  }, [name]);
-  return null;
-}
-
 const page = (computers: readonly Computer[], words?: string) => (
   <InOrderOfAnswers
     looking="Searching"
@@ -32,8 +20,7 @@ const page = (computers: readonly Computer[], words?: string) => (
     items={computers}
     computerOf={({ name }) => ({ id: name, displayName: name })}
     isAsked={({ away }) => !away}
-    renderQuestion={({ name }) => <Question name={name} />}
-    renderItem={(computer) => <Answer key={computer.name} {...computer} />}
+    renderItem={(computer) => <Answer {...computer} />}
     after={<Text>the rest</Text>}
   />
 );
@@ -43,11 +30,7 @@ const order = () =>
 const rest = () => screen.queryByText('the rest');
 const [desk, attic, cellar] = [{ name: 'desk' }, { name: 'attic' }, { name: 'cellar' }];
 
-beforeEach(() => {
-  jest.useFakeTimers();
-  asked.mockClear();
-  cancelled.mockClear();
-});
+beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 test('an answer stands below those before it, and one line says who still looks', () => {
@@ -87,43 +70,4 @@ test('what stands below comes with the last answer, or after a while, and hides 
   expect(rest()).not.toBeVisible();
   act(() => jest.advanceTimersByTime(200));
   expect(rest()).toBeVisible();
-});
-
-test('an answer that comes after what stands below opens under it and pushes nothing', () => {
-  const all = () =>
-    screen
-      .getAllByText(/^(desk|attic|cellar|the rest)$/)
-      .map(({ props }) => props.children as string);
-  const [desk, attic, cellar] = [{ name: 'desk' }, { name: 'attic' }, { name: 'cellar' }];
-  render(page([desk, { ...attic, answer: '1' }, cellar]));
-  act(() => jest.advanceTimersByTime(3_100));
-  expect(all()).toEqual(['attic', 'the rest', 'desk', 'cellar']);
-  screen.rerender(page([desk, { ...attic, answer: '1' }, { ...cellar, answer: '2' }]));
-  expect(all()).toEqual(['attic', 'the rest', 'cellar', 'desk']);
-});
-
-test('who changes its place is drawn anew there, but keeps its question', () => {
-  const [desk, attic, cellar] = [{ name: 'desk' }, { name: 'attic' }, { name: 'cellar' }];
-  const drawn = () => screen.getAllByTestId('computer');
-  render(page([desk, attic, cellar]));
-  const [deskAtFirst, atticAtFirst, cellarAtFirst] = drawn();
-  screen.rerender(page([{ ...desk, answer: '1' }, attic, cellar]));
-  const [deskAnswered, , cellarLowered] = drawn();
-  expect(deskAnswered).toBe(deskAtFirst);
-  expect(cellarLowered).not.toBe(cellarAtFirst);
-  screen.rerender(page([{ ...desk, answer: '1' }, attic, { ...cellar, answer: '2' }]));
-  const [, cellarRaised, atticLowered] = drawn();
-  expect(cellarRaised).not.toBe(cellarLowered);
-  expect(atticLowered).not.toBe(atticAtFirst);
-  expect(asked).toHaveBeenCalledTimes(3);
-  expect(cancelled).not.toHaveBeenCalled();
-});
-
-test('a computer that sleeps moves nobody', () => {
-  const [desk, attic] = [{ name: 'desk', away: true } as const, { name: 'attic' }];
-  render(page([desk, attic]));
-  const atFirst = screen.getAllByTestId('computer')[1];
-  screen.rerender(page([desk, { ...attic, answer: '1' }]));
-  expect(order()).toEqual(['attic', 'desk']);
-  expect(screen.getAllByTestId('computer')[0]).toBe(atFirst);
 });

@@ -418,7 +418,7 @@ export function installFakeAgents() {
     });
     hub.answer('post', '/agent-approvals/{approvalId}/decision', (request) => {
       const { keep, ...given } = request.body as DecideApprovalInputBody;
-      const { decision, reason, forSession, answers } = given;
+      const { decision, reason, forSession, always, answers } = given;
       const approval = approvalIn(request);
       if (keep) {
         const givenAt = new Date().toISOString();

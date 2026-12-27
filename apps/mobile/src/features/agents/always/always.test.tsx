@@ -120,6 +120,33 @@ describe('a yes that lasts', () => {
     expect(button('Allow for this session')).toBeEnabled();
   });
 
+  test('is not offered while the computer is away, because it is never kept for later', async () => {
+    const away = { trust: trusted, connected: false };
+    hub.answer('get', '/nodes', () => ({ items: [computer('desk', away)] }));
+    await openRequest({ command: { ...command, policy: 'edit' } });
+    expect(screen.getByText('Goes out when desk is back.')).toBeOnTheScreen();
+    expect(button('Allow for this session')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Always…' })).toBeNull();
+    expect(screen.queryByText(/“Always”/)).toBeNull();
+
+    hub.answer('get', '/nodes', () => ({ items: [computer('desk', { trust: trusted })] }));
+    await agents.hub.connect();
+    expect(await screen.findByRole('button', { name: 'Always…' })).toBeEnabled();
+  });
+
+  test('is not kept when the computer leaves while the sheet is open', async () => {
+    const detail = 'the computer is not connected, so it cannot receive the answer';
+    await openRequest({ command: { ...command, policy: 'edit' } });
+    fireEvent.press(button('Always…'));
+    await screen.findByText(warning);
+    await agents.wait(doubleTap);
+    agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
+    hub.fail('post', '/agent-approvals/{approvalId}/decision', 503, { detail });
+    fireEvent.press(button('Always allow'));
+    expect(await screen.findByText('Your answer was not confirmed')).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow', always: { nodeIds: ['desk'] } }]);
+  });
+
   test('is not offered on a device that may not trust the computer', async () => {
     hub.answer('get', '/nodes', () => ({
       items: [computer('desk', { trust: { given: [], mayAllow: false } })],

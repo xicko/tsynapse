@@ -3,7 +3,7 @@ import { TriangleAlert } from '@tamagui/lucide-icons';
 import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { makeRuleFrom } from '@/features/rules/rule-start';
 import { LatePart } from '@/queries/late-part';

@@ -56,7 +56,7 @@ func (k keptAnswer) given() answer {
 
 func (k keptAnswer) isRepeatedBy(given answer) bool {
 	own := k.given()
-	return own.allow == given.allow && own.forSession == given.forSession && own.reason == given.reason &&
+	return len(given.always) == 0 && own.allow == given.allow && own.forSession == given.forSession && own.reason == given.reason &&
 		slices.EqualFunc(own.answers, given.answers, func(one, other AgentAnswer) bool { return reflect.DeepEqual(one, other) })
 }
 

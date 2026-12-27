@@ -162,12 +162,9 @@ func (s *Service) fillArtifact(ctx context.Context, sessionID uuid.UUID, address
 		SessionID: sessionID, Address: address, Path: storable(place), ContentID: &opened.ID, Sha256: hex.EncodeToString(opened.content.Sha256),
 	})
 	if err != nil {
-		return fmt.Errorf("mark a page as reviewed: %w", err)
+		return fmt.Errorf("note the page of what an agent named: %w", err)
 	}
-	if reviewed == 0 {
-		return nil
-	}
-	return s.wereReviewed(ctx, []uuid.UUID{sessionID})
+	return nil
 }
 
 func (s *Service) artifactsOf(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]AgentArtifactCount, error) {

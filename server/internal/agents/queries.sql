@@ -370,7 +370,7 @@ RETURNING *;
 
 -- name: DecideAgentApproval :one
 UPDATE agent_approvals
-SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7,
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7, rule_id = $8,
     kept_answer = CASE WHEN $4 = '' THEN kept_answer END
 WHERE id = $1 AND status = 'pending'
 RETURNING *;

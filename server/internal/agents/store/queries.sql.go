@@ -225,6 +225,39 @@ func (q *Queries) CountAgentApprovalRules(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const countAgentArtifacts = `-- name: CountAgentArtifacts :many
+SELECT session_id, count(*) AS all_of_them, count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review
+FROM agent_artifacts
+WHERE session_id = ANY($1::uuid[])
+GROUP BY session_id
+`
+
+type CountAgentArtifactsRow struct {
+	SessionID uuid.UUID
+	AllOfThem int64
+	ToReview  int64
+}
+
+func (q *Queries) CountAgentArtifacts(ctx context.Context, sessionIds []uuid.UUID) ([]CountAgentArtifactsRow, error) {
+	rows, err := q.db.Query(ctx, countAgentArtifacts, sessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountAgentArtifactsRow{}
+	for rows.Next() {
+		var i CountAgentArtifactsRow
+		if err := rows.Scan(&i.SessionID, &i.AllOfThem, &i.ToReview); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countAgentContinuations = `-- name: CountAgentContinuations :one
 SELECT count(*) FROM agent_continuations
 WHERE session_id = $1 AND reason = $2 AND at > $3
@@ -523,9 +556,9 @@ func (q *Queries) CountWaitingAgentProjects(ctx context.Context, ids []uuid.UUID
 }
 
 const createAgentApproval = `-- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper, command)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id
 `
 
 type CreateAgentApprovalParams struct {
@@ -576,6 +609,8 @@ func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprov
 		&i.Answers,
 		&i.Helper,
 		&i.KeptAnswer,
+		&i.Command,
+		&i.RuleID,
 	)
 	return i, err
 }
@@ -998,10 +1033,10 @@ func (q *Queries) CreateAgentTodo(ctx context.Context, arg CreateAgentTodoParams
 
 const decideAgentApproval = `-- name: DecideAgentApproval :one
 UPDATE agent_approvals
-SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7,
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7, rule_id = $8,
     kept_answer = CASE WHEN $4 = '' THEN kept_answer END
 WHERE id = $1 AND status = 'pending'
-RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id
 `
 
 type DecideAgentApprovalParams struct {
@@ -1046,6 +1081,8 @@ func (q *Queries) DecideAgentApproval(ctx context.Context, arg DecideAgentApprov
 		&i.Answers,
 		&i.Helper,
 		&i.KeptAnswer,
+		&i.Command,
+		&i.RuleID,
 	)
 	return i, err
 }
@@ -1187,9 +1224,75 @@ func (q *Queries) EndScheduledAgentWork(ctx context.Context, arg EndScheduledAge
 	return err
 }
 
+const fillAgentArtifact = `-- name: FillAgentArtifact :exec
+UPDATE agent_artifacts
+SET content_id = $1, sha256 = $2, address = coalesce(nullif(address, ''), $3::text)
+WHERE session_id = $4
+    AND ($3::text = ANY(spellings) OR path <> '' AND path = $5)
+    AND (address <> '' OR sha256 = $2)
+`
+
+type FillAgentArtifactParams struct {
+	ContentID *uuid.UUID
+	Sha256    string
+	Address   string
+	SessionID uuid.UUID
+	Path      string
+}
+
+func (q *Queries) FillAgentArtifact(ctx context.Context, arg FillAgentArtifactParams) error {
+	_, err := q.db.Exec(ctx, fillAgentArtifact,
+		arg.ContentID,
+		arg.Sha256,
+		arg.Address,
+		arg.SessionID,
+		arg.Path,
+	)
+	return err
+}
+
+const findAgentArtifact = `-- name: FindAgentArtifact :one
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+WHERE session_id = $1
+    AND (identity = $2 OR $3::text <> '' AND identity = 'address:' || $3::text)
+ORDER BY identity = $2 DESC
+LIMIT 1
+`
+
+type FindAgentArtifactParams struct {
+	SessionID uuid.UUID
+	Identity  string
+	Address   string
+}
+
+func (q *Queries) FindAgentArtifact(ctx context.Context, arg FindAgentArtifactParams) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, findAgentArtifact, arg.SessionID, arg.Identity, arg.Address)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Spellings,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+		&i.ToldAt,
+		&i.RemindedAt,
+	)
+	return i, err
+}
+
 const findAgentArtifactAt = `-- name: FindAgentArtifactAt :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
-WHERE session_id = $1 AND address = $2
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+WHERE session_id = $1 AND $2::text = ANY(spellings)
 ORDER BY id DESC
 LIMIT 1
 `
@@ -1214,6 +1317,7 @@ func (q *Queries) FindAgentArtifactAt(ctx context.Context, arg FindAgentArtifact
 		&i.ContentID,
 		&i.Sha256,
 		&i.Address,
+		&i.Spellings,
 		&i.Path,
 		&i.Seal,
 		&i.Recipient,
@@ -1663,6 +1767,15 @@ func (q *Queries) ForgetAgentApprovalRules(ctx context.Context, madeBefore time.
 	return err
 }
 
+const forgetAgentArtifact = `-- name: ForgetAgentArtifact :exec
+DELETE FROM agent_artifacts WHERE id = $1
+`
+
+func (q *Queries) ForgetAgentArtifact(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, forgetAgentArtifact, id)
+	return err
+}
+
 const forgetAgentMessage = `-- name: ForgetAgentMessage :exec
 WITH forgotten AS (
     DELETE FROM agent_continuations WHERE run_id = $1
@@ -1704,7 +1817,7 @@ func (q *Queries) ForgetUnknownAgentMessages(ctx context.Context, before time.Ti
 }
 
 const getAgentApproval = `-- name: GetAgentApproval :one
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer FROM agent_approvals WHERE id = $1
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id FROM agent_approvals WHERE id = $1
 `
 
 func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentApproval, error) {
@@ -1729,6 +1842,8 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 		&i.Answers,
 		&i.Helper,
 		&i.KeptAnswer,
+		&i.Command,
+		&i.RuleID,
 	)
 	return i, err
 }
@@ -2253,7 +2368,7 @@ func (q *Queries) IsLastAgentAnswer(ctx context.Context, arg IsLastAgentAnswerPa
 const keepAgentAnswer = `-- name: KeepAgentAnswer :one
 UPDATE agent_approvals SET kept_answer = $2
 WHERE id = $1 AND status = 'pending'
-RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id
 `
 
 type KeepAgentAnswerParams struct {
@@ -2283,8 +2398,48 @@ func (q *Queries) KeepAgentAnswer(ctx context.Context, arg KeepAgentAnswerParams
 		&i.Answers,
 		&i.Helper,
 		&i.KeptAnswer,
+		&i.Command,
+		&i.RuleID,
 	)
 	return i, err
+}
+
+const keepAgentApprovalRule = `-- name: KeepAgentApprovalRule :one
+INSERT INTO agent_approval_rules (id, key, node_id, line, repository, main, folder, policy, made_by, made_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (key) DO UPDATE SET policy = excluded.policy, made_by = excluded.made_by, made_at = excluded.made_at
+RETURNING id
+`
+
+type KeepAgentApprovalRuleParams struct {
+	ID         uuid.UUID
+	Key        string
+	NodeID     string
+	Line       string
+	Repository string
+	Main       string
+	Folder     string
+	Policy     string
+	MadeBy     string
+	MadeAt     time.Time
+}
+
+func (q *Queries) KeepAgentApprovalRule(ctx context.Context, arg KeepAgentApprovalRuleParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, keepAgentApprovalRule,
+		arg.ID,
+		arg.Key,
+		arg.NodeID,
+		arg.Line,
+		arg.Repository,
+		arg.Main,
+		arg.Folder,
+		arg.Policy,
+		arg.MadeBy,
+		arg.MadeAt,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const keepAgentMessage = `-- name: KeepAgentMessage :one
@@ -2691,7 +2846,7 @@ func (q *Queries) ListAgentApprovalRules(ctx context.Context, madeAfter time.Tim
 }
 
 const listAgentApprovals = `-- name: ListAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id FROM agent_approvals
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (created_at, id) < (
         SELECT earlier.created_at, earlier.id FROM agent_approvals AS earlier WHERE earlier.id = $1::uuid
     ))
@@ -2742,6 +2897,9 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 			&i.Questions,
 			&i.Answers,
 			&i.Helper,
+			&i.KeptAnswer,
+			&i.Command,
+			&i.RuleID,
 		); err != nil {
 			return nil, err
 		}
@@ -2754,7 +2912,7 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 }
 
 const listAgentArtifacts = `-- name: ListAgentArtifacts :many
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
 WHERE session_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -2787,6 +2945,7 @@ func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifacts
 			&i.ContentID,
 			&i.Sha256,
 			&i.Address,
+			&i.Spellings,
 			&i.Path,
 			&i.Seal,
 			&i.Recipient,
@@ -2804,7 +2963,7 @@ func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifacts
 }
 
 const listAgentArtifactsToReview = `-- name: ListAgentArtifactsToReview :many
-SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, session.title AS session_title
+SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, session.title AS session_title
 FROM agent_artifacts AS artifact
 JOIN agent_sessions AS session ON session.id = artifact.session_id
 WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.id < $1
@@ -2843,6 +3002,7 @@ func (q *Queries) ListAgentArtifactsToReview(ctx context.Context, arg ListAgentA
 			&i.AgentArtifact.ContentID,
 			&i.AgentArtifact.Sha256,
 			&i.AgentArtifact.Address,
+			&i.AgentArtifact.Spellings,
 			&i.AgentArtifact.Path,
 			&i.AgentArtifact.Seal,
 			&i.AgentArtifact.Recipient,
@@ -4959,7 +5119,7 @@ func (q *Queries) ListExistingAgentSessions(ctx context.Context, arg ListExistin
 }
 
 const listForgottenAgentApprovals = `-- name: ListForgottenAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id FROM agent_approvals
 WHERE status = 'pending' AND kept_answer IS NULL
     AND expires_at > $1
     AND ((reminded < 1 AND created_at <= $2) OR (reminded < 2 AND created_at <= $3))
@@ -5000,6 +5160,8 @@ func (q *Queries) ListForgottenAgentApprovals(ctx context.Context, arg ListForgo
 			&i.Answers,
 			&i.Helper,
 			&i.KeptAnswer,
+			&i.Command,
+			&i.RuleID,
 		); err != nil {
 			return nil, err
 		}
@@ -5456,7 +5618,7 @@ func (q *Queries) ListNamedAgentSessions(ctx context.Context, ids []uuid.UUID) (
 }
 
 const listOpenAgentApprovals = `-- name: ListOpenAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id FROM agent_approvals
 WHERE status = 'pending' AND kept_answer IS NULL AND expires_at > $1
 ORDER BY created_at, id
 `
@@ -5489,6 +5651,8 @@ func (q *Queries) ListOpenAgentApprovals(ctx context.Context, now time.Time) ([]
 			&i.Answers,
 			&i.Helper,
 			&i.KeptAnswer,
+			&i.Command,
+			&i.RuleID,
 		); err != nil {
 			return nil, err
 		}
@@ -5572,7 +5736,7 @@ func (q *Queries) ListOpenAgentTodos(ctx context.Context, sessionID uuid.UUID) (
 }
 
 const listOverdueAgentApprovals = `-- name: ListOverdueAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id FROM agent_approvals
 WHERE status = 'pending' AND expires_at <= $1
 ORDER BY id
 `
@@ -5605,6 +5769,8 @@ func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, now time.Time) 
 			&i.Answers,
 			&i.Helper,
 			&i.KeptAnswer,
+			&i.Command,
+			&i.RuleID,
 		); err != nil {
 			return nil, err
 		}
@@ -5617,7 +5783,7 @@ func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, now time.Time) 
 }
 
 const listPendingAgentApprovals = `-- name: ListPendingAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id FROM agent_approvals
 WHERE session_id = $1 AND status = 'pending'
 ORDER BY id
 `
@@ -5650,6 +5816,8 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 			&i.Answers,
 			&i.Helper,
 			&i.KeptAnswer,
+			&i.Command,
+			&i.RuleID,
 		); err != nil {
 			return nil, err
 		}
@@ -7097,7 +7265,7 @@ func (q *Queries) QueueAgentMessage(ctx context.Context, id uuid.UUID) error {
 }
 
 const remindOfAgentApproval = `-- name: RemindOfAgentApproval :one
-UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer
+UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id
 `
 
 type RemindOfAgentApprovalParams struct {
@@ -7127,8 +7295,31 @@ func (q *Queries) RemindOfAgentApproval(ctx context.Context, arg RemindOfAgentAp
 		&i.Answers,
 		&i.Helper,
 		&i.KeptAnswer,
+		&i.Command,
+		&i.RuleID,
 	)
 	return i, err
+}
+
+const removeAgentApprovalRule = `-- name: RemoveAgentApprovalRule :execrows
+DELETE FROM agent_approval_rules WHERE id = $1
+`
+
+func (q *Queries) RemoveAgentApprovalRule(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, removeAgentApprovalRule, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const removeAgentApprovalRulesOfNode = `-- name: RemoveAgentApprovalRulesOfNode :exec
+DELETE FROM agent_approval_rules WHERE node_id = $1
+`
+
+func (q *Queries) RemoveAgentApprovalRulesOfNode(ctx context.Context, nodeID string) error {
+	_, err := q.db.Exec(ctx, removeAgentApprovalRulesOfNode, nodeID)
+	return err
 }
 
 const removeAgentApprovals = `-- name: RemoveAgentApprovals :exec

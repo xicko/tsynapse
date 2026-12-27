@@ -34,8 +34,7 @@ export function ComputerAnswer<Data>({
   children,
 }: ComputerAnswerProps<Data>) {
   const problem = useProblem(error);
-  const hasAnswered = data !== undefined || problem !== undefined;
-  useTellAnswer(node.id, hasAnswered);
+  const isHeard = useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const isOlderHub = isMissing(error);
   const said = isOlderHub ? hubTooOld : problem ? sentence(problem) : data && noteOf(data);
   const failed = isOlderHub ? 'Not searched' : 'No answer';
@@ -53,7 +52,7 @@ export function ComputerAnswer<Data>({
           {isFetching ? 'Searching…' : status}
         </Text>
       </XStack>
-      <SmoothHeight key={hasAnswered ? 'answered' : 'asked'}>
+      <SmoothHeight>
         <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
           <YStack gap="$2">
             {data ? children(data) : null}

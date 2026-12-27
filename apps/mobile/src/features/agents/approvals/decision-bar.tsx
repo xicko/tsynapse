@@ -1,4 +1,4 @@
-import { Button, oneOff, scale, Text, useTypedText } from '@tsynapse/ui';
+import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -45,7 +45,7 @@ export function DecisionBar({
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
   const { get } = useComputers();
-  const { command } = approval;
+  const command = later === undefined ? approval.command : undefined;
   const asks = command && whyItAsks(command);
   const always =
     command && !asks && get(session.nodeId)?.trust?.mayAllow

@@ -46,7 +46,7 @@ func refusalOf(job store.Job, why cause) error {
 	if err != nil {
 		return err
 	}
-	if why.trigger != triggerSchedule && !why.confirmed && wanted.Command != nil && wanted.Command.AsksFirst {
+	if why.trigger != triggerSchedule && why.trigger != triggerReturn && !why.confirmed && wanted.Command != nil && wanted.Command.AsksFirst {
 		return errAsksFirst
 	}
 	return nil

@@ -270,12 +270,20 @@ func TestWhatWasThereBeforeCountsAsReviewed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := fs.ReadFile(migrations, "20261227000012_agents_artifacts.sql")
+	names, err := fs.Glob(migrations, "*_agents_artifacts*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	up, down, _ := strings.Cut(string(content), "-- +goose Down")
-	if _, err := b.fixture.Dependencies.Database.Exec(t.Context(), down+up); err != nil {
+	again := "DROP TABLE agent_artifacts;"
+	for _, name := range names {
+		content, err := fs.ReadFile(migrations, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		up, _, _ := strings.Cut(string(content), "-- +goose Down")
+		again += up
+	}
+	if _, err := b.fixture.Dependencies.Database.Exec(t.Context(), again); err != nil {
 		t.Fatal(err)
 	}
 	left := b.left(session.ID)

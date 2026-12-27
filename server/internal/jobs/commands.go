@@ -98,13 +98,17 @@ func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRu
 	}
 	result, told := s.commandOutcome(ctx, commandCall{job: job, run: run, wanted: wanted, isBack: isBack})
 	waitedBefore := result.waits && run.WaitUntil != nil
-	if ctx.Err() != nil || waitedBefore || run.Trigger == triggerSchedule && !result.failed {
+	if ctx.Err() != nil || waitedBefore || !result.failed && nobodyWaits(run) {
 		return result
 	}
 	if sent := s.push(ctx, job, run.ID, told, ""); sent.failed {
 		s.dependencies.Logger.Warn("a command ended without a message", "job", job.ID, "reason", sent.message)
 	}
 	return result
+}
+
+func nobodyWaits(run store.JobRun) bool {
+	return run.Trigger == triggerSchedule || run.Trigger == string(core.SourceRule)
 }
 
 func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result outcome, told string) {

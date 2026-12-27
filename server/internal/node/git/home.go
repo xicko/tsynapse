@@ -53,9 +53,7 @@ func (p Program) placeOf(ctx context.Context, folder string) (Home, error) {
 		}
 		lines[index] = path
 	}
-	home := Home{Top: lines[0], Main: mainFolder(lines[0], lines[1], lines[2]), IsApart: lines[1] != lines[2]}
-	home.Remote, err = p.remoteOf(ctx, folder)
-	return home, err
+	return Home{Top: lines[0], Main: mainFolder(lines[0], lines[1], lines[2]), IsApart: lines[1] != lines[2]}, nil
 }
 
 func mainFolder(top, own, common string) string {

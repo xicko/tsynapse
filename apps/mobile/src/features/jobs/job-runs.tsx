@@ -34,7 +34,7 @@ function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const { exitCode } = run;
   const code = exitCode ? `Code ${exitCode}` : undefined;
   const length = run.waited ? 'Waited for the computer' : runLength(run);
-  const facts = [triggers[run.trigger], wokenText(run), code, run.waitUntil ? undefined : length]
+  const facts = [startOf(run), wokenText(run), code, run.waitUntil ? undefined : length]
     .filter(Boolean)
     .join(' · ');
   const printsNow = isCommand(job) && run.status === 'running' && !run.waitUntil;
