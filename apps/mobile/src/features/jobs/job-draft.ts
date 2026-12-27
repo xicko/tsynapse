@@ -26,6 +26,7 @@ export type JobDraft = {
   readonly icon: IconName | undefined;
   readonly asksFirst: boolean | undefined;
   readonly wakes: boolean;
+  readonly waitHours: number;
   readonly pressed: boolean;
   readonly timeZone: string;
   readonly schedule: ScheduleDraft;
@@ -66,6 +67,7 @@ const noCommand = {
   icon: undefined,
   asksFirst: undefined,
   wakes: true,
+  waitHours: 0,
   pressed: true,
 } as const;
 
@@ -117,6 +119,7 @@ function commandOf(draft: JobDraft, problems: JobProblems): JobCommand {
     ...(folder ? { folder } : {}),
     ...(asksFirst ? { asksFirst } : {}),
     ...(draft.wakes ? { wake: true } : {}),
+    ...(draft.waitHours ? { waitHours: draft.waitHours } : {}),
   };
 }
 
@@ -160,7 +163,7 @@ export function checkDraft(draft: JobDraft): Checked {
 }
 
 function sameCommand(first: JobCommand | undefined, second: JobCommand | undefined): boolean {
-  return (['nodeId', 'line', 'folder', 'icon', 'asksFirst', 'wake'] as const).every(
+  return (['nodeId', 'line', 'folder', 'icon', 'asksFirst', 'wake', 'waitHours'] as const).every(
     (key) => (first?.[key] || '') === (second?.[key] || ''),
   );
 }

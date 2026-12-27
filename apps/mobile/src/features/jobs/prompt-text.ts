@@ -35,8 +35,10 @@ export function canRun({ kind, parameters, waitsForYes }: Runnable): boolean {
   return kind !== 'agent_prompt' || Boolean(parameters.agent?.text);
 }
 
-export function waitText({ status, message }: Pick<JobRun, 'status' | 'message'>) {
-  if (status !== 'running') return undefined;
+type Open = Pick<JobRun, 'status' | 'message' | 'asksSince'>;
+
+export function waitText({ status, message, asksSince }: Open) {
+  if (status !== 'running' || asksSince) return undefined;
   return message ? `waits, because ${message}` : 'running now';
 }
 

@@ -21,7 +21,8 @@ export function openJob({ id }: Pick<Job, 'id'>): void {
   else router.push({ pathname: '/jobs/[jobId]', params: { jobId: id } });
 }
 
-export const isRunning = ({ lastRun }: Pick<Job, 'lastRun'>) => lastRun?.status === 'running';
+export const isRunning = ({ lastRun }: Pick<Job, 'lastRun'>) =>
+  lastRun?.status === 'running' && !lastRun.waitUntil;
 
 export function editJob(job: Job): void {
   if (job.kind === 'agent_prompt') openLater({ kind: 'job', job });

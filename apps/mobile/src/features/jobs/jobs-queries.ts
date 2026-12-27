@@ -29,7 +29,7 @@ const whileItLasts = 30_000;
 const beginning = 60_000;
 
 function lookAgainAfter(runs: readonly (JobRun | undefined)[]): number | false {
-  const open = runs.filter((run) => run?.status === 'running');
+  const open = runs.filter((run) => run?.status === 'running' && !run.waitUntil);
   if (open.length === 0) return false;
   const newest = Math.max(...open.map((run) => Date.parse(run?.startedAt ?? '')));
   return Date.now() - newest < beginning ? whileItBegins : whileItLasts;
@@ -124,7 +124,7 @@ export function useChangeJob(jobId: string) {
     mutationFn: (change: UpdateJobInputBody) =>
       orWithoutWake(change, (body) =>
         unwrap(api.PATCH('/jobs/{jobId}', { params: { path: { jobId } }, body })),
-      ),
+      ).catch(explainOlderHub),
     onSuccess: (job) => storeJob(queryClient, job),
     onSettled: () => refreshJobs(queryClient),
   });

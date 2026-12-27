@@ -5,7 +5,7 @@ import { hubTooOld } from '@/hub/needs-update';
 import { hasUnknownProperty } from '@/hub/unknown-property';
 
 export function explainOlderHub(error: unknown): never {
-  if ('kind' in fieldErrors(error)) {
+  if ('kind' in fieldErrors(error) || hasUnknownProperty(error)) {
     throw new ApiError(422, { type: 'about:blank', detail: hubTooOld });
   }
   throw error;

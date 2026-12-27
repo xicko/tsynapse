@@ -15,6 +15,7 @@ import { useJobRuns } from './jobs-queries';
 import { SessionLink } from './prompt-target';
 import { wokenText } from './prompt-text';
 import { RunOutput } from './run-output';
+import { WaitingRun } from './waiting-run';
 
 const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand', rule: 'By a rule', tag: 'By a tag' };
@@ -32,14 +33,17 @@ type RunRowProps = {
 function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const { exitCode } = run;
   const code = exitCode ? `Code ${exitCode}` : undefined;
-  const facts = [startOf(run), wokenText(run), code, runLength(run)].filter(Boolean).join(' · ');
-  const printsNow = isCommand(job) && run.status === 'running';
+  const length = run.waited ? 'Waited for the computer' : runLength(run);
+  const facts = [triggers[run.trigger], wokenText(run), code, run.waitUntil ? undefined : length]
+    .filter(Boolean)
+    .join(' · ');
+  const printsNow = isCommand(job) && run.status === 'running' && !run.waitUntil;
   const saysMore = run.status !== 'succeeded' || !run.hasOutput;
   return (
     <LinedRow flexDirection="column" items="stretch" gap="$1">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
-        <Text fontWeight="600" color={runState(run).color}>
-          {runLabel(run)}
+        <Text fontWeight="600" color={runState(run, job.kind).color}>
+          {runLabel(run, job.kind)}
         </Text>
         <Text fontSize="$2" color="$textMuted">
           {facts}
@@ -52,6 +56,7 @@ function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
       {run.hasOutput || printsNow ? (
         <RunOutput jobId={job.id} name={job.name} run={run} opens={newest} />
       ) : null}
+      {run.waitUntil ? <WaitingRun job={job} run={run} until={run.waitUntil} now={now} /> : null}
       {delivery ? (
         <Text fontSize="$2" color="$textMuted">
           {delivery}

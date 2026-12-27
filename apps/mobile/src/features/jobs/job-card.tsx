@@ -16,6 +16,7 @@ import { JobSwitch } from './job-switch';
 import { kindLabel, runState, subjectOf } from './job-text';
 import { canRun, isDone, limitText, overText } from './prompt-text';
 import { PromptTarget } from './prompt-target';
+import { hoursInWords } from './when-away';
 import { editJob, useJobActions } from './use-job-menu';
 
 type JobCardProps = {
@@ -32,7 +33,7 @@ function nextRun(job: Job, now: number): string | undefined {
   return `Next: ${timeHereAndIn(nextRunAt, timeZone, now)}, ${timeUntil(nextRunAt, now)}`;
 }
 
-function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: number }) {
+function LastRun({ job: { lastRun, kind }, now }: { readonly job: Job; readonly now: number }) {
   if (!lastRun) {
     return (
       <Text fontSize="$2" color="$textMuted">
@@ -40,7 +41,7 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
       </Text>
     );
   }
-  const { label, color } = runState(lastRun);
+  const { label, color } = runState(lastRun, kind);
   const { startedAt, message, status } = lastRun;
   return (
     <YStack>
@@ -63,11 +64,12 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
 
 type SubjectProps = { readonly command: JobCommand; readonly computer: string };
 
-function CommandSubject({ command: { folder, line }, computer }: SubjectProps) {
+function CommandSubject({ command: { folder, line, waitHours }, computer }: SubjectProps) {
+  const where = folder ? `On ${computer}, in ${folder}` : `On ${computer}`;
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$textMuted">
-        {folder ? `On ${computer}, in ${folder}` : `On ${computer}`}
+        {waitHours ? `${where} · Waits up to ${hoursInWords(waitHours)}` : where}
       </Text>
       <View bg="$field" rounded="$4" p="$3">
         <PlainText code fontSize="$2">

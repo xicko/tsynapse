@@ -1,6 +1,6 @@
 import type { Job, JobRun } from '@tsynapse/api';
 
-import { exactTime, spanUntil, timeAgo } from '@/time/format-time';
+import { comingTime, exactTime, spanUntil, timeAgo } from '@/time/format-time';
 
 import { isPressed } from './commands';
 import type { JobKind } from './job-draft';
@@ -24,12 +24,16 @@ export function kindLabel(kind: JobKind): string {
   return jobKinds.find(({ value }) => value === kind)?.label ?? kind;
 }
 
-export function runState({ status }: Pick<JobRun, 'status'>) {
-  return runStates[status];
+type Shown = Pick<JobRun, 'status' | 'waitUntil'>;
+
+export function runState({ status, waitUntil }: Shown, kind: JobKind) {
+  if (waitUntil) return { label: 'Waiting', color: '$textMuted' } as const;
+  const state = runStates[status];
+  return status === 'skipped' && kind === 'command' ? { ...state, label: 'Did not run' } : state;
 }
 
-export function runLabel(run: Pick<JobRun, 'status' | 'count'>): string {
-  const { label } = runState(run);
+export function runLabel(run: Shown & Pick<JobRun, 'count'>, kind: JobKind): string {
+  const { label } = runState(run, kind);
   return run.count ? `${label} ${run.count.toLocaleString('en')} times` : label;
 }
 
@@ -44,15 +48,25 @@ export function isFailing(job: Failing): boolean {
   return job.enabled && !isPressed(job) && job.lastRun?.status === 'failed';
 }
 
-export function lastEndOf({ lastRun }: Pick<Job, 'lastRun'>, now: number): string | undefined {
+type Ending = Pick<Job, 'lastRun' | 'parameters'>;
+
+export function lastEndOf({ lastRun, parameters }: Ending, now: number): string | undefined {
   if (!lastRun) return 'Never ran';
-  if (lastRun.status === 'running') return lastRun.message ? 'Waking the computer…' : 'Running…';
-  return lastRun.status === 'failed' ? undefined : `Done ${timeAgo(lastRun.startedAt, now)}`;
+  const { status, message, startedAt, waitUntil, asksSince } = lastRun;
+  if (status === 'failed' || asksSince) return undefined;
+  if (status === 'skipped') return `Did not run: ${message}`;
+  if (waitUntil) {
+    const then = parameters.command?.asksFirst ? 'Asks again' : 'Runs';
+    return `${then} when it is back, until ${comingTime(waitUntil, now)}`;
+  }
+  if (status === 'running') return message ? 'Waking the computer…' : 'Running…';
+  return `Done ${timeAgo(startedAt, now)}`;
 }
 
 export function problemOfCommand(job: Job, now: number): string | undefined {
   if (job.waitsForYes) return 'Waits for your yes';
   const { lastRun } = job;
+  if (lastRun?.asksSince) return 'The computer is back. Press to run it';
   if (lastRun?.status !== 'failed') return undefined;
   return [`Failed ${timeAgo(lastRun.startedAt, now)}`, lastRun.message].filter(Boolean).join(' · ');
 }

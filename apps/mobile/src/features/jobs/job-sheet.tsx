@@ -39,6 +39,7 @@ import { KindFields } from './kind-fields';
 import { describeSchedule, toExpression } from './schedule/schedule';
 import { ScheduleFields } from './schedule/schedule-fields';
 import { TimeZoneField } from './time-zone-field';
+import { WhenAway } from './when-away';
 
 const sheetId = 'job-sheet';
 
@@ -175,6 +176,9 @@ function JobForm({ job, commandOn }: JobFormProps) {
         wakes={draft.wakes}
         onChange={(wakes) => change({ wakes })}
       />
+      <Reveal open={isCommand} follows inGap="$4">
+        <WhenAway draft={draft} onChange={change} />
+      </Reveal>
       <Reveal open={isTimed} follows inGap="$4">
         <YStack gap="$4">
           <ScheduleFields
