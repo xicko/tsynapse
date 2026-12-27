@@ -36,7 +36,10 @@ const browser = {
   preset: 'jest-expo/web',
   displayName: 'browser',
   setupFiles: ['<rootDir>/src/testing/browser.js'],
-  setupFilesAfterEnv: [require.resolve('@tsynapse/ui/jest/standing-clock')],
+  setupFilesAfterEnv: [
+    require.resolve('@tsynapse/ui/jest/standing-clock'),
+    require.resolve('@tsynapse/ui/jest/in-english'),
+  ],
   moduleNameMapper: {
     ...moduleNameMapper,
     '\\.css$': '<rootDir>/src/testing/empty.js',

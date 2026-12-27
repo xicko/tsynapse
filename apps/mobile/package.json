@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "main": "expo-router/entry",
+  "main": "./index",
   "scripts": {
     "android": "expo run:android",
     "build": "pnpm export:web && node scripts/check-export.mjs && node scripts/check-webkit.mjs && node scripts/check-start.mjs && node scripts/first-bundle.mjs",
@@ -49,6 +49,8 @@
   },
   "dependencies": {
     "@legendapp/list": "3.10.0",
+    "@lingui/core": "catalog:",
+    "@lingui/message-utils": "6.13.0",
     "@lodev09/react-native-true-sheet": "catalog:",
     "@noble/hashes": "^2.5.1",
     "@tamagui/lucide-icons": "catalog:",
@@ -88,6 +90,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-tailscale-check": "^0.2.0",
     "expo-video": "~58.0.14",
+    "intl-pluralrules": "2.0.1",
     "pdfjs-dist": "~6.5.438",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -107,6 +110,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",

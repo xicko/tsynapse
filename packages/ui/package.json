@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./fonts": "./src/fonts/index.ts",
     "./jest": "./jest/index.js",
+    "./jest/in-english": "./jest/in-english.js",
     "./jest/in-turn": "./jest/in-turn.js",
     "./jest/standing-clock": "./jest/standing-clock.js",
     "./testing": "./src/testing/contrast.ts",
@@ -38,6 +39,7 @@
   },
   "dependencies": {
     "@internationalized/date": "3.12.4",
+    "@lingui/core": "catalog:",
     "@tamagui/animations-css": "catalog:",
     "@tamagui/config": "catalog:",
     "@tamagui/lucide-icons": "catalog:",
@@ -52,6 +54,7 @@
   },
   "devDependencies": {
     "@babel/plugin-transform-dynamic-import": "7.29.17",
+    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "catalog:",
     "@types/d3-scale": "4.0.9",

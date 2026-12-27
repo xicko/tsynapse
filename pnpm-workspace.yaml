@@ -3,6 +3,8 @@ packages:
   - packages/*
 
 catalog:
+  '@lingui/babel-plugin-lingui-macro': 6.13.0
+  '@lingui/core': 6.13.0
   '@lodev09/react-native-true-sheet': 4.2.3
   '@tamagui/animations-css': 1.127.1
   '@tamagui/config': 1.127.1

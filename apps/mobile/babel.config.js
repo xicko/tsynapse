@@ -26,6 +26,6 @@ module.exports = (api) => {
   api.cache.forever();
   return {
     presets: ['babel-preset-expo'],
-    plugins: [iconImports],
+    plugins: ['@lingui/babel-plugin-lingui-macro', iconImports],
   };
 };

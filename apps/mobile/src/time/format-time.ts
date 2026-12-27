@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { shortMonth, shortWeekday } from '@tsynapse/ui/dates/names';
 
 const second = 1_000;
@@ -7,13 +8,47 @@ const day = 24 * hour;
 const nearlyWhole = 1.02;
 const daysWithAWeekdayName = 6;
 
-const units = [
-  { one: 'year', many: 'years', length: 365 * day },
-  { one: 'month', many: 'months', length: 30 * day },
-  { one: 'day', many: 'days', length: day },
-  { one: 'h', many: 'h', length: hour },
-  { one: 'min', many: 'min', length: minute },
-] as const;
+const minutesInWords = (minutes: number) => t`${minutes} min`;
+
+type Unit = {
+  readonly length: number;
+  readonly span: (count: number) => string;
+  readonly ago: (count: number) => string;
+  readonly ahead: (count: number) => string;
+};
+
+const units: readonly Unit[] = [
+  {
+    length: 365 * day,
+    span: (count) => plural(count, { one: '# year', other: '# years' }),
+    ago: (count) => plural(count, { one: '# year ago', other: '# years ago' }),
+    ahead: (count) => plural(count, { one: 'in # year', other: 'in # years' }),
+  },
+  {
+    length: 30 * day,
+    span: (count) => plural(count, { one: '# month', other: '# months' }),
+    ago: (count) => plural(count, { one: '# month ago', other: '# months ago' }),
+    ahead: (count) => plural(count, { one: 'in # month', other: 'in # months' }),
+  },
+  {
+    length: day,
+    span: (count) => plural(count, { one: '# day', other: '# days' }),
+    ago: (count) => plural(count, { one: '# day ago', other: '# days ago' }),
+    ahead: (count) => plural(count, { one: 'in # day', other: 'in # days' }),
+  },
+  {
+    length: hour,
+    span: (hours) => t`${hours} h`,
+    ago: (hours) => t`${hours} h ago`,
+    ahead: (hours) => t`in ${hours} h`,
+  },
+  {
+    length: minute,
+    span: minutesInWords,
+    ago: (minutes) => t`${minutes} min ago`,
+    ahead: (minutes) => t`in ${minutes} min`,
+  },
+];
 
 function twoDigits(value: number): string {
   return String(value).padStart(2, '0');
@@ -47,29 +82,29 @@ export function daysBetween(time: Date, now: number): number {
 export function dayName(at: string, now: number): string {
   const time = new Date(at);
   const past = daysBetween(time, now);
-  if (past <= 0) return 'Today';
-  if (past === 1) return 'Yesterday';
+  if (past <= 0) return t`Today`;
+  if (past === 1) return t`Yesterday`;
   return `${shortWeekday(time.getDay())} ${dateOf(time, now)}`;
 }
 
-function timeSpan(length: number): string | undefined {
+function inUnits(length: number, words: 'span' | 'ago' | 'ahead'): string | undefined {
   const unit = units.find((candidate) => length >= candidate.length);
-  if (!unit) return undefined;
-  const count = Math.floor(length / unit.length);
-  return `${count} ${count === 1 ? unit.one : unit.many}`;
+  return unit?.[words](Math.floor(length / unit.length));
 }
 
+const lengthUntil = (at: string, now: number) => (Date.parse(at) - now) * nearlyWhole;
+
 export function timeAgo(at: string, now: number): string {
-  const span = timeSpan(now - Date.parse(at));
-  return span ? `${span} ago` : 'just now';
+  return inUnits(now - Date.parse(at), 'ago') ?? t`just now`;
 }
 
 export function spanUntil(at: string, now: number): string {
-  return timeSpan((Date.parse(at) - now) * nearlyWhole) ?? 'less than a minute';
+  return inUnits(lengthUntil(at, now), 'span') ?? t`less than a minute`;
 }
 
 export function timeUntil(at: string, now: number): string {
-  return Date.parse(at) <= now ? 'now' : `in ${spanUntil(at, now)}`;
+  if (Date.parse(at) <= now) return t`now`;
+  return inUnits(lengthUntil(at, now), 'ahead') ?? t`in less than a minute`;
 }
 
 export function clockTime(at: string | number, now: number): string {
@@ -81,7 +116,8 @@ export function clockTime(at: string | number, now: number): string {
 
 export function sinceTime(at: string, now: number): string {
   const time = new Date(at);
-  return daysBetween(time, now) === 1 ? `yesterday ${clockOf(time)}` : clockTime(at, now);
+  const clock = clockOf(time);
+  return daysBetween(time, now) === 1 ? t`yesterday ${clock}` : clockTime(at, now);
 }
 
 export function comingTime(at: string, now: number): string {
@@ -99,8 +135,8 @@ export function untilTime(at: string, now: number): string {
 export function shortTime(at: string, now: number): string {
   const time = new Date(at);
   const passed = now - time.getTime();
-  if (passed < minute) return 'now';
-  if (passed < hour) return `${Math.floor(passed / minute)} min`;
+  if (passed < minute) return t`now`;
+  if (passed < hour) return minutesInWords(Math.floor(passed / minute));
   return daysBetween(time, now) > daysWithAWeekdayName ? dateOf(time, now) : clockTime(at, now);
 }
 
@@ -130,7 +166,7 @@ export function clockInZone(at: string, timeZone: string): string | undefined {
 export function timeHereAndIn(at: string, timeZone: string, now: number): string {
   const there = clockInZone(at, timeZone);
   const here = fullTime(at, now);
-  return there === undefined || here.endsWith(there) ? here : `${here} (${there} in ${timeZone})`;
+  return there === undefined || here.endsWith(there) ? here : t`${here} (${there} in ${timeZone})`;
 }
 
 export function timeLeft(until: string, now: number): string | undefined {
@@ -140,10 +176,10 @@ export function timeLeft(until: string, now: number): string | undefined {
 
 function lengthOf(seconds: number): string {
   if (seconds < hour / second) return stopwatch(seconds);
-  const minutes = Math.floor(seconds / 60);
-  return [`${Math.floor(minutes / 60)} h`, minutes % 60 ? `${minutes % 60} min` : '']
-    .filter(Boolean)
-    .join(' ');
+  const allMinutes = Math.floor(seconds / 60);
+  const hours = Math.floor(allMinutes / 60);
+  const minutes = allMinutes % 60;
+  return minutes === 0 ? t`${hours} h` : t`${hours} h ${minutes} min`;
 }
 
 export function timeTaken(from: string, until: number): string {
