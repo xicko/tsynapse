@@ -6,4 +6,7 @@ export function noteMove(): void {
   movedAt = Date.now();
 }
 
-export const hasJustMoved = (): boolean => Date.now() - movedAt < doubleTap;
+export function hasJustMoved(): boolean {
+  const since = Date.now() - movedAt;
+  return since >= 0 && since < doubleTap;
+}
