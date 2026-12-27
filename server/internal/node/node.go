@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/comeback"
 	"github.com/xicko/tsynapse/server/internal/node/logins"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/node/room"
@@ -40,6 +41,7 @@ type Node struct {
 	about   func() nodelink.Machine
 	disks   *room.Watcher
 	logins  *logins.Keeper
+	before  *comeback.Keeper
 	vitals  *vitals.Meter
 	logger  *slog.Logger
 	address string
@@ -73,6 +75,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		disks:    room.New(),
 		logins:   logins.New(logger),
+		before:   comeback.New(settings.StateDir, logger),
 		vitals:   vitals.New(logger),
 		logger:   logger,
 		address:  settings.HubURL,
@@ -100,7 +103,14 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	return node, nil
 }
 
+type followsRestarts interface {
+	FollowRestarts(before *comeback.Keeper)
+}
+
 func (n *Node) offer(executor Executor, isNew bool) *offer {
+	if follows, cares := executor.(followsRestarts); cares {
+		follows.FollowRestarts(n.before)
+	}
 	made := newOffer(n.context, executor, n.logger, n.tell)
 	made.isNew = isNew
 	return made
@@ -143,6 +153,7 @@ func (n *Node) Run(ctx context.Context) error {
 	n.begin()
 	var watching sync.WaitGroup
 	watching.Go(func() { n.logins.Run(ctx) })
+	watching.Go(func() { n.before.Run(ctx) })
 	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
 	watching.Wait()
 	n.adapting.Lock()
@@ -203,6 +214,7 @@ func (n *Node) connect(ctx context.Context) error {
 	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
 	disks := &diskReports{hub: reached, look: n.disks.Look, greeted: make(chan struct{}), logger: n.logger}
 	seen := &loginReports{hub: reached, logins: n.logins, greeted: make(chan struct{}), logger: n.logger}
+	missing := &missingReports{hub: reached, keeper: n.before, greeted: make(chan struct{}), logger: n.logger}
 
 	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {
@@ -210,12 +222,13 @@ func (n *Node) connect(ctx context.Context) error {
 		return nil
 	})
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen}
+		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen, missing: missing}
 		return announced.keep(ctx)
 	})
 	group.Go(func() error { return reports.keep(ctx) })
 	group.Go(func() error { return disks.keep(ctx) })
 	group.Go(func() error { return seen.keep(ctx) })
+	group.Go(func() error { return missing.keep(ctx) })
 	defer reports.end()
 	return group.Wait()
 }

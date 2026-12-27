@@ -1,0 +1,68 @@
+package vitals
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	notBackKind = "not-back"
+
+	computersLinkAgain = 10 * time.Minute
+)
+
+func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
+		nodelink.MethodNotBack: func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			var told nodelink.NotBack
+			if err := json.Unmarshal(body, &told); err != nil || told.Count < 0 {
+				return nil, nodelink.Errorf(nodelink.CodeInvalid, "what did not come back is not readable")
+			}
+			s.mutex.Lock()
+			defer s.mutex.Unlock()
+			s.notBack[nodeID] = told
+			return struct{}{}, nil
+		},
+	}
+}
+
+func (s *Service) lookWhatIsMissing(ctx context.Context) ([]core.Finding, error) {
+	if s.now().Sub(s.startedAt) < computersLinkAgain {
+		return nil, core.ErrTooEarly
+	}
+	devices, err := s.devices.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the names of the computers: %w", err)
+	}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	var findings []core.Finding
+	for _, device := range devices {
+		if told, isKnown := s.notBack[device.ID]; isKnown {
+			findings = append(findings, aboutMissing(device, told))
+		}
+	}
+	return findings, nil
+}
+
+func aboutMissing(device core.Device, told nodelink.NotBack) core.Finding {
+	name := device.DisplayName()
+	finding := core.Finding{DeviceID: device.ID, Over: "Everything on " + name + " runs again."}
+	if told.Count == 0 {
+		return finding
+	}
+	finding.Level, finding.Keeps, finding.Sure = 1, 1, true
+	finding.Title = fmt.Sprintf("%d things did not come back on %s", told.Count, name)
+	finding.Detail = "They ran before its restart: services, tmux sessions or programs with a port."
+	if told.Count == 1 {
+		finding.Title = "One thing did not come back on " + name
+		finding.Detail = "It ran before its restart: a service, a tmux session or a program with a port."
+	}
+	finding.Action = "Open its page to see what is missing."
+	return finding
+}

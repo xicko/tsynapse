@@ -11,6 +11,7 @@ import { hubAnswers } from './hub.ts';
 import { leftoverAnswers } from './leftovers.ts';
 import { messageAnswers } from './messages.ts';
 import { newestAnswers } from './newest.ts';
+import { notBackAnswers } from './not-back.ts';
 import { oneAgentAnswers } from './one-agent.ts';
 import { pullAnswers } from './pulls.ts';
 import { programAnswers } from './programs.ts';
@@ -33,6 +34,7 @@ export const everyAnswer: EveryAnswer = {
   ...leftoverAnswers,
   ...messageAnswers,
   ...newestAnswers,
+  ...notBackAnswers,
   ...oneAgentAnswers,
   ...pullAnswers,
   ...programAnswers,

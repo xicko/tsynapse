@@ -7,12 +7,14 @@ import (
 	"log/slog"
 	"maps"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/comeback"
 	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/packages"
@@ -40,6 +42,7 @@ type Executor struct {
 	requests *filerequests.Requests
 	pictures func() (folder string, err error)
 	programs processes.Programs
+	before   atomic.Pointer[comeback.Keeper]
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -131,6 +134,15 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		},
 		nodelink.MethodEndProgram: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.endProgram(ctx, body)
+		},
+		nodelink.MethodNotBackList: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
+			return e.notBack()
+		},
+		nodelink.MethodStartAgain: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return nil, e.chooseNotBack(ctx, body, func(ctx context.Context, before *comeback.Keeper, id string) error { return before.StartAgain(ctx, id) })
+		},
+		nodelink.MethodLeaveOff: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return nil, e.chooseNotBack(ctx, body, func(_ context.Context, before *comeback.Keeper, id string) error { return before.Forget(id) })
 		},
 		nodelink.MethodFileRequest: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.requests.Take(ctx, node.HubOf(hub), body)

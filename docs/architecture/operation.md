@@ -104,6 +104,7 @@ What `care` does with it:
 | `files-folder` | the folder for files cannot be opened, or belongs to another database |
 | `push` | a push service refuses the hub or no longer knows an iPhone, or no message got through for 30 minutes and 5 tries |
 | `node-link` | a computer has been online for 30 minutes and its node is not linked |
+| `not-back` | a computer started again, and something that ran before does not run now, see [what did not come back](devices.md#what-did-not-come-back) |
 | `silent-phone` | a phone with battery sync is online and has not called for 12 hours |
 | `tailnet` | Tailscale has told the hub nothing for 10 minutes |
 | `backup` | the last one failed and there was no good one for 36 hours, or the newest could not be restored in a trial |

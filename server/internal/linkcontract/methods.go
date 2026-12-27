@@ -41,6 +41,7 @@ var methods = map[string]method{
 	nodelink.MethodUpdate:  call(nodelink.Update{}, nothing{}),
 	nodelink.MethodDisks:   call(nodelink.Disks{}, nothing{}),
 	nodelink.MethodLogins:  call(nodelink.Logins{}, nothing{}),
+	nodelink.MethodNotBack: call(nodelink.NotBack{}, nothing{}),
 	nodelink.MethodVitals:  call(nothing{}, nodelink.Vitals{}),
 
 	nodelink.MethodBatteryReport:            call(nodelink.BatteryReport{}, nothing{}),
@@ -92,6 +93,9 @@ var methods = map[string]method{
 	nodelink.MethodFileNotSent:     call(nodelink.FileNotSent{}, nothing{}),
 	nodelink.MethodPackages:        call(nothing{}, nodelink.PackageLists{}),
 	nodelink.MethodRunningPrograms: call(nothing{}, nodelink.RunningPrograms{}),
+	nodelink.MethodNotBackList:     call(nothing{}, nodelink.NotBackList{}),
+	nodelink.MethodStartAgain:      call(nodelink.NotBackChoice{}, nothing{}),
+	nodelink.MethodLeaveOff:        call(nodelink.NotBackChoice{}, nothing{}),
 	nodelink.MethodEndProgram:      call(nodelink.EndProgram{}, nodelink.ProgramEnded{}),
 	nodelink.MethodPackageFile:     call(nodelink.PackageLists{}, nodelink.PackageCommand{}),
 	nodelink.MethodTmuxList:        call(nothing{}, nodelink.TmuxList{}),

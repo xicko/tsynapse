@@ -76,25 +76,29 @@ type state struct {
 type Lister func(ctx context.Context) ([]Thing, error)
 
 type Keeper struct {
-	folder  string
-	logger  *slog.Logger
-	start   func() (string, error)
-	listers map[Kind]Lister
-	now     func() time.Time
-	every   time.Duration
-	settles time.Duration
-	problem string
+	folder   string
+	logger   *slog.Logger
+	start    func() (string, error)
+	listers  map[Kind]Lister
+	starters map[Kind]starter
+	now      func() time.Time
+	every    time.Duration
+	settles  time.Duration
+	problem  string
 
-	mutex    sync.Mutex
-	state    state
+	looking  sync.Mutex
 	seenOnce map[string]bool
-	changes  chan struct{}
+
+	mutex   sync.Mutex
+	state   state
+	changes chan struct{}
 }
 
 func New(stateFolder string, logger *slog.Logger) *Keeper {
 	return &Keeper{
 		folder: stateFolder, logger: logger, start: startOfComputer, listers: listers(),
-		now: time.Now, every: lookEvery, settles: settles, changes: make(chan struct{}, 1),
+		starters: map[Kind]starter{Service: startService, Tmux: startSession},
+		now:      time.Now, every: lookEvery, settles: settles, changes: make(chan struct{}, 1),
 	}
 }
 
@@ -112,15 +116,16 @@ func (k *Keeper) Forget(id string) error {
 	})
 }
 
-func (k *Keeper) Run(ctx context.Context) error {
+func (k *Keeper) Run(ctx context.Context) {
 	if err := k.begin(); err != nil {
-		return err
+		k.logger.Warn("nobody notes what runs on this computer", "error", err)
+		return
 	}
 	wait := k.settles
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return
 		case <-time.After(wait):
 		}
 		k.note(ctx, k.look(ctx))
@@ -162,6 +167,8 @@ func (k *Keeper) begin() error {
 }
 
 func (k *Keeper) look(ctx context.Context) error {
+	k.looking.Lock()
+	defer k.looking.Unlock()
 	k.mutex.Lock()
 	known := k.state
 	k.mutex.Unlock()

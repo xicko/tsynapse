@@ -69,6 +69,16 @@ On Linux the node reads only the sensor of the processor, because reading the on
 
 **A program ends after a question.** The node asks its oldest processes to end, on Windows by closing their windows, and looks for 3 seconds what is left. Only then the app offers force, with a second question. The node compares when a process began right before it ends it, because the system gives the id of an ended one to another.
 
+## What did not come back
+
+A computer notes once in 5 minutes what runs on it, only on its own disk (`node/comeback`). After a restart it waits 5 minutes, compares, and tells the hub how much is missing. The hub makes a problem of it. The names stay on the computer and are read while its owner looks.
+
+- **What counts** ran for at least 5 minutes before the restart: services, tmux sessions, and programs of the account that held a port below 32768. On Linux these are services that start by themselves or by hand, not those that a socket or the bus starts. On Windows they start by themselves and are no part of Windows. On macOS they are agents that are not from Apple.
+- **What was closed before** is not missed. Between the last look and the restart are up to 5 minutes, so one that was closed in that time is named too much.
+- **Agents are not in it,** because the hub [goes on with them](agents.md) by itself.
+- **Starting again** is there for a service that the account may start, and for a tmux session. Its windows open in their folders. What ran in them does not start, because a command line can do harm the second time. A program with a port is only named.
+- **It ends** when all runs again, when somebody leaves the rest off, or after 7 days.
+
 ## Which device is in use
 
 `tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. The app says "In use now" on its row and its page, there also since when. Two devices can be in use at once.

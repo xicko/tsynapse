@@ -8852,6 +8852,85 @@
         ],
         "type": "object"
       },
+      "NotBackInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "NotBackList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "What ran for at least five minutes before the restart and does not run now",
+            "items": {
+              "$ref": "#/components/schemas/NotBackThing"
+            },
+            "type": "array"
+          },
+          "restartedAt": {
+            "description": "When the computer was there again. Missing when nothing is missing",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "NotBackThing": {
+        "additionalProperties": false,
+        "properties": {
+          "canStart": {
+            "description": "True for a service that the account of tsynapse may start, and for a tmux session. Its windows open in their folders, and what ran in them does not start",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Names it for starting it again or leaving it off",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "service",
+              "tmux",
+              "port"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Of the service, the tmux session, or the program that held the port",
+            "type": "string"
+          },
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "windows": {
+            "description": "The names of the windows of a tmux session",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "windows",
+          "canStart"
+        ],
+        "type": "object"
+      },
       "Note": {
         "additionalProperties": false,
         "properties": {
@@ -20514,6 +20593,138 @@
           }
         },
         "summary": "Report the network cards that the calling phone found beside it",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/not-back": {
+      "get": {
+        "operationId": "list-not-back",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotBackList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a connected computer what ran before its restart and does not run now. Needs a computer that allows terminals. Only for its owner",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/not-back/leave": {
+      "post": {
+        "operationId": "leave-off",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Miss one thing no longer that did not come back after a restart. Only for the owner of the computer",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/not-back/start": {
+      "post": {
+        "operationId": "start-again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start one thing that did not come back after a restart. Needs a computer that allows terminals. Only for its owner",
         "tags": [
           "devices"
         ]

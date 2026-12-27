@@ -44,6 +44,7 @@ type Service struct {
 	mutex     sync.Mutex
 	computers map[string]*computer
 	moments   map[string][]moment
+	notBack   map[string]nodelink.NotBack
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -57,6 +58,7 @@ func New(dependencies core.Dependencies) *Service {
 		startedAt: dependencies.Now(),
 		computers: map[string]*computer{},
 		moments:   map[string][]moment{},
+		notBack:   map[string]nodelink.NotBack{},
 		ended:     map[string]nodelink.Vitals{},
 
 		requireOwner: dependencies.RequireOwner,

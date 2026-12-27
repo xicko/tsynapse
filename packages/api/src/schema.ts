@@ -2025,6 +2025,57 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/not-back': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask a connected computer what ran before its restart and does not run now. Needs a computer that allows terminals. Only for its owner */
+    readonly get: operations['list-not-back'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/not-back/leave': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Miss one thing no longer that did not come back after a restart. Only for the owner of the computer */
+    readonly post: operations['leave-off'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/not-back/start': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Start one thing that did not come back after a restart. Needs a computer that allows terminals. Only for its owner */
+    readonly post: operations['start-again'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/notification-answers': {
     readonly parameters: {
       readonly query?: never;
@@ -7744,6 +7795,32 @@ export interface components {
        */
       readonly state: 'current' | 'waiting' | 'updating' | 'failed' | 'manual' | 'off';
     };
+    readonly NotBackInputBody: {
+      readonly id: string;
+    };
+    readonly NotBackList: {
+      /** @description What ran for at least five minutes before the restart and does not run now */
+      readonly items: readonly components['schemas']['NotBackThing'][];
+      /**
+       * Format: date-time
+       * @description When the computer was there again. Missing when nothing is missing
+       */
+      readonly restartedAt?: string;
+    };
+    readonly NotBackThing: {
+      /** @description True for a service that the account of tsynapse may start, and for a tmux session. Its windows open in their folders, and what ran in them does not start */
+      readonly canStart: boolean;
+      /** @description Names it for starting it again or leaving it off */
+      readonly id: string;
+      /** @enum {string} */
+      readonly kind: 'service' | 'tmux' | 'port';
+      /** @description Of the service, the tmux session, or the program that held the port */
+      readonly name: string;
+      /** Format: int64 */
+      readonly port?: number;
+      /** @description The names of the windows of a tmux session */
+      readonly windows: readonly string[];
+    };
     readonly Note: {
       readonly body: string;
       /** Format: date-time */
@@ -9759,6 +9836,9 @@ export type NodeDisk = components['schemas']['NodeDisk'];
 export type NodeList = components['schemas']['NodeList'];
 export type NodeTrust = components['schemas']['NodeTrust'];
 export type NodeUpdate = components['schemas']['NodeUpdate'];
+export type NotBackInputBody = components['schemas']['NotBackInputBody'];
+export type NotBackList = components['schemas']['NotBackList'];
+export type NotBackThing = components['schemas']['NotBackThing'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationButton = components['schemas']['NotificationButton'];
@@ -14346,6 +14426,103 @@ export interface operations {
     readonly requestBody: {
       readonly content: {
         readonly 'application/json': components['schemas']['ReportNeighboursInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-not-back': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['NotBackList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'leave-off': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['NotBackInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'start-again': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['NotBackInputBody'];
       };
     };
     readonly responses: {

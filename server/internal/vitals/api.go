@@ -95,9 +95,33 @@ type ProgramEnded struct {
 	Left int `json:"left" doc:"How many of its processes still run a few seconds later. They may wait for an answer on the screen, or need force"`
 }
 
+type NotBackList struct {
+	RestartedAt *time.Time     `json:"restartedAt,omitempty" doc:"When the computer was there again. Missing when nothing is missing"`
+	Items       []NotBackThing `json:"items" nullable:"false" doc:"What ran for at least five minutes before the restart and does not run now"`
+}
+
+type NotBackThing struct {
+	ID       string   `json:"id" doc:"Names it for starting it again or leaving it off"`
+	Kind     string   `json:"kind" enum:"service,tmux,port"`
+	Name     string   `json:"name" doc:"Of the service, the tmux session, or the program that held the port"`
+	Port     *int     `json:"port,omitempty"`
+	Windows  []string `json:"windows" nullable:"false" doc:"The names of the windows of a tmux session"`
+	CanStart bool     `json:"canStart" doc:"True for a service that the account of tsynapse may start, and for a tmux session. Its windows open in their folders, and what ran in them does not start"`
+}
+
+type notBackInput struct {
+	DeviceID string `path:"deviceId" maxLength:"200"`
+	Body     struct {
+		ID string `json:"id" minLength:"1" maxLength:"300"`
+	}
+}
+
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device-vitals", http.MethodGet, "/devices/{deviceId}/vitals", tag, "Ask a connected computer how busy, full and warm it is now. Only for its owner", http.StatusOK), s.live)
 	huma.Register(api, core.Operation("get-device-vital-history", http.MethodGet, "/devices/{deviceId}/vital-history", tag, "Read how busy, full and warm a computer was, in steps of a minute or longer, for up to 7 days. Only for its owner", http.StatusOK), s.history)
 	huma.Register(api, core.Operation("get-running-programs", http.MethodGet, "/devices/{deviceId}/running-programs", tag, "Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.programs)
 	huma.Register(api, core.Operation("stop-running-program", http.MethodPost, "/devices/{deviceId}/running-programs/stop", tag, "End all processes of one program of the account that tsynapse runs with. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.endProgram)
+	huma.Register(api, core.Operation("list-not-back", http.MethodGet, "/devices/{deviceId}/not-back", tag, "Ask a connected computer what ran before its restart and does not run now. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.listNotBack)
+	huma.Register(api, core.Operation("start-again", http.MethodPost, "/devices/{deviceId}/not-back/start", tag, "Start one thing that did not come back after a restart. Needs a computer that allows terminals. Only for its owner", http.StatusNoContent), s.startAgain)
+	huma.Register(api, core.Operation("leave-off", http.MethodPost, "/devices/{deviceId}/not-back/leave", tag, "Miss one thing no longer that did not come back after a restart. Only for the owner of the computer", http.StatusNoContent), s.leaveOff)
 }

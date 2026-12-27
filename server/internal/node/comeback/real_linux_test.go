@@ -1,6 +1,10 @@
 package comeback
 
 import (
+	"context"
+	"errors"
+	"log/slog"
+	"os"
 	"slices"
 	"testing"
 
@@ -41,6 +45,48 @@ func TestTheRealSystemNamesItsServices(t *testing.T) {
 	}
 	if start, err := startOfComputer(); err != nil || start == "" {
 		t.Errorf("the start is %q, %v", start, err)
+	}
+}
+
+func TestASessionOfTmuxIsOpenedAgainInItsFolders(t *testing.T) {
+	t.Parallel()
+	computer := tmuxtest.New(t)
+	server := tmux.Named(computer.Name)
+	folder := computer.Folder + "/it's a; folder"
+	if err := os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	computer.Run("new-session", "-d", "-s", "work", "-n", "edit", "-c", folder)
+	computer.Run("new-window", "-d", "-t", "work", "-n", "logs", "-c", "/")
+	start := "monday"
+	node := func() *Keeper {
+		keeper := New(computer.Folder, slog.New(slog.DiscardHandler))
+		keeper.start = func() (string, error) { return start, nil }
+		keeper.listers = map[Kind]Lister{Tmux: func(ctx context.Context) ([]Thing, error) { return sessionsOf(ctx, server) }}
+		keeper.starters = map[Kind]starter{Tmux: func(ctx context.Context, one Thing) error { return openSession(ctx, server, one) }}
+		if err := keeper.begin(); err != nil {
+			t.Fatal(err)
+		}
+		return keeper
+	}
+	before := node()
+	look(t, before, 2)
+	computer.Run("kill-server")
+
+	start = "tuesday"
+	after := node()
+	look(t, after, 1)
+	wantMissing(t, after, "tmux:work")
+	if err := after.StartAgain(t.Context(), "tmux:other"); !errors.Is(err, ErrNotMissing) {
+		t.Errorf("something else gives %v", err)
+	}
+	if err := after.StartAgain(t.Context(), "tmux:work"); err != nil {
+		t.Fatal(err)
+	}
+	wantMissing(t, after)
+	found, err := sessionsOf(t.Context(), server)
+	if err != nil || len(found) != 1 || !slices.Equal(found[0].Windows, []Window{{Name: "edit", Folder: folder}, {Name: "logs", Folder: "/"}}) {
+		t.Errorf("opened again is %+v, %v", found, err)
 	}
 }
 
