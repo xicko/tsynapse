@@ -15,6 +15,7 @@ import { createDevice } from '../device-fixture.ts';
 import type { EveryAnswer } from './answer-types.ts';
 import { at, checksum, idOf, ids, listOf } from './basics.ts';
 
+const longName = 'example-home-office-computer';
 const computer = { receivesFiles: true, receivesCopies: true, appVersion: '2026.1.1' };
 
 const phone = createDevice({
@@ -63,6 +64,7 @@ const devices: readonly Device[] = [
   }),
   createDevice({
     id: 'desktop',
+    displayName: longName,
     os: 'windows',
     online: false,
     facts: { ...computer, kind: 'desktop', model: 'Example PC', system: 'Windows 11' },
@@ -95,6 +97,7 @@ const nodes: readonly Node[] = [
     withheldCapabilities: [{ capability: 'terminal', reason: 'Turned off on this computer.' }],
   }),
   nodeOf('desktop', 'windows', {
+    displayName: longName,
     connected: false,
     disconnectedAt: at(-300),
     update: { state: 'waiting', reason: 'An agent is at work.' },
