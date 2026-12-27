@@ -57,9 +57,11 @@ import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.MessagesBack
 import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.PushRegistration
+import expo.modules.tsynapsenative.push.PushSeal
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.push.PushedMessage
 import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.push.ReadMessages
 import expo.modules.tsynapsenative.push.Withdrawal
 import expo.modules.tsynapsenative.push.asRead
 import expo.modules.tsynapsenative.push.toKeep
@@ -180,7 +182,8 @@ internal class Services(
   private val selfSetup = SelfSetup(root, rootMemory, phoneSetup)
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val atWork = AtWorkNotice(context, settings)
-  val push = PushRegistration(settings, hub, pushTokens, showsWork = atWork::isOn)
+  val seal = PushSeal(settings)
+  val push = PushRegistration(settings, hub, pushTokens, seal, showsWork = atWork::isOn)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
   val use = UseReporter(settings, PhoneScreen(context), scope, MirrorListener::isConnected, hub::tellUse)
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
@@ -272,6 +275,7 @@ internal class Services(
     allowWithRoot = ::allowBubbles,
   )
   private val shade = MessageShade(context, gaveWay = kept::forget)
+  val readMessages = ReadMessages(shade, kept, bubbles, removals, scope, ::tellRead, deliver = schedule::deliver)
   val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
   private val catchUp = CatchUp(push, lostMessages, scope)
   val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
@@ -344,7 +348,7 @@ internal class Services(
 
   fun showMessage(message: PushedMessage) {
     when {
-      bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(::messageRead)
+      bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(readMessages::wasRead)
 
       else -> {
         if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
@@ -365,37 +369,17 @@ internal class Services(
   private fun showAgain(messages: List<PushedMessage>) =
     bubbles.showAgain(messages).forEach { shade.show(it, again = true) }
 
+  fun messageWasRefused() {
+    logInfo("a push message without the seal of the hub was refused")
+    lostMessages.wereLost()
+    settings.forgetSentPushToken()
+    schedule.bringBackMessages()
+  }
+
   fun takeBack(withdrawal: Withdrawal) {
     shade.takeBack(withdrawal)
     bubbles.takeBack(withdrawal)
     kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
-  }
-
-  fun messageRead(message: ReadMessage) {
-    shade.settle()
-    kept.forget(message.key, message.id)
-    message.sessionId?.let(kept::forgetSession)
-    if (message.staysElsewhere) return
-    tellRead(message)
-    bubbles.wasRead(message)
-  }
-
-  fun messageOpened(message: ReadMessage) = afterwards("telling the hub what was opened") { messageRead(message) }
-
-  fun bundleRead(name: String) = afterwards("telling the hub that a bundle was read") {
-    val read = shade.takeBundle(name).associate { it.key to it.id }
-    kept.forget(read)
-    if (read.isNotEmpty() && removals.addAll(RemovalKind.PUSHED, read)) schedule.deliver()
-  }
-
-  private fun afterwards(action: String, work: () -> Unit) {
-    scope.launch {
-      try {
-        work()
-      } catch (failure: RuntimeException) {
-        logFailure(action, failure)
-      }
-    }
   }
 
   private fun forgetWhatThisHubSent() {

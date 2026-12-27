@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.storage
 
 import android.database.sqlite.SQLiteDatabase
+import android.util.Base64
 import androidx.core.database.sqlite.transaction
 import expo.modules.tsynapsenative.storage.SettingName.ADB_PORT
 import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
@@ -27,6 +28,7 @@ import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_SHARE
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
+import expo.modules.tsynapsenative.storage.SettingName.PUSH_SEAL
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOTS
@@ -62,6 +64,7 @@ private val perHub = listOf(
   ON_TAILNET,
   ANNOUNCED_CONNECTION,
   PUSH_SENT,
+  PUSH_SEAL,
   LAST_MESSAGE,
   MESSAGES_LOST,
   REPORT_SENT,
@@ -236,6 +239,14 @@ internal class ServiceSettings(
   fun listing(name: String): String? = database.readableDatabase.readSetting(name)
 
   fun rememberListing(hubUrl: String, name: String, listing: String) = ifStillUsing(hubUrl) { saveSetting(name, listing) }
+
+  val pushSealKey: ByteArray?
+    get() = database.readableDatabase.readSetting(PUSH_SEAL)?.let { Base64.decode(it, Base64.NO_WRAP) }
+
+  fun agreeOnPushSeal(hubUrl: String, key: ByteArray) =
+    ifStillUsing(hubUrl) { saveSetting(PUSH_SEAL, Base64.encodeToString(key, Base64.NO_WRAP)) }
+
+  fun forgetPushSeal(hubUrl: String) = ifStillUsing(hubUrl) { forgetSetting(PUSH_SEAL) }
 
   val hasSentAPushToken: Boolean
     get() = database.readableDatabase.readSetting(PUSH_SENT) != null

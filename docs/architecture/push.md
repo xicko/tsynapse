@@ -26,6 +26,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 - A message may have 4 KB. The hub cuts title and body together to about 3 KB.
 - With a key for replacing, Google allows 20 messages and then one every 3 minutes for each phone.
 - The Android app gets data and draws the message itself. A message without a text only wakes it, for example to fetch a file.
+- **Each message for the Android app has a seal,** and the app takes none without it. It makes a key of 32 random bytes and gives it to the hub together with its push address. The seal is an HMAC-SHA256 over all fields. When it does not fit, the app shows nothing, asks the hub what is unread and gives it the key again, so a hub with an older backup does not stay unheard.
 - One about a [copied text](clipboard.md#arriving-on-android) goes out with a normal priority, at most once a second, and lives for 10 minutes. At most 10 of them wait at Google.
 
 **Android**

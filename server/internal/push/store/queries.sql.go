@@ -194,7 +194,7 @@ func (q *Queries) ListPushComputers(ctx context.Context, since time.Time) ([]Pus
 }
 
 const listPushTokens = `-- name: ListPushTokens :many
-SELECT device_id, provider, token, accepts, address, mirrored FROM push_tokens
+SELECT device_id, provider, token, accepts, address, mirrored, seal_key FROM push_tokens
 WHERE provider = ANY ($1::text[])
     AND device_id <> ALL (coalesce($2::text[], '{}'))
     AND ($3::text = '' OR device_id = $3)
@@ -220,6 +220,7 @@ type ListPushTokensRow struct {
 	Accepts  string
 	Address  string
 	Mirrored bool
+	SealKey  []byte
 }
 
 func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) ([]ListPushTokensRow, error) {
@@ -243,6 +244,7 @@ func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) 
 			&i.Accepts,
 			&i.Address,
 			&i.Mirrored,
+			&i.SealKey,
 		); err != nil {
 			return nil, err
 		}
@@ -375,13 +377,14 @@ func (q *Queries) SaveAnnouncement(ctx context.Context, arg SaveAnnouncementPara
 }
 
 const savePushToken = `-- name: SavePushToken :exec
-INSERT INTO push_tokens (device_id, provider, token, accepts, address, shows_work)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO push_tokens (device_id, provider, token, accepts, address, shows_work, seal_key)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (device_id, provider) DO UPDATE
 SET token = excluded.token,
     accepts = excluded.accepts,
     address = excluded.address,
     shows_work = excluded.shows_work,
+    seal_key = excluded.seal_key,
     updated_at = now()
 `
 
@@ -392,6 +395,7 @@ type SavePushTokenParams struct {
 	Accepts   string
 	Address   string
 	ShowsWork bool
+	SealKey   []byte
 }
 
 func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) error {
@@ -402,6 +406,7 @@ func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) er
 		arg.Accepts,
 		arg.Address,
 		arg.ShowsWork,
+		arg.SealKey,
 	)
 	return err
 }

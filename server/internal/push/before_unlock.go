@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/gathering"
+	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
 const (
@@ -153,27 +154,27 @@ func (b *beforeUnlock) told(deviceID, word string) {
 	}
 }
 
-func (c *courier) tellBeforeUnlock(ctx context.Context, deviceID, token string, outgoing message) error {
-	device, err := c.devices.Find(ctx, deviceID)
+func (c *courier) tellBeforeUnlock(ctx context.Context, known store.ListPushTokensRow, outgoing message) error {
+	device, err := c.devices.Find(ctx, known.DeviceID)
 	switch {
 	case errors.Is(err, core.ErrNotFound):
-		c.beforeUnlock.forget(deviceID)
+		c.beforeUnlock.forget(known.DeviceID)
 		return nil
 	case err != nil:
 		return &failure{provider: providerStore, cause: fmt.Errorf("look whether the phone is online: %w", err)}
 	case device.Online:
-		c.beforeUnlock.isOnline(deviceID)
+		c.beforeUnlock.isOnline(known.DeviceID)
 		return nil
 	}
-	word := c.beforeUnlock.wordFor(deviceID, len(c.withdrawals.ledger.unreadOn(deviceID)) > 0)
+	word := c.beforeUnlock.wordFor(known.DeviceID, len(c.withdrawals.ledger.unreadOn(known.DeviceID)) > 0)
 	if word == "" {
 		return nil
 	}
 	outgoing.Urgent = word == waitsAloud
 	outgoing.Data = map[string]string{beforeUnlockKey: word}
-	if err := c.fcm.send(ctx, newFCMSignal(token, outgoing, c.now())); err != nil {
+	if err := c.fcm.send(ctx, newFCMSignal(known.Token, outgoing, c.now()).sealedWith(known.SealKey)); err != nil {
 		return err
 	}
-	c.beforeUnlock.told(deviceID, word)
+	c.beforeUnlock.told(known.DeviceID, word)
 	return nil
 }

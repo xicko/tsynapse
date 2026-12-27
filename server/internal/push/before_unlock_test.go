@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
 type onePhone struct {
@@ -182,14 +183,14 @@ func TestAPhoneThatCannotBeLookedUpIsLookedUpAgain(t *testing.T) {
 	broken := errors.New("the database is away")
 	phone.problem.Store(&broken)
 	var failed *failure
-	if err := sending.tellBeforeUnlock(t.Context(), "n1", "token", message{}); !errors.As(err, &failed) || !failed.temporary() || !errors.Is(failed.cause, broken) {
+	if err := sending.tellBeforeUnlock(t.Context(), store.ListPushTokensRow{DeviceID: "n1", Token: "token"}, message{}); !errors.As(err, &failed) || !failed.temporary() || !errors.Is(failed.cause, broken) {
 		t.Fatalf("a failed look gave %v", err)
 	}
 	if known := watch.phones["n1"]; known == nil || !known.looksAgain {
 		t.Fatalf("a failed look counts as online: %+v", known)
 	}
 	phone.problem.Store(&core.ErrNotFound)
-	if err := sending.tellBeforeUnlock(t.Context(), "n1", "token", message{}); err != nil {
+	if err := sending.tellBeforeUnlock(t.Context(), store.ListPushTokensRow{DeviceID: "n1", Token: "token"}, message{}); err != nil {
 		t.Fatalf("a phone that is gone gave %v", err)
 	}
 	if left := maps.Clone(watch.phones); len(left) != 0 {

@@ -311,7 +311,7 @@ class BubblesTest {
   fun `a message that was read in the app takes the dot away`() {
     open()
     push.onMessageReceived(outcome("Finished on desk", id = "7"))
-    services.current.messageRead(ReadMessage("session:$SESSION", "7"))
+    services.current.readMessages.wasRead(ReadMessage("session:$SESSION", "7"))
     assertTrue(checkNotNull(find()?.bubbleMetadata).isNotificationSuppressed)
   }
 

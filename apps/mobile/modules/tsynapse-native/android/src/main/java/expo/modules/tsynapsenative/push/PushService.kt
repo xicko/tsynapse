@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.push
 
+import android.content.Intent
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.Services
@@ -11,6 +12,10 @@ private const val NUDGE = "nudge"
 private const val FILES = "files"
 private const val CLIPBOARD = "clipboard"
 private const val ANSWERS = "answers"
+private val drawnByFirebase = listOf("gcm.n.", "gcm.notification.")
+
+private val Intent.wouldBeDrawnByFirebase: Boolean
+  get() = extras?.keySet().orEmpty().any { name -> drawnByFirebase.any(name::startsWith) }
 
 internal class PushService : FirebaseMessagingService() {
   override fun onNewToken(token: String) {
@@ -18,8 +23,15 @@ internal class PushService : FirebaseMessagingService() {
     WorkSchedule(this).deliver()
   }
 
+  override fun handleIntent(intent: Intent) {
+    val services = Services.of(this)
+    if (services.seal.isAgreed && intent.wouldBeDrawnByFirebase) services.messageWasRefused() else super.handleIntent(intent)
+  }
+
   override fun onMessageReceived(message: RemoteMessage) {
     val services = Services.of(this)
+    if (BEFORE_UNLOCK in message.data) return
+    if (!services.seal.fits(message.data)) return services.messageWasRefused()
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
     when (message.data[NUDGE]) {
@@ -27,7 +39,6 @@ internal class PushService : FirebaseMessagingService() {
       CLIPBOARD -> return services.takeCopy()
       ANSWERS -> return services.carryOutAnswers()
     }
-    if (BEFORE_UNLOCK in message.data) return
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {
       null -> readPushed(message, now)?.let(services::showMessage)

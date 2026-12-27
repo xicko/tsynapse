@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.hub
 
+import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
 import expo.modules.tsynapsenative.battery.Battery
@@ -78,9 +79,11 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     token: String,
     accepts: String? = null,
     showsWork: Boolean = false,
+    sealKey: ByteArray? = null,
   ): HubAnswer {
     val body = JSONObject().put("token", token).putOpt("accepts", accepts)
     if (showsWork) body.put("showsWork", true)
+    if (sealKey != null) body.put("sealKey", Base64.encodeToString(sealKey, Base64.NO_WRAP))
     return send(hubUrl, listOf("devices", deviceId, "push-tokens", "fcm")) { put(json(body.toString())) }
   }
 

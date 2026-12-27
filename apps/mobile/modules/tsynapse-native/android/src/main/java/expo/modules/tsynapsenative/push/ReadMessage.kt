@@ -63,5 +63,5 @@ internal class SwipedAway : BroadcastReceiver() {
 
 internal fun BroadcastReceiver.tellWhatWasRead(context: Context, intent: Intent) {
   val read = takeReadMessage(intent) ?: return
-  inBackground("telling the hub what was read") { Services.of(context).messageRead(read) }
+  inBackground("telling the hub what was read") { Services.of(context).readMessages.wasRead(read) }
 }

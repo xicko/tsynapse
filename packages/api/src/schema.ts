@@ -8167,6 +8167,8 @@ export interface components {
        * @enum {string}
        */
       readonly accepts?: 'notification' | 'data';
+      /** @description 32 random bytes that the app made. Only with data. The hub then puts a seal into each message, so that the app can refuse one that is not from its hub */
+      readonly sealKey?: string;
       /** @description The app draws one lasting notification for the agents at work. Only with data. The hub then tells it what they do while one works */
       readonly showsWork?: boolean;
       readonly token: string;

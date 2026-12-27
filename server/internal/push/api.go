@@ -31,6 +31,7 @@ type PushTokenInput struct {
 		Token     string `json:"token" minLength:"1" maxLength:"4096" writeOnly:"true"`
 		Accepts   string `json:"accepts,omitempty" enum:"notification,data" doc:"What the app can show: notifications that the system draws, which is the default, or data that it draws itself"`
 		ShowsWork bool   `json:"showsWork,omitempty" doc:"The app draws one lasting notification for the agents at work. Only with data. The hub then tells it what they do while one works"`
+		SealKey   []byte `json:"sealKey,omitempty" writeOnly:"true" doc:"32 random bytes that the app made. Only with data. The hub then puts a seal into each message, so that the app can refuse one that is not from its hub"`
 	}
 }
 
@@ -84,12 +85,16 @@ func (s *Service) putToken(ctx context.Context, input *PushTokenInput) (*core.Em
 	if strings.ContainsFunc(input.Body.Token, notInToken) {
 		return nil, huma.Error422UnprocessableEntity("the token may only contain visible ASCII characters")
 	}
+	if size := len(input.Body.SealKey); size != 0 && size != sealKeySize {
+		return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("the key for the seal has %d bytes", sealKeySize))
+	}
 	saved := store.SavePushTokenParams{
 		DeviceID:  input.DeviceID,
 		Provider:  input.Provider,
 		Token:     input.Body.Token,
 		Accepts:   cmp.Or(input.Body.Accepts, acceptsNotification),
 		ShowsWork: input.Body.ShowsWork,
+		SealKey:   input.Body.SealKey,
 	}
 	if err := s.saveToken(ctx, saved); err != nil {
 		return nil, err

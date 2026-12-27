@@ -1,5 +1,5 @@
 -- name: ListPushTokens :many
-SELECT device_id, provider, token, accepts, address, mirrored FROM push_tokens
+SELECT device_id, provider, token, accepts, address, mirrored, seal_key FROM push_tokens
 WHERE provider = ANY (@providers::text[])
     AND device_id <> ALL (coalesce(@excluded_device_ids::text[], '{}'))
     AND (@only_device_id::text = '' OR device_id = @only_device_id)
@@ -18,13 +18,14 @@ DELETE FROM push_tokens
 WHERE provider = @provider AND token = @token AND device_id <> @device_id;
 
 -- name: SavePushToken :exec
-INSERT INTO push_tokens (device_id, provider, token, accepts, address, shows_work)
-VALUES (@device_id, @provider, @token, @accepts, @address, @shows_work)
+INSERT INTO push_tokens (device_id, provider, token, accepts, address, shows_work, seal_key)
+VALUES (@device_id, @provider, @token, @accepts, @address, @shows_work, @seal_key)
 ON CONFLICT (device_id, provider) DO UPDATE
 SET token = excluded.token,
     accepts = excluded.accepts,
     address = excluded.address,
     shows_work = excluded.shows_work,
+    seal_key = excluded.seal_key,
     updated_at = now();
 
 -- name: ChoosePushMirrored :execrows

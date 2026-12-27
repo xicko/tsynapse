@@ -24,7 +24,7 @@ class PushRegistrationTest {
   private val tokens = FakePushTokens()
   private var now = 1_767_323_045_678L
   private var showsWork = false
-  private val push = PushRegistration(settings, fixture.link, tokens, { showsWork }, now = { now })
+  private val push = PushRegistration(settings, fixture.link, tokens, PushSeal(settings), { showsWork }, now = { now })
 
   @After
   fun close() = fixture.close()
@@ -75,7 +75,7 @@ class PushRegistrationTest {
     showsWork = true
     hub.respond = { if ("showsWork" in it.body) TestHub.problem(422) else null }
     repeat(2) { assertTrue(register()) }
-    assertEquals(2, hub.savedTokens().size)
+    assertEquals(3, hub.savedTokens().size)
     assertEquals("data", hub.requests.last().json.getString("accepts"))
   }
 

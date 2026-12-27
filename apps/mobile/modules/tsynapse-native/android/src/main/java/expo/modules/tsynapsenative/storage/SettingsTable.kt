@@ -13,6 +13,7 @@ internal object SettingName {
   const val CONNECTION_NOTICES = "connection-notices"
   const val TAILNET_LEFT_OFF = "tailnet-left-off"
   const val PUSH_SENT = "push-token-sent"
+  const val PUSH_SEAL = "push-seal"
   const val PUSH_OUTDATED = "push-token-outdated"
   const val OPENED_MESSAGES = "opened-messages"
   const val OPENED_SHARE = "opened-share"

@@ -141,8 +141,8 @@ class MessagesBackTest {
     swipe(shown().getValue("approval:1"))
     swipe(shown().getValue("note:1"))
     CopyText().onReceive(context, shadowOf(shown().getValue("note:2").actions.first().actionIntent).savedIntent)
-    services.current.messageOpened(checkNotNull(takeReadMessage(shadowOf(shown().getValue("note:3").contentIntent).savedIntent)))
-    services.current.bundleRead("pixel/chat")
+    services.current.readMessages.wasOpened(checkNotNull(takeReadMessage(shadowOf(shown().getValue("note:3").contentIntent).savedIntent)))
+    services.current.readMessages.bundleWasRead("pixel/chat")
     waitUntil("all are forgotten") { kept().isEmpty() }
     val told = { Removals(ServiceDatabase(context)).next()?.items.orEmpty().map { it.key }.toSet() }
     val read = setOf("note:1", "note:2", "note:3", "notification:1", "notification:2")

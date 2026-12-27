@@ -13,6 +13,7 @@ import java.security.MessageDigest
 
 private const val DATA = "data"
 private const val WITH_WORK = "+work"
+private const val WITH_SEAL = "+seal"
 private const val NOT_UNDERSTOOD = 422
 private const val SAY_AGAIN_AFTER = 24 * 60 * 60 * 1000L
 
@@ -20,6 +21,7 @@ internal class PushRegistration(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val tokens: PushTokens,
+  private val seal: PushSeal,
   private val showsWork: () -> Boolean = { false },
   private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -53,7 +55,7 @@ internal class PushRegistration(
 
   private suspend fun send(hubUrl: String, token: String): Boolean {
     val showsWork = showsWork()
-    val fingerprint = fingerprint(token) + if (showsWork) WITH_WORK else ""
+    val fingerprint = fingerprint(token) + WITH_SEAL + if (showsWork) WITH_WORK else ""
     val answer = hub.asDevice(hubUrl) { url, deviceId ->
       if (settings.hasSentPushToken(url, deviceId, fingerprint, during = now() - SAY_AGAIN_AFTER..now())) {
         HubAnswer.Accepted(null, onTailnet = false)
@@ -68,6 +70,11 @@ internal class PushRegistration(
   }
 
   private suspend fun HubApi.saveDrawing(url: String, deviceId: String, token: String, showsWork: Boolean): HubAnswer {
+    val key = seal.keyToAgreeOn()
+    val sealed = savePushToken(url, deviceId, token, accepts = DATA, showsWork = showsWork, sealKey = key)
+    if (sealed is HubAnswer.Accepted) settings.agreeOnPushSeal(url, key)
+    if (!sealed.isNotUnderstood) return sealed
+    settings.forgetPushSeal(url)
     val saved = savePushToken(url, deviceId, token, accepts = DATA, showsWork = showsWork)
     return if (showsWork && saved.isNotUnderstood) savePushToken(url, deviceId, token, accepts = DATA) else saved
   }

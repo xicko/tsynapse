@@ -230,17 +230,18 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	if len(current) == 0 {
 		return errNoToken
 	}
-	token := current[0].Token
-	drawsItself := current[0].Accepts == acceptsData
+	known := current[0]
+	token := known.Token
+	drawsItself := known.Accepts == acceptsData
 	switch {
 	case outgoing.Category == beforeUnlockCategory && drawsItself:
-		err = c.tellBeforeUnlock(ctx, deviceID, token, outgoing)
+		err = c.tellBeforeUnlock(ctx, known, outgoing)
 	case !outgoing.isShown() && drawsItself:
-		err = c.sendSignal(ctx, deviceID, token, outgoing)
+		err = c.sendSignal(ctx, known, outgoing)
 	case !outgoing.isShown():
 		return nil
 	case drawsItself:
-		err = c.sendWhileThereIsRoom(ctx, c.shelf, deviceID, outgoing, newFCMDataMessage(token, outgoing, c.now()))
+		err = c.sendWhileThereIsRoom(ctx, c.shelf, deviceID, outgoing, newFCMDataMessage(token, outgoing, c.now()).sealedWith(known.SealKey))
 	default:
 		err = c.fcm.send(ctx, newFCMMessage(token, outgoing, c.now()))
 	}
@@ -259,10 +260,10 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	return refused
 }
 
-func (c *courier) sendSignal(ctx context.Context, deviceID, token string, outgoing message) error {
-	made := newFCMSignal(token, outgoing, c.now())
+func (c *courier) sendSignal(ctx context.Context, known store.ListPushTokensRow, outgoing message) error {
+	made := newFCMSignal(known.Token, outgoing, c.now()).sealedWith(known.SealKey)
 	if isAbout(outgoing, core.NudgeClipboard) {
-		return c.sendWhileThereIsRoom(ctx, c.copies, deviceID, outgoing, made)
+		return c.sendWhileThereIsRoom(ctx, c.copies, known.DeviceID, outgoing, made)
 	}
 	return c.fcm.send(ctx, made)
 }

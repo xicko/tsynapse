@@ -362,7 +362,7 @@ class PushServiceTest {
     val opened = mutableListOf<String>()
     assertEquals(mapOf("category" to "notification", "deviceId" to "phone-2"), takeOpenedMessage(intent, opened::add))
     assertEquals(listOf("bundle google-notification:2"), opened)
-    services.current.bundleRead("pixel/chat")
+    services.current.readMessages.bundleWasRead("pixel/chat")
     waitUntil("both are noted") {
       toldAsRead().toSet() == setOf("notification:1 id-of-notification:1", "notification:2 id-of-notification:2")
     }
