@@ -5,6 +5,7 @@ import "time"
 const (
 	MethodAgentSimulates        = "agent.simulates"
 	MethodAgentInstallSimulated = "agent.installSimulated"
+	MethodAgentInstallHere      = "agent.installHere"
 	MethodAgentLookSimulated    = "agent.lookSimulated"
 	MethodAgentDoSimulated      = "agent.doSimulated"
 	MethodAgentPickSimulated    = "agent.pickSimulated"
@@ -28,6 +29,13 @@ type AgentSimulated struct {
 type AgentSimulatedInstall struct {
 	PhoneID   string `json:"phoneId"`
 	SessionID string `json:"sessionId"`
+}
+
+type AgentSimulatedInstallHere struct {
+	PhoneID   string `json:"phoneId"`
+	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
+	File      string `json:"file"`
 }
 
 type AgentSimulatedInstalled struct {

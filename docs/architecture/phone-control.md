@@ -49,6 +49,7 @@ The owner can mark a phone as **for tests by agents**. No phone is marked at fir
 **A simulated phone:** a computer on Linux with Docker, `adb` and the image of [apksim](https://github.com/aglose/apksim) gives each of its sessions an Android of its own, up to 4 at once.
 
 - **To set it up,** run `docker pull` with the name of the image in `node/simulated/docker.go`, 1.8 GB. The node finds it by itself.
+- **A build stays on that computer.** The hub names only its path, and the node checks the folder as for every file of an agent. Over the hub, 50 MB would travel there and back.
 - **One container runs one app,** which needs libraries for the processor of the computer, mostly `x86_64`.
 - **Its shell knows no pipes and no `if`,** and the pickers for files and permissions are not in the picture, so there are tools for both.
 - **What it cannot prove:** push, root, the notification listener, work in the background, battery, sleep and speed. A web view stays blank.

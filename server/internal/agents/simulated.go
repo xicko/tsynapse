@@ -110,19 +110,25 @@ func (p simulatedPhone) do(ctx context.Context, nodeID, otherwise string, comman
 	return nil
 }
 
-func (p simulatedPhone) InstallForAgent(ctx context.Context, nodeID string, build core.PhoneBuild) (note string, err error) {
+func (p simulatedPhone) InstallForAgent(ctx context.Context, nodeID string, file core.PhoneFile) (note string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, nodelink.LongestInstall)
 	defer cancel()
-	stream, err := p.service.nodes.Open(ctx, nodeID, nodelink.MethodAgentInstallSimulated, nodelink.AgentSimulatedInstall{PhoneID: p.phoneID, SessionID: p.sessionID.String()})
+	session, err := p.service.find(ctx, p.sessionID)
 	if err != nil {
-		return "", core.NodeError(err)
-	}
-	defer stream.Close()
-	if err := nodelink.SendBuild(ctx, stream, build.Content, build.SizeBytes); err != nil {
-		return "", core.NodeError(err)
+		return "", err
 	}
 	var installed nodelink.AgentSimulatedInstalled
-	if err := stream.Result(ctx, &installed); err != nil {
+	here := nodelink.AgentSimulatedInstallHere{PhoneID: p.phoneID, SessionID: session.ID.String(), Run: session.Run, File: file.Path}
+	err = p.service.nodes.Call(ctx, nodeID, nodelink.MethodAgentInstallHere, here, &installed)
+	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+		build, problem := file.Open(ctx)
+		if problem != nil {
+			return "", problem
+		}
+		defer func() { _ = build.Content.Close() }()
+		err = p.sendBuild(ctx, nodeID, build, &installed)
+	}
+	if err != nil {
 		return "", core.NodeError(err)
 	}
 	if installed.HasEnded {
@@ -132,6 +138,18 @@ func (p simulatedPhone) InstallForAgent(ctx context.Context, nodeID string, buil
 		note = strings.Replace(whereComputer, "%s", installed.Computer, 1)
 	}
 	return note, core.InstallProblem(installed.Problem)
+}
+
+func (p simulatedPhone) sendBuild(ctx context.Context, nodeID string, build core.PhoneBuild, installed *nodelink.AgentSimulatedInstalled) error {
+	stream, err := p.service.nodes.Open(ctx, nodeID, nodelink.MethodAgentInstallSimulated, nodelink.AgentSimulatedInstall{PhoneID: p.phoneID, SessionID: p.sessionID.String()})
+	if err != nil {
+		return err
+	}
+	defer stream.Close()
+	if err := nodelink.SendBuild(ctx, stream, build.Content, build.SizeBytes); err != nil {
+		return err
+	}
+	return stream.Result(ctx, installed)
 }
 
 func (p simulatedPhone) PickForAgent(ctx context.Context, nodeID, file string) error {

@@ -8,8 +8,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -86,5 +89,32 @@ func TestOnlyABuildInsideTheFoldersOfAgentsIsSent(t *testing.T) {
 			t.Errorf("openBuild(%q) gave another file", file)
 		}
 		_ = build.Close()
+	}
+}
+
+func TestASimulatedPhoneTakesOnlyABuildOfItsAgent(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder, outside := b.computer.Folder("app"), resolvedFolder(t)
+	for _, directory := range []string{folder, outside} {
+		agenttest.Pack(t, filepath.Join(directory, "app.apk"), map[string][]byte{manifestOfApp: []byte("manifest"), "lib/mips/app.so": []byte("code")})
+	}
+	sessionID := b.start(b.request("claude", folder, "say ready"))
+	b.waitForState(sessionID, stateIdle)
+	for name, test := range map[string]struct {
+		file    string
+		run     int64
+		refusal string
+	}{
+		"its own build":   {"app.apk", 1, "libraries only for mips"},
+		"a file outside":  {filepath.Join(outside, "app.apk"), 1, errFileOutside.Message},
+		"an earlier run":  {"app.apk", 0, errNotRunning.Message},
+		"no file":         {"gone.apk", 1, errNoFile.Message},
+		"an empty choice": {"", 1, errBadPath.Message},
+	} {
+		asked := nodelink.AgentSimulatedInstallHere{PhoneID: uuid.NewString(), SessionID: sessionID, Run: test.run, File: test.file}
+		if err := b.call(nodelink.MethodAgentInstallHere, asked, nil); err == nil || !strings.Contains(err.Error(), test.refusal) {
+			t.Errorf("%s: %v, want %q", name, err, test.refusal)
+		}
 	}
 }

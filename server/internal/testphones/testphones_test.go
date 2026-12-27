@@ -86,7 +86,11 @@ func (h *fakeHands) OpenForAgent(ctx context.Context, _, app string) error {
 	return h.note(ctx, "open "+app)
 }
 
-func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, build core.PhoneBuild) (string, error) {
+func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, file core.PhoneFile) (string, error) {
+	build, err := file.Open(ctx)
+	if err != nil {
+		return "", err
+	}
 	content, _ := io.ReadAll(build.Content)
 	return "", h.note(ctx, "install "+string(content)+" on "+deviceID)
 }

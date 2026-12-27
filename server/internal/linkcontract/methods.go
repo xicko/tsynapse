@@ -180,6 +180,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentReadBuild: call(nodelink.AgentBuildAsk{}, nothing{}).carrying(nodelink.BuildTaken{}, nodelink.BuildPart{}),
 
 	nodelink.MethodAgentSimulates:        call(nodelink.AgentSimulates{}, nothing{}),
+	nodelink.MethodAgentInstallHere:      call(nodelink.AgentSimulatedInstallHere{}, nodelink.AgentSimulatedInstalled{}),
 	nodelink.MethodAgentInstallSimulated: call(nodelink.AgentSimulatedInstall{}, nodelink.AgentSimulatedInstalled{}).carrying(nodelink.BuildPart{}, nodelink.BuildTaken{}),
 	nodelink.MethodAgentLookSimulated:    call(nodelink.AgentSimulatedLook{}, nodelink.ADBLook{}),
 	nodelink.MethodAgentDoSimulated:      call(nodelink.AgentSimulatedSteps{}, nodelink.AgentSimulatedDone{}),

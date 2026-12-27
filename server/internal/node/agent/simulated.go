@@ -61,6 +61,19 @@ func (e *Executor) installSimulated(ctx context.Context, body json.RawMessage, s
 	return e.simulated.Install(ctx, request.PhoneID, build)
 }
 
+func (e *Executor) installHere(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentSimulatedInstallHere
+	if err := json.Unmarshal(body, &request); err != nil || uuid.Validate(request.PhoneID) != nil {
+		return nil, errBadSimulated
+	}
+	build, _, err := e.buildOf(request.SessionID, request.Run, request.File)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = build.Close() }()
+	return e.simulated.Install(ctx, request.PhoneID, build)
+}
+
 func (e *Executor) lookSimulated(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.AgentSimulatedLook
 	if err := json.Unmarshal(body, &request); err != nil || request.LongestSide < smallestPicture || request.LongestSide > largestPicture {

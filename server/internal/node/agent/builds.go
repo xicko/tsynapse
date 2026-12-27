@@ -15,6 +15,7 @@ import (
 const manifestOfApp = "AndroidManifest.xml"
 
 var (
+	errBadPath     = nodelink.Errorf(nodelink.CodeInvalid, "the path is not valid")
 	errNoFile      = nodelink.Errorf(nodelink.CodeNotFound, "there is no file at this path on your computer")
 	errFileOutside = nodelink.Errorf(nodelink.CodeForbidden, "this file is outside the folders where agents may work. Copy it into the folder of your session")
 	errNotABuild   = nodelink.Errorf(nodelink.CodeInvalid, "this file is not an APK. Build an APK, not a bundle (.aab) and no set of APKs")
@@ -23,19 +24,26 @@ var (
 
 func (e *Executor) readBuild(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 	var request nodelink.AgentBuildAsk
-	if err := json.Unmarshal(body, &request); err != nil || request.File == "" {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the path is not valid")
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, errBadPath
 	}
-	running := e.find(request.SessionID)
-	if running == nil || running.run != request.Run {
-		return nil, errNotRunning
-	}
-	build, size, err := openBuild(slices.Concat(e.allowed(), []string{running.directory}), running.directory, request.File)
+	build, size, err := e.buildOf(request.SessionID, request.Run, request.File)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = build.Close() }()
 	return nil, nodelink.SendBuild(ctx, stream, build, size)
+}
+
+func (e *Executor) buildOf(sessionID string, run int64, file string) (*os.File, int64, error) {
+	if file == "" {
+		return nil, 0, errBadPath
+	}
+	running := e.find(sessionID)
+	if running == nil || running.run != run {
+		return nil, 0, errNotRunning
+	}
+	return openBuild(slices.Concat(e.allowed(), []string{running.directory}), running.directory, file)
 }
 
 func openBuild(folders []string, directory, file string) (*os.File, int64, error) {

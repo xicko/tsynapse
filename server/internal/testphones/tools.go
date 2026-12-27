@@ -282,12 +282,10 @@ func (s *Service) install(ctx context.Context, held hold, wanted nodelink.PhoneI
 	if strings.TrimSpace(wanted.File) == "" || len(wanted.File) > longestPath {
 		return core.PhoneAnswer{}, errNoFile
 	}
-	build, err := s.users.OpenBuild(ctx, held.sessionID, wanted.File)
-	if err != nil {
-		return core.PhoneAnswer{}, err
+	open := func(ctx context.Context) (core.PhoneBuild, error) {
+		return s.users.OpenBuild(ctx, held.sessionID, wanted.File)
 	}
-	defer func() { _ = build.Content.Close() }()
-	note, err := held.hands.InstallForAgent(ctx, held.deviceID, build)
+	note, err := held.hands.InstallForAgent(ctx, held.deviceID, core.PhoneFile{Path: wanted.File, Open: open})
 	if err != nil {
 		return core.PhoneAnswer{}, err
 	}

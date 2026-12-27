@@ -35,6 +35,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentOpenSite:  e.openSite,
 		nodelink.MethodAgentCloseSite: e.closeSite,
 
+		nodelink.MethodAgentInstallHere:      e.installHere,
 		nodelink.MethodAgentInstallSimulated: e.installSimulated,
 		nodelink.MethodAgentLookSimulated:    e.lookSimulated,
 		nodelink.MethodAgentDoSimulated:      e.doSimulated,

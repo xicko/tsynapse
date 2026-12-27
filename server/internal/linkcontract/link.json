@@ -3175,6 +3175,31 @@
         ],
         "type": "object"
       },
+      "AgentSimulatedInstallHere": {
+        "additionalProperties": true,
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "phoneId": {
+            "type": "string"
+          },
+          "run": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "sessionId",
+          "run",
+          "file"
+        ],
+        "type": "object"
+      },
       "AgentSimulatedInstalled": {
         "additionalProperties": true,
         "properties": {
@@ -9421,6 +9446,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.installHere": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedInstallHere"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSimulatedInstalled"
                 }
               }
             },
