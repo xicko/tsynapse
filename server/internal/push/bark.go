@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 	"github.com/xicko/tsynapse/server/internal/webaddress"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -36,8 +37,6 @@ const (
 	barkTitleLimit   = 800
 	barkPassword     = http.StatusTeapot
 	escapedSize      = 6
-
-	everyoneGroup = "Everyone"
 )
 
 var (
@@ -105,12 +104,32 @@ func groupOf(outgoing message, title string) string {
 	_, isForOne := outgoing.Data["chatWith"]
 	switch {
 	case outgoing.Bundle == "":
-		return string(outgoing.Category)
-	case outgoing.Category == "note" && !isForOne:
-		return everyoneGroup
+		return groupNameOf(outgoing.Category).In(outgoing.language)
+	case outgoing.Category == core.CategoryNote && !isForOne:
+		return wording.Say("Everyone").In(outgoing.language)
 	default:
 		return title
 	}
+}
+
+func groupNameOf(category core.Category) wording.Text {
+	switch category {
+	case core.CategoryAgents, core.CategoryAgentsAtWork, core.CategoryMorning:
+		return wording.Say("Agents")
+	case core.CategoryComputers, core.CategoryDevices, core.CategoryRing:
+		return wording.Say("Devices")
+	case core.CategoryFiles:
+		return wording.Say("Files")
+	case core.CategoryJobs, core.CategoryRules:
+		return wording.Say("Schedules")
+	case core.CategoryNote:
+		return wording.Say("Chat")
+	case core.CategoryNotification:
+		return wording.Say("Notifications")
+	case core.CategoryBeforeUnlock, core.CategoryBroadcast, core.CategoryCommands, core.CategoryHubBack, core.CategoryNudge, core.CategoryPage, core.CategoryProblems, core.CategoryTest, core.CategoryWithdrawal:
+		return wording.AsIs("tsynapse")
+	}
+	return wording.AsIs("tsynapse")
 }
 
 func levelOf(outgoing message) string {

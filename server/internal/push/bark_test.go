@@ -45,7 +45,7 @@ func TestAnIPhoneGetsWhatIsForIt(t *testing.T) {
 		t.Fatalf("the iPhone got %+v", sent)
 	}
 	asked := sent["May it?"]
-	if asked.Level != "timeSensitive" || asked.Group != "agents" || asked.Body != "git push" || asked.DeviceKey != fakeDeviceKey || asked.TTL < 3500 || asked.TTL > 3600 {
+	if asked.Level != "timeSensitive" || asked.Group != "Agents" || asked.Body != "git push" || asked.DeviceKey != fakeDeviceKey || asked.TTL < 3500 || asked.TTL > 3600 {
 		t.Errorf("a request is %+v", asked)
 	}
 	if asked.URL != "http://hub.example.ts.net:7420/agents/approvals/1" {
@@ -73,6 +73,25 @@ func TestAChatIsAGroupOfItsOwnOnAnIPhone(t *testing.T) {
 		groups[one.Body] = one.Group
 	}
 	if want := map[string]string{"To all": "Everyone", "To all, too": "Everyone", "To you": "desk"}; !maps.Equal(groups, want) {
+		t.Fatalf("the groups are %v, want %v", groups, want)
+	}
+}
+
+func TestTheGroupsOfAnIPhoneAreInItsLanguage(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.connectBark(t)
+	running.UseDevices(speaksMongolian(iPhone))
+	running.start(t)
+	running.push(t, core.Message{Title: wording.AsIs("a"), Category: core.CategoryAgents, Key: "session:1"})
+	running.push(t, core.Message{Title: wording.AsIs("b"), Category: core.CategoryNote, Key: "note:1", Bundle: "chat"})
+	running.push(t, core.Message{Title: wording.AsIs("c"), Category: core.CategoryProblems, Key: "problem:1"})
+	running.finish(t)
+	groups := map[string]string{}
+	for _, one := range running.bark.sent() {
+		groups[one.Title] = one.Group
+	}
+	if want := map[string]string{"a": "Агент", "b": "Бүгд", "c": "tsynapse"}; !maps.Equal(groups, want) {
 		t.Fatalf("the groups are %v, want %v", groups, want)
 	}
 }
