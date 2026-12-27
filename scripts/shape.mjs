@@ -53,11 +53,11 @@ export function findWrongMigrations(folder) {
       .filter(Boolean);
   const base = git('merge-base', 'HEAD', 'origin/main');
   if (!base) return undefined;
-  const against = ['diff', '--name-only', '--no-renames', base];
+  const against = ['diff', '--name-only', '--no-renames'];
   const all = filesOf('ls-files');
   return [
-    ...filesOf(...against, '--diff-filter=MDT').map(isOnMain),
-    ...filesOf(...against, '--diff-filter=A').flatMap((file) => {
+    ...filesOf(...against, '--diff-filter=MDT', base).map(isOnMain),
+    ...filesOf(...against, '--diff-filter=A', 'origin/main').flatMap((file) => {
       const version = versionOf(file);
       const twin = all.find((other) => other !== file && versionOf(other) === version);
       return twin || version.endsWith('00') ? [problemOfTime(file, twin)] : [];

@@ -85,4 +85,15 @@ test('a migration of main stays as it is, and a new one may change', (t) => {
   assert.match(round, /20261226223000_a\.sql: has a time without seconds/);
   assert.match(twin, /3_c\.sql: has the time of \S+\/3\.sql\./);
   assert.deepEqual(more, []);
+
+  git('rm', '--quiet', '-r', '--cached', '.');
+  git('checkout', '--quiet', '--force', '-B', 'mine', 'main~1');
+  git('checkout', '--quiet', '-B', 'theirs', 'main~2');
+  write('20261226230000_d.sql', 'SELECT 9;\n');
+  git('add', '.');
+  git('commit', '--quiet', '--message=fourth');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('checkout', '--quiet', 'mine');
+  git('merge', '--quiet', '--no-commit', '--no-ff', 'theirs');
+  assert.deepEqual(names(), []);
 });
