@@ -96,6 +96,23 @@ test('a rule for every problem lost nothing, one for a deleted job did', () => {
   expect(whatIsGone(ofJob)).toBe('The job that starts it is gone');
 });
 
+test('a rule pauses all agents or lets them go on, never both', () => {
+  const rule = createRule({
+    actions: [
+      { kind: 'pause-agents', targetName: 'all agents' },
+      { kind: 'message', text: 'Hello', targetName: 'Hello' },
+    ],
+  });
+  expect(sentenceOf(rule)).toBe('When phone comes home, pause all agents and send “Hello”');
+  const draft = draftOf(rule);
+  expect(checkDraft(draft, '')).toMatchObject({
+    body: { actions: [{ kind: 'pause-agents' }, { kind: 'message', text: 'Hello' }] },
+  });
+  expect(checkDraft({ ...draft, does: ['pause-agents', 'resume-agents'] }, '')).toEqual({
+    problems: { actions: 'Pause the agents or let them go on, not both.' },
+  });
+});
+
 test('what is no longer chosen is not done', () => {
   expect(actionsOf({ ...whole, does: ['message'] })).toEqual([{ kind: 'message', text: 'Hello' }]);
 });

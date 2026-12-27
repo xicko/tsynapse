@@ -7,7 +7,7 @@ import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
 import { useProblems } from '@/features/problems/problems-queries';
 
-import { chosenApp, type RuleDraft } from './rule-draft';
+import { aboutAgents, chosenApp, type RuleDraft } from './rule-draft';
 import { actionWords, triggerWords, type TriggerKind } from './rule-words';
 
 type Choice = { readonly value: string; readonly label: string };
@@ -76,6 +76,7 @@ export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
       ...(does.includes('run-job')
         ? jobs.map((id) => actionWords('run-job', labelOf(targets.jobs, id)))
         : []),
+      ...aboutAgents(does).map((kind) => actionWords(kind, undefined)),
       ...(does.includes('ring')
         ? phones.map((id) => actionWords('ring', labelOf(targets.ringing, id)))
         : []),

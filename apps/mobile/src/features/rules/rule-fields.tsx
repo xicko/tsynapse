@@ -22,6 +22,8 @@ const deeds = [
   { value: 'run-job', label: 'Run a job' },
   { value: 'message', label: 'Send me a message' },
   { value: 'ring', label: 'Ring a phone' },
+  { value: 'pause-agents', label: 'Pause all agents' },
+  { value: 'resume-agents', label: 'Let all agents go on' },
 ] as const satisfies readonly { readonly value: ActionKind; readonly label: string }[];
 
 type RuleFieldsProps = {

@@ -59,10 +59,13 @@ const urgent: Rule = {
 
 const full: Rule = {
   id: idOf(713),
-  name: 'When the disk of a computer is full, run The shop answers',
+  name: 'When the disk of a computer is full, run The shop answers and pause all agents',
   trigger: { kind: 'problem', problem: 'computer-disk' },
   triggerName: 'The disk of a computer is full',
-  actions: [{ kind: 'run-job', jobId: ids.job, targetName: 'The shop answers' }],
+  actions: [
+    { kind: 'run-job', jobId: ids.job, targetName: 'The shop answers' },
+    { kind: 'pause-agents', targetName: 'all agents' },
+  ],
   mostPerHour: 6,
   enabled: true,
   createdAt: at(-6_000),

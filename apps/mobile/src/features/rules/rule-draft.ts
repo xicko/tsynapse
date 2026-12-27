@@ -117,12 +117,16 @@ function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
   }
 }
 
+export const aboutAgents = (does: readonly ActionKind[]) =>
+  does.filter((kind) => kind === 'pause-agents' || kind === 'resume-agents');
+
 export function actionsOf({ does, computers, jobs, phones, text }: RuleDraft): Action[] {
   return [
     ...(does.includes('wake')
       ? computers.map((deviceId): Action => ({ kind: 'wake', deviceId }))
       : []),
     ...(does.includes('run-job') ? jobs.map((jobId): Action => ({ kind: 'run-job', jobId })) : []),
+    ...aboutAgents(does).map((kind): Action => ({ kind })),
     ...(does.includes('ring')
       ? phones.map((deviceId): Action => ({ kind: 'ring', deviceId }))
       : []),
@@ -154,6 +158,9 @@ export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
     ...(does.includes('run-job') && jobs.length === 0 ? { jobs: 'Choose a job.' } : {}),
     ...(does.includes('ring') && phones.length === 0 ? { phones: 'Choose a phone.' } : {}),
     ...(does.includes('message') && !text.trim() ? { text: 'Enter a message.' } : {}),
+    ...(aboutAgents(does).length > 1
+      ? { actions: 'Pause the agents or let them go on, not both.' }
+      : {}),
     ...(actions.length > mostActions ? { actions: `At most ${mostActions} things at once.` } : {}),
     ...(isAllowed(perHour) ? {} : { mostPerHour: `Enter a number from 1 to ${mostPerHour}.` }),
   };
