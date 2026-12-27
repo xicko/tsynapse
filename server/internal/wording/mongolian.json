@@ -118,7 +118,7 @@
   "%s: %d more notifications": "%s: өөр %d мэдэгдэл",
   "%s: 1 earlier notification": "%s: өмнөх 1 мэдэгдэл",
   "%s: 1 more notification": "%s: өөр 1 мэдэгдэл",
-  "%s: Tailscale key expires in %s": "%s: Tailscale түлхүүр дуусахад %s үлдлээ",
+  "%s: Tailscale key expires in %s": "%s: Tailscale түлхүүр дуусахад %s",
   "%s: Tailscale key has expired": "%s: Tailscale түлхүүрийн хугацаа дууссан",
   "%s: offline since %s": "%s: %s цагаас холболтгүй",
   "1 day since %s": "%s өдрөөс хойш 1 өдөр",
