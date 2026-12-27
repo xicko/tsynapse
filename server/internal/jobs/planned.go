@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/cron"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -165,7 +166,7 @@ func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current 
 	plan.beginsAnew = wanted.enabled && !current.Enabled
 	if most := wanted.limits.MostRuns; most != nil && !plan.beginsAnew && current.RunsMade >= *most {
 		var found problems
-		found.add("limits.mostRuns", "it ran "+times(current.RunsMade).String()+" already")
+		found.add("limits.mostRuns", wording.Say("it ran %s already", times(current.RunsMade)).String())
 		return plan, found.result()
 	}
 	body := input.Body

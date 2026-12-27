@@ -33,7 +33,7 @@ var (
 
 type AgentKeptAnswer struct {
 	Decision   string        `json:"decision" enum:"allow,deny"`
-	Reason     string        `json:"reason,omitempty"`
+	Reason     string        `json:"reason,omitempty" translate:"no"`
 	ForSession bool          `json:"forSession,omitempty"`
 	Answers    []AgentAnswer `json:"answers,omitempty" nullable:"false"`
 	GivenBy    string        `json:"givenBy" doc:"The device that gave it"`

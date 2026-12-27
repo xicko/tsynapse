@@ -115,7 +115,7 @@ func (l linux) whoStops(ctx context.Context, action nodelink.PowerAction) error 
 		}
 	}
 	if len(programs) > 0 {
-		return blockedError{reason: "stopped by " + strings.Join(programs, ", ")}
+		return blockedError{reason: fmt.Sprintf("stopped by %s", strings.Join(programs, ", "))}
 	}
 	if action.EndsPrograms() && l.manager.DesktopRefuses(ctx) {
 		return errUnsaved

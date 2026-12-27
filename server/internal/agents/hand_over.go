@@ -231,7 +231,7 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 	if err := c.queries.NoteAgentHandOver(ctx, store.NoteAgentHandOverParams{ID: c.session.ID, HandedFor: *c.session.ContinueAt, ChainID: chainID}); err != nil {
 		return store.AgentSession{}, fmt.Errorf("note who took over a session: %w", err)
 	}
-	if err := c.loseHelpers(ctx, "handed over to "+nameOf(next.rule.Target)); err != nil {
+	if err := c.loseHelpers(ctx, fmt.Sprintf("handed over to %s", nameOf(next.rule.Target))); err != nil {
 		return store.AgentSession{}, err
 	}
 	c.restHandedOver(nameOf(next.rule.Target))
@@ -242,7 +242,7 @@ func (c *change) restHandedOver(name string) {
 	c.session.Run++
 	c.session.AgentIdle, c.session.Background = true, 0
 	c.session.QueueHeld = heldLimit
-	c.note(stateIdle, "", "handed over to "+name)
+	c.note(stateIdle, "", fmt.Sprintf("handed over to %s", name))
 	c.outcome = outcome{text: handedOverOutcome, then: wording.Say("because the usage limit is reached. %s goes on with the task", name)}
 }
 

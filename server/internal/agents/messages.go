@@ -295,9 +295,9 @@ func (s *Service) giveUp(ctx context.Context, session store.AgentSession, messag
 	if err := s.settleScheduled(ctx, message.ID, resultFailed); err != nil {
 		return err
 	}
-	body := "Not delivered, because " + reason
+	body := fmt.Sprintf("Not delivered, because %s", reason)
 	if message.Body != "" {
-		body += ":\n" + message.Body
+		body += belowIt + message.Body
 	}
 	_, err = s.change(ctx, session.ID, func(_ context.Context, made *change) error {
 		made.add(store.CreateAgentEventsParams{

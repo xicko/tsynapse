@@ -17,7 +17,7 @@ type AgentProvider struct {
 	Name        string       `json:"name" doc:"For example claude or codex"`
 	Version     string       `json:"version"`
 	Models      []AgentModel `json:"models,omitempty" nullable:"false" doc:"What the agent offers there, and what earlier sessions used. Another name can work too"`
-	Problem     string       `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
+	Problem     string       `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it" translate:"yes"`
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
@@ -34,7 +34,7 @@ type AgentModel struct {
 
 type AgentProviderProblem struct {
 	NodeID  string `json:"nodeId"`
-	Message string `json:"message"`
+	Message string `json:"message" translate:"yes"`
 }
 
 type AgentProviderList struct {
@@ -57,7 +57,7 @@ type AgentSession struct {
 	Room           *AgentRoom   `json:"room,omitempty" doc:"How full the conversation is. Missing until the agent told it"`
 	Tokens         *AgentTokens `json:"tokens,omitempty" doc:"What the agent and its helpers used so far, which is not how full the conversation is. At most a minute old. Missing while its computer told nothing, for example because the conversation is no longer there"`
 	State          string       `json:"state" enum:"starting,working,waiting,idle,stopped,failed" doc:"working also between two turns, while the next message of the queue goes out by itself"`
-	Failure        string       `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
+	Failure        string       `json:"failure,omitempty" doc:"Why the session failed, or why it never started" translate:"yes"`
 	Unanswered     string       `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
 	LastTool       string       `json:"lastTool,omitempty" doc:"The tool that the agent used last in this turn"`
 	LastSequence   int64        `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
@@ -228,7 +228,7 @@ type AgentApproval struct {
 	Tool       string     `json:"tool"`
 	Summary    string     `json:"summary"`
 	Status     string     `json:"status" enum:"pending,allowed,denied,expired"`
-	Reason     string     `json:"reason,omitempty"`
+	Reason     string     `json:"reason,omitempty" translate:"yes"`
 	DecidedBy  string     `json:"decidedBy,omitempty"`
 	Repeatable bool       `json:"repeatable,omitempty" doc:"True when a yes can also cover exactly the same command until the program of the session ends"`
 	ForSession bool       `json:"forSession,omitempty" doc:"True when the yes did so"`

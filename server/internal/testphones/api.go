@@ -32,7 +32,7 @@ type PhoneUse struct {
 type TestPhoneList struct {
 	Items     []TestPhone `json:"items" nullable:"false" doc:"The phones that agents may use for tests"`
 	Simulated []PhoneUse  `json:"simulated,omitempty" nullable:"false" doc:"The sessions that use a simulated phone on their computer now. Missing when none does"`
-	Refusal   string      `json:"refusal,omitempty" doc:"Why the calling device cannot mark a phone. Missing when it can"`
+	Refusal   string      `json:"refusal,omitempty" doc:"Why the calling device cannot mark a phone. Missing when it can" translate:"yes"`
 }
 
 type SimulatedInput struct {

@@ -22,13 +22,13 @@ type PackageList struct {
 	Manager  string    `json:"manager" enum:"homebrew,app_store,winget,apt"`
 	Packages []Package `json:"packages" nullable:"false" doc:"What somebody installed with it, without what came along with those programs or with the system"`
 	ReadAt   time.Time `json:"readAt" doc:"When the computer told these programs"`
-	Problem  string    `json:"problem,omitempty" doc:"Why the list is not whole or not from the last time"`
+	Problem  string    `json:"problem,omitempty" doc:"Why the list is not whole or not from the last time" translate:"yes"`
 }
 
 type OtherPrograms struct {
 	Names   []string  `json:"names" nullable:"false" doc:"As the computer shows them"`
 	ReadAt  time.Time `json:"readAt" doc:"When the computer told these programs"`
-	Problem string    `json:"problem,omitempty" doc:"Why the list is not whole or not from the last time"`
+	Problem string    `json:"problem,omitempty" doc:"Why the list is not whole or not from the last time" translate:"yes"`
 }
 
 type DevicePackages struct {

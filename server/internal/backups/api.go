@@ -40,7 +40,7 @@ type BackupKeeper struct {
 	Connected bool       `json:"connected"`
 	Backup    string     `json:"backup,omitempty" doc:"The name of the newest backup on this computer"`
 	CopiedAt  *time.Time `json:"copiedAt,omitempty"`
-	Problem   string     `json:"problem,omitempty" doc:"Why its last try did not work"`
+	Problem   string     `json:"problem,omitempty" doc:"Why its last try did not work" translate:"yes"`
 
 	FromSetting bool `json:"fromSetting,omitempty" doc:"The setting of the hub allows it, so only that can take it back"`
 }
@@ -53,7 +53,7 @@ type LastBackup struct {
 
 type BackupProblem struct {
 	At     time.Time `json:"at"`
-	Reason string    `json:"reason"`
+	Reason string    `json:"reason" translate:"yes"`
 }
 
 type UpdateBackupSettingsInput struct {

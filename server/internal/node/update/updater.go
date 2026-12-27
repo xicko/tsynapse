@@ -19,13 +19,12 @@ import (
 const (
 	mostAttempts = 3
 
-	installAgain  = "Run the command of “Add a computer” there once more"
 	onlyDownloads = "it downloads the new version, and what runs there goes on"
-	noRelease     = "this tsynapse does not come from a release. " + installAgain
-	noKey         = "this computer does not know the key of your releases yet. " + installAgain
-	otherKey      = "the version of the hub is not signed with a key that this computer knows. " + installAgain + " if you made a new key"
+	noRelease     = "this tsynapse does not come from a release. Run the command of “Add a computer” there once more"
+	noKey         = "this computer does not know the key of your releases yet. Run the command of “Add a computer” there once more"
+	otherKey      = "the version of the hub is not signed with a key that this computer knows. Run the command of “Add a computer” there once more if you made a new key"
 	noSignature   = "the version of the hub is not signed"
-	tooOld        = "the hub has an older version, and this computer kept no program of it. " + installAgain
+	tooOld        = "the hub has an older version, and this computer kept no program of it. Run the command of “Add a computer” there once more"
 )
 
 type Options struct {

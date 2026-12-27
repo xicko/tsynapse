@@ -63,7 +63,7 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 		return TagTap{}, inWords(err)
 	}
 	if locked && target.StartsAgent {
-		return TagTap{State: stateLocked, Message: "Unlock tsynapse to start " + target.Name}, nil
+		return TagTap{State: stateLocked, Message: fmt.Sprintf("Unlock tsynapse to start %s", target.Name)}, nil
 	}
 	moment := core.Moment{Kind: core.MomentTag, TagID: row.ID.String(), IsLocked: locked}
 	if action == startRules {
@@ -84,7 +84,7 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 	s.events.Publish(events.TagsUpdated, nil)
 	s.rules.Note(moment)
 	if action == startRules {
-		return TagTap{State: stateDone, Message: "Started " + target.Name}, nil
+		return TagTap{State: stateDone, Message: fmt.Sprintf("Started %s", target.Name)}, nil
 	}
 	done, err := s.actions.Run(ctx, core.ActionSource{Kind: core.SourceTag, Key: "tag:" + row.ID.String(), Name: row.Name}, action)
 	if err != nil {

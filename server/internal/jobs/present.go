@@ -3,11 +3,15 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
+
+const stoppedAfter = "it was stopped after "
 
 type presented struct {
 	id  uuid.UUID
@@ -119,4 +123,12 @@ func (s *Service) presentRun(row store.JobRun) JobRun {
 		run.Count, run.LastStartedAt, run.WokenAt = row.RunCount, row.LastStartedAt, nil
 	}
 	return run
+}
+
+func (r JobRun) ToldIn(reader wording.Language) any {
+	isPrinted := r.ExitCode != nil && !strings.HasPrefix(r.Message, stoppedAfter)
+	if !isPrinted {
+		r.Message = wording.Known(r.Message).In(reader)
+	}
+	return r
 }

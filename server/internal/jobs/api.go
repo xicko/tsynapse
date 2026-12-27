@@ -26,7 +26,7 @@ type JobRun struct {
 	Trigger       string     `json:"trigger" enum:"schedule,manual,rule,tag"`
 	StartedBy     string     `json:"startedBy,omitempty" doc:"The rule or the tag that started it, by the name it had then"`
 	Status        string     `json:"status" enum:"running,succeeded,failed,skipped" doc:"skipped: a prompt did not go out, or a command that waited for its computer was taken off, changed, paused or overtaken by its next time"`
-	Message       string     `json:"message,omitempty" doc:"The result, or what a run that did not start yet waits for"`
+	Message       string     `json:"message,omitempty" doc:"The result, or what a run that did not start yet waits for" translate:"some"`
 	StartedAt     time.Time  `json:"startedAt"`
 	FinishedAt    *time.Time `json:"finishedAt,omitempty"`
 	Count         int32      `json:"count,omitempty" doc:"Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run"`

@@ -33,7 +33,7 @@ type Node struct {
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
 	OffersCopies   bool                    `json:"offersCopies,omitempty" doc:"This computer can keep copies of the backups, and nobody allowed it yet"`
 	Trust          *NodeTrust              `json:"trust,omitempty" doc:"Who allowed what on this node, and whether the caller may change it"`
-	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read"`
+	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read" translate:"yes"`
 	Update         *NodeUpdate             `json:"update,omitempty" doc:"How this node follows the version of the hub. Absent when the hub has no programs to give out"`
 	Disks          []NodeDisk              `json:"disks,omitempty" nullable:"false" doc:"How much room there is, as the computer said last. A node of an older version does not say it"`
 	DisksAt        *time.Time              `json:"disksAt,omitempty" doc:"When it said so"`
@@ -53,12 +53,12 @@ type NodeDisk struct {
 
 type WithheldCapability struct {
 	Capability string `json:"capability" enum:"adb,terminal,agent,folders"`
-	Reason     string `json:"reason" doc:"Why, and which setting changes it"`
+	Reason     string `json:"reason" doc:"Why, and which setting changes it" translate:"yes"`
 }
 
 type NodeTrust struct {
 	MayAllow bool         `json:"mayAllow" doc:"Whether the caller may allow what is withheld"`
-	Refusal  string       `json:"refusal,omitempty" doc:"Why the caller may not"`
+	Refusal  string       `json:"refusal,omitempty" doc:"Why the caller may not" translate:"yes"`
 	Given    []GivenTrust `json:"given" nullable:"false"`
 }
 

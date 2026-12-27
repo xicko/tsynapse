@@ -39,7 +39,7 @@ func (s *session) tellOfLostWork() {
 	if reason == "" {
 		reason = endedReason
 	}
-	s.add(nodelink.AgentEvent{Kind: "state", Background: &none, Detail: tasks(s.background) + " ended, because " + reason}, true)
+	s.add(nodelink.AgentEvent{Kind: "state", Background: &none, Detail: fmt.Sprintf("%s ended, because %s", tasks(s.background), reason)}, true)
 	s.background = 0
 }
 

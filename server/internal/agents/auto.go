@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -30,10 +31,10 @@ var (
 	errNoAuto = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "work in Auto"))
 
 	whyNotAuto = map[string]string{
-		nodelink.AgentModelHasNoAuto:   "this model has no Auto",
-		nodelink.AgentProgramHasNoAuto: "the agent on this computer needs an update for Auto",
-		nodelink.AgentRefusesAuto:      "the agent offers no Auto here at the moment",
-		computerHasNoAuto:              "tsynapse on this computer needs an update for Auto",
+		nodelink.AgentModelHasNoAuto:   "%s, because this model has no Auto",
+		nodelink.AgentProgramHasNoAuto: "%s, because the agent on this computer needs an update for Auto",
+		nodelink.AgentRefusesAuto:      "%s, because the agent offers no Auto here at the moment",
+		computerHasNoAuto:              "%s, because tsynapse on this computer needs an update for Auto",
 	}
 )
 
@@ -116,9 +117,11 @@ func (c *change) takeActing(told *nodelink.AgentActing, at time.Time) {
 }
 
 func (c *change) actsAs(policy, because string, at time.Time) {
-	detail := policyWords[policy] + ", because " + whyNotAuto[because]
+	detail := againInAuto
 	if policy == autoPolicy {
-		policy, because, detail = "", "", againInAuto
+		policy, because = "", ""
+	} else {
+		detail = fmt.Sprintf(whyNotAuto[because], policyWords[policy])
 	}
 	if c.session.RunningPolicy == policy && c.session.WithoutAuto == because {
 		return

@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -39,7 +40,7 @@ func (s *Service) wakeFor(ctx context.Context, run store.JobRun, away core.Promp
 func (s *Service) wakeOnce(ctx context.Context, run store.JobRun, away core.PromptProgress, now time.Time) string {
 	err := s.waker.WakeForPrompt(ctx, away.NodeID)
 	if refused := huma.StatusError(nil); errors.As(err, &refused) {
-		return away.Reason + ", and " + refused.Error()
+		return fmt.Sprintf("the computer is not connected, and %s", refused.Error())
 	}
 	if err == nil {
 		err = s.queries.NoteRunWoken(ctx, store.NoteRunWokenParams{JobID: run.JobID, ID: run.ID, At: now})

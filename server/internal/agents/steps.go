@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -18,6 +19,9 @@ const (
 	diffLimit   = 17 << 10
 	diffsLimit  = 50 << 10
 	mostChanges = 200
+
+	besideIt = ": "
+	belowIt  = ":\n"
 
 	otherAction = "other"
 	otherChange = "change"
@@ -132,4 +136,32 @@ func toEvent(row store.AgentEvent) (AgentEvent, error) {
 		return AgentEvent{}, fmt.Errorf("read the changes of an agent: %w", err)
 	}
 	return event, nil
+}
+
+func quoting(ours, theirs string) string {
+	if theirs == "" {
+		return ours
+	}
+	return ours + besideIt + theirs
+}
+
+func (e AgentEvent) ToldIn(reader wording.Language) any {
+	switch {
+	case e.Kind == kindError:
+		e.Text = toldBefore(belowIt, e.Text, reader)
+	case e.Kind == kindState && e.Tool != "":
+		e.Detail = toldBefore(besideIt, e.Detail, reader)
+	case e.Kind == kindState:
+		e.Detail = wording.Known(e.Detail).In(reader)
+	}
+	return e
+}
+
+func toldBefore(theirs, text string, reader wording.Language) string {
+	ours, quoted, isQuoting := strings.Cut(text, theirs)
+	ours = wording.Known(ours).In(reader)
+	if !isQuoting {
+		return ours
+	}
+	return ours + theirs + quoted
 }

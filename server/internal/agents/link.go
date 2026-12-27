@@ -28,7 +28,7 @@ const (
 	stoppedUnanswered = "stopped, because nobody answered"
 
 	lostReason     = "the agent stopped because tsynapse on its computer restarted"
-	lostWithResume = lostReason + ", send a message to continue"
+	lostWithResume = "the agent stopped because tsynapse on its computer restarted, send a message to continue"
 )
 
 var eventKinds = []string{kindPrompt, kindMessage, kindTool, "result", kindState, kindError}

@@ -108,7 +108,7 @@ func (s *Service) deliverQueued(ctx context.Context, session store.AgentSession,
 func (s *Service) holdRefused(ctx context.Context, session store.AgentSession, refusal error) error {
 	_, err := s.change(ctx, session.ID, func(_ context.Context, made *change) error {
 		made.session.QueueHeld = heldRefused
-		made.add(store.CreateAgentEventsParams{Kind: kindError, Body: "The next message waits, because " + explain(refusal), At: made.now})
+		made.add(store.CreateAgentEventsParams{Kind: kindError, Body: fmt.Sprintf("The next message waits, because %s", explain(refusal)), At: made.now})
 		return nil
 	})
 	if err != nil {

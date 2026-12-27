@@ -44,13 +44,13 @@ type AgentAccountPlace struct {
 	NodeID    string    `json:"nodeId"`
 	Provider  string    `json:"provider"`
 	State     string    `json:"state" enum:"read,logged_out,without_limits,unreadable" doc:"read: the agent told its limits. logged_out: nobody logged in to it there. without_limits: it has no subscription, for example because it uses an API key. unreadable: it did not answer, so the values of the account are older"`
-	Problem   string    `json:"problem,omitempty" doc:"Why the limits could not be read"`
+	Problem   string    `json:"problem,omitempty" doc:"Why the limits could not be read" translate:"yes"`
 	CheckedAt time.Time `json:"checkedAt" doc:"When the computer asked the agent last"`
 }
 
 type AgentAccountProblem struct {
 	NodeID   string `json:"nodeId"`
-	Message  string `json:"message"`
+	Message  string `json:"message" translate:"yes"`
 	Outdated bool   `json:"outdated,omitempty" doc:"True when tsynapse on that computer is too old to ask"`
 }
 

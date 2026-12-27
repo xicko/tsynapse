@@ -156,7 +156,7 @@ func (c *codexConversation) call(method string, params any, reply codexReply) {
 
 func (c *codexConversation) initialized(result json.RawMessage, failure error) {
 	if failure != nil {
-		c.run.report.fail("codex did not start: " + failure.Error())
+		c.run.report.fail(fmt.Sprintf("codex did not start: %s", failure))
 		return
 	}
 	var program struct {
@@ -211,7 +211,7 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 		failure = errors.New("the answer has no thread")
 	}
 	if failure != nil {
-		c.run.report.fail("codex did not open the conversation: " + failure.Error())
+		c.run.report.fail(fmt.Sprintf("codex did not open the conversation: %s", failure))
 		return
 	}
 	c.plan.settings = c.planSettings(result)
@@ -271,7 +271,7 @@ func (c *codexConversation) started(result json.RawMessage, failure error) {
 		failure = json.Unmarshal(result, &answer)
 	}
 	if failure != nil {
-		c.run.report.fail("codex did not start the turn: " + failure.Error())
+		c.run.report.fail(fmt.Sprintf("codex did not start the turn: %s", failure))
 		return
 	}
 	c.tellsRunning()

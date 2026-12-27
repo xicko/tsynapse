@@ -116,7 +116,7 @@ func (s *Service) checkHealth(ctx context.Context, job store.Job, runID uuid.UUI
 		text = wording.Say("Healthy again: %s", found.message)
 	}
 	if sent := s.push(ctx, job, runID, text, ""); sent.failed {
-		return outcome{failed: true, message: found.message.String() + ", but " + sent.message}
+		return outcome{failed: true, message: fmt.Sprintf("%s, but the push message could not be sent", found.message)}
 	}
 	return result
 }

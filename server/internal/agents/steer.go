@@ -457,7 +457,7 @@ type halt struct {
 }
 
 func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uuid.UUID) error {
-	return s.endSession(ctx, sessionID, halt{detail: "stopped from " + core.CallerName(ctx, s.devices, caller), deviceID: caller.DeviceID})
+	return s.endSession(ctx, sessionID, halt{detail: fmt.Sprintf("stopped from %s", core.CallerName(ctx, s.devices, caller)), deviceID: caller.DeviceID})
 }
 
 func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted halt) error {

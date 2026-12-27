@@ -44,16 +44,16 @@ func (s *Service) WhyNotGiver(ctx context.Context, caller identity.Caller) (stri
 	case len(caller.Tags) > 0 || caller.Login == "" || caller.DeviceID == "":
 		return "only a person can allow this, and this device has no login", nil
 	case from.areNobody():
-		return giversSetting + "=none on the hub turns this off", nil
+		return fmt.Sprintf("%s=none on the hub turns this off", giversSetting), nil
 	case from.areKnownByID():
 		if !slices.Contains(from.devices, caller.DeviceID) {
-			return giversSetting + " on the hub does not name this device", nil
+			return fmt.Sprintf("%s on the hub does not name this device", giversSetting), nil
 		}
 		return "", nil
 	case from.group == config.TrustFromAny:
 		return "", nil
 	case from.group == "" && from.manyLogins:
-		return "several people may use this hub, so " + giversSetting + " on the hub has to name the devices that may allow this", nil
+		return fmt.Sprintf("several people may use this hub, so %s on the hub has to name the devices that may allow this", giversSetting), nil
 	}
 	return s.whyNotPhone(ctx, caller.DeviceID)
 }
@@ -67,14 +67,14 @@ func (s *Service) whyNotPhone(ctx context.Context, deviceID string) (string, err
 		return "", fmt.Errorf("find the device that wants to allow something: %w", err)
 	}
 	if !slices.Contains(phoneSystems, strings.ToLower(device.OS)) {
-		return "only a phone or tablet can allow this. " + giversSetting + " on the hub changes that", nil
+		return fmt.Sprintf("only a phone or tablet can allow this. %s on the hub changes that", giversSetting), nil
 	}
 	isNode, err := s.queries.HasLinked(ctx, deviceID)
 	if err != nil {
 		return "", fmt.Errorf("find out if a device is a node: %w", err)
 	}
 	if isNode {
-		return "this device is a computer of this hub itself. " + giversSetting + " on the hub can name it", nil
+		return fmt.Sprintf("this device is a computer of this hub itself. %s on the hub can name it", giversSetting), nil
 	}
 	isForTests, err := s.testPhones.IsTestPhone(ctx, deviceID)
 	if err != nil {

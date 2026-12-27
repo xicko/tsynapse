@@ -2,6 +2,7 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -98,7 +99,7 @@ func (c *claudeConversation) tellsStatus(line []byte) {
 		Reason string `json:"compact_error"`
 	}
 	if json.Unmarshal(line, &told) == nil && told.Result == compactFailed {
-		c.report.problem(strings.TrimSpace("the conversation could not be shortened. " + told.Reason))
+		c.report.problem(strings.TrimSpace(fmt.Sprintf("the conversation could not be shortened. %s", told.Reason)))
 	}
 }
 
@@ -112,7 +113,7 @@ func (c *codexConversation) compact() {
 		if failure == nil {
 			return
 		}
-		c.run.report.problem("the conversation could not be shortened. " + failure.Error())
+		c.run.report.problem(fmt.Sprintf("the conversation could not be shortened. %s", failure))
 		c.compacted()
 		c.advance()
 		c.rest()

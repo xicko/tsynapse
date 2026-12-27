@@ -42,7 +42,7 @@ type cannotJudgeError struct {
 }
 
 func (c cannotJudgeError) Error() string {
-	return nameOf(c.provider) + " cannot be asked now: " + c.reason
+	return fmt.Sprintf("%s cannot be asked now: %s", nameOf(c.provider), c.reason)
 }
 
 func (s *Service) judgesOn(ctx context.Context, judged store.AgentSession) ([]AgentOpinionChoice, error) {

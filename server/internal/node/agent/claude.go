@@ -420,5 +420,5 @@ func claudeFailure(result claudeResult) string {
 	if reason := strings.TrimSpace(result.Result); reason != "" {
 		return reason
 	}
-	return "claude ended the turn with " + strings.ReplaceAll(result.Subtype, "_", " ")
+	return fmt.Sprintf("claude ended the turn with %s", strings.ReplaceAll(result.Subtype, "_", " "))
 }

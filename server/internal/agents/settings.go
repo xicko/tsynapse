@@ -3,6 +3,7 @@ package agents
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"math"
 	"net/http"
 	"strings"
@@ -73,7 +74,7 @@ func (s settings) with(wanted settings) (changed settings, words []string) {
 	}
 	if wanted.effort != "" && wanted.effort != s.effort {
 		changed.effort = wanted.effort
-		words = append(words, wanted.effort+" effort")
+		words = append(words, fmt.Sprintf("%s effort", wanted.effort))
 	}
 	if wanted.policy != "" && wanted.policy != s.policy {
 		changed.policy = wanted.policy
@@ -154,7 +155,7 @@ func (c *change) adjustTo(told settings) {
 	c.forgetRunning(changed)
 	c.session.Model, c.session.Effort, c.session.ApprovalPolicy = changed.model, changed.effort, changed.policy
 	c.add(store.CreateAgentEventsParams{
-		Kind: kindState, Body: c.session.State, Detail: oneLine("changed to "+strings.Join(words, ", "), detailLimit), At: c.now,
+		Kind: kindState, Body: c.session.State, Detail: oneLine(fmt.Sprintf("changed to %s", strings.Join(words, ", ")), detailLimit), At: c.now,
 	})
 }
 

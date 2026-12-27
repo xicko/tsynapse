@@ -137,11 +137,11 @@ func verdictOf(other store.AgentSession) (held, words string) {
 	name := nameOf(other.Provider)
 	switch {
 	case other.State == stateStopped || other.QueueHeld == heldStopped:
-		return heldStopped, name + " was stopped, so this session does not go on by itself"
+		return heldStopped, fmt.Sprintf("%s was stopped, so this session does not go on by itself", name)
 	case other.QueueHeld == heldUnanswered:
-		return heldUnanswered, "nobody answered " + name + ", so this session does not go on by itself"
+		return heldUnanswered, fmt.Sprintf("nobody answered %s, so this session does not go on by itself", name)
 	case other.State == stateIdle && other.Continues == "" && other.QueueHeld == "":
-		return "", name + " finished its turn, so this session does not go on by itself"
+		return "", fmt.Sprintf("%s finished its turn, so this session does not go on by itself", name)
 	default:
 		return "", ""
 	}

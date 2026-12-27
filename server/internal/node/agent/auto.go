@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -24,7 +25,7 @@ func (s *session) stoppedBy(agent, reason string) {
 	if reason == "" {
 		reason = blockedWithoutReason
 	}
-	s.add(nodelink.AgentEvent{Kind: "state", Detail: "stopped by " + agent + ": " + clippedLine(reason)}, false)
+	s.add(nodelink.AgentEvent{Kind: "state", Detail: fmt.Sprintf("stopped by %s: %s", agent, clippedLine(reason))}, false)
 }
 
 func clippedLine(text string) string {

@@ -28,7 +28,7 @@ type AgentOpinionChoice struct {
 	Left     *float64     `json:"left,omitempty" doc:"What is left of the fullest limit of its account, in percent. Missing when nobody knows it"`
 	ResetsAt *time.Time   `json:"resetsAt,omitempty" doc:"When that limit starts again"`
 	Usual    *AgentTokens `json:"usual,omitempty" doc:"What its last opinions took on average. Missing before the first one was counted"`
-	Obstacle string       `json:"obstacle,omitempty" doc:"Why it cannot be asked now, in words"`
+	Obstacle string       `json:"obstacle,omitempty" doc:"Why it cannot be asked now, in words" translate:"yes"`
 }
 
 type AgentOpinionChoices struct {
@@ -51,7 +51,7 @@ type AgentOpinion struct {
 	Model     string       `json:"model,omitempty" doc:"The model that answers. Missing until the agent named it"`
 	State     string       `json:"state" enum:"working,done,stopped,failed"`
 	Text      string       `json:"text,omitempty" doc:"The opinion in Markdown, once it is done"`
-	Failure   string       `json:"failure,omitempty" doc:"Why there is none"`
+	Failure   string       `json:"failure,omitempty" doc:"Why there is none" translate:"yes"`
 	Tokens    *AgentTokens `json:"tokens,omitempty" doc:"What it took. At most a minute old"`
 	CreatedAt time.Time    `json:"createdAt"`
 	AgentOpinionSubject

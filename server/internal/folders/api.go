@@ -24,7 +24,7 @@ type FolderComputer struct {
 	NodeID  string `json:"nodeId"`
 	Path    string `json:"path" doc:"Where it lies there. ~ is the home folder"`
 	Kept    bool   `json:"kept" doc:"True when the computer said last that the folder is in sync there. False until it has what it needs for that"`
-	Problem string `json:"problem,omitempty" doc:"Why the folder is not in sync there"`
+	Problem string `json:"problem,omitempty" doc:"Why the folder is not in sync there" translate:"yes"`
 }
 
 type FolderList struct {
@@ -54,7 +54,7 @@ type FolderCheck struct {
 	Bytes   int64  `json:"bytes"`
 	More    bool   `json:"more,omitempty" doc:"True when there are more files than the computer counted"`
 	Away    bool   `json:"away,omitempty" doc:"True when the computer cannot be asked now. It checks the place by itself when it is back"`
-	Refusal string `json:"refusal,omitempty" doc:"Why the folder cannot lie there"`
+	Refusal string `json:"refusal,omitempty" doc:"Why the folder cannot lie there" translate:"yes"`
 }
 
 type FolderCheckList struct {

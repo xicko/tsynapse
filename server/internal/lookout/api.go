@@ -28,8 +28,8 @@ type Lookout struct {
 	ChosenID  string            `json:"chosenId,omitempty" doc:"The computer that the owner chose. Absent when the hub finds one by itself"`
 	Watcher   *LookoutComputer  `json:"watcher,omitempty" doc:"The one computer that gets access. Absent when there is none"`
 	IsWatched bool              `json:"isWatched" doc:"Whether it could tell the phones now"`
-	Problem   string            `json:"problem,omitempty" doc:"Why nobody can tell the phones now, for a person to read"`
-	Refusal   string            `json:"refusal,omitempty" doc:"Why the calling device cannot turn this on, for a person to read"`
+	Problem   string            `json:"problem,omitempty" doc:"Why nobody can tell the phones now, for a person to read" translate:"yes"`
+	Refusal   string            `json:"refusal,omitempty" doc:"Why the calling device cannot turn this on, for a person to read" translate:"yes"`
 	Computers []LookoutComputer `json:"computers" nullable:"false" doc:"The computers that can be chosen"`
 }
 

@@ -243,7 +243,7 @@ func outcomeOf(ran nodelink.TerminalRan, name string) (result outcome, told word
 	switch {
 	case ran.TimedOut:
 		limit := longTime(time.Duration(ran.Milliseconds) * time.Millisecond)
-		result.failed, result.message = true, "it was stopped after "+limit.String()
+		result.failed, result.message = true, wording.Say("it was stopped after %s", limit).String()
 		return result, wording.Say("Stopped on %s after %s", name, limit)
 	case ran.ExitCode != 0:
 		result.failed = true

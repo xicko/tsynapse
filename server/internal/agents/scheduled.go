@@ -84,7 +84,7 @@ func (s *Service) checkNewSession(ctx context.Context, wanted core.ScheduledProm
 	}
 	policy := s.policiesFor(ctx, order{policy: wanted.ApprovalPolicy, targets: []AgentTarget{{NodeID: wanted.NodeID, Provider: wanted.Provider}}})[0]
 	if !slices.Contains(policiesByReach, policy) {
-		return core.CheckedPrompt{}, &core.RefusedPromptError{Field: "approvalPolicy", Reason: "expected one of " + strings.Join(policiesByReach, ", ")}
+		return core.CheckedPrompt{}, &core.RefusedPromptError{Field: "approvalPolicy", Reason: fmt.Sprintf("expected one of %s", strings.Join(policiesByReach, ", "))}
 	}
 	if wanted.PlanFirst && policy == readOnlyPolicy {
 		return core.CheckedPrompt{}, &core.RefusedPromptError{Field: "planFirst", Reason: errNothingToPlan.Error()}

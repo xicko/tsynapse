@@ -3,6 +3,7 @@ package folders
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"net"
@@ -448,7 +449,7 @@ func reasonOf(err error) string {
 	case errors.As(err, &known):
 		return known.Error()
 	case errors.As(err, &path):
-		return "this computer cannot use the folder: " + path.Err.Error()
+		return fmt.Sprintf("this computer cannot use the folder: %s", path.Err)
 	}
 	reason := err.Error()
 	return reason[:min(len(reason), longestReason)]

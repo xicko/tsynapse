@@ -43,11 +43,10 @@ const (
 	offlineDetail = "This phone is offline."
 	codeDetail    = "Wrong code or port. Both are in the window with the code."
 	otherDetail   = "This port is from the page before. The window with the code shows another one."
-	dialogDetail  = " Keep the window with the code open. Its port is a new one each time."
 
-	nowhereDetail       = "Nothing answers on this port."
-	overTailscaleDetail = "Nothing answers on this port over Tailscale."
-	besideDetail        = " %s is in the network of the phone and can try it there."
+	nowhereDetail       = "Nothing answers on this port. Keep the window with the code open. Its port is a new one each time."
+	overTailscaleDetail = "Nothing answers on this port over Tailscale. Keep the window with the code open. Its port is a new one each time."
+	besideDetail        = "%s %s is in the network of the phone and can try it there."
 	leftDetail          = "This computer is not connected any more. Choose another one."
 	olderADBDetail      = "The adb on %s is too old. Update it."
 )

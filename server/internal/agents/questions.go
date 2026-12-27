@@ -69,7 +69,7 @@ type AgentAnswer struct {
 type AgentAsked struct {
 	Kind      string          `json:"kind" enum:"question,plan"`
 	Outcome   string          `json:"outcome" enum:"allowed,denied,expired,withdrawn" doc:"Allowed means answered, or an approved plan"`
-	Reason    string          `json:"reason,omitempty" doc:"What was said instead of an answer, or how the plan should change"`
+	Reason    string          `json:"reason,omitempty" doc:"What was said instead of an answer, or how the plan should change" translate:"no"`
 	Questions []AgentQuestion `json:"questions,omitempty" nullable:"false"`
 	Answers   []AgentAnswer   `json:"answers,omitempty" nullable:"false" doc:"One for each question"`
 }
@@ -281,21 +281,17 @@ func (c *change) told(settled store.AgentApproval) ([]byte, error) {
 }
 
 func (a answer) detailOf(kind string) string {
-	from, said := " from "+a.by, ""
-	if a.reason != "" {
-		said = ": " + a.reason
-	}
 	switch {
 	case kind == kindQuestion && a.allow:
-		return "answered" + from
+		return fmt.Sprintf("answered from %s", a.by)
 	case kind == kindQuestion:
-		return "left without an answer" + from + said
+		return quoting(fmt.Sprintf("left without an answer from %s", a.by), a.reason)
 	case kind == kindPlan && a.allow:
-		return "the plan was approved" + from
+		return fmt.Sprintf("the plan was approved from %s", a.by)
 	case kind == kindPlan && a.reason != "":
-		return "a change of the plan was asked for" + from + said
+		return quoting(fmt.Sprintf("a change of the plan was asked for from %s", a.by), a.reason)
 	case kind == kindPlan:
-		return "the plan was not approved" + from
+		return fmt.Sprintf("the plan was not approved from %s", a.by)
 	default:
 		return a.detail()
 	}

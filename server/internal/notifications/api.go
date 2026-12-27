@@ -119,7 +119,7 @@ type MirrorBatchOutcome struct {
 	Sequence       int64  `json:"sequence"`
 	Outcome        string `json:"outcome" enum:"stored,duplicate,blocked,refused"`
 	NotificationID string `json:"notificationId,omitempty"`
-	Reason         string `json:"reason,omitempty" doc:"Why it was refused. Sending it again does not help"`
+	Reason         string `json:"reason,omitempty" doc:"Why it was refused. Sending it again does not help" translate:"yes"`
 }
 
 type MirrorBatchResult struct {

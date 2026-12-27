@@ -43,7 +43,7 @@ type Power struct {
 
 type MissingPower struct {
 	Action nodelink.PowerAction `json:"action" enum:"sleep,shut-down,restart,lock"`
-	Reason string               `json:"reason" doc:"Why this computer cannot do it"`
+	Reason string               `json:"reason" doc:"Why this computer cannot do it" translate:"yes"`
 }
 
 type PowerChange struct {
@@ -51,7 +51,7 @@ type PowerChange struct {
 	Forced    bool                 `json:"forced"`
 	StartedAt time.Time            `json:"startedAt"`
 	State     powerState           `json:"state" enum:"leaving,gone,stayed,failed" doc:"leaving until the computer has left, gone until it is back, stayed when it is still there after a minute, failed when it said that it cannot"`
-	Reason    string               `json:"reason,omitempty" doc:"What the computer said when it failed"`
+	Reason    string               `json:"reason,omitempty" doc:"What the computer said when it failed" translate:"yes"`
 	Blocked   bool                 `json:"blocked,omitempty" doc:"True when a program or a person there stopped it, so that force may help"`
 }
 

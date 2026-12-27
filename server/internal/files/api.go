@@ -29,7 +29,7 @@ type File struct {
 
 	RecipientID     *string    `json:"recipientId,omitempty" doc:"The computer or phone that the file is for. Absent when it is for every device"`
 	DeliveredAt     *time.Time `json:"deliveredAt,omitempty" doc:"When that device had it"`
-	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that device could not take it the last time. It tries again"`
+	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that device could not take it the last time. It tries again" translate:"yes"`
 
 	GroupID *string `json:"groupId,omitempty" format:"uuid" doc:"The group that the file was sent in"`
 	Folder  string  `json:"folder,omitempty" doc:"The folder of the file inside its group, its parts split by a slash"`
@@ -59,7 +59,7 @@ type OfferSource struct {
 type FileOffer struct {
 	ID       string  `json:"id" format:"uuid" doc:"The file has this id for its recipient, and also on the hub when it goes that way after all"`
 	State    string  `json:"state" enum:"open,closed,taken" doc:"Taken when the recipient has the file"`
-	Problem  *string `json:"problem,omitempty" doc:"Why the recipient could not take it. The offer is closed then"`
+	Problem  *string `json:"problem,omitempty" doc:"Why the recipient could not take it. The offer is closed then" translate:"yes"`
 	FetchKey string  `json:"fetchKey,omitempty" doc:"Give the content only to a request of the recipient with this bearer token. Present while the offer is open"`
 	ProofKey string  `json:"proofKey,omitempty" doc:"Prove yourself with it in the Upload-Receiver header of each answer. Present while the offer is open"`
 }

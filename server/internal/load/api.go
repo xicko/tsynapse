@@ -40,7 +40,7 @@ type HeldLimit struct {
 	Automatic   bool   `json:"automatic" doc:"True when nobody chose it, so the computer did"`
 	InUse       bool   `json:"inUse" doc:"True when an automatic limit leaves room for the person who uses the computer now"`
 	Approximate bool   `json:"approximate" doc:"True when the system has no exact limit, so agents work in short turns"`
-	Problem     string `json:"problem,omitempty" doc:"Why the limit does not hold"`
+	Problem     string `json:"problem,omitempty" doc:"Why the limit does not hold" translate:"yes"`
 }
 
 type AgentLoadLimit struct {
@@ -59,7 +59,7 @@ type AgentLoadLimitList struct {
 type ChangedAgentLoadLimit struct {
 	AgentLoadLimit
 	Holds   bool   `json:"holds" doc:"True when the computer took it at once. Otherwise it holds as soon as the computer connects"`
-	Problem string `json:"problem,omitempty" doc:"Why the computer did not take it"`
+	Problem string `json:"problem,omitempty" doc:"Why the computer did not take it" translate:"yes"`
 }
 
 type limitInput struct {
@@ -91,7 +91,7 @@ type SessionLoad struct {
 
 type ComputerLoadProblem struct {
 	NodeID   string `json:"nodeId"`
-	Message  string `json:"message"`
+	Message  string `json:"message" translate:"yes"`
 	Outdated bool   `json:"outdated,omitempty" doc:"True when tsynapse on that computer is too old to measure"`
 }
 

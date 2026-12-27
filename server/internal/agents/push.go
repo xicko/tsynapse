@@ -3,6 +3,7 @@ package agents
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -108,18 +109,18 @@ func whyNotPushed(told nodelink.AgentPush) string {
 		}
 		return everythingPushed
 	case nodelink.PushSignedOut:
-		return "Git on this computer is not signed in to " + remote + ", or may not push there."
+		return fmt.Sprintf("Git on this computer is not signed in to %s, or may not push there.", remote)
 	case nodelink.PushLoginWaits:
 		return "The login manager of this computer did not answer. It probably waits for you on its screen. Answer there, then push again."
 	case nodelink.PushUnknownHost:
-		return "This computer does not know the key of " + remote + " yet. Connect to it once in a terminal."
+		return fmt.Sprintf("This computer does not know the key of %s yet. Connect to it once in a terminal.", remote)
 	case nodelink.PushUnreachable:
-		return "This computer cannot reach " + remote + "."
+		return fmt.Sprintf("This computer cannot reach %s.", remote)
 	case nodelink.PushRefused:
 		if reason := oneLine(told.Reason, pushReasonMax); reason != "" {
-			return "The branch was refused by " + remote + ": " + reason
+			return fmt.Sprintf("The branch was refused by %s: %s", remote, reason)
 		}
-		return "The branch was refused by " + remote + "."
+		return fmt.Sprintf("The branch was refused by %s.", remote)
 	default:
 		return cannotReadForPush
 	}

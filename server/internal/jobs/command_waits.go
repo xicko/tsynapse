@@ -203,7 +203,7 @@ func (s *Service) asksAgain(ctx context.Context, job store.Job, run store.JobRun
 	}
 	name := s.nameOf(ctx, wanted.Command.NodeID)
 	asked, err := s.queries.AskForWaitingRun(ctx, store.AskForWaitingRunParams{
-		JobID: job.ID, ID: run.ID, At: s.dependencies.Now(), Message: name.String() + " is back, and this command asks first",
+		JobID: job.ID, ID: run.ID, At: s.dependencies.Now(), Message: wording.Say("%s is back, and this command asks first", name).String(),
 	})
 	if err != nil {
 		s.dependencies.Logger.Error("ask before a command runs late", "job", job.ID, "error", err)

@@ -80,7 +80,7 @@ func (s *Service) neverLaunch(ctx context.Context, session store.AgentSession, r
 		if !isUnlaunched(made.session) {
 			return nil
 		}
-		err := made.end(ctx, stateFailed, "not started, because "+reason)
+		err := made.end(ctx, stateFailed, fmt.Sprintf("not started, because %s", reason))
 		made.outcome = outcome{}
 		return err
 	})

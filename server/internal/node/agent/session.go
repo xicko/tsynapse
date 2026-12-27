@@ -265,7 +265,7 @@ func (s *session) conclude(process *process) {
 	if ending == "" && s.state != stateIdle {
 		ending, reason = stateFailed, endedReason
 		if status := exitStatus(process.failure); status != "" {
-			reason += ", " + status
+			reason = fmt.Sprintf("the agent ended unexpectedly, %s", status)
 		}
 		if output := strings.TrimSpace(process.errors.text()); output != "" {
 			s.add(nodelink.AgentEvent{Kind: "error", Text: clipped(output, outputLimit)}, true)

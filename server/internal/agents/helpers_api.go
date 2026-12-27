@@ -25,7 +25,7 @@ type AgentHelper struct {
 	Kind           string           `json:"kind,omitempty" doc:"The kind of helper, when the agent named one"`
 	Task           string           `json:"task,omitempty" doc:"What the agent told the helper to do. Only when one helper is read"`
 	State          string           `json:"state" enum:"working,finished,failed,stopped" doc:"stopped also when its end is not known, because the program of the agent ended before it"`
-	Reason         string           `json:"reason,omitempty" doc:"Why it failed or stopped"`
+	Reason         string           `json:"reason,omitempty" doc:"Why it failed or stopped" translate:"yes"`
 	Steps          int64            `json:"steps" doc:"How many steps it did, also those that are not kept"`
 	Newest         *AgentHelperStep `json:"newest,omitempty" doc:"The step that it began last"`
 	LastSequence   int64            `json:"lastSequence" doc:"The sequence of its newest event, 0 before the first one"`

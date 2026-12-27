@@ -40,13 +40,13 @@ type AgentQuestionChoice struct {
 	ResetsAt *time.Time `json:"resetsAt,omitempty" doc:"When that limit starts again"`
 	Effort   string     `json:"effort,omitempty" doc:"The least effort that the agent offers with its usual model. Missing when it offers none"`
 	Chosen   bool       `json:"chosen,omitempty" doc:"It is what the owner chose"`
-	Reason   string     `json:"reason" doc:"Why it has this place in the list, in words"`
+	Reason   string     `json:"reason" doc:"Why it has this place in the list, in words" translate:"yes"`
 }
 
 type AgentQuestionObstacle struct {
 	NodeID   string `json:"nodeId"`
 	Provider string `json:"provider,omitempty" doc:"Missing when no agent of this computer can answer"`
-	Message  string `json:"message"`
+	Message  string `json:"message" translate:"yes"`
 }
 
 type AgentQuestionChoiceList struct {

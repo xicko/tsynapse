@@ -78,26 +78,26 @@ func (s *Service) pairWith(ctx context.Context, device core.Device, nodeID strin
 		return ADBPairing{NodeID: nodeID}, err
 	}
 	if !device.PlaceAddress.IsValid() {
-		return ADBPairing{}, core.Problem(http.StatusConflict, notPairing, overTailscaleDetail+dialogDetail)
+		return ADBPairing{}, core.Problem(http.StatusConflict, notPairing, overTailscaleDetail)
 	}
 	order := s.orderFor(ctx, device.ID)
 	if !slices.Contains(order.beside, nodeID) {
-		return ADBPairing{}, core.Problem(http.StatusConflict, notPairing, overTailscaleDetail+dialogDetail+s.whoIsBeside(ctx, order, linked))
+		return ADBPairing{}, core.Problem(http.StatusConflict, notPairing, s.withWhoIsBeside(ctx, overTailscaleDetail, order, linked))
 	}
 	err = s.pairAt(ctx, nodeID, device.PlaceAddress, port, code)
 	if errors.Is(err, errNobodyPairs) {
-		return ADBPairing{}, core.Problem(http.StatusConflict, notPairing, nowhereDetail+dialogDetail)
+		return ADBPairing{}, core.Problem(http.StatusConflict, notPairing, nowhereDetail)
 	}
 	return ADBPairing{NodeID: nodeID, InItsNetwork: err == nil}, err
 }
 
-func (s *Service) whoIsBeside(ctx context.Context, order nodeOrder, linked []string) string {
+func (s *Service) withWhoIsBeside(ctx context.Context, detail string, order nodeOrder, linked []string) string {
 	for _, nodeID := range order.sorted(linked) {
 		if slices.Contains(order.beside, nodeID) {
-			return fmt.Sprintf(besideDetail, s.nameOf(ctx, nodeID))
+			return fmt.Sprintf(besideDetail, detail, s.nameOf(ctx, nodeID))
 		}
 	}
-	return ""
+	return detail
 }
 
 func (s *Service) pairAt(ctx context.Context, nodeID string, address netip.Addr, port uint16, code string) error {

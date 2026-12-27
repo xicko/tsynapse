@@ -209,7 +209,7 @@ func (s *Service) continueNever(ctx context.Context, sessionID uuid.UUID, reason
 			made.outcome = outcome{text: failedOutcome}
 		}
 		made.goOnNever()
-		made.add(store.CreateAgentEventsParams{Kind: kindError, Body: "Not continued by itself, because " + reason, At: made.now})
+		made.add(store.CreateAgentEventsParams{Kind: kindError, Body: fmt.Sprintf("Not continued by itself, because %s", reason), At: made.now})
 		return nil
 	})
 	return err

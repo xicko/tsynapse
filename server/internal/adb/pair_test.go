@@ -129,10 +129,10 @@ func TestAPhoneThatIsSilentOverTailscaleIsPairedInItsOwnNetwork(t *testing.T) {
 	}{
 		"the named computer is there": {atHome, nearNode, only(inTheHome, paired), http.StatusOK, `"inItsNetwork":true`, bothWays},
 		"the code is wrong there":     {atHome, nearNode, only(inTheHome, nodelink.ADBPaired{}), http.StatusConflict, wrongCode, bothWays},
-		"it is silent there, too":     {atHome, nearNode, only("", paired), http.StatusConflict, nowhereDetail + dialogDetail, bothWays},
-		"another computer is there": {atHome, hubNode, only(inTheHome, paired), http.StatusConflict, dialogDetail + fmt.Sprintf(besideDetail, nearNode),
+		"it is silent there, too":     {atHome, nearNode, only("", paired), http.StatusConflict, nowhereDetail, bothWays},
+		"another computer is there": {atHome, hubNode, only(inTheHome, paired), http.StatusConflict, fmt.Sprintf(besideDetail, overTailscaleDetail, nearNode),
 			[]string{hubNode + " pair " + overTailnet}},
-		"the hub does not know its address there": {phone, nearNode, only(inTheHome, paired), http.StatusConflict, overTailscaleDetail + dialogDetail + `"`,
+		"the hub does not know its address there": {phone, nearNode, only(inTheHome, paired), http.StatusConflict, overTailscaleDetail + `"`,
 			[]string{nearNode + " pair " + overTailnet}},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -247,18 +247,15 @@ func (a answer) status() string {
 
 func (a answer) detail() string {
 	if a.forSession {
-		return "allowed from " + a.by + ", and the same command for the rest of the session"
+		return fmt.Sprintf("allowed from %s, and the same command for the rest of the session", a.by)
 	}
 	if len(a.always) > 0 {
-		return "allowed from " + a.by + ", and the same command always from now on"
+		return fmt.Sprintf("allowed from %s, and the same command always from now on", a.by)
 	}
 	if a.allow {
-		return "allowed from " + a.by
+		return fmt.Sprintf("allowed from %s", a.by)
 	}
-	if a.reason == "" {
-		return "denied from " + a.by
-	}
-	return "denied from " + a.by + ": " + a.reason
+	return quoting(fmt.Sprintf("denied from %s", a.by), a.reason)
 }
 
 func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {

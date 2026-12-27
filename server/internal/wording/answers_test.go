@@ -3,7 +3,10 @@ package wording
 import (
 	"fmt"
 	"go/ast"
+	"reflect"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -14,6 +17,12 @@ var refusals = map[string]int{
 	"huma.NewError": 1, "core.Problem": 2, "core.TooOld": 1, "nodelink.Errorf": 1,
 	"refusal": 0, "gone": 0, "refused": 1, "invalid": 1,
 }
+
+var (
+	reasons       = []string{"problem", "reason", "refusal", "failure", "obstacle", "message", "deliveryProblem"}
+	translations  = []string{"yes", "no", "some"}
+	notForTheApps = []string{"nodelink", "backuplink", "push", "install"}
+)
 
 var humaRefusal = regexp.MustCompile(`^huma\.Error\d{3}`)
 
@@ -90,11 +99,15 @@ func TestAnAnswerIsKnownWithItsValues(t *testing.T) {
 				values = append(values, fmt.Sprintf("Kettle%d", index))
 			}
 		}
-		text, want := fmt.Sprintf(english, values...), fmt.Sprintf(translated, values...)
+		text, want := fmt.Sprintf(withoutWrapping(english), values...), fmt.Sprintf(withoutWrapping(translated), values...)
 		if got := Known(text).In(Mongolian); got != want {
 			t.Errorf("%q is answered with %q, want %q", text, got, want)
 		}
 	}
+}
+
+func withoutWrapping(pattern string) string {
+	return strings.ReplaceAll(pattern, "%w", "%s")
 }
 
 func TestKnown(t *testing.T) {
@@ -104,10 +117,42 @@ func TestKnown(t *testing.T) {
 		"On Attic: there is a file with this name, not a folder":                       "Attic: ийм нэртэй фолдер биш, файл байна",
 		"no agent can start now: something that nobody translated":                     "одоогоор агент эхлэх боломжгүй: something that nobody translated",
 		"something that nobody translated":                                             "something that nobody translated",
+		"Attic is not connected":                                                       "Attic холбогдоогүй байна",
+		"denied from Home":                                                             "Home дээрээс татгалзсан",
+		"changed to opus, high effort, asks first":                                     "opus, чармайлт: high, эхлээд асууна болгож өөрчилсөн",
+		"tea and cake, then a walk":                                                    "tea and cake, then a walk",
 		"":                                                                             "",
 	} {
 		if got := Known(english); got.In(Mongolian) != want || got.String() != english {
 			t.Errorf("%q is %q in English and %q in Mongolian, want %q", english, got, got.In(Mongolian), want)
 		}
 	}
+}
+
+func TestAReasonSaysWhetherItIsTranslated(t *testing.T) {
+	t.Parallel()
+	inspectTheCode(t, func(node ast.Node, folder, at string) {
+		field, isField := node.(*ast.Field)
+		if !isField || field.Tag == nil || !isText(field.Type) || slices.Contains(notForTheApps, folder) || strings.Contains(at, "/internal/node/") {
+			return
+		}
+		text, err := strconv.Unquote(field.Tag.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tag := reflect.StructTag(text)
+		name, _, _ := strings.Cut(tag.Get("json"), ",")
+		isChosenOrTyped := tag.Get("enum") != "" || tag.Get("maxLength") != ""
+		if slices.Contains(reasons, name) && !isChosenOrTyped && !slices.Contains(translations, tag.Get("translate")) {
+			t.Errorf(`%s: add translate:"yes" to %q when the hub or a computer writes it, "no" when a person does, and "some" with a ToldIn when both do`, at, name)
+		}
+	})
+}
+
+func isText(kind ast.Expr) bool {
+	if pointer, isPointer := kind.(*ast.StarExpr); isPointer {
+		kind = pointer.X
+	}
+	name, isName := kind.(*ast.Ident)
+	return isName && name.Name == "string"
 }

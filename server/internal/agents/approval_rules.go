@@ -146,7 +146,7 @@ func (c *change) allowBy(ctx context.Context, rule store.AgentApprovalRule, aske
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
-	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Tool: approval.Tool, Detail: "always allowed from " + rule.MadeBy, At: c.now})
+	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Tool: approval.Tool, Detail: fmt.Sprintf("always allowed from %s", rule.MadeBy), At: c.now})
 	return approval, nil
 }
 
