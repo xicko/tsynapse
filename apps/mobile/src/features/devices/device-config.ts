@@ -1,14 +1,13 @@
-import type { DeviceConfig, UpdateDeviceConfigInputBody } from '@tsynapse/api';
-import { useMutation } from '@tanstack/react-query';
-import { showToast } from '@tsynapse/ui';
+import type { Device, DeviceConfig, DeviceList, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import { useMutation, type QueryClient } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
 import { remoteKeys } from '@/features/remote/keys';
-import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { showFailure } from '@/hub/show-failure';
 
 import { deviceListOptions, deviceOptions } from './device-options';
 import { deviceKeys } from './keys';
@@ -74,13 +73,8 @@ export function configChange(session: HubSession) {
           fetch: hubFetchWithin(saveLimit),
         }),
       ),
-    onSuccess: (config, { deviceId }) => store(session, deviceId, config),
-    onError: (failure) =>
-      showToast({
-        title: isUnreachable(failure) ? 'Change not confirmed' : 'Not saved',
-        message: failureMessage(failure),
-        tone: 'error',
-      }),
+    onSuccess: (config, { deviceId }) => store(queryClient, deviceId, config),
+    onError: (failure) => showFailure('Not saved', failure, 'Change not confirmed'),
     onSettled: (_config, _error, { deviceId, change: { adbPort } }) => {
       const queryKeys = [deviceKeys.list, deviceKeys.detail(deviceId)];
       const stale = adbPort === undefined ? queryKeys : [...queryKeys, remoteKeys.connections];

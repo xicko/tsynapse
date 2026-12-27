@@ -7,9 +7,9 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
-import { isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { failureLook } from '@/hub/show-failure';
 
 import { useConnectionCheck } from './adb-connections';
 import { remoteKeys } from './keys';
@@ -56,7 +56,7 @@ export function useDeviceInput(device: Device) {
     },
     onError: (error) =>
       showObstacle(
-        isUnreachable(error) ? 'Not confirmed' : 'Not sent',
+        failureLook('Not sent', error, 'Not confirmed'),
         error,
         device,
         alsoDropped(dropQueued(queryClient, mutationKey)),

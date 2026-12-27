@@ -7,9 +7,9 @@ import {
 } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
-import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
 import { runMutation } from '@/queries/run-mutation';
 
 import { deviceKeys } from './keys';
@@ -41,15 +41,15 @@ function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sl
   return {
     ...quiet,
     onSuccess: () => {
-      showToast({ title: `Waking ${displayName}`, message: 'It can take up to 3 minutes.' });
+      showToast({
+        title: `Waking ${displayName}`,
+        message: 'It can take up to 3 minutes.',
+        tone: 'info',
+      });
       return quiet.onSuccess();
     },
     onError: (failure: Error) => {
-      showToast({
-        title: isUnreachable(failure) ? 'Wake not confirmed' : `Could not wake ${displayName}`,
-        message: failureMessage(failure),
-        tone: 'error',
-      });
+      showFailure(`Could not wake ${displayName}`, failure, 'Wake not confirmed');
     },
   };
 }

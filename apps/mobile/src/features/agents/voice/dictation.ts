@@ -328,6 +328,7 @@ export async function getEnglish(draft: string): Promise<void> {
       showToast({
         title: 'Android gets English now',
         message: 'Try again in a few minutes.',
+        tone: 'info',
       });
     }
   } catch {

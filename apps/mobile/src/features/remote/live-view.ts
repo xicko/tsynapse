@@ -5,6 +5,7 @@ import { likelySize } from '@/features/terminals/terminal-store';
 import { useOpenTerminal, useTerminals } from '@/features/terminals/terminals-queries';
 import { useContentSize } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
+import { failureLook } from '@/hub/show-failure';
 
 import { kindOf, showObstacle } from './obstacles';
 
@@ -27,7 +28,7 @@ export function useStartLiveView(device: Device) {
         onSuccess: ({ id }) => showLiveView(id),
         onError: (error) => {
           if (onOlderNode && kindOf(error) === 'older-node') onOlderNode();
-          else showObstacle('Could not open a live view', error, device);
+          else showObstacle(failureLook('Could not open a live view', error), error, device);
         },
       },
     );

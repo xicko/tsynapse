@@ -107,7 +107,8 @@ export function AttachArea({
   const take = async (dropped: DataTransfer) => {
     const { files, problem } = await readDrop(dropped);
     if (files.length > 0) attach(place, files.map(pickedFrom));
-    if (problem) showToast({ title: 'Not everything was added', message: problem, tone: 'error' });
+    if (problem)
+      showToast({ title: 'Not everything was added', message: problem, tone: 'warning' });
   };
   const onDrop = (event: DragEvent) => {
     setOver(false);

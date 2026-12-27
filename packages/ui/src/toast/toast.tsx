@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck } from '@tamagui/lucide-icons';
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@tamagui/lucide-icons';
 import { Pressable } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,16 +12,18 @@ import { useAboveKeyboard } from './above-keyboard';
 import { hideToast, useToastOnTop, type ShownToast } from './current-toast';
 
 const looks = {
-  info: { icon: CircleCheck, color: '$accentText' },
-  error: { icon: CircleAlert, color: '$dangerText' },
+  done: { icon: CircleCheck, color: '$successText', live: 'polite' },
+  info: { icon: Info, color: '$accentText', live: 'polite' },
+  warning: { icon: TriangleAlert, color: '$warningText', live: 'assertive' },
+  error: { icon: CircleAlert, color: '$dangerText', live: 'assertive' },
 } as const;
 
 const aboveTabs = 96;
 const arrives = FadeInDown.duration(motion.standard);
 const leaves = FadeOutDown.duration(motion.quick);
 
-function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
-  const { icon: Icon, color } = looks[tone];
+function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
+  const { icon: Icon, color, live } = looks[tone];
   return (
     <XStack
       width="92%"
@@ -38,7 +40,7 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
     >
       <Pressable
         role="alert"
-        aria-live={tone === 'error' ? 'assertive' : 'polite'}
+        aria-live={live}
         focusable={false}
         onPress={hideToast}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: scale.space[3] }}

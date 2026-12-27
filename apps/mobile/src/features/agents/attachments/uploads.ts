@@ -140,7 +140,7 @@ export function attach(place: Place, picked: readonly Picked[]): void {
     showToast({
       title: `Up to ${mostAttachments} pictures and files go at once`,
       message: `${tooMany.length} of them ${tooMany.length === 1 ? 'was' : 'were'} not added.`,
-      tone: 'error',
+      tone: 'warning',
     });
   }
   const added = picked.slice(0, room).map((one) => ({

@@ -41,6 +41,7 @@ export function useGetHere({ id, displayName }: Pick<Node, 'id' | 'displayName'>
         message: recipientId
           ? 'It arrives here by itself.'
           : 'This device does not receive files by itself. It comes to Files and stays there for a week.',
+        tone: 'info',
       });
     } catch (error) {
       showFailure(`Could not get ${name}`, error);

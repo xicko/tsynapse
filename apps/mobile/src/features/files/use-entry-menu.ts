@@ -60,7 +60,11 @@ export function useDownloadWithBrowser(entry: StoredEntry) {
       onSuccess: () => {
         after.onSuccess?.();
         const what = 'group' in entry ? 'the files as a zip' : 'the file';
-        showToast({ title: `Your browser downloads ${what}`, message: nameOf(entry) });
+        showToast({
+          title: `Your browser downloads ${what}`,
+          message: nameOf(entry),
+          tone: 'info',
+        });
       },
       onError: after.onError,
     });

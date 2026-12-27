@@ -62,6 +62,14 @@ function Toasts({ data }: ShownProps) {
       <Button onPress={() => showToast({ title: data.line, message: data.text })}>
         With a message
       </Button>
+      <Button onPress={() => showToast({ title: data.line, message: data.text, tone: 'info' })}>
+        Something began
+      </Button>
+      <Button
+        onPress={() => showToast({ title: data.line, message: data.problem, tone: 'warning' })}
+      >
+        Not sure
+      </Button>
       <Button onPress={() => showToast({ title: data.line, message: data.problem, tone: 'error' })}>
         A problem
       </Button>

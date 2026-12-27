@@ -2,9 +2,9 @@ import type { Device } from '@tsynapse/api';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
-import { isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { failureLook } from '@/hub/show-failure';
 
 import { useConnectionCheck } from './adb-connections';
 import { remoteKeys } from './keys';
@@ -37,11 +37,7 @@ export function useUnlock(device: Device) {
     },
     onSuccess: () => showToast({ title: `${displayName} is unlocked` }),
     onError: (failure) =>
-      showObstacle(
-        isUnreachable(failure) ? 'Unlock not confirmed' : 'Not unlocked',
-        failure,
-        device,
-      ),
+      showObstacle(failureLook('Not unlocked', failure, 'Unlock not confirmed'), failure, device),
     onSettled: (_unlocked, failure) => checkConnection(failure),
   });
   return {

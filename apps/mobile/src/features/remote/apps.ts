@@ -2,10 +2,10 @@ import type { ActOnAppInputBody, Api, Device, DeviceApp } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
-import { isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { failureLook } from '@/hub/show-failure';
 
 import { useConnectionCheck } from './adb-connections';
 import { remoteKeys } from './keys';
@@ -97,7 +97,7 @@ export function useActOnApp(device: Device) {
     },
     onError: (error, { app }) =>
       showObstacle(
-        isUnreachable(error) ? 'Not confirmed' : `Nothing was done with ${nameOf(app)}`,
+        failureLook(`Nothing was done with ${nameOf(app)}`, error, 'Not confirmed'),
         error,
         device,
       ),

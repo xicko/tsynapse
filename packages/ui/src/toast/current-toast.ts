@@ -1,6 +1,6 @@
 import { shownOnTop } from '../components/on-top';
 
-type ToastTone = 'info' | 'error';
+type ToastTone = 'done' | 'info' | 'warning' | 'error';
 
 export type ToastRequest = {
   readonly title: string;
@@ -12,7 +12,7 @@ export type ToastRequest = {
 export type ShownToast = ToastRequest & { readonly id: number; readonly moved: boolean };
 
 export const timeToAct = 5_000;
-const shownFor = { info: 2_500, error: 6_000 } as const;
+const shownFor = { done: 2_500, info: 2_500, warning: 6_000, error: 6_000 } as const;
 
 const toasts = shownOnTop<ShownToast>((toast) => ({ ...toast, moved: true }));
 let shownSoFar = 0;
@@ -27,7 +27,7 @@ export function hideToast(): void {
 
 export function showToast(request: ToastRequest): () => void {
   clearTimeout(timer);
-  timer = setTimeout(hideToast, request.action ? timeToAct : shownFor[request.tone ?? 'info']);
+  timer = setTimeout(hideToast, request.action ? timeToAct : shownFor[request.tone ?? 'done']);
   shownSoFar += 1;
   const id = shownSoFar;
   toasts.show({ ...request, id, moved: false });

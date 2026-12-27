@@ -97,6 +97,7 @@ export function useLaterMessages(sessionId: string) {
         showToast({
           title: 'The agent may have it already',
           message: 'Sent again without a change, it arrives only once.',
+          tone: 'warning',
         });
       }
     },

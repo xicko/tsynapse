@@ -6,6 +6,7 @@ import { tsynapseNative } from 'tsynapse-native';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';
+import type { failureLook } from '@/hub/show-failure';
 import { openOnTab } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
 import { sinceTime } from '@/time/format-time';
@@ -32,6 +33,7 @@ export type WayOut = {
   readonly onPress: () => void;
 };
 
+type FailureLook = ReturnType<typeof failureLook>;
 type Reached = Pick<Device, 'id' | 'current' | 'online' | 'lastSeenAt'>;
 
 export function kindOf(error: unknown): string | undefined {
@@ -103,9 +105,9 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
   }
 }
 
-export function showObstacle(title: string, error: unknown, device: Reached, more = ''): void {
+export function showObstacle(look: FailureLook, error: unknown, device: Reached, more = ''): void {
   const wayOut = wayOutOf(error, device);
   const action = wayOut && { ...wayOut, label: wayOut.shortLabel ?? wayOut.label };
   const message = `${explain(error, device, Date.now())}${more}`;
-  showToast({ title, message, tone: 'error', ...(action ? { action } : {}) });
+  showToast({ ...look, message, ...(action ? { action } : {}) });
 }

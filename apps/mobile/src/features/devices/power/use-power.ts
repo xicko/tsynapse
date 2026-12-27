@@ -3,9 +3,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
 import { useTransferEngine } from '@/features/files/transfers/use-transfers';
-import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
 import { runMutation } from '@/queries/run-mutation';
 
 import { deviceKeys } from '../keys';
@@ -48,11 +48,7 @@ export function useChangePower(): ChangePower {
         ]);
       },
       onError: (error: Error) => {
-        showToast({
-          title: isUnreachable(error) ? 'Not confirmed' : `${displayName} ${failures[action]}`,
-          message: failureMessage(error),
-          tone: 'error',
-        });
+        showFailure(`${displayName} ${failures[action]}`, error, 'Not confirmed');
       },
     });
   };
