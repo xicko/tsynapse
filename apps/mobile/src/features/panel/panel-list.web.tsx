@@ -48,13 +48,21 @@ function usePointer(point: (place: number) => void) {
   return { onPointer, forgetPointer };
 }
 
-function useWindowKeys(run: (event: KeyboardEvent) => void): void {
-  const press = useEffectEvent(run);
+function useWindowKeys(run: (event: KeyboardEvent, isHeld: boolean) => void) {
+  const down = useRef<string>(undefined);
+  const press = useEffectEvent((event: KeyboardEvent) => {
+    const isHeld = event.repeat && down.current === event.code;
+    down.current = event.code;
+    run(event, isHeld);
+  });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => press(event);
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, []);
+  return () => {
+    down.current = undefined;
+  };
 }
 
 const isInMenu = ({ target }: KeyboardEvent) =>
@@ -109,7 +117,7 @@ export function PanelList({ shell, state }: PanelListProps) {
     }
   };
 
-  useWindowKeys((event) => {
+  const forgetKeys = useWindowKeys((event, isHeld) => {
     if (isInMenu(event)) return;
     const key = panelKeyOf(event, typed);
     if (!key) {
@@ -118,7 +126,7 @@ export function PanelList({ shell, state }: PanelListProps) {
     }
     event.preventDefault();
     event.stopPropagation();
-    if (event.repeat && key.kind !== 'move') return;
+    if (isHeld && key.kind !== 'move') return;
     act(key);
   });
 
@@ -129,6 +137,7 @@ export function PanelList({ shell, state }: PanelListProps) {
     },
     () => {
       forgetPointer();
+      forgetKeys();
       type('');
       answer(false);
     },

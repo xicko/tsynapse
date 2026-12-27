@@ -114,6 +114,16 @@ test('the arrows choose, a number takes, and a secret keeps its time', async () 
   expect(document.body.textContent).not.toContain('482913');
 });
 
+test('a held Enter takes once, and the next opening takes again', async () => {
+  await press('Enter');
+  await press('Enter', { repeat: true });
+  expect(shell.calls.takeText).toHaveBeenCalledTimes(1);
+  await doing(() => window.dispatchEvent(new Event('blur')));
+  await doing(() => window.dispatchEvent(new Event('focus')));
+  await press('Enter', { repeat: true });
+  expect(shell.calls.takeText).toHaveBeenCalledTimes(2);
+});
+
 test('only a pointer that moves chooses a row', async () => {
   const pointAt = (row: number, screenX: number) =>
     doing(() => {
