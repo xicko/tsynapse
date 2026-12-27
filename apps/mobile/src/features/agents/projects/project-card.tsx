@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
-import { ChevronRight, ListTodo, Pin } from '@tamagui/lucide-icons';
+import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
 import { Badge, Group, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 
+import { CardHead } from '../card-head';
 import { openPressed, openProject } from '../open-agent';
 import { isPinned } from '../overview/arrange-sessions';
 import { DragSession } from '../sides/drag-session';
@@ -74,21 +75,13 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
           onPress={(event) => (manager ? openPressed(event, manager.id) : openProject(project.id))}
         >
           <YStack flex={1} minW={0} gap="$2" py="$1">
-            <XStack justify="space-between" items="center" gap="$3">
-              <ProjectState project={project} standstill={standstill} now={now} />
-              <XStack items="center" gap="$2" shrink={1}>
-                {news ? <Badge tone="accent">{t`New`}</Badge> : null}
-                {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
-                {progress ? (
-                  <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
-                    {progress}
-                  </Text>
-                ) : null}
-                <Text shrink={0} fontSize="$2" color="$textMuted">
-                  {when}
-                </Text>
-              </XStack>
-            </XStack>
+            <CardHead
+              state={<ProjectState project={project} standstill={standstill} now={now} />}
+              news={news}
+              pinned={pinned}
+              progress={progress}
+              when={when}
+            />
             <Text text="left" fontSize="$5" fontWeight="600" numberOfLines={2}>
               {name}
             </Text>

@@ -1201,7 +1201,7 @@ msgstr "{done} / {size}"
 #: apps/mobile/src/features/agents/tasks/task-words.ts
 #, fuzzy
 msgid "{done} of {total} done"
-msgstr "{done}/{total} дууссан"
+msgstr "{done}/{total}"
 
 #: apps/mobile/src/features/remote/device-input.ts
 #, fuzzy
@@ -4380,8 +4380,8 @@ msgctxt "the tab with archived sessions"
 msgid "Archive"
 msgstr "Архив"
 
+#: apps/mobile/src/features/agents/card-head.tsx
 #: apps/mobile/src/features/agents/organize/use-organizing.ts
-#: apps/mobile/src/features/agents/overview/session-card.tsx
 #, fuzzy
 msgid "Archived"
 msgstr "Архивласан"
@@ -12734,10 +12734,9 @@ msgstr "хараахан уншуулаагүй"
 msgid "new"
 msgstr "шинэ"
 
+#: apps/mobile/src/features/agents/card-head.tsx
 #: apps/mobile/src/features/agents/changes/file-fold.tsx
 #: apps/mobile/src/features/agents/changes/range-bar.tsx
-#: apps/mobile/src/features/agents/overview/session-card.tsx
-#: apps/mobile/src/features/agents/projects/project-card.tsx
 #: apps/mobile/src/features/agents/projects/project-session-row.tsx
 #, fuzzy
 msgid "New"

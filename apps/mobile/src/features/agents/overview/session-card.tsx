@@ -1,13 +1,12 @@
-import { t } from '@lingui/core/macro';
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
-import { Pin } from '@tamagui/lucide-icons';
-import { Badge, Name, Problem, Text } from '@tsynapse/ui';
+import { Name, Problem, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { shortTime } from '@/time/format-time';
 
 import { CardButton } from '../card-button';
+import { CardHead } from '../card-head';
 import { providerName, workplaceName } from '../names';
 import { openPressed } from '../open-agent';
 import { modelOf } from '../running-model';
@@ -70,22 +69,14 @@ export function SessionCard({
             moves={isAtWork(session)}
           />
           <YStack flex={1} minW={0} gap="$2">
-            <XStack justify="space-between" items="center" gap="$3">
-              <SessionState session={session} standstill={standstill} now={now} />
-              <XStack items="center" gap="$2" shrink={1}>
-                {session.archived ? <Badge>{t`Archived`}</Badge> : null}
-                {news ? <Badge tone="accent">{t`New`}</Badge> : null}
-                {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
-                {progress ? (
-                  <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
-                    {progress}
-                  </Text>
-                ) : null}
-                <Text shrink={0} fontSize="$2" color="$textMuted">
-                  {when}
-                </Text>
-              </XStack>
-            </XStack>
+            <CardHead
+              state={<SessionState session={session} standstill={standstill} now={now} />}
+              archived={session.archived}
+              news={news}
+              pinned={pinned}
+              progress={progress}
+              when={when}
+            />
             <Name fontSize="$3" fontWeight="600" lines={2}>
               {revealHidden(title)}
             </Name>
