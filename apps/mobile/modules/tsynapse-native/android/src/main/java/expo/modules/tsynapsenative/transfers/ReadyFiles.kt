@@ -24,7 +24,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
@@ -64,7 +63,7 @@ internal class ReadyFile(
   val visits = MutableStateFlow(Visits())
   private val offeredAt: ComparableTimeMark = TimeSource.Monotonic.markNow()
   private val latest = AtomicReference<Visitor?>()
-  private val furthest = AtomicLong()
+  private val reach = Reach()
 
   @Volatile
   private var confirmed = Confirmed(terms)
@@ -73,7 +72,7 @@ internal class ReadyFile(
     get() = confirmed.terms
 
   val reached: Long
-    get() = furthest.get()
+    get() = reach.now
 
   val isExpired: Boolean
     get() = (SystemClock.elapsedRealtime() - confirmed.at).milliseconds >= lasts
@@ -143,7 +142,7 @@ internal class ReadyFile(
   }
 
   private fun handed(offset: Long) {
-    if (furthest.getAndUpdate { maxOf(it, offset) } >= offset) return
+    if (!reach.moveTo(offset)) return
     fetcher.missedAt = null
     fetcher.movedAt.value = TimeSource.Monotonic.markNow()
     progressed(offset)
@@ -160,6 +159,7 @@ internal class ReadyFile(
     override fun close() = Unit
 
     override fun writeTo(target: OutputStream) = open().use { content ->
+      reach.beginAt(offset)
       val buffer = ByteArray(minOf(size - offset, HANDING_BUFFER.toLong()).toInt())
       var position = offset
       var lookedAt: ComparableTimeMark? = null
