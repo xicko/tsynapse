@@ -14,7 +14,7 @@ import {
   lacksShortLimit,
   placesShown,
   titleOf,
-  whyWithout,
+  whyNot,
 } from './limit-words';
 
 type AccountCardProps = {
@@ -64,7 +64,7 @@ export function AccountCard({ account, nodes, now }: AccountCardProps) {
         </PlainText>
         {failed.map((place) => (
           <PlainText key={place.nodeId} fontSize="$2" color="$warningText">
-            {`${nodes?.find(({ id }) => id === place.nodeId)?.displayName ?? 'A computer'}: ${whyWithout(place)}`}
+            {whyNot(place, nodes)}
           </PlainText>
         ))}
       </YStack>

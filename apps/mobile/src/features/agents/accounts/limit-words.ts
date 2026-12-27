@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentAccount,
   AgentAccountCredits,
@@ -89,36 +90,53 @@ function amount(value: number, unit: string | undefined): string {
     .join(' ');
 }
 
+function creditsLeft({ used, limit, balance, unit }: Told<AgentAccountCredits>): string {
+  const spent = used === undefined ? undefined : amount(used, unit);
+  const most = limit === undefined ? undefined : amount(limit, unit);
+  const rest = balance === undefined ? undefined : amount(balance, unit);
+  if (spent && most) return t`${spent} of ${most} used`;
+  if (spent) return t`${spent} used`;
+  return rest ? t`${rest} left` : t`on`;
+}
+
 export function creditsShown(credits: Told<AgentAccountCredits>, now: number): string {
-  const { used, limit, balance, unlimited, unit, resetsAt } = credits;
+  const { unlimited, resetsAt } = credits;
   const hasBegunAgain = resetsAt !== undefined && Date.parse(resetsAt) <= now;
-  if (hasBegunAgain) return 'Beyond the limits: started again, not read since';
-  const said =
-    used !== undefined && limit !== undefined
-      ? `${amount(used, unit)} of ${amount(limit, unit)} used`
-      : used !== undefined
-        ? `${amount(used, unit)} used`
-        : balance !== undefined
-          ? `${amount(balance, unit)} left`
-          : 'on';
-  const end = resetsAt ? `, starts again ${comingTime(resetsAt, now)}` : '';
-  return `Beyond the limits: ${said}${unlimited ? ', without a limit' : ''}${end}`;
+  if (hasBegunAgain) return t`Beyond the limits: started again, not read since`;
+  const again = resetsAt && comingTime(resetsAt, now);
+  const facts = [
+    creditsLeft(credits),
+    unlimited && t`without a limit`,
+    again && t`starts again ${again}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return t`Beyond the limits: ${facts}`;
 }
 
 export function whyWithout(place: Pick<AgentAccountPlace, 'provider' | 'state' | 'problem'>) {
   const name = providerName(place.provider);
   switch (place.state) {
     case 'logged_out':
-      return `Nobody is logged in to ${name} there. Start it once on that computer and log in.`;
+      return t`Nobody is logged in to ${name} there. Start it once on that computer and log in.`;
     case 'without_limits':
-      return 'No subscription, so no limits.';
+      return t`No subscription, so no limits.`;
     case 'read':
-    case 'unreadable':
-      return `The limits could not be read: ${revealHidden(place.problem ?? 'it did not say why')}.`;
+    case 'unreadable': {
+      const reason = revealHidden(place.problem ?? '');
+      return reason
+        ? t`The limits could not be read: ${reason}.`
+        : t`The limits could not be read: it did not say why.`;
+    }
   }
 }
 
 type Known = Pick<Node, 'id' | 'displayName' | 'connected'>;
+
+export function whyNot(place: AgentAccountPlace, nodes: readonly Known[] | undefined): string {
+  const name = nodes?.find(({ id }) => id === place.nodeId)?.displayName ?? t`A computer`;
+  return `${name}: ${whyWithout(place)}`;
+}
 
 export function placesShown(
   places: readonly AgentAccountPlace[],

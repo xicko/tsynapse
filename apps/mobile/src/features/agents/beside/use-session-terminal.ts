@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, Terminal } from '@tsynapse/api';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -32,6 +33,7 @@ export function useSessionTerminal(session: Workplace) {
   const { mutate, isPending } = useOpenTerminal();
   const size = likelySize(useContentSize());
   const host = hostsOf(nodes).find(({ node }) => node.id === nodeId);
+  const computer = host?.node.displayName;
   const isOffered = host !== undefined && !host.obstacle && !worktree?.removed;
 
   const openNew = () =>
@@ -41,7 +43,7 @@ export function useSessionTerminal(session: Workplace) {
         onSuccess: ({ id }) => openTerminalBeside(sessionId, id),
         onError: (error) =>
           showFailure(
-            `Could not open a terminal on ${host?.node.displayName ?? 'the computer'}`,
+            computer ? t`Could not open a terminal on ${computer}` : t`Could not open a terminal`,
             error,
           ),
       },

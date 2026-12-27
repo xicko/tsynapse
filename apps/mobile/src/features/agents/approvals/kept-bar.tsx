@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import { Undo2 } from '@tamagui/lucide-icons';
 import { Button, StateRing, Text } from '@tsynapse/ui';
@@ -11,7 +12,7 @@ import { useNow } from '@/time/use-now';
 import { PlainText } from '../text/plain-text-view';
 
 import { useTakeBackAnswer, wasAnsweredBefore } from './approval-queries';
-import { keptAnswerName } from './decided';
+import { keptAnswerOf } from './kept-answer';
 
 type KeptBarProps = {
   readonly approval: AgentApproval;
@@ -24,6 +25,7 @@ export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProp
   const now = useNow();
   const { mutate, isPending, error } = useTakeBackAnswer(approval.id);
   const { reason, forSession } = approval.keptAnswer ?? {};
+  const until = clockTime(approval.expiresAt, now);
   const takeBack = () => {
     onTakeBack();
     mutate();
@@ -38,7 +40,7 @@ export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProp
         <XStack items="center" gap="$2">
           <StateRing state="waiting" />
           <Text shrink={1} fontWeight="600">
-            {`${keptAnswerName(approval)} goes out when ${computer} is back`}
+            {keptAnswerOf(approval).goesOut(computer)}
           </Text>
         </XStack>
         {reason ? (
@@ -47,7 +49,9 @@ export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProp
           </PlainText>
         ) : null}
         <Text fontSize="$2" color="$textMuted">
-          {`It counts until ${clockTime(approval.expiresAt, now)}${forSession ? ', and then for this session' : ''}.`}
+          {forSession
+            ? t`It counts until ${until}, and then for this session.`
+            : t`It counts until ${until}.`}
         </Text>
       </YStack>
       <XStack>

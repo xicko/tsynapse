@@ -1,7 +1,9 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import type { RingState } from '@tsynapse/ui';
 
 import { kindOf } from './asked-kind';
+import { keptAnswerOf } from './kept-answer';
 
 const expiredTexts = {
   permission: 'Nobody answered in time, which is a no',
@@ -30,23 +32,16 @@ const withoutAsking = 'Allowed without asking you';
 const isByRule = ({ status, decidedBy, ruleId }: AgentApproval) =>
   status === 'allowed' && !decidedBy && ruleId !== undefined;
 
-export function keptAnswerName(approval: AgentApproval): string {
-  const { decision, reason } = approval.keptAnswer ?? {};
-  const kind = kindOf(approval);
-  if (kind === 'plan' && decision === 'deny' && reason) return 'Your change';
-  if (decision === 'deny') return 'Your no';
-  return kind === 'question' ? 'Your answer' : 'Your yes';
-}
-
 export function outcomeOf(approval: AgentApproval, device: string): string {
   if (approval.keptAnswer) {
-    const why = approval.status === 'expired' ? 'came too late' : 'was not needed any more';
-    return `${keptAnswerName(approval)} ${why}`;
+    const { cameTooLate, wasNotNeeded } = keptAnswerOf(approval);
+    return approval.status === 'expired' ? cameTooLate : wasNotNeeded;
   }
   if (approval.status === 'expired') return expiredTexts[kindOf(approval)];
   if (isByRule(approval)) return withoutAsking;
   if (!approval.decidedBy) return 'Closed without an answer';
-  return `${decisionOf(approval)} from ${device}`;
+  const decision = decisionOf(approval);
+  return t`${decision} from ${device}`;
 }
 
 export function outcomeInShort(approval: AgentApproval): string | undefined {

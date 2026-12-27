@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentOpenPullRequest, AgentPullRequestList } from '@tsynapse/api';
 import { Row, Text } from '@tsynapse/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
@@ -49,10 +50,13 @@ function About({ list, query }: AboutProps) {
   const { nameOf } = useComputers();
   const { old, looking } = useAge(query);
   const computer = nameOf(list.nodeId ?? '');
+  const open = openText(list);
+  const said = old ? t`${open} ${old}.` : `${open}.`;
+  const asked = old && looking ? t`Asking ${computer} again…` : t`Asked through ${computer}.`;
   return (
     <YStack pb="$3" px="$1">
       <Text fontSize="$2" color="$textMuted">
-        {`${[openText(list), old].filter(Boolean).join(' ')}. ${old && looking ? `Asking ${computer} again…` : `Asked through ${computer}.`}`}
+        {[said, asked].join(' ')}
       </Text>
     </YStack>
   );

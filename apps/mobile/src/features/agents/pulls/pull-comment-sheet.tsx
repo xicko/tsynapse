@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, scale, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
@@ -28,7 +29,7 @@ export function openPullComment(request: CommentRequest) {
 
 function CommentForm(request: CommentRequest) {
   const { projectId, number, nodeId, isPublic } = request;
-  const { nameOf } = useComputers();
+  const computer = useComputers().nameOf(nodeId);
   const { text, setText, forgetIfStill } = useDraft(`pull-comment/${projectId}/${number}`);
   const { mutateAsync } = useComment(request);
   const form = useSheetForm({ sheetId, fields: ['text'], failed: 'The comment is not confirmed' });
@@ -58,7 +59,12 @@ function CommentForm(request: CommentRequest) {
         tallest={240}
       />
       <Text fontSize="$2" color="$textMuted">
-        {`It goes to GitHub under the login of ${nameOf(nodeId)}.${isPublic ? ' Everybody can read it there.' : ''}`}
+        {[
+          t`It goes to GitHub under the login of ${computer}.`,
+          isPublic && t`Everybody can read it there.`,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </Text>
       <FormButtons
         submitLabel="Send"
@@ -73,8 +79,9 @@ function CommentForm(request: CommentRequest) {
 }
 
 export function PullCommentSheet({ payload }: SheetProps<'pull-comment-sheet'>) {
+  const number = payload?.number ?? '';
   return (
-    <BottomSheet id={sheetId} title={`Comment on #${payload?.number ?? ''}`}>
+    <BottomSheet id={sheetId} title={t`Comment on #${number}`}>
       {payload ? <CommentForm {...payload} /> : null}
     </BottomSheet>
   );

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { ChoiceGroup, Reveal } from '@tsynapse/ui';
 
@@ -32,19 +33,21 @@ export function LimitChoice({ session, choice, onChange }: LimitChoiceProps) {
 
 function wordsOf({ provider, handOver }: AgentSession): string {
   const { toProvider = '', waits } = handOver ?? {};
-  const name = providerName(toProvider);
-  if (waits) return `${name} goes on with this task. ${providerName(provider)} waits for it`;
-  return `${name} took this task over`;
+  const next = providerName(toProvider);
+  const own = providerName(provider);
+  if (waits) return t`${next} goes on with this task. ${own} waits for it`;
+  return t`${next} took this task over`;
 }
 
 export function SharedTask({ session }: { readonly session: AgentSession }) {
-  const { fromId, fromProvider = '', toId } = session.handOver ?? {};
+  const { fromId, fromProvider, toId } = session.handOver ?? {};
+  const before = fromProvider && providerName(fromProvider);
   return (
     <Reveal open={toId !== undefined || fromId !== undefined} appears follows inGap="$2">
       {toId ? <SessionLink label={wordsOf(session)} sessionId={toId} /> : null}
       {fromId ? (
         <SessionLink
-          label={`Took over from ${fromProvider ? providerName(fromProvider) : 'another agent'}`}
+          label={before ? t`Took over from ${before}` : t`Took over from another agent`}
           sessionId={fromId}
         />
       ) : null}

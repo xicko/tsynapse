@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -17,5 +18,6 @@ export function useAge({ dataUpdatedAt, isFetching, isPaused, isError }: Asked):
   const now = useNow();
   const isUnsure = isFetching || isPaused || isError;
   const isOld = isUnsure && now - dataUpdatedAt > longAgo;
-  return { old: isOld ? `as of ${clockTime(dataUpdatedAt, now)}` : undefined, looking: isFetching };
+  const read = clockTime(dataUpdatedAt, now);
+  return { old: isOld ? t`as of ${read}` : undefined, looking: isFetching };
 }

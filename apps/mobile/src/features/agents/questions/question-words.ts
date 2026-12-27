@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentProvider,
   AgentQuestionChoice,
@@ -21,10 +22,12 @@ export const isSamePlace = (one: Place, other: Place) =>
   one.nodeId === other.nodeId && one.provider === other.provider;
 
 export function placeName({ nodeId, provider }: Place, nameOf: NameOf): string {
-  return `${providerName(provider)} on ${revealHidden(nameOf(nodeId))}`;
+  const agent = providerName(provider);
+  const computer = revealHidden(nameOf(nodeId));
+  return t`${agent} on ${computer}`;
 }
 
-const leftOf = ({ left }: AgentQuestionChoice) => (left === undefined ? '' : `${left}% left`);
+const leftOf = ({ left }: AgentQuestionChoice) => (left === undefined ? '' : t`${left}% left`);
 
 export function whoAnswers(choice: AgentQuestionChoice, nameOf: NameOf): string {
   return [placeName(choice, nameOf), leftOf(choice)].filter(Boolean).join(', ');
@@ -52,11 +55,12 @@ export function whatToKnow(
   if (!first) return undefined;
   if (chosen && !isSamePlace(first, chosen)) {
     const isUsedUp = choices.some((choice) => isSamePlace(choice, chosen));
-    return `${placeName(chosen, nameOf)} ${isUsedUp ? 'has nothing left' : 'cannot answer'} now.`;
+    const place = placeName(chosen, nameOf);
+    return isUsedUp ? t`${place} has nothing left now.` : t`${place} cannot answer now.`;
   }
   if (first.left !== 0) return undefined;
-  const again = first.resetsAt ? `, and starts again ${comingTime(first.resetsAt, now)}` : '';
-  return `Its limit is used up${again}.`;
+  const again = first.resetsAt && comingTime(first.resetsAt, now);
+  return again ? t`Its limit is used up, and starts again ${again}.` : t`Its limit is used up.`;
 }
 
 export function effortFor(

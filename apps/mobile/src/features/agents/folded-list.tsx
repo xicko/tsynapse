@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Reveal, Spoken, Swap, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';
@@ -28,7 +29,7 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
           {folds ? (
             <FoldHead
               open={open}
-              name={`${open ? 'Hide' : 'Show'} them. ${title}`}
+              name={open ? t`Hide them. ${title}` : t`Show them. ${title}`}
               onToggle={setWanted}
             >
               {words}

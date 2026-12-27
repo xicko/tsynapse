@@ -1,4 +1,7 @@
+import { plural } from '@lingui/core/macro';
 import { apiUrl, type AgentAttachment } from '@tsynapse/api';
+
+import { inAList } from '@/language/in-a-list';
 
 export const mostAttachments = 20;
 export const largestFile = 50 << 20;
@@ -30,14 +33,13 @@ export const attachmentAddress = (hubUrl: string, id: string) =>
 export const attachedFrom = (attachments: readonly AgentAttachment[]): readonly Attached[] =>
   attachments.map((attachment) => ({ key: attachment.id, ...attachment }));
 
-const counted = (count: number, what: string) => `${count} ${what}${count === 1 ? '' : 's'}`;
-
 export function describeAttachments(
   attachments: readonly Pick<AgentAttachment, 'mediaType'>[],
 ): string {
   const pictures = attachments.filter(({ mediaType }) => isShown(mediaType)).length;
   const files = attachments.length - pictures;
-  return [pictures && counted(pictures, 'picture'), files && counted(files, 'file')]
-    .filter(Boolean)
-    .join(' and ');
+  return inAList([
+    ...(pictures > 0 ? [plural(pictures, { one: '# picture', other: '# pictures' })] : []),
+    ...(files > 0 ? [plural(files, { one: '# file', other: '# files' })] : []),
+  ]);
 }

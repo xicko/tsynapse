@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   AgentCheckRun,
   AgentPullRequestCommit,
@@ -49,6 +50,8 @@ function CheckRow({ run: { name, state, url } }: { readonly run: AgentCheckRun }
   );
 }
 
+const showPassed = (hidden: number) => t`Show ${hidden} more that did not fail`;
+
 export function PullChecks({ runs }: Pick<AgentWholePullRequest, 'runs'>) {
   if (runs.length === 0) return null;
   const open = runs.filter(isOpenCheck).length;
@@ -57,7 +60,7 @@ export function PullChecks({ runs }: Pick<AgentWholePullRequest, 'runs'>) {
       <FirstRows
         items={checksInOrder(runs)}
         few={open || fewChecks}
-        more={(hidden) => `Show ${hidden} more${open > 0 ? ' that did not fail' : ''}`}
+        {...(open > 0 ? { more: showPassed } : {})}
       >
         {(run, index) => <CheckRow key={index} run={run} />}
       </FirstRows>

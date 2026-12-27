@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { BottomSheet, Group, Row, showToast, SwitchRow } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -56,9 +57,15 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
       <ProjectChoices
         except={session.projectId}
         busy={isPending ? variables.projectId : undefined}
-        onChoose={({ id, name }) =>
-          move(id, `It belongs to ${revealHidden(name)}${leads ? ' as its manager' : ''} now.`)
-        }
+        onChoose={({ id, name }) => {
+          const project = revealHidden(name);
+          move(
+            id,
+            leads
+              ? t`It belongs to ${project} as its manager now.`
+              : t`It belongs to ${project} now.`,
+          );
+        }}
       />
       {session.moved ? (
         <Group>

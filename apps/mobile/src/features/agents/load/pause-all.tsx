@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { AgentLoadLimit } from '@tsynapse/api';
 import { Pause, Play } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
@@ -39,11 +40,17 @@ function useStateOf(paused: readonly AgentLoadLimit[], goingOn: readonly string[
   const away = paused
     .filter(({ nodeId }) => nodes.some(({ id, connected }) => id === nodeId && !connected))
     .map(({ nodeId }) => nameOf(nodeId));
-  const later = away.length > 1 ? 'pause as soon as they connect' : 'pauses as soon as it connects';
+  const begun = clockTime(since, now);
+  const names = inOneLine(away);
+  const others = inOneLine(goingOn);
   return [
-    `Paused since ${clockTime(since, now)}.`,
-    away.length > 0 ? `${inOneLine(away)} ${later}.` : '',
-    goingOn.length > 0 ? `Agents on ${inOneLine(goingOn)} are not paused.` : '',
+    t`Paused since ${begun}.`,
+    away.length > 0 &&
+      plural(away.length, {
+        one: `${names} pauses as soon as it connects.`,
+        other: `${names} pause as soon as they connect.`,
+      }),
+    goingOn.length > 0 && t`Agents on ${others} are not paused.`,
   ]
     .filter(Boolean)
     .join(' ');

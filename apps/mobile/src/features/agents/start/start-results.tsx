@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CheckCircle2, XCircle } from '@tamagui/lucide-icons';
 import { Button, Card, Text } from '@tsynapse/ui';
@@ -38,11 +39,14 @@ function Result({ session, computer }: { session: AgentSession; computer: string
         </Button>
       </XStack>
       <PlainText fontSize="$2" color={failed ? '$dangerText' : '$successText'}>
-        {failed ? `Did not start: ${session.failure ?? 'no reason given'}` : 'Started'}
+        {failed ? whyNot(session.failure) : t`Started`}
       </PlainText>
     </Card>
   );
 }
+
+const whyNot = (reason: string | undefined) =>
+  reason ? t`Did not start: ${reason}` : t`Did not start: no reason given`;
 
 export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
   const computers = useComputers();

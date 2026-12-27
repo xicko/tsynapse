@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock, PenLine, Trash2 } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
@@ -101,7 +102,9 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
       <Place>{pinned ? placeTexts.pinned : archived ? placeTexts.archived : undefined}</Place>
       {blocked ? (
         <Text fontSize="$2" color="$textMuted">
-          {`${blocked} to ${knowsArchive ? 'archive or delete' : 'delete'} the session.`}
+          {knowsArchive
+            ? t`Stop the agent first to archive or delete the session.`
+            : t`Stop the agent first to delete the session.`}
         </Text>
       ) : null}
     </YStack>

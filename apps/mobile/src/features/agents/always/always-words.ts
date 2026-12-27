@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
 
 import { timeAgo, timeUntil } from '@/time/format-time';
@@ -7,23 +8,24 @@ export type AskedCommand = NonNullable<AgentApproval['command']>;
 export const allowedCommands = 'Allowed commands';
 
 const whyNever: Readonly<Record<string, string>> = {
-  not_fixed: 'what it does can change',
-  runs_any: 'it can run anything',
-  may_delete: 'it may delete something',
-  sends_out: 'it sends something out',
-  holds_secret: 'it seems to hold a password or a key',
-  auto: 'in Auto only what looks risky comes to you',
+  not_fixed: t`“Always” is not possible: what it does can change.`,
+  runs_any: t`“Always” is not possible: it can run anything.`,
+  may_delete: t`“Always” is not possible: it may delete something.`,
+  sends_out: t`“Always” is not possible: it sends something out.`,
+  holds_secret: t`“Always” is not possible: it seems to hold a password or a key.`,
+  auto: t`“Always” is not possible: in Auto only what looks risky comes to you.`,
 } satisfies Record<NonNullable<AskedCommand['never']>, string>;
 
 export function whyItAsks({ never }: AskedCommand): string | undefined {
-  return never && `“Always” is not possible: ${whyNever[never] ?? 'it can do too much'}.`;
+  return never && (whyNever[never] ?? t`“Always” is not possible: it can do too much.`);
 }
 
 const isTop = (folder: string) => folder === '.';
 
 export function whereItCounts({ place, folder }: AskedCommand, computer: string): string {
-  const copies = `In every copy of ${place} on ${computer}`;
-  return isTop(folder) ? `${copies}.` : `${copies}, in the folder ${folder}.`;
+  return isTop(folder)
+    ? t`In every copy of ${place} on ${computer}.`
+    : t`In every copy of ${place} on ${computer}, in the folder ${folder}.`;
 }
 
 export function whatItAllows({ onlyReads }: AskedCommand, provider: string): string {

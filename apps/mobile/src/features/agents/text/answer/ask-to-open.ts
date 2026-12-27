@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Copy } from '@tamagui/lucide-icons';
 import { confirm, showToast } from '@tsynapse/ui';
 import { Linking } from 'react-native';
@@ -11,10 +12,15 @@ const onlyPlainLetters = /^[!-~]*$/;
 
 function whereItLeads(target: string): string {
   const host = hostOf(target);
-  if (host === undefined) return 'It writes a mail.';
+  if (host === undefined) return t`It writes a mail.`;
   const looksLikeAnother = !onlyPlainLetters.test(host) || /(?:^|\.)xn--/i.test(host);
-  const warning = ' Some of its letters can look like those of another address.';
-  return `It leads to ${revealHidden(host)}.${looksLikeAnother ? warning : ''}`;
+  const shown = revealHidden(host);
+  return [
+    t`It leads to ${shown}.`,
+    looksLikeAnother && t`Some of its letters can look like those of another address.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function agreesToOpen(target: string): Promise<boolean> {

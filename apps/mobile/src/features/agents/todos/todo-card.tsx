@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTodo } from '@tsynapse/api';
 import {
   CalendarClock,
@@ -185,12 +186,14 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
           look="outline"
           px="$3"
           icon={PenLine}
-          aria-label={`${isQuestion ? 'Answer' : 'Write'} in your own words: ${text}`}
+          aria-label={
+            isQuestion ? t`Answer in your own words: ${text}` : t`Write in your own words: ${text}`
+          }
           aria-expanded={writes}
           disabled={isPending}
           onPress={() => setWrites(!writes)}
         >
-          {isQuestion ? 'Answer' : 'Write'}
+          {isQuestion ? t`Answer` : t`Write`}
         </Button>
         <Button
           look="outline"

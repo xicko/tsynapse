@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentTurn } from '@tsynapse/api';
 
 import { nameOfTurn } from '../changes/ranges';
@@ -15,5 +16,5 @@ export function rootOf(turn: AgentTurn, turns: readonly AgentTurn[]): Root {
 export function whatWasTakenBack(turn: AgentTurn, turns: readonly AgentTurn[]): string | undefined {
   if (!turn.takesBack) return undefined;
   const { name, isGone } = rootOf(turn, turns);
-  return `${name} ${isGone ? 'undone' : 'brought back'}`;
+  return isGone ? t`${name} undone` : t`${name} brought back`;
 }

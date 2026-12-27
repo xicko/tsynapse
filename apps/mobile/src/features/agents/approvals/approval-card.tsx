@@ -19,7 +19,8 @@ import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
 import { kindOf, previewOf, whatWaits } from './asked-kind';
-import { keptAnswerName, outcomeInShort, signOfOutcome } from './decided';
+import { outcomeInShort, signOfOutcome } from './decided';
+import { keptAnswerOf } from './kept-answer';
 import { TimeLeft } from './time-left';
 
 const preview = { lines: 2, characters: 200 };
@@ -30,7 +31,7 @@ function Action({ approval }: { readonly approval: AgentApproval }) {
   if (outcome === undefined && approval.keptAnswer) {
     return (
       <Text fontSize="$2" color="$textMuted">
-        {`${keptAnswerName(approval)} waits`}
+        {keptAnswerOf(approval).waits}
       </Text>
     );
   }
@@ -80,7 +81,7 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
   const label = outcome
     ? `${outcome}, ${title}, ${place}`
     : approval.keptAnswer
-      ? `${keptAnswerName(approval)} waits for the computer, ${title}, ${place}`
+      ? `${keptAnswerOf(approval).waitsForComputer}, ${title}, ${place}`
       : kind === 'permission'
         ? `Review the request for ${title}, ${place}`
         : `${actions[kind]} ${title.toLowerCase()}, ${place}`;

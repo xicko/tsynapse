@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentOpenPullRequest } from '@tsynapse/api';
 import { Problem, Text } from '@tsynapse/ui';
 
@@ -21,7 +22,8 @@ export function PullLines({ pull, old, looking = false }: PullLinesProps) {
   const { title, author, branch, base, fork, changedAt } = pull;
   const problem = pullRequestProblem(pull);
   const standing = standingText(pull);
-  const age = old && looking ? `${old}, asking again…` : old;
+  const age = old && looking ? t`${old}, asking again…` : old;
+  const from = fork ? t`a copy: ${branch}` : branch;
   return (
     <>
       <Text role="heading" fontSize="$5" fontWeight="600">
@@ -35,7 +37,7 @@ export function PullLines({ pull, old, looking = false }: PullLinesProps) {
           .join(' · ')}
       </Text>
       <PlainText code fontSize="$2" color="$textMuted">
-        {`${fork ? 'a copy: ' : ''}${branch} → ${base}`}
+        {`${from} → ${base}`}
       </PlainText>
     </>
   );

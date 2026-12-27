@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { SavedArtifact } from '@tsynapse/api';
 import type { showToast } from '@tsynapse/ui';
 
@@ -10,8 +11,7 @@ export type SaveOutcome = {
   readonly problems: readonly unknown[];
 };
 
-const olderVersion =
-  'This is the version on the hub. The file on its computer may have changed since.';
+const olderVersion = t`This is the version on the hub. The file on its computer may have changed since.`;
 
 const notCompared =
   'Name and size are the same. The content could not be compared, so it may be another version.';
@@ -21,15 +21,16 @@ const newerVersion = 'It changed since the agent sent it, so this is the newer v
 const single = {
   saved: ({ name, kept }: SavedArtifact): Words =>
     kept
-      ? { title: 'Saved to Files', message: `${name}. ${olderVersion}`, tone: 'warning' }
-      : { title: 'Saved to Files', message: name },
-  existing: ({ name, kept }: SavedArtifact): Words =>
-    kept
-      ? { title: 'It is in Files already', message: `${name}. ${notCompared}`, tone: 'warning' }
-      : { title: 'It is in Files already', message: name, tone: 'info' },
-  coming: ({ name, changed }: SavedArtifact): Words => ({
-    title: 'On its way to Files',
-    message: `${name} comes from its computer.${changed ? ` ${newerVersion}` : ''}`,
+      ? { title: t`Saved to Files`, message: `${name}. ${olderVersion}`, tone: 'warning' }
+      : { title: t`Saved to Files`, message: name },
+  existing: ({ name }: SavedArtifact): Words => ({
+    title: t`It is in Files already`,
+    message: name,
+    tone: 'info',
+  }),
+  coming: ({ name }: SavedArtifact): Words => ({
+    title: t`On its way to Files`,
+    message: t`${name} comes from its computer.`,
     tone: 'info',
   }),
 };
@@ -39,10 +40,14 @@ export function wordsFor({ saved, problems }: SaveOutcome): Words {
   if (problems.length > 0) {
     const reason = failureMessage(problems[0]);
     if (!first) {
-      const title = problems.length === 1 ? 'Not saved to Files' : 'Nothing was saved to Files';
+      const title = plural(problems.length, {
+        one: 'Not saved to Files',
+        other: 'Nothing was saved to Files',
+      });
       return { title, message: reason, tone: 'error' };
     }
-    const title = `${problems.length} of ${saved.length + problems.length} not saved to Files`;
+    const [failed, all] = [problems.length, saved.length + problems.length];
+    const title = t`${failed} of ${all} not saved to Files`;
     return { title, message: reason, tone: 'error' };
   }
   if (first && saved.length === 1) return single[first.state](first);
@@ -50,11 +55,17 @@ export function wordsFor({ saved, problems }: SaveOutcome): Words {
     saved.filter((one) => one.state === state).length;
   const [there, coming] = [count('existing'), count('coming')];
   const ready = saved.length - coming;
-  if (ready === 0) return { title: `${coming} are on their way to Files`, tone: 'info' };
+  if (ready === 0) {
+    const title = plural(coming, {
+      one: '# is on its way to Files',
+      other: '# are on their way to Files',
+    });
+    return { title, tone: 'info' };
+  }
   const more = [
-    ...(there > 0 ? [`${there} ${there === 1 ? 'was' : 'were'} there already.`] : []),
-    ...(coming > 0 ? [`${coming} more ${coming === 1 ? 'is' : 'are'} on the way.`] : []),
+    there > 0 && plural(there, { one: '# was there already.', other: '# were there already.' }),
+    coming > 0 && plural(coming, { one: '# more is on the way.', other: '# more are on the way.' }),
   ];
-  const title = `${ready} ${ready === 1 ? 'is' : 'are'} in Files`;
-  return { title, message: more.join(' ') || undefined };
+  const title = plural(ready, { one: '# is in Files', other: '# are in Files' });
+  return { title, message: more.filter(Boolean).join(' ') || undefined };
 }

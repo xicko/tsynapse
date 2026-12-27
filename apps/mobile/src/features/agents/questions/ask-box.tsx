@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError } from '@tsynapse/api';
 import { ArrowUp, ChevronDown, MessageCircleQuestion, X } from '@tamagui/lucide-icons';
 import { Button, IconButton, Reveal, scale, Swap, Text } from '@tsynapse/ui';
@@ -48,7 +49,9 @@ function AskFailure({ error }: { readonly error: unknown }) {
     <Notice
       tone="error"
       title={isSure ? 'Nobody was asked' : 'Not confirmed'}
-      message={`${failureMessage(error)}${isSure ? '' : ' Press it again, it is asked only once.'}`}
+      message={[failureMessage(error), !isSure && t`Press it again, it is asked only once.`]
+        .filter(Boolean)
+        .join(' ')}
     />
   );
 }

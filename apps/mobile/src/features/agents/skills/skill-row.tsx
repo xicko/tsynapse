@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSkill } from '@tsynapse/api';
 import { Badge, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -13,10 +14,11 @@ import { reasonOf } from './skill-words';
 const mostLines = 3;
 
 function Marks({ skill }: { readonly skill: AgentSkill }) {
+  const size = formatBytes(skill.sizeBytes);
   return (
     <XStack flexWrap="wrap" items="center" gap="$2" pt="$1">
       <Text fontSize="$1" color="$textMuted">
-        {`${skill.partial ? 'More than ' : ''}${formatBytes(skill.sizeBytes)}`}
+        {skill.partial ? t`More than ${size}` : size}
       </Text>
       {skill.scripts ? <Badge tone="warning">Has scripts</Badge> : null}
       {skill.hooks ? <Badge>Has hooks</Badge> : null}

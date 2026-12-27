@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { BottomSheet, scale, Text } from '@tsynapse/ui';
@@ -97,7 +98,9 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         tallest={160}
       />
       <Text fontSize="$2" color="$textMuted">
-        {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'} and asks you as before.`}
+        {waits
+          ? t`${agent} does this after the turn that runs now and asks you as before.`
+          : t`${agent} does this right away and asks you as before.`}
       </Text>
       {comments.length > 0 ? (
         <Text fontSize="$2" color="$warningText">

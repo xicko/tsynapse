@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { memo } from 'react';
@@ -43,6 +44,7 @@ function Prompt({ id, event, now }: EventProps) {
     return <LetterRow id={id} event={event} letter={letter} now={now} />;
   }
   const shown = letter?.said ?? text;
+  const sender = senders[detail] ?? t`You`;
   return (
     <YStack
       self="flex-end"
@@ -55,7 +57,7 @@ function Prompt({ id, event, now }: EventProps) {
         : { bg: '$field' })}
     >
       <Text fontSize="$1" color="$textMuted">
-        {`${senders[detail] ?? 'You'}, ${clockTime(event.at, now)}`}
+        {`${sender}, ${clockTime(event.at, now)}`}
       </Text>
       <AttachmentsShown attachments={event.attachments} />
       {shown ? (

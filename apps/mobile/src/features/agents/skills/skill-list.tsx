@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { EmptyState, Reveal, Text } from '@tsynapse/ui';
 import { useCallback, useRef } from 'react';
 import { YStack } from 'tamagui';
@@ -28,7 +29,12 @@ function Summary({ skills }: { readonly skills: ShownSkills }) {
         {roomWords(skills)}
       </Text>
       <Text fontSize="$2" color="$textMuted">
-        {`A change counts from the next start of an agent.${hasHooks ? ' Codex does not run the hooks of a skill.' : ''}`}
+        {[
+          t`A change counts from the next start of an agent.`,
+          hasHooks && t`Codex does not run the hooks of a skill.`,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </Text>
       <Reveal open={!skills.complete} inGap="$1">
         <Text fontSize="$2" color="$textMuted">
