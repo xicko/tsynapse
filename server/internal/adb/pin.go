@@ -11,7 +11,7 @@ import (
 
 const (
 	jsonType          = "application/json"
-	secretBodyLimit   = 4 << 10
+	secretBodyLimit   = 16 << 10
 	secretBodyTimeout = 5 * time.Second
 )
 

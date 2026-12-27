@@ -112,6 +112,9 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	check := core.Operation("check-adb-cables", http.MethodPost, "/adb/cable-checks", tag, "Look for phones on the cables of all computers, and list the ADB connections", http.StatusOK)
 	check.Description = "A look can take the cable from another program for about 10 minutes, so an app asks for it only when somebody has to choose a phone, and not again and again."
 
+	typing := core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent)
+	typing.Middlewares = huma.Middlewares{hideRejected(api, "send a key, a text of up to 1,000 characters, or places between 0 and 10,000")}
+
 	huma.Register(api, list, s.list)
 	huma.Register(api, check, s.checkCables)
 	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), s.connectDevice)
@@ -120,7 +123,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, pairing, s.listPairing)
 	huma.Register(api, pair, s.pair)
 	huma.Register(api, prove, s.hearProof)
-	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), s.sendInput)
+	huma.Register(api, typing, s.sendInput)
 	huma.Register(api, core.Operation("list-device-apps", http.MethodGet, "/devices/{deviceId}/apps", tag, "List the apps on an Android device", http.StatusOK), s.listApps)
 	huma.Register(api, core.Operation("act-on-device-app", http.MethodPost, "/devices/{deviceId}/apps/{package}/actions", tag, "Open, stop, show or uninstall an app", http.StatusNoContent), s.actOnApp)
 }

@@ -170,12 +170,18 @@ func TestInputThatCannotBeSentIsRefused(t *testing.T) {
 		{"kind": "text", "text": "escape\x1b[A"},
 		{"kind": "text", "text": "zero\x00"},
 		{"kind": "text", "text": strings.Repeat("y", 1001)},
+		{"kind": "text", "words": secret},
 		{"kind": "tap", "x": -1},
 		{"kind": "pinch"},
 		{},
 	} {
 		if status := test.input(t, body); status != http.StatusUnprocessableEntity {
 			t.Errorf("%v answered %d", body, status)
+		}
+	}
+	for _, body := range []map[string]any{{"kind": "text", "text": strings.Repeat(secret, 400)}, {"kind": secret}} {
+		if answer := test.Post("/devices/phone/adb/input", body).Body.String(); strings.Contains(answer, secret) {
+			t.Errorf("the answer repeats what was typed: %s", answer)
 		}
 	}
 	if calls := test.phone.Calls(); len(calls) != 0 {

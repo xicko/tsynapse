@@ -11,6 +11,15 @@ import (
 
 const homePrefix = "~/"
 
+type folderError struct {
+	error
+	path string
+}
+
+func (e folderError) WithoutPath() string {
+	return strings.ReplaceAll(e.Error(), e.path, "…")
+}
+
 func ConfiguredDirectory(path string) (string, error) {
 	path = strings.TrimSpace(path)
 	if rest, relative := strings.CutPrefix(path, homePrefix); relative {
@@ -25,21 +34,21 @@ func ConfiguredDirectory(path string) (string, error) {
 
 func RealDirectory(path string) (string, error) {
 	if !filepath.IsAbs(path) {
-		return "", fmt.Errorf("this is not an absolute path: %s", path)
+		return "", folderError{error: fmt.Errorf("this is not an absolute path: %s", path), path: path}
 	}
 	resolved, err := filepath.EvalSymlinks(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", fmt.Errorf("there is no folder %s", path)
+		return "", folderError{error: fmt.Errorf("there is no folder %s", path), path: path}
 	}
 	if err != nil {
-		return "", fmt.Errorf("%s cannot be opened", path)
+		return "", folderError{error: fmt.Errorf("%s cannot be opened", path), path: path}
 	}
 	details, err := os.Stat(resolved)
 	if err != nil {
-		return "", fmt.Errorf("%s cannot be opened", path)
+		return "", folderError{error: fmt.Errorf("%s cannot be opened", path), path: path}
 	}
 	if !details.IsDir() {
-		return "", fmt.Errorf("%s is not a folder", path)
+		return "", folderError{error: fmt.Errorf("%s is not a folder", path), path: path}
 	}
 	return resolved, nil
 }

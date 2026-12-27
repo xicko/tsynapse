@@ -19,6 +19,11 @@ func hidePaths(_ []string, attribute slog.Attr) slog.Attr {
 	return attribute
 }
 
+type placed interface {
+	Error() string
+	WithoutPath() string
+}
+
 func Say(err error) string {
 	return sayWithoutPaths(err.Error(), err)
 }
@@ -29,6 +34,8 @@ func sayWithoutPaths(said string, part any) string {
 		said = strings.ReplaceAll(said, found.Error(), found.Op+": "+found.Err.Error())
 	case *os.LinkError:
 		said = strings.ReplaceAll(said, found.Error(), found.Op+": "+found.Err.Error())
+	case placed:
+		said = strings.ReplaceAll(said, found.Error(), found.WithoutPath())
 	}
 	switch wrapping := part.(type) {
 	case interface{ Unwrap() error }:
