@@ -81,7 +81,7 @@ func (t *Throttle) limit(ctx context.Context) {
 	t.problem = errors.Join(failures...)
 	switch {
 	case t.problem == nil && before != nil:
-		t.logger.Info("what agents take is limited again", "percent", t.percent)
+		t.logger.Info("the system takes the limit of the agents again", "percent", t.percent)
 	case t.problem != nil && (before == nil || before.Error() != t.problem.Error()):
 		t.logger.Warn("what agents take is not limited", "percent", t.percent, "error", t.problem)
 	}
