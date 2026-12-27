@@ -16,6 +16,7 @@ import { useProviders } from '../use-providers';
 import { SkillList } from './skill-list';
 import { useSkills } from './skill-queries';
 import { obstacleWords } from './skill-words';
+import { SkillsShape } from './skills-shape';
 
 const providersLast = 5 * 60_000;
 
@@ -47,7 +48,12 @@ function SkillsOfComputer({ node }: { readonly node: Node }) {
     return <NeedsUpdate computer={older === 'hub' ? undefined : computer} />;
   }
   return (
-    <QueryView query={query} loading="Reading your skills…" failed="Could not read your skills">
+    <QueryView
+      query={query}
+      loading="Reading your skills…"
+      shape={<SkillsShape />}
+      failed="Could not read your skills"
+    >
       {(skills) => {
         if (skills.obstacle) return <EmptyState {...obstacleWords(skills.obstacle, computer)} />;
         if (skills.items.length === 0) {

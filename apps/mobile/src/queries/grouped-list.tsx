@@ -23,7 +23,15 @@ type ListProps<Item> = ComponentProps<typeof QueryList<Item>>;
 
 type GroupedListProps<Item> = Pick<
   ListProps<Item>,
-  'query' | 'header' | 'headerStays' | 'loading' | 'failed' | 'empty' | 'keyOf' | 'renderItem'
+  | 'query'
+  | 'header'
+  | 'headerStays'
+  | 'loading'
+  | 'shape'
+  | 'failed'
+  | 'empty'
+  | 'keyOf'
+  | 'renderItem'
 > & {
   readonly groupsOf?: (items: readonly Item[]) => readonly ItemGroup<Item>[];
 };
@@ -94,6 +102,7 @@ export function GroupedList<Item>({
       minColumnWidth={Infinity}
       column="list"
       gap={0}
+      shapes={1}
     />
   );
 }

@@ -1,6 +1,5 @@
-import type { Device, Node } from '@tsynapse/api';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 
-import { useNodes } from '@/features/nodes/nodes-queries';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
@@ -52,6 +51,7 @@ export function DevicesScreen() {
       <GroupedList<Device | Node>
         query={query}
         loading="Fetching devices…"
+        shape={<SkeletonGroup heading icon={40} rows={4} />}
         failed="Failed to load devices"
         empty={noDevices}
         keyOf={(device) => device.id}

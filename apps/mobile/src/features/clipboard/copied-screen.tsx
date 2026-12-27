@@ -1,5 +1,6 @@
 import type { Settings } from '@tsynapse/api';
-import { Reveal, Swap } from '@tsynapse/ui';
+import { EmptyState, Reveal, Swap } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { useState } from 'react';
 import { ScrollView, Text, View, YStack } from 'tamagui';
 
@@ -93,6 +94,7 @@ function Shared({ settings }: PartProps) {
       header={header}
       headerStays
       loading="Loading what you copied…"
+      shape={<SkeletonGroup heading end={18} />}
       failed="Could not load what you copied"
       empty={search ? nothingFound : missesPins ? nothingElse : nothingYet}
       keyOf={({ id }) => id}

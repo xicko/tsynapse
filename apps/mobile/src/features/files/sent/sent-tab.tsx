@@ -1,6 +1,7 @@
 import type { FileArrival } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { confirm, showToast } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
@@ -163,6 +164,7 @@ export function SentTab() {
         headerStays
         header={<OpenReceiveFolder />}
         loading="Loading what was sent…"
+        shape={<SkeletonGroup heading icon={40} detail={2} />}
         failed="Could not load what was sent"
         empty={nothingSent}
         keyOf={({ key }) => key}
@@ -170,6 +172,7 @@ export function SentTab() {
         minColumnWidth={Infinity}
         column="list"
         gap={0}
+        shapes={1}
       />
       <UploadButton />
     </View>

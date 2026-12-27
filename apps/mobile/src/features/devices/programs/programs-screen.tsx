@@ -15,6 +15,7 @@ import { useNow } from '@/time/use-now';
 import { useDevice } from '../devices-queries';
 import { usePrograms, useReadPrograms, useRememberedComputers } from './programs-queries';
 import { ProgramList } from './program-list';
+import { ProgramsShape } from './programs-shape';
 import {
   countOf,
   listsOf,
@@ -164,7 +165,12 @@ export function ProgramsScreen() {
   const now = useNow();
   return (
     <View flex={1} bg="$background">
-      <QueryView query={query} loading="Loading the programs…" failed="Could not load the programs">
+      <QueryView
+        query={query}
+        loading="Loading the programs…"
+        shape={<ProgramsShape />}
+        failed="Could not load the programs"
+      >
         {(programs) => {
           const obstacle = nodes.data && obstacleAt(deviceId, nodes.data);
           const page = { deviceId, programs, obstacle };

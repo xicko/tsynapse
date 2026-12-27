@@ -1,5 +1,6 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
@@ -33,6 +34,7 @@ export function TagsScreen() {
       <GroupedList
         query={query}
         loading="Loading tags…"
+        shape={<SkeletonGroup icon rows={3} />}
         failed="Could not load your tags"
         empty={{
           title: 'No tags yet',

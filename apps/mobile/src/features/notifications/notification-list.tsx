@@ -6,6 +6,7 @@ import type { Selection } from '@/selection/use-selection';
 
 import type { NotificationApp } from './notification-filter';
 import { NotificationRow } from './notification-row';
+import { NotificationsShape } from './notifications-shape';
 import { devicesOf } from './same-message';
 import { idsOf, type NotificationRows } from './use-notification-rows';
 
@@ -70,6 +71,7 @@ export function NotificationList({
     <FeedList
       feed={feed}
       loading="Loading notifications…"
+      shape={<NotificationsShape />}
       failed="Could not load notifications"
       empty={filtered ? nothingFound : nothingYet}
       countNew={countNew}

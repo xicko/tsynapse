@@ -21,6 +21,7 @@ import { useComputers } from '../use-computers';
 
 import { AccountCard } from './account-card';
 import { useAccountsPage } from './account-queries';
+import { AccountsShape } from './accounts-shape';
 import { notAsked, whyWithout } from './limit-words';
 
 function sentenceOf({ message, outdated }: AgentAccountProblem): string {
@@ -72,7 +73,12 @@ export function AccountsScreen() {
     return <NeedsUpdate />;
   }
   return (
-    <QueryView query={query} loading="Loading accounts…" failed="Could not load accounts">
+    <QueryView
+      query={query}
+      loading="Loading accounts…"
+      shape={<AccountsShape />}
+      failed="Could not load accounts"
+    >
       {({ items, without }) => {
         const places = [...without, ...items.flatMap((account) => account.places)];
         const away = notAsked(nodes ?? [], places);

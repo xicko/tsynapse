@@ -5,6 +5,7 @@ import { switchState } from '@/changes/switch-state';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
 
+import { AgentAppsShape } from './agent-apps-shape';
 import { platforms } from './notification-filter';
 import { useChooseSummaryApp, useSummaryApps, type ShownSummaryApp } from './summary-apps-queries';
 
@@ -36,7 +37,12 @@ function AppChoices({ apps }: { readonly apps: readonly ShownSummaryApp[] }) {
 
 export function AgentAppsScreen() {
   return (
-    <QueryView query={useSummaryApps()} loading="Loading apps…" failed="Could not load the apps">
+    <QueryView
+      query={useSummaryApps()}
+      loading="Loading apps…"
+      shape={<AgentAppsShape />}
+      failed="Could not load the apps"
+    >
       {(all) => {
         const apps = [...all].sort((one, other) => nameOf(one).localeCompare(nameOf(other)));
         const banks = apps.filter(({ leftOutFor }) => leftOutFor === 'money');

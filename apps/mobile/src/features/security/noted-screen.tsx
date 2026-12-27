@@ -9,6 +9,7 @@ import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 
+import { NotedShape } from './noted-shape';
 import { useChooseSecurity, useSecurityKinds, useSecurityWatchers } from './security-queries';
 
 const choices = [
@@ -43,7 +44,12 @@ export function NotedScreen() {
   const { query, kinds, unsaved, waits } = useSecurityKinds();
   const choose = useChooseSecurity();
   return (
-    <QueryView query={query} loading="Loading what is noted…" failed="Could not load what is noted">
+    <QueryView
+      query={query}
+      loading="Loading what is noted…"
+      shape={<NotedShape />}
+      failed="Could not load what is noted"
+    >
       {() => (
         <ScrollView bg="$background">
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">

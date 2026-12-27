@@ -1,5 +1,5 @@
 import { FadeIn, UnseenWhile } from '@tsynapse/ui';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AwaitedParts, useAwaitedParts } from './awaited-parts';
@@ -36,11 +36,12 @@ function useHold(isHere: boolean, still: boolean) {
 
 type ArrivesTogetherProps = {
   readonly loading: string;
+  readonly shape?: ReactElement | undefined;
   readonly still?: boolean;
   readonly children: ReactNode;
 };
 
-export function ArrivesTogether({ loading, still = false, children }: ArrivesTogetherProps) {
+export function ArrivesTogether({ loading, shape, still = false, children }: ArrivesTogetherProps) {
   const isHere = children !== undefined;
   const { parts, isHeld } = useHold(isHere, still);
   return (
@@ -49,7 +50,7 @@ export function ArrivesTogether({ loading, still = false, children }: ArrivesTog
         <AwaitedParts value={parts}>
           <IsShown value={!isHeld}>
             <UnseenWhile unseen={isHeld}>
-              <FadeIn still={still} waits={isHeld} style={page}>
+              <FadeIn still={still || shape !== undefined} waits={isHeld} style={page}>
                 {children}
               </FadeIn>
             </UnseenWhile>
@@ -58,7 +59,7 @@ export function ArrivesTogether({ loading, still = false, children }: ArrivesTog
       ) : null}
       {!isHere || isHeld ? (
         <View style={isHere ? StyleSheet.absoluteFill : page}>
-          <WaitingState message={loading} />
+          <WaitingState message={loading} shape={shape} />
         </View>
       ) : null}
     </View>

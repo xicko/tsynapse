@@ -20,11 +20,17 @@ type SkeletonTextProps = {
   readonly size?: FontSizeTokens;
   readonly lines?: number;
   readonly at?: number;
+  readonly widest?: `${number}%`;
 };
 
-export function SkeletonText({ size = '$3', lines = 1, at = 0 }: SkeletonTextProps) {
+export function SkeletonText({
+  size = '$3',
+  lines = 1,
+  at = 0,
+  widest = '100%',
+}: SkeletonTextProps) {
   return (
-    <YStack width="100%">
+    <YStack width={widest}>
       {Array.from({ length: lines }, (_, line) => (
         <View key={line} width={widths[(at + line) % widths.length] ?? '100%'}>
           <Text fontSize={size}>{emptyLine}</Text>

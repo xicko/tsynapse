@@ -5,6 +5,7 @@ import type { ShownItem } from '@/navigation/details/shown-item';
 import { QueryList } from '@/queries/query-list';
 
 import { ListedSession } from '../overview/listed-session';
+import { SessionShape } from '../overview/session-shape';
 
 import { useArchivedSessions } from './organize-queries';
 
@@ -20,6 +21,7 @@ export function ArchivedSessions({ sessions, above }: ArchivedSessionsProps) {
       query={query}
       header={above}
       loading="Loading the archive…"
+      shape={<SessionShape />}
       failed="Could not load the archive"
       empty={{
         title: 'Nothing is archived',

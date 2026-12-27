@@ -14,6 +14,7 @@ import { QueryView } from '@/queries/query-view';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { HubShape } from './hub-shape';
 import { useHubStatus } from './hub-status-queries';
 import { deviceLines, storedText, wayText } from './status-facts';
 
@@ -119,7 +120,12 @@ export function HubScreen() {
     );
   }
   return (
-    <QueryView query={query} loading="Asking the hub…" failed="Could not read how the hub is doing">
+    <QueryView
+      query={query}
+      loading="Asking the hub…"
+      shape={<HubShape />}
+      failed="Could not read how the hub is doing"
+    >
       {(status) => <Report status={status} />}
     </QueryView>
   );

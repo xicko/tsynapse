@@ -1,7 +1,7 @@
 import { Button, EmptyState, FadeIn } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
-import { Spinner, Text, View, YStack } from 'tamagui';
+import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useContentSize } from '@/navigation/layout-store';
@@ -14,6 +14,7 @@ import { useMovingRows } from './use-moving-rows';
 import type { ListState } from './with-data';
 
 const usualGap = 12;
+const usualShapes = 4;
 const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type QueryListProps<Item> = {
@@ -22,6 +23,8 @@ type QueryListProps<Item> = {
   readonly header?: ReactElement;
   readonly headerStays?: boolean;
   readonly loading: string;
+  readonly shape?: ReactElement;
+  readonly shapes?: number;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
   readonly renderItem: (item: Item) => ReactElement;
@@ -58,12 +61,37 @@ export function ListFooter({ loading, failed, onRetry }: FooterProps) {
   );
 }
 
+type ShapeOfRowsProps = {
+  readonly shape: ReactElement;
+  readonly rows: number;
+  readonly columns: number;
+  readonly gap: number;
+};
+
+function ShapeOfRows({ shape, rows, columns, gap }: ShapeOfRowsProps) {
+  return (
+    <YStack gap={gap}>
+      {Array.from({ length: rows }, (_, row) => (
+        <XStack key={row} gap={gap}>
+          {Array.from({ length: columns }, (_, column) => (
+            <View key={column} {...equalShare}>
+              {shape}
+            </View>
+          ))}
+        </XStack>
+      ))}
+    </YStack>
+  );
+}
+
 export function QueryList<Item>({
   query,
   first = [],
   header,
   headerStays = false,
   loading,
+  shape,
+  shapes = usualShapes,
   failed,
   empty,
   renderItem,
@@ -91,8 +119,16 @@ export function QueryList<Item>({
 
   const listQuery = { data, error: listError, dataUpdatedAt, refetch };
   const isUnread = data === undefined;
+  const content = {
+    flexGrow: 1,
+    gap,
+    padding: pageEdge,
+    paddingBottom: spaceBelow,
+    ...(column ? columnStyle(column) : {}),
+  };
+  const drawn = shape && <ShapeOfRows shape={shape} rows={shapes} columns={columns} gap={gap} />;
   const states = isUnread ? (
-    <QueryView query={listQuery} loading={loading} failed={failed}>
+    <QueryView query={listQuery} loading={loading} shape={drawn} failed={failed}>
       {() => null}
     </QueryView>
   ) : undefined;
@@ -111,13 +147,7 @@ export function QueryList<Item>({
         </View>
       )}
       columnWrapperStyle={columns > 1 ? { gap } : undefined}
-      contentContainerStyle={{
-        flexGrow: 1,
-        gap,
-        padding: pageEdge,
-        paddingBottom: spaceBelow,
-        ...(column ? columnStyle(column) : {}),
-      }}
+      contentContainerStyle={content}
       keyboardShouldPersistTaps={headerStays ? 'handled' : 'never'}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       onEndReached={isUnread || isFetchNextPageError ? undefined : loadNextPage}
@@ -146,7 +176,19 @@ export function QueryList<Item>({
     );
   }
   return (
-    <QueryView query={listQuery} loading={loading} failed={failed}>
+    <QueryView
+      query={listQuery}
+      loading={loading}
+      shape={
+        drawn && (
+          <View style={content}>
+            {header}
+            {drawn}
+          </View>
+        )
+      }
+      failed={failed}
+    >
       {() => list}
     </QueryView>
   );

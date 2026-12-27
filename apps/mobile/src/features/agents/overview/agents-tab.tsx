@@ -11,6 +11,7 @@ import { AskButton, AskPart } from '../questions/ask-box';
 
 import { OverviewRowView } from './overview-row-view';
 import type { OverviewRow } from './overview-rows';
+import { ProjectsShape } from './projects-shape';
 import { useAgentRows } from './use-agent-rows';
 
 const minColumnWidth = 360;
@@ -49,6 +50,8 @@ export function AgentsTab({ typed, search, onType, ...shown }: AgentsTabProps) {
       keyOf={({ key }) => key}
       renderItem={(row) => <OverviewRowView {...shown} row={row} columns={columns} now={now} />}
       minColumnWidth={Infinity}
+      shape={<ProjectsShape columns={columns} />}
+      shapes={1}
     />
   );
 }

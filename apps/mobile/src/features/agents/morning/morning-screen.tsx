@@ -13,6 +13,7 @@ import { TodosLine } from '../todos/todos-line';
 
 import { morningParts, morningWords, type MorningPart } from './morning-parts';
 import { useMorning } from './morning-queries';
+import { MorningShape } from './morning-shape';
 
 const minute = 60_000;
 
@@ -34,7 +35,12 @@ export function MorningScreen() {
   const now = useNow(minute);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   return (
-    <QueryView query={query} loading="Loading agents…" failed="Could not load agents">
+    <QueryView
+      query={query}
+      loading="Loading agents…"
+      shape={<MorningShape />}
+      failed="Could not load agents"
+    >
       {(morning) => (
         <ScrollView
           bg="$background"

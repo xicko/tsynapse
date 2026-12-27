@@ -1,4 +1,4 @@
-import { XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Group } from '../components/list';
 import { rowDetail, rowGap, rowIcon, rowShape, rowTitle } from '../components/row-shape';
@@ -7,33 +7,57 @@ import { LoadingShape, Skeleton, SkeletonText } from './skeleton';
 
 const usualRows = 6;
 
-type SkeletonRowsProps = {
-  readonly label: string;
+type SkeletonGroupProps = {
   readonly rows?: number;
   readonly icon?: boolean | number;
-  readonly detail?: boolean;
+  readonly detail?: boolean | number;
+  readonly end?: number;
+  readonly heading?: boolean;
 };
 
-export function SkeletonRows({
-  label,
+export function SkeletonHeading() {
+  return (
+    <View px="$1">
+      <SkeletonText size="$2" widest="28%" />
+    </View>
+  );
+}
+
+export function SkeletonGroup({
   rows = usualRows,
   icon = false,
   detail = true,
-}: SkeletonRowsProps) {
+  end,
+  heading = false,
+}: SkeletonGroupProps) {
   const size = icon === true ? rowIcon : icon;
   return (
-    <LoadingShape label={label}>
+    <YStack gap="$2">
+      {heading ? <SkeletonHeading /> : null}
       <Group>
         {Array.from({ length: rows }, (_, row) => (
           <XStack key={row} {...rowShape}>
             {size ? <Skeleton width={size} height={size} /> : null}
             <YStack flex={1} minW={0} gap={rowGap}>
               <SkeletonText size={rowTitle.fontSize} at={row} />
-              {detail ? <SkeletonText size={rowDetail.fontSize} at={row + 1} /> : null}
+              {detail ? (
+                <SkeletonText size={rowDetail.fontSize} lines={Number(detail)} at={row + 1} />
+              ) : null}
             </YStack>
+            {end ? <Skeleton width={end} /> : null}
           </XStack>
         ))}
       </Group>
+    </YStack>
+  );
+}
+
+type SkeletonRowsProps = SkeletonGroupProps & { readonly label: string };
+
+export function SkeletonRows({ label, ...shape }: SkeletonRowsProps) {
+  return (
+    <LoadingShape label={label}>
+      <SkeletonGroup {...shape} />
     </LoadingShape>
   );
 }

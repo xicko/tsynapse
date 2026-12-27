@@ -1,6 +1,6 @@
-import { Clock, Plus, Workflow } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons, PageTabs, type PageTab } from '@tsynapse/ui';
-import { View } from 'tamagui';
+import { Plus } from '@tamagui/lucide-icons';
+import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 
 import { useTabInAddress } from '@/components/tab-in-address';
 import { RulesTab } from '@/features/rules/rules-tab';
@@ -45,6 +45,7 @@ function JobsTab() {
       <GroupedList
         query={useJobs()}
         loading="Loading jobs…"
+        shape={<SkeletonGroup heading icon end={48} />}
         failed="Could not load jobs"
         empty={{
           title: 'No jobs yet',

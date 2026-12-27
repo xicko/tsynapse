@@ -1,6 +1,7 @@
 import type { SecurityEvent } from '@tsynapse/api';
 import { ListChecks } from '@tamagui/lucide-icons';
-import { Group, Row } from '@tsynapse/ui';
+import { EmptyState, Group, Row } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { router } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -46,6 +47,7 @@ export function SecurityScreen() {
           </View>
         }
         loading="Loading what happened…"
+        shape={<SkeletonGroup heading icon />}
         failed="Could not load what happened"
         empty={{
           title: 'Nothing happened yet',

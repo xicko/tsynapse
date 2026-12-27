@@ -3,7 +3,7 @@ import { Button, EmptyState, faded, FadeIn } from '@tsynapse/ui';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { View } from 'tamagui';
 
-import type { ColumnKind } from '@/components/page-column';
+import { columnStyle, type ColumnKind } from '@/components/page-column';
 
 import type { FeedItem } from './feed-pages';
 import { FeedRows } from './feed-rows';
@@ -18,6 +18,7 @@ import { useMovingRows } from './use-moving-rows';
 type FeedListProps<Item, FeedRow> = {
   readonly feed: FeedView<Item>;
   readonly loading: string;
+  readonly shape?: ReactElement;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
   readonly countNew: (waiting: number, late: number) => string;
@@ -48,6 +49,7 @@ function useRowsBehindFolds(
 export function FeedList<Item extends FeedItem, FeedRow>({
   feed,
   loading,
+  shape,
   failed,
   empty,
   countNew,
@@ -99,6 +101,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
       <QueryView
         query={{ data: rows, error, dataUpdatedAt, refetch }}
         loading={loading}
+        shape={shape && <View style={column ? columnStyle(column) : undefined}>{shape}</View>}
         failed={failed}
       >
         {() => (

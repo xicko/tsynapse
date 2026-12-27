@@ -1,5 +1,6 @@
 import { FileSearch } from '@tamagui/lucide-icons';
 import { Button, Reveal, SearchField } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { XStack, YStack } from 'tamagui';
 
 import { ListAndDetails } from '@/navigation/details/list-and-details';
@@ -100,6 +101,7 @@ export function FilesTab({
         header={header}
         headerStays
         loading="Loading files…"
+        shape={<SkeletonGroup icon={40} />}
         failed="Could not load files"
         empty={search ? nothingFound : nothingYet}
         keyOf={({ id }) => id}

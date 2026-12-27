@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorState, FadeIn, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { getTokenValue } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
@@ -24,6 +24,7 @@ export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
 type QueryViewProps<Data> = {
   readonly query: QueryState<Data>;
   readonly loading: string;
+  readonly shape?: ReactElement | undefined;
   readonly failed: string;
   readonly gone?: { readonly title: string; readonly message: string };
   readonly fits?: 'page' | 'content';
@@ -62,6 +63,7 @@ export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>
 function QueryStates<Data>({
   query,
   loading,
+  shape,
   failed,
   gone,
   fits = 'page',
@@ -93,12 +95,12 @@ function QueryStates<Data>({
     );
   if (fits === 'page') {
     return (
-      <ArrivesTogether loading={loading} still={wasThere}>
+      <ArrivesTogether loading={loading} shape={shape} still={wasThere}>
         {loaded}
       </ArrivesTogether>
     );
   }
-  if (loaded === undefined) return <WaitingState message={loading} />;
+  if (loaded === undefined) return <WaitingState message={loading} shape={shape} />;
   return (
     <FadeIn still={wasThere} style={contentFrame()}>
       {loaded}

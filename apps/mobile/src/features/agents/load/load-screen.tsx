@@ -15,6 +15,7 @@ import { useComputers } from '../use-computers';
 
 import { ComputerLoad } from './computer-load';
 import { useAgentLoad } from './load-queries';
+import { LoadShape } from './load-shape';
 import { PauseAll } from './pause-all';
 
 const lookInterval = 3_000;
@@ -36,7 +37,12 @@ export function LoadScreen() {
     return <NeedsUpdate />;
   }
   return (
-    <QueryView query={query} loading="Measuring for a moment…" failed="Could not measure">
+    <QueryView
+      query={query}
+      loading="Measuring for a moment…"
+      shape={<LoadShape />}
+      failed="Could not measure"
+    >
       {({ items, problems }) => {
         const away = nodes.filter(isAway);
         const isEmpty = items.length + problems.length + away.length === 0;

@@ -17,6 +17,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { FolderCard } from './folder-card';
 import { useFolders, useFolderStates } from './folder-queries';
 import { helpersOf } from './folder-text';
+import { FoldersShape } from './folders-shape';
 import { NotABackup } from './not-a-backup';
 import { NotReady } from './not-ready';
 
@@ -57,7 +58,12 @@ export function FoldersTab() {
   }
   return (
     <View flex={1} bg="$background">
-      <QueryView query={query} loading="Loading the folders…" failed="Could not load the folders">
+      <QueryView
+        query={query}
+        loading="Loading the folders…"
+        shape={<FoldersShape />}
+        failed="Could not load the folders"
+      >
         {({ folders, nodes }) => {
           const helpers = helpersOf(nodes);
           const canBegin = helpers.filter(({ obstacle }) => !obstacle).length >= fewest;

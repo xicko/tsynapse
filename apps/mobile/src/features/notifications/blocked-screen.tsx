@@ -1,6 +1,7 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons, IconButton } from '@tsynapse/ui';
+import { confirm, FloatingButton, FloatingButtons, IconButton } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PageAction } from '@/navigation/header-action';
@@ -61,6 +62,7 @@ export function BlockedScreen() {
           rules.data?.filter(({ id }) => !removed.has(id)),
         )}
         loading="Loading rules…"
+        shape={<SkeletonGroup rows={3} end={20} />}
         failed="Could not load the rules"
         empty={{
           title: 'Nothing is blocked',

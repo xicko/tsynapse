@@ -34,6 +34,7 @@ import {
   type OnComputer,
   type OnPhone,
 } from './terminals-queries';
+import { TerminalsShape } from './terminals-shape';
 
 type TerminalsProps = {
   readonly terminals: readonly Terminal[];
@@ -255,6 +256,7 @@ export function TerminalScreen() {
       <QueryView
         query={{ data, dataUpdatedAt, refetch, error: showsTerminal ? null : error }}
         loading="Looking for your terminals…"
+        shape={<TerminalsShape />}
         failed="Could not load your terminals"
       >
         {(terminals) => <Terminals terminals={terminals} activeId={id} />}

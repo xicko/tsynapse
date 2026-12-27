@@ -10,6 +10,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { PutAway } from './put-away';
 import { TodoList } from './todo-list';
 import { useOpenTodos } from './todo-queries';
+import { TodosShape } from './todos-shape';
 
 const nothing = {
   title: 'Nothing is left for you',
@@ -20,7 +21,12 @@ export function TodosScreen() {
   const query = useOpenTodos();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   return (
-    <QueryView query={query} loading="Loading the list…" failed="Could not load the list">
+    <QueryView
+      query={query}
+      loading="Loading the list…"
+      shape={<TodosShape />}
+      failed="Could not load the list"
+    >
       {(todos) =>
         todos === null ? (
           <NeedsUpdate />
