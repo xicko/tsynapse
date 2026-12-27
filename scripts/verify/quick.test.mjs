@@ -38,7 +38,7 @@ test('a document needs only the rules of the repository, for what changed', () =
   assert.match(chosen.secrets[0], / --log-opts=origin\/main\.\.HEAD /);
 });
 
-test('a change of the server tests the packages it touches', () => {
+test('a change of the server tests the packages it touches and the whole program', () => {
   const chosen = chosenFor(
     'server/internal/agents/queries.sql',
     'server/internal/agents/service.go',
@@ -47,7 +47,7 @@ test('a change of the server tests the packages it touches', () => {
     'server/go.mod',
   );
   assert.deepEqual(chosen['server-test'], [
-    'make -C server test PACKAGES=./internal/agents ./internal/database',
+    'make -C server test PACKAGES=./cmd/tsyn ./internal/agents ./internal/database',
   ]);
   assert.deepEqual(chosen['server-lint'], ['make -C server lint']);
   const code = ['server/internal/agents/service.go', 'server/internal/database/open.go'];
@@ -59,6 +59,12 @@ test('a change of the server tests the packages it touches', () => {
   ]);
   const others = ['apps-test', 'client-generated', 'server-test'];
   assert.deepEqual(Object.keys(chosen).sort(), [...rules, ...server, ...others].sort());
+});
+
+test('a new version of a library of the server tests the whole program', () => {
+  const chosen = chosenFor('server/go.mod', 'server/go.sum');
+  assert.deepEqual(chosen['server-test'], ['make -C server test PACKAGES=./cmd/tsyn']);
+  assert.equal(chosenFor('server/Makefile')['server-test'], undefined);
 });
 
 test('a change of the app is inspected and tested where it is', () => {

@@ -17,6 +17,8 @@ const ofAllLint =
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
 const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
+const ofServerLibraries = /^server\/go\.(mod|sum)$/;
+const wholeProgram = './cmd/tsyn';
 const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const shell = /(\.sh|(^|\/)[^./]+|^\.(editorconfig|shellcheckrc)|^scripts\/check-shell\.mjs)$/;
 const powerShell = /(\.ps1|^scripts\/check-powershell\.mjs)$/;
@@ -63,10 +65,13 @@ function findGoPackages(files, root) {
 function checkServer(files, root) {
   const { touches, matches } = read(files, root);
   const packages = findGoPackages(files, root);
-  if (touches('deploy')) packages.add('./internal/programs');
-  const chosen = [...packages].sort().join(' ');
+  const tested = new Set(packages);
+  if (packages.size > 0 || matches(ofServerLibraries)) tested.add(wholeProgram);
+  if (touches('deploy')) tested.add('./internal/programs');
+  const inspected = [...packages].sort().join(' ');
+  const chosen = [...tested].sort().join(' ');
   const make = ['make', '-C', 'server'];
-  const ofLint = chosen && !matches(ofServerLint) ? [`PACKAGES=${chosen}`] : [];
+  const ofLint = inspected && !matches(ofServerLint) ? [`PACKAGES=${inspected}`] : [];
   return {
     'server-test': chosen && { commands: [[...make, 'test', `PACKAGES=${chosen}`]], cost: 4 },
     'server-tidy': touches('server') && {},
