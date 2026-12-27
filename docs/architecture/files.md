@@ -14,6 +14,17 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 
 **A group** is a folder, or more than 3 files that were sent in one step. It is one entry in every list and gives one message. The sender makes up its key and sends it with every file, so there is no request that can be missing. A deleted group does not come back piece by piece. Its download is a zip without compression that is written while it is sent, so the hub needs no room for it.
 
+### What an agent made
+
+"Save to Files" (`POST /agent-artifacts/files`) puts a copy of a page, a document, a picture or a sent file into Files. The app never loads the content for it.
+
+- **What the hub holds** it copies on its own disk (`files.Keep`), with the check of the SHA-256 and the room of an upload. The row appears in one step when the copy is complete.
+- **A page or document that an answer only named** the hub asks from the computer, once. When that is away, nothing is saved and the app says why. Of what has a star it then takes the version that it kept, and says that too.
+- **A sent file** went straight to its device in most cases, so the hub looks in Files first and then asks the computer (`agent.file`). The computer says at once whether it can and sends it the way of `tsyn send`. A failure that comes later is told in a message.
+- **The name** is the title with the ending of its type. A name that is there already gets a number, such as `Report (2).html`. Nothing is replaced.
+- **The same content twice** is not stored again: the app says that it is there and offers to open it. A file that will be deleted does not count, and neither does one inside a group.
+- **It stays like a file that somebody uploaded,** without an end, and no other device gets a message. The list names the project in the place of the computer.
+
 ## To a computer
 
 | From | To | Way |
