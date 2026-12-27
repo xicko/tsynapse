@@ -28,6 +28,12 @@ export const agentKeys = {
   ],
   allowGitHub: (nodeId: string) => ['agents', 'allow-github', nodeId],
   mergePull: (projectId: string, number: number) => ['agents', 'merge-pull', projectId, number],
+  mergeWhenReady: (projectId: string, number: number) => [
+    'agents',
+    'merge-when-ready',
+    projectId,
+    number,
+  ],
   commentOnPull: (projectId: string, number: number) => [
     'agents',
     'comment-on-pull',

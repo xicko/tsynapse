@@ -42,6 +42,9 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /nodes/{nodeId}/trust/{capability}': {
     unasked: 'It asks only where agents or terminals end with it',
   },
+  'DELETE /agent-projects/{projectId}/pull-requests/{number}/merge-when-ready': {
+    unasked: 'The same switch turns it on again',
+  },
   'DELETE /notes/{noteId}': 'undo',
   'DELETE /notification-rules/{ruleId}': 'undo',
   'DELETE /notifications/{notificationId}': 'undo',

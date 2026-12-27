@@ -1,4 +1,8 @@
-import type { AgentPullRequestAnswer, AgentWholePullRequest } from '@tsynapse/api';
+import type {
+  AgentPullRequestAnswer,
+  AgentPullRequestDone,
+  AgentWholePullRequest,
+} from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { confirm, showToast } from '@tsynapse/ui';
 
@@ -11,7 +15,7 @@ import { agentKeys } from '../keys';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
-import { mergeText, whyNotDone } from './merge-words';
+import { mergeText, whenReadyText, whyNotDone } from './merge-words';
 
 export type PullPlace = {
   readonly projectId: string;
@@ -20,7 +24,8 @@ export type PullPlace = {
   readonly directory: string;
 };
 
-export type LoadedPullRequest = AgentWholePullRequest & Pick<AgentPullRequestAnswer, 'mayChange'>;
+export type LoadedPullRequest = AgentWholePullRequest &
+  Pick<AgentPullRequestAnswer, 'mayChange' | 'mergeWhenReady'>;
 
 function useLookAgain({ projectId, number }: PullPlace) {
   const queryClient = useQueryClient();
@@ -60,7 +65,7 @@ export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
     const sure = await confirm({
       title: `Comment and merge through ${nameOf(nodeId)}?`,
       message:
-        'It uses the GitHub login of that computer, and only when you press. A switch below the comments turns it off.',
+        'It uses the GitHub login of that computer, and only for what you ask for here. A switch below the comments turns it off.',
       confirmLabel: 'Allow',
     });
     return sure && allow(true);
@@ -103,6 +108,51 @@ export function useMerge(place: PullPlace, pull: LoadedPullRequest) {
     if (sure) mutate();
   };
   return { askAndMerge, isPending };
+}
+
+export function useMergeWhenReady(place: PullPlace, pull: LoadedPullRequest) {
+  const { api } = useHub();
+  const { nameOf } = useComputers();
+  const { projectId, number, nodeId, directory } = place;
+  const { askFirst } = useGitHubChanges(place, pull.mayChange);
+  const lookAgain = useLookAgain(place);
+  const params = { path: { projectId, number } };
+  const { mutate, isPending } = useSingleMutation({
+    mutationKey: agentKeys.mergeWhenReady(projectId, number),
+    mutationFn: async (on: boolean): Promise<AgentPullRequestDone> => {
+      if (on) {
+        return unwrap(
+          api.PUT('/agent-projects/{projectId}/pull-requests/{number}/merge-when-ready', {
+            params,
+            body: { nodeId, directory, head: pull.head, method: pull.merge.method ?? 'merge' },
+          }),
+        );
+      }
+      await api.DELETE('/agent-projects/{projectId}/pull-requests/{number}/merge-when-ready', {
+        params,
+      });
+      return {};
+    },
+    onSuccess: (done) => {
+      if (!done.hindrance) return;
+      showToast({ title: 'It was not turned on', message: whyNotDone(done), tone: 'error' });
+    },
+    onError: (error, on) => showFailure(on ? 'It was not turned on' : 'It is still on', error),
+    onSettled: lookAgain,
+  });
+  const turn = async (on: boolean) => {
+    if (on) {
+      if (!(await askFirst())) return;
+      const sure = await confirm({
+        title: `Merge #${number} when it is ready?`,
+        message: whenReadyText(pull, nameOf(nodeId)),
+        confirmLabel: 'Turn on',
+      });
+      if (!sure) return;
+    }
+    mutate(on);
+  };
+  return { turn, isPending };
 }
 
 export function useComment(place: PullPlace) {

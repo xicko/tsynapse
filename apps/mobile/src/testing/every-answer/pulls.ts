@@ -87,6 +87,7 @@ export const pullAnswers = {
     nodeId: 'laptop',
     directory: '/projects/shop',
     mayChange: true,
+    mergeWhenReady: { on: true, by: 'phone', since: at(-20), waitsFor: 'conflicts' },
     pullRequest: whole,
   },
   '/agent-projects/{projectId}/pull-requests/{number}/files': {

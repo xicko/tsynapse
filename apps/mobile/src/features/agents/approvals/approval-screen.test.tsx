@@ -449,12 +449,19 @@ describe('from a notification', () => {
     [{ category: 'agents', sessionId, approvalId }, { approvalId }],
     [{ category: 'agents', sessionId }, { sessionId }],
     [{ category: 'agents', sessionId, approvalId: '../settings' }, { sessionId }],
+    [
+      { category: 'agents', projectId: idOf(3), pullRequest: '12' },
+      { projectId: idOf(3), number: '12' },
+    ],
   ])('%j opens what it is about', (push, params) => {
     expect(agentPushHref(push)).toEqual(expect.objectContaining({ params }));
   });
 
   test('a notification without a usable id opens the list, and others are not for agents', () => {
     expect(agentPushHref({ category: 'agents', sessionId: 7 })).toBe('/agents');
+    expect(agentPushHref({ category: 'agents', projectId: idOf(3), pullRequest: '../12' })).toBe(
+      '/agents',
+    );
     expect(agentPushHref({ category: 'jobs', sessionId })).toBeUndefined();
     expect(agentPushHref({})).toBeUndefined();
   });

@@ -6,8 +6,8 @@ type AgentPush = {
   readonly category?: unknown;
   readonly sessionId?: unknown;
   readonly approvalId?: unknown;
-  readonly deviceId?: unknown;
-  readonly tmux?: unknown;
+  readonly projectId?: unknown;
+  readonly pullRequest?: unknown;
 };
 
 const tmuxPlace = /^(\d+-\d+-\d+)\/(\d*)$/;
@@ -101,5 +101,7 @@ export function agentPushHref(push: AgentPush): Href | undefined {
   if (push.category !== 'agents') return undefined;
   if (isUuid(push.approvalId)) return approvalHref(push.approvalId);
   if (isUuid(push.sessionId)) return sessionHref(push.sessionId);
-  return tmuxHref(push) ?? '/agents';
+  const number = sequenceOf(push.pullRequest);
+  if (isUuid(push.projectId) && number) return pullHref(push.projectId, number);
+  return '/agents';
 }

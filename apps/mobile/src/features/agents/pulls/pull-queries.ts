@@ -1,4 +1,8 @@
-import type { AgentPullRequestAnswer, AgentPullRequestList } from '@tsynapse/api';
+import type {
+  AgentOpenPullRequest,
+  AgentPullRequestAnswer,
+  AgentPullRequestList,
+} from '@tsynapse/api';
 import {
   keepPreviousData,
   queryOptions,
@@ -19,7 +23,7 @@ import { stillNew } from './read-before';
 const pageSize = 30;
 const aDay = 24 * 60 * 60_000;
 const anHour = 60 * 60_000;
-const whileChecksRun = 30_000;
+const whileItMoves = 30_000;
 
 type Cursor = string | undefined;
 type Pages = InfiniteData<AgentPullRequestList, Cursor>;
@@ -36,8 +40,11 @@ function joined({ pages }: Pages): AgentPullRequestList {
   return { ...first, items: [first, ...others].flatMap(({ items }) => items) };
 }
 
+const isRunning = (pull: AgentOpenPullRequest | undefined): boolean =>
+  (pull?.checks.running ?? 0) > 0;
+
 const isAnyRunning = (pages: readonly AgentPullRequestList[] = []): boolean =>
-  pages.some(({ items }) => items.some(({ checks }) => checks.running > 0));
+  pages.some(({ items }) => items.some(isRunning));
 
 type Wish = { readonly enabled?: boolean; readonly follows?: boolean };
 
@@ -66,7 +73,7 @@ export function useOpenPulls(projectId: string, { enabled = true, follows }: Wis
     gcTime: aDay,
     subscribed: follows ?? true,
     refetchInterval: ({ state: { data } }) =>
-      follows && isAnyRunning(data?.pages) ? whileChecksRun : false,
+      follows && isAnyRunning(data?.pages) ? whileItMoves : false,
     retry: false,
   });
 }
@@ -91,7 +98,7 @@ export function usePull({ projectId, number }: OnePull, { follows }: Wish = {}) 
     gcTime: aDay,
     subscribed: follows ?? true,
     refetchInterval: ({ state: { data } }) =>
-      follows && (data?.pullRequest?.checks.running ?? 0) > 0 ? whileChecksRun : false,
+      follows && (data?.mergeWhenReady?.on || isRunning(data?.pullRequest)) ? whileItMoves : false,
     retry: false,
   });
 }

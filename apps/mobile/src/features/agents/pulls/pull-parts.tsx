@@ -170,7 +170,7 @@ function WriteComment({ place, pull }: PullCommentsProps) {
         <Group>
           <SwitchRow
             label={`Comment and merge through ${nameOf(nodeId)}`}
-            hint="With its GitHub login, when you press"
+            hint="With its GitHub login, only when asked"
             value={mayChange}
             saving={isPending}
             onChange={takeBack}

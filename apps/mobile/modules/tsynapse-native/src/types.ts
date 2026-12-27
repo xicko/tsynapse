@@ -68,6 +68,8 @@ export type OpenedMessage = {
   readonly ruleId?: string;
   readonly noteId?: string;
   readonly notificationId?: string;
+  readonly projectId?: string;
+  readonly pullRequest?: string;
   readonly sessionId?: string;
   readonly shows?: string;
   readonly tmux?: string;

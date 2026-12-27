@@ -18,10 +18,11 @@ private val messageKeys =
     "jobId",
     "noteId",
     "notificationId",
+    "projectId",
+    "pullRequest",
     "ruleId",
     "sessionId",
     "shows",
-    "tmux",
   )
 
 internal fun openAppIntent(

@@ -1,7 +1,11 @@
 import type { AgentPullRequestDone, AgentWholePullRequest } from '@tsynapse/api';
 
 import { checksText, reviews, sentenceOf } from '../publish/branch-words';
+import { shortTime } from '@/time/format-time';
+
 import { revealHidden } from '../text/plain-text';
+
+import type { LoadedPullRequest } from './pull-changes';
 
 type Hindrance = NonNullable<AgentPullRequestDone['hindrance']>;
 type Method = NonNullable<AgentWholePullRequest['merge']['method']>;
@@ -41,19 +45,64 @@ const ways: Readonly<Record<Method, (commits: string, from: string, into: string
   rebase: (commits, from, into) => `${commits} of ${from} are put on top of ${into}.`,
 };
 
-export function mergeText(pull: AgentWholePullRequest, computer: string): string {
-  const { merge, commitsInAll, branch, base, checks, review } = pull;
+function wayText({ merge, commitsInAll, branch, base }: AgentWholePullRequest): string {
   const commits =
     commitsInAll === 1 ? 'The commit' : `${commitsInAll.toLocaleString('en')} commits`;
+  return ways[merge.method ?? 'merge'](commits, revealHidden(branch), revealHidden(base));
+}
+
+const loginText = (computer: string) => `It is done with the GitHub login of ${computer}.`;
+
+export function mergeText(pull: AgentWholePullRequest, computer: string): string {
+  const { checks, review } = pull;
   const open = [
     ...(checks.failed + checks.running > 0 ? checksText(checks) : []),
     ...(review && review !== 'approved' ? [reviews[review]] : []),
   ];
-  return [
-    ways[merge.method ?? 'merge'](commits, revealHidden(branch), revealHidden(base)),
-    open.length > 0 ? `${sentenceOf(open)}.` : '',
-    `It is done with the GitHub login of ${computer}.`,
-  ]
+  return [wayText(pull), open.length > 0 ? `${sentenceOf(open)}.` : '', loginText(computer)]
     .filter(Boolean)
     .join('\n\n');
+}
+
+type Waiting = Pick<LoadedPullRequest, 'mergeWhenReady'> & AgentWholePullRequest;
+
+export function whenReadyText(pull: Waiting, computer: string): string {
+  const { waitsFor, atGitHub } = pull.mergeWhenReady ?? {};
+  const later = atGitHub
+    ? 'GitHub does it once the rules of the repository are met.'
+    : 'It happens once every check passed and no review or discussion is open.';
+  return [
+    wayText(pull),
+    waitsFor
+      ? `${later} What is pushed until then goes along.`
+      : 'Nothing holds it back now, so it happens in a moment.',
+    loginText(computer),
+  ].join('\n\n');
+}
+
+type Missing = NonNullable<NonNullable<LoadedPullRequest['mergeWhenReady']>['waitsFor']>;
+
+const waits: Readonly<Partial<Record<Missing, (pull: AgentWholePullRequest) => string>>> = {
+  draft: () => 'Waits: it is a draft',
+  conflicts: () => 'Waits: its conflicts are not solved',
+  checks_failed: ({ checks }) => `Waits: ${checksText(checks).join('')}`,
+  checks_running: ({ checks }) => `Waits: ${checksText(checks).join('')}`,
+  changes_wanted: () => 'Waits: a review wants changes',
+  review: () => 'Waits: a review is missing',
+  discussions: () => 'Waits: a discussion is open',
+  behind: ({ base }) => `Waits: it is behind ${revealHidden(base)}`,
+  blocked: () => 'Waits: a rule of GitHub holds it back',
+  quiet: () => 'Merges in a moment',
+};
+
+export function whenReadyHint(pull: Waiting, now: number): string {
+  const { on, by, since, atGitHub, waitsFor = 'quiet' } = pull.mergeWhenReady ?? { on: false };
+  if (!on) {
+    return pull.merge.command ? 'Has its own merge command' : 'Once checks and reviews are done';
+  }
+  const state = atGitHub
+    ? 'GitHub merges it by its rules'
+    : (waits[waitsFor]?.(pull) ?? 'Waits: GitHub still looks');
+  const who = by && since ? `Turned on by ${revealHidden(by)}, ${shortTime(since, now)}` : '';
+  return [state, who].filter(Boolean).join('\n');
 }

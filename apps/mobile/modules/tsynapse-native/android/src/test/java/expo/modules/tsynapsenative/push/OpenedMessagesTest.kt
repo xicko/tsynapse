@@ -55,8 +55,8 @@ class OpenedMessagesTest {
   }
 
   @Test
-  fun `keeps the chat of a message`() {
-    val data = mapOf("category" to "note", "noteId" to "note-1", "chatWith" to "desk-1")
+  fun `keeps the place of a pull request`() {
+    val data = mapOf("category" to "agents", "projectId" to "project-1", "pullRequest" to "12")
     assertEquals(data, take(opened(*data.toList().toTypedArray())))
   }
 

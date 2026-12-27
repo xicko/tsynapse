@@ -21,6 +21,7 @@ import { askToOpen } from '../text/answer/ask-to-open';
 
 import { MarkedBody } from './marked-body';
 import { MergeButton } from './merge-button';
+import { MergeWhenReady } from './merge-when-ready';
 import { isMergeOffered, whatHoldsBack } from './merge-words';
 import type { LoadedPullRequest, PullPlace } from './pull-changes';
 import { PullFile } from './pull-file';
@@ -45,7 +46,8 @@ type SummaryProps = {
 
 function Summary({ pull, place, age }: SummaryProps) {
   const { number, url, state } = pull;
-  const held = isMergeOffered(pull) ? whatHoldsBack(pull) : undefined;
+  const isOn = pull.mergeWhenReady?.on ?? false;
+  const held = isMergeOffered(pull) && !isOn ? whatHoldsBack(pull) : undefined;
   return (
     <YStack gap="$1">
       <PullLines pull={pull} {...age} />
@@ -88,6 +90,7 @@ function Head({ pull, place, age }: SummaryProps) {
   return (
     <YStack gap="$5" pb="$2">
       <Summary pull={pull} place={place} age={age} />
+      <MergeWhenReady place={place} pull={pull} old={age.old !== undefined} />
       {pull.body ? <MarkedBody>{pull.body}</MarkedBody> : null}
       <PullChecks runs={pull.runs} />
       <PullCommits {...pull} />
@@ -190,11 +193,11 @@ export function PullPage({ projectId, number }: PageProps) {
           shape={<PullShape row={row} />}
           failed="Could not load the pull request"
         >
-          {({ pullRequest, mayChange, nodeId = '', directory = '' }) =>
+          {({ pullRequest, mayChange, mergeWhenReady, nodeId = '', directory = '' }) =>
             pullRequest ? (
               <LoadedPull
                 place={{ projectId, number, nodeId, directory }}
-                pull={{ ...pullRequest, mayChange }}
+                pull={{ ...pullRequest, mayChange, mergeWhenReady }}
                 query={query}
               />
             ) : null
