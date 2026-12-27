@@ -5,7 +5,7 @@ import { MarkedFocus } from '../shown/marked-focus';
 
 import type { SidewaysProps } from './wide-props';
 
-const scroller = { display: 'flex', overflowX: 'auto' } as const;
+const scroller = { display: 'flex', overflowX: 'auto', overflowY: 'hidden' } as const;
 const fillsTheWidth = { flexDirection: 'row', flexGrow: 1, flexShrink: 0 } as const;
 
 export function Wide({ label, inside, children }: SidewaysProps) {
