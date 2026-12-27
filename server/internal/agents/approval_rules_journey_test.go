@@ -29,7 +29,8 @@ func TestOneYesCountsForEveryAgentOnTheChosenComputers(t *testing.T) {
 	script := "use Bash {\"command\":\"make\"}\nsay done"
 	first := s.start(script, target("workshop", "claude", folders["workshop"]))[0].ID
 	approval := s.pending(1)[0]
-	if approval.Command == nil || approval.Command.Line != "make" || approval.Command.Folder != "web" || !approval.Command.Shared || approval.Command.Never != "" {
+	wanted := agents.AgentApprovalCommand{Line: "make", Place: "shop", Folder: "web", Shared: true, Policy: "ask", Days: 90}
+	if approval.Command == nil || *approval.Command != wanted {
 		t.Fatalf("the owner is asked for %+v", approval.Command)
 	}
 	coretest.WantStatus(t, s.request(http.MethodPost, "/agent-approvals/"+approval.ID+"/decision", map[string]any{

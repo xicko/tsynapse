@@ -1,0 +1,188 @@
+import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { hubNeedsUpdate } from '@/hub/needs-update';
+
+import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+const doubleTap = 1_000;
+const command = { line: 'pnpm test', place: 'shop', folder: '.', shared: true, days: 90 } as const;
+const trusted = { given: [], mayAllow: true };
+const warning = /^The agent can change what this runs/;
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const answers = () =>
+  hub.requests.filter(({ path }) => path.endsWith('/decision')).map(({ body }) => body);
+
+function rule(fields: Partial<AgentApprovalRule> = {}): AgentApprovalRule {
+  return {
+    id: idOf(900),
+    line: 'pnpm test',
+    place: 'shop',
+    repository: 'example.com/me/shop',
+    folder: '.',
+    nodeId: 'desk',
+    policy: 'edit',
+    madeBy: 'phone',
+    madeAt: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+    endsAt: new Date(Date.now() + 83 * 86_400_000).toISOString(),
+    uses: 0,
+    ...fields,
+  };
+}
+
+async function openRequest(fields: Partial<AgentApproval>, provider = 'claude') {
+  const session = agents.session({ state: 'waiting', provider });
+  const approval = agents.approval(session, { repeatable: true, ...fields });
+  await agents.open(`/agents/approvals/${approval.id}`);
+  await screen.findByTestId('approval-request');
+  await agents.wait(doubleTap);
+  const at = (y: number, height: number) => ({
+    nativeEvent: { layout: { x: 0, y, width: 390, height } },
+  });
+  fireEvent(screen.getByTestId('approval-request'), 'layout', at(0, 500));
+  fireEvent(screen.getByTestId('request-end'), 'layout', at(300, 0));
+  await screen.findByText('desk');
+}
+
+beforeEach(() => {
+  hub.answer('get', '/nodes', () => ({
+    items: ['desk', 'laptop', 'server'].map((id) => computer(id, { trust: trusted })),
+  }));
+});
+
+describe('a yes that lasts', () => {
+  test('counts on the computer that asks and on those that are chosen', async () => {
+    await openRequest({ command: { ...command, policy: 'edit' } });
+    fireEvent.press(button('Always…'));
+    expect(await screen.findByText('In every copy of shop on desk.')).toBeOnTheScreen();
+    expect(screen.getByText(warning)).toBeOnTheScreen();
+    expect(screen.getByText('It asks again after 90 days.')).toBeOnTheScreen();
+    expect(screen.queryByRole('checkbox', { name: 'desk' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'laptop' })).not.toBeChecked();
+
+    fireEvent.press(button('Always allow'));
+    expect(answers()).toEqual([]);
+    await agents.wait(doubleTap);
+    fireEvent.press(screen.getByRole('checkbox', { name: 'server' }));
+    fireEvent.press(button('Always allow'));
+    expect(await screen.findByText(/^Always allowed from/)).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow', always: { nodeIds: ['desk', 'server'] } }]);
+    await waitFor(() => expect(screen.queryByText(warning)).not.toBeOnTheScreen());
+  });
+
+  test('says less for a command that only reads, and offers no other computer without an address', async () => {
+    await openRequest(
+      {
+        command: {
+          line: 'ls',
+          place: 'notes',
+          folder: 'server',
+          onlyReads: true,
+          policy: 'ask',
+          days: 90,
+        },
+      },
+      'codex',
+    );
+    fireEvent.press(button('Always…'));
+    expect(
+      await screen.findByText('In every copy of notes on desk, in the folder server.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Codex runs it outside of its sandbox.')).toBeOnTheScreen();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(
+      screen.getByText(/Agents that change files on their own still ask\.$/),
+    ).toBeOnTheScreen();
+  });
+
+  test('a refusal of the hub is shown and the request still waits', async () => {
+    const detail = 'only the person who gave the agent its task can allow this';
+    hub.fail('post', '/agent-approvals/{approvalId}/decision', 403, { detail });
+    await openRequest({ command: { ...command, policy: 'edit' } });
+    fireEvent.press(button('Always…'));
+    await screen.findByText(warning);
+    await agents.wait(doubleTap);
+    fireEvent.press(button('Always allow'));
+    expect(await screen.findByText('Your answer was not confirmed')).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(detail, 'i'))).toBeOnTheScreen();
+    expect(button('Always allow')).toBeEnabled();
+  });
+
+  test('a command that may delete something always asks, and says so', async () => {
+    await openRequest({ command: { ...command, line: 'rm -r dist', never: 'may_delete' } });
+    expect(screen.getByText('This always asks: it may delete something.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Always…' })).toBeNull();
+    expect(button('Allow for this session')).toBeEnabled();
+  });
+
+  test('is not offered on a device that may not trust the computer', async () => {
+    hub.answer('get', '/nodes', () => ({
+      items: [computer('desk', { trust: { given: [], mayAllow: false } })],
+    }));
+    await openRequest({ command: { ...command, policy: 'edit' } });
+    expect(button('Allow')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Always…' })).toBeNull();
+  });
+});
+
+test('a request that such a yes answered says so', async () => {
+  const session = agents.session();
+  const approval = agents.approval(session, {
+    status: 'allowed',
+    decidedAt: new Date().toISOString(),
+    ruleId: idOf(900),
+    command: { ...command, policy: 'edit' },
+  });
+  await agents.open(`/agents/approvals/${approval.id}`);
+  expect(await screen.findByText('Allowed without asking you')).toBeOnTheScreen();
+});
+
+describe('the list', () => {
+  test('is found in the settings, and a command can be made to ask again', async () => {
+    let kept = [
+      rule({ uses: 48, usedAt: new Date(Date.now() - 120_000).toISOString() }),
+      rule({ id: idOf(901), line: 'make', folder: 'web', nodeId: 'laptop', policy: 'ask' }),
+    ];
+    hub.answer('get', '/agent-approval-rules', () => ({ items: kept }));
+    hub.answer('delete', '/agent-approval-rules/{ruleId}', ({ path }) => {
+      kept = kept.filter(({ id }) => !path.endsWith(id));
+      return undefined;
+    });
+    await agents.open('/settings/agents');
+    fireEvent.press(await screen.findByRole('button', { name: 'Allowed commands' }));
+    expect(await screen.findByText('shop · desk')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Used 48 times, last 2 min ago · asks again in 2 months$/),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('shop · web · laptop · only for agents that ask first')).toBeTruthy();
+    expect(screen.getByText(/^Not used yet/)).toBeOnTheScreen();
+
+    fireEvent.press(button('Ask again about pnpm test'));
+    await waitFor(() => expect(screen.queryByText('shop · desk')).not.toBeOnTheScreen());
+    expect(kept.map(({ line }) => line)).toEqual(['make']);
+  });
+
+  test('a command stays in it when the hub did not hear it', async () => {
+    hub.answer('get', '/agent-approval-rules', () => ({ items: [rule()] }));
+    hub.fail('delete', '/agent-approval-rules/{ruleId}', 503);
+    await agents.open('/settings/allowed-commands');
+    fireEvent.press(await screen.findByRole('button', { name: 'Ask again about pnpm test' }));
+    expect(await screen.findByText('Still allowed')).toBeOnTheScreen();
+    expect(screen.getByText('pnpm test')).toBeOnTheScreen();
+  });
+
+  test('says how a command gets into it', async () => {
+    hub.answer('get', '/agent-approval-rules', () => ({ items: [] }));
+    await agents.open('/settings/allowed-commands');
+    expect(await screen.findByText('Every command asks')).toBeOnTheScreen();
+  });
+
+  test('an older hub says what it needs', async () => {
+    hub.fail('get', '/agent-approval-rules', 404);
+    await agents.open('/settings/allowed-commands');
+    expect(await screen.findByText(hubNeedsUpdate.title)).toBeOnTheScreen();
+  });
+});

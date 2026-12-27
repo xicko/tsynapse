@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WaitingChanges } from '@/changes/waiting-changes';
 import { PageErrorBoundary } from '@/components/app-error-boundary';
 import { ConnectionWatch } from '@/events/connection-watch';
+import { allowedCommands } from '@/features/agents/always/always-words';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { todosTitle } from '@/features/agents/todos/todo-words';
 import { LeftRecordings } from '@/features/agents/voice/left-recordings';
@@ -102,6 +103,7 @@ function HubPages() {
       <Stack.Screen name="settings" options={page('Settings')} />
       <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
       <Stack.Screen name="settings/agent-apps" options={page('Apps for agents')} />
+      <Stack.Screen name="settings/allowed-commands" options={page(allowedCommands)} />
       <Stack.Screen name="settings/components" options={page('Components')} />
       <Stack.Screen name="settings/licenses" options={page('Licenses')} />
       <Stack.Screen name="settings/noted" options={page('What is noted')} />

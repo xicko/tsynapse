@@ -1,4 +1,10 @@
-import { ApiError, type AgentAnswer, type AgentApproval, type Api } from '@tsynapse/api';
+import {
+  ApiError,
+  type AgentAnswer,
+  type AgentApproval,
+  type AlwaysAllow,
+  type Api,
+} from '@tsynapse/api';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
@@ -19,6 +25,7 @@ export type Decision = {
   readonly decision: 'allow' | 'deny';
   readonly reason?: string;
   readonly forSession?: true;
+  readonly always?: AlwaysAllow;
   readonly answers?: readonly AgentAnswer[];
 };
 
@@ -88,7 +95,10 @@ export function useDecide(approvalId: string) {
       await queryClient.cancelQueries({ queryKey: agentKeys.approvals });
       queryClient.setQueryData(approvalOptions(api, approvalId).queryKey, decided);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.approvals }),
+    onSettled: (_, __, { always }) => {
+      if (always) void queryClient.invalidateQueries({ queryKey: agentKeys.allowedCommands });
+      return queryClient.invalidateQueries({ queryKey: agentKeys.approvals });
+    },
   });
 }
 

@@ -412,7 +412,8 @@ export function installFakeAgents() {
     );
     hub.answer('get', '/agent-approvals/{approvalId}', approvalIn);
     hub.answer('post', '/agent-approvals/{approvalId}/decision', (request) => {
-      const { decision, reason, forSession, answers } = request.body as DecideApprovalInputBody;
+      const { decision, reason, forSession, always, answers } =
+        request.body as DecideApprovalInputBody;
       const approval = approvalIn(request);
       agents.settle(approval, {
         status: decision === 'allow' ? 'allowed' : 'denied',
@@ -420,6 +421,7 @@ export function installFakeAgents() {
         decidedAt: new Date().toISOString(),
         ...(reason ? { reason } : {}),
         ...(forSession ? { forSession } : {}),
+        ...(always ? { ruleId: idOf(900) } : {}),
         ...(answers ? { answers } : {}),
       });
       return approvalIn(request);

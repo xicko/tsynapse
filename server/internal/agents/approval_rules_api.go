@@ -22,7 +22,9 @@ type AgentApprovalCommand struct {
 	Shared bool   `json:"shared,omitempty" doc:"True when other computers can be chosen, too, because the repository has an address"`
 	Never  string `json:"never,omitempty" enum:"not_fixed,runs_any,may_delete,sends_out,holds_secret,auto" doc:"Why this command always asks. Missing when it can be allowed always"`
 
-	OnlyReads bool `json:"onlyReads,omitempty" doc:"True for a short list of commands that only read. The agent can change what any other one runs"`
+	OnlyReads bool   `json:"onlyReads,omitempty" doc:"True for a short list of commands that only read. The agent can change what any other one runs"`
+	Policy    string `json:"policy,omitempty" enum:"ask,edit" doc:"The widest approval policy of a session where always would count. Missing when it cannot be allowed always"`
+	Days      int    `json:"days" doc:"How long always lasts"`
 }
 
 type AlwaysAllow struct {
@@ -117,8 +119,12 @@ func toApprovalCommand(row store.AgentApproval) (*AgentApprovalCommand, error) {
 	if command == nil || err != nil {
 		return nil, err
 	}
-	return &AgentApprovalCommand{
+	asked := &AgentApprovalCommand{
 		Line: command.Line, Place: placeName(command.Repository, command.Main), Folder: command.Folder, Shared: command.Repository != "",
-		Never: string(command.Never), OnlyReads: command.OnlyReads,
-	}, nil
+		Never: string(command.Never), OnlyReads: command.OnlyReads, Days: int(approvalRuleLasts.Hours() / 24),
+	}
+	if command.mayBeAlways() {
+		asked.Policy = command.Policy
+	}
+	return asked, nil
 }

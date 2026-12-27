@@ -10,7 +10,7 @@ const expiredTexts = {
 } as const;
 
 function decisionOf(approval: AgentApproval): string {
-  const { status, reason, forSession } = approval;
+  const { status, reason, forSession, ruleId } = approval;
   const isYes = status === 'allowed';
   switch (kindOf(approval)) {
     case 'question':
@@ -20,12 +20,19 @@ function decisionOf(approval: AgentApproval): string {
       return reason ? 'A change was asked for' : 'Rejected';
     case 'permission':
       if (!isYes) return 'Denied';
+      if (ruleId) return 'Always allowed';
       return forSession ? 'Allowed for this session' : 'Allowed';
   }
 }
 
+const withoutAsking = 'Allowed without asking you';
+
+const isByRule = ({ status, decidedBy, ruleId }: AgentApproval) =>
+  status === 'allowed' && !decidedBy && ruleId !== undefined;
+
 export function outcomeOf(approval: AgentApproval, device: string): string {
   if (approval.status === 'expired') return expiredTexts[kindOf(approval)];
+  if (isByRule(approval)) return withoutAsking;
   if (!approval.decidedBy) return 'Closed without an answer';
   return `${decisionOf(approval)} from ${device}`;
 }
@@ -33,6 +40,7 @@ export function outcomeOf(approval: AgentApproval, device: string): string {
 export function outcomeInShort(approval: AgentApproval): string | undefined {
   if (approval.status === 'pending') return undefined;
   if (approval.status === 'expired') return 'Not answered in time';
+  if (isByRule(approval)) return withoutAsking;
   return approval.decidedBy ? decisionOf(approval) : 'Closed';
 }
 

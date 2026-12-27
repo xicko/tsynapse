@@ -119,6 +119,8 @@ export const agentKeys = {
   approvals: ['agents', 'approvals'],
   waitingApprovals: ['agents', 'approvals', 'waiting'],
   approval: (approvalId: string) => ['agents', 'approvals', 'one', approvalId],
+  allowedCommands: ['agents', 'allowed-commands'],
+  askAgainAbout: (ruleId: string) => ['agents', 'ask-again-about', ruleId],
   providers: ['agents', 'providers'],
   accounts: ['agents', 'accounts'],
   limitDays: (timeZone: string) => ['agents', 'limit-days', timeZone],

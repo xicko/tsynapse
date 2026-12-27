@@ -1,10 +1,13 @@
-import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
-import type { AgentApproval } from '@tsynapse/api';
+import { Button, oneOff, scale, Text, useTypedText } from '@tsynapse/ui';
+import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { openAlways } from '../always/always-sheet';
+import { whyItAsks } from '../always/always-words';
 import { MultilineField } from '../multiline-field';
+import { useComputers } from '../use-computers';
 
 import { AnswerRow } from './answer-row';
 import type { useDecide } from './approval-queries';
@@ -13,6 +16,7 @@ import { reasonLimit } from './request';
 
 type DecisionBarProps = {
   readonly approval: AgentApproval;
+  readonly session: AgentSession;
   readonly decide: ReturnType<typeof useDecide>;
   readonly ready: boolean;
   readonly blocked: string | undefined;
@@ -21,6 +25,7 @@ type DecisionBarProps = {
 
 export function DecisionBar({
   approval,
+  session,
   decide,
   ready,
   blocked,
@@ -37,6 +42,13 @@ export function DecisionBar({
     const trimmed = reason.trim();
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
+  const { get } = useComputers();
+  const { command } = approval;
+  const asks = command && whyItAsks(command);
+  const always =
+    command && !asks && get(session.nodeId)?.trust?.mayAllow
+      ? () => openAlways({ approval, command, session })
+      : undefined;
   const mayAllow = ready && blocked === undefined;
   const allow = () => {
     if (mayAllow) mutate({ decision: 'allow' });
@@ -107,10 +119,25 @@ export function DecisionBar({
             Allow for this session
           </Button>
         ) : null}
+        {always ? (
+          <Button
+            key={mayAllow ? 'always' : 'always later'}
+            look="outline"
+            disabled={isPending || !mayAllow}
+            onPress={always}
+          >
+            Always…
+          </Button>
+        ) : null}
       </XStack>
       {approval.repeatable ? (
         <Text fontSize="$2" color="$textMuted">
           Exactly this command, in this folder and session, runs again without a question.
+        </Text>
+      ) : null}
+      {asks ? (
+        <Text fontSize="$2" color="$textMuted">
+          {asks}
         </Text>
       ) : null}
     </YStack>

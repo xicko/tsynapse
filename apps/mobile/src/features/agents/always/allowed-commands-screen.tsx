@@ -1,0 +1,81 @@
+import type { AgentApprovalRule } from '@tsynapse/api';
+import { Trash2 } from '@tamagui/lucide-icons';
+import { IconButton, Text } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
+import { View, XStack, YStack } from 'tamagui';
+
+import { NeedsUpdate } from '@/components/needs-update';
+import { GroupedList } from '@/queries/grouped-list';
+import { useNow } from '@/time/use-now';
+
+import { whoIsOlder } from '../changes/change-queries';
+import { PlainText } from '../text/plain-text-view';
+import { useComputers } from '../use-computers';
+
+import { useAllowedCommands, useAskAgain } from './always-queries';
+import { placeOf, usesOf } from './always-words';
+
+type RowProps = {
+  readonly rule: AgentApprovalRule;
+  readonly computer: string;
+  readonly now: number;
+};
+
+function AllowedCommand({ rule, computer, now }: RowProps) {
+  const { mutate, isPending } = useAskAgain(rule.id);
+  return (
+    <XStack
+      items="center"
+      gap="$2"
+      pl="$4"
+      pr="$2"
+      py="$2"
+      borderTopWidth="$line.hairline"
+      borderColor="$borderColor"
+    >
+      <YStack flex={1} minW={0} gap="$1">
+        <PlainText code fontSize="$3">
+          {rule.line}
+        </PlainText>
+        <PlainText fontSize="$2" color="$textMuted">
+          {placeOf(rule, computer)}
+        </PlainText>
+        <Text fontSize="$2" color="$textMuted">
+          {usesOf(rule, now)}
+        </Text>
+      </YStack>
+      <IconButton
+        label={`Ask again about ${rule.line}`}
+        icon={Trash2}
+        busy={isPending}
+        disabled={isPending}
+        onPress={() => mutate()}
+      />
+    </XStack>
+  );
+}
+
+export function AllowedCommandsScreen() {
+  const query = useAllowedCommands();
+  const { nameOf } = useComputers();
+  const now = useNow();
+  if (whoIsOlder(query.error)) return <NeedsUpdate />;
+  return (
+    <View flex={1} bg="$background">
+      <GroupedList
+        query={query}
+        loading="Loading the allowed commands…"
+        shape={<SkeletonGroup rows={3} end={20} />}
+        failed="Could not load the allowed commands"
+        empty={{
+          title: 'Every command asks',
+          message: 'Choose “Always…” when an agent asks for one, and it comes here.',
+        }}
+        keyOf={({ id }) => id}
+        renderItem={(rule) => (
+          <AllowedCommand rule={rule} computer={nameOf(rule.nodeId)} now={now} />
+        )}
+      />
+    </View>
+  );
+}

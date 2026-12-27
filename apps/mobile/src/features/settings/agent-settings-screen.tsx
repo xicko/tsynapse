@@ -7,6 +7,7 @@ import { switchState } from '@/changes/switch-state';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { limitsHref, loadHref } from '@/features/agents/agent-routes';
+import { allowedCommands } from '@/features/agents/always/always-words';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { explains } from '@/explained/explained-sheet';
 import { QueryView } from '@/queries/query-view';
@@ -94,6 +95,7 @@ export function AgentSettingsScreen() {
           <Row title="Accounts and limits" onPress={() => router.push(limitsHref)} />
           <Row title="What agents take" onPress={() => router.push(loadHref)} />
           <Row title="Skills" onPress={() => router.push('/settings/skills')} />
+          <Row title={allowedCommands} onPress={() => router.push('/settings/allowed-commands')} />
         </Group>
         <QueryView
           query={withData(query, settings)}

@@ -573,6 +573,11 @@
       "AgentApprovalCommand": {
         "additionalProperties": false,
         "properties": {
+          "days": {
+            "description": "How long always lasts",
+            "format": "int64",
+            "type": "integer"
+          },
           "folder": {
             "description": "Where in it the command runs, with a dot for its top",
             "type": "string"
@@ -601,6 +606,14 @@
             "description": "The name of the repository, or of the folder when it has no address",
             "type": "string"
           },
+          "policy": {
+            "description": "The widest approval policy of a session where always would count. Missing when it cannot be allowed always",
+            "enum": [
+              "ask",
+              "edit"
+            ],
+            "type": "string"
+          },
           "shared": {
             "description": "True when other computers can be chosen, too, because the repository has an address",
             "type": "boolean"
@@ -609,7 +622,8 @@
         "required": [
           "line",
           "place",
-          "folder"
+          "folder",
+          "days"
         ],
         "type": "object"
       },

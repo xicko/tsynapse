@@ -137,7 +137,15 @@ const approval: AgentApproval = {
   kind: 'permission',
   tool: 'Bash',
   repeatable: true,
-  summary: 'pnpm add example-library',
+  summary: 'command: pnpm test',
+  command: {
+    line: 'pnpm test',
+    place: 'shop',
+    folder: '.',
+    shared: true,
+    policy: 'edit',
+    days: 90,
+  },
   createdAt: at(-3),
   expiresAt: at(57),
 };

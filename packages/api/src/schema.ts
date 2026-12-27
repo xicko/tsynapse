@@ -4271,6 +4271,11 @@ export interface components {
       readonly tool: string;
     };
     readonly AgentApprovalCommand: {
+      /**
+       * Format: int64
+       * @description How long always lasts
+       */
+      readonly days: number;
       /** @description Where in it the command runs, with a dot for its top */
       readonly folder: string;
       /** @description The command, character for character. Without the shell that an agent puts around it */
@@ -4285,6 +4290,11 @@ export interface components {
       readonly onlyReads?: boolean;
       /** @description The name of the repository, or of the folder when it has no address */
       readonly place: string;
+      /**
+       * @description The widest approval policy of a session where always would count. Missing when it cannot be allowed always
+       * @enum {string}
+       */
+      readonly policy?: 'ask' | 'edit';
       /** @description True when other computers can be chosen, too, because the repository has an address */
       readonly shared?: boolean;
     };

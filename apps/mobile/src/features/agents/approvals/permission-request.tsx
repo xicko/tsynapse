@@ -76,6 +76,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
       bar={
         <DecisionBar
           approval={approval}
+          session={session}
           decide={decide}
           ready={ready}
           blocked={blocked()}
