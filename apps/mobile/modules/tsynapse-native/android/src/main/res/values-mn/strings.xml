@@ -126,7 +126,7 @@
   <string name="tsynapse_update_now">Одоо шинэчлэх</string>
   <string name="tsynapse_update_later">Дараа</string>
   <string name="tsynapse_update_runs_title">tsynapse-ийг шинэчилж байна</string>
-  <string name="tsynapse_update_runs_text">%1$s хувилбар. Google Play Protect нэг хоёр минут шалгаж магадгүй.</string>
+  <string name="tsynapse_update_runs_text">%1$s хувилбар. Google Play Protect шалгахад 1–2 мин хүлээгдэж болно.</string>
   <string name="tsynapse_update_failed_title">tsynapse шинэчлэгдсэнгүй</string>
   <string name="tsynapse_update_failed_text">Шалтгааныг харахын тулд энд дарна уу.</string>
   <string name="tsynapse_update_ready_title">tsynapse-ийн шинэ хувилбар бэлэн</string>
