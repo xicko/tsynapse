@@ -7,6 +7,7 @@ import typescript from 'typescript-eslint';
 
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
+import { sentencesInParts } from './scripts/lint/sentences-in-parts.mjs';
 
 const typescriptFiles = ['**/*.{ts,tsx}'];
 const values = new URL('packages/ui/src/theme/values.json', import.meta.url);
@@ -30,6 +31,7 @@ const names = [
 ].join('|');
 
 const words = [
+  ...sentencesInParts,
   ...textsWith(
     '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
     'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',

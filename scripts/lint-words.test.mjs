@@ -34,11 +34,27 @@ const refused = {
   'capitals beside a name': "const title = 'Open Tailscale Settings';",
   'two lines below a switch':
     '<SwitchRow label="Wake" hint="Lets this hub turn on computers that sleep" />;',
+  'a word that is chosen inside a sentence':
+    'const text = t`The agent ${{ state: isOver ? t`is done` : t`works` }} on desk`;',
+  'a word inside a sentence for a name that is not known':
+    "const text = t`Waits for ${name ?? 'a computer'} now`;",
+  'the end of a sentence only at times':
+    "const text = t`It counts today${lasts ? ', and then for this session' : ''}.`;",
+  'one and many chosen by hand':
+    'const text = count === 1 ? t`1 file waits` : t`${count} files wait`;',
+  'one word for one and many inside a sentence':
+    "const text = t`Delete ${plural(count, { one: '# file', other: '# files' })} now`;",
   'two lines below a row, put together':
     '<Row title="Agents" detail={isOn ? undefined : `What ${name} may do, and what it tells you in the morning`} />;',
 };
 
 const allowed = {
+  'a choice between whole sentences':
+    'const text = isOver ? t`${agent} is done on desk` : t`${agent} works on desk`;',
+  'a sentence for each number':
+    "const text = plural(count, { one: '# file waits', other: '# files wait' });",
+  'a sign that is chosen in an address': "const address = `/files${id ? '/' : ''}${id}`;",
+  'a choice for one that is no text': 'const next = count === 1 ? files[0] : undefined;',
   'a command that somebody types': "const text = 'To use this app instead, run tsyn uninstall.';",
   'an address of the hub': "const text = 'Open http://hub/nodes there.';",
   'an address that is long':

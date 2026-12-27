@@ -30,6 +30,7 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
   const isMirrored = useDirection() === 'rtl';
   if (count === 0) return null;
   const [earlier, later] = [page - 1, page + 1];
+  const [isFirst, isLast] = [page === 1, page === count];
   return (
     <YStack {...described('carousel')} role="group" aria-label={label} width="100%" gap="$1">
       <View
@@ -64,19 +65,19 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
         <XStack items="center" justify="center" gap="$2">
           <IconButton
             large
-            label={page === 1 ? t`No earlier one` : t`Back to ${earlier} of ${count}`}
+            label={isFirst ? t`No earlier one` : t`Back to ${earlier} of ${count}`}
             icon={isMirrored ? ChevronRight : ChevronLeft}
             keepsFocus
-            disabled={page === 1}
+            disabled={isFirst}
             onPress={() => go(earlier)}
           />
           <PageDots label={label} page={page} pages={count} onChange={go} />
           <IconButton
             large
-            label={page === count ? t`No later one` : t`On to ${later} of ${count}`}
+            label={isLast ? t`No later one` : t`On to ${later} of ${count}`}
             icon={isMirrored ? ChevronLeft : ChevronRight}
             keepsFocus
-            disabled={page === count}
+            disabled={isLast}
             onPress={() => go(later)}
           />
         </XStack>
