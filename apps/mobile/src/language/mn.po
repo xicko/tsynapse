@@ -19945,6 +19945,8 @@ msgid "what did not come back"
 msgstr "дахин эхлээгүй зүйлс"
 
 #: apps/mobile/src/features/security/noted-screen.tsx
+#: apps/mobile/src/features/security/security-screen.tsx
+#, fuzzy
 msgid "what each computer notices"
 msgstr "компьютер бүр юу илрүүлдэг"
 

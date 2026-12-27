@@ -8,6 +8,7 @@ import { View } from 'tamagui';
 import { NeedsUpdate } from '@/components/needs-update';
 import { isMissing } from '@/hub/is-missing';
 import { GroupedList } from '@/queries/grouped-list';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { daysOf, iconOf, whenText } from './event-facts';
@@ -25,9 +26,25 @@ function EventRow({ event }: { readonly event: SecurityEvent }) {
   );
 }
 
+function NotedRow() {
+  const query = useSecurityWatchers();
+  useTellMissing(query, t`what each computer notices`);
+  return (
+    <View pb="$5">
+      <Group>
+        <Row
+          title={t`What is noted`}
+          detail={query.data?.items.some(missesLogins) ? t`Not every login is seen` : undefined}
+          icon="noted"
+          onPress={() => router.push('/settings/noted')}
+        />
+      </Group>
+    </View>
+  );
+}
+
 export function SecurityScreen() {
   const query = useSecurityEvents();
-  const watchers = useSecurityWatchers().data?.items;
   const now = useNow();
   if (isMissing(query.error)) {
     return <NeedsUpdate />;
@@ -36,18 +53,7 @@ export function SecurityScreen() {
     <View flex={1} bg="$background">
       <GroupedList
         query={query}
-        header={
-          <View pb="$5">
-            <Group>
-              <Row
-                title={t`What is noted`}
-                detail={watchers?.some(missesLogins) ? t`Not every login is seen` : undefined}
-                icon="noted"
-                onPress={() => router.push('/settings/noted')}
-              />
-            </Group>
-          </View>
-        }
+        header={<NotedRow />}
         loading={t`Loading what happened…`}
         shape={<SkeletonGroup heading icon />}
         failed={t`Could not load what happened`}

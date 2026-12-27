@@ -1,9 +1,10 @@
 import type { SecurityEvent, SecurityKind } from '@tsynapse/api';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { NotedScreen } from './noted-screen';
@@ -83,6 +84,23 @@ test.each([
     );
   },
 );
+
+test('the list does not move down when that answer comes a little later', async () => {
+  const gate = createGate();
+  hub.answer('get', '/security-events', () => ({ items: [failed] }));
+  hub.answer('get', '/security-watchers', async () => {
+    await gate.pass();
+    return { items: [{ deviceId: 'server', logins: true, failedLogins: false }] };
+  });
+  renderWithHub(hub, <SecurityScreen />);
+  const pass = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
+  await pass(200);
+  expect(screen.getByLabelText('Loading what happened…')).toBeOnTheScreen();
+  gate.open();
+  await pass(200);
+  expect(screen.queryByLabelText('Loading what happened…')).not.toBeOnTheScreen();
+  expect(screen.getByText('Not every login is seen')).toBeOnTheScreen();
+});
 
 test('an older hub asks for an update', async () => {
   hub.fail('get', '/security-events', 404);
