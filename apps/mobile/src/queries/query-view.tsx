@@ -75,7 +75,11 @@ type StateInItsPlaceProps = Required<Pick<QueryViewProps<unknown>, 'fits'>> & {
 function StateInItsPlace({ fits, children }: StateInItsPlaceProps) {
   if (fits === 'content') return children;
   return (
-    <ScrollView alwaysBounceVertical={false} contentContainerStyle={wholePage}>
+    <ScrollView
+      alwaysBounceVertical={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={wholePage}
+    >
       {children}
     </ScrollView>
   );

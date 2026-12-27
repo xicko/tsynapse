@@ -129,6 +129,15 @@ test('an unreachable hub is retried, then explained with a way to try again', as
   expect(await screen.findByText('note a')).toBeOnTheScreen();
 });
 
+test('what a page says instead of its data scrolls when large letters make it too high', async () => {
+  hub.fail('get', '/notes', 500);
+  renderWithHub(hub, <NotesList />);
+  await screen.findByRole('button', { name: 'Retry' });
+  const page = screen.UNSAFE_getByType(ScrollView);
+  expect(within(page).getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+  expect(page).toHaveProp('keyboardShouldPersistTaps', 'handled');
+});
+
 test('a device without a network says so and loads once it is back', async () => {
   changeNetwork('NONE');
   hub.reachable = false;
