@@ -16,6 +16,7 @@ export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { IconButton } from './components/icon-button';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
+export { endGoesBelow, textBeforeAnEnd } from './components/row-shape';
 export { Name } from './components/name';
 export { fullnessOf } from './components/fullness';
 export { ProgressBar } from './components/progress-bar';

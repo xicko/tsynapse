@@ -12,7 +12,16 @@ import { Name } from './name';
 import { fromTheStart, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import { insideRow, rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row-shape';
+import {
+  endGoesBelow,
+  insideRow,
+  rowDetail,
+  rowGap,
+  rowIcon,
+  rowShape,
+  rowTitle,
+  textBeforeAnEnd,
+} from './row-shape';
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
 
@@ -157,6 +166,7 @@ type RowTextProps = {
   readonly detailLines?: number | undefined;
   readonly problem?: string | undefined;
   readonly danger?: boolean;
+  readonly beforeAnEnd?: boolean;
   readonly children?: ReactNode;
 };
 
@@ -167,10 +177,11 @@ function RowText({
   detailLines,
   problem,
   danger = false,
+  beforeAnEnd = false,
   children,
 }: RowTextProps) {
   return (
-    <YStack flex={1} minW={0} gap={rowGap}>
+    <YStack {...(beforeAnEnd ? textBeforeAnEnd() : { flex: 1, minW: 0 })} gap={rowGap}>
       <Name
         {...fromTheStart}
         {...rowTitle}
@@ -202,7 +213,7 @@ function RowText({
 function RowEnd({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
   if (!busy && !children) return null;
   return (
-    <View shrink={0} maxW={mostForTheEnd} items="center" justify="center">
+    <View shrink={0} maxW={mostForTheEnd} ml="auto" items="center" justify="center">
       {children ? (
         <View maxW="100%" opacity={busy ? 0 : 1}>
           {children}
@@ -219,7 +230,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'children'> & {
+type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'children'> & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
   readonly leading?: ReactNode;
@@ -258,6 +269,7 @@ export function Row({
   const holds = onLongPress && !off && Platform.OS !== 'web';
   return (
     <RowFrame
+      {...endGoesBelow}
       {...reachable}
       {...stateOf(shown, chosen)}
       {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
@@ -283,6 +295,7 @@ export function Row({
         detailLines={detailLines}
         problem={problem}
         danger={danger}
+        beforeAnEnd
       />
       <RowEnd busy={busy}>{trailing}</RowEnd>
     </RowFrame>

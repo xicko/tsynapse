@@ -26,7 +26,7 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 - **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and the keys that the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) name for a browser.
 - **It can be hit:** the target is 48 dp, also when the drawing is smaller.
 - **It holds what is put in:** text at 200 %, long names, and a page from right to left. `useDirection` says the direction. Use `start` and `end` instead of left and right.
-- **Letters that are typed have 16 px at least** (`typedLook`). Safari on an iPhone zooms into a field with smaller ones.
+- **The end of a row goes below its text** when both have no room beside each other. `Row` does it, and `endGoesBelow` with `textBeforeAnEnd` do it for a line of your own. That text must not get a `flexShrink`: phones count the only part that both grows and shrinks as 0 wide, so the line would never wrap there, but would in a browser.
 - **It takes its values from the tokens,** and works in the light and the dark theme. The ring of the focus, what is faded and the curve have names beside them: `focusRing`, `faded` and `settleCurve`.
 
 ## Looks

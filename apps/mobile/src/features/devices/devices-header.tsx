@@ -1,8 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { Plus, RefreshCw } from '@tamagui/lucide-icons';
-import { IconButton, Problem, scale } from '@tsynapse/ui';
+import { endGoesBelow, IconButton, Problem, textBeforeAnEnd } from '@tsynapse/ui';
 import { Platform } from 'react-native';
-import { Text, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { openSheet } from '@/sheets/open-sheet';
@@ -25,14 +25,8 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
   const outdatedSince = useOutdatedSince();
   const now = useNow();
   return (
-    <PageColumn
-      kind="list"
-      flexDirection="row"
-      items="center"
-      justify="space-between"
-      minH={scale.size.true}
-    >
-      <YStack flex={1} role="status" px="$1">
+    <PageColumn kind="list" flexDirection="row" items="center" minH={44} {...endGoesBelow}>
+      <YStack {...textBeforeAnEnd()} role="status" px="$1">
         <Text fontSize="$2" color="$textMuted">
           {`${online} online · ${own.length - online} offline`}
         </Text>
@@ -42,15 +36,17 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
           </Problem>
         ) : null}
       </YStack>
-      <PresenceButton devices={devices} />
-      <IconButton
-        label="Add a computer"
-        icon={Plus}
-        onPress={() => void openSheet('add-computer-sheet')}
-      />
-      {Platform.OS === 'web' ? (
-        <IconButton label="Refresh" icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
-      ) : null}
+      <XStack ml="auto" items="center">
+        <PresenceButton devices={devices} />
+        <IconButton
+          label="Add a computer"
+          icon={Plus}
+          onPress={() => void openSheet('add-computer-sheet')}
+        />
+        {Platform.OS === 'web' ? (
+          <IconButton label="Refresh" icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
+        ) : null}
+      </XStack>
     </PageColumn>
   );
 }
