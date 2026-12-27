@@ -170,7 +170,7 @@ test('the newest run shows what it printed, an older one after a press', async (
   expect(screen.getByText(/Code 3/)).toBeOnTheScreen();
   expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
   expect(hub.countOf('get', output)).toBe(1);
-  await press('Show the output');
+  fireEvent.press(screen.getByRole('button', { name: 'Output', expanded: false }));
   expect(await screen.findByText('printed by run-1')).toBeOnTheScreen();
 });
 

@@ -1,7 +1,6 @@
 import type { JobRun } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Reveal } from '@tsynapse/ui';
-import { useState } from 'react';
+import { Fold } from '@tsynapse/ui/show/fold';
 import { Text, YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
@@ -57,15 +56,9 @@ function Printed(props: RunProps) {
 type RunOutputProps = RunProps & { readonly opens: boolean };
 
 export function RunOutput({ jobId, runId, opens }: RunOutputProps) {
-  const [open, setOpen] = useState(opens);
   return (
-    <YStack gap="$2" pt="$1">
-      <Reveal open={open} inGap="$2">
-        <Printed jobId={jobId} runId={runId} />
-      </Reveal>
-      <Button look="outline" self="flex-start" aria-expanded={open} onPress={() => setOpen(!open)}>
-        {open ? 'Hide the output' : 'Show the output'}
-      </Button>
-    </YStack>
+    <Fold head="Output" startsOpen={opens}>
+      <Printed jobId={jobId} runId={runId} />
+    </Fold>
   );
 }
