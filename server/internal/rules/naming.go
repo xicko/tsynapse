@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -39,8 +39,8 @@ func (n partNames) nameFor(row store.Rule, trigger RuleTrigger, actions []core.A
 		deeds[place] = does(action, n.targets[place])
 	}
 	sentence := asName(inOneSentence(trigger, n.trigger, wording.Listed(deeds)))
-	isNamedAfterIt := slices.ContainsFunc(wording.Languages, func(spoken wording.Language) bool { return strings.EqualFold(sentence.In(spoken), row.Name) })
-	if isNamedAfterIt {
+	isNamedAfterIt := slices.ContainsFunc(wording.Languages, func(spoken wording.Language) bool { return sentence.In(spoken) == row.Name })
+	if isNamedAfterIt || sentence.In(wording.Mongolian) == httperror.BeginLarge(row.Name) {
 		return sentence
 	}
 	return wording.AsIs(row.Name)

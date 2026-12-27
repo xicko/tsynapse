@@ -93,7 +93,7 @@ WITH leaving AS (
     ORDER BY id DESC
     OFFSET sqlc.arg('newest') LIMIT 2
 ), repeated AS (
-    SELECT later.id AS later_id, earlier.id AS earlier_id, later.run_count,
+    SELECT later.id AS later_id, earlier.id AS earlier_id, later.run_count, later.started_by_texts,
         coalesce(later.last_started_at, later.started_at) AS last_started_at
     FROM leaving AS later
     JOIN leaving AS earlier ON earlier.id < later.id
@@ -104,7 +104,7 @@ WITH leaving AS (
     WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.later_id
 )
 UPDATE job_runs
-SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at, session_id = '', deliveries = NULL
+SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at, started_by_texts = repeated.started_by_texts, session_id = '', deliveries = NULL
 FROM repeated
 WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.earlier_id;
 

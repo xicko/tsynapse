@@ -104,15 +104,15 @@ func (s *Service) startsAgent(ctx context.Context, actions []core.Action) (bool,
 	return false, nil
 }
 
-func (s *Service) lockRefusal(ctx context.Context, by chain, actions []core.Action) (string, error) {
+func (s *Service) lockRefusal(ctx context.Context, by chain, actions []core.Action) (wording.Text, error) {
 	if !by.isLocked {
-		return "", nil
+		return wording.Text{}, nil
 	}
 	starts, err := s.startsAgent(ctx, actions)
 	if err != nil || !starts {
-		return "", err
+		return wording.Text{}, err
 	}
-	return "The app lock was closed, and this starts an agent", nil
+	return wording.Say("The app lock was closed, and this starts an agent"), nil
 }
 
 func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Moment, by chain) result {
@@ -131,14 +131,14 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 		return result{state: stateSkipped, told: reason}
 	}
 	refusal, err := s.lockRefusal(ctx, by, actions)
-	if err == nil && refusal == "" {
+	if err == nil && refusal.IsEmpty() {
 		refusal, err = s.refusal(ctx, row, trigger)
 	}
 	if err != nil {
 		return result{state: stateFailed, told: s.inWords(row, err)}
 	}
-	if refusal != "" {
-		return result{state: stateSkipped, told: wording.Known(refusal)}
+	if !refusal.IsEmpty() {
+		return result{state: stateSkipped, told: refusal}
 	}
 	ended := s.act(ctx, row, actions, by.with(own), core.ActionSource{
 		Kind: core.SourceRule, Key: "rule:" + row.ID.String(), Name: own.name, Data: map[string]string{"ruleId": row.ID.String()},
@@ -154,23 +154,23 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	return ended
 }
 
-func (s *Service) refusal(ctx context.Context, row store.Rule, trigger RuleTrigger) (string, error) {
+func (s *Service) refusal(ctx context.Context, row store.Rule, trigger RuleTrigger) (wording.Text, error) {
 	if !s.dependencies.StillAllows(identity.Caller{Login: row.Login}) {
-		return "Its owner may not use this hub any more", nil
+		return wording.Say("Its owner may not use this hub any more"), nil
 	}
 	if isAboutHome(trigger.Kind) {
-		if problem, err := s.followProblem(ctx, trigger.DeviceID); err != nil || problem != "" {
+		if problem, err := s.followProblem(ctx, trigger.DeviceID); err != nil || !problem.IsEmpty() {
 			return problem, err
 		}
 	}
 	ran, err := s.queries.CountRunsSince(ctx, store.CountRunsSinceParams{RuleID: row.ID, Since: s.dependencies.Now().Add(-time.Hour)})
 	if err != nil {
-		return "", fmt.Errorf("count the runs of a rule: %w", err)
+		return wording.Text{}, fmt.Errorf("count the runs of a rule: %w", err)
 	}
 	if ran >= int64(row.MostPerHour) {
-		return "It ran as often in the last hour as it may", nil
+		return wording.Say("It ran as often in the last hour as it may"), nil
 	}
-	return "", nil
+	return wording.Text{}, nil
 }
 
 func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action, by chain, source core.ActionSource) result {
@@ -262,7 +262,7 @@ func (s *Service) keep(ctx context.Context, row store.Rule, ended result) {
 func (s *Service) store(ctx context.Context, queries *store.Queries, row store.Rule, ended result) error {
 	now := s.dependencies.Now()
 	if ended.state == stateSkipped {
-		repeated, err := queries.SkipAgain(ctx, store.SkipAgainParams{RuleID: row.ID, Message: ended.told.String(), At: now})
+		repeated, err := queries.SkipAgain(ctx, store.SkipAgainParams{RuleID: row.ID, Message: ended.told.String(), Texts: ended.told, At: now})
 		if err != nil || repeated > 0 {
 			return err
 		}

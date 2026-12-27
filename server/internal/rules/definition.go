@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func cleanName(text string) (string, error) {
@@ -76,8 +77,8 @@ func (s *Service) checkTrigger(ctx context.Context, trigger RuleTrigger) error {
 		if err != nil {
 			return err
 		}
-		if problem != "" {
-			return refused("trigger.deviceId", problem)
+		if !problem.IsEmpty() {
+			return refused("trigger.deviceId", problem.String())
 		}
 		return nil
 	}
@@ -138,16 +139,16 @@ func (s *Service) encodeActions(ctx context.Context, wanted []core.Action) ([]by
 	return encode(wanted)
 }
 
-func (s *Service) followProblem(ctx context.Context, deviceID string) (string, error) {
+func (s *Service) followProblem(ctx context.Context, deviceID string) (wording.Text, error) {
 	err := s.phones.MayFollow(ctx, deviceID)
 	var known huma.StatusError
 	switch {
 	case err == nil:
-		return "", nil
+		return wording.Text{}, nil
 	case errors.As(err, &known):
-		return "Only a phone or tablet of your own tells whether it is at home", nil
+		return wording.Say("Only a phone or tablet of your own tells whether it is at home"), nil
 	default:
-		return "", fmt.Errorf("read whose phone it is: %w", err)
+		return wording.Text{}, fmt.Errorf("read whose phone it is: %w", err)
 	}
 }
 

@@ -383,19 +383,25 @@ func (q *Queries) NoteRan(ctx context.Context, arg NoteRanParams) error {
 }
 
 const skipAgain = `-- name: SkipAgain :execrows
-UPDATE rule_runs SET at = $1::timestamptz, times = times + 1
-WHERE id = (SELECT newest.id FROM rule_runs newest WHERE newest.rule_id = $2 ORDER BY newest.id DESC LIMIT 1)
-  AND rule_runs.state = 'skipped' AND rule_runs.message = $3
+UPDATE rule_runs SET at = $1::timestamptz, times = times + 1, texts = $2
+WHERE id = (SELECT newest.id FROM rule_runs newest WHERE newest.rule_id = $3 ORDER BY newest.id DESC LIMIT 1)
+  AND rule_runs.state = 'skipped' AND rule_runs.message = $4
 `
 
 type SkipAgainParams struct {
 	At      time.Time
+	Texts   wording.Text
 	RuleID  uuid.UUID
 	Message string
 }
 
 func (q *Queries) SkipAgain(ctx context.Context, arg SkipAgainParams) (int64, error) {
-	result, err := q.db.Exec(ctx, skipAgain, arg.At, arg.RuleID, arg.Message)
+	result, err := q.db.Exec(ctx, skipAgain,
+		arg.At,
+		arg.Texts,
+		arg.RuleID,
+		arg.Message,
+	)
 	if err != nil {
 		return 0, err
 	}

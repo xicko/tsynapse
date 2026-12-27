@@ -52,7 +52,7 @@ SELECT count(*) FROM rule_runs
 WHERE rule_id = sqlc.arg('rule_id') AND state <> 'skipped' AND at > sqlc.arg('since')::timestamptz;
 
 -- name: SkipAgain :execrows
-UPDATE rule_runs SET at = sqlc.arg('at')::timestamptz, times = times + 1
+UPDATE rule_runs SET at = sqlc.arg('at')::timestamptz, times = times + 1, texts = sqlc.arg('texts')
 WHERE id = (SELECT newest.id FROM rule_runs newest WHERE newest.rule_id = sqlc.arg('rule_id') ORDER BY newest.id DESC LIMIT 1)
   AND rule_runs.state = 'skipped' AND rule_runs.message = sqlc.arg('message');
 

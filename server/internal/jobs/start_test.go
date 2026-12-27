@@ -5,11 +5,13 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -64,6 +66,27 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 		}
 		if _, err := hub.service.Startable(hub.t.Context(), uuid.New()); !errors.Is(err, core.ErrNotFound) {
 			t.Fatalf("looking for an unknown job gave %v", err)
+		}
+	})
+}
+
+func TestRunsThatBecomeOneKeepWhoStartedThemInEveryLanguage(t *testing.T) {
+	onFakeClock(t, "2026-01-05T00:00:10Z", func(hub *harness) {
+		job := hub.create(reminder("Water", "0 0 1 1 *"))
+		start := func() {
+			if _, err := hub.service.Start(hub.t.Context(), uuid.MustParse(job.ID), home); err != nil {
+				t.Fatal(err)
+			}
+			hub.sleep(time.Second)
+		}
+		start()
+		hub.execute("UPDATE job_runs SET started_by_texts = '{}'")
+		for range newestRuns + 1 {
+			start()
+		}
+		runs := coretest.AnswerIn[core.Page[JobRun]](hub.t, "mn", hub.service, http.MethodGet, "/jobs/"+job.ID+"/runs?limit=90", nil).Items
+		if oldest := runs[len(runs)-1]; oldest.Count != 2 || oldest.StartedBy != "Мэдэгдэл ирэхэд бүх агентыг түр зогсоох" {
+			t.Fatalf("%d runs, and the oldest is %+v", len(runs), oldest)
 		}
 	})
 }

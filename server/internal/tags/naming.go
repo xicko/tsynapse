@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -28,7 +27,7 @@ func usualName(action core.Action, target wording.Text) wording.Text {
 
 func nameOf(row store.Tag, action core.Action, target wording.Text) wording.Text {
 	usual := usualName(action, target)
-	isUsual := slices.ContainsFunc(wording.Languages, func(spoken wording.Language) bool { return strings.EqualFold(usual.In(spoken), row.Name) })
+	isUsual := slices.ContainsFunc(wording.Languages, func(spoken wording.Language) bool { return usual.In(spoken) == row.Name })
 	if isUsual {
 		return usual
 	}

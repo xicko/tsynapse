@@ -65,6 +65,11 @@ func TestATagKeepsANameOfItsOwn(t *testing.T) {
 	if named, err := bench.service.NameOf(t.Context(), made.Tag.ID); err != nil || named != wording.AsIs("Door") {
 		t.Errorf("a tag with a name of its own is called %q: %v", named.In(wording.Mongolian), err)
 	}
+	for own, action := range map[string]core.Action{"STICKER": startRules, "sticker": startRules, "WAKE desk": wakeDesk} {
+		if named, err := bench.service.NameOf(t.Context(), bench.create(own, action).Tag.ID); err != nil || named != wording.AsIs(own) {
+			t.Errorf("a tag that somebody called %q is called %q: %v", own, named.In(wording.Mongolian), err)
+		}
+	}
 	other := bench.create("Wake desk", wakeDesk)
 	bench.actions.forget(wakeDesk)
 	if named, err := bench.service.NameOf(t.Context(), other.Tag.ID); err != nil || named != wording.AsIs("Wake desk") {

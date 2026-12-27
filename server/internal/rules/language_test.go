@@ -70,6 +70,22 @@ func TestARunOfTheVersionBeforeKeepsItsWords(t *testing.T) {
 	}
 }
 
+func TestARunFromBeforeTheUpdateIsTranslatedWhenItIsSkippedAgain(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.change(bench.create("Off", deskOff, runReport), map[string]any{"mostPerHour": 1})
+	bench.happen(deskOff)
+	bench.happen(deskOff)
+	if _, err := bench.Dependencies.Database.Exec(t.Context(), "UPDATE rule_runs SET texts = '{}'"); err != nil {
+		t.Fatal(err)
+	}
+	bench.happen(deskOff)
+	last := coretest.AnswerIn[Rule](t, "mn", bench.service, http.MethodGet, "/rules/"+rule.ID, nil).LastRun
+	if last.Count != 2 || last.Message != "Сүүлийн нэг цагт ажиллаж болох дээд тоондоо хүрсэн" {
+		t.Errorf("the last run is %+v", last)
+	}
+}
+
 func TestASuggestedRuleHasItsSentenceInMongolian(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)

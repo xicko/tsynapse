@@ -24,7 +24,7 @@ func (s *Service) try(ctx context.Context, input *PathInput) (*core.Output[RuleT
 		return nil, err
 	}
 	reader := wording.OfReader(ctx)
-	trial := RuleTrial{Works: problem == "", Problem: problem, Steps: make([]RuleTrialStep, 0, len(actions))}
+	trial := RuleTrial{Works: problem.IsEmpty(), Problem: problem.In(reader), Steps: make([]RuleTrialStep, 0, len(actions))}
 	for _, action := range actions {
 		text, err := s.actions.Preview(ctx, action)
 		step := RuleTrialStep{Text: cmp.Or(text, wording.Say("Does nothing")).In(reader)}
@@ -37,19 +37,19 @@ func (s *Service) try(ctx context.Context, input *PathInput) (*core.Output[RuleT
 	return &core.Output[RuleTrial]{Body: trial}, nil
 }
 
-func (s *Service) obstacle(ctx context.Context, row store.Rule, trigger RuleTrigger) (string, error) {
+func (s *Service) obstacle(ctx context.Context, row store.Rule, trigger RuleTrigger) (wording.Text, error) {
 	_, err := s.nameOf(ctx, trigger)
 	if errors.Is(err, core.ErrNotFound) {
 		if trigger.JobID != "" {
-			return "The job that starts it is gone", nil
+			return wording.Say("The job that starts it is gone"), nil
 		}
 		if trigger.TagID != "" {
-			return "The tag that starts it is gone", nil
+			return wording.Say("The tag that starts it is gone"), nil
 		}
-		return "The device that starts it is gone", nil
+		return wording.Say("The device that starts it is gone"), nil
 	}
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	return s.refusal(ctx, row, trigger)
 }
