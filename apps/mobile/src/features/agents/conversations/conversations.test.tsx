@@ -35,10 +35,11 @@ const on = (name: string) => within(screen.getByLabelText(name));
 type Answers = Readonly<Record<string, () => unknown>>;
 
 function answer(byComputer: Answers) {
-  hub.answer('get', '/agent-conversations', ({ query }) => {
+  hub.respond('get', '/agent-conversations', async ({ query }) => {
     const respond = byComputer[query['nodeId'] ?? ''];
     if (!respond) throw new Error('A computer was asked that should not be');
-    return respond() as AgentConversationSearch;
+    const answered = await respond();
+    return answered instanceof Response ? answered : Response.json(answered);
   });
 }
 
