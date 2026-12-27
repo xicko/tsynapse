@@ -3,7 +3,7 @@ export type QuietScene = 'fallsAsleep' | 'looksAround' | 'liesFlat';
 type Moment = { readonly cell: number; readonly beats: number };
 
 const [sits, blinks, tailLeft, tailRight] = [0, 1, 2, 3];
-const [asleep, settles, turns] = [8, 9, 10];
+const [asleep, turns, settles] = [8, 10, 11];
 const [yawns, flat, looksUp] = [15, 19, 20];
 
 const hold = (cell: number, beats: number): Moment => ({ cell, beats });
