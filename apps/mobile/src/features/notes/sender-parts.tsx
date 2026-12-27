@@ -1,5 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { faded, Text } from '@tsynapse/ui';
+import { Platform } from 'react-native';
 import { View } from 'tamagui';
 
 import { DeviceFace } from '@/features/devices/device-face';
@@ -7,6 +8,7 @@ import { openDevice } from '@/features/devices/open-device';
 
 import { besideGap } from './room-beside';
 
+const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const beyondTheName = { top: 12, bottom: 4, left: 8, right: 16 } as const;
 
 type SenderNameProps = { readonly name: string; readonly device: Device | undefined };
@@ -14,27 +16,22 @@ type SenderNameProps = { readonly name: string; readonly device: Device | undefi
 export function SenderName({ name, device }: SenderNameProps) {
   const opens = device
     ? {
+        ...reachable,
         role: 'link',
         'aria-label': `${name}, show the device`,
         hitSlop: beyondTheName,
         cursor: 'pointer',
         onPress: () => openDevice(device),
-        hoverStyle: { textDecorationLine: 'underline' },
+        hoverStyle: { opacity: faded.hovered },
         pressStyle: { opacity: faded.pressed },
       }
     : {};
   return (
-    <Text
-      px="$2"
-      py="$0.5"
-      fontSize="$2"
-      fontWeight="600"
-      color="$textMuted"
-      numberOfLines={1}
-      {...(opens as object)}
-    >
-      {name}
-    </Text>
+    <View maxW="100%" px="$2" py="$0.5" {...opens}>
+      <Text fontSize="$2" fontWeight="600" color="$textMuted" numberOfLines={1}>
+        {name}
+      </Text>
+    </View>
   );
 }
 
