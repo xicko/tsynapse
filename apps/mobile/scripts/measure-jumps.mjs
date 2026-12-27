@@ -24,6 +24,7 @@ const orders = [
   { order: 'one order', waitOf: (path) => fastest + numberOf(path) },
   { order: 'the other', waitOf: (path) => slowest - numberOf(path) },
 ];
+const lineOnEveryPage = '/agent-approvals';
 const looks = Object.values(sizes).flatMap((size) => orders.map((order) => ({ size, ...order })));
 
 function watchJumps() {
@@ -51,7 +52,7 @@ function watchJumps() {
 async function measure(browser, origin, one, { size, order, waitOf }) {
   const { page, problems } = await openPage(browser, origin, one, {
     size,
-    rule: late(({ path }) => waitOf(path)),
+    rule: late(({ path, search }) => (path === lineOnEveryPage ? 0 : waitOf(`${path}?${search}`))),
     beforeOpening: async (page) => {
       await page.addInitScript({ content: vitalsForPages });
       await page.addInitScript(watchJumps);
