@@ -15,7 +15,7 @@ func TestAPauseIsNotLostWhileAnAnswerIsAwaited(t *testing.T) {
 	if err != nil || len(printed) != 1 || string(printed[0]) != "answer" {
 		t.Fatalf("answer = %q, %v", printed, err)
 	}
-	var behind fellBehind
+	var behind fellBehindError
 	if output, err := client.output(); !errors.As(err, &behind) || behind.pane != "%7" {
 		t.Fatalf("output = %q, %v, want pane %%7 to be behind", output, err)
 	}

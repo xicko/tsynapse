@@ -58,7 +58,7 @@ func TestACommandInAPipeKeepsItsStreamsAndItsCode(t *testing.T) {
 		if output.String() != step.output || problems.String() != step.problems || last != step.last {
 			t.Errorf("%q wrote %q and %q, and the last line is %q", step.script, output.String(), problems.String(), last)
 		}
-		if ended, _ := errors.AsType[Ended](err); ended.Code != step.code || (err == nil) != (step.code == 0) {
+		if ended, _ := errors.AsType[EndedError](err); ended.Code != step.code || (err == nil) != (step.code == 0) {
 			t.Errorf("%q gives %v, want %d", step.script, err, step.code)
 		}
 	}
@@ -104,7 +104,7 @@ func TestCtrlCEndsTheCommandInATerminal(t *testing.T) {
 	}
 	select {
 	case got := <-ended:
-		if code, isEnd := errors.AsType[Ended](got.err); !isEnd || !code.WasInterrupted() {
+		if code, isEnd := errors.AsType[EndedError](got.err); !isEnd || !code.WasInterrupted() {
 			t.Fatalf("after Ctrl+C it gives %v", got.err)
 		}
 	case <-time.After(patience):

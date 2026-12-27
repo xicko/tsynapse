@@ -10,7 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const errAskerGone = crewRefusal("Whoever gave you this task may no longer use this hub, so no worker can begin or go on.")
+const errAskerGone = crewRefusalError("Whoever gave you this task may no longer use this hub, so no worker can begin or go on.")
 
 func askerOf(session store.AgentSession) identity.Caller {
 	return identity.Caller{Login: session.AskedLogin, Tags: session.AskedTags}

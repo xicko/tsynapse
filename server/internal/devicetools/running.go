@@ -22,9 +22,9 @@ const (
 	tryPatience    = 20 * time.Second
 	answerPatience = 30 * time.Second
 
-	errNoCommand   = core.AgentRefusal("Give the program and its arguments, each on its own.")
-	errLongCommand = core.AgentRefusal("This command is too long to show to the owner. Put it into a file, send that with send_file, and run the file.")
-	errRunItHere   = core.AgentRefusal("You run on this computer. Run the command yourself.")
+	errNoCommand   = core.AgentRefusalError("Give the program and its arguments, each on its own.")
+	errLongCommand = core.AgentRefusalError("This command is too long to show to the owner. Put it into a file, send that with send_file, and run the file.")
+	errRunItHere   = core.AgentRefusalError("You run on this computer. Run the command yourself.")
 )
 
 func (s *Service) run(ctx context.Context, asked core.DeviceAsk, wanted nodelink.DeviceRunAsk) (core.DeviceAnswer, error) {
@@ -49,7 +49,7 @@ func (s *Service) run(ctx context.Context, asked core.DeviceAsk, wanted nodelink
 	request := nodelink.TerminalRun{Folder: wanted.Folder, Command: wanted.Command, Seconds: wanted.Seconds, OnlyTry: true}
 	tried, err := s.runOn(ctx, device.ID, tryPatience, request)
 	if refusedToTry(err) {
-		return core.DeviceAnswer{}, core.AgentRefusal("This cannot run on " + name + ". The folder or the program may not be there. You are not told which one, because the owner was not asked yet.")
+		return core.DeviceAnswer{}, core.AgentRefusalError("This cannot run on " + name + ". The folder or the program may not be there. You are not told which one, because the owner was not asked yet.")
 	}
 	if err != nil {
 		return core.DeviceAnswer{}, whyNotRun(err, name)
@@ -66,7 +66,7 @@ func (s *Service) run(ctx context.Context, asked core.DeviceAsk, wanted nodelink
 	request.Folder, request.OnlyTry = tried.Folder, false
 	ran, err := s.runOn(ctx, device.ID, nodelink.LongestCommand+answerPatience, request)
 	if errors.Is(err, nodelink.ErrDisconnected) {
-		return core.DeviceAnswer{}, core.AgentRefusal("The connection to " + name + " broke while the command ran. It ends there with the connection, and nobody knows how far it came.")
+		return core.DeviceAnswer{}, core.AgentRefusalError("The connection to " + name + " broke while the command ran. It ends there with the connection, and nobody knows how far it came.")
 	}
 	if err != nil {
 		return core.DeviceAnswer{}, whyNotRun(err, name)
@@ -76,14 +76,14 @@ func (s *Service) run(ctx context.Context, asked core.DeviceAsk, wanted nodelink
 
 func (s *Service) mayRunOn(ctx context.Context, device core.Device, name string) error {
 	if !device.Online {
-		return core.AgentRefusal(name + " is off. If it is a computer, wake it with wake_device first.")
+		return core.AgentRefusalError(name + " is off. If it is a computer, wake it with wake_device first.")
 	}
 	computers, err := s.computers.UsedFor(ctx, nodelink.CapabilityTerminal)
 	if err != nil {
 		return fmt.Errorf("list where an agent may run a command: %w", err)
 	}
 	if !slices.Contains(computers, device.ID) {
-		return core.AgentRefusal("No command can run on " + name + ". That takes a computer with tsyn on which the owner allows a terminal.")
+		return core.AgentRefusalError("No command can run on " + name + ". That takes a computer with tsyn on which the owner allows a terminal.")
 	}
 	return nil
 }
@@ -105,11 +105,11 @@ func whyNotRun(err error, name string) error {
 	var refused *nodelink.Error
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return core.AgentRefusal(name + " runs an older version of tsyn, which cannot do this. The owner has to update it.")
+		return core.AgentRefusalError(name + " runs an older version of tsyn, which cannot do this. The owner has to update it.")
 	case errors.Is(err, nodelink.ErrDisconnected), errors.Is(err, context.DeadlineExceeded):
-		return core.AgentRefusal(name + " does not answer now. Try again later.")
+		return core.AgentRefusalError(name + " does not answer now. Try again later.")
 	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:
-		return core.AgentRefusal("On " + name + ": " + refused.Message + ".")
+		return core.AgentRefusalError("On " + name + ": " + refused.Message + ".")
 	default:
 		return fmt.Errorf("run a command on another computer: %w", err)
 	}

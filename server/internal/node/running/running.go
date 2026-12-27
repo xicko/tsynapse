@@ -18,11 +18,11 @@ const (
 	signalBase  = 128
 )
 
-type Ended struct{ Code int }
+type EndedError struct{ Code int }
 
-func (e Ended) Error() string { return fmt.Sprintf("the command ended with %d", e.Code) }
+func (e EndedError) Error() string { return fmt.Sprintf("the command ended with %d", e.Code) }
 
-func (e Ended) WasInterrupted() bool { return e.Code == signalBase+int(syscall.SIGINT) }
+func (e EndedError) WasInterrupted() bool { return e.Code == signalBase+int(syscall.SIGINT) }
 
 type Streams struct {
 	Input  io.Reader
@@ -70,9 +70,9 @@ func resultOf(err error) error {
 		return fmt.Errorf("run the command: %w", err)
 	}
 	if status, isKnown := ended.Sys().(syscall.WaitStatus); isKnown && status.Signaled() {
-		return Ended{Code: signalBase + int(status.Signal())}
+		return EndedError{Code: signalBase + int(status.Signal())}
 	}
-	return Ended{Code: max(1, ended.ExitCode())}
+	return EndedError{Code: max(1, ended.ExitCode())}
 }
 
 func Shown(arguments []string, longest int) string {

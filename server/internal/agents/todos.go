@@ -31,17 +31,17 @@ const (
 )
 
 const (
-	errReaderLeaves    = crewRefusal("A session that may only read leaves nothing for the owner here. Say it in your answer.")
-	errNoTodoKind      = crewRefusal("The kind is question, try or do.")
-	errNoTodoText      = crewRefusal("Say in one sentence what you leave for the owner.")
-	errLongTodo        = crewRefusal("This is too long for the list. Write one sentence of at most 300 characters. The owner finds the rest in your answer.")
-	errOnlyQuestions   = crewRefusal("Only a question has choices.")
-	errTodoChoices     = crewRefusal("Give 2 to 6 different choices of at most 100 characters, or none.")
-	errManyTodos       = crewRefusal("20 entries of this session are open, and more would bury the others. Join or take away some with replace_left_for_owner.")
-	errNoTodoNamed     = crewRefusal("Name the entries, as list_left_for_owner gives them.")
-	errNoSuchTodo      = crewRefusal("One of these entries is not open any more, or not yours. Look at list_left_for_owner.")
-	errSeveralTodos    = crewRefusal("Several entries fit one of these ids. Give more of it.")
-	errDifferentTodos  = crewRefusal("These entries are of different kinds. Say which kind the new one is.")
+	errReaderLeaves    = crewRefusalError("A session that may only read leaves nothing for the owner here. Say it in your answer.")
+	errNoTodoKind      = crewRefusalError("The kind is question, try or do.")
+	errNoTodoText      = crewRefusalError("Say in one sentence what you leave for the owner.")
+	errLongTodo        = crewRefusalError("This is too long for the list. Write one sentence of at most 300 characters. The owner finds the rest in your answer.")
+	errOnlyQuestions   = crewRefusalError("Only a question has choices.")
+	errTodoChoices     = crewRefusalError("Give 2 to 6 different choices of at most 100 characters, or none.")
+	errManyTodos       = crewRefusalError("20 entries of this session are open, and more would bury the others. Join or take away some with replace_left_for_owner.")
+	errNoTodoNamed     = crewRefusalError("Name the entries, as list_left_for_owner gives them.")
+	errNoSuchTodo      = crewRefusalError("One of these entries is not open any more, or not yours. Look at list_left_for_owner.")
+	errSeveralTodos    = crewRefusalError("Several entries fit one of these ids. Give more of it.")
+	errDifferentTodos  = crewRefusalError("These entries are of different kinds. Say which kind the new one is.")
 	nothingLeftForUser = "Nothing is left for the owner."
 )
 

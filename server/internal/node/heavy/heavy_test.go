@@ -182,7 +182,7 @@ func TestRunGivesBackWhatTheCommandSaid(t *testing.T) {
 		t.Errorf("the command said %q and %q, %v", output.String(), problems.String(), err)
 	}
 	t.Setenv(actVariable, "fail")
-	var ended running.Ended
+	var ended running.EndedError
 	if err := queue.Run(t.Context(), Work{SessionID: "a"}, []string{program}, streams); !errors.As(err, &ended) || ended.Code != 7 {
 		t.Errorf("a command that fails gave %v", err)
 	}

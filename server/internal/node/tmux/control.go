@@ -30,11 +30,11 @@ var (
 	errRefused = errors.New("tmux refused a command")
 )
 
-type fellBehind struct {
+type fellBehindError struct {
 	pane string
 }
 
-func (f fellBehind) Error() string {
+func (f fellBehindError) Error() string {
 	return "tmux dropped the output of pane " + f.pane + ", because it waited too long"
 }
 
@@ -140,7 +140,7 @@ func (c *control) answerNumbered(number []byte) ([][]byte, error) {
 func (c *control) output() ([]byte, error) {
 	for {
 		if c.paused != "" {
-			return nil, fellBehind{pane: c.paused}
+			return nil, fellBehindError{pane: c.paused}
 		}
 		line, err := c.line()
 		if err != nil {

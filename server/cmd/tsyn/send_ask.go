@@ -45,9 +45,9 @@ func askAndSend(ctx context.Context, chosen sendOptions, input io.Reader, output
 	}
 	if ctx.Err() != nil {
 		_, _ = fmt.Fprintln(output)
-		return running.Ended{Code: interrupted}
+		return running.EndedError{Code: interrupted}
 	}
-	return running.Ended{Code: 1}
+	return running.EndedError{Code: 1}
 }
 
 func linesOf(ctx context.Context, input io.Reader) <-chan string {

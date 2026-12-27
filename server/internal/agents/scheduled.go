@@ -56,18 +56,18 @@ func (s *Service) CheckPrompt(ctx context.Context, wanted core.ScheduledPrompt) 
 func (s *Service) checkSession(ctx context.Context, wanted core.ScheduledPrompt) (title string, err error) {
 	sessionID, err := uuid.Parse(wanted.SessionID)
 	if err != nil {
-		return "", &core.RefusedPrompt{Field: "sessionId", Reason: "there is no such session"}
+		return "", &core.RefusedPromptError{Field: "sessionId", Reason: "there is no such session"}
 	}
 	session, err := s.find(ctx, sessionID)
 	switch {
 	case errors.Is(err, errUnknownSession):
-		return "", &core.RefusedPrompt{Field: "sessionId", Reason: "there is no such session"}
+		return "", &core.RefusedPromptError{Field: "sessionId", Reason: "there is no such session"}
 	case err != nil:
 		return "", err
 	case !isActive(session.State) && session.ResumeToken == "":
-		return "", &core.RefusedPrompt{Field: "sessionId", Reason: errCannotContinue.Error()}
+		return "", &core.RefusedPromptError{Field: "sessionId", Reason: errCannotContinue.Error()}
 	case session.WorktreeRemoved:
-		return "", &core.RefusedPrompt{Field: "sessionId", Reason: errWorktreeRemoved.Error()}
+		return "", &core.RefusedPromptError{Field: "sessionId", Reason: errWorktreeRemoved.Error()}
 	}
 	return session.Title, nil
 }
@@ -79,15 +79,15 @@ func (s *Service) checkNewSession(ctx context.Context, wanted core.ScheduledProm
 		{"directory", wanted.Directory, "expected a folder"},
 	} {
 		if strings.TrimSpace(needed.value) == "" {
-			return core.CheckedPrompt{}, &core.RefusedPrompt{Field: needed.field, Reason: needed.reason}
+			return core.CheckedPrompt{}, &core.RefusedPromptError{Field: needed.field, Reason: needed.reason}
 		}
 	}
 	policy := s.policiesFor(ctx, order{policy: wanted.ApprovalPolicy, targets: []AgentTarget{{NodeID: wanted.NodeID, Provider: wanted.Provider}}})[0]
 	if !slices.Contains(policiesByReach, policy) {
-		return core.CheckedPrompt{}, &core.RefusedPrompt{Field: "approvalPolicy", Reason: "expected one of " + strings.Join(policiesByReach, ", ")}
+		return core.CheckedPrompt{}, &core.RefusedPromptError{Field: "approvalPolicy", Reason: "expected one of " + strings.Join(policiesByReach, ", ")}
 	}
 	if wanted.PlanFirst && policy == readOnlyPolicy {
-		return core.CheckedPrompt{}, &core.RefusedPrompt{Field: "planFirst", Reason: errNothingToPlan.Error()}
+		return core.CheckedPrompt{}, &core.RefusedPromptError{Field: "planFirst", Reason: errNothingToPlan.Error()}
 	}
 	return core.CheckedPrompt{About: titleFor("", wanted.Provider, wanted.Directory), ApprovalPolicy: policy}, nil
 }

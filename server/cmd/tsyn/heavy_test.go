@@ -13,7 +13,7 @@ import (
 
 func TestTheCodeOfAHeavyCommandIsGivenBack(t *testing.T) {
 	t.Parallel()
-	if code, isSaid := exitCode(fmt.Errorf("run: %w", running.Ended{Code: 7})); code != 7 || !isSaid {
+	if code, isSaid := exitCode(fmt.Errorf("run: %w", running.EndedError{Code: 7})); code != 7 || !isSaid {
 		t.Errorf("a command that ended with 7 gives %d, %t", code, isSaid)
 	}
 	if code, isSaid := exitCode(fmt.Errorf("install: %w", install.ErrAtWork)); code != 75 || isSaid {

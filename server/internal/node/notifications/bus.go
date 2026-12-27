@@ -17,7 +17,7 @@ const (
 	freedesktopService = "org.freedesktop.Notifications"
 	gtkService         = "org.gtk.Notifications"
 
-	noOwner = busRefusal(busName + ".Error.NameHasNoOwner")
+	errNoOwner = busRefusalError(busName + ".Error.NameHasNoOwner")
 )
 
 var (
@@ -95,7 +95,7 @@ func becomeMonitor(connection *busConnection, reader *busReader) error {
 		reader.owners[service] = owner
 	}
 	_, err := connection.ask(reader.follow, busName+".Monitoring", "BecomeMonitor", watched, uint32(0))
-	if refusal, ok := errors.AsType[busRefusal](err); ok {
+	if refusal, ok := errors.AsType[busRefusalError](err); ok {
 		return fmt.Errorf("the session bus does not let this program see notifications: %w", refusal)
 	}
 	return err
@@ -104,7 +104,7 @@ func becomeMonitor(connection *busConnection, reader *busReader) error {
 func ownerOf(connection *busConnection, reader *busReader, service string) (string, error) {
 	var owner string
 	reply, err := connection.ask(reader.follow, busName, "GetNameOwner", service)
-	if errors.Is(err, noOwner) {
+	if errors.Is(err, errNoOwner) {
 		return owner, nil
 	}
 	if err != nil {

@@ -20,10 +20,10 @@ const (
 )
 
 const (
-	errPictureRefused  = crewRefusal("The hub cannot show this picture. It takes PNG, JPEG, GIF and WebP with at most 8,000 pixels on a side.")
-	errManyPictures    = crewRefusal("You have shown 20 pictures in this turn, and more would bury the chat. Say the rest in text.")
-	errTooManyPictures = crewRefusal("This session has shown 100 MB of pictures, and the hub keeps no more. Say it in text.")
-	errPictureLost     = crewRefusal("The hub did not get this picture. Show it again.")
+	errPictureRefused  = crewRefusalError("The hub cannot show this picture. It takes PNG, JPEG, GIF and WebP with at most 8,000 pixels on a side.")
+	errManyPictures    = crewRefusalError("You have shown 20 pictures in this turn, and more would bury the chat. Say the rest in text.")
+	errTooManyPictures = crewRefusalError("This session has shown 100 MB of pictures, and the hub keeps no more. Say it in text.")
+	errPictureLost     = crewRefusalError("The hub did not get this picture. Show it again.")
 )
 
 func (s *Service) showPicture(ctx context.Context, asking seat, shown nodelink.AgentPictureShown) (string, error) {

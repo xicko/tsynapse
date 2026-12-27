@@ -25,21 +25,21 @@ const (
 	crewBodyLimit  = 1 << 20
 )
 
-type crewRefusal string
+type crewRefusalError string
 
-func (r crewRefusal) Error() string {
+func (r crewRefusalError) Error() string {
 	return string(r)
 }
 
 const (
-	errNoTools       = crewRefusal("You have no tools of a project now. The owner decides who manages a project and who works in it.")
-	errOnlyManager   = crewRefusal("Only the manager of the project may do this.")
-	errOnlyWorker    = crewRefusal("Only a worker of the project may do this.")
-	errPlanFirst     = crewRefusal("The owner has not approved your plan yet, so no worker can begin.")
-	errUnknownTool   = crewRefusal("The hub does not know this tool. It may run an older version of tsynapse.")
-	errBadArguments  = crewRefusal("The hub cannot read what you asked for.")
-	errNoWorkerNamed = crewRefusal("Name the worker, as list_workers gives it.")
-	errNotLeading    = crewRefusal("You no longer manage this project.")
+	errNoTools       = crewRefusalError("You have no tools of a project now. The owner decides who manages a project and who works in it.")
+	errOnlyManager   = crewRefusalError("Only the manager of the project may do this.")
+	errOnlyWorker    = crewRefusalError("Only a worker of the project may do this.")
+	errPlanFirst     = crewRefusalError("The owner has not approved your plan yet, so no worker can begin.")
+	errUnknownTool   = crewRefusalError("The hub does not know this tool. It may run an older version of tsynapse.")
+	errBadArguments  = crewRefusalError("The hub cannot read what you asked for.")
+	errNoWorkerNamed = crewRefusalError("Name the worker, as list_workers gives it.")
+	errNotLeading    = crewRefusalError("You no longer manage this project.")
 )
 
 type seat struct {
@@ -177,8 +177,8 @@ func crewRole(session store.AgentSession, projectKind string, isLed, leads bool)
 }
 
 func whyCrewFailed(err error) (reason string, isKnown bool) {
-	var refused crewRefusal
-	var toldRefusal core.AgentRefusal
+	var refused crewRefusalError
+	var toldRefusal core.AgentRefusalError
 	switch {
 	case errors.As(err, &refused):
 		return refused.Error(), true
@@ -228,10 +228,10 @@ func (s *Service) workerNamed(ctx context.Context, asking seat, name string) (st
 		case 1:
 			return found[0], nil
 		default:
-			return store.AgentSession{}, crewRefusal("Several workers are called that. Use the id that list_workers gives.")
+			return store.AgentSession{}, crewRefusalError("Several workers are called that. Use the id that list_workers gives.")
 		}
 	}
-	return store.AgentSession{}, crewRefusal("This project has no such worker. Look at list_workers.")
+	return store.AgentSession{}, crewRefusalError("This project has no such worker. Look at list_workers.")
 }
 
 func mostOf(manager store.AgentSession) string {

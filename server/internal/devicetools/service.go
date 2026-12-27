@@ -13,11 +13,11 @@ import (
 )
 
 const (
-	errUnknownTool    = core.AgentRefusal("The hub does not know this tool. It may run an older version of tsynapse.")
-	errBadArguments   = core.AgentRefusal("The hub cannot read what you asked for.")
-	errNoDeviceNamed  = core.AgentRefusal("Name the device, as list_devices gives it.")
-	errUnknownDevice  = core.AgentRefusal("There is no such device. Look at list_devices.")
-	errSeveralDevices = core.AgentRefusal("Several devices are called that. Use the first name that list_devices gives.")
+	errUnknownTool    = core.AgentRefusalError("The hub does not know this tool. It may run an older version of tsynapse.")
+	errBadArguments   = core.AgentRefusalError("The hub cannot read what you asked for.")
+	errNoDeviceNamed  = core.AgentRefusalError("Name the device, as list_devices gives it.")
+	errUnknownDevice  = core.AgentRefusalError("There is no such device. Look at list_devices.")
+	errSeveralDevices = core.AgentRefusalError("Several devices are called that. Use the first name that list_devices gives.")
 )
 
 type pace struct {

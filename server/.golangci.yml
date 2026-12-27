@@ -5,6 +5,7 @@ linters:
     - canonicalheader
     - copyloopvar
     - depguard
+    - errname
     - errorlint
     - exhaustive
     - exptostd

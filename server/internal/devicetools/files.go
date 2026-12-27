@@ -19,7 +19,7 @@ const (
 	sendTitle  = "Send a file"
 	sendAction = "agent.device.send"
 
-	errOwnComputer = core.AgentRefusal("You run on this device. The file is there already, so tell the owner where it is.")
+	errOwnComputer = core.AgentRefusalError("You run on this device. The file is there already, so tell the owner where it is.")
 )
 
 func takesFiles(device core.Device, computers []string) bool {
@@ -40,7 +40,7 @@ func (s *Service) send(ctx context.Context, asked core.DeviceAsk, wanted nodelin
 		return core.DeviceAnswer{}, fmt.Errorf("find out who takes files for an agent: %w", err)
 	}
 	if !takesFiles(device, computers) {
-		return core.DeviceAnswer{}, core.AgentRefusal(name + " takes no files. The owner can turn on receiving files on it.")
+		return core.DeviceAnswer{}, core.AgentRefusalError(name + " takes no files. The owner can turn on receiving files on it.")
 	}
 	question := nodelink.AgentCrewQuestion{Title: sendTitle, Text: strings.Join(append(contentOf(wanted), "device: "+titled(device)), "\n")}
 	if !mayGoOn(device, asked, question) {

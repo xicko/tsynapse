@@ -294,7 +294,7 @@ func (s *Service) recordUse(ctx context.Context, action string, use store.TestPh
 }
 
 func outcomeOf(err error) core.Outcome {
-	var refused core.AgentRefusal
+	var refused core.AgentRefusalError
 	switch {
 	case err == nil:
 		return core.Succeeded

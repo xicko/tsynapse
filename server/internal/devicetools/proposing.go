@@ -102,11 +102,11 @@ func pick(what string, there []core.Named, wanted string, isNeeded bool) (string
 	case len(found) == 1:
 		return found[0].ID, nil
 	case len(found) > 1:
-		return "", core.AgentRefusal("Several are called that, so the rule cannot name this " + what + ". The owner has to rename one first.")
+		return "", core.AgentRefusalError("Several are called that, so the rule cannot name this " + what + ". The owner has to rename one first.")
 	case len(there) == 0:
-		return "", core.AgentRefusal("There is no " + what + " yet, and only the owner can make one.")
+		return "", core.AgentRefusalError("There is no " + what + " yet, and only the owner can make one.")
 	default:
-		return "", core.AgentRefusal("There is no such " + what + ". " + listed(there))
+		return "", core.AgentRefusalError("There is no such " + what + ". " + listed(there))
 	}
 }
 

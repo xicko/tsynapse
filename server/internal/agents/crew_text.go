@@ -76,9 +76,9 @@ func fromManager(opening, text string) string {
 func crewText(text, what string) (string, error) {
 	switch {
 	case strings.TrimSpace(text) == "":
-		return "", crewRefusal("Say " + what + ".")
+		return "", crewRefusalError("Say " + what + ".")
 	case utf8.RuneCountInString(text) > crewTextLimit:
-		return "", crewRefusal(fmt.Sprintf("This is too long. Write at most %d characters, and put the rest into a file.", crewTextLimit))
+		return "", crewRefusalError(fmt.Sprintf("This is too long. Write at most %d characters, and put the rest into a file.", crewTextLimit))
 	default:
 		return storable(text), nil
 	}

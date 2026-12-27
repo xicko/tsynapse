@@ -413,7 +413,7 @@ func TestAPromptIsCheckedBeforeItsTime(t *testing.T) {
 		"sessionId":      {SessionID: uuid.Must(uuid.NewV7()).String()},
 	} {
 		_, err := b.service.CheckPrompt(t.Context(), wrong)
-		var refused *core.RefusedPrompt
+		var refused *core.RefusedPromptError
 		if !errors.As(err, &refused) || refused.Field != field {
 			t.Errorf("%s: refused with %v", field, err)
 		}

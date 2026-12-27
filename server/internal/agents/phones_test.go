@@ -101,7 +101,7 @@ func TestWhatThePhoneShowsIsQuoted(t *testing.T) {
 	if len(phones.asked) != 1 || phones.asked[0].SessionID.String() != b.manager.ID || phones.asked[0].Tool != nodelink.PhoneTap || string(phones.asked[0].Arguments) != `{"element":"e7"}` {
 		t.Fatalf("asked %+v", phones.asked)
 	}
-	phones.err = core.AgentRefusal("You hold no phone.")
+	phones.err = core.AgentRefusalError("You hold no phone.")
 	if answer := b.use(workshop, b.manager, nodelink.PhoneTap, struct{}{}); !answer.Failed || answer.Text != "You hold no phone." || answer.Shown != "" {
 		t.Fatalf("a refusal = %+v", answer)
 	}

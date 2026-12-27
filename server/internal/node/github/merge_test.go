@@ -67,7 +67,7 @@ func TestNothingIsMergedAgainstARule(t *testing.T) {
 	} {
 		program, sent := writing(t, one.question, `{}`)
 		err := program.Merge(t.Context(), shop, 12, "abc", ByCommit)
-		if held, isHeld := errors.AsType[*NotDone](err); !isHeld || held.Hindrance != one.wanted || sent() != "" {
+		if held, isHeld := errors.AsType[*NotDoneError](err); !isHeld || held.Hindrance != one.wanted || sent() != "" {
 			t.Errorf("%s gives %v, and GitHub received %q", name, err, sent())
 		}
 	}
@@ -75,12 +75,12 @@ func TestNothingIsMergedAgainstARule(t *testing.T) {
 
 func TestARefusalIsToldApartFromSilence(t *testing.T) {
 	t.Parallel()
-	for answer, wanted := range map[string]NotDone{
+	for answer, wanted := range map[string]NotDoneError{
 		`{"message":"Head branch was modified","status":"409"}`:         {Hindrance: Moved},
 		`{"message":"Required status check is failing","status":"405"}`: {Hindrance: Refused, Said: "Required status check is failing"},
 	} {
 		program, _ := writing(t, ready(writer, clean), answer)
-		if held, isHeld := errors.AsType[*NotDone](program.Merge(t.Context(), shop, 12, "abc", ByCommit)); !isHeld || *held != wanted {
+		if held, isHeld := errors.AsType[*NotDoneError](program.Merge(t.Context(), shop, 12, "abc", ByCommit)); !isHeld || *held != wanted {
 			t.Errorf("%s gives %+v", answer, held)
 		}
 	}

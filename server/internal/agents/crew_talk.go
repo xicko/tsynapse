@@ -160,22 +160,22 @@ func (s *Service) mayWriteTo(ctx context.Context, asking seat, worker store.Agen
 	case !worker.IsWorker || worker.ProjectID == nil || *worker.ProjectID != asking.project.ID:
 		return errNotLeading
 	case worker.State == stateWaiting:
-		return crewRefusal(name + " waits for an answer of the owner, and a message would take its request back. Wait until the owner answered.")
+		return crewRefusalError(name + " waits for an answer of the owner, and a message would take its request back. Wait until the owner answered.")
 	case worker.WorktreeRemoved:
-		return crewRefusal(name + " cannot go on, because its worktree was removed. Start another worker.")
+		return crewRefusalError(name + " cannot go on, because its worktree was removed. Start another worker.")
 	case isUnlaunched(worker):
-		return crewRefusal(name + " has not started yet, because its computer is not ready.")
+		return crewRefusalError(name + " has not started yet, because its computer is not ready.")
 	case !s.isLinked(worker.NodeID):
-		return crewRefusal("The computer of " + name + " is not connected now, so the message cannot reach it.")
+		return crewRefusalError("The computer of " + name + " is not connected now, so the message cannot reach it.")
 	case reachOf(worker.ApprovalPolicy) > reachOf(mostOf(asking.session)):
-		return crewRefusal(name + " " + policyWords[worker.ApprovalPolicy] + ", which is more than you may do. Only the owner can write to it, or change that.")
+		return crewRefusalError(name + " " + policyWords[worker.ApprovalPolicy] + ", which is more than you may do. Only the owner can write to it, or change that.")
 	}
 	endedByManager, err := s.wasEndedByManager(ctx, worker)
 	if err != nil {
 		return err
 	}
 	if worker.State == stateStopped && !endedByManager {
-		return crewRefusal("The owner stopped " + name + ", so only the owner can let it go on.")
+		return crewRefusalError("The owner stopped " + name + ", so only the owner can let it go on.")
 	}
 	return s.crewHasRoom(ctx, asking.project, *asking.project.ManagerID, isResting(worker.State))
 }

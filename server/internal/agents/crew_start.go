@@ -33,10 +33,10 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 		return "", err
 	}
 	if wanted.Permissions != "" && !slices.Contains(policiesByReach, wanted.Permissions) {
-		return "", crewRefusal("These permissions do not exist. Choose one of " + strings.Join(policiesByReach, ", ") + ".")
+		return "", crewRefusalError("These permissions do not exist. Choose one of " + strings.Join(policiesByReach, ", ") + ".")
 	}
 	if len(wanted.Model) > modelLimit || len(wanted.Effort) > effortLimit {
-		return "", crewRefusal("There is no such model or effort.")
+		return "", crewRefusalError("There is no such model or effort.")
 	}
 	computer, err := s.computerNamed(ctx, asking, wanted.Computer)
 	if err != nil {
@@ -71,10 +71,10 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 func (s *Service) offersAgent(computer crewComputer, name string) error {
 	index := slices.IndexFunc(computer.providers, func(provider nodelink.AgentProvider) bool { return provider.Name == name })
 	if index < 0 {
-		return crewRefusal(computer.name + ": " + s.computerSays(computer) + ".")
+		return crewRefusalError(computer.name + ": " + s.computerSays(computer) + ".")
 	}
 	if trouble := s.troubleOf(computer.providers[index]); trouble != "" {
-		return crewRefusal(nameOf(name) + " cannot work on " + computer.name + trouble + ".")
+		return crewRefusalError(nameOf(name) + " cannot work on " + computer.name + trouble + ".")
 	}
 	return nil
 }
@@ -92,7 +92,7 @@ func (s *Service) policyOfWorker(ctx context.Context, manager store.AgentSession
 func (s *Service) branchFor(ctx context.Context, computer crewComputer, policy, wanted string) (string, error) {
 	if !computer.holdsRepository() {
 		if wanted != "" {
-			return "", crewRefusal("There is no Git repository on " + computer.name + ", so there is no branch to begin from.")
+			return "", crewRefusalError("There is no Git repository on " + computer.name + ", so there is no branch to begin from.")
 		}
 		return "", nil
 	}
@@ -111,7 +111,7 @@ func (s *Service) branchFor(ctx context.Context, computer crewComputer, policy, 
 		return "", nil
 	}
 	if known.Obstacle != "" {
-		return "", crewRefusal("No worktree can begin on " + computer.name + ": " + whyNoWorktree[known.Obstacle] + ".")
+		return "", crewRefusalError("No worktree can begin on " + computer.name + ": " + whyNoWorktree[known.Obstacle] + ".")
 	}
 	var names []string
 	for _, branch := range known.Branches {
@@ -121,9 +121,9 @@ func (s *Service) branchFor(ctx context.Context, computer crewComputer, policy, 
 		names = append(names, branch.Name)
 	}
 	if wanted == "" {
-		return "", crewRefusal("The folder on " + computer.name + " is on no branch now. Name the branch that the worker begins from: " + someOf(names) + ".")
+		return "", crewRefusalError("The folder on " + computer.name + " is on no branch now. Name the branch that the worker begins from: " + someOf(names) + ".")
 	}
-	return "", crewRefusal(computer.name + " has no such branch. It has " + someOf(names) + ". A branch from another computer has to be fetched there first.")
+	return "", crewRefusalError(computer.name + " has no such branch. It has " + someOf(names) + ". A branch from another computer has to be fetched there first.")
 }
 
 var whyNoWorktree = map[string]string{
@@ -176,7 +176,7 @@ func (s *Service) saidOfStart(ctx context.Context, computer crewComputer, id uui
 		if err := s.queries.OvertakeAgentCrewNotes(ctx, store.OvertakeAgentCrewNotesParams{WorkerID: id, At: s.now()}); err != nil {
 			return "", fmt.Errorf("note that a manager knows of a failed start: %w", err)
 		}
-		return "", crewRefusal("The worker did not start: " + oneLine(worker.Failure, detailLimit) + ".")
+		return "", crewRefusalError("The worker did not start: " + oneLine(worker.Failure, detailLimit) + ".")
 	}
 	said := s.named(worker, computer.name) + " " + s.doing(worker, false) + "."
 	if worker.WorktreeBranch != "" {

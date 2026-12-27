@@ -15,9 +15,9 @@ import (
 const crewLimitAction = "agent.crew.limit"
 
 const (
-	errCrewFull     = crewRefusal("12 workers of this project are at work, and more may not be at the same time. Wait for one of them, or stop one.")
-	errCrewStarts   = crewRefusal("This project started 30 workers within an hour, and may not start more now. End your turn and tell the owner. A message of the owner to you lifts this.")
-	errCrewMessages = crewRefusal("The agents of this project sent each other 60 messages within an hour, and may not send more now. End your turn and say what is open. A message of the owner to the manager lifts this.")
+	errCrewFull     = crewRefusalError("12 workers of this project are at work, and more may not be at the same time. Wait for one of them, or stop one.")
+	errCrewStarts   = crewRefusalError("This project started 30 workers within an hour, and may not start more now. End your turn and tell the owner. A message of the owner to you lifts this.")
+	errCrewMessages = crewRefusalError("The agents of this project sent each other 60 messages within an hour, and may not send more now. End your turn and say what is open. A message of the owner to the manager lifts this.")
 )
 
 type crewBoard struct {

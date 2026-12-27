@@ -46,10 +46,10 @@ var (
 )
 
 const (
-	errPageRefused   = crewRefusal("The hub did not get this page. Show it again.")
-	errOnlyReading   = crewRefusal("A session that may only read shows no pages and no pictures.")
-	errTooManyPages  = crewRefusal("This session has shown 100 MB of pages, and the hub keeps no more. Say it in text.")
-	errSessionPassed = crewRefusal("This session is over.")
+	errPageRefused   = crewRefusalError("The hub did not get this page. Show it again.")
+	errOnlyReading   = crewRefusalError("A session that may only read shows no pages and no pictures.")
+	errTooManyPages  = crewRefusalError("This session has shown 100 MB of pages, and the hub keeps no more. Say it in text.")
+	errSessionPassed = crewRefusalError("This session is over.")
 )
 
 type keptPage struct {

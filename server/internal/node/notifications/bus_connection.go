@@ -29,9 +29,9 @@ var (
 	errBusLogin   = errors.New("the session bus does not accept this user")
 )
 
-type busRefusal string
+type busRefusalError string
 
-func (r busRefusal) Error() string {
+func (r busRefusalError) Error() string {
 	return string(r)
 }
 
@@ -89,7 +89,7 @@ func (c *busConnection) ask(meanwhile func(*dbus.Message), scope, member string,
 			continue
 		}
 		if message.Type == dbus.TypeError {
-			return nil, busRefusal(header(message, dbus.FieldErrorName))
+			return nil, busRefusalError(header(message, dbus.FieldErrorName))
 		}
 		return message, nil
 	}

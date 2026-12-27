@@ -21,9 +21,9 @@ const (
 	noneFits       = "No notification fits."
 	takenOut       = "[number] and [link] stand for long numbers and links that were taken out."
 	whyLeftOut     = "because they may hold a code or a secret, or come from a bank or from an app that agents may not read. The owner finds them in tsynapse."
-	errBadTime     = core.AgentRefusal("Write a time with its zone, such as 2026-01-31T18:30:00+01:00.")
-	errTimeless    = core.AgentRefusal("since has to be earlier than before.")
-	errOtherPerson = core.AgentRefusal("This device belongs to another person, so you cannot read its notifications.")
+	errBadTime     = core.AgentRefusalError("Write a time with its zone, such as 2026-01-31T18:30:00+01:00.")
+	errTimeless    = core.AgentRefusalError("since has to be earlier than before.")
+	errOtherPerson = core.AgentRefusalError("This device belongs to another person, so you cannot read its notifications.")
 )
 
 type shownNotification struct {

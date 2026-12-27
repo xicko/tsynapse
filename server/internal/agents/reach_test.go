@@ -85,7 +85,7 @@ func TestAPlanSettlesItsPolicyWhenItIsMade(t *testing.T) {
 	}
 	wanted := scheduledFor("")
 	wanted.NodeID, wanted.ApprovalPolicy, wanted.PlanFirst = attic, "", true
-	var refused *core.RefusedPrompt
+	var refused *core.RefusedPromptError
 	if _, err := b.service.CheckPrompt(t.Context(), wanted); !errors.As(err, &refused) || refused.Field != "planFirst" {
 		t.Fatalf("a plan that nothing can follow was refused with %v", err)
 	}

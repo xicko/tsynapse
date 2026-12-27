@@ -40,7 +40,7 @@ type agentsStandIn struct {
 
 func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledPrompt) (core.CheckedPrompt, error) {
 	if wanted.SessionID != "" && wanted.SessionID != knownSession {
-		return core.CheckedPrompt{}, &core.RefusedPrompt{Field: "sessionId", Reason: "there is no such session"}
+		return core.CheckedPrompt{}, &core.RefusedPromptError{Field: "sessionId", Reason: "there is no such session"}
 	}
 	if wanted.SessionID != "" {
 		return core.CheckedPrompt{About: "Tidy up"}, nil

@@ -40,15 +40,15 @@ const (
 )
 
 const (
-	errUnknownTool  = core.AgentRefusal("The hub does not know this tool. It may run an older version of tsynapse.")
-	errBadArguments = core.AgentRefusal("The hub cannot read what you asked for.")
-	errBadApp       = core.AgentRefusal("Name the app by its package, such as com.example.app.")
-	errNoFile       = core.AgentRefusal("Name the APK by its path on your computer.")
-	errLongPath     = core.AgentRefusal("This path is too long.")
-	errNoText       = core.AgentRefusal("Say what to type, up to 1,000 characters.")
-	errNotASCII     = core.AgentRefusal("Only letters, digits and signs of ASCII can be typed on a phone, such as a to z, 0 to 9 and punctuation.")
-	errUnknownKey   = core.AgentRefusal("This key is not known. There are back, home, recents, menu, enter, delete, tab, escape, up, down, left and right.")
-	errNoDirection  = core.AgentRefusal("Name a direction, up, down, left or right, or all of x, y, to_x and to_y.")
+	errUnknownTool  = core.AgentRefusalError("The hub does not know this tool. It may run an older version of tsynapse.")
+	errBadArguments = core.AgentRefusalError("The hub cannot read what you asked for.")
+	errBadApp       = core.AgentRefusalError("Name the app by its package, such as com.example.app.")
+	errNoFile       = core.AgentRefusalError("Name the APK by its path on your computer.")
+	errLongPath     = core.AgentRefusalError("This path is too long.")
+	errNoText       = core.AgentRefusalError("Say what to type, up to 1,000 characters.")
+	errNotASCII     = core.AgentRefusalError("Only letters, digits and signs of ASCII can be typed on a phone, such as a to z, 0 to 9 and punctuation.")
+	errUnknownKey   = core.AgentRefusalError("This key is not known. There are back, home, recents, menu, enter, delete, tab, escape, up, down, left and right.")
+	errNoDirection  = core.AgentRefusalError("Name a direction, up, down, left or right, or all of x, y, to_x and to_y.")
 )
 
 var (
@@ -211,7 +211,7 @@ func (s *Service) take(ctx context.Context, user core.PhoneUser, wanted nodelink
 		return core.PhoneAnswer{}, err
 	}
 	if !isNew && wanted.Phone != "" && !s.isPhoneOf(ctx, use, wanted.Phone) {
-		return core.PhoneAnswer{}, core.AgentRefusal("You hold " + s.nameOfUse(ctx, use) + " already. Give it back before you take another one.")
+		return core.PhoneAnswer{}, core.AgentRefusalError("You hold " + s.nameOfUse(ctx, use) + " already. Give it back before you take another one.")
 	}
 	if use.IsSimulated && isNew {
 		s.recordUse(ctx, "take", use, core.Succeeded)

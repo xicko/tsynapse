@@ -36,12 +36,12 @@ var (
 	errJudgesAnOpinion = errors.New("an opinion gets no opinion of its own")
 )
 
-type cannotJudge struct {
+type cannotJudgeError struct {
 	provider string
 	reason   string
 }
 
-func (c cannotJudge) Error() string {
+func (c cannotJudgeError) Error() string {
 	return nameOf(c.provider) + " cannot be asked now: " + c.reason
 }
 
@@ -166,7 +166,7 @@ func (s *Service) mayJudge(ctx context.Context, judged store.AgentSession, about
 		return errNoSuchAgent
 	}
 	if reason := choices[index].Obstacle; reason != "" {
-		return cannotJudge{provider: provider, reason: reason}
+		return cannotJudgeError{provider: provider, reason: reason}
 	}
 	return nil
 }

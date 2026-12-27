@@ -38,12 +38,12 @@ const (
 	Refused   Hindrance = "refused"
 )
 
-type NotDone struct {
+type NotDoneError struct {
 	Hindrance Hindrance
 	Said      string
 }
 
-func (n *NotDone) Error() string {
+func (n *NotDoneError) Error() string {
 	return "GitHub did not do it: " + string(n.Hindrance)
 }
 
@@ -83,9 +83,9 @@ func (p Program) Merge(ctx context.Context, repository Repository, number int64,
 	case err != nil:
 		return err
 	case now.Hindrance != "":
-		return &NotDone{Hindrance: now.Hindrance}
+		return &NotDoneError{Hindrance: now.Hindrance}
 	case now.Head != head:
-		return &NotDone{Hindrance: Moved}
+		return &NotDoneError{Hindrance: Moved}
 	}
 	return notDone(p.write(ctx, http.MethodPut, pathOf(repository)+fmt.Sprintf("/pulls/%d/merge", number), map[string]string{"sha": head, "merge_method": ways[by]}))
 }
@@ -100,9 +100,9 @@ func notDone(err error) error {
 	case !isRefused || refused.Status == badLogin || !strings.HasPrefix(refused.Status, "4"):
 		return err
 	case refused.Status == hasMoved:
-		return &NotDone{Hindrance: Moved}
+		return &NotDoneError{Hindrance: Moved}
 	default:
-		return &NotDone{Hindrance: Refused, Said: refused.Message}
+		return &NotDoneError{Hindrance: Refused, Said: refused.Message}
 	}
 }
 

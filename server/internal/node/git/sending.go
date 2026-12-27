@@ -54,11 +54,11 @@ var (
 	unreachable = []string{"Could not resolve host", "Failed to connect", "Couldn't connect", "Connection refused", "Connection timed out", "Connection reset", "Operation timed out", "No route to host", "Network is unreachable"}
 )
 
-type Refused struct {
+type RefusedError struct {
 	Reason string
 }
 
-func (r *Refused) Error() string { return "the remote refused the branch" }
+func (r *RefusedError) Error() string { return "the remote refused the branch" }
 
 type setting struct {
 	name  string
@@ -170,7 +170,7 @@ func refusalOf(err error) error {
 	case says(signedOut):
 		return ErrSignedOut
 	default:
-		return &Refused{Reason: reasonOf(failed.reason)}
+		return &RefusedError{Reason: reasonOf(failed.reason)}
 	}
 }
 

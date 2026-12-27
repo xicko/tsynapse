@@ -9,9 +9,9 @@ import (
 	"github.com/xicko/tsynapse/server/internal/httperror"
 )
 
-type AgentRefusal string
+type AgentRefusalError string
 
-func (r AgentRefusal) Error() string {
+func (r AgentRefusalError) Error() string {
 	return string(r)
 }
 
@@ -20,5 +20,5 @@ func ToldToAgent(err error) error {
 	if !errors.As(err, &problem) || problem.Detail == "" {
 		return err
 	}
-	return AgentRefusal(strings.TrimSuffix(httperror.BeginLarge(problem.Detail), ".") + ".")
+	return AgentRefusalError(strings.TrimSuffix(httperror.BeginLarge(problem.Detail), ".") + ".")
 }

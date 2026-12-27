@@ -68,7 +68,7 @@ func TestWhoGetsNoFiles(t *testing.T) {
 		"desk":    errOwnComputer,
 		"diary":   errUnknownDevice,
 		"nowhere": errUnknownDevice,
-		"tablet":  core.AgentRefusal("tablet takes no files. The owner can turn on receiving files on it."),
+		"tablet":  core.AgentRefusalError("tablet takes no files. The owner can turn on receiving files on it."),
 	} {
 		if answer, err := service.Use(t.Context(), toSend(nodelink.DeviceSendAsk{Device: name, Path: "a.txt"}, nil)); !errors.Is(err, want) || answer.Question != nil {
 			t.Errorf("%s: %+v, %v, want %v", name, answer, err, want)

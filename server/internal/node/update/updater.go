@@ -208,14 +208,14 @@ type delay struct {
 
 func (d delay) Error() string { return d.reason }
 
-type busyComputer string
+type busyComputerError string
 
-func (b busyComputer) Error() string { return string(b) }
+func (b busyComputerError) Error() string { return string(b) }
 
 func (u *Updater) explain(ctx context.Context, err error) (wait time.Duration) {
 	var refused refusal
 	var later delay
-	var busy busyComputer
+	var busy busyComputerError
 	switch {
 	case ctx.Err() != nil:
 		return 0
@@ -280,7 +280,7 @@ func (u *Updater) obtain(ctx context.Context, wanted, obstacle string) (Program,
 	if program.Name != "" && !u.bringBack(target) {
 		if obstacle != "" {
 			u.postponed = wanted
-			return Program{}, busyComputer(obstacle)
+			return Program{}, busyComputerError(obstacle)
 		}
 		u.say(nodelink.UpdateRunning, onlyDownloads)
 		u.options.Logger.Info("a new version of tsyn is downloaded", "version", target.Release)

@@ -52,12 +52,12 @@ type PromptProgress struct {
 	Gone      bool
 }
 
-type RefusedPrompt struct {
+type RefusedPromptError struct {
 	Field  string
 	Reason string
 }
 
-func (r *RefusedPrompt) Error() string {
+func (r *RefusedPromptError) Error() string {
 	return r.Field + ": " + r.Reason
 }
 

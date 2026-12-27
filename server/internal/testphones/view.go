@@ -12,10 +12,10 @@ import (
 const (
 	elementPrefix = "e"
 
-	errUnseen         = core.AgentRefusal("Look at the phone first, with look_at_phone.")
-	errUnknownElement = core.AgentRefusal("The last answer has no element with this name. Look at the phone again.")
-	errNoPlace        = core.AgentRefusal("Name an element of the last answer, or x and y in the last picture.")
-	errOutside        = core.AgentRefusal("This is outside of the last picture.")
+	errUnseen         = core.AgentRefusalError("Look at the phone first, with look_at_phone.")
+	errUnknownElement = core.AgentRefusalError("The last answer has no element with this name. Look at the phone again.")
+	errNoPlace        = core.AgentRefusalError("Name an element of the last answer, or x and y in the last picture.")
+	errOutside        = core.AgentRefusalError("This is outside of the last picture.")
 )
 
 type view struct {

@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	errNoDevices        = crewRefusal("You may not use the devices of the owner, because this session only reads.")
-	errPlanBeforeDevice = crewRefusal("The owner has not approved your plan yet, so you may only look at the list of devices.")
+	errNoDevices        = crewRefusalError("You may not use the devices of the owner, because this session only reads.")
+	errPlanBeforeDevice = crewRefusalError("The owner has not approved your plan yet, so you may only look at the list of devices.")
 )
 
 func (s *Service) UseDeviceTools(tools core.DeviceTools) {

@@ -82,7 +82,7 @@ func TestAnAskedFileIsSentAndAFailureCanBeRead(t *testing.T) {
 		t.Fatalf("it says %q, %v", got, err)
 	}
 	got, err := sendWith(t, "1\n\n", "--ask", report+".gone")
-	var ended running.Ended
+	var ended running.EndedError
 	if !errors.As(err, &ended) || !strings.Contains(got, "a & b.txt.gone") || !strings.HasSuffix(got, "Press Enter to close this window") {
 		t.Fatalf("it says %q, %v", got, err)
 	}

@@ -50,7 +50,7 @@ func heavyPlaces(settingsFile string) (int, error) {
 }
 
 func exitCode(err error) (code int, isSaid bool) {
-	if ended, ok := errors.AsType[running.Ended](err); ok {
+	if ended, ok := errors.AsType[running.EndedError](err); ok {
 		return ended.Code, true
 	}
 	if errors.Is(err, install.ErrAtWork) {

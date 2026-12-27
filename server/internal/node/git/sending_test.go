@@ -226,7 +226,7 @@ func TestAPushNeverReplacesABranch(t *testing.T) {
 	b.write("a.txt", "two\n")
 	parcel := b.packed("")
 	there.read("branch", parcel.Branch, "main")
-	var refused *Refused
+	var refused *RefusedError
 	if err := b.program.Send(t.Context(), parcel); !errors.As(err, &refused) {
 		t.Fatalf("the push ended with %v", err)
 	}
@@ -277,7 +277,7 @@ func TestARemoteThatRefusesSaysWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.write("a.txt", "two\n")
-	var refused *Refused
+	var refused *RefusedError
 	if err := b.program.Send(t.Context(), b.packed("")); !errors.As(err, &refused) || refused.Reason != "This place is full." {
 		t.Fatalf("the push ended with %v, %+v", err, refused)
 	}

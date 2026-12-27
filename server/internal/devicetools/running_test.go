@@ -104,7 +104,7 @@ func TestTheOwnerIsNotAskedForACommandThatCannotRun(t *testing.T) {
 		_, service, other := running(t)
 		other.tries = test.tries
 		answer, err := service.Use(t.Context(), toRun(test.wanted, nil))
-		var refusal core.AgentRefusal
+		var refusal core.AgentRefusalError
 		if !errors.As(err, &refusal) || !strings.Contains(refusal.Error(), test.want) || answer.Question != nil || len(other.asked) != 0 {
 			t.Errorf("%s: %+v, %v, want %q", name, answer, err, test.want)
 		}
@@ -123,7 +123,7 @@ func TestNobodyLearnsWhichFoldersExistBeforeTheOwnerIsAsked(t *testing.T) {
 	} {
 		other.tries = refused
 		_, err := service.Use(t.Context(), wanted)
-		var refusal core.AgentRefusal
+		var refusal core.AgentRefusalError
 		if !errors.As(err, &refusal) {
 			t.Fatalf("%v: %v", refused, err)
 		}

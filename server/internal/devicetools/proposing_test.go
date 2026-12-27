@@ -88,10 +88,10 @@ func TestAnAgentIsToldWhatARuleCanName(t *testing.T) {
 	}{
 		"hidden device":   {nodelink.DeviceRuleAsk{When: "device-on", Device: "diary", Do: wake}, errUnknownDevice},
 		"hidden computer": {nodelink.DeviceRuleAsk{When: "device-on", Device: "desk", Do: []nodelink.DeviceDeed{{Kind: "wake", Device: "diary"}}}, errUnknownDevice},
-		"unknown problem": {nodelink.DeviceRuleAsk{When: "problem", Problem: "rain", Do: wake}, core.AgentRefusal("There is no such problem. There are: The disk of a computer is full.")},
-		"no job":          {nodelink.DeviceRuleAsk{When: "job-failed", Do: wake}, core.AgentRefusal("There is no such job. There are: Report; Clean up; clean up.")},
-		"two jobs":        {nodelink.DeviceRuleAsk{When: "device-on", Device: "desk", Do: []nodelink.DeviceDeed{{Kind: "run-job", Job: "Clean Up"}}}, core.AgentRefusal("Several are called that, so the rule cannot name this job. The owner has to rename one first.")},
-		"no tag":          {nodelink.DeviceRuleAsk{When: "tag", Tag: "Door", Do: wake}, core.AgentRefusal("There is no tag yet, and only the owner can make one.")},
+		"unknown problem": {nodelink.DeviceRuleAsk{When: "problem", Problem: "rain", Do: wake}, core.AgentRefusalError("There is no such problem. There are: The disk of a computer is full.")},
+		"no job":          {nodelink.DeviceRuleAsk{When: "job-failed", Do: wake}, core.AgentRefusalError("There is no such job. There are: Report; Clean up; clean up.")},
+		"two jobs":        {nodelink.DeviceRuleAsk{When: "device-on", Device: "desk", Do: []nodelink.DeviceDeed{{Kind: "run-job", Job: "Clean Up"}}}, core.AgentRefusalError("Several are called that, so the rule cannot name this job. The owner has to rename one first.")},
+		"no tag":          {nodelink.DeviceRuleAsk{When: "tag", Tag: "Door", Do: wake}, core.AgentRefusalError("There is no tag yet, and only the owner can make one.")},
 	} {
 		if answer, err := service.Use(t.Context(), proposal(one.wanted, nil)); !errors.Is(err, one.want) || answer.Question != nil {
 			t.Errorf("%s: %+v, %v, want %v", name, answer, err, one.want)

@@ -133,7 +133,7 @@ func TestWhatCannotBeWokenAsksNobody(t *testing.T) {
 	known, service := newTailnet()
 	known.why = huma.Error422UnprocessableEntity("no network card of this device is known yet")
 	for name, want := range map[string]error{
-		"attic": core.AgentRefusal("No network card of this device is known yet."),
+		"attic": core.AgentRefusalError("No network card of this device is known yet."),
 		"diary": errUnknownDevice, "guest": errUnknownDevice, "n2": errUnknownDevice, "twin": errSeveralDevices, " ": errNoDeviceNamed,
 	} {
 		if answer, err := service.Use(t.Context(), ask(nodelink.DeviceWake, name, nil)); !errors.Is(err, want) || answer.Question != nil {

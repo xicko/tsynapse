@@ -205,7 +205,7 @@ func (s *Service) troubleOf(provider nodelink.AgentProvider) string {
 func (s *Service) computerNamed(ctx context.Context, asking seat, name string) (crewComputer, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return crewComputer{}, crewRefusal("Name the computer, as list_computers gives it.")
+		return crewComputer{}, crewRefusalError("Name the computer, as list_computers gives it.")
 	}
 	computers, err := s.crewComputers(ctx, asking)
 	if err != nil {
@@ -216,17 +216,17 @@ func (s *Service) computerNamed(ctx context.Context, asking seat, name string) (
 	})
 	switch {
 	case len(found) == 0:
-		return crewComputer{}, crewRefusal("There is no such computer for this project. Look at list_computers.")
+		return crewComputer{}, crewRefusalError("There is no such computer for this project. Look at list_computers.")
 	case len(found) > 1:
-		return crewComputer{}, crewRefusal("Several computers are called that. The owner can give them other names.")
+		return crewComputer{}, crewRefusalError("Several computers are called that. The owner can give them other names.")
 	case !found[0].isLinked:
-		return crewComputer{}, crewRefusal(found[0].name + " is not connected now.")
+		return crewComputer{}, crewRefusalError(found[0].name + " is not connected now.")
 	}
 	if err := s.lookAt(ctx, asking, &found[0]); err != nil {
 		return crewComputer{}, err
 	}
 	if found[0].isSilent || found[0].folder == "" {
-		return crewComputer{}, crewRefusal(found[0].name + ": " + s.computerSays(found[0]) + ".")
+		return crewComputer{}, crewRefusalError(found[0].name + ": " + s.computerSays(found[0]) + ".")
 	}
 	return found[0], nil
 }

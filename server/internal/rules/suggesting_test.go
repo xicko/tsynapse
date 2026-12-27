@@ -76,7 +76,7 @@ func TestASuggestedRuleThatCannotWorkSaysWhy(t *testing.T) {
 		"full moon":      {core.SuggestedRule{Trigger: RuleTrigger{Kind: "full-moon", DeviceID: deskID}, Actions: []core.Action{wakeDesk}}, string(errNoSuch)},
 		"a desk at home": {core.SuggestedRule{Trigger: RuleTrigger{Kind: core.MomentHome, DeviceID: deskID}, Actions: []core.Action{wakeDesk}}, "The rule cannot work like this. trigger.deviceId: Only a phone or tablet of your own tells whether it is at home."},
 	} {
-		var told core.AgentRefusal
+		var told core.AgentRefusalError
 		if _, err := bench.service.TurnOn(bench.asCaller(), one.suggested); !errors.As(err, &told) || string(told) != one.want {
 			t.Errorf("%s: %v, want %q", name, err, one.want)
 		}

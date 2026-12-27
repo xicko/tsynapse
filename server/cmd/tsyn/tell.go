@@ -57,7 +57,7 @@ func runTell(ctx context.Context, arguments []string, input io.Reader, output io
 		finished.LastLine, result = running.Remembering(ctx, options.Args(), streams, tell.LongestLine)
 	}
 	finished.Took = clock.AwakeSince(began)
-	ended, isEnd := errors.AsType[running.Ended](result)
+	ended, isEnd := errors.AsType[running.EndedError](result)
 	if ctx.Err() != nil || ended.WasInterrupted() || result != nil && !isEnd {
 		return result
 	}

@@ -19,11 +19,11 @@ const (
 	longestWords = 200
 	longestText  = 500
 
-	errNoPerson = core.AgentRefusal("A rule belongs to a person, and nobody with a login gave you this task.")
-	errNoDeeds  = core.AgentRefusal("Say one to three things that the rule does.")
-	errPerHour  = core.AgentRefusal("A rule runs from 1 to 60 times in an hour.")
-	errTooLong  = core.AgentRefusal("A name has up to 100 letters, words to look for up to 200 and a message up to 500.")
-	errNoSuch   = core.AgentRefusal("A rule cannot do that. The description of this tool lists what can start a rule and what it can do.")
+	errNoPerson = core.AgentRefusalError("A rule belongs to a person, and nobody with a login gave you this task.")
+	errNoDeeds  = core.AgentRefusalError("Say one to three things that the rule does.")
+	errPerHour  = core.AgentRefusalError("A rule runs from 1 to 60 times in an hour.")
+	errTooLong  = core.AgentRefusalError("A name has up to 100 letters, words to look for up to 200 and a message up to 500.")
+	errNoSuch   = core.AgentRefusalError("A rule cannot do that. The description of this tool lists what can start a rule and what it can do.")
 )
 
 func (s *Service) UseJobs(jobs core.JobNames) {
@@ -119,5 +119,5 @@ func toldToAgent(err error) error {
 	for place, reason := range problem.Errors {
 		reasons[place] = strings.TrimPrefix(reason.Location, "body.") + ": " + reason.Message
 	}
-	return core.AgentRefusal("The rule cannot work like this. " + strings.Join(reasons, ". ") + ".")
+	return core.AgentRefusalError("The rule cannot work like this. " + strings.Join(reasons, ". ") + ".")
 }

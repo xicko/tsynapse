@@ -30,11 +30,11 @@ const (
 )
 
 const (
-	errNoPhone      = core.AgentRefusal("You hold no phone. Take one with take_phone first.")
-	errUnused       = core.AgentRefusal("You did not use the phone for 10 minutes, so it is free for others now. Take it again with take_phone.")
-	errTakenBack    = core.AgentRefusal("The owner took the phone back. Do not go on with it, and say in your answer what is open. You can take a phone again after the owner wrote to you.")
-	errNoneMarked   = core.AgentRefusal("The owner has given no phone to agents for tests.")
-	errUnknownPhone = core.AgentRefusal("There is no phone for tests with this name. Look at list_phones.")
+	errNoPhone      = core.AgentRefusalError("You hold no phone. Take one with take_phone first.")
+	errUnused       = core.AgentRefusalError("You did not use the phone for 10 minutes, so it is free for others now. Take it again with take_phone.")
+	errTakenBack    = core.AgentRefusalError("The owner took the phone back. Do not go on with it, and say in your answer what is open. You can take a phone again after the owner wrote to you.")
+	errNoneMarked   = core.AgentRefusalError("The owner has given no phone to agents for tests.")
+	errUnknownPhone = core.AgentRefusalError("There is no phone for tests with this name. Look at list_phones.")
 )
 
 type candidate struct {
@@ -141,7 +141,7 @@ func (s *Service) waitForPhone(ctx context.Context, user core.PhoneUser, asked n
 	for {
 		rung := s.bell.next()
 		use, err := s.takeFree(ctx, user, asked.Phone)
-		var busy busyPhones
+		var busy busyPhonesError
 		if !errors.As(err, &busy) {
 			return use, err
 		}
@@ -152,14 +152,14 @@ func (s *Service) waitForPhone(ctx context.Context, user core.PhoneUser, asked n
 			if ctx.Err() != nil {
 				return use, ctx.Err()
 			}
-			return use, core.AgentRefusal(busy.Error())
+			return use, core.AgentRefusalError(busy.Error())
 		}
 	}
 }
 
-type busyPhones string
+type busyPhonesError string
 
-func (b busyPhones) Error() string {
+func (b busyPhonesError) Error() string {
 	return string(b)
 }
 
@@ -194,7 +194,7 @@ func (s *Service) takeFree(ctx context.Context, user core.PhoneUser, wanted stri
 			return use, err
 		}
 	}
-	return store.TestPhoneUse{}, busyPhones("No phone is free for you now.\n" + s.describeAll(ctx, candidates) + "\nCall take_phone with wait_seconds to wait for it." + orSimulated(user))
+	return store.TestPhoneUse{}, busyPhonesError("No phone is free for you now.\n" + s.describeAll(ctx, candidates) + "\nCall take_phone with wait_seconds to wait for it." + orSimulated(user))
 }
 
 func (s *Service) simulate(ctx context.Context, user core.PhoneUser) (store.TestPhoneUse, error) {

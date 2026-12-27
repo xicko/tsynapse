@@ -54,7 +54,7 @@ func (e *Executor) writeToPullRequest(ctx context.Context, body json.RawMessage,
 	if err == nil {
 		return nodelink.AgentPullRequestDone{}, nil
 	}
-	if held, isHeld := errors.AsType[*github.NotDone](err); isHeld {
+	if held, isHeld := errors.AsType[*github.NotDoneError](err); isHeld {
 		return nodelink.AgentPullRequestDone{Hindrance: string(held.Hindrance), Said: cut(held.Said, saidLimit)}, nil
 	}
 	met, err := e.metOnTheWay(err)
