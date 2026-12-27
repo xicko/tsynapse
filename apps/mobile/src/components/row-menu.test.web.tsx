@@ -61,6 +61,7 @@ test('a screen reader hears whose menu it is', async () => {
   await press('Escape');
   await doing(() => document.querySelector<HTMLElement>('button[aria-label^="picks"]')?.click());
   expect(menu()?.getAttribute('aria-label')).toBe('picks');
+  await press('Escape');
 });
 
 test('a click presses the row, and a right click opens its menu', async () => {
