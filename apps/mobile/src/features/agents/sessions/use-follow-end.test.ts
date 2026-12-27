@@ -64,3 +64,21 @@ test('a list that gets shorter while something opens above it goes on following'
   act(() => expect(end.current.moved({ offset: 1_300, viewport: 580, content: 1_990 })).toBe(true));
   expect(end.current.following).toBe(false);
 });
+
+test('a small step of the list itself is not taken for a reader when a line opens above it', () => {
+  const { end, stayAtEnd } = followed();
+  act(() => void end.current.moved(place(1_400)));
+  act(() => void end.current.moved({ offset: 1_398, viewport: 480, content: 2_000 }));
+  expect(end.current.following).toBe(true);
+  end.current.resized();
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
+});
+
+test('a reader who goes up while a line opens above the list is not pulled back', () => {
+  const { end, stayAtEnd } = followed();
+  act(() => void end.current.moved(place(1_400)));
+  act(() => expect(end.current.moved({ offset: 1_300, viewport: 480, content: 2_000 })).toBe(true));
+  end.current.resized();
+  expect(end.current.following).toBe(false);
+  expect(stayAtEnd).not.toHaveBeenCalled();
+});

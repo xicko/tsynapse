@@ -25,7 +25,14 @@ export function placeOf({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>
 
 export function useFollowEnd(opensAtEnd = true) {
   const list = useRef<ListHandle>(null);
-  const known = useRef({ offset: 0, left: 0, content: 0, following: opensAtEnd, isHeld: false });
+  const known = useRef({
+    offset: 0,
+    left: 0,
+    content: 0,
+    viewport: 0,
+    following: opensAtEnd,
+    isHeld: false,
+  });
   const [following, setFollowing] = useState(opensAtEnd);
 
   const follow = (next: boolean) => {
@@ -54,9 +61,11 @@ export function useFollowEnd(opensAtEnd = true) {
     moved: ({ offset, viewport, content }: ScrollPlace): boolean => {
       const left = content - viewport - offset;
       const pulledUp = Math.max(0, known.current.content - content);
-      const movedUp = offset < known.current.offset - pulledUp - 1 && left > known.current.left + 1;
-      Object.assign(known.current, { offset, left, content });
-      if (movedUp) follow(left <= slack);
+      const covered = Math.max(0, known.current.viewport - viewport);
+      const gone = left - covered;
+      const movedUp = offset < known.current.offset - pulledUp - 1 && gone > known.current.left + 1;
+      Object.assign(known.current, { offset, left, content, viewport });
+      if (movedUp) follow(gone <= slack);
       else if (left <= endZone) follow(true);
       return movedUp;
     },
