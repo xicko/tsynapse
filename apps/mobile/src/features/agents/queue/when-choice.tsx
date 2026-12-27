@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Button, FieldNote, Reveal } from '@tsynapse/ui';
 import { Segments } from '@tsynapse/ui/choices/segments';
@@ -9,8 +10,8 @@ import { isOffered, useSessionProvider } from '../use-providers';
 import { useWhenStore, type When } from './when-store';
 
 const choices: readonly { readonly value: When; readonly label: string }[] = [
-  { value: 'now', label: 'Now' },
-  { value: 'after_turn', label: 'After this turn' },
+  { value: 'now', label: t`Now` },
+  { value: 'after_turn', label: t`After this turn` },
 ];
 
 export function useWhen(session: AgentSession) {
@@ -33,7 +34,7 @@ type WhenChoiceProps = {
 export function WhenChoice({ hasMessage, computer, choice, onLater }: WhenChoiceProps) {
   const { when, choose, inTurn, lacksQueue } = choice;
   const hint = lacksQueue
-    ? `This goes into the running turn. Update tsynapse on ${computer} to queue messages.`
+    ? t`This goes into the running turn. Update tsynapse on ${computer} to queue messages.`
     : undefined;
   return (
     <Reveal open={inTurn && hasMessage} follows inGap="$2">
@@ -41,23 +42,21 @@ export function WhenChoice({ hasMessage, computer, choice, onLater }: WhenChoice
         <XStack gap="$2">
           <View flex={2}>
             <Segments
-              label="When the agent gets the message"
+              label={t`When the agent gets the message`}
               choices={choices}
               selected={when}
               onSelect={choose}
             />
           </View>
           <Button
-            aria-label="Send later"
+            aria-label={t`Send later`}
             flex={1}
             height="auto"
             minH="$8"
             px="$2"
             aria-haspopup="dialog"
             onPress={onLater}
-          >
-            Later…
-          </Button>
+          >{t`Later…`}</Button>
         </XStack>
         <FieldNote hint={hint} />
       </YStack>

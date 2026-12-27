@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApprovalRule } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
 import { IconButton, Text } from '@tsynapse/ui';
@@ -45,7 +46,7 @@ function AllowedCommand({ rule, computer, now }: RowProps) {
         </Text>
       </YStack>
       <IconButton
-        label={`Ask again about ${rule.line}`}
+        label={t`Ask again about ${{ line: rule.line }}`}
         icon={Trash2}
         busy={isPending}
         disabled={isPending}
@@ -64,12 +65,12 @@ export function AllowedCommandsScreen() {
     <View flex={1} bg="$background">
       <GroupedList
         query={query}
-        loading="Loading the allowed commands…"
+        loading={t`Loading the allowed commands…`}
         shape={<SkeletonGroup rows={3} end={20} />}
-        failed="Could not load the allowed commands"
+        failed={t`Could not load the allowed commands`}
         empty={{
-          title: 'Every command asks',
-          message: 'Choose “Always…” when an agent asks for one, and it comes here.',
+          title: t`Every command asks`,
+          message: t`Choose “Always…” when an agent asks for one, and it comes here.`,
           isPlain: true,
         }}
         keyOf={({ id }) => id}

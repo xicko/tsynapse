@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus, Shapes } from '@tamagui/lucide-icons';
 import { Button, PageTabs } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -38,19 +39,19 @@ import { useShownAgents, type ShownAgents } from './use-shown-agents';
 type AgentsTabName = 'agents' | 'left' | 'artifacts' | 'unpushed' | 'load' | 'limits' | 'archive';
 
 const start = {
-  label: 'Start an agent',
+  label: t`Start an agent`,
   icon: Plus,
   onPress: () => router.push(startHref()),
 };
 
 const noAgent = {
-  title: 'Choose an agent',
-  message: 'What it does and what it asks appear here.',
+  title: t`Choose an agent`,
+  message: t`What it does and what it asks appear here.`,
 };
 
 const nothingOpen = {
-  title: 'Choose what to look at',
-  message: 'It opens here, beside the chat with its agent.',
+  title: t`Choose what to look at`,
+  message: t`It opens here, beside the chat with its agent.`,
 };
 
 function StartBar() {
@@ -80,13 +81,17 @@ function useAgentsTabs() {
   const { data: todos } = useOpenTodos();
   const { data: toReview } = useToReview();
   return [
-    { name: 'agents', label: 'Agents', icon: Bot },
-    { name: 'left', label: 'Left for you', icon: ListTodo, count: todos?.length },
-    { name: 'artifacts', label: 'Artifacts', icon: Shapes, count: toReview?.length },
-    { name: 'unpushed', label: 'Not pushed', icon: GitBranch },
-    { name: 'load', label: 'Load', icon: Cpu },
-    { name: 'limits', label: 'Limits', icon: Gauge },
-    { name: 'archive', label: 'Archive', icon: Archive },
+    { name: 'agents', label: t`Agents`, icon: Bot },
+    { name: 'left', label: t`Left for you`, icon: ListTodo, count: todos?.length },
+    { name: 'artifacts', label: t`Artifacts`, icon: Shapes, count: toReview?.length },
+    { name: 'unpushed', label: t`Not pushed`, icon: GitBranch },
+    { name: 'load', label: t`Load`, icon: Cpu },
+    { name: 'limits', label: t`Limits`, icon: Gauge },
+    {
+      name: 'archive',
+      label: t({ message: 'Archive', context: 'the tab with archived sessions' }),
+      icon: Archive,
+    },
   ] as const;
 }
 
@@ -150,7 +155,7 @@ export function AgentsScreen() {
   const { requests, sessions, projects, conversations } = shown;
   return (
     <View flex={1} bg="$background">
-      <PageTabs label="Parts of agents" tabs={tabs} selected={tab} onSelect={setTab}>
+      <PageTabs label={t`Parts of agents`} tabs={tabs} selected={tab} onSelect={setTab}>
         {tab === 'left' ? <TodosScreen /> : null}
         {tab === 'artifacts' ? (
           <WithDetails shown={shown} nothing={nothingOpen}>

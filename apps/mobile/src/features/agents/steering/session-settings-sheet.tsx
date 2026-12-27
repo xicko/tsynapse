@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { BottomSheet, confirm, Reveal, Text } from '@tsynapse/ui';
@@ -53,9 +54,7 @@ function RunsNow({ session }: SettingsRequest) {
   const words = [model, model && effortOf(data)].filter(Boolean).join(' · ');
   return (
     <YStack gap="$1">
-      <Text fontSize="$2" color="$textMuted">
-        Runs now
-      </Text>
+      <Text fontSize="$2" color="$textMuted">{t`Runs now`}</Text>
       {words ? <Text fontWeight="600">{words}</Text> : null}
       {instead ? <Text>{`${instead}.`}</Text> : null}
     </YStack>
@@ -66,7 +65,7 @@ function SettingsForm({ session }: SettingsRequest) {
   const provider = useSessionProvider(session);
   const [wanted, setWanted] = useState(settingsOf(session));
   const change = useChangeSettings(session.id);
-  const form = useSheetForm({ sheetId, fields: [], failed: 'Could not change the session' });
+  const form = useSheetForm({ sheetId, fields: [], failed: t`Could not change the session` });
   const organize = useOrganizeSession(session);
   const [atLimit, setAtLimit] = useState(choiceOf(session));
   const efforts = provider ? effortsFor(provider, wanted.model) : [];
@@ -111,19 +110,17 @@ function SettingsForm({ session }: SettingsRequest) {
           onChange={(policy) => setWanted({ ...wanted, policy: policy ?? wanted.policy })}
           problem={
             wanted.policy === 'auto' && !isOffered(provider, 'auto')
-              ? `Not possible yet here. Update tsynapse and ${providerName(session.provider)} on this computer.`
+              ? t`Not possible yet here. Update tsynapse and ${{ providerName: providerName(session.provider) }} on this computer.`
               : undefined
           }
         />
         <LimitChoice session={session} choice={atLimit} onChange={setAtLimit} />
       </YStack>
       <Reveal open={isLater} inGap="$4">
-        <Text fontSize="$2" color="$textMuted">
-          Codex goes by this from its next turn on.
-        </Text>
+        <Text fontSize="$2" color="$textMuted">{t`Codex goes by this from its next turn on.`}</Text>
       </Reveal>
       <FormButtons
-        submitLabel="Change"
+        submitLabel={t`Change`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -136,7 +133,7 @@ function SettingsForm({ session }: SettingsRequest) {
 
 export function SessionSettingsSheet({ payload }: SheetProps<'session-settings-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Change this session">
+    <BottomSheet id={sheetId} title={t`Change this session`}>
       {payload ? <SettingsForm session={payload.session} /> : null}
     </BottomSheet>
   );

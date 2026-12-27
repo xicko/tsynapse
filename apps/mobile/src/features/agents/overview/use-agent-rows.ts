@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 
@@ -22,11 +23,11 @@ type RowsOptions = {
 };
 
 const allAgents = {
-  loading: 'Loading agents…',
-  failed: 'Could not load agents',
+  loading: t`Loading agents…`,
+  failed: t`Could not load agents`,
   empty: {
-    title: 'No agents yet',
-    message: 'Start Claude Code or Codex on any of your computers and follow it from here.',
+    title: t`No agents yet`,
+    message: t`Start Claude Code or Codex on any of your computers and follow it from here.`,
   },
 } as const;
 
@@ -64,11 +65,11 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
     hasInItsNames(item, computers.nameOf(item.session.nodeId), search),
   );
   const nobody = {
-    title: 'No agent found',
-    message: `No title, folder, computer or message has all of “${search}”.`,
+    title: t`No agent found`,
+    message: t`No title, folder, computer or message has all of “${search}”.`,
     isPlain: true,
   };
-  const page = { listId: `found ${columns}`, loading: 'Searching…', failed: 'Could not search' };
+  const page = { listId: `found ${columns}`, loading: t`Searching…`, failed: t`Could not search` };
   if (isTooOld)
     return { ...page, empty: { ...hubNeedsUpdate, isPlain: true }, query: withRows(found, []) };
   const asksComputers = hosts.length > 0 && search.length >= shortestSearch;
@@ -92,7 +93,7 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
   const more: OverviewRow = {
     kind: 'more',
     key: 'more',
-    title: 'Show more agents',
+    title: t`Show more agents`,
     show: () => setOpened(search),
   };
   const computersToAsk: OverviewRow = { kind: 'computers', key: 'computers', hosts, words: search };

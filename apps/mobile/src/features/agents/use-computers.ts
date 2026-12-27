@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 
@@ -28,7 +29,7 @@ export function useComputers(): Computers {
     nameOf: (nodeId) => {
       const node = get(nodeId);
       if (node) return node.displayName;
-      return data ? 'Unknown computer' : '…';
+      return data ? t`Unknown computer` : '…';
     },
     refetch: () => void refetch(),
   };
@@ -43,6 +44,6 @@ export function useDeviceName(deviceId: string | undefined): string {
     enabled: Boolean(deviceId),
   });
   const device = data?.items.find(({ id }) => id === deviceId);
-  if (device?.current) return 'this device';
-  return device?.displayName ?? 'another device';
+  if (device?.current) return t`this device`;
+  return device?.displayName ?? t`another device`;
 }

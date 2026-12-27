@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { revealHidden } from './text/plain-text';
@@ -10,27 +11,27 @@ export type ApprovalPolicy = AgentSession['approvalPolicy'];
 export const policies = [
   {
     value: 'ask',
-    title: 'Ask me first',
-    short: 'asks first',
-    explanation: 'Looks around and asks before each change.',
+    title: t`Ask me first`,
+    short: t`asks first`,
+    explanation: t`Looks around and asks before each change.`,
   },
   {
     value: 'edit',
-    title: 'Change files on its own',
-    short: 'changes files on its own',
-    explanation: 'Changes files in its folder without asking. It asks for everything beyond that.',
+    title: t`Change files on its own`,
+    short: t`changes files on its own`,
+    explanation: t`Changes files in its folder without asking. It asks for everything beyond that.`,
   },
   {
     value: 'auto',
-    title: 'Auto, with a safety check',
-    short: 'auto',
-    explanation: 'Runs commands without asking. Its safety check can be wrong.',
+    title: t`Auto, with a safety check`,
+    short: t`auto`,
+    explanation: t`Runs commands without asking. Its safety check can be wrong.`,
   },
   {
     value: 'read_only',
-    title: 'Only read',
-    short: 'only reads',
-    explanation: 'Changes nothing and never asks.',
+    title: t`Only read`,
+    short: t`only reads`,
+    explanation: t`Changes nothing and never asks.`,
   },
 ] as const satisfies readonly {
   readonly value: ApprovalPolicy;
@@ -44,7 +45,7 @@ export function providerName(provider: string): string {
 }
 
 export function companyName(provider: string): string {
-  return companyNames[provider] ?? 'its maker';
+  return companyNames[provider] ?? t`its maker`;
 }
 
 export function warningOf(policy: ApprovalPolicy | undefined): string | undefined {
@@ -66,35 +67,36 @@ type Running = Pick<AgentSession, 'approvalPolicy' | 'provider' | 'runningPolicy
 function whyNotAuto({ provider, withoutAuto }: Running): string {
   switch (withoutAuto) {
     case 'model':
-      return 'this model has no Auto';
+      return t`this model has no Auto`;
     case 'program':
-      return `${providerName(provider)} on this computer needs an update for Auto`;
+      return t`${{ providerName: providerName(provider) }} on this computer needs an update for Auto`;
     case 'computer':
-      return 'tsynapse on this computer needs an update for Auto';
+      return t`tsynapse on this computer needs an update for Auto`;
     case 'refused':
     case undefined:
-      return `${providerName(provider)} offers no Auto here`;
+      return t`${{ providerName: providerName(provider) }} offers no Auto here`;
   }
 }
 
 export function insteadOfAuto(session: Running): string | undefined {
   const { runningPolicy } = session;
   if (!runningPolicy) return undefined;
-  const does = { ask: 'Asks', edit: 'Asks beyond its folder', read_only: 'Only reads' } as const;
-  return `${does[runningPolicy]}, because ${whyNotAuto(session)}`;
+  const does = { ask: t`Asks`, edit: t`Asks beyond its folder`, read_only: t`Only reads` } as const;
+  return t`${{ does: does[runningPolicy] }}, because ${{ why: whyNotAuto(session) }}`;
 }
 
 const shortReasons = {
-  model: () => 'this model has no Auto',
-  program: ({ provider }: Running) => `${providerName(provider)} needs an update`,
-  computer: () => 'tsynapse needs an update',
-  refused: () => 'no Auto here',
+  model: () => t`this model has no Auto`,
+  program: ({ provider }: Running) =>
+    t`${{ providerName: providerName(provider) }} needs an update`,
+  computer: () => t`tsynapse needs an update`,
+  refused: () => t`no Auto here`,
 } as const;
 
 export function insteadOfAutoInShort(session: Running): string | undefined {
   const { runningPolicy, withoutAuto = 'refused' } = session;
   if (!runningPolicy) return undefined;
-  const does = { ask: 'Asks', edit: 'Changes files', read_only: 'Only reads' } as const;
+  const does = { ask: t`Asks`, edit: t`Changes files`, read_only: t`Only reads` } as const;
   return `${does[runningPolicy]}: ${shortReasons[withoutAuto](session)}`;
 }
 
@@ -107,5 +109,5 @@ export function workplaceName({
   question,
   directory,
 }: Pick<AgentSession, 'question' | 'directory'>): string {
-  return question ? 'Question' : folderName(directory);
+  return question ? t`Question` : folderName(directory);
 }

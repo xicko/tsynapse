@@ -1,13 +1,14 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentPrompt, AgentSession } from '@tsynapse/api';
 
 import { useRecentSessions } from './overview/overview-queries';
 import { isOffered, useProviderAt } from './use-providers';
 
 const lacks = {
-  computer: 'This computer has no Auto.',
-  program: 'This computer has no Auto.',
-  model: 'This model has no Auto.',
-  refused: 'Auto was not possible there last time.',
+  computer: t`This computer has no Auto.`,
+  program: t`This computer has no Auto.`,
+  model: t`This model has no Auto.`,
+  refused: t`Auto was not possible there last time.`,
 } as const;
 
 function lastInAuto(sessions: readonly AgentSession[], agent: AgentPrompt) {
@@ -36,5 +37,5 @@ export function useNoAutoAtNight(
   const { data: sessions = [] } = useRecentSessions();
   if ((session ?? agent).approvalPolicy !== 'auto') return undefined;
   const reason = reasonOf(there, session ?? lastInAuto(sessions, agent));
-  return reason && `${lacks[reason]} It would wait for your answer at night.`;
+  return reason && t`${{ lack: lacks[reason] }} It would wait for your answer at night.`;
 }

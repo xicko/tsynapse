@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, Node } from '@tsynapse/api';
 
 import { clockTime } from '@/time/format-time';
@@ -15,13 +16,13 @@ export function standstillOf(
   if (state !== 'starting' && state !== 'working') return undefined;
   if (computer?.connected === false) {
     const since = computer.disconnectedAt;
-    if (!since) return 'Computer away';
+    if (!since) return t`Computer away`;
     return now - Date.parse(since) < shortBreak
       ? undefined
-      : `Computer away since ${clockTime(since, now)}`;
+      : t`Computer away since ${{ clockTime: clockTime(since, now) }}`;
   }
-  if (isPaused) return 'Paused, the limit is 0%';
+  if (isPaused) return t`Paused, the limit is 0%`;
   if (!quietSince) return undefined;
-  const quiet = `Quiet since ${clockTime(quietSince, now)}`;
-  return lastTool ? `${quiet}, last: ${revealHidden(lastTool)}` : quiet;
+  const quiet = t`Quiet since ${{ clockTime: clockTime(quietSince, now) }}`;
+  return lastTool ? t`${quiet}, last: ${{ revealHidden: revealHidden(lastTool) }}` : quiet;
 }

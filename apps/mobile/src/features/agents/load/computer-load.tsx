@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { ComputerLoad as Load, SessionLoad } from '@tsynapse/api';
 import { Card, Group, Row, Section, Text, withoutPicture } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -19,8 +19,8 @@ import { memoryDivision, memoryShown, percentShown, processorDivision } from './
 function SessionRow({ sessionId, processor, memory }: SessionLoad) {
   const query = useSession(sessionId);
   const { data: session, error } = query;
-  useTellMissing(query, 'names of agents');
-  const title = session ? revealHidden(session.title) : isMissing(error) ? 'Unknown agent' : '…';
+  useTellMissing(query, t`names of agents`);
+  const title = session ? revealHidden(session.title) : isMissing(error) ? t`Unknown agent` : '…';
   const detail = session && workplaceName(session);
   const share = percentShown(processor);
   const held = memoryShown(memory);
@@ -30,7 +30,7 @@ function SessionRow({ sessionId, processor, memory }: SessionLoad) {
       titleLines={1}
       detail={detail}
       icon={withoutPicture('a list of sessions, all the same')}
-      label={[title, detail, `${share} of the processor`, `${held} of memory`]
+      label={[title, detail, t`${share} of the processor`, t`${held} of memory`]
         .filter(Boolean)
         .join(', ')}
       trailing={
@@ -58,20 +58,18 @@ export function ComputerLoad({ name, load }: ComputerLoadProps) {
     <Section label={name}>
       <Card gap="$4" testID="computer-load">
         <DivisionBar
-          title="Processor"
+          title={t`Processor`}
           whole={plural(count, { one: '# thread', other: '# threads' })}
           division={processorDivision(load)}
         />
         <DivisionBar
-          title="Memory"
+          title={t`Memory`}
           whole={memoryShown(load.memory.total)}
           division={memoryDivision(load)}
         />
         {load.limit ? <ComputerLimit name={name} nodeId={load.nodeId} held={load.limit} /> : null}
         {load.sessions.length === 0 ? (
-          <Text fontSize="$2" color="$textMuted">
-            No agent runs here now.
-          </Text>
+          <Text fontSize="$2" color="$textMuted">{t`No agent runs here now.`}</Text>
         ) : null}
       </Card>
       {load.sessions.length > 0 ? (

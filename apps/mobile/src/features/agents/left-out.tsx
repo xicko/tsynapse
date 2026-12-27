@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Card, Section, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -8,7 +9,7 @@ type LeftOutRow = { readonly key: string; readonly title: string; readonly messa
 export function LeftOut({ rows }: { readonly rows: readonly LeftOutRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <Section label="Not shown">
+    <Section label={t`Not shown`}>
       <Card gap="$3">
         {rows.map(({ key, title, message }) => (
           <YStack key={key} gap="$1">

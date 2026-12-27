@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Shrink } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Section, Text } from '@tsynapse/ui';
@@ -34,12 +35,12 @@ export function openRoom(session: AgentSession) {
 
 function Conversation({ session }: RoomRequest) {
   const { room } = session;
-  if (!room) return <Text color="$textMuted">The agent tells it after its next answer.</Text>;
+  if (!room) return <Text color="$textMuted">{t`The agent tells it after its next answer.`}</Text>;
   return (
     <Meter
-      name="Conversation"
+      name={t`Conversation`}
       percent={percentOf(room)}
-      note={`${inThousands(room.used)} of ${inThousands(room.size)} tokens`}
+      note={t`${{ used: inThousands(room.used) }} of ${{ size: inThousands(room.size) }} tokens`}
     />
   );
 }
@@ -52,18 +53,16 @@ function MakeRoom({ session }: RoomRequest) {
     <YStack gap="$3">
       <Text fontSize="$2" color="$textMuted">
         {inTurn
-          ? 'Possible when the agent is done with its turn.'
-          : 'The agent sums up the conversation. Details can get lost.'}
+          ? t`Possible when the agent is done with its turn.`
+          : t`The agent sums up the conversation. Details can get lost.`}
       </Text>
-      <Failure what="Make room" error={message.error} />
+      <Failure what={t`Make room`} error={message.error} />
       <Button
         icon={Shrink}
         busy={message.isPending}
         disabled={inTurn}
         onPress={() => message.mutate({ text: makesRoom, attachments: [], comments: [], key })}
-      >
-        Make room
-      </Button>
+      >{t`Make room`}</Button>
     </YStack>
   );
 }
@@ -78,7 +77,7 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
       <Conversation session={session} />
       {isOffered(provider, 'room') ? <MakeRoom session={session} /> : null}
       {limits.length > 0 ? (
-        <Section label="Your subscription">
+        <Section label={t`Your subscription`}>
           <YStack gap="$4">
             {limits.map(({ name, used, resetsAt }) => (
               <Meter
@@ -86,7 +85,9 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
                 name={revealHidden(name)}
                 percent={used}
                 note={
-                  resetsAt ? `Starts again ${timeUntil(resetsAt, now)}` : 'Reset time not known'
+                  resetsAt
+                    ? t`Starts again ${{ time: timeUntil(resetsAt, now) }}`
+                    : t`Reset time not known`
                 }
               />
             ))}
@@ -99,7 +100,7 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
 
 export function SessionRoomSheet({ payload }: SheetProps<'session-room-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Room and limits">
+    <BottomSheet id={sheetId} title={t`Room and limits`}>
       {payload ? <RoomAndLimits session={payload.session} /> : null}
     </BottomSheet>
   );

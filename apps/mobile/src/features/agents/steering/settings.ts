@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentSession, ChangeAgentSettingsInputBody } from '@tsynapse/api';
 
 import { insteadOfAutoInShort, policies, policyInShort, type ApprovalPolicy } from '../names';
@@ -38,8 +39,8 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
   const explanation = policies.find(({ value }) => value === policy)?.explanation ?? '';
   return {
     title: `${titleOf(policy)}?`,
-    message: `${explanation} This session began with “${titleOf(begun)}”.`,
-    confirmLabel: 'Allow it',
+    message: t`${explanation} This session began with “${{ title: titleOf(begun) }}”.`,
+    confirmLabel: t`Allow it`,
     icon: 'agree',
   } as const;
 }
@@ -48,7 +49,7 @@ export function inShort(session: AgentSession, provider: AgentProvider | undefin
   const instead = insteadOfAutoInShort(session);
   return [
     instead,
-    modelOf(session, provider) || 'Default model',
+    modelOf(session, provider) || t`Default model`,
     effortInShort(session),
     instead ? undefined : policyInShort(session.approvalPolicy),
   ]

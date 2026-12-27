@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval, AgentSession, Node } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, PlatformIcon, Section, Text } from '@tsynapse/ui';
@@ -45,7 +46,7 @@ type OthersProps = {
 function OtherComputers({ nodes, chosen, onChange }: OthersProps) {
   if (nodes.length === 0) return null;
   return (
-    <Section label="Also on">
+    <Section label={t`Also on`}>
       <YStack>
         {nodes.map(({ id, displayName, os }) => (
           <Checkbox
@@ -69,11 +70,11 @@ function AlwaysForm({ approval, command, session }: AlwaysRequest) {
   const warning = whatItAllows(command, provider);
   const query = useNodes();
   const { data: nodes = [] } = query;
-  useTellMissing(query, 'other computers', command.shared);
+  useTellMissing(query, t`other computers`, command.shared);
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const { mutate, isPending, error } = useDecide(approval.id, false);
   const ready = useOpenFor(doubleTap);
-  const asking = nodes.find(({ id }) => id === nodeId)?.displayName ?? 'this computer';
+  const asking = nodes.find(({ id }) => id === nodeId)?.displayName ?? t`this computer`;
   const others = nodes.filter(
     ({ id, capabilities, trust }) =>
       command.shared && id !== nodeId && capabilities.includes('agent') && trust?.mayAllow,
@@ -114,16 +115,14 @@ function AlwaysForm({ approval, command, session }: AlwaysRequest) {
         busy={isPending}
         disabled={!ready || isPending}
         onPress={allow}
-      >
-        Always allow
-      </Button>
+      >{t`Always allow`}</Button>
     </YStack>
   );
 }
 
 export function AlwaysSheet({ payload }: SheetProps<'always-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Always allow this?">
+    <BottomSheet id={sheetId} title={t`Always allow this?`}>
       {payload ? <AlwaysForm {...payload} /> : null}
     </BottomSheet>
   );

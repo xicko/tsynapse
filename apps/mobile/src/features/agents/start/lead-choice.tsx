@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
@@ -33,9 +34,9 @@ export function LeadChoice({ project, leads, onChange }: LeadChoiceProps) {
       {project ? (
         <Group>
           <SwitchRow
-            label="Make it the manager"
+            label={t`Make it the manager`}
             icon="manager"
-            hint="The one before stays with the project"
+            hint={t`The one before stays with the project`}
             value={leads}
             onChange={onChange}
           />

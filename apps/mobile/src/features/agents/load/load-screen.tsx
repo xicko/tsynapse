@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ComputerLoadProblem, Node } from '@tsynapse/api';
 import { EmptyState, Text, WithInfo } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
@@ -19,7 +20,7 @@ import { LoadShape } from './load-shape';
 import { PauseAll } from './pause-all';
 
 const lookInterval = 3_000;
-const aboutLoad = 'How load and limits work';
+const aboutLoad = t`How load and limits work`;
 
 function sentenceOf({ message, outdated }: ComputerLoadProblem): string {
   if (outdated) return computerTooOld;
@@ -39,9 +40,9 @@ export function LoadScreen() {
   return (
     <QueryView
       query={query}
-      loading="Measuring for a moment…"
+      loading={t`Measuring for a moment…`}
       shape={<LoadShape />}
-      failed="Could not measure"
+      failed={t`Could not measure`}
     >
       {({ items, problems }) => {
         const away = nodes?.filter(isAway) ?? [];
@@ -55,8 +56,8 @@ export function LoadScreen() {
               ))}
               {isEmpty && nodes ? (
                 <EmptyState
-                  title="No computer to measure"
-                  message="A computer that runs Claude Code or Codex appears here."
+                  title={t`No computer to measure`}
+                  message={t`A computer that runs Claude Code or Codex appears here.`}
                 />
               ) : null}
               <LeftOut
@@ -69,7 +70,7 @@ export function LoadScreen() {
                   ...away.map(({ id, displayName }) => ({
                     key: id,
                     title: displayName,
-                    message: 'Not connected.',
+                    message: t`Not connected.`,
                   })),
                 ]}
               />

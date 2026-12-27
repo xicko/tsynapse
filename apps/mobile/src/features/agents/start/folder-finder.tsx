@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Button, Text, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
@@ -17,12 +18,12 @@ type FolderFinderProps = {
 };
 
 function hintFor(pending: boolean, failed: boolean, found: number, typed: string) {
-  if (pending) return 'Looking for folders…';
-  if (failed) return 'The folders did not load. Type the full path of one.';
+  if (pending) return t`Looking for folders…`;
+  if (failed) return t`The folders did not load. Type the full path of one.`;
   if (found > 0 || isFullPath(typed)) return undefined;
   return typed.trim() === ''
-    ? 'No other folder with a Git repository. Type the full path of one.'
-    : 'No folder with this name. Type its full path to use it anyway.';
+    ? t`No other folder with a Git repository. Type the full path of one.`
+    : t`No folder with this name. Type its full path to use it anyway.`;
 }
 
 export function FolderFinder({ nodeId, roots, listed, onAdd }: FolderFinderProps) {
@@ -41,8 +42,10 @@ export function FolderFinder({ nodeId, roots, listed, onAdd }: FolderFinderProps
       <XStack gap="$2" items="flex-end">
         <YStack flex={1} minW={0}>
           <TextField
-            label="Find another folder"
-            placeholder={roots[0] ? `A name, or ${roots[0]}/…` : 'A name or a full path'}
+            label={t`Find another folder`}
+            placeholder={
+              roots[0] ? t`A name, or ${{ root: roots[0] }}/…` : t`A name or a full path`
+            }
             value={typed}
             onChangeText={setTyped}
             onSubmitEditing={submit}
@@ -52,14 +55,14 @@ export function FolderFinder({ nodeId, roots, listed, onAdd }: FolderFinderProps
             returnKeyType="done"
           />
         </YStack>
-        {isFullPath(typed) ? <Button onPress={submit}>Add</Button> : null}
+        {isFullPath(typed) ? <Button onPress={submit}>{t`Add`}</Button> : null}
       </XStack>
       {hint ? (
         <Text px="$2" fontSize="$2" color="$textMuted">
           {hint}
         </Text>
       ) : null}
-      <YStack role="group" aria-label="Folders that were found">
+      <YStack role="group" aria-label={t`Folders that were found`}>
         {found.map((folder) => (
           <Checkbox
             key={folder}

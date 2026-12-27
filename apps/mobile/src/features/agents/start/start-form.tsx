@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
 import { Button, FieldNote, IconButton, Problem, Reveal, scale, Section, Text } from '@tsynapse/ui';
@@ -76,8 +77,8 @@ type StartFormProps = {
 };
 
 function targetProblem(count: number): string | undefined {
-  if (count === 0) return 'Pick a computer and a folder.';
-  if (count > targetLimit) return `Pick at most ${targetLimit} folders at a time.`;
+  if (count === 0) return t`Pick a computer and a folder.`;
+  if (count > targetLimit) return t`Pick at most ${targetLimit} folders at a time.`;
   return undefined;
 }
 
@@ -88,11 +89,11 @@ function StartFailure({ error }: { readonly error: unknown }) {
   return (
     <Notice
       tone="error"
-      title={refused ? 'Nothing was started' : 'Not confirmed'}
+      title={refused ? t`Nothing was started` : t`Not confirmed`}
       message={[
         failureMessage(error),
         ...fields.map(([field, message]) => `${field}: ${message}`),
-        refused ? '' : 'Look at the list of agents before you start again.',
+        refused ? '' : t`Look at the list of agents before you start again.`,
       ]
         .filter(Boolean)
         .join('\n')}
@@ -138,7 +139,7 @@ export function StartForm({
     choices: settings.choices,
     asked: [text, settings.policy, known.mark, wantsPlan, attachments.ids],
     here,
-    hindrance: noPlan && `Plan first: ${noPlan}`,
+    hindrance: noPlan && t`Plan first: ${noPlan}`,
     go: () => launch(),
   });
   const choices = stillPossible(settings.choices, options, waking.ids);
@@ -156,7 +157,7 @@ export function StartForm({
   const suggestions = useSuggestions(targets[0], draftName, prompt);
   const { field, takesKey, onLayout } = suggestions.forField;
   const blank = text.trim() === '' && attachments.isEmpty;
-  const promptError = blank ? 'Write what the agent should do.' : undefined;
+  const promptError = blank ? t`Write what the agent should do.` : undefined;
   const targetError = targetProblem(targets.length);
 
   const choose = (nodeId: string, choice: ComputerChoice | undefined) =>
@@ -209,7 +210,7 @@ export function StartForm({
       },
       (error: unknown) => {
         if (isAttachmentGone(error)) attachments.uploadAll();
-        if (!shown.current) showFailure('The agent did not start', error);
+        if (!shown.current) showFailure(t`The agent did not start`, error);
       },
     );
   };
@@ -257,7 +258,7 @@ export function StartForm({
               <WithVoice voice={voice} below>
                 <View onLayout={onLayout}>
                   <MultilineField
-                    label="What should it do?"
+                    label={t`What should it do?`}
                     value={text}
                     onChangeText={setText}
                     onSubmit={submit}
@@ -269,7 +270,7 @@ export function StartForm({
                       ? {
                           pr: scale.size.true,
                           corner: (
-                            <MicrophoneButton voice={voice} label="Speak what it should do" />
+                            <MicrophoneButton voice={voice} label={t`Speak what it should do`} />
                           ),
                         }
                       : {})}
@@ -284,19 +285,17 @@ export function StartForm({
               />
               <XStack items="center" gap="$2">
                 <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-                <Text fontSize="$2" color="$textMuted">
-                  Pictures and files
-                </Text>
+                <Text fontSize="$2" color="$textMuted">{t`Pictures and files`}</Text>
               </XStack>
               <FieldNote
                 error={
                   tried && !attachments.isUploaded
-                    ? 'It can start when everything above is uploaded.'
+                    ? t`It can start when everything above is uploaded.`
                     : undefined
                 }
               />
             </YStack>
-            <Section label="Where">
+            <Section label={t`Where`}>
               <Reveal open={tried && targetError !== undefined} inGap="$2">
                 <Problem>{targetError}</Problem>
               </Reveal>
@@ -347,7 +346,7 @@ export function StartForm({
           <WakingNote waking={waking} />
           <XStack gap="$2" width="100%" maxW="$width.narrow" self="center">
             <IconButton
-              label="Plan for later"
+              label={t`Plan for later`}
               icon={CalendarClock}
               look="secondary"
               aria-haspopup="dialog"

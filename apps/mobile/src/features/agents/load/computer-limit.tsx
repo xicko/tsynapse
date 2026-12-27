@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { HeldLimit } from '@tsynapse/api';
 import { Minus, Plus } from '@tamagui/lucide-icons';
 import { Button, FieldNote, IconButton, Reveal, Slider, Text } from '@tsynapse/ui';
@@ -35,16 +36,14 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
   return (
     <YStack gap="$2" testID="computer-limit">
       <XStack justify="space-between" items="baseline" gap="$3">
-        <Text shrink={1} fontSize="$3" fontWeight="600">
-          Limit for agents
-        </Text>
+        <Text shrink={1} fontSize="$3" fontWeight="600">{t`Limit for agents`}</Text>
         <Text fontSize="$5" fontWeight="600" fontVariant={['tabular-nums']}>
           {limitShown(percent)}
         </Text>
       </XStack>
       <XStack items="center" gap="$2">
         <IconButton
-          label={`Less for the agents of ${name}`}
+          label={t`Less for the agents of ${name}`}
           icon={Minus}
           look="secondary"
           disabled={percent <= paused}
@@ -53,7 +52,7 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
         <View flex={1}>
           <Slider
             labelShown={false}
-            label={`Limit for the agents of ${name}`}
+            label={t`Limit for the agents of ${name}`}
             value={settled}
             shown={limitShown(percent)}
             step={limitStep}
@@ -63,7 +62,7 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
           />
         </View>
         <IconButton
-          label={`More for the agents of ${name}`}
+          label={t`More for the agents of ${name}`}
           icon={Plus}
           look="secondary"
           disabled={percent >= unlimited}
@@ -79,11 +78,9 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
         <Button
           look="outline"
           self="flex-start"
-          aria-label={`Back to automatic for ${name}`}
+          aria-label={t`Back to automatic for ${name}`}
           onPress={() => choose({})}
-        >
-          Back to automatic
-        </Button>
+        >{t`Back to automatic`}</Button>
       </Reveal>
       <FieldNote error={problem ?? (refused ? asSentence(refused) : undefined)} />
     </YStack>

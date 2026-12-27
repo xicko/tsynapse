@@ -32,8 +32,8 @@ export function limitShown(limit: Told<AgentAccountLimit>, now: number): LimitSh
     return {
       name,
       percent: undefined,
-      used: 'Not known',
-      note: `Started again ${clockTime(resetsAt, now)}, not read since`,
+      used: t`Not known`,
+      note: t`Started again ${{ clockTime: clockTime(resetsAt, now) }}, not read since`,
     };
   }
   const percent = used >= full ? full : Math.min(full - 1, Math.round(used));
@@ -41,10 +41,10 @@ export function limitShown(limit: Told<AgentAccountLimit>, now: number): LimitSh
     name,
     percent,
     used:
-      percent === full ? 'Used up' : used > 0 && percent === 0 ? '<1% used' : `${percent}% used`,
+      percent === full ? t`Used up` : used > 0 && percent === 0 ? t`<1% used` : t`${percent}% used`,
     note: resetsAt
-      ? `Starts again ${comingTime(resetsAt, now)}, ${timeUntil(resetsAt, now)}`
-      : 'It did not say when it starts again',
+      ? t`Starts again ${{ comingTime: comingTime(resetsAt, now) }}, ${{ time: timeUntil(resetsAt, now) }}`
+      : t`It did not say when it starts again`,
   };
 }
 
@@ -54,7 +54,7 @@ export const lacksShortLimit = ({ limits }: Pick<AgentAccount, 'limits'>) =>
 export function ageShown(measuredAt: string, now: number) {
   const isOld = now - Date.parse(measuredAt) > freshFor;
   const ago = timeAgo(measuredAt, now);
-  return { isOld, text: isOld ? `Old values, read ${ago}` : `Read ${ago}` };
+  return { isOld, text: isOld ? t`Old values, read ${ago}` : t`Read ${ago}` };
 }
 
 const plans: Readonly<Record<string, string>> = {
@@ -145,10 +145,12 @@ export function placesShown(
   if (!nodes) return plural(places.length, { one: 'On # computer', other: 'On # computers' });
   const names = places.map(({ nodeId }) => {
     const node = nodes.find(({ id }) => id === nodeId);
-    if (!node) return 'a computer that is gone';
-    return node.connected ? node.displayName : `${node.displayName} (not connected)`;
+    if (!node) return t`a computer that is gone`;
+    return node.connected
+      ? node.displayName
+      : t`${{ displayName: node.displayName }} (not connected)`;
   });
-  return `On ${names.join(', ')}`;
+  return t`On ${{ names: names.join(', ') }}`;
 }
 
 export function notAsked(

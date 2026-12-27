@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -33,7 +34,7 @@ export function useAskAgain(ruleId: string) {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, (rules) => rules?.filter(({ id }) => id !== ruleId));
     },
-    onError: (error) => showFailure('Still allowed', error),
+    onError: (error) => showFailure(t`Still allowed`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

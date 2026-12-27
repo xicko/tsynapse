@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
 import { captionOf } from '@/features/devices/waking/wake-then-button';
 
@@ -30,8 +30,8 @@ export function useWakeAndStart(wish: StartWish): WakingToStart {
       ),
     about: JSON.stringify([asked, choices]),
     here,
-    then: count > 1 ? 'Then the agents start by themselves.' : 'Then the agent starts by itself.',
-    missing: 'The agent that you chose does not answer there.',
+    then: count > 1 ? t`Then the agents start by themselves.` : t`Then the agent starts by itself.`,
+    missing: t`The agent that you chose does not answer there.`,
     hindrance,
     go,
   });

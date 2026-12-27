@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, ChangeSessionInputBody } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
@@ -17,7 +18,7 @@ export function useOrganizing(session: AgentSession) {
   const knowsArchive = session.archived !== undefined;
 
   const change = (body: ChangeSessionInputBody, onSaved?: () => void) =>
-    void mutateAsync(body).then(onSaved, (error: unknown) => showFailure('Not saved', error));
+    void mutateAsync(body).then(onSaved, (error: unknown) => showFailure(t`Not saved`, error));
   const takeBack = () => change({ archived: false });
 
   return {
@@ -32,9 +33,9 @@ export function useOrganizing(session: AgentSession) {
       else {
         change({ archived: true }, () =>
           showToast({
-            title: 'Archived',
+            title: t`Archived`,
             message: revealHidden(session.title),
-            action: { label: 'Undo', onPress: takeBack },
+            action: { label: t`Undo`, onPress: takeBack },
           }),
         );
       }
@@ -43,8 +44,8 @@ export function useOrganizing(session: AgentSession) {
     lead: () =>
       change({ role: 'manager' }, () =>
         showToast({
-          title: 'It is the manager now',
-          message: 'The one before stays on the page of the project.',
+          title: t`It is the manager now`,
+          message: t`The one before stays on the page of the project.`,
         }),
       ),
     rename: () => void openSheet('session-name-sheet', { sessionId: session.id }),

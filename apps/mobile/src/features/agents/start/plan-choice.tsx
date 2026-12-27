@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FieldNote, Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 import { providerName, type ApprovalPolicy } from '../names';
@@ -18,10 +19,12 @@ function canPlanFirst(
 function cannotPlan(options: readonly StartOption[], choices: Choices): string | undefined {
   const names = options.flatMap(({ node, agents }) => {
     const chosen = agents.find(({ name }) => name === choices[node.id]?.provider);
-    return chosen && !chosen.plans ? [`${providerName(chosen.name)} on ${node.displayName}`] : [];
+    return chosen && !chosen.plans
+      ? [t`${{ providerName: providerName(chosen.name) }} on ${{ displayName: node.displayName }}`]
+      : [];
   });
   return names.length > 0
-    ? `Not possible yet with ${names.join(', ')}. Update tsynapse there.`
+    ? t`Not possible yet with ${{ names: names.join(', ') }}. Update tsynapse there.`
     : undefined;
 }
 
@@ -54,7 +57,7 @@ export function PlanChoice({ awaited, onChange, ...wish }: PlanChoiceProps) {
   return (
     <Reveal open={open} inGap="$4">
       <Group>
-        <SwitchRow label="Plan first" icon="plan" value={planFirst} onChange={onChange} />
+        <SwitchRow label={t`Plan first`} icon="plan" value={planFirst} onChange={onChange} />
       </Group>
       <FieldNote error={planProblem(wish)} />
     </Reveal>

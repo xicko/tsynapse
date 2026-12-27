@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Reveal, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { YStack } from 'tamagui';
@@ -16,7 +17,7 @@ export function LimitsHere({ nodeId, provider }: LimitsHereProps) {
   const isUnread = place !== undefined && place.state !== 'read' && place.state !== 'logged_out';
   return (
     <Reveal open={account !== undefined || isUnread} inGap="$2">
-      <YStack role="group" aria-label="Limits of this account" px="$2" py="$1" gap="$2">
+      <YStack role="group" aria-label={t`Limits of this account`} px="$2" py="$1" gap="$2">
         {account ? <AccountLimits account={account} now={now} /> : null}
         {isUnread ? (
           <Text fontSize="$2" color="$textMuted">

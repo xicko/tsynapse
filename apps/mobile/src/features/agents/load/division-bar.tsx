@@ -1,12 +1,13 @@
+import { t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import type { Division } from './load-words';
 
 const parts = [
-  { name: 'agents', label: 'Agents', color: '$accent', edge: '$accent', room: 3 },
-  { name: 'others', label: 'Everything else', color: '$textFaint', edge: '$textFaint', room: 4 },
-  { name: 'free', label: 'Free', color: '$borderColor', edge: '$textFaint', room: 3 },
+  { name: 'agents', label: t`Agents`, color: '$accent', edge: '$accent', room: 3 },
+  { name: 'others', label: t`Everything else`, color: '$textFaint', edge: '$textFaint', room: 4 },
+  { name: 'free', label: t`Free`, color: '$borderColor', edge: '$textFaint', room: 3 },
 ] as const;
 
 type DivisionBarProps = {

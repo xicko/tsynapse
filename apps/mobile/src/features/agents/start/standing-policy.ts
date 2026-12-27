@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { useSettings } from '@/features/settings/settings-queries';
 import { useTellMissing } from '@/queries/missing-parts';
 
@@ -53,10 +55,12 @@ export function cannotBeAuto(
     const chosen = agents.find(({ name }) => name === choices[node.id]?.provider);
     if (!chosen || chosen.offers?.includes('auto')) return [];
     const wanted = policy ?? policyForNew(settings, { nodeId: node.id, provider: chosen.name });
-    return wanted === 'auto' ? [`${providerName(chosen.name)} on ${node.displayName}`] : [];
+    return wanted === 'auto'
+      ? [t`${{ providerName: providerName(chosen.name) }} on ${{ displayName: node.displayName }}`]
+      : [];
   });
   if (lacking.length === 0) return undefined;
-  return `Update tsynapse and ${lacking.join(', ')} for this. Until then the agent asks first.`;
+  return t`Update tsynapse and ${{ lacking: lacking.join(', ') }} for this. Until then the agent asks first.`;
 }
 
 export function chosenPolicy(

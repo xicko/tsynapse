@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentSession } from '@tsynapse/api';
 
 import { effortName } from './efforts';
@@ -60,7 +61,7 @@ export function effortInShort({ effort, runningEffort }: AgentSession): string {
 
 export function effortOf(session: AgentSession): string {
   const name = effortInShort(session);
-  return name && `${name} effort`;
+  return name && t`${name} effort`;
 }
 
 export function agentWords(session: AgentSession, provider?: Offered): string {

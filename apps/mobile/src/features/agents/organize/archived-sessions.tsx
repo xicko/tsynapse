@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ReactElement } from 'react';
 
 import { NeedsUpdate } from '@/components/needs-update';
@@ -23,12 +24,12 @@ export function ArchivedSessions({ sessions, above }: ArchivedSessionsProps) {
       query={query}
       header={above}
       headerWaits
-      loading="Loading the archive…"
+      loading={t`Loading the archive…`}
       shape={<SessionShape />}
-      failed="Could not load the archive"
+      failed={t`Could not load the archive`}
       empty={{
-        title: 'Nothing is archived',
-        message: '“Archive” in the menu of an agent puts it here.',
+        title: t`Nothing is archived`,
+        message: t`“Archive” in the menu of an agent puts it here.`,
       }}
       keyOf={({ id }) => id}
       renderItem={(session) => (

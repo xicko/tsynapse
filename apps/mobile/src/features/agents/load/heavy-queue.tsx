@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { HeavyWork } from '@tsynapse/api';
 import { Group, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -10,7 +11,7 @@ import { openSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
 import { revealHidden } from '../text/plain-text';
 
-const states = { running: 'Runs since', waiting: 'Waits since' } as const;
+const states = { running: t`Runs since`, waiting: t`Waits since` } as const;
 
 type WorkRowProps = { readonly work: HeavyWork; readonly now: number };
 
@@ -38,7 +39,7 @@ function OwnWork({ work, now }: WorkRowProps) {
         {revealHidden(work.command)}
       </Text>
       <Text fontSize="$2" color="$textMuted">
-        {`${stateOf({ work, now })} · Not from an agent`}
+        {t`${{ state: stateOf({ work, now }) }} · Not from an agent`}
       </Text>
     </LinedRow>
   );
@@ -49,9 +50,7 @@ export function HeavyQueue({ works }: { readonly works: readonly HeavyWork[] }) 
   if (works.length === 0) return null;
   return (
     <YStack gap="$2" testID="heavy-queue">
-      <Text px="$1" fontSize="$2" color="$textMuted">
-        Heavy work, in turns
-      </Text>
+      <Text px="$1" fontSize="$2" color="$textMuted">{t`Heavy work, in turns`}</Text>
       <Group>
         {works.map((work, place) =>
           work.sessionId ? (

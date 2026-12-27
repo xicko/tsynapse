@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api';
 
 import { BottomSheet, scale } from '@tsynapse/ui';
@@ -70,7 +71,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
   const revision = (replaces ? live?.revision : message.revision) ?? 1;
   const edit = useEditMessage(session.id, message.id);
   const isSaved = useHold({ session, message });
-  const form = useSheetForm({ sheetId, fields: ['text'], failed: 'Could not change the message' });
+  const form = useSheetForm({ sheetId, fields: ['text'], failed: t`Could not change the message` });
 
   const forget = () => {
     setText(message.text);
@@ -83,14 +84,14 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
       attachments.shown.map(({ progress: _, ...item }) => item),
     );
     return {
-      title: 'It already went to the agent',
-      message: 'What you changed is in the message field.',
+      title: t`It already went to the agent`,
+      message: t`What you changed is in the message field.`,
     };
   };
 
   const problemOf = () => {
-    if (text.trim() === '' && attachments.isEmpty) return 'Write a text or add a picture.';
-    return attachments.isUploaded ? undefined : 'Not every picture or file is uploaded yet.';
+    if (text.trim() === '' && attachments.isEmpty) return t`Write a text or add a picture.`;
+    return attachments.isUploaded ? undefined : t`Not every picture or file is uploaded yet.`;
   };
 
   const change = async () => {
@@ -100,8 +101,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
       if (!(error instanceof ApiError)) throw error;
       if (error.status === 409 && live?.afterTurn) {
         setReplaces(true);
-        const detail =
-          'This message was changed on another device. Save again to replace that text.';
+        const detail = t`This message was changed on another device. Save again to replace that text.`;
         throw new ApiError(409, { type: 'about:blank', detail });
       }
       if (error.status !== 404) throw error;
@@ -127,7 +127,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
   return (
     <>
       <MultilineField
-        label="Message"
+        label={t`Message`}
         value={text}
         onChangeText={(typed) => {
           form.forget('text');
@@ -148,7 +148,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
         <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
       </XStack>
       <FormButtons
-        submitLabel="Save"
+        submitLabel={t`Save`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -164,7 +164,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
 
 export function QueuedMessageSheet({ payload }: SheetProps<'queued-message-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Change a queued message">
+    <BottomSheet id={sheetId} title={t`Change a queued message`}>
       {payload ? <QueuedMessageForm {...payload} /> : null}
     </BottomSheet>
   );

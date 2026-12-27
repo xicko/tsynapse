@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, AgentWholePullRequest } from '@tsynapse/api';
 import { EmptyState } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -48,12 +49,15 @@ function Start({
   return (
     <QueryView
       query={useStartOptions()}
-      loading="Looking for agents on your computers…"
-      failed="Could not load your computers"
+      loading={t`Looking for agents on your computers…`}
+      failed={t`Could not load your computers`}
     >
       {(options) =>
         options.length === 0 ? (
-          <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
+          <EmptyState
+            title={t`No computers yet`}
+            message={t`Add one with the plus under Devices.`}
+          />
         ) : (
           <StartForm
             options={options}
@@ -82,8 +86,8 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
   return (
     <QueryView
       query={useSession(sessionId)}
-      loading="Loading the session…"
-      failed="Could not load the session"
+      loading={t`Loading the session…`}
+      failed={t`Could not load the session`}
     >
       {(session) => (
         <Start
@@ -136,8 +140,8 @@ function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
   return (
     <QueryView
       query={query}
-      loading="Looking for its branch…"
-      failed="Could not look for its branch"
+      loading={t`Looking for its branch…`}
+      failed={t`Could not look for its branch`}
     >
       {({ items }) => startFrom(branchForPull(pull, items))}
     </QueryView>
@@ -149,7 +153,11 @@ type PullPlace = { readonly projectId: string; readonly number: number };
 function StartOnPull({ projectId, number }: PullPlace) {
   const query = usePull({ projectId, number });
   return (
-    <QueryView query={query} loading="Asking GitHub…" failed="Could not load the pull request">
+    <QueryView
+      query={query}
+      loading={t`Asking GitHub…`}
+      failed={t`Could not load the pull request`}
+    >
       {({ pullRequest, obstacle = 'unreachable', nodeId, directory }) =>
         pullRequest && nodeId && directory ? (
           <StartInWorktree

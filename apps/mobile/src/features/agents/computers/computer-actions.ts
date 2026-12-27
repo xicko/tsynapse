@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -23,7 +24,7 @@ export function useComputerActions(device: Device, directory?: string): readonly
   if (!host || host.obstacle) return actions;
   const terminal: ComputerAction = {
     name: 'terminal',
-    label: 'Open terminal',
+    label: t`Open terminal`,
     icon: SquareTerminal,
     busy: openingOn === device.id,
     run: () => void openOn(host.node, { directory }),

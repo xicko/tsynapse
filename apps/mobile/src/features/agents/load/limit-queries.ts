@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentLoadLimit, AgentLoadLimitList, Api } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -24,7 +25,7 @@ export function useLoadLimits() {
     ...loadLimitsOptions(api),
     refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
-  useTellMissing(query, 'limits for agents');
+  useTellMissing(query, t`limits for agents`);
   return query;
 }
 

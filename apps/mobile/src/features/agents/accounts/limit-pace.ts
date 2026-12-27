@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAccountLimit } from '@tsynapse/api';
 
 import { comingTime, spanUntil } from '@/time/format-time';
@@ -32,5 +33,5 @@ export function paceShown(limit: Readonly<AgentAccountLimit>, { measuredAt, now 
     return undefined;
   }
   const early = spanUntil(limit.resetsAt, Date.parse(empty));
-  return `At this speed it ends ${comingTime(empty, now)}, ${early} early`;
+  return t`At this speed it ends ${{ comingTime: comingTime(empty, now) }}, ${early} early`;
 }

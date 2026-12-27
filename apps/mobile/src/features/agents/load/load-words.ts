@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentLoadList, ComputerLoad, SessionLoad } from '@tsynapse/api';
 
 import { limitShown, paused, unlimited } from './limit-words';
@@ -69,9 +70,12 @@ const namedAtMost = 2;
 export function takenShown(taken: readonly Taken[], nameOf: (nodeId: string) => string): string {
   const named = taken
     .slice(0, namedAtMost)
-    .map(({ nodeId, processor }) => `${percentShown(processor)} of ${nameOf(nodeId)}`);
+    .map(
+      ({ nodeId, processor }) =>
+        t`${{ percentShown: percentShown(processor) }} of ${{ name: nameOf(nodeId) }}`,
+    );
   const more = taken.length - named.length;
-  return [...named, ...(more > 0 ? [`${more} more`] : [])].join(', ');
+  return [...named, ...(more > 0 ? [t`${more} more`] : [])].join(', ');
 }
 
 export function takenInFull(
@@ -80,8 +84,8 @@ export function takenInFull(
 ): string {
   const holds = limit > paused && limit < unlimited;
   return [
-    name ? `${percentShown(processor)} of ${name}` : percentShown(processor),
+    name ? t`${{ percentShown: percentShown(processor) }} of ${name}` : percentShown(processor),
     memoryShown(memory),
-    ...(holds ? [`limit ${limitShown(limit)}`] : []),
+    ...(holds ? [t`limit ${{ limitShown: limitShown(limit) }}`] : []),
   ].join(' · ');
 }

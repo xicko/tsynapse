@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Text } from '@tsynapse/ui';
@@ -19,7 +20,7 @@ function RoomButton({ session }: { readonly session: AgentSession }) {
   const { room } = session;
   const { width } = useWindowDimensions();
   const percent = room ? percentOf(room) : 0;
-  const label = room ? `${percent}% of the conversation is used` : 'Room and limits';
+  const label = room ? t`${percent}% of the conversation is used` : t`Room and limits`;
   return (
     <FadeIn>
       <Button
@@ -59,7 +60,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
           shrink={1}
           minW={0}
           px="$2"
-          aria-label={`Change this session. ${words}`}
+          aria-label={t`Change this session. ${words}`}
           onPress={() => openSettings(session)}
         >
           <XStack items="center" gap="$1" shrink={1} minW={0}>

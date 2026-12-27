@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAccount, Node } from '@tsynapse/api';
 import { Card, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -39,20 +40,18 @@ export function AccountCard({ account, nodes, now }: AccountCardProps) {
           </Text>
         </XStack>
         <PlainText fontSize="$2" color="$textMuted">
-          {[name || 'Account name not known', organization].filter(Boolean).join(' · ')}
+          {[name || t`Account name not known`, organization].filter(Boolean).join(' · ')}
         </PlainText>
       </YStack>
       <LimitBars account={account} now={now} />
       {account.limits.some(lastsForDays) ? (
-        <DaysFold head="Used in the last 7 days">
+        <DaysFold head={t`Used in the last 7 days`}>
           <LimitDays account={account} />
         </DaysFold>
       ) : null}
       <YStack gap="$1">
         {lacksShortLimit(account) ? (
-          <Text fontSize="$2" color="$textMuted">
-            No 5-hour limit is known.
-          </Text>
+          <Text fontSize="$2" color="$textMuted">{t`No 5-hour limit is known.`}</Text>
         ) : null}
         {credits ? (
           <Text fontSize="$2" color="$textMuted">

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentExcerpt } from '@tsynapse/api';
 
 import { Text, TextPart } from '@tsynapse/ui';
@@ -10,7 +11,7 @@ type ExcerptTextProps = {
 export function ExcerptText({ excerpt: { kind, before, match, after } }: ExcerptTextProps) {
   return (
     <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
-      {kind === 'prompt' ? 'You: ' : ''}
+      {kind === 'prompt' ? t`You: ` : ''}
       {revealHidden(before)}
       <TextPart fontSize="$2" fontWeight="600" color="$color" bg="$infoSurface">
         {revealHidden(match)}

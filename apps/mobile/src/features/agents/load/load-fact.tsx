@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { Fact } from '@/components/facts';
@@ -18,8 +19,8 @@ export function LoadFact({ session: { id, nodeId, state } }: { readonly session:
     .find(({ sessionId }) => sessionId === id);
   if (!load) return null;
   return (
-    <Fact label="Takes" icon="load">
-      {`${percentShown(load.processor)} of the processor, ${memoryShown(load.memory)} of memory`}
+    <Fact label={t`Takes`} icon="load">
+      {t`${{ percentShown: percentShown(load.processor) }} of the processor, ${{ memoryShown: memoryShown(load.memory) }} of memory`}
     </Fact>
   );
 }

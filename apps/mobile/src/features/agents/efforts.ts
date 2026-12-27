@@ -1,6 +1,14 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider } from '@tsynapse/api';
 
-const effortNames: Readonly<Record<string, string>> = { xhigh: 'Extra high' };
+const effortNames: Readonly<Record<string, string>> = {
+  minimal: t`Minimal`,
+  low: t`Low`,
+  medium: t`Medium`,
+  high: t`High`,
+  xhigh: t`Extra high`,
+  max: t`Max`,
+};
 
 export function effortName(effort: string): string {
   return effortNames[effort] ?? `${effort.charAt(0).toUpperCase()}${effort.slice(1)}`;

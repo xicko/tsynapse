@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { TextQuote } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, TextField } from '@tsynapse/ui';
@@ -16,7 +17,7 @@ import { useOrganizeSession } from './organize-queries';
 const sheetId = 'session-name-sheet';
 const longestName = 200;
 const longestSuggestion = 80;
-const followsWork = 'Leave it empty, and the name says what the worker does now.';
+const followsWork = t`Leave it empty, and the name says what the worker does now.`;
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -37,19 +38,19 @@ function NameForm({ session }: { readonly session: AgentSession }) {
     : `${session.provider} in ${folderName(session.directory)}`;
   const [name, setName] = useState(session.title === automatic ? '' : session.title);
   const { mutateAsync } = useOrganizeSession(session);
-  const form = useSheetForm({ sheetId, fields: ['title'], failed: 'The name was not saved' });
+  const form = useSheetForm({ sheetId, fields: ['title'], failed: t`The name was not saved` });
   const suggestion = firstLineOf(session);
 
   const save = (title: string) =>
     void form.save(async () => {
       const saved = await mutateAsync({ title });
-      return { title: 'Renamed', message: revealHidden(saved.title) };
+      return { title: t`Renamed`, message: revealHidden(saved.title) };
     });
 
   return (
     <>
       <TextField
-        label="Name"
+        label={t`Name`}
         placeholder={automatic}
         value={name}
         hint={session.role === 'worker' ? followsWork : undefined}
@@ -73,11 +74,11 @@ function NameForm({ session }: { readonly session: AgentSession }) {
           icon={TextQuote}
           onPress={() => save(suggestion)}
         >
-          {`Use “${revealHidden(suggestion)}”`}
+          {t`Use “${{ revealHidden: revealHidden(suggestion) }}”`}
         </Button>
       ) : null}
       <FormButtons
-        submitLabel="Save"
+        submitLabel={t`Save`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -91,7 +92,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
 function RenameSheet({ sessionId }: { readonly sessionId: string }) {
   const { data: session } = useSession(sessionId);
   return (
-    <BottomSheet id={sheetId} title="Rename" subtitle={session && revealHidden(session.title)}>
+    <BottomSheet id={sheetId} title={t`Rename`} subtitle={session && revealHidden(session.title)}>
       {session ? <NameForm session={session} /> : null}
     </BottomSheet>
   );

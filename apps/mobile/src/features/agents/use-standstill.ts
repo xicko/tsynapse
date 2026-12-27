@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { useKeptAnswers, useWaitingApprovals } from './approvals/approval-queries';
@@ -21,7 +22,7 @@ export function useStandstill() {
     isPaused,
     standstillOf: (session: AgentSession, now: number) =>
       isAnswered(session)
-        ? 'Answered, waits for its computer'
+        ? t`Answered, waits for its computer`
         : standstillOf(session, computers.get(session.nodeId), now, isPaused(session.nodeId)),
   };
 }

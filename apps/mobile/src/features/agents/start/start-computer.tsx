@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Card, Reveal, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
@@ -39,7 +40,7 @@ type LikeLastTimeProps = OffProps & {
 
 function worktreeOf({ branches }: ComputerChoice, folder: string) {
   const branch = branches?.[folder];
-  return branch ? `In a new worktree from ${revealHidden(branch)}` : undefined;
+  return branch ? t`In a new worktree from ${{ revealHidden: revealHidden(branch) }}` : undefined;
 }
 
 function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLastTimeProps) {
@@ -68,7 +69,7 @@ function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLas
       </Checkbox>
       <Reveal open={choice !== undefined} inGap="$2">
         <YStack pl="$4" gap="$2">
-          <YStack role="group" aria-label="Folders">
+          <YStack role="group" aria-label={t`Folders`}>
             {folders.map((folder) => (
               <Checkbox
                 key={folder}
@@ -81,7 +82,7 @@ function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLas
             ))}
           </YStack>
           <Text px="$2" fontSize="$2" color="$textMuted">
-            {`${providerName(chosen.provider)}, as last time. Everything else can be chosen when it is on.`}
+            {t`${{ providerName: providerName(chosen.provider) }}, as last time. Everything else can be chosen when it is on.`}
           </Text>
         </YStack>
       </Reveal>
@@ -108,8 +109,8 @@ function NeverUsed({
       </XStack>
       <WakeThenButton
         waking={waking}
-        wake={`Wake ${node.displayName}`}
-        join="Choose it when it is on"
+        wake={t`Wake ${{ displayName: node.displayName }}`}
+        join={t`Choose it when it is on`}
       />
       <WakingNote waking={waking} />
     </Card>
@@ -127,13 +128,13 @@ export function StartComputer(props: StartComputerProps) {
     isReady: () => option.obstacle === undefined,
     about: id,
     here,
-    then: 'Then you can choose its agent and folder.',
+    then: t`Then you can choose its agent and folder.`,
     go: () => onChange(firstChoice(option)),
   });
   const recent = recentFolders(sessions, id);
   const newest = sessions.find(({ nodeId, state }) => nodeId === id && state !== 'failed');
   const last = choice ?? remembered ?? (newest && choicesOf([newest])[id]);
-  const state = ['Off', outlook].filter(Boolean).join('. ');
+  const state = [t`Off`, outlook].filter(Boolean).join('. ');
   const isOff = option.sleeps === true || awaited || waking.waiting;
   return (
     <SmoothHeight>

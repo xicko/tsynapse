@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentProviderList, Node } from '@tsynapse/api';
 
 import {
@@ -16,15 +17,13 @@ export type StartOption = {
 };
 
 export const notOffered: Obstacle = {
-  title: 'Does not offer agents',
-  help:
-    'Turn on "Agents" in the app there. ' +
-    'Without the app, run the install command again with agent and the folders.',
+  title: t`Does not offer agents`,
+  help: t`Turn on "Agents" in the app there. Without the app, run the install command again with agent and the folders.`,
 };
 
 const notInstalled: Obstacle = {
-  title: 'No agent installed',
-  help: 'Install Claude Code or Codex there and log in once.',
+  title: t`No agent installed`,
+  help: t`Install Claude Code or Codex there and log in once.`,
 };
 
 function obstacleOf(
@@ -34,7 +33,7 @@ function obstacleOf(
 ): Obstacle | undefined {
   const obstacle = obstacleTo(node, 'agent', notOffered);
   if (obstacle) return obstacle;
-  if (problem !== undefined) return { title: 'Did not answer', help: `It said: ${problem}.` };
+  if (problem !== undefined) return { title: t`Did not answer`, help: t`It said: ${problem}.` };
   return agents.length === 0 ? notInstalled : undefined;
 }
 

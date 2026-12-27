@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
 import { Button, Card, FadeIn, Reveal } from '@tsynapse/ui';
@@ -40,7 +41,7 @@ type FoldersProps = ChoiceProps & {
 function AgentChoice({ agents, choice, onChange }: AgentsProps) {
   return (
     <ChoiceList
-      label="Agent"
+      label={t`Agent`}
       choices={agents.map(({ name, version }) => ({
         value: name,
         label: `${providerName(name)} ${version}`,
@@ -65,7 +66,7 @@ function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
   const add = (folder: string) =>
     onChange({ ...choice, directories: [...new Set([...directories, folder])] });
   return (
-    <YStack role="group" aria-label="Folders">
+    <YStack role="group" aria-label={t`Folders`}>
       {folders.map((folder) => (
         <YStack key={folder}>
           <Checkbox
@@ -88,7 +89,7 @@ function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
       ))}
       {missing.length > 0 ? (
         <PlainText px="$2" fontSize="$2" color="$textMuted">
-          {`Cannot be opened now: ${missing.join(', ')}`}
+          {t`Cannot be opened now: ${{ missing: missing.join(', ') }}`}
         </PlainText>
       ) : null}
       <MoreOptions choice={choice} onChange={onChange} agent={agent} listed={folders} onAdd={add} />
@@ -109,7 +110,7 @@ function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProp
   if (!open) {
     return (
       <Button look="outline" self="flex-start" icon={Plus} onPress={() => setOpen(true)}>
-        {efforts.length > 0 ? 'Another folder, model or effort' : 'Another folder or model'}
+        {efforts.length > 0 ? t`Another folder, model or effort` : t`Another folder or model`}
       </Button>
     );
   }
@@ -173,7 +174,7 @@ export function ComputerCard({ option, outlook, recent, choice, onChange }: Comp
             ) : null}
             {agent.problem ? (
               <Notice
-                title={`${providerName(agent.name)} will probably not start`}
+                title={t`${{ providerName: providerName(agent.name) }} will probably not start`}
                 message={sentence(agent.problem)}
               />
             ) : null}

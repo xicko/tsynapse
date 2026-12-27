@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Pin } from '@tamagui/lucide-icons';
 import { Badge, Name, Problem, Text } from '@tsynapse/ui';
@@ -72,8 +73,8 @@ export function SessionCard({
             <XStack justify="space-between" items="center" gap="$3">
               <SessionState session={session} standstill={standstill} now={now} />
               <XStack items="center" gap="$2" shrink={1}>
-                {session.archived ? <Badge>Archived</Badge> : null}
-                {news ? <Badge tone="accent">New</Badge> : null}
+                {session.archived ? <Badge>{t`Archived`}</Badge> : null}
+                {news ? <Badge tone="accent">{t`New`}</Badge> : null}
                 {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
                 {progress ? (
                   <Text fontSize="$2" color="$textMuted" numberOfLines={1}>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
@@ -16,8 +17,8 @@ export function useSendLater(session: AgentSession): () => void {
   return () => {
     if (!isEmpty) {
       showToast({
-        title: 'Pictures and files cannot wait',
-        message: 'Remove them first. A prompt for later is only text.',
+        title: t`Pictures and files cannot wait`,
+        message: t`Remove them first. A prompt for later is only text.`,
         tone: 'error',
       });
       return;

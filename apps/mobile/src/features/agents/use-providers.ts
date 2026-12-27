@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentSession } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 
@@ -20,7 +21,7 @@ export function useProviders(freshFor = 0) {
     staleTime: freshFor,
   });
   const { data, error, refetch } = query;
-  useTellMissing({ data, error, refetch, isLoading: false }, 'what agents can do');
+  useTellMissing({ data, error, refetch, isLoading: false }, t`what agents can do`);
   return query;
 }
 

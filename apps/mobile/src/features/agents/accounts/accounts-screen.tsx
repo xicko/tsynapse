@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Text } from '@tsynapse/ui';
@@ -42,7 +43,7 @@ function Without({ places, problems, away, nameOf }: WithoutProps) {
       rows={[
         ...places.map((place) => ({
           key: `${place.nodeId} ${place.provider}`,
-          title: `${providerName(place.provider)} on ${nameOf(place.nodeId)}`,
+          title: t`${{ providerName: providerName(place.provider) }} on ${{ name: nameOf(place.nodeId) }}`,
           message: whyWithout(place),
         })),
         ...problems.map((problem) => ({
@@ -53,7 +54,7 @@ function Without({ places, problems, away, nameOf }: WithoutProps) {
         ...away.map(({ id, displayName }) => ({
           key: id,
           title: displayName,
-          message: 'Not connected. It is asked when it is on.',
+          message: t`Not connected. It is asked when it is on.`,
         })),
       ]}
     />
@@ -75,9 +76,9 @@ export function AccountsScreen() {
   return (
     <QueryView
       query={query}
-      loading="Loading accounts…"
+      loading={t`Loading accounts…`}
       shape={<AccountsShape />}
-      failed="Could not load accounts"
+      failed={t`Could not load accounts`}
     >
       {({ items, without }) => {
         const places = [...without, ...items.flatMap((account) => account.places)];
@@ -92,11 +93,14 @@ export function AccountsScreen() {
             <PageColumn kind="text" pt="$2" pb={spaceBelow} gap="$3">
               <XStack items="center" justify="space-between" gap="$3" pl="$1">
                 <Text shrink={1} fontSize="$2" color="$textMuted" aria-live="polite">
-                  {isAsking ? 'Asking your computers…' : 'Times are in your time zone.'}
+                  {isAsking ? t`Asking your computers…` : t`Times are in your time zone.`}
                 </Text>
-                <Button look="outline" icon={RefreshCw} disabled={isAsking} onPress={refresh}>
-                  Read again
-                </Button>
+                <Button
+                  look="outline"
+                  icon={RefreshCw}
+                  disabled={isAsking}
+                  onPress={refresh}
+                >{t`Read again`}</Button>
               </XStack>
               {items.map((account) => (
                 <AccountCard key={account.id} account={account} nodes={nodes} now={now} />
@@ -108,8 +112,8 @@ export function AccountsScreen() {
               ) : null}
               {isEmpty && !isAsking ? (
                 <EmptyState
-                  title="No accounts yet"
-                  message="Log in to Claude Code or Codex on a computer that runs agents."
+                  title={t`No accounts yet`}
+                  message={t`Log in to Claude Code or Codex on a computer that runs agents.`}
                 />
               ) : null}
               <Without places={without} problems={problems} away={away} nameOf={nameOf} />

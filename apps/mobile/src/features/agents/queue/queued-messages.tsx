@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, IconButton, Reveal, showToast, Text } from '@tsynapse/ui';
@@ -40,7 +40,7 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
     <XStack items="center" gap="$1">
       <Button
         look="ghost"
-        aria-label={`Edit: ${name}`}
+        aria-label={t`Edit: ${name}`}
         flex={1}
         minW={0}
         height="auto"
@@ -61,14 +61,14 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
             ) : null}
             {attached ? (
               <Text text="left" fontSize="$2" color="$textMuted">
-                {text ? `With ${attached}` : attached}
+                {text ? t`With ${attached}` : attached}
               </Text>
             ) : null}
           </YStack>
         </XStack>
       </Button>
       <IconButton
-        label={`Send now: ${name}`}
+        label={t`Send now: ${name}`}
         icon={ArrowUp}
         iconSize="$icon.standard"
         busy={isSending}
@@ -76,7 +76,7 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
         onPress={onSend}
       />
       <IconButton
-        label={`Remove: ${name}`}
+        label={t`Remove: ${name}`}
         icon={X}
         iconSize="$icon.standard"
         busy={isRemoving}
@@ -104,13 +104,13 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
     void takeBack.mutateOnce(id)?.then(
       () =>
         showToast({
-          title: 'Removed from the queue',
+          title: t`Removed from the queue`,
           action: {
-            label: 'Keep as draft',
+            label: t`Keep as draft`,
             onPress: () => toComposer(text, attachedFrom(attachments)),
           },
         }),
-      (error: unknown) => showFailure('Could not remove the message', error),
+      (error: unknown) => showFailure(t`Could not remove the message`, error),
     );
   };
 
@@ -118,7 +118,7 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
     one: 'Goes out after this turn',
     other: '# messages, one after each turn',
   });
-  const expected = away && session.state === 'idle' ? `Waits until ${computer} is back` : next;
+  const expected = away && session.state === 'idle' ? t`Waits until ${computer} is back` : next;
   const note = data?.held ? describeHeld(data.held, computer) : expected;
 
   return (
@@ -139,7 +139,7 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
           ))}
         </FoldedList>
       </Reveal>
-      <Failure what="Sending now" error={sendNow.error} />
+      <Failure what={t`Sending now`} error={sendNow.error} />
     </>
   );
 }

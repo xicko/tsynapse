@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
@@ -48,7 +49,7 @@ export function usePauseAll() {
       showToast(
         isMissing(error)
           ? { ...hubNeedsUpdate, tone: 'error' }
-          : { title: 'Nothing changed', message: failureMessage(error), tone: 'error' },
+          : { title: t`Nothing changed`, message: failureMessage(error), tone: 'error' },
       ),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.loadLimits });

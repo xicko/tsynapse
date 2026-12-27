@@ -32,11 +32,9 @@ function Result({ session, computer }: { session: AgentSession; computer: string
           </Text>
         </YStack>
         <Button
-          aria-label={`Open the session on ${computer} in ${folderName(session.directory)}`}
+          aria-label={t`Open the session on ${computer} in ${{ folderName: folderName(session.directory) }}`}
           onPress={() => openSession(session.id)}
-        >
-          Open
-        </Button>
+        >{t`Open`}</Button>
       </XStack>
       <PlainText fontSize="$2" color={failed ? '$dangerText' : '$successText'}>
         {failed ? whyNot(session.failure) : t`Started`}
@@ -56,7 +54,7 @@ export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
     <ScrollView>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$3">
         <Text role="status" fontSize="$5" fontWeight="600">
-          {`${started} of ${sessions.length} started`}
+          {t`${started} of ${{ count: sessions.length }} started`}
         </Text>
         {sessions.map((session) => (
           <Result key={session.id} session={session} computer={computers.nameOf(session.nodeId)} />
@@ -69,9 +67,7 @@ export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
             })}
           </Button>
         ) : null}
-        <Button look="outline" onPress={() => router.dismissTo('/agents')}>
-          All agents
-        </Button>
+        <Button look="outline" onPress={() => router.dismissTo('/agents')}>{t`All agents`}</Button>
       </PageColumn>
     </ScrollView>
   );

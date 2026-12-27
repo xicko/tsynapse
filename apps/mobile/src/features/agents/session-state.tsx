@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
@@ -6,24 +6,24 @@ import { View, XStack } from 'tamagui';
 import { comingTime } from '@/time/format-time';
 
 const states = {
-  starting: { label: 'Starting', color: '$infoText' },
-  working: { label: 'Working', color: '$infoText' },
-  waiting: { label: 'Waits for your answer', color: '$warningText' },
-  idle: { label: 'Your turn', color: '$successText' },
-  stopped: { label: 'Stopped', color: '$textMuted' },
-  failed: { label: 'Failed', color: '$dangerText' },
+  starting: { label: t`Starting`, color: '$infoText' },
+  working: { label: t`Working`, color: '$infoText' },
+  waiting: { label: t`Waits for your answer`, color: '$warningText' },
+  idle: { label: t`Your turn`, color: '$successText' },
+  stopped: { label: t`Stopped`, color: '$textMuted' },
+  failed: { label: t`Failed`, color: '$dangerText' },
 } as const satisfies Record<
   AgentSession['state'],
   { readonly label: string; readonly color: `$${string}` }
 >;
 
-const unanswered = { label: 'Stopped, nobody answered', color: '$warningText' } as const;
+const unanswered = { label: t`Stopped, nobody answered`, color: '$warningText' } as const;
 
-const rests = { label: 'Rests', color: '$textMuted' } as const;
+const rests = { label: t`Rests`, color: '$textMuted' } as const;
 
-const interrupted = { label: 'Interrupted, goes on by itself', color: '$warningText' } as const;
+const interrupted = { label: t`Interrupted, goes on by itself`, color: '$warningText' } as const;
 
-const handedOver = { label: 'Usage limit, handed over', color: '$warningText' } as const;
+const handedOver = { label: t`Usage limit, handed over`, color: '$warningText' } as const;
 
 type SessionStateProps = {
   readonly session: AgentSession;
@@ -33,8 +33,8 @@ type SessionStateProps = {
 
 function limitLabel(resetsAt: string | undefined, now: number): string {
   return !resetsAt || Date.parse(resetsAt) <= now
-    ? 'Usage limit reset, goes on soon'
-    : `Usage limit, goes on at ${comingTime(resetsAt, now)}`;
+    ? t`Usage limit reset, goes on soon`
+    : t`Usage limit, goes on at ${{ comingTime: comingTime(resetsAt, now) }}`;
 }
 
 function idleState({ background = 0, role }: AgentSession) {

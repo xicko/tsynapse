@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FieldNote, type OnInfo, Reveal, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -6,7 +7,7 @@ import { YStack } from 'tamagui';
 
 import { policies, policyAsChoice, warningOf, type ApprovalPolicy } from '../names';
 
-const differs = 'As set for each computer and agent';
+const differs = t`As set for each computer and agent`;
 
 type ChosenProps = {
   readonly policy: ApprovalPolicy | undefined;
@@ -19,7 +20,7 @@ function Chosen({ policy, onPress }: ChosenProps) {
   return (
     <FoldHead
       open={false}
-      name={[`What it may do: ${title}.`, warning, 'Choose another'].filter(Boolean).join(' ')}
+      name={[t`What it may do: ${title}.`, warning, t`Choose another`].filter(Boolean).join(' ')}
       onToggle={onPress}
     >
       <Text fontSize="$4" color="$color">
@@ -57,14 +58,14 @@ export function PolicyChoice({
 }: PolicyChoiceProps) {
   const [open, setOpen] = useState(!folded);
   return (
-    <Section label="What it may do" onInfo={onInfo}>
+    <Section label={t`What it may do`} onInfo={onInfo}>
       <YStack>
         <Reveal open={!open}>
           <Chosen policy={policy} onPress={() => setOpen(true)} />
         </Reveal>
         <Reveal open={open} follows>
           <ChoiceList
-            label="What it may do"
+            label={t`What it may do`}
             choices={[
               { value: undefined, label: differs, gone: !canDiffer },
               ...offered.map(policyAsChoice),
@@ -78,10 +79,10 @@ export function PolicyChoice({
       <Reveal open={open} follows inGap="$2">
         <YStack gap="$2">
           {children}
-          <Text fontSize="$2" color="$textMuted">
-            What you allowed in the settings of the agent on that computer does not ask, unless it
-            may only read.
-          </Text>
+          <Text
+            fontSize="$2"
+            color="$textMuted"
+          >{t`What you allowed in the settings of the agent on that computer does not ask, unless it may only read.`}</Text>
         </YStack>
       </Reveal>
     </Section>

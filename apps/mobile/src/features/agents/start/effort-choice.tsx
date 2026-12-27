@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, Reveal } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
@@ -11,7 +12,7 @@ type EffortChoiceProps = {
   readonly canBeDefault?: boolean;
 };
 
-const standard = { value: '', label: 'Default' };
+const standard = { value: '', label: t`Default` };
 
 export function EffortChoice({
   efforts,
@@ -24,11 +25,11 @@ export function EffortChoice({
   return (
     <Reveal open={efforts.length > 0} inGap={inGap}>
       <ChoiceGroup
-        label="Effort"
+        label={t`Effort`}
         choices={canBeDefault ? [standard, ...named] : named}
         selected={effort}
         onSelect={onChange}
-        hint={effort ? undefined : 'The agent uses its default until you choose one.'}
+        hint={effort ? undefined : t`The agent uses its default until you choose one.`}
       />
     </Reveal>
   );

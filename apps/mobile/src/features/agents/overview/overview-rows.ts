@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval, AgentSearchHit } from '@tsynapse/api';
 
 import type { Host } from '@/features/terminals/hosts';
@@ -74,8 +75,8 @@ function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly Overv
     {
       kind: 'heading',
       key: 'tmux',
-      title: 'In tmux',
-      note: 'Started on the computer, not by tsynapse.',
+      title: t`In tmux`,
+      note: t`Started on the computer, not by tsynapse.`,
       watched: [...new Set(agents.filter(canTell).map(({ session }) => session.nodeId))],
     },
     ...tmuxCards(agents, columns),
@@ -110,15 +111,15 @@ export function overviewRows(
   }));
   return [
     ...(approvals.length > 0
-      ? [{ kind: 'heading' as const, key: 'approvals', title: 'Needs your answer' }]
+      ? [{ kind: 'heading' as const, key: 'approvals', title: t`Needs your answer` }]
       : []),
     ...approvalRows,
     ...(questions.length > 0 ? [{ kind: 'questions' as const, key: 'questions' }] : []),
-    ...projectRows('Pinned', pinned, columns),
-    ...projectRows('Stands still', still, columns),
-    ...projectRows('Working now', running, columns),
-    ...projectRows('Since you looked', news, columns),
+    ...projectRows(t`Pinned`, pinned, columns),
+    ...projectRows(t`Stands still`, still, columns),
+    ...projectRows(t`Working now`, running, columns),
+    ...projectRows(t`Since you looked`, news, columns),
     ...tmuxRows(tmuxAgents, columns),
-    ...projectRows('Earlier', earlier, columns),
+    ...projectRows(t`Earlier`, earlier, columns),
   ];
 }

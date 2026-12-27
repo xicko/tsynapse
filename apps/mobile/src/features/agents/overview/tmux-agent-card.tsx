@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Badge, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -36,7 +37,7 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
 
   return (
     <CardButton
-      label={['Open in a terminal', title, place, name, when].join(', ')}
+      label={[t`Open in a terminal`, title, place, name, when].join(', ')}
       onPress={() => void show()}
     >
       <XStack items="center" gap="$3">

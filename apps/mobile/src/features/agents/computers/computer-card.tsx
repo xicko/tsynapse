@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, Card, Name, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -12,8 +13,8 @@ import { useComputerActions, type ComputerAction } from './computer-actions';
 
 function stateOf(device: Device, now: number): string {
   const { online, lastSeenAt } = device;
-  if (online || !lastSeenAt) return online ? 'Online' : 'Offline';
-  return `Offline, seen ${timeAgo(lastSeenAt, now)}`;
+  if (online || !lastSeenAt) return online ? t`Online` : t`Offline`;
+  return t`Offline, seen ${{ timeAgo: timeAgo(lastSeenAt, now) }}`;
 }
 
 type ActionButtonProps = { readonly action: ComputerAction; readonly computer: string };

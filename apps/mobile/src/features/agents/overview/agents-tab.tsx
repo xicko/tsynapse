@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { SearchField } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -40,7 +41,7 @@ export function AgentsTab({ typed, search, onType, ...shown }: AgentsTabProps) {
       header={
         <YStack gap="$2" mt="$-1">
           <XStack gap="$2">
-            <SearchField label="Search agents" value={typed} onChange={onType} />
+            <SearchField label={t`Search agents`} value={typed} onChange={onType} />
             <AskButton />
           </XStack>
           <AskPart />
