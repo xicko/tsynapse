@@ -1,6 +1,8 @@
 import type { AgentProject } from '@tsynapse/api';
 import { Text, View, XStack } from 'tamagui';
 
+import { ComputerMark } from '@/features/devices/computer-mark';
+
 import type { Computers } from '../use-computers';
 
 type ProjectComputer = AgentProject['computers'][number];
@@ -52,6 +54,7 @@ export function ProjectComputers({ computers, most = 4 }: ProjectComputersProps)
     <XStack flex={1} minW={0} flexWrap="wrap" columnGap="$3" rowGap="$1" items="center">
       {shown.map(({ nodeId, name, isAtWork }) => (
         <XStack key={nodeId} items="center" gap="$1.5" maxW="100%">
+          <ComputerMark id={nodeId} place="line" isAtWork={isAtWork} moves={isAtWork} />
           <WorkDot isAtWork={isAtWork} />
           <Text
             shrink={1}

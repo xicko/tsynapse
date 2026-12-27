@@ -1,5 +1,7 @@
 import { ChoiceGroup } from '@tsynapse/ui';
 
+import { ComputerMark } from '@/features/devices/computer-mark';
+
 import { mayReachComputers } from './transfers/straight-to-computer';
 import { spanOf, type KeepSeconds } from './keep-for';
 import { everyDevice } from './use-chosen-target';
@@ -54,7 +56,11 @@ export function SendTo({ targets, selected, choice, firstId, waiting, onSelect }
   if (targets.length === 0 && choice !== undefined) return null;
   const choices = [
     { value: everyDevice, label: 'Every device' },
-    ...targets.map(({ id, name }) => ({ value: id, label: name })),
+    ...targets.map(({ id, name }) => ({
+      value: id,
+      label: name,
+      icon: <ComputerMark id={id} place="line" />,
+    })),
   ];
   const isFirst = ({ value }: { readonly value: string }) => value === firstId;
   return (

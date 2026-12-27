@@ -1,12 +1,11 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, Card, FadeIn, PlatformIcon, Reveal } from '@tsynapse/ui';
-import { Checkbox } from '@tsynapse/ui/choices/checkbox';
-import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { Button, Card, FadeIn, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
+import { ComputerMark } from '@/features/devices/computer-mark';
 import { sentence, type Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
@@ -150,7 +149,7 @@ function UnusableComputer({ node, obstacle }: UnusableComputerProps) {
   return (
     <Card>
       <XStack gap="$3" items="center">
-        <PlatformIcon platform={node.os} />
+        <ComputerMark id={node.id} os={node.os} />
         <YStack flex={1} minW={0}>
           <Text fontWeight="600" color="$textMuted">
             {node.displayName}
@@ -179,8 +178,8 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
         value={choice !== undefined}
         onChange={(wanted) => onChange(wanted ? firstChoice(option) : undefined)}
       >
-        <PlatformIcon platform={node.os} />
-      </Checkbox>
+        <ComputerMark id={node.id} os={node.os} />
+      </ChoiceRow>
       <Reveal open={choice !== undefined && agent !== undefined} inGap="$2">
         {choice && agent ? (
           <YStack pl="$4" gap="$2">

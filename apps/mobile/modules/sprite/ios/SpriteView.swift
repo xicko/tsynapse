@@ -9,6 +9,7 @@ final class SpriteView: ExpoView {
   var beat: TimeInterval = 1
   var phase = 0
   var moves = false
+  var smooth = false
 
   private let sheet = CALayer()
   private var loadedUri: URL?
@@ -18,7 +19,6 @@ final class SpriteView: ExpoView {
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
-    sheet.magnificationFilter = .nearest
     layer.addSublayer(sheet)
     observe(UIApplication.didEnterBackgroundNotification, #selector(leave))
     observe(UIApplication.willEnterForegroundNotification, #selector(comeBack))
@@ -28,6 +28,7 @@ final class SpriteView: ExpoView {
 
   func refresh() {
     load()
+    sheet.magnificationFilter = smooth ? .linear : .nearest
     playback = Playback(cells: cells, beat: beat, phase: phase)
     play()
   }

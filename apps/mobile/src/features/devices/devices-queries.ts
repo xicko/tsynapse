@@ -38,6 +38,16 @@ export function useDevices() {
   });
 }
 
+export function useLookOf(deviceId: string) {
+  return useQuery({
+    ...deviceList(useHub()),
+    select: ({ items }) => {
+      const device = items.find(({ id }) => id === deviceId);
+      return device && { character: device.config.character, online: device.online };
+    },
+  });
+}
+
 export function useDevice(deviceId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();

@@ -1,6 +1,7 @@
 import { Badge } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { ComputerMark } from '@/features/devices/computer-mark';
 import { notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';
 import { useOpenTmux } from '@/features/terminals/tmux/use-open-tmux';
 import { openOnTab } from '@/navigation/places';
@@ -38,17 +39,22 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
       label={['Open in a terminal', title, place, name, when].join(', ')}
       onPress={() => void show()}
     >
-      <XStack justify="space-between" items="center" gap="$3">
-        <YStack flex={1} minW={0}>
-          <Badge>{name}</Badge>
+      <XStack items="center" gap="$3">
+        <ComputerMark id={session.nodeId} moves={false} />
+        <YStack flex={1} minW={0} gap="$2">
+          <XStack justify="space-between" items="center" gap="$3">
+            <YStack flex={1} minW={0}>
+              <Badge>{name}</Badge>
+            </YStack>
+            <Text shrink={0} fontSize="$2" color="$textMuted">
+              {when}
+            </Text>
+          </XStack>
+          <Text fontWeight="600" numberOfLines={2}>
+            {title}
+          </Text>
         </YStack>
-        <Text shrink={0} fontSize="$2" color="$textMuted">
-          {when}
-        </Text>
       </XStack>
-      <Text fontWeight="600" numberOfLines={2}>
-        {title}
-      </Text>
       <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
         {place}
       </Text>

@@ -1,8 +1,9 @@
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Pin } from '@tamagui/lucide-icons';
 import { Badge, Name, Problem } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
+import { ComputerMark } from '@/features/devices/computer-mark';
 import { shortTime } from '@/time/format-time';
 
 import { CardButton } from '../card-button';
@@ -16,6 +17,7 @@ import { revealHidden } from '../text/plain-text';
 import { useSessionProvider } from '../use-providers';
 
 import { isPinned } from './arrange-sessions';
+import { isAtWork } from './overview-queries';
 
 const promptPreview = 300;
 
@@ -74,25 +76,30 @@ export function SessionCard({
       menu={{ title: revealHidden(title), items }}
       onPress={() => openSession(session.id, excerpt?.sequence)}
     >
-      <XStack justify="space-between" items="center" gap="$3">
-        <SessionState session={session} standstill={standstill} now={now} />
-        <XStack items="center" gap="$2" shrink={1}>
-          {session.archived ? <Badge>Archived</Badge> : null}
-          {news ? <Badge tone="accent">New</Badge> : null}
-          {pinned ? <Pin size={14} color="$textMuted" /> : null}
-          {progress ? (
-            <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
-              {progress}
-            </Text>
-          ) : null}
-          <Text shrink={0} fontSize="$2" color="$textMuted">
-            {when}
-          </Text>
-        </XStack>
+      <XStack items="center" gap="$3">
+        <ComputerMark id={session.nodeId} isAtWork={isAtWork(session)} moves={isAtWork(session)} />
+        <YStack flex={1} minW={0} gap="$2">
+          <XStack justify="space-between" items="center" gap="$3">
+            <SessionState session={session} standstill={standstill} now={now} />
+            <XStack items="center" gap="$2" shrink={1}>
+              {session.archived ? <Badge>Archived</Badge> : null}
+              {news ? <Badge tone="accent">New</Badge> : null}
+              {pinned ? <Pin size={14} color="$textMuted" /> : null}
+              {progress ? (
+                <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+                  {progress}
+                </Text>
+              ) : null}
+              <Text shrink={0} fontSize="$2" color="$textMuted">
+                {when}
+              </Text>
+            </XStack>
+          </XStack>
+          <Name fontWeight="600" lines={2}>
+            {revealHidden(title)}
+          </Name>
+        </YStack>
       </XStack>
-      <Name fontWeight="600" lines={2}>
-        {revealHidden(title)}
-      </Name>
       {excerpt ? (
         <ExcerptText excerpt={excerpt} />
       ) : (

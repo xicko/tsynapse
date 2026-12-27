@@ -9,6 +9,7 @@ export type SpriteProps = {
   readonly size: number;
   readonly phase: number;
   readonly moves: boolean;
+  readonly smooth: boolean;
 };
 
 export function cellAt(cells: readonly number[], beats: number): number {

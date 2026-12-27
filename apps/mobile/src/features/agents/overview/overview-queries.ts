@@ -48,7 +48,8 @@ export function useRunningSessions(enabled = true) {
   });
 }
 
-const isAtWork = ({ state }: AgentSession) => state === 'working' || state === 'starting';
+export const isAtWork = ({ state }: Pick<AgentSession, 'state'>) =>
+  state === 'working' || state === 'starting';
 
 export function useAgentsAtWork(nodeId: string): number {
   const { api } = useHub();

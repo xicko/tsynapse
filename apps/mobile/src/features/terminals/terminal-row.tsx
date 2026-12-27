@@ -4,6 +4,7 @@ import { Button, confirm } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
+import { ComputerMark } from '@/features/devices/computer-mark';
 import { showFailure } from '@/hub/show-failure';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -77,6 +78,7 @@ export function TerminalRow({
         aria-label={`${computer}, ${details}`}
         aria-current={active ? 'true' : undefined}
         onPress={onShow}
+        icon={<ComputerMark id={terminal.deviceId ?? terminal.nodeId} />}
       >
         <YStack flex={1} minW={0} gap={2}>
           <Text fontWeight="600" text="left" numberOfLines={1}>

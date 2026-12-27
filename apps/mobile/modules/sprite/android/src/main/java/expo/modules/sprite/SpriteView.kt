@@ -27,8 +27,9 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
   var beat = 1L
   var phase = 0L
   var moves = false
+  var smooth = false
 
-  private val sharp = Paint().apply { isFilterBitmap = false }
+  private val paint = Paint()
   private val source = Rect()
   private val target = Rect()
   private val seen = Rect()
@@ -48,6 +49,10 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
 
   fun refresh() {
     load()
+    if (paint.isFilterBitmap != smooth) {
+      paint.isFilterBitmap = smooth
+      invalidate()
+    }
     playback = Playback(cells, beat, phase)
     play()
   }
@@ -78,7 +83,7 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
     val top = shown / columns * cellHeight
     source.set(left, top, left + cellWidth, top + cellHeight)
     target.set(0, 0, width, height)
-    canvas.drawBitmap(sheet, source, target, sharp)
+    canvas.drawBitmap(sheet, source, target, paint)
   }
 
   private fun load() {

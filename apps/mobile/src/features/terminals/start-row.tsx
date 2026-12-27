@@ -1,8 +1,9 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
-import { Button, Card, PlatformIcon, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Button, Card, SmoothHeight, Swap } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
+import { ComputerMark } from '@/features/devices/computer-mark';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
 import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
 import { WakingNote } from '@/features/devices/waking/waking-note';
@@ -18,7 +19,7 @@ function UnusableHost({ node, obstacle, outlook }: UnusableHostProps) {
   return (
     <Card p="$3">
       <XStack gap="$3" items="center">
-        <PlatformIcon platform={node.os} />
+        <ComputerMark id={node.id} os={node.os} />
         <YStack flex={1} minW={0}>
           <Text fontWeight="600" color="$textMuted" numberOfLines={1}>
             {node.displayName}
@@ -39,7 +40,7 @@ function SleepingHost({ node, outlook, waking }: SleepingHostProps) {
   return (
     <Card p="$3">
       <XStack gap="$3" items="center">
-        <PlatformIcon platform={node.os} />
+        <ComputerMark id={node.id} os={node.os} />
         <YStack flex={1} minW={0}>
           <Text fontWeight="600" numberOfLines={1}>
             {node.displayName}
@@ -82,7 +83,7 @@ function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHost
         minH={52}
         px="$3"
         justify="flex-start"
-        icon={<PlatformIcon platform={node.os} size={22} />}
+        icon={<ComputerMark id={node.id} os={node.os} />}
         aria-label={`Open a terminal on ${name}`}
         busy={busy}
         onPress={onOpen}

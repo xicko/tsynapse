@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Card, PlatformIcon, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
-import { Checkbox } from '@tsynapse/ui/choices/checkbox';
+import { Card, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { ComputerMark } from '@/features/devices/computer-mark';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
 import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
@@ -69,8 +69,8 @@ function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLas
         value={choice !== undefined}
         onChange={(wanted) => onChange(wanted ? last : undefined)}
       >
-        <PlatformIcon platform={node.os} />
-      </Checkbox>
+        <ComputerMark id={node.id} os={node.os} />
+      </ChoiceRow>
       <Reveal open={choice !== undefined} inGap="$2">
         <YStack pl="$4" gap="$2">
           <YStack role="group" aria-label="Folders">
@@ -103,7 +103,7 @@ function NeverUsed({
   return (
     <Card p="$3">
       <XStack gap="$3" items="center">
-        <PlatformIcon platform={node.os} />
+        <ComputerMark id={node.id} os={node.os} />
         <YStack flex={1} minW={0}>
           <Text fontWeight="600">{node.displayName}</Text>
           <Text fontSize="$2" color="$textMuted">

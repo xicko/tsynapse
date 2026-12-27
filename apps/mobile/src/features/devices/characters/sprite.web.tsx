@@ -11,7 +11,7 @@ function positionOf(cell: number): string {
   return `${across}% ${down}%`;
 }
 
-export function Sprite({ source, cells, size, phase, moves }: SpriteProps) {
+export function Sprite({ source, cells, size, phase, moves, smooth }: SpriteProps) {
   const part = useRef<HTMLDivElement>(null);
   const isSeen = useInView(part, moves);
   const still = positionOf(cells[0] ?? 0);
@@ -40,7 +40,7 @@ export function Sprite({ source, cells, size, phase, moves }: SpriteProps) {
         backgroundImage: `url("${Asset.fromModule(source).uri}")`,
         backgroundSize: `${columns * 100}% ${rows * 100}%`,
         backgroundPosition: still,
-        imageRendering: 'pixelated',
+        imageRendering: smooth ? 'auto' : 'pixelated',
       }}
     />
   );

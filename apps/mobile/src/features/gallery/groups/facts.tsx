@@ -75,6 +75,14 @@ function Characters() {
           state={characterStates[index % 3] ?? 'online'}
         />
       ))}
+      {characters.slice(6, 12).map((character, index) => (
+        <Character
+          key={character.name}
+          character={character}
+          state={characterStates[index % 3] ?? 'online'}
+          small={index < 3 ? 'row' : 'line'}
+        />
+      ))}
     </InLine>
   );
 }

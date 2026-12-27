@@ -1231,9 +1231,6 @@
     }
   },
   "src/features/terminals/start-row.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 3
     }
