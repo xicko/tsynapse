@@ -104,7 +104,7 @@ test('a link in an answer asks the computer for the page', async () => {
   fireEvent.press(await screen.findByRole('link', { name: 'the plan' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/pages/${session.id}/${pageId}`));
   expect(asked).toEqual([{ address }]);
-  expect(await screen.findByText(/^The computer did not give the page now/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^This is the copy on the hub/)).toBeOnTheScreen();
   expect(hub.countOf('get', '/agent-pages/{pageId}')).toBe(0);
 });
 

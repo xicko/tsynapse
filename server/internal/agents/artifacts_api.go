@@ -31,6 +31,7 @@ type AgentArtifact struct {
 	At        time.Time `json:"at"`
 	Reviewed  bool      `json:"reviewed" doc:"True after somebody opened it on any device, or marked it"`
 	Starred   bool      `json:"starred,omitempty" doc:"The hub keeps it when the output of its session goes"`
+	OnlyStar  bool      `json:"onlyStar,omitempty" doc:"The output of its session is gone. Without its star this goes too, within an hour"`
 	ContentID string    `json:"contentId,omitempty" format:"uuid" doc:"The page, document or picture on the hub. Missing until something that an answer only names was opened"`
 	Address   string    `json:"address,omitempty" doc:"What to open it with when an answer names it"`
 	Recipient string    `json:"recipient,omitempty" doc:"The device that a file was sent to"`
@@ -58,7 +59,7 @@ type ArtifactPathInput struct {
 type ChangeArtifactInput struct {
 	ArtifactPathInput
 	Body struct {
-		Starred bool `json:"starred" doc:"Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it"`
+		Starred bool `json:"starred" doc:"Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it. A file that was sent gets no star, because it belongs to Files"`
 	}
 }
 
@@ -83,7 +84,8 @@ func (s *Service) listArtifacts(ctx context.Context, input *ListArtifactsInput) 
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.find(ctx, sessionID); err != nil {
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
 		return nil, problem(err)
 	}
 	before, err := core.DecodeCursor(input.Cursor)
@@ -94,7 +96,8 @@ func (s *Service) listArtifacts(ctx context.Context, input *ListArtifactsInput) 
 	if err != nil {
 		return nil, fmt.Errorf("list what an agent left: %w", err)
 	}
-	return &core.Output[core.Page[AgentArtifact]]{Body: core.NewPage(rows, input.Limit, toArtifact, func(row store.AgentArtifact) uuid.UUID { return row.ID })}, nil
+	shown := func(row store.AgentArtifact) AgentArtifact { return toArtifact(row, session.RemovedThrough) }
+	return &core.Output[core.Page[AgentArtifact]]{Body: core.NewPage(rows, input.Limit, shown, func(row store.AgentArtifact) uuid.UUID { return row.ID })}, nil
 }
 
 func (s *Service) reviewArtifacts(ctx context.Context, input *ReviewArtifactsInput) (*core.Empty, error) {
@@ -157,7 +160,7 @@ func (s *Service) listAllArtifacts(ctx context.Context, input *ListAllArtifactsI
 		return nil, fmt.Errorf("list what all agents left: %w", err)
 	}
 	shown := func(row store.ListAllAgentArtifactsRow) AgentArtifact {
-		artifact := toArtifact(row.AgentArtifact)
+		artifact := toArtifact(row.AgentArtifact, row.RemovedThrough)
 		artifact.SessionTitle = row.SessionTitle
 		return artifact
 	}
@@ -173,13 +176,18 @@ func (s *Service) changeArtifact(ctx context.Context, input *ChangeArtifactInput
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentArtifact]{Body: toArtifact(changed)}, nil
+	session, err := s.find(ctx, changed.SessionID)
+	if err != nil {
+		return nil, problem(err)
+	}
+	return &core.Output[AgentArtifact]{Body: toArtifact(changed, session.RemovedThrough)}, nil
 }
 
-func toArtifact(row store.AgentArtifact) AgentArtifact {
+func toArtifact(row store.AgentArtifact, removedThrough int64) AgentArtifact {
 	shown := AgentArtifact{
 		ID: row.ID.String(), SessionID: row.SessionID.String(), Kind: row.Kind, Title: row.Title, Sequence: row.Sequence, At: row.LeftAt,
-		Reviewed: row.ReviewedAt != nil, Starred: row.StarredAt != nil, Address: row.Address, Recipient: row.Recipient,
+		Reviewed: row.ReviewedAt != nil, Starred: row.StarredAt != nil, OnlyStar: row.StarredAt != nil && row.Sequence == 0 && removedThrough > 0,
+		Address: row.Address, Recipient: row.Recipient,
 	}
 	if row.Path != "" {
 		shown.FileName = path.Base(strings.ReplaceAll(row.Path, `\`, "/"))

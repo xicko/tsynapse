@@ -4521,6 +4521,8 @@ export interface components {
        * @enum {string}
        */
       readonly kind: 'page' | 'document' | 'picture' | 'file';
+      /** @description The output of its session is gone. Without its star this goes too, within an hour */
+      readonly onlyStar?: boolean;
       /** @description The device that a file was sent to */
       readonly recipient?: string;
       /** @description True after somebody opened it on any device, or marked it */
@@ -5331,7 +5333,7 @@ export interface components {
       readonly createdAt: string;
       /** Format: uuid */
       readonly id: string;
-      /** @description True when the computer did not give the page now and this is the copy from the last time: it cannot be reached, or the file is gone and the page has a star */
+      /** @description True when this is the copy that the hub kept, and the computer may have another version now: it cannot be reached, the file is gone, or only a star is left of what the agent said about it */
       readonly kept?: boolean;
       /** @description A Markdown document instead of an HTML page. Its text is the content of the attachment with the same id */
       readonly markdown?: boolean;
@@ -6583,7 +6585,7 @@ export interface components {
       readonly model?: string;
     };
     readonly ChangeArtifactInputBody: {
-      /** @description Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it */
+      /** @description Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it. A file that was sent gets no star, because it belongs to Files */
       readonly starred: boolean;
     };
     readonly ChangeHandOverRuleInputBody: {

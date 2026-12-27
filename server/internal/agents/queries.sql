@@ -1520,6 +1520,9 @@ WHERE id = $1;
 -- name: ForgetAgentArtifact :exec
 DELETE FROM agent_artifacts WHERE id = $1;
 
+-- name: SetAgentArtifactApart :exec
+UPDATE agent_artifacts SET identity = 'row:' || id::text WHERE id = $1;
+
 -- name: LeaveAgentArtifact :exec
 INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
@@ -1547,10 +1550,15 @@ WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[])
 GROUP BY session_id;
 
 -- name: ReviewAgentArtifacts :many
-UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at')
-WHERE reviewed_at IS NULL
-    AND (id = ANY(sqlc.arg('ids')::uuid[]) OR content_id = ANY(sqlc.arg('content_ids')::uuid[]) OR session_id = sqlc.narg('session_id') AND id <= sqlc.narg('through'))
-RETURNING session_id;
+UPDATE agent_artifacts AS artifact SET reviewed_at = sqlc.arg('reviewed_at')
+WHERE artifact.reviewed_at IS NULL
+    AND (
+        artifact.id = ANY(sqlc.arg('ids')::uuid[])
+        OR artifact.session_id = sqlc.narg('session_id') AND artifact.id <= sqlc.narg('through')
+        OR artifact.content_id = ANY(sqlc.arg('content_ids')::uuid[])
+        AND artifact.sha256 = (SELECT encode(content.sha256, 'hex') FROM agent_attachments AS content WHERE content.id = artifact.content_id)
+    )
+RETURNING artifact.session_id;
 
 -- name: FillAgentArtifact :exec
 UPDATE agent_artifacts
@@ -1566,7 +1574,7 @@ DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL;
 UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1;
 
 -- name: ListAllAgentArtifacts :many
-SELECT sqlc.embed(artifact), session.title AS session_title
+SELECT sqlc.embed(artifact), session.title AS session_title, session.removed_through
 FROM agent_artifacts AS artifact
 JOIN agent_sessions AS session ON session.id = artifact.session_id
 WHERE artifact.id < sqlc.arg('before')
@@ -1585,7 +1593,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_artifacts WHERE id = $1;
 
 -- name: StarAgentArtifact :one
-UPDATE agent_artifacts SET starred_at = sqlc.narg('starred_at') WHERE id = sqlc.arg('id')
+UPDATE agent_artifacts SET starred_at = sqlc.narg('starred_at')
+WHERE id = sqlc.arg('id') AND kind <> 'file'
 RETURNING *;
 
 -- name: ReviewAllAgentArtifacts :many

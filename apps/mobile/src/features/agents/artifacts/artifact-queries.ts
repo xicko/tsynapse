@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
+import { explainOlderHub } from '@/hub/older-hub';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -78,7 +79,7 @@ export function useLibrary({ show, search, kind, projectId }: LibraryChoice, ena
             },
             signal,
           }),
-        ),
+        ).catch(explainOlderHub),
     }),
     enabled,
   });
@@ -125,12 +126,12 @@ export function useStar() {
           params: { path: { artifactId: id } },
           body: { starred },
         }),
-      ),
+      ).catch(explainOlderHub),
     onMutate: (change) => {
       queryClient.setQueriesData({ queryKey: agentKeys.allArtifacts }, withStar(change));
     },
-    onSuccess: ({ kind, contentId }, { starred }) => {
-      if (!starred || contentId || kind === 'file') return;
+    onSuccess: ({ contentId }, { starred }) => {
+      if (!starred || contentId) return;
       showToast({
         title: 'Only its name is kept so far',
         message: 'Its computer did not give the file. Open it later, then the hub keeps it.',

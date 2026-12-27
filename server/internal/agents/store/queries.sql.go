@@ -5256,7 +5256,7 @@ func (q *Queries) ListAgentWorkplaces(ctx context.Context, nodeID string) ([]Lis
 }
 
 const listAllAgentArtifacts = `-- name: ListAllAgentArtifacts :many
-SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, artifact.starred_at, session.title AS session_title
+SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, artifact.starred_at, session.title AS session_title, session.removed_through
 FROM agent_artifacts AS artifact
 JOIN agent_sessions AS session ON session.id = artifact.session_id
 WHERE artifact.id < $1
@@ -5283,8 +5283,9 @@ type ListAllAgentArtifactsParams struct {
 }
 
 type ListAllAgentArtifactsRow struct {
-	AgentArtifact AgentArtifact
-	SessionTitle  string
+	AgentArtifact  AgentArtifact
+	SessionTitle   string
+	RemovedThrough int64
 }
 
 func (q *Queries) ListAllAgentArtifacts(ctx context.Context, arg ListAllAgentArtifactsParams) ([]ListAllAgentArtifactsRow, error) {
@@ -5324,6 +5325,7 @@ func (q *Queries) ListAllAgentArtifacts(ctx context.Context, arg ListAllAgentArt
 			&i.AgentArtifact.RemindedAt,
 			&i.AgentArtifact.StarredAt,
 			&i.SessionTitle,
+			&i.RemovedThrough,
 		); err != nil {
 			return nil, err
 		}
@@ -7939,27 +7941,32 @@ func (q *Queries) RetitleAgentWorker(ctx context.Context, arg RetitleAgentWorker
 }
 
 const reviewAgentArtifacts = `-- name: ReviewAgentArtifacts :many
-UPDATE agent_artifacts SET reviewed_at = $1
-WHERE reviewed_at IS NULL
-    AND (id = ANY($2::uuid[]) OR content_id = ANY($3::uuid[]) OR session_id = $4 AND id <= $5)
-RETURNING session_id
+UPDATE agent_artifacts AS artifact SET reviewed_at = $1
+WHERE artifact.reviewed_at IS NULL
+    AND (
+        artifact.id = ANY($2::uuid[])
+        OR artifact.session_id = $3 AND artifact.id <= $4
+        OR artifact.content_id = ANY($5::uuid[])
+        AND artifact.sha256 = (SELECT encode(content.sha256, 'hex') FROM agent_attachments AS content WHERE content.id = artifact.content_id)
+    )
+RETURNING artifact.session_id
 `
 
 type ReviewAgentArtifactsParams struct {
 	ReviewedAt *time.Time
 	Ids        []uuid.UUID
-	ContentIds []uuid.UUID
 	SessionID  *uuid.UUID
 	Through    *uuid.UUID
+	ContentIds []uuid.UUID
 }
 
 func (q *Queries) ReviewAgentArtifacts(ctx context.Context, arg ReviewAgentArtifactsParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, reviewAgentArtifacts,
 		arg.ReviewedAt,
 		arg.Ids,
-		arg.ContentIds,
 		arg.SessionID,
 		arg.Through,
+		arg.ContentIds,
 	)
 	if err != nil {
 		return nil, err
@@ -8529,6 +8536,15 @@ func (q *Queries) SendAgentMessageNow(ctx context.Context, arg SendAgentMessageN
 	return i, err
 }
 
+const setAgentArtifactApart = `-- name: SetAgentArtifactApart :exec
+UPDATE agent_artifacts SET identity = 'row:' || id::text WHERE id = $1
+`
+
+func (q *Queries) SetAgentArtifactApart(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setAgentArtifactApart, id)
+	return err
+}
+
 const settleAgentMessage = `-- name: SettleAgentMessage :execrows
 WITH reopened AS (
     UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
@@ -8678,7 +8694,8 @@ func (q *Queries) ShowAgentProject(ctx context.Context, id uuid.UUID) error {
 }
 
 const starAgentArtifact = `-- name: StarAgentArtifact :one
-UPDATE agent_artifacts SET starred_at = $1 WHERE id = $2
+UPDATE agent_artifacts SET starred_at = $1
+WHERE id = $2 AND kind <> 'file'
 RETURNING id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at
 `
 

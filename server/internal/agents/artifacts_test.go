@@ -230,9 +230,11 @@ func TestAFileThatWentToADeviceIsInTheList(t *testing.T) {
 	for range 2 {
 		b.use(workshop, b.manager, nodelink.DeviceSend, nodelink.DeviceSendAsk{Device: "phone", Path: "out/report.pdf", SizeBytes: 10})
 	}
-	if left := b.wantLeft(b.manager.ID, "file report.pdf new"); left[0].Recipient != "phone" || left[0].FileName != "report.pdf" {
+	left := b.wantLeft(b.manager.ID, "file report.pdf new")
+	if left[0].Recipient != "phone" || left[0].FileName != "report.pdf" {
 		t.Fatalf("the list is %+v", left)
 	}
+	coretest.WantStatus(t, b.phone.Patch("/agent-artifacts/"+left[0].ID, map[string]any{"starred": true}).Code, http.StatusConflict)
 }
 
 func TestTheListOfWhatIsLeftHasPages(t *testing.T) {

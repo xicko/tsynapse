@@ -160,7 +160,54 @@ func TestAStarStaysWithTheNextVersion(t *testing.T) {
 	for _, unknown := range []string{first.ID, uuid.NewString()} {
 		coretest.WantStatus(t, b.phone.Patch("/agent-artifacts/"+unknown, map[string]any{"starred": true}).Code, http.StatusNotFound)
 	}
+	b.reviews(map[string]any{"contentIds": []string{content}})
+	b.wantLeft(session.ID, "document The plan, shorter new")
 	b.clock.advance(91*day + time.Hour)
 	b.forgetAll()
 	b.wantStored(content, true)
+}
+
+func TestWhatOnlyAStarKeepsIsNotReplaced(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	session := b.startOne()
+	b.deliver(session.ID, state(1, 1, stateWorking), naming(2, named(notesPath, "The plan", "first")), state(3, 1, stateIdle))
+	b.answerWith(nodelink.MethodAgentPage, nodelink.AgentPageFound{AttachmentID: b.sentBy(workshop, []byte("first")), Path: notesPath}, nil)
+	starred := b.stars(b.left(session.ID)[0].ID, true)
+	if starred.OnlyStar {
+		t.Fatalf("with the output still there it is %+v", starred)
+	}
+	b.clock.advance(91 * day)
+	b.forgetAll()
+	b.answerWith(nodelink.MethodAgentPage, nodelink.AgentPageFound{AttachmentID: b.sentBy(workshop, []byte("another file")), Path: notesPath}, nil)
+	if opened := b.opens(session.ID, notesPath, http.StatusOK); opened.ID != starred.ContentID || !opened.Kept {
+		t.Fatalf("it opens as %+v", opened)
+	}
+	b.wantStored(starred.ContentID, true)
+	if kept := b.wantLibrary(url.Values{"show": {"starred"}}, "The plan")[0]; !kept.OnlyStar || !b.left(session.ID)[0].OnlyStar {
+		t.Fatalf("after the output went it is %+v", kept)
+	}
+}
+
+func TestAnotherPageWithTheSameTitleTakesNoStar(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	session := b.startOne()
+	b.deliver(session.ID, state(1, 1, stateWorking))
+	first, second := b.sentBy(workshop, []byte("<title>Report</title>1")), b.sentBy(workshop, []byte("<title>Report</title>2"))
+	b.shows(workshop, session, nodelink.AgentPageShown{AttachmentID: first})
+	b.stars(b.wantLeft(session.ID, "page Report new")[0].ID, true)
+	b.shows(workshop, session, nodelink.AgentPageShown{AttachmentID: second})
+	left := b.wantLeft(session.ID, "page Report new", "page Report new")
+	if left[0].Starred || left[0].ContentID != second || !left[1].Starred || left[1].ContentID != first {
+		t.Fatalf("the two pages are %+v", left)
+	}
+	b.shows(workshop, session, nodelink.AgentPageShown{AttachmentID: b.sentBy(workshop, []byte("<title>Report</title>3"))})
+	b.wantLeft(session.ID, "page Report new", "page Report new")
+	b.deliver(session.ID, state(2, 1, stateIdle))
+	b.clock.advance(91 * day)
+	b.forgetAll()
+	b.wantLeft(session.ID, "page Report new")
+	b.wantStored(first, true)
+	b.wantStored(second, false)
 }

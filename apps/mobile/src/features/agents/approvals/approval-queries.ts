@@ -9,8 +9,7 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
-import { hubTooOld } from '@/hub/needs-update';
-import { hasUnknownProperty } from '@/hub/unknown-property';
+import { explainOlderHub } from '@/hub/older-hub';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
@@ -101,11 +100,6 @@ function useShowing(approvalId: string) {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.approvals }),
   };
-}
-
-function explainOlderHub(error: unknown): never {
-  if (!hasUnknownProperty(error)) throw error;
-  throw new ApiError(422, { type: 'about:blank', detail: hubTooOld });
 }
 
 export function useDecide(approvalId: string, isAway: boolean) {

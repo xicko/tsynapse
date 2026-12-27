@@ -171,6 +171,9 @@ func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, add
 	if err != nil && !errors.Is(err, errUnknownPage) {
 		return page, false, err
 	}
+	if isKept && !isNamed {
+		return kept, true, nil
+	}
 	wanted := nodelink.AgentPageWanted{
 		Directory: workFolder(session), Address: address, Known: hex.EncodeToString(kept.content.Sha256),
 		SessionID: session.ID.String(), Path: left.Path, Seal: left.Seal,

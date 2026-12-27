@@ -32,7 +32,10 @@ const (
 	hexadecimalOf  = 64
 )
 
-var errUnknownArtifact = errors.New("this is no longer on the hub, or there is a newer version of it")
+var (
+	errUnknownArtifact = errors.New("this is no longer on the hub, or there is a newer version of it")
+	errStarForFile     = errors.New("a file that was sent stays or goes by the rules of Files, so it gets no star")
+)
 
 type artifact struct {
 	kind      string
@@ -96,7 +99,14 @@ func (c *change) leave(ctx context.Context, left artifact) error {
 		}
 		return nil
 	}
-	if isKnown {
+	starredAt := known.StarredAt
+	switch {
+	case starredAt != nil && left.path == "":
+		starredAt = nil
+		if err := c.queries.SetAgentArtifactApart(ctx, known.ID); err != nil {
+			return fmt.Errorf("keep what has a star beside another one with its title: %w", err)
+		}
+	case isKnown:
 		if err := c.queries.ForgetAgentArtifact(ctx, known.ID); err != nil {
 			return fmt.Errorf("replace something that an agent left: %w", err)
 		}
@@ -104,9 +114,9 @@ func (c *change) leave(ctx context.Context, left artifact) error {
 	row := store.LeaveAgentArtifactParams{
 		SessionID: c.session.ID, Identity: identity, Kind: left.kind, Title: left.title, Sequence: c.session.LastSequence, LeftAt: c.now,
 		Sha256: left.sha256, Address: left.address, Spellings: spellings, Path: left.path, Seal: seal, Recipient: left.recipient,
-		StarredAt: known.StarredAt,
+		StarredAt: starredAt,
 	}
-	if left.content != nil || known.StarredAt != nil {
+	if left.content != nil || starredAt != nil {
 		row.ContentID = contentID
 	}
 	if left.isWork {
@@ -179,7 +189,7 @@ func (s *Service) star(ctx context.Context, id uuid.UUID, isStarred bool) (store
 	}
 	changed, err := s.queries.StarAgentArtifact(ctx, wanted)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return changed, errUnknownArtifact
+		return changed, s.whyNoStar(ctx, id)
 	}
 	if err != nil {
 		return changed, fmt.Errorf("give something that an agent left a star: %w", err)
@@ -191,6 +201,17 @@ func (s *Service) star(ctx context.Context, id uuid.UUID, isStarred bool) (store
 	}
 	s.tellArtifacts(changed.SessionID)
 	return changed, nil
+}
+
+func (s *Service) whyNoStar(ctx context.Context, id uuid.UUID) error {
+	_, err := s.queries.GetAgentArtifact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errUnknownArtifact
+	}
+	if err != nil {
+		return fmt.Errorf("read what gets no star: %w", err)
+	}
+	return errStarForFile
 }
 
 func (s *Service) fetchStarred(ctx context.Context, starred store.AgentArtifact) (store.AgentArtifact, error) {

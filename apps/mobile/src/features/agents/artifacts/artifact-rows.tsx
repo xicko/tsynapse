@@ -2,6 +2,7 @@ import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
 import { Check, Ellipsis, MessageSquareText, Star, StarFull, StarOff } from '@tamagui/lucide-icons';
 import {
   Button,
+  confirm,
   IconButton,
   Reveal,
   Row,
@@ -50,7 +51,7 @@ function ArtifactRow({
   onReviewed,
   onStar,
 }: ArtifactRowProps) {
-  const { reviewed, starred = false, sequence, sessionTitle, recipient } = artifact;
+  const { kind, reviewed, starred = false, sequence, sessionTitle, recipient } = artifact;
   const title = revealHidden(artifact.title);
   const isOverAll = sessionTitle !== undefined;
   const marks = [...(isMarked ? ['to review'] : []), ...(starred ? ['with a star'] : [])];
@@ -69,9 +70,13 @@ function ArtifactRow({
     ...(reviewed
       ? []
       : [{ name: 'reviewed', label: 'Mark as reviewed', icon: Check, run: onReviewed }]),
-    starred
-      ? { name: 'star', label: 'Take the star away', icon: StarOff, run: onStar }
-      : { name: 'star', label: 'Keep it with a star', icon: Star, run: onStar },
+    ...(kind === 'file'
+      ? []
+      : [
+          starred
+            ? { name: 'star', label: 'Take the star away', icon: StarOff, run: onStar }
+            : { name: 'star', label: 'Keep it with a star', icon: Star, run: onStar },
+        ]),
   ];
   return (
     <XStack items="center">
@@ -166,6 +171,17 @@ export function ArtifactRows({
   const mark = (body: ReviewArtifactsInputBody) =>
     review(body, { onError: (error) => showFailure('Not marked', error) });
   const seen = ({ id, reviewed }: AgentArtifact) => reviewed || review({ ids: [id] });
+  const changeStar = async ({ id, title, starred = false, onlyStar }: AgentArtifact) => {
+    const isSure =
+      !(starred && onlyStar) ||
+      (await confirm({
+        title: 'Take the star away?',
+        message: `Only the star still keeps "${revealHidden(title)}", because the output of its session is gone. Without it, it is deleted from the hub.`,
+        confirmLabel: 'Take it away',
+        destroys: true,
+      }));
+    if (isSure) star({ id, starred: !starred });
+  };
   const open = (artifact: AgentArtifact) => {
     const { sessionId, kind, contentId, address } = artifact;
     if (kind === 'file') {
@@ -201,7 +217,7 @@ export function ArtifactRows({
             onOpen={() => open(artifact)}
             onShowInChat={() => onShowInChat(artifact)}
             onReviewed={() => mark({ ids: [artifact.id] })}
-            onStar={() => star({ id: artifact.id, starred: !artifact.starred })}
+            onStar={() => void changeStar(artifact)}
           />
         )}
       />

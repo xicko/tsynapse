@@ -1,6 +1,8 @@
 import type { AgentArtifact, ChangeArtifactInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { json, problem } from '@/testing/fake-hub';
+
 import { idOf, installFakeAgents } from '../testing/fake-agents';
 
 const agents = installFakeAgents();
@@ -103,4 +105,42 @@ test('a star that the hub refused is not shown', async () => {
   await press('Keep it with a star');
   expect(await screen.findByText('The star did not change')).toBeOnTheScreen();
   expect(await button(/^Two ways to pay, Page · [^,]*$/)).toBeOnTheScreen();
+});
+
+test('it asks before the last thing that keeps something goes', async () => {
+  made = [artifact(805, { title: 'Prices', starred: true, onlyStar: true, sequence: 0 })];
+  await agents.open('/agents?tab=artifacts&list=starred');
+  await press('More for Prices');
+  await press('Take the star away');
+  expect(await screen.findByText(/^Only the star still keeps "Prices"/)).toBeOnTheScreen();
+  await press('Cancel');
+  await waitFor(() => expect(screen.queryByText(/^Only the star/)).not.toBeOnTheScreen());
+  expect(await button(/^Prices, .*, with a star$/)).toBeOnTheScreen();
+  await press('More for Prices');
+  await press('Take the star away');
+  await press('Take it away');
+  await waitFor(() => expect(made[0]?.starred).toBe(false));
+});
+
+test('a file that was sent has no star', async () => {
+  made = [artifact(806, { kind: 'file', title: 'report.pdf', reviewed: false })];
+  await agents.open('/agents?tab=artifacts&list=all');
+  await press('More for report.pdf');
+  expect(await button('Mark as reviewed')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Keep it with a star' })).not.toBeOnTheScreen();
+});
+
+test('an older hub shows what is to review and says that it needs an update for the rest', async () => {
+  const errors = [{ message: 'unknown query parameter', location: 'query.show' }];
+  hub.respond('get', '/agent-artifacts', ({ query: { show } }) =>
+    show ? problem(422, { errors }) : json(200, { items: made }),
+  );
+  hub.fail('patch', '/agent-artifacts/{artifactId}', 404, { detail: 'no route for PATCH /api' });
+  await agents.open('/agents?tab=artifacts');
+  await press('More for Two ways to pay');
+  await press('Keep it with a star');
+  expect(await screen.findByText(/needs an update for this/)).toBeOnTheScreen();
+  await choose('All');
+  expect(await screen.findByText('Could not load what your agents made')).toBeOnTheScreen();
+  expect(await screen.findAllByText(/needs an update for this/)).not.toHaveLength(0);
 });
