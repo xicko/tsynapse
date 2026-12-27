@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { inTheme, renderThemed } from '../testing/render';
 import { LineChart, type Line } from './line-chart';
 
-beforeAll(() => import('./chart/drawn-line-chart'));
+beforeAll(() => Promise.all([import('./chart/drawn-line-chart'), import('./table/whole-table')]));
 
 const at = (minute: number) => new Date(2026, 11, 26, 12, minute).getTime();
 
@@ -47,7 +47,9 @@ test('all values can be read as a table, the newest first', async () => {
   await drawn();
   fireEvent.press(screen.getByRole('button', { name: 'Show as a table' }));
   expect(
-    screen.getAllByLabelText(/^12:0\d, Received/).map((row) => row.props['aria-label'] as string),
+    (await screen.findAllByLabelText(/^12:0\d, Received/)).map(
+      (row) => row.props['aria-label'] as string,
+    ),
   ).toEqual(['12:02, Received: 3 KB', '12:01, Received: 2 KB', '12:00, Received: 1 KB']);
   expect(screen.queryByRole('slider')).toBeNull();
 });

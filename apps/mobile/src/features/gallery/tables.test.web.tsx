@@ -1,6 +1,6 @@
 import { DataTable } from '@tsynapse/ui/content/data-table';
 
-import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { doing, drawInBrowser, whenDrawn } from '@/testing/draw-in-browser';
 
 const rows = ['Laptop', 'Desk', 'Attic'];
 
@@ -23,6 +23,7 @@ test('a press anywhere on a row asks once, and the heading says the order', asyn
       }}
     />,
   );
+  await whenDrawn('[role=rowheader]');
   const [first] = all('rowheader');
   await doing(() => first?.querySelector('button')?.click());
   await doing(() => all('cell')[1]?.click());

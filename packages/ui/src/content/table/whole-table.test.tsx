@@ -1,7 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { inTheme, renderThemed } from '../testing/render';
-import { DataTable, type Column } from './data-table';
+import { inTheme, renderThemed } from '../../testing/render';
+
+import type { Column } from './columns';
+import { WholeTable } from './whole-table';
 
 type Computer = { readonly id: string; readonly name: string; readonly files: number | undefined };
 
@@ -20,7 +22,7 @@ const some = [
 ];
 
 const table = (rows: readonly Computer[], more: object = {}) => (
-  <DataTable
+  <WholeTable
     label="Computers"
     columns={columns}
     rows={rows}
