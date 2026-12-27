@@ -104,6 +104,13 @@ export function plan({ base, platform }) {
     ],
     [
       {
+        name: 'states',
+        commands: ['pnpm --filter @tsynapse/mobile check:states'],
+        again: true,
+      },
+    ],
+    [
+      {
         name: 'desktop',
         commands: [
           `pnpm --filter @tsynapse/desktop app:debug --bundles ${bundles[platform]}`,

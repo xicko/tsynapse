@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
@@ -11,7 +12,7 @@ import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const chosen = process.argv[3];
-const together = 4;
+const together = Math.max(4, Math.floor(availableParallelism() / 2));
 const settled = 2_000;
 const longest = 8_000;
 const pause = 250;

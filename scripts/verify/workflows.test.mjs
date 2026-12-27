@@ -17,6 +17,8 @@ const onlyInActions = {
 };
 const onlyHere = {
   'pnpm --filter @tsynapse/mobile check:hermes': 'an empty computer builds Hermes each time',
+  'pnpm --filter @tsynapse/mobile check:states':
+    'opens pages 700 times, too much for two processors',
 };
 const preparing = [
   'actions/checkout',

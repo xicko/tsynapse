@@ -55,7 +55,15 @@ test('a generator never runs beside a check that reads its files', () => {
 
 test('what measures time or drives a browser runs beside nothing', () => {
   const stages = plan({ base: 'origin/main', platform: 'darwin' });
-  for (const name of ['scripts', 'server-test', 'server-monterey', 'scrolling', 'accessibility']) {
+  const alone = [
+    'scripts',
+    'server-test',
+    'server-monterey',
+    'scrolling',
+    'accessibility',
+    'states',
+  ];
+  for (const name of alone) {
     const [stage] = stages.filter((checks) => checks.some((check) => check.name === name));
     assert.deepEqual([stage.length, stage[0].again], [1, true], name);
   }
