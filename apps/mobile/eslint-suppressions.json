@@ -180,7 +180,7 @@
       "count": 1
     },
     "design/size": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/agents/helpers/helper-task.tsx": {
@@ -224,11 +224,6 @@
       "count": 4
     },
     "design/space": {
-      "count": 1
-    }
-  },
-  "src/features/agents/load/heavy-queue.tsx": {
-    "design/line": {
       "count": 1
     }
   },
@@ -312,15 +307,12 @@
       "count": 1
     },
     "design/size": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/agents/publish/branch-line.tsx": {
     "design/icon": {
       "count": 2
-    },
-    "design/line": {
-      "count": 1
     }
   },
   "src/features/agents/publish/publish-sheet.tsx": {
@@ -411,9 +403,6 @@
   "src/features/agents/sessions/session-summary.tsx": {
     "design/icon": {
       "count": 1
-    },
-    "design/size": {
-      "count": 1
     }
   },
   "src/features/agents/sessions/steps/diff-view.tsx": {
@@ -451,11 +440,6 @@
       "count": 1
     }
   },
-  "src/features/agents/sessions/timeline-row-view.tsx": {
-    "design/size": {
-      "count": 2
-    }
-  },
   "src/features/agents/sessions/waiting-list.tsx": {
     "design/line": {
       "count": 1
@@ -467,9 +451,6 @@
     }
   },
   "src/features/agents/skills/skill-row.tsx": {
-    "design/line": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     }
@@ -530,7 +511,7 @@
       "count": 1
     },
     "design/size": {
-      "count": 3
+      "count": 2
     }
   },
   "src/features/agents/text/answer/answer-footer.tsx": {
@@ -757,11 +738,6 @@
       "count": 1
     }
   },
-  "src/features/files/sent/sent-tab.tsx": {
-    "design/line": {
-      "count": 1
-    }
-  },
   "src/features/files/transfers/transfer-list-rows.tsx": {
     "design/space": {
       "count": 1
@@ -789,9 +765,6 @@
     }
   },
   "src/features/folders/folder-card.tsx": {
-    "design/line": {
-      "count": 2
-    },
     "design/line-height": {
       "count": 1
     },
@@ -803,11 +776,6 @@
     "design/icon": {
       "count": 1
     },
-    "design/line": {
-      "count": 1
-    }
-  },
-  "src/features/folders/not-ready.tsx": {
     "design/line": {
       "count": 1
     }
@@ -859,11 +827,6 @@
       "count": 1
     }
   },
-  "src/features/jobs/job-runs.tsx": {
-    "design/line": {
-      "count": 1
-    }
-  },
   "src/features/later/later-sheet.tsx": {
     "design/size": {
       "count": 1
@@ -890,14 +853,6 @@
   "src/features/notes/notes-screen.tsx": {
     "design/line": {
       "count": 1
-    }
-  },
-  "src/features/notifications/app-icon.tsx": {
-    "design/font-size": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 4
     }
   },
   "src/features/notifications/notification-filter-sheet.tsx": {
@@ -1091,19 +1046,9 @@
       "count": 1
     }
   },
-  "src/features/settings/backups/backup-section.tsx": {
-    "design/line": {
-      "count": 1
-    }
-  },
   "src/features/settings/backups/copies-question.tsx": {
     "design/size": {
       "count": 2
-    }
-  },
-  "src/features/settings/backups/copy-keepers.tsx": {
-    "design/line": {
-      "count": 1
     }
   },
   "src/features/settings/licenses/library-row.tsx": {
