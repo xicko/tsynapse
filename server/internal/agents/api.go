@@ -286,6 +286,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerPages(api)
 	s.registerSites(api)
 	s.registerBranch(api)
+	s.registerPullRequests(api)
 	s.registerWorktrees(api)
 	s.registerUnfinished(api)
 	s.registerPush(api)

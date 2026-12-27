@@ -1798,6 +1798,74 @@
         ],
         "type": "object"
       },
+      "AgentOpenPullRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "author": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "conflicts": {
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "passed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "type": "string"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changedAt",
+          "number",
+          "title",
+          "url",
+          "state"
+        ],
+        "type": "object"
+      },
       "AgentPageFound": {
         "additionalProperties": true,
         "properties": {
@@ -2065,75 +2133,48 @@
         ],
         "type": "object"
       },
-      "AgentPush": {
+      "AgentPullRequests": {
         "additionalProperties": true,
         "properties": {
-          "address": {
-            "type": "string"
-          },
-          "branch": {
-            "type": "string"
-          },
-          "commits": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "fileCount": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "files": {
+          "items": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AgentOpenPullRequest"
             },
             "type": [
               "array",
               "null"
             ]
+          },
+          "next": {
+            "type": "string"
           },
           "obstacle": {
             "type": "string"
           },
-          "omitted": {
-            "items": {
-              "$ref": "#/components/schemas/PushOmitted"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "omittedCount": {
+          "total": {
             "format": "int64",
             "type": "integer"
-          },
-          "pushed": {
-            "type": "boolean"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "seal": {
-            "type": "string"
           }
         },
         "type": "object"
       },
-      "AgentPushAsk": {
+      "AgentPullRequestsAsk": {
         "additionalProperties": true,
         "properties": {
-          "branch": {
+          "after": {
             "type": "string"
           },
-          "folder": {
+          "directory": {
             "type": "string"
           },
-          "seen": {
-            "type": "string"
+          "limit": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
-          "folder"
+          "directory",
+          "limit"
         ],
         "type": "object"
       },
@@ -8180,13 +8221,13 @@
         }
       }
     },
-    "/agent.push": {
+    "/agent.pullRequests": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentPushAsk"
+                "$ref": "#/components/schemas/AgentPullRequestsAsk"
               }
             }
           },
@@ -8197,7 +8238,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentPush"
+                  "$ref": "#/components/schemas/AgentPullRequests"
                 }
               }
             },

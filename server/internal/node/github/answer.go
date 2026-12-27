@@ -58,13 +58,13 @@ var (
 	failed = []string{"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 )
 
-type answer struct {
+type answer[T any] struct {
 	Status string `json:"status"`
 	Errors []struct {
 		Type string `json:"type"`
 	} `json:"errors"`
 	Data struct {
-		Repository *repositoryNode `json:"repository"`
+		Repository *T `json:"repository"`
 	} `json:"data"`
 }
 
@@ -116,24 +116,24 @@ type stateCount struct {
 	Count int64  `json:"count"`
 }
 
-func read(output []byte) (Found, error) {
-	var received answer
+func read[T any](output []byte) (*T, error) {
+	var received answer[T]
 	if err := json.Unmarshal(output, &received); err != nil {
-		return Found{}, errors.Join(ErrUnreachable, err)
+		return nil, errors.Join(ErrUnreachable, err)
 	}
 	repository := received.Data.Repository
 	switch {
 	case repository != nil:
-		return repository.found(), nil
+		return repository, nil
 	case received.Status == badLogin:
-		return Found{}, ErrSignedOut
+		return nil, ErrSignedOut
 	}
 	for _, reason := range received.Errors {
 		if slices.Contains(refusals, reason.Type) {
-			return Found{}, ErrNoAccess
+			return nil, ErrNoAccess
 		}
 	}
-	return Found{}, ErrUnreachable
+	return nil, ErrUnreachable
 }
 
 func (r *repositoryNode) found() Found {

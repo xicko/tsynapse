@@ -29,7 +29,7 @@ var (
 )
 
 //go:embed pull_request.graphql
-var question string
+var branchQuestion string
 
 var quiet = []string{
 	"GH_DEBUG=",
@@ -67,11 +67,11 @@ func RepositoryAt(address string) (Repository, bool) {
 }
 
 type request struct {
-	Query     string    `json:"query"`
-	Variables variables `json:"variables"`
+	Query     string `json:"query"`
+	Variables any    `json:"variables"`
 }
 
-type variables struct {
+type branchVariables struct {
 	Owner  string `json:"owner"`
 	Name   string `json:"name"`
 	Branch string `json:"branch"`
@@ -85,23 +85,31 @@ func asking(ctx context.Context, path string) *exec.Cmd {
 }
 
 func (p Program) Look(ctx context.Context, repository Repository, branch string) (Found, error) {
-	body, err := json.Marshal(request{Query: question, Variables: variables{Owner: repository.Owner, Name: repository.Name, Branch: branch}})
+	found, err := ask[repositoryNode](ctx, p, branchQuestion, branchVariables{Owner: repository.Owner, Name: repository.Name, Branch: branch})
 	if err != nil {
-		return Found{}, fmt.Errorf("write a question for GitHub: %w", err)
+		return Found{}, err
+	}
+	return found.found(), nil
+}
+
+func ask[T any](ctx context.Context, program Program, question string, variables any) (*T, error) {
+	body, err := json.Marshal(request{Query: question, Variables: variables})
+	if err != nil {
+		return nil, fmt.Errorf("write a question for GitHub: %w", err)
 	}
 	var output bytes.Buffer
-	command := asking(ctx, p.path)
-	command.Env = p.environment
+	command := asking(ctx, program.path)
+	command.Env = program.environment
 	command.Stdin = bytes.NewReader(body)
 	command.Stdout = &output
 	command.WaitDelay = pipeGrace
 	failure := command.Run()
 	var exited *exec.ExitError
 	if ctx.Err() != nil || failure != nil && !errors.As(failure, &exited) {
-		return Found{}, errors.Join(ErrUnreachable, ctx.Err(), failure)
+		return nil, errors.Join(ErrUnreachable, ctx.Err(), failure)
 	}
 	if exited != nil && exited.ExitCode() == needsLogin {
-		return Found{}, ErrSignedOut
+		return nil, ErrSignedOut
 	}
-	return read(output.Bytes())
+	return read[T](output.Bytes())
 }

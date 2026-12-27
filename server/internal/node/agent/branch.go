@@ -146,14 +146,8 @@ func (e *Executor) pullRequestOf(ctx context.Context, state git.State) (main str
 		return "", nil, nodelink.PullRequestNoProgram
 	}
 	answer, err := github.New(path, os.Environ()).Look(ctx, repository, state.Branch)
-	switch {
-	case errors.Is(err, github.ErrSignedOut):
-		return "", nil, nodelink.PullRequestSignedOut
-	case errors.Is(err, github.ErrNoAccess):
-		return "", nil, nodelink.PullRequestNoAccess
-	case err != nil:
-		e.logger.Debug("GitHub was not asked for a pull request", "error", withoutPath(err))
-		return "", nil, nodelink.PullRequestUnreachable
+	if err != nil {
+		return "", nil, e.whyNotAsked(err)
 	}
 	return answer.Main, toPullRequest(answer.PullRequest), ""
 }

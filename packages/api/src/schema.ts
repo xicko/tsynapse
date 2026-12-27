@@ -560,6 +560,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-projects/{projectId}/pull-requests': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the open pull requests of a project, which one of its computers asks GitHub for */
+    readonly get: operations['list-agent-project-pull-requests'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -4297,68 +4314,37 @@ export interface components {
        */
       readonly working: number;
     };
-    readonly AgentOpinion: {
+    readonly AgentOpenPullRequest: {
       /**
-       * Format: uuid
-       * @description The plan to look at, while it waits for an answer
+       * Format: int64
+       * @description Lines
        */
-      readonly approvalId?: string;
+      readonly added: number;
+      /** @description The account that opened it. Missing when that account is gone */
+      readonly author?: string;
+      /** @description The branch that it goes into */
+      readonly base: string;
+      /** @description The branch with the change */
+      readonly branch: string;
       /** Format: date-time */
-      readonly createdAt: string;
-      /** @description Why there is none */
-      readonly failure?: string;
-      /** @description The model that answers. Missing until the agent named it */
-      readonly model?: string;
-      readonly provider: string;
+      readonly changedAt: string;
+      readonly checks: components['schemas']['AgentPullRequestChecks'];
+      /** @description It cannot be merged before somebody solves the conflicts */
+      readonly conflicts: boolean;
+      readonly draft: boolean;
+      /** Format: int64 */
+      readonly number: number;
+      /** Format: int64 */
+      readonly removed: number;
       /**
-       * Format: int64
-       * @description The message of the agent to look at
+       * @description Missing when the repository asks for no review and nobody gave one
+       * @enum {string}
        */
-      readonly sequence?: number;
-      /**
-       * Format: uuid
-       * @description The session that gives it. It may only read, no list of sessions has it, and it can be read, stopped, deleted and asked further like any other
-       */
-      readonly sessionId: string;
+      readonly review?: 'approved' | 'changes_wanted' | 'required';
       /** @enum {string} */
-      readonly state: 'working' | 'done' | 'stopped' | 'failed';
-      /** @description The opinion in Markdown, once it is done */
-      readonly text?: string;
-      /** @description What it took. At most a minute old */
-      readonly tokens?: components['schemas']['AgentTokens'];
-    };
-    readonly AgentOpinionChoice: {
-      /**
-       * Format: double
-       * @description What is left of the fullest limit of its account, in percent. Missing when nobody knows it
-       */
-      readonly left?: number;
-      /** @description Why it cannot be asked now, in words */
-      readonly obstacle?: string;
-      /** @description For example claude or codex */
-      readonly provider: string;
-      /**
-       * Format: date-time
-       * @description When that limit starts again
-       */
-      readonly resetsAt?: string;
-      /** @description It is the agent that wrote the result. It begins anew and does not know what it thought */
-      readonly same?: boolean;
-      /** @description What its last opinions took on average. Missing before the first one was counted */
-      readonly usual?: components['schemas']['AgentTokens'];
-    };
-    readonly AgentOpinionChoices: {
-      /** @description The agents on the computer of the session, the one to ask first */
-      readonly items: readonly components['schemas']['AgentOpinionChoice'][];
-      /**
-       * Format: int64
-       * @description About how many tokens the text is that it gets. The files that it reads come on top
-       */
-      readonly textTokens: number;
-    };
-    readonly AgentOpinionList: {
-      /** @description The newest first, at most 50 */
-      readonly items: readonly components['schemas']['AgentOpinion'][];
+      readonly state: 'open' | 'closed' | 'merged';
+      readonly title: string;
+      readonly url: string;
     };
     readonly AgentPage: {
       /**
@@ -4535,6 +4521,38 @@ export interface components {
       readonly passed: number;
       /** Format: int64 */
       readonly running: number;
+    };
+    readonly AgentPullRequestList: {
+      /** @description The last changed first */
+      readonly items: readonly components['schemas']['AgentOpenPullRequest'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+      /** @description The computer that asked GitHub, or the one with the obstacle */
+      readonly nodeId?: string;
+      /**
+       * @description Why the pull requests are not known. The one that is the easiest to solve, when several computers have the project. no_computer means that none of them is connected
+       * @enum {string}
+       */
+      readonly obstacle?:
+        | 'signed_out'
+        | 'no_program'
+        | 'older_computer'
+        | 'no_access'
+        | 'unreachable'
+        | 'no_git'
+        | 'slow'
+        | 'unreadable'
+        | 'above'
+        | 'no_folder'
+        | 'no_repository'
+        | 'no_remote'
+        | 'other_host'
+        | 'no_computer';
+      /**
+       * Format: int64
+       * @description How many are open, also those on other pages
+       */
+      readonly total: number;
     };
     readonly AgentQuestion: {
       readonly choices: readonly components['schemas']['AgentChoice'][];
@@ -8384,10 +8402,7 @@ export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
-export type AgentOpinion = components['schemas']['AgentOpinion'];
-export type AgentOpinionChoice = components['schemas']['AgentOpinionChoice'];
-export type AgentOpinionChoices = components['schemas']['AgentOpinionChoices'];
-export type AgentOpinionList = components['schemas']['AgentOpinionList'];
+export type AgentOpenPullRequest = components['schemas']['AgentOpenPullRequest'];
 export type AgentPage = components['schemas']['AgentPage'];
 export type AgentProject = components['schemas']['AgentProject'];
 export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];
@@ -8397,6 +8412,7 @@ export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
 export type AgentPullRequest = components['schemas']['AgentPullRequest'];
 export type AgentPullRequestChecks = components['schemas']['AgentPullRequestChecks'];
+export type AgentPullRequestList = components['schemas']['AgentPullRequestList'];
 export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentQuestionChoice = components['schemas']['AgentQuestionChoice'];
 export type AgentQuestionChoiceList = components['schemas']['AgentQuestionChoiceList'];
@@ -9777,6 +9793,43 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentProject'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-project-pull-requests': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many pull requests to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPullRequestList'];
         };
       };
       /** @description Error */
