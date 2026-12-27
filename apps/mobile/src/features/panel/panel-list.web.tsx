@@ -6,7 +6,7 @@ import { ScrollView, YStack } from 'tamagui';
 import { spaceBelow } from '@/components/page-column';
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 
-import type { PanelEntry } from './panel-entries';
+import { canBePinned, type PanelEntry } from './panel-entries';
 import { PanelFooter } from './panel-footer.web';
 import { panelKeyOf, type PanelKey } from './panel-keys';
 import { PanelQuestion } from './panel-question';
@@ -205,6 +205,7 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
         shell={shell}
         state={state}
         pastes={state.pastesNow && chosen?.isSensitive !== true}
+        pins={canPin && (!chosen || canBePinned(chosen))}
         canClear={copied.length > 0}
         onClear={clear}
       />

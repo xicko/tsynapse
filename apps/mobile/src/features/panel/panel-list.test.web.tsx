@@ -224,6 +224,10 @@ test('Enter loads a picture and gives it to the app, and a picture cannot be pin
   expect(chosen()).toContain('Picture, 1.2 MB');
   await press('π', { altKey: true }, 'KeyP');
   expect(document.body.textContent).not.toContain('and in its backups');
+  expect(document.body.textContent).not.toContain('P Pin');
+  await press('ArrowDown');
+  expect(document.body.textContent).toContain('P Pin');
+  await press('ArrowUp');
   await press('Enter');
   expect(chosen()).toContain('Loading…');
   expect(mockLoad.mock.lastCall?.[1]).toBe('4');
