@@ -16,10 +16,13 @@ const pass = (duration: number) =>
     jest.advanceTimersByTime(duration);
   });
 
-function pointAt(target: Element | null, pointerType = 'mouse') {
-  const event = Object.assign(new Event('pointerover', { bubbles: true }), { pointerType });
+function point(name: string, target: Element | null, about: object) {
+  const event = Object.assign(new Event(name, { bubbles: true }), about);
   act(() => void target?.dispatchEvent(event));
 }
+
+const pointAt = (target: Element | null, pointerType = 'mouse') =>
+  point('pointerover', target, { pointerType });
 
 async function clear() {
   jest.useRealTimers();
@@ -63,6 +66,25 @@ test('a button with only a picture says its name when the mouse rests on it', ()
   expect(hint()).toBe('Delete');
   pointAt(document.body);
   expect(hint()).toBeUndefined();
+});
+
+test('a hint stays while the pointer is on it, unless another one is there', () => {
+  const at = (clientX: number, clientY: number) => ({ clientX, clientY, pointerType: 'mouse' });
+  pointAt(button('Rename'));
+  pass(waits);
+  const box = document.querySelector('[role="tooltip"]');
+  Object.assign(box ?? {}, { getBoundingClientRect: () => new DOMRect(100, 100, 80, 20) });
+  point('pointerover', document.body, at(120, 97));
+  point('pointermove', document.body, at(140, 110));
+  expect(hint()).toBe('Rename');
+  point('pointermove', document.body, at(140, 140));
+  expect(hint()).toBeUndefined();
+
+  pointAt(button('Rename'));
+  pass(waits);
+  point('pointerover', button('Delete'), at(140, 110));
+  pass(0);
+  expect(hint()).toBe('Delete');
 });
 
 test('a press takes the hint away, and it does not come back under the hand', () => {

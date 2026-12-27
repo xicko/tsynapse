@@ -1,3 +1,5 @@
+import { gapOfHints } from './hint-look';
+
 export const hintName = 'data-hint';
 export const cutHintName = 'data-hint-when-cut';
 
@@ -6,6 +8,18 @@ const staysReady = 400;
 const atOnce = { capture: true, passive: true } as const;
 
 export type Hint = { readonly text: string; readonly beside: DOMRect };
+
+function isOnHint({ clientX, clientY }: PointerEvent): boolean {
+  const box = document.querySelector('[role=tooltip]')?.getBoundingClientRect();
+  if (!box) return false;
+  const { left, right, top, bottom } = box;
+  return (
+    clientX >= left - gapOfHints &&
+    clientX <= right + gapOfHints &&
+    clientY >= top - gapOfHints &&
+    clientY <= bottom + gapOfHints
+  );
+}
 
 function carrierOf(target: EventTarget | null): HTMLElement | undefined {
   if (!(target instanceof Element)) return undefined;
@@ -31,6 +45,7 @@ export function watchHints(show: (hint: Hint | undefined) => void): () => void {
   let pressed: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isShown = false;
+  let isOverHint = false;
   let endedAt = -staysReady;
 
   const appear = () => {
@@ -41,6 +56,7 @@ export function watchHints(show: (hint: Hint | undefined) => void): () => void {
   const leave = () => {
     clearTimeout(timer);
     carrier = undefined;
+    isOverHint = false;
     if (!isShown) return;
     isShown = false;
     endedAt = performance.now();
@@ -51,8 +67,8 @@ export function watchHints(show: (hint: Hint | undefined) => void): () => void {
     leave();
     if (!next) return;
     carrier = next;
-    const isReady = performance.now() - endedAt < staysReady;
-    timer = setTimeout(appear, at === 'once' || isReady ? 0 : waits);
+    const isOverHinty = performance.now() - endedAt < staysReady;
+    timer = setTimeout(appear, at === 'once' || isOverHinty ? 0 : waits);
   };
 
   const listen = <Name extends keyof DocumentEventMap>(
@@ -63,11 +79,16 @@ export function watchHints(show: (hint: Hint | undefined) => void): () => void {
     endings.push(() => document.removeEventListener(name, hear, atOnce));
   };
 
-  listen('pointerover', ({ target, pointerType }) => {
-    const next = carrierOf(target);
+  listen('pointerover', (event) => {
+    const next = carrierOf(event.target);
     if (pressed && next === pressed) return;
     pressed = undefined;
-    if (pointerType === 'mouse') come(next, 'soon');
+    if (event.pointerType !== 'mouse') return;
+    isOverHint = isShown && next !== carrier && !(next && hintOf(next)) && isOnHint(event);
+    if (!isOverHint) come(next, 'soon');
+  });
+  listen('pointermove', (event) => {
+    if (isOverHint && !isOnHint(event)) leave();
   });
   listen('focusin', ({ target }) => {
     const focused = carrierOf(target);
