@@ -17,3 +17,5 @@ When this happens, do that.
 | Words count from the start of a word | "ring" must not ring a phone for "during", and "urgent" should find "urgently" |
 | A message without a sound counts, too | A chat that is muted is where a word that matters gets lost |
 | An app is chosen from one of its messages | A list of all apps would be the longest part of the form |
+| A problem starts its rules also when its messages are off | Somebody who lets a rule deal with a full disk needs no message about it |
+| A job that a rule ran starts no other rule, also hours later | A rule for a failed job that runs the same job again would never end |
