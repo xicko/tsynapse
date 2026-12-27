@@ -92,6 +92,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'settings.updated':
       return [
         settingsKeys.current,
+        settingsKeys.lookout,
         agentKeys.handOvers,
         agentKeys.skills,
         notificationKeys.summaryApps,

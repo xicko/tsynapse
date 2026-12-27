@@ -5,6 +5,7 @@ import { explains } from '@/explained/explained-sheet';
 import { SavedDataNotes } from '@/queries/query-view';
 
 import { AgentNotifications } from './agent-notifications';
+import { Lookout } from './lookout';
 import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
 
@@ -47,6 +48,7 @@ export function HubSettings() {
           />
         )}
       </Group>
+      <Lookout />
       <AgentNotifications settings={settings} unsaved={unsaved} waits={waits} onChange={save} />
     </>
   );

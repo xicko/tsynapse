@@ -8,6 +8,8 @@ import expo.modules.tsynapsenative.atwork.readAgentsAtWork
 import expo.modules.tsynapsenative.locked.BEFORE_UNLOCK
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 
+internal const val HUB_BACK = "hub-back"
+private val hubIsAway = mapOf("hubAway" to "true")
 private const val NUDGE = "nudge"
 private const val FILES = "files"
 private const val CLIPBOARD = "clipboard"
@@ -31,6 +33,7 @@ internal class PushService : FirebaseMessagingService() {
   override fun onMessageReceived(message: RemoteMessage) {
     val services = Services.of(this)
     if (BEFORE_UNLOCK in message.data) return
+    if (message.data == hubIsAway) return WorkSchedule(this).lookAtTheHub()
     if (!services.seal.fits(message.data)) return services.messageWasRefused()
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
@@ -38,6 +41,10 @@ internal class PushService : FirebaseMessagingService() {
       FILES -> return services.lookForFiles()
       CLIPBOARD -> return services.arrivals.lookSoon()
       ANSWERS -> return services.carryOutAnswers()
+    }
+    if (message.data["category"] == HUB_BACK) {
+      services.watch.forget()
+      if (!services.settings.connectionNoticesEnabled) return
     }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {

@@ -33,26 +33,29 @@ class ConnectionNoticeTest {
     notice.show(Connection.LOST)
     val shown = notifications.activeNotifications.single()
     assertEquals(Channels.CONNECTION, shown.notification.channelId)
+    notice.show(Connection.AWAY)
+    assertEquals(Channels.PROBLEMS, notifications.activeNotifications.single().notification.channelId)
     notice.show(Connection.OK)
     assertTrue(notifications.activeNotifications.isEmpty())
   }
 
   @Test
   fun `knows when Android would not show it`() {
-    assertTrue(notice.isAllowed)
+    assertTrue(notice.mayShow(Connection.LOST))
     shadowOf(notifications).setNotificationsEnabled(false)
-    assertFalse(notice.isAllowed)
+    assertFalse(notice.mayShow(Connection.LOST))
     shadowOf(notifications).setNotificationsEnabled(true)
     val channel = notifications.getNotificationChannel(Channels.CONNECTION)
     channel.importance = NotificationManager.IMPORTANCE_NONE
     notifications.createNotificationChannel(channel)
-    assertFalse(notice.isAllowed)
+    assertFalse(notice.mayShow(Connection.LOST))
+    assertTrue(notice.mayShow(Connection.AWAY))
   }
 
   @Test
   fun `shows nothing without the permission`() {
     shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-    assertFalse(notice.isAllowed)
+    assertFalse(notice.mayShow(Connection.LOST))
     notice.show(Connection.LOST)
     assertTrue(notifications.activeNotifications.isEmpty())
   }

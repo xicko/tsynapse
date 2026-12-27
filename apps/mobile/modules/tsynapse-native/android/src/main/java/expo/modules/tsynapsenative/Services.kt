@@ -83,7 +83,6 @@ import expo.modules.tsynapsenative.screenshots.ScreenshotMemory
 import expo.modules.tsynapsenative.screenshots.ScreenshotSender
 import expo.modules.tsynapsenative.screenshots.Screenshots
 import expo.modules.tsynapsenative.share.ShareTargets
-import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.KeptMessages
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.Removals
@@ -445,7 +444,7 @@ internal class Services(
 
   fun startAfterRestart(isNewVersion: Boolean = false) {
     if (isNewVersion) updates.wasReplaced()
-    forgetAnnouncement()
+    watch.forget()
     updates.phoneStarted()
     schedule.showMessagesAgain(delayMillis = if (isNewVersion) UNTIL_ANDROID_HAS_TIDIED_UP else 0)
     transfers.tellAgain()
@@ -465,13 +464,13 @@ internal class Services(
 
   fun useConnectionService(enabled: Boolean) {
     settings.connectionServiceEnabled = enabled
-    if (!enabled) forgetAnnouncement()
+    if (!enabled) watch.forget()
     start()
   }
 
   fun useConnectionNotices(enabled: Boolean) {
     settings.connectionNoticesEnabled = enabled
-    if (!enabled) forgetAnnouncement()
+    if (!enabled) watch.forget()
   }
 
   fun letLargeFilesUseMobileData(enabled: Boolean) {
@@ -529,11 +528,6 @@ internal class Services(
     }
 
     override fun costChanged() = transfers.look()
-  }
-
-  private fun forgetAnnouncement() {
-    settings.announcedConnection = Connection.OK
-    notice.hide()
   }
 
   companion object {

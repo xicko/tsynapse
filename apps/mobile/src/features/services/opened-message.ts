@@ -35,6 +35,7 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return '/message';
     case 'notification':
       return openedIn('/notifications', notificationId);
+    case 'hub-back':
     case 'problems':
       return '/settings';
     case 'rules':

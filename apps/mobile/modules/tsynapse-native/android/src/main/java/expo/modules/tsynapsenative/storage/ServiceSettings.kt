@@ -52,6 +52,7 @@ import expo.modules.tsynapsenative.storage.SettingName.WORK_PUT_AWAY
 internal enum class Connection(val value: String) {
   OK("ok"),
   LOST("lost"),
+  AWAY("away"),
   REFUSED("refused"),
 }
 

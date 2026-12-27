@@ -93,6 +93,14 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     work.enqueueUniqueWork(COPY, ExistingWorkPolicy.REPLACE, request.build())
   }
 
+  fun lookAtTheHub() {
+    val request = OneTimeWorkRequest.Builder(HubAwayWorker::class.java).setConstraints(whenConnected)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(HUB_AWAY, ExistingWorkPolicy.KEEP, request.build())
+  }
+
   fun bringBackMessages() {
     val request = OneTimeWorkRequest.Builder(LostMessagesWorker::class.java)
       .setConstraints(whenConnected)
@@ -220,6 +228,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val BUBBLES = "bubbles"
     const val BLINK = "blink"
     const val COPY = "copy"
+    const val HUB_AWAY = "hub-away"
     const val LOST_MESSAGES = "lost-messages"
     const val MESSAGES_BACK = "messages-back"
     const val DELAY = "delay"

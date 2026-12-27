@@ -106,6 +106,13 @@ internal class ConnectionWorker(context: Context, parameters: WorkerParameters) 
   }
 }
 
+internal class HubAwayWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.watch.checkWhatAnotherSaw()
+    return true
+  }
+}
+
 internal class WidgetWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean = services.widgets.refreshNow()
 }

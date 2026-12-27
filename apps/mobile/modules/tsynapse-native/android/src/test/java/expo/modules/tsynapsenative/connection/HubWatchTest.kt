@@ -16,8 +16,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private class FakeNotice : Notice {
-  override var isAllowed = true
+  var isAllowed = true
   val shown = mutableListOf<Connection>()
+
+  override fun mayShow(connection: Connection) = isAllowed
 
   override fun show(connection: Connection) {
     shown += connection
@@ -142,6 +144,51 @@ class HubWatchTest {
     away()
     val watch = HubWatch(settings, fixture.link, { settings.connectionServiceEnabled = false }, notice)
     assertNull(watch.check())
+    assertTrue(announced.isEmpty())
+  }
+
+  @Test
+  fun `looks itself before it believes another computer`() = runTest {
+    watch.checkWhatAnotherSaw()
+    hub.respond = { TestHub.problem(403) }
+    watch.checkWhatAnotherSaw()
+    assertTrue(announced.isEmpty())
+    away()
+    watch.checkWhatAnotherSaw()
+    assertEquals(listOf(Connection.AWAY), announced)
+  }
+
+  @Test
+  fun `what another computer saw stays until the hub answers`() = runTest {
+    away()
+    watch.check()
+    watch.checkWhatAnotherSaw()
+    repeat(2) { assertEquals(Connection.LOST, watch.check()) }
+    assertEquals(listOf(Connection.LOST, Connection.AWAY), announced)
+    back()
+    watch.check()
+    assertEquals(listOf(Connection.LOST, Connection.AWAY, Connection.OK), announced)
+  }
+
+  @Test
+  fun `a phone that does not stay connected hears it, too, and looks until it is over`() = runTest {
+    settings.connectionServiceEnabled = false
+    away()
+    repeat(2) { watch.checkWhatAnotherSaw() }
+    assertEquals("two outages", listOf(Connection.AWAY, Connection.AWAY), announced)
+    back()
+    assertEquals(Connection.OK, watch.check())
+    assertNull(watch.check())
+    assertEquals(Connection.OK, announced.last())
+  }
+
+  @Test
+  fun `believes nobody when its notices are off or the hub is another one`() = runTest {
+    away()
+    settings.connectionNoticesEnabled = false
+    watch.checkWhatAnotherSaw()
+    settings.connectionNoticesEnabled = true
+    HubWatch(settings, fixture.link, { settings.useHub("http://other.test:7420") }, notice).checkWhatAnotherSaw()
     assertTrue(announced.isEmpty())
   }
 

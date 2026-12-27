@@ -71,6 +71,7 @@ test.each([
   ['jobs', '/crons'],
   ['rules', '/crons'],
   ['problems', '/settings'],
+  ['hub-back', '/settings'],
   ['computers', '/devices'],
   ['test', '/services'],
   ['files', '/storage'],

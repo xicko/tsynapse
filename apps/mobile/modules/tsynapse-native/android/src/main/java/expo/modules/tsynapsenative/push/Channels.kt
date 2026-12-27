@@ -46,7 +46,7 @@ internal object Channels {
     "jobs", "rules" -> JOBS
     "note" -> NOTES
     "notification" -> MIRRORED
-    "problems" -> PROBLEMS
+    "problems", HUB_BACK -> PROBLEMS
     "ring" -> RING
     else -> DEFAULT
   }

@@ -105,6 +105,8 @@
   </plurals>
   <string name="tsynapse_connection_lost_title">The hub cannot be reached</string>
   <string name="tsynapse_connection_lost_text">Notifications wait on this phone. Check Tailscale and the hub.</string>
+  <string name="tsynapse_connection_away_title">The hub does not answer</string>
+  <string name="tsynapse_connection_away_text">Another computer of yours does not reach it either. Look at the computer where it runs.</string>
   <string name="tsynapse_connection_refused_title">The hub refuses this phone</string>
   <string name="tsynapse_connection_refused_text">Check which accounts the hub allows.</string>
   <string name="tsynapse_lost_messages_title">Some messages did not reach this phone</string>

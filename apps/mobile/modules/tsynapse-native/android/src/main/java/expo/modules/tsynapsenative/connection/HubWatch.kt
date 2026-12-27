@@ -9,7 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal interface Notice {
-  val isAllowed: Boolean
+  fun mayShow(connection: Connection): Boolean
 
   fun show(connection: Connection)
 }
@@ -24,12 +24,26 @@ internal class HubWatch(
 ) {
   private val turn = Mutex()
 
+  private val isWanted: Boolean
+    get() = settings.connectionServiceEnabled || settings.announcedConnection == Connection.AWAY
+
   suspend fun check(): Connection? = turn.withLock {
     val hubUrl = settings.hubUrl
-    if (hubUrl == null || !settings.connectionServiceEnabled) null else check(hubUrl)
+    if (hubUrl == null || !isWanted) return@withLock null
+    val found = find(hubUrl)
+    if (settings.hubUrl != hubUrl || !isWanted) return@withLock null
+    found.also(::announce)
   }
 
-  private suspend fun check(hubUrl: String): Connection? {
+  suspend fun checkWhatAnotherSaw() = turn.withLock {
+    val hubUrl = settings.hubUrl ?: return@withLock
+    val isAway = find(hubUrl) == Connection.LOST && settings.hubUrl == hubUrl
+    if (isAway && mayTell(Connection.AWAY)) tell(Connection.AWAY)
+  }
+
+  fun forget() = tell(Connection.OK)
+
+  private suspend fun find(hubUrl: String): Connection {
     var found = look(hubUrl)
     for (pause in reconnectPauses) {
       if (found != Connection.LOST) break
@@ -37,16 +51,21 @@ internal class HubWatch(
       delay(pause)
       found = look(hubUrl)
     }
-    if (settings.hubUrl != hubUrl || !settings.connectionServiceEnabled) return null
-    announce(found)
     return found
   }
 
   private fun announce(found: Connection) {
-    val news = if (settings.connectionNoticesEnabled && notice.isAllowed) found else Connection.OK
-    if (news == settings.announcedConnection) return
-    notice.show(news)
-    settings.announcedConnection = news
+    val announced = settings.announcedConnection
+    val state = if (found == Connection.LOST && announced == Connection.AWAY) announced else found
+    val news = if (mayTell(state)) state else Connection.OK
+    if (news != announced) tell(news)
+  }
+
+  private fun mayTell(connection: Connection) = settings.connectionNoticesEnabled && notice.mayShow(connection)
+
+  private fun tell(connection: Connection) {
+    notice.show(connection)
+    settings.announcedConnection = connection
   }
 
   private suspend fun look(hubUrl: String): Connection = when (val answer = hub.identify(hubUrl)) {
