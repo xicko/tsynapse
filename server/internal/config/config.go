@@ -128,6 +128,7 @@ func parseNode(options env.Options) (Node, error) {
 	if err != nil {
 		return Node{}, fmt.Errorf("read node settings: %w", named[Node](err))
 	}
+	node.Capabilities = namesIn(node.Capabilities)
 	return node, nil
 }
 

@@ -30,6 +30,21 @@ func Capabilities() []string {
 	return names
 }
 
+func (n Node) UnknownCapabilities() []string {
+	known := Capabilities()
+	return slices.DeleteFunc(slices.Clone(n.Capabilities), func(name string) bool { return slices.Contains(known, name) })
+}
+
+func namesIn(list []string) []string {
+	names := make([]string, 0, len(list))
+	for _, name := range list {
+		if name = strings.ToLower(strings.TrimSpace(name)); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 func NeedsTrust(capability string) bool {
 	return slices.Contains(restricted, nodelink.Capability(capability))
 }

@@ -110,6 +110,18 @@ func TestANodeStaysAwakeUnlessItsOwnerSaysNo(t *testing.T) {
 	}
 }
 
+func TestCapabilitiesWrittenByHandAreRead(t *testing.T) {
+	t.Setenv("TSYN_HUB_URL", "http://hub.test")
+	t.Setenv("TSYN_NODE_CAPABILITIES", "battery, Terminal,filez,")
+	settings, err := LoadNode()
+	if err != nil || !settings.Allows("battery") || !settings.Allows("terminal") {
+		t.Fatalf("LoadNode() allows %q, %v", settings.Capabilities, err)
+	}
+	if unknown := settings.UnknownCapabilities(); !slices.Equal(unknown, []string{"filez"}) {
+		t.Fatalf("UnknownCapabilities() = %q, want only the wrong word", unknown)
+	}
+}
+
 func TestANodeOffersToKeepBackupsUnlessItsOwnerSaysNo(t *testing.T) {
 	t.Setenv("TSYN_HUB_URL", "http://hub.test")
 	t.Setenv("TSYN_NODE_CAPABILITIES", "battery")

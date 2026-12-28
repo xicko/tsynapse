@@ -84,6 +84,9 @@ func (s nodeStart) link(ctx context.Context, settings config.Node, logger *slog.
 	defer stop()
 	settings.StateDir = configFolder()
 	settings.Release = thisProgram.release
+	for _, name := range settings.UnknownCapabilities() {
+		logger.Warn("TSYN_NODE_CAPABILITIES names something that does not exist, so nothing is on for it", "name", name, "known", config.Capabilities())
+	}
 	care, err := s.caretaker(settings, logger)
 	if err != nil {
 		return err
