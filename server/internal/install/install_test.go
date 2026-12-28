@@ -101,6 +101,20 @@ func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
 	}
 }
 
+func TestTheInstallerSaysWhenATerminalDoesNotFindTsyn(t *testing.T) {
+	const missing = "a terminal does not find tsyn by its name"
+	for _, system := range everySystem {
+		t.Run(system, func(t *testing.T) {
+			laptop := newMachine(t, system)
+			wantText(t, laptop.mustInstall(t, ourHub), missing, laptop.programs)
+			laptop.searchPath += string(filepath.ListSeparator) + laptop.programs + string(filepath.Separator)
+			if output := laptop.mustInstall(t, ourHub); strings.Contains(output, missing) {
+				t.Errorf("the folder is in the PATH, and the installer said:\n%s", output)
+			}
+		})
+	}
+}
+
 func TestInstallingFromTheInstalledProgramOnlyRestarts(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, ourHub)

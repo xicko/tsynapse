@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -82,7 +83,17 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 		return fmt.Errorf("start the node: %w", err)
 	}
 	say("installed %s, version %s", c.program(), version.Current())
+	if !c.isFoundByName() {
+		say("a terminal does not find tsyn by its name here, because %s is not in the PATH. Write the whole path in a command, or add this folder to the PATH", c.programs)
+	}
 	return c.confirmLink(ctx, settings, started, say)
+}
+
+func (c Computer) isFoundByName() bool {
+	return slices.ContainsFunc(filepath.SplitList(c.searchPath), func(folder string) bool {
+		folder = filepath.Clean(folder)
+		return folder == c.programs || c.system == "windows" && strings.EqualFold(folder, c.programs)
+	})
 }
 
 func reporterTo(output io.Writer) reporter {
