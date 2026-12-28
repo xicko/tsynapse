@@ -51,7 +51,7 @@ export function usePairingChoice(deviceId: string): PairingChoice {
 function explain(computer: AdbPairingComputer | undefined, gone: string | undefined): string {
   if (computer)
     return t`Pairs ${{ computer: computer.displayName }} with this phone. It can control the phone then. To undo, remove it under Paired devices on the phone.`;
-  if (gone !== undefined) return t`${gone} is not connected any more. Choose another computer.`;
+  if (gone !== undefined) return t`${gone} is no longer connected. Choose another computer.`;
   return t`Looking for your computers…`;
 }
 

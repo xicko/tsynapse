@@ -130,7 +130,7 @@ test('a rule for a tag needs one', () => {
     problems: { 'trigger.tagId': 'Choose a tag.' },
   });
   const { triggerName: _, ...ofLostTag } = rule;
-  expect(whatIsGone(ofLostTag)).toBe('The tag that starts it is gone');
+  expect(whatIsGone(ofLostTag)).toBe('The tag that starts it was deleted');
 });
 
 test('a rule for every problem lost nothing, one for a deleted job did', () => {
@@ -138,8 +138,8 @@ test('a rule for every problem lost nothing, one for a deleted job did', () => {
   expect(sentenceOf(rule)).toBe('When there is a problem, wake desk');
   expect(whatIsGone(rule)).toBeUndefined();
   const ofJob = { ...rule, trigger: { kind: 'job-done', jobId: 'copy' } } as const;
-  expect(sentenceOf(ofJob)).toBe('When a job that is gone is done, wake desk');
-  expect(whatIsGone(ofJob)).toBe('The job that starts it is gone');
+  expect(sentenceOf(ofJob)).toBe('When a deleted job is done, wake desk');
+  expect(whatIsGone(ofJob)).toBe('The job that starts it was deleted');
 });
 
 test('a rule pauses all agents or lets them go on, never both', () => {
@@ -203,11 +203,11 @@ test('a sentence says what a rule does, also when a part is gone or newer than t
     'When phone comes home, wake desk, run Report and send “Hi”',
   );
   const { triggerName: _, ...withoutPhone } = createRule();
-  expect(sentenceOf(withoutPhone)).toBe('When a device that is gone comes home, wake desk');
-  expect(whatIsGone(withoutPhone)).toBe('The device that starts it is gone');
+  expect(sentenceOf(withoutPhone)).toBe('When a removed device comes home, wake desk');
+  expect(whatIsGone(withoutPhone)).toBe('The device that starts it was removed');
   const withoutDesk = createRule({ actions: [{ kind: 'wake', deviceId: 'desk' }] });
-  expect(sentenceOf(withoutDesk)).toBe('When phone comes home, wake a computer that is gone');
-  expect(whatIsGone(withoutDesk)).toBe('Something that it needs is gone');
+  expect(sentenceOf(withoutDesk)).toBe('When phone comes home, wake a removed computer');
+  expect(whatIsGone(withoutDesk)).toBe('Something that it needs no longer exists');
   const newer = createRule({
     trigger: { kind: 'full-moon' as 'home' },
     actions: [{ kind: 'dance' as 'wake', targetName: 'desk' }],

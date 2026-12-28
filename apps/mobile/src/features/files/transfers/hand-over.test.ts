@@ -108,7 +108,7 @@ test('a file that the shell knows goes straight to a phone, and the page reads n
   expect(said(engine)).toBe('Sending straight to Pixel, 25 KB of 50 KB');
   end('direct');
   await until(inPhase(engine, 'finished'));
-  expect(said(engine)).toBe('Arrived on Pixel. It went straight there.');
+  expect(said(engine)).toBe('Arrived on Pixel. It was sent directly.');
   expect(told.uploaded).toHaveBeenCalledTimes(1);
   expect(files.uploads.size).toBe(0);
   expect(shell.calls.readFileToSend).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ test('a pause withdraws the file, and it is handed over again after it', async (
   expect(delivery(1).wish.id).not.toBe(delivery().wish.id);
   delivery(1).end('earlier');
   await until(inPhase(engine, 'finished'));
-  expect(said(engine)).toBe('Arrived on Pixel. It went straight there.');
+  expect(said(engine)).toBe('Arrived on Pixel. It was sent directly.');
   expect(files.uploads.size).toBe(0);
 });
 

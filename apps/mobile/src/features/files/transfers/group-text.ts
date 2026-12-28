@@ -41,8 +41,8 @@ function describeUploads(first: UploadRecord, uploads: readonly UploadRecord[], 
   const throughHub = uploads.filter(({ way }) => way !== 'direct').length;
   if (throughHub === 0) {
     return plural(count, {
-      one: `# file arrived on ${name}. It went straight there.`,
-      other: `# files arrived on ${name}. They went straight there.`,
+      one: `# file arrived on ${name}. It was sent directly.`,
+      other: `# files arrived on ${name}. They were sent directly.`,
     });
   }
   if (throughHub === uploads.length) {

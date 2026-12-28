@@ -173,7 +173,7 @@ export function PullPage({ projectId, number }: PageProps) {
       {isMissing(query.error) ? (
         <EmptyState
           title={t`There is no such pull request`}
-          message={t`The number may belong to an issue, or the project is gone.`}
+          message={t`The number may belong to an issue, or the project no longer exists.`}
         />
       ) : data?.obstacle ? (
         <PullsObstacle

@@ -110,7 +110,7 @@ test('a file that is gone says so', async () => {
   renderWithHub(hub, <FilesScreen />);
   await screen.findByText('No files yet');
   act(() => void SheetManager.show('file-sheet', { payload: { fileId: 'gone' } }));
-  expect(await screen.findByText('This file is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This file no longer exists')).toBeOnTheScreen();
 });
 
 test('an open file that is deleted elsewhere changes to gone', async () => {
@@ -118,7 +118,7 @@ test('an open file that is deleted elsewhere changes to gone', async () => {
   await hub.connect();
   files.files.clear();
   hub.publish({ type: 'file.deleted', data: { fileId: file.id } });
-  expect(await screen.findByText('This file is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This file no longer exists')).toBeOnTheScreen();
 });
 
 test('a file that cannot be loaded offers another try', async () => {

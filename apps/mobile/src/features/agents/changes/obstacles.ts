@@ -26,7 +26,7 @@ const told: Readonly<Record<Obstacle, Told>> = {
     message: t`It is compared from your next message on.`,
   },
   no_folder: {
-    title: t`The folder is gone`,
+    title: t`The folder no longer exists`,
     message: t`It was moved or deleted on the computer.`,
   },
   unreadable: {

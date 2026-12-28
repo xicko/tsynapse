@@ -162,7 +162,7 @@ test('computers that do not load are a failure, not an endless wait', async () =
   expect(await screen.findByText('Could not load the lists of the computers')).toBeOnTheScreen();
 });
 
-test('the list of a computer that is gone can be forgotten', async () => {
+test('the list of a removed computer can be forgotten', async () => {
   hub.respond('delete', '/devices/{deviceId}/packages', () => {
     hub.answer('get', '/package-lists', { items: [remembered('mini')] });
     return json(204, undefined);

@@ -75,7 +75,7 @@ describe('a computer that can be reached', () => {
     await until(inPhase(engine, 'finished'));
     expectOnlyStraight();
     expect(computer.chunks).toEqual([0, 10_000, 20_000, 30_000, 40_000]);
-    expect(textOf(engine)).toBe('Arrived on desk. It went straight there.');
+    expect(textOf(engine)).toBe('Arrived on desk. It was sent directly.');
     expect(told.uploaded).toHaveBeenCalledWith(expect.objectContaining({ way: 'direct' }));
     expect(localCopies()).toEqual([]);
     expect(savedTransfers()).toEqual([]);

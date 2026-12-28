@@ -63,7 +63,7 @@ test('each computer with agents says what new sessions may do there', async () =
   expect(screen.queryByRole('button', { name: /^media/ })).toBeNull();
 });
 
-test('the choice for a computer that is gone can be forgotten', async () => {
+test('the choice for a removed computer can be forgotten', async () => {
   saved = { ...saved, agentPolicyExceptions: { attic: 'auto' } };
   await open();
   fireEvent.press(await screen.findByRole('button', { name: /^Forget the choice for / }));

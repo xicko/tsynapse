@@ -38,7 +38,7 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
         shape={<JobShape />}
         failed={t`Could not load the job`}
         gone={{
-          title: t`This job is gone`,
+          title: t`This job no longer exists`,
           message: t`It was deleted, or the link is old.`,
           children: <Button onPress={leave}>{t`Go to schedules`}</Button>,
         }}

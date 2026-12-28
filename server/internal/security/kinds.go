@@ -53,7 +53,7 @@ var kinds = []kind{
 	{id: core.KnownLogin, label: wording.Say("A login from a device of the tailnet"), atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayKnownLogins},
 	{id: core.TerminalOpened, label: wording.Say("A terminal was opened or joined"), atFirst: inList, leaves: itsSource, say: sayTerminalOpened},
 	{id: core.PhoneControlled, label: wording.Say("A phone was controlled over ADB"), atFirst: inList, leaves: itsSource, say: sayPhoneControlled},
-	{id: core.AgentUsed, label: wording.Say("An agent was started or told something"), atFirst: inList, leaves: itsSource, say: sayAgentUsed},
+	{id: core.AgentUsed, label: wording.Say("An agent was started or got a message"), atFirst: inList, leaves: itsSource, say: sayAgentUsed},
 }
 
 func itself(event store.SecurityEvent) string { return event.DeviceID }
@@ -89,7 +89,7 @@ func sayPhoneControlled(event store.SecurityEvent) (title, detail wording.Text) 
 }
 
 func sayAgentUsed(event store.SecurityEvent) (title, detail wording.Text) {
-	return wording.Say("Agent on %s", event.DeviceName), wording.Say("Started or told something from %s.", sourceOf(event))
+	return wording.Say("Agent on %s", event.DeviceName), wording.Say("Started or got a message from %s.", sourceOf(event))
 }
 
 func sourceOf(event store.SecurityEvent) wording.Text {

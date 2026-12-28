@@ -21,7 +21,7 @@ export function SourceChoice({ sources, chosen, onChoose }: SourceChoiceProps) {
   const askToForget = async () => {
     const agreed = await confirm({
       title: t`Forget the programs of ${{ name: chosen.name }}?`,
-      message: t`The computer is gone, so the hub cannot read this list again.`,
+      message: t`The computer was removed, so the hub cannot read this list again.`,
       confirmLabel: t`Forget`,
       icon: 'delete',
       because: 'lost',

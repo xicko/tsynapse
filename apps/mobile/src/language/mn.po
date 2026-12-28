@@ -561,7 +561,7 @@ msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# өдөр} other {# өдөр}}"
 
 #: apps/mobile/src/features/files/transfers/group-text.ts
-msgid "{count, plural, one {# file arrived on {name}. It went straight there.} other {# files arrived on {name}. They went straight there.}}"
+msgid "{count, plural, one {# file arrived on {name}. It was sent directly.} other {# files arrived on {name}. They were sent directly.}}"
 msgstr "{count, plural, one {# файл {name} дээр шууд очсон.} other {# файл {name} дээр шууд очсон.}}"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
@@ -1096,7 +1096,7 @@ msgid "{gibibytes} of {gibibytes2} GB"
 msgstr "{gibibytes} / {gibibytes2} GB"
 
 #: apps/mobile/src/features/remote/pairing-computer.tsx
-msgid "{gone} is not connected any more. Choose another computer."
+msgid "{gone} is no longer connected. Choose another computer."
 msgstr "{gone} холболтгүй болсон. Өөр компьютер сонгоно уу."
 
 #: apps/mobile/src/features/agents/load/computer-load.tsx
@@ -1493,7 +1493,7 @@ msgid "{name} fetches it from the hub by itself."
 msgstr "{name} хабаас өөрөө татна."
 
 #: apps/mobile/src/features/folders/add-again.tsx
-msgid "{name} gets the files of the other computers. Files that lie at {path} there go to the others, too. Nothing is deleted."
+msgid "{name} gets the files of the other computers. Files that are already at {path} there are sent to the others, too. Nothing is deleted."
 msgstr "{name} бусад компьютерийн файлуудыг авна. Тэндхийн {path} дахь файлууд бусад руу бас очно. Юу ч устахгүй."
 
 #: apps/mobile/src/features/files/file-facts.ts
@@ -2300,10 +2300,6 @@ msgstr "Компьютер"
 msgid "A computer on its network will wake it"
 msgstr "Сүлжээнийх нь компьютер асаана"
 
-#: apps/mobile/src/features/agents/accounts/limit-words.ts
-msgid "a computer that is gone"
-msgstr "алга болсон компьютер"
-
 #: apps/mobile/src/features/agents/load/load-screen.tsx
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
 msgid "A computer that runs Claude Code or Codex appears here."
@@ -2331,30 +2327,26 @@ msgstr "хуулбар: {branch}"
 msgid "A deleted account"
 msgstr "Устсан бүртгэл"
 
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a deleted job fails"
+msgstr "Алга болсон ажил амжилтгүй болоход"
+
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a deleted job is done"
+msgstr "Алга болсон ажил дуусахад"
+
 #: apps/mobile/src/explained/facts.ts
 msgid "A deleted or replaced file stays 30 days on the other computers, in .stversions in the same folder."
 msgstr "Устгасан эсвэл сольсон файл бусад компьютер дээр ижил фолдерын .stversions дотор 30 өдөр хадгалагдана."
+
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a deleted tag is tapped"
+msgstr "Алга болсон тагийг уншуулахад"
 
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/folders/not-a-backup.tsx
 msgid "A deletion on one computer deletes the file on all."
 msgstr "Нэг компьютерээс файл устгавал тэр файл бүх компьютерээс устана."
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a device that is gone comes home"
-msgstr "Алга болсон төхөөрөмж гэртээ ирэхэд"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a device that is gone leaves home"
-msgstr "Алга болсон төхөөрөмж гэрээс гарахад"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a device that is gone turns off"
-msgstr "Алга болсон төхөөрөмж унтрахад"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a device that is gone turns on"
-msgstr "Алга болсон төхөөрөмж асахад"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "A device turns off"
@@ -2411,14 +2403,6 @@ msgstr "Ажил дуусахад"
 #: apps/mobile/src/features/jobs/jobs-screen.tsx
 msgid "A job sends a reminder, checks an address, runs a command or gives an agent its prompt."
 msgstr "Ажил нь сануулга илгээх, хаяг шалгах, command ажиллуулах эсвэл агентад prompt өгөх боломжтой."
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a job that is gone fails"
-msgstr "Алга болсон ажил амжилтгүй болоход"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a job that is gone is done"
-msgstr "Алга болсон ажил дуусахад"
 
 #: apps/mobile/src/features/clipboard/secret-names.ts
 msgid "a key"
@@ -2553,6 +2537,26 @@ msgstr "Хашилт хаагдаагүй байна."
 msgid "A received file never replaces another one."
 msgstr "Хүлээн авсан файл хэзээ ч өөр файлыг дарж бичихгүй."
 
+#: apps/mobile/src/features/agents/accounts/limit-words.ts
+msgid "a removed computer"
+msgstr "алга болсон компьютер"
+
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a removed device comes home"
+msgstr "Алга болсон төхөөрөмж гэртээ ирэхэд"
+
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a removed device leaves home"
+msgstr "Алга болсон төхөөрөмж гэрээс гарахад"
+
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a removed device turns off"
+msgstr "Алга болсон төхөөрөмж унтрахад"
+
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "a removed device turns on"
+msgstr "Алга болсон төхөөрөмж асахад"
+
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 msgid "a repository of its own"
 msgstr "тусдаа repository-той"
@@ -2588,10 +2592,6 @@ msgstr "Shell таны эрхээр ажиллана. Агент таны сон
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 msgid "A short text can block more than you want."
 msgstr "Богино текст таны хүссэнээс илүүг блоклож магадгүй."
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "a tag that is gone is tapped"
-msgstr "Алга болсон тагийг уншуулахад"
 
 #: apps/mobile/src/features/clipboard/use-share-text.ts
 msgid "A text has at most 100 KB. Send it as a file."
@@ -3589,7 +3589,7 @@ msgid "Arrived"
 msgstr "Ирсэн"
 
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
-msgid "Arrived on {name}. It went straight there."
+msgid "Arrived on {name}. It was sent directly."
 msgstr "{name} дээр шууд очлоо."
 
 #: apps/mobile/src/features/remote/quick-actions.ts
@@ -3673,7 +3673,7 @@ msgid "ask an agent {task}"
 msgstr "агентаас асуух: {task}"
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "ask an agent on a computer that is gone"
+msgid "ask an agent on a removed computer"
 msgstr "алга болсон компьютер дээрх агентаас асуух"
 
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
@@ -4934,7 +4934,7 @@ msgid "Codes, passwords and news about money are left out."
 msgstr "Код, нууц үг, санхүүгийн мэдэгдлийг оруулдаггүй."
 
 #: apps/mobile/src/explained/facts.ts
-msgid "Codes, passwords and news about money are left out. Long numbers and links are taken out."
+msgid "Codes, passwords and news about money are left out. Long numbers and links are removed."
 msgstr "Код, нууц үг, мөнгөний тухай мэдээг оруулдаггүй. Урт тоо, холбоосыг хасдаг."
 
 #: apps/mobile/src/features/terminals/watch/agent-watch-switch.tsx
@@ -7363,7 +7363,7 @@ msgid "Finished, because it ran as often as you wanted"
 msgstr "Таны хүссэн тоогоор ажилласан тул дууссан"
 
 #: apps/mobile/src/features/jobs/prompt-text.ts
-msgid "Finished, because its last day is past"
+msgid "Finished, because its last day is over"
 msgstr "Сүүлийн өдөр нь өнгөрсөн тул дууссан"
 
 #: apps/mobile/src/features/jobs/prompt-text.ts
@@ -8785,6 +8785,10 @@ msgstr "Ажиллуулна: {0}"
 msgid "It said: {problem}."
 msgstr "Хариу нь: {problem}."
 
+#: apps/mobile/src/features/agents/pulls/pull-words.ts
+msgid "It says where the repository of the project is."
+msgstr "Төслийн repository хаана байгааг Git-ээс мэддэг."
+
 #: apps/mobile/src/features/services/screenshots/screenshot-texts.ts
 msgid "It says: {detail}."
 msgstr "Дараах мэдээлэл гарлаа: {detail}."
@@ -8812,10 +8816,6 @@ msgstr "Та дахин холбох хүртэл унтраалттай бай�
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 msgid "It takes a moment until the computers found each other."
 msgstr "Компьютерууд бие биеэ олтол хэсэг хүлээгдэж болно."
-
-#: apps/mobile/src/features/agents/pulls/pull-words.ts
-msgid "It tells where the repository of the project is."
-msgstr "Төслийн repository хаана байгааг Git-ээс мэддэг."
 
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 msgid "It took too long. The steps still show the edits."
@@ -8918,7 +8918,7 @@ msgid "Its computer did not give the file. Open it later, then the hub keeps it.
 msgstr "Компьютер нь файлыг өгөөгүй. Дараа нээвэл хаб хадгална."
 
 #: apps/mobile/src/features/tags/tag-words.ts
-msgid "Its computer is gone"
+msgid "Its computer was removed"
 msgstr "Компьютер нь алга болсон"
 
 #: apps/mobile/src/features/devices/devices-screen.tsx
@@ -8950,7 +8950,7 @@ msgid "Its history is deleted, too."
 msgstr "Түүх нь бас устана."
 
 #: apps/mobile/src/features/tags/tag-words.ts
-msgid "Its job is gone"
+msgid "Its job was deleted"
 msgstr "Ажил нь алга болсон"
 
 #: apps/mobile/src/events/hub-away.tsx
@@ -10033,13 +10033,13 @@ msgstr "MAC хаягийг хадгаллаа"
 msgid "MAC from"
 msgstr "MAC-ийн эх сурвалж"
 
+#: apps/mobile/src/features/devices/running/largest-programs.tsx
+msgid "macOS only shows the programs of this account."
+msgstr "macOS зөвхөн энэ бүртгэлийн програмуудыг мэдээлдэг."
+
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 msgid "macOS or Linux"
 msgstr "macOS эсвэл Linux"
-
-#: apps/mobile/src/features/devices/running/largest-programs.tsx
-msgid "macOS tells only about the programs of this account."
-msgstr "macOS зөвхөн энэ бүртгэлийн програмуудыг мэдээлдэг."
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 msgid "Made or changed on a computer. A phone or tablet has to allow it first."
@@ -10901,7 +10901,7 @@ msgid "No days chosen"
 msgstr "Өдөр сонгоогүй"
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
-msgid "No description, so Codex cannot tell when to use it."
+msgid "No description, so Codex does not know when to use it."
 msgstr "Тайлбаргүй тул хэзээ ашиглахыг Codex мэдэхгүй."
 
 #: apps/mobile/src/features/remote/shell-screen.tsx
@@ -14051,7 +14051,7 @@ msgid "Ring a phone"
 msgstr "Утас дуугаргах"
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "ring a phone that is gone"
+msgid "ring a removed phone"
 msgstr "алга болсон утсыг дуугаргах"
 
 #: apps/mobile/src/features/devices/ring-rows.tsx
@@ -14138,14 +14138,14 @@ msgstr "Хабын компьютер дээр ~/tsynapse/hub.sh trust {capabili
 msgid "Run a command"
 msgstr "Command ажиллуулах"
 
+#: apps/mobile/src/features/rules/rule-words.ts
+msgid "run a deleted job"
+msgstr "алга болсон ажлыг эхлүүлэх"
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 msgid "Run a job"
 msgstr "Ажил эхлүүлэх"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-msgid "run a job that is gone"
-msgstr "алга болсон ажлыг эхлүүлэх"
 
 #: apps/mobile/src/features/jobs/job-card.tsx
 msgid "Run it from there"
@@ -14602,7 +14602,7 @@ msgid "Send a page to a computer"
 msgstr "Компьютер руу хуудас илгээх"
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "send a page to a computer that is gone"
+msgid "send a page to a removed computer"
 msgstr "алга болсон компьютер руу хуудас илгээх"
 
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
@@ -15346,7 +15346,7 @@ msgid "something happens that only a newer app can show"
 msgstr "Зөвхөн шинэ хувилбарын апп дээр харагдах зүйл болоход"
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "Something that it needs is gone"
+msgid "Something that it needs no longer exists"
 msgstr "Зориулсан зүйл нь алга болсон"
 
 #: apps/mobile/src/features/devices/power/power-view.ts
@@ -16316,12 +16316,12 @@ msgid "The agent reads it and plans again."
 msgstr "Агент үүнийг уншаад дахин төлөвлөнө."
 
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
-msgid "The agent sums up the conversation. Details can get lost."
-msgstr "Агент яриаг товчилно. Зарим нарийн ширийн зүйл орхигдож магадгүй."
+msgid "The agent reports it after its next answer."
+msgstr "Агент дараагийн хариугаа өгсний дараа үүнийг хэлнэ."
 
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
-msgid "The agent tells it after its next answer."
-msgstr "Агент дараагийн хариугаа өгсний дараа үүнийг хэлнэ."
+msgid "The agent sums up the conversation. Details can get lost."
+msgstr "Агент яриаг товчилно. Зарим нарийн ширийн зүйл орхигдож магадгүй."
 
 #: apps/mobile/src/features/agents/start/use-wake-and-start.ts
 msgid "The agent that you chose does not answer there."
@@ -16436,7 +16436,7 @@ msgid "The changes of {name} are back"
 msgstr "{name}ийн өөрчлөлтүүдийг сэргээлээ"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "The changes of {name} are gone"
+msgid "The changes of {name} were undone"
 msgstr "{name}ийн өөрчлөлтүүд арилсан"
 
 #: apps/mobile/src/features/terminals/pane/clipboard.ts
@@ -16479,10 +16479,6 @@ msgstr "Компьютер хугацаандаа хариулсангүй."
 msgid "The computer is back. Press to run it"
 msgstr "Компьютер дахин холбогдлоо. Ажиллуулахын тулд дарна уу"
 
-#: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
-msgid "The computer is gone, so the hub cannot read this list again."
-msgstr "Компьютер алга болсон тул хаб энэ жагсаалтыг дахин уншиж чадахгүй."
-
 #: apps/mobile/src/features/devices/power/power-view.ts
 msgid "The computer is on"
 msgstr "Компьютер асаалттай"
@@ -16494,6 +16490,10 @@ msgstr "Энэ ээлжийн сольсон зүйлсийн зарим нь к
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "The computer that reaches {computer} is offline, the live view waits for it"
 msgstr "{computer}-тэй холбогддог компьютер холболтгүй тул шууд харагдац түүнийг хүлээж байна"
+
+#: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
+msgid "The computer was removed, so the hub cannot read this list again."
+msgstr "Компьютер алга болсон тул хаб энэ жагсаалтыг дахин уншиж чадахгүй."
 
 #: apps/mobile/src/features/folders/folder-state.ts
 msgid "The connection begins and breaks off."
@@ -16516,7 +16516,7 @@ msgid "The device that sends it is offline. It continues by itself when that one
 msgstr "Илгээж буй төхөөрөмж холбогдоогүй байна. Дахин холбогдоход нь өөрөө үргэлжилнэ."
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "The device that starts it is gone"
+msgid "The device that starts it was removed"
 msgstr "Эхлүүлдэг төхөөрөмж нь алга болсон"
 
 #: apps/mobile/src/features/devices/disk-section.tsx
@@ -16592,11 +16592,6 @@ msgstr "Фолдер {0}-р ээлжийн дараах шигээ байна."
 msgid "The folder is as it was when the session began."
 msgstr "Фолдер session эхлэх үеийнх шигээ байна."
 
-#: apps/mobile/src/features/agents/changes/obstacles.ts
-#: apps/mobile/src/features/agents/pulls/pull-words.ts
-msgid "The folder is gone"
-msgstr "Фолдер алга болсон"
-
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 msgid "The folder is not synced"
 msgstr "Фолдер синк хийгдээгүй байна"
@@ -16608,6 +16603,11 @@ msgstr "Фолдер синк хийгдсээр байна"
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 msgid "The folder is too large to compare"
 msgstr "Фолдер харьцуулахад хэт том байна"
+
+#: apps/mobile/src/features/agents/changes/obstacles.ts
+#: apps/mobile/src/features/agents/pulls/pull-words.ts
+msgid "The folder no longer exists"
+msgstr "Фолдер алга болсон"
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "The folder that was made for this question is deleted, too, with every file in it. Files in other places stay as they are."
@@ -16669,10 +16669,6 @@ msgstr "Хабтай холбогдож чадсангүй"
 msgid "The hub cannot be reached."
 msgstr "Хабтай холбогдож чадахгүй байна."
 
-#: apps/mobile/src/features/notifications/agent-apps-screen.tsx
-msgid "The hub cannot tell whether one of these is a bank."
-msgstr "Эдгээрийн аль нэг нь банк мөн эсэхийг хаб мэдэх боломжгүй."
-
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "The hub chooses"
 msgstr "Тохирох газарт нь"
@@ -16729,6 +16725,10 @@ msgstr "Хаб энэ нэрээр хариулдаггүй. Tailscale нэри�
 #: apps/mobile/src/features/services/wireless-adb/hub-port.tsx
 msgid "The hub does not know port {port} yet."
 msgstr "Хаб {port} портыг хараахан мэдэхгүй байна."
+
+#: apps/mobile/src/features/notifications/agent-apps-screen.tsx
+msgid "The hub does not know whether one of these is a bank."
+msgstr "Эдгээрийн аль нэг нь банк мөн эсэхийг хаб мэдэх боломжгүй."
 
 #: apps/mobile/src/features/settings/node-status.tsx
 msgid "The hub does not use"
@@ -16854,7 +16854,7 @@ msgid "The install command set up tsynapse here. Run it again with --capabilitie
 msgstr "Энд tsynapse-г суулгах command-аар тохируулсан. Юу хийхийг нь өөрчлөхийн тулд --capabilities ашиглан дахин ажиллуулна уу."
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "The job that starts it is gone"
+msgid "The job that starts it was deleted"
 msgstr "Эхлүүлдэг ажил нь алга болсон"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
@@ -17027,11 +17027,11 @@ msgid "The next copy is ignored"
 msgstr "Дараагийн хуулалтыг алгасна"
 
 #: apps/mobile/src/features/agents/pulls/pull-screen.tsx
-msgid "The number may belong to an issue, or the project is gone."
+msgid "The number may belong to an issue, or the project no longer exists."
 msgstr "Дугаар нь issue-д хамаарах эсвэл төсөл алга болсон байж магадгүй."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "The old files are gone"
+msgid "The old files are missing"
 msgstr "Хуучин файлууд алга болсон"
 
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
@@ -17289,7 +17289,7 @@ msgid "The tag is ready"
 msgstr "Таг бэлэн боллоо"
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "The tag that starts it is gone"
+msgid "The tag that starts it was deleted"
 msgstr "Эхлүүлдэг таг нь алга болсон"
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
@@ -17564,7 +17564,7 @@ msgid "These came without a package manager, so the command below leaves them ou
 msgstr "Эдгээрийг багцын менежер ашиглалгүй суулгасан тул доорх command-д оруулаагүй."
 
 #: apps/mobile/src/features/files/group-details.tsx
-msgid "These files are gone"
+msgid "These files no longer exist"
 msgstr "Эдгээр файл алга болсон"
 
 #: apps/mobile/src/features/files/entry-text.ts
@@ -17770,20 +17770,12 @@ msgid "This ends there: {all}."
 msgstr "Тэнд дуусах зүйлс: {all}."
 
 #: apps/mobile/src/features/files/transfers/problems.ts
-msgid "This file cannot be read right now. Is the place where it lies connected?"
+msgid "This file cannot be read right now. Is its drive or network folder connected?"
 msgstr "Энэ файлыг яг одоо унших боломжгүй. Файл хадгалагдаж буй төхөөрөмж холбогдсон уу?"
 
 #: apps/mobile/src/features/files/page/file-page.tsx
 msgid "This file cannot be shown as a page"
 msgstr "Энэ файлыг хуудас хэлбэрээр харуулах боломжгүй"
-
-#: apps/mobile/src/features/files/transfers/problems.ts
-msgid "This file changed or is gone since you chose it."
-msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
-
-#: apps/mobile/src/features/files/entry-text.ts
-msgid "This file is gone"
-msgstr "Энэ файл алга болсон"
 
 #: apps/mobile/src/features/agents/changes/changed-file.tsx
 msgid "This file is larger than 5 MB, so its lines are not compared."
@@ -17792,6 +17784,14 @@ msgstr "Энэ файл 5 MB-аас том тул мөрүүдийг нь хар
 #: apps/mobile/src/features/files/transfers/problems.ts
 msgid "This file is no longer on the hub."
 msgstr "Энэ файл хаб дээр байхгүй болсон."
+
+#: apps/mobile/src/features/files/entry-text.ts
+msgid "This file no longer exists"
+msgstr "Энэ файл алга болсон"
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+msgid "This file was changed or deleted since you chose it."
+msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
 
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 msgid "This folder is not synced any more."
@@ -17843,13 +17843,13 @@ msgstr "Энэ нь гол фолдер"
 msgid "This is the newest app for a Mac that the hub has."
 msgstr "Энэ бол хабад байгаа Mac-д зориулсан хамгийн шинэ апп."
 
-#: apps/mobile/src/features/jobs/job-screen.tsx
-msgid "This job is gone"
-msgstr "Энэ ажил алга болсон"
-
 #: apps/mobile/src/features/jobs/job-runs.tsx
 msgid "This job never ran"
 msgstr "Энэ ажлыг нэг ч удаа ажиллуулаагүй"
+
+#: apps/mobile/src/features/jobs/job-screen.tsx
+msgid "This job no longer exists"
+msgstr "Энэ ажил алга болсон"
 
 #: apps/mobile/src/features/services/wireless-adb/root-questions.ts
 msgid "This limits port {port} to your tailnet and starts ADB again."
@@ -17872,7 +17872,7 @@ msgid "This list was read {time}."
 msgstr "Энэ жагсаалтыг {time} уншсан."
 
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
-msgid "This live view is gone"
+msgid "This live view no longer exists"
 msgstr "Энэ шууд харагдац алга болсон"
 
 #: apps/mobile/src/features/clipboard/use-share-text.ts
@@ -17912,7 +17912,7 @@ msgid "This notification has no text."
 msgstr "Энэ мэдэгдэлд текст алга."
 
 #: apps/mobile/src/features/notifications/notification-view.tsx
-msgid "This notification is gone"
+msgid "This notification no longer exists"
 msgstr "Энэ мэдэгдэл алга болсон"
 
 #: apps/mobile/src/features/services/wireless-adb/root-questions.ts
@@ -17981,7 +17981,7 @@ msgid "This project has no Git repository"
 msgstr "Энэ төсөлд Git repository алга"
 
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
-msgid "This project is gone"
+msgid "This project no longer exists"
 msgstr "Энэ төсөл алга болсон"
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
@@ -18001,7 +18001,7 @@ msgid "This repository merges through a queue, which only GitHub can add to."
 msgstr "Энэ repository-д дараалалд оруулж байж merge хийдэг. Зөвхөн GitHub уг дараалалд нэмэх боломжтой."
 
 #: apps/mobile/src/features/rules/rule-screen.tsx
-msgid "This rule is gone"
+msgid "This rule no longer exists"
 msgstr "Энэ дүрэм алга болсон"
 
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
@@ -18038,7 +18038,7 @@ msgstr "Ердийнхөөс удаж байна."
 
 #: apps/mobile/src/features/agents/beside/terminal-beside.tsx
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
-msgid "This terminal is gone"
+msgid "This terminal no longer exists"
 msgstr "Энэ терминал алга болсон"
 
 #: apps/mobile/src/features/later/later-draft.ts
@@ -18046,7 +18046,7 @@ msgid "This time is over. Pick a later one."
 msgstr "Энэ цаг өнгөрсөн байна. Илүү хожуу цаг сонгоно уу."
 
 #: apps/mobile/src/features/terminals/tmux/in-tmux-screen.tsx
-msgid "This tmux session is gone"
+msgid "This tmux session no longer exists"
 msgstr "Энэ tmux session алга болсон"
 
 #: apps/mobile/src/features/agents/changes/range-text.ts
@@ -19633,7 +19633,7 @@ msgid "Wake a computer"
 msgstr "Компьютер асаах"
 
 #: apps/mobile/src/features/rules/rule-words.ts
-msgid "wake a computer that is gone"
+msgid "wake a removed computer"
 msgstr "алга болсон компьютерийг асаах"
 
 #: apps/mobile/src/features/nodes/not-searched.tsx

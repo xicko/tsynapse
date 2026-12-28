@@ -88,7 +88,7 @@ test('a list says what each tag does, and what is gone', async () => {
   ];
   renderWithHub(hub, <TagsScreen />);
   expect(await screen.findByText('Wakes desk · tapped 3 h ago')).toBeOnTheScreen();
-  expect(screen.getByText('Its computer is gone')).toBeOnTheScreen();
+  expect(screen.getByText('Its computer was removed')).toBeOnTheScreen();
   expect(screen.getByText('never tapped')).toBeOnTheScreen();
   expect(screen.getByText('Starts its rules · never tapped')).toBeOnTheScreen();
 });

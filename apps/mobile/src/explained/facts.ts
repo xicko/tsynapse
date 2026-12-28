@@ -51,7 +51,7 @@ export const explained = {
   notifications: [
     t`When a device missed 10 messages or more, an agent on one of your computers sums them up.`,
     t`With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this.`,
-    t`Codes, passwords and news about money are left out. Long numbers and links are taken out.`,
+    t`Codes, passwords and news about money are left out. Long numbers and links are removed.`,
     t`You choose the apps under Apps for agents. Banks and payments that the hub knows are never sent.`,
   ],
   backups: [

@@ -426,7 +426,7 @@ test.each([404, 422])('a link to a rule that answers %i leads to the list', asyn
   leave.mockClear();
   hub.fail('get', '/rules/{ruleId}', status, { detail: 'the rule does not exist' });
   openPage();
-  expect(await screen.findByText('This rule is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This rule no longer exists')).toBeOnTheScreen();
   press('Show all rules');
   expect(leave).toHaveBeenCalled();
 });

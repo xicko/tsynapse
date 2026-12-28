@@ -226,7 +226,7 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
         loading={t`Loading the project…`}
         failed={t`Could not load the project`}
         gone={{
-          title: t`This project is gone`,
+          title: t`This project no longer exists`,
           message: t`It was joined with another one, or its last conversation was deleted.`,
         }}
       >

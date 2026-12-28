@@ -48,7 +48,7 @@ export function describeConnecting(record: TransferRecord): string {
 
 function describeArrival(record: UploadRecord): string {
   const name = recipientOf(record);
-  if (record.way === 'direct') return t`Arrived on ${name}. It went straight there.`;
+  if (record.way === 'direct') return t`Arrived on ${name}. It was sent directly.`;
   const triedDirectly = record.triedDirectly ?? record.directKey !== undefined;
   if (!triedDirectly) return t`On the hub. ${name} takes it from there.`;
   return [

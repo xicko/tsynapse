@@ -74,11 +74,11 @@ export const unknownAnswer = t`The hub sent an answer this app does not understa
 
 export const stops = {
   fileChanged: {
-    problem: t`This file changed or is gone since you chose it.`,
+    problem: t`This file was changed or deleted since you chose it.`,
     remedy: 'choose',
   },
   unreadable: {
-    problem: t`This file cannot be read right now. Is the place where it lies connected?`,
+    problem: t`This file cannot be read right now. Is its drive or network folder connected?`,
     remedy: 'continue',
   },
   uploadGone: {

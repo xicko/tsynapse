@@ -172,7 +172,7 @@ test('a message leads into the window of its agent', async () => {
 test('a window that is gone opens nothing', async () => {
   hub.answer('get', '/tmux-sessions', { items: [], complete: true });
   await agents.open(`/agents/in-tmux?nodeId=${desk.id}&sessionId=${session.id}&windowId=8`);
-  expect(await screen.findByText('This tmux session is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This tmux session no longer exists')).toBeOnTheScreen();
   expect(sent('POST')).toEqual([]);
 });
 

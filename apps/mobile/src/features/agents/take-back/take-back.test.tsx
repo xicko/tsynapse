@@ -92,7 +92,7 @@ test('shows what would change, takes the turn back and offers the way back', asy
   expect(screen.getByText(/^2 commits stay, 1 pushed\./)).toBeOnTheScreen();
   expect(sent()).toHaveLength(0);
   fireEvent.press(await button('Undo'));
-  expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
+  expect(await screen.findByText('The changes of turn 2 were undone')).toBeOnTheScreen();
   expect(sent().map(({ body }) => body)).toEqual([{ state: 'as-seen' }]);
   await sheetToClose('Undo turn 2');
 
@@ -118,7 +118,7 @@ test('files that changed since the look are shown again before anything happens'
   expect(screen.getByText('1 file changes')).toBeOnTheScreen();
   expect(screen.getByText('Changed again after the turn · src')).toBeOnTheScreen();
   fireEvent.press(await button('Undo'));
-  expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
+  expect(await screen.findByText('The changes of turn 2 were undone')).toBeOnTheScreen();
   expect(sent()).toHaveLength(2);
   await sheetToClose('Undo turn 2');
 });

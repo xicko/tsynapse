@@ -95,9 +95,10 @@ function noticeOf(
         ],
       };
     case 'gone':
-      if (tmux) return { title: t`This terminal is gone`, message: tmuxGoesOn, actions: endings };
+      if (tmux)
+        return { title: t`This terminal no longer exists`, message: tmuxGoesOn, actions: endings };
       return {
-        title: phone ? t`This live view is gone` : t`This terminal is gone`,
+        title: phone ? t`This live view no longer exists` : t`This terminal no longer exists`,
         message: t`It was closed, its computer started again, or nobody looked at it for long.`,
         actions: endings,
       };

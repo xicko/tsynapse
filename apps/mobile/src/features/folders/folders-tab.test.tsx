@@ -137,7 +137,7 @@ test('the page says that it is no backup and what is wrong on a computer', async
   expect(screen.getByText('A deletion on one computer deletes the file on all.')).toBeOnTheScreen();
   expect(screen.getByText('Turned on')).toBeOnTheScreen();
   expect(screen.queryByText(/in sync/i)).toBeNull();
-  expect(screen.getByText('The folder is gone.')).toBeOnTheScreen();
+  expect(screen.getByText('The folder no longer exists.')).toBeOnTheScreen();
 });
 
 const held: Folder = {
@@ -304,7 +304,7 @@ test('a computer with a problem begins anew after a yes, with one press', async 
     ]),
   );
   expect(sure.mock.calls[0]?.[0].message).toMatch(
-    /Files that lie at ~\/Papers there go to the others/,
+    /Files that are already at ~\/Papers there are sent to the others/,
   );
   expect(screen.queryByRole('button', { name: /^Add studio/ })).not.toBeOnTheScreen();
 });

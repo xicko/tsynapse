@@ -146,7 +146,7 @@ func (s *Service) followProblem(ctx context.Context, deviceID string) (wording.T
 	case err == nil:
 		return wording.Text{}, nil
 	case errors.As(err, &known):
-		return wording.Say("Only a phone or tablet of your own tells whether it is at home"), nil
+		return wording.Say("Only your own phone or tablet reports whether it is at home"), nil
 	default:
 		return wording.Text{}, fmt.Errorf("read whose phone it is: %w", err)
 	}

@@ -51,7 +51,7 @@ export function InTmuxScreen() {
           if (session) return <OpenAtOnce session={session} windowId={windowId} />;
           return (
             <EmptyState
-              title={t`This tmux session is gone`}
+              title={t`This tmux session no longer exists`}
               message={t`It has ended, or its computer does not answer.`}
             />
           );

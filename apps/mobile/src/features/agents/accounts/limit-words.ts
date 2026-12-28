@@ -166,7 +166,7 @@ export function placesShown(
   if (!nodes) return plural(places.length, { one: 'On # computer', other: 'On # computers' });
   const names = places.map(({ nodeId }) => {
     const node = nodes.find(({ id }) => id === nodeId);
-    if (!node) return t`a computer that is gone`;
+    if (!node) return t`a removed computer`;
     return node.connected
       ? node.displayName
       : t`${{ displayName: node.displayName }} (not connected)`;

@@ -16,7 +16,10 @@ export function NotificationView(props: NotificationViewProps) {
       {...props}
       loading={t`Loading the notification…`}
       failed={t`Could not load this notification`}
-      gone={{ title: t`This notification is gone`, message: t`It was deleted or it expired.` }}
+      gone={{
+        title: t`This notification no longer exists`,
+        message: t`It was deleted or it expired.`,
+      }}
     />
   );
 }

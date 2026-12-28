@@ -253,7 +253,7 @@ test('a project that is gone says so', async () => {
   shop();
   hub.fail('get', '/agent-projects/{projectId}', 404, { detail: 'no such project' });
   await agents.open('/agents/projects/0197a000-0000-7000-8000-000000009999');
-  expect(await screen.findByText('This project is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This project no longer exists')).toBeOnTheScreen();
 });
 
 test('what the hub refuses is said in its words', async () => {

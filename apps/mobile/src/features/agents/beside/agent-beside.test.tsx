@@ -115,7 +115,7 @@ describe('a terminal beside the chat', () => {
 
   test('that is gone offers a new one', async () => {
     await openAt(1440, (sessionId) => `${chat(sessionId)}&terminal=lost`);
-    expect(await screen.findByText('This terminal is gone')).toBeOnTheScreen();
+    expect(await screen.findByText('This terminal no longer exists')).toBeOnTheScreen();
     expect(screen.getByRole('button', button('Open a new one'))).toBeOnTheScreen();
   });
 });

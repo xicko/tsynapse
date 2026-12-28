@@ -7,7 +7,7 @@ import { folderName, policyInShort, providerName } from '../agents/names';
 
 const overTexts = {
   done: t`Done`,
-  ended: t`Finished, because its last day is past`,
+  ended: t`Finished, because its last day is over`,
   runs: t`Finished, because it ran as often as you wanted`,
   failures: t`Stopped, because 3 runs in a row failed`,
   gone: t`Finished, because its session was deleted`,

@@ -37,7 +37,7 @@ test('shows a notification that the list does not have, once', async () => {
 test.each([404, 422])('a notification that answers %i is gone', async (status) => {
   hub.fail('get', '/notifications/{notificationId}', status);
   await openApp(hub, `/notifications?open=${id}`);
-  expect(await screen.findByText('This notification is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This notification no longer exists')).toBeOnTheScreen();
 });
 
 test('loads it again after the hub was away', async () => {

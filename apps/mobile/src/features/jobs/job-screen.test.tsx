@@ -176,7 +176,7 @@ test('keeps the runs on the screen when they cannot be read again', async () => 
 test.each([404, 422])('a link to a job that answers %i leads to the list', async (status) => {
   hub.fail('get', '/jobs/{jobId}', status, { detail: 'job not found' });
   const app = await openApp(hub, '/jobs/old');
-  expect(await screen.findByText('This job is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This job no longer exists')).toBeOnTheScreen();
   fireEvent.press(button('Go to schedules'));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
 });
@@ -186,7 +186,7 @@ test('a job that is deleted elsewhere while it is open says that it is gone', as
   await hub.connect();
   hub.fail('get', '/jobs/{jobId}', 404, { detail: 'job not found' });
   hub.publish({ type: 'job.updated', data: { jobId: 'job-1' } });
-  expect(await screen.findByText('This job is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This job no longer exists')).toBeOnTheScreen();
 });
 
 test('tells what the job does and when it runs next, here and in its own zone', async () => {

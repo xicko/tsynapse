@@ -15,7 +15,7 @@ export function AddAgain({ folder, computer, name }: AddAgainProps) {
   const ask = async () => {
     const agreed = await confirm({
       title: t`Add ${name} to ${{ folder: folder.name }} again?`,
-      message: t`${name} gets the files of the other computers. Files that lie at ${{ path: computer.path }} there go to the others, too. Nothing is deleted.`,
+      message: t`${name} gets the files of the other computers. Files that are already at ${{ path: computer.path }} there are sent to the others, too. Nothing is deleted.`,
       confirmLabel: t`Add again`,
       icon: 'syncFolders',
       because: 'outside',

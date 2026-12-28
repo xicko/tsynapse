@@ -61,7 +61,7 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
         shape={<JobShape />}
         failed={t`Could not load the rule`}
         gone={{
-          title: t`This rule is gone`,
+          title: t`This rule no longer exists`,
           message: t`It was deleted, or the link is old.`,
           children: <Button onPress={leave}>{t`Show all rules`}</Button>,
         }}

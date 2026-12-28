@@ -237,7 +237,7 @@ func (s *Service) inWords(row store.Rule, err error) wording.Text {
 	var known huma.StatusError
 	switch {
 	case errors.Is(err, core.ErrNotFound):
-		return wording.Say("What it needs is gone")
+		return wording.Say("Something that it needs no longer exists")
 	case errors.As(err, &known):
 		return wording.Known(known.Error()).Changed(func(_ wording.Language, text string) string { return httperror.BeginLarge(text) })
 	case errors.Is(err, context.DeadlineExceeded):

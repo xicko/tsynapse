@@ -117,7 +117,7 @@ test('sends straight to the chosen computer, and says so until somebody looked',
   ).toBeOnTheScreen();
   press('Send');
   await openTab('Sent');
-  expect(await screen.findByText('Arrived on desk. It went straight there.')).toBeOnTheScreen();
+  expect(await screen.findByText('Arrived on desk. It was sent directly.')).toBeOnTheScreen();
   expect(screen.getByText('Sent straight to desk')).toBeOnTheScreen();
   expect(computer.stored).toHaveLength(1);
   expect(files.uploads.size).toBe(0);
@@ -307,7 +307,7 @@ test('wakes a computer that is off and sends once it is there', async () => {
   answerDevices({ online: true });
   hub.answer('get', '/nodes', { items: [nodeOf('desk'), nodeOf('attic'), nodeOf('phone')] });
   await openTab('Sent');
-  expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
+  expect(await screen.findByText('Arrived on attic. It was sent directly.')).toBeOnTheScreen();
   expect(hub.countOf('post', '/upload-introductions')).toBe(1);
   expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
 });
@@ -348,7 +348,7 @@ test('nothing goes while more files are being chosen, and a closed chooser lets 
   expect(hub.countOf('post', '/upload-introductions')).toBe(0);
   chooser.resolve({ canceled: true, assets: null });
   await openTab('Sent');
-  expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
+  expect(await screen.findByText('Arrived on attic. It was sent directly.')).toBeOnTheScreen();
 });
 
 test('another recipient ends the wait, and nothing is sent by itself', async () => {

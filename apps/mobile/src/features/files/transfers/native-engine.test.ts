@@ -75,7 +75,7 @@ test('says how fast a file moves and how long it still takes', () => {
 });
 
 test.each([
-  ['upload', 'file-changed', 'choose', 'This file changed or is gone since you chose it.'],
+  ['upload', 'file-changed', 'choose', 'This file was changed or deleted since you chose it.'],
   ['upload', 'gone', 'restart', 'The hub no longer has this upload.'],
   ['upload', 'mismatch', 'restart', 'What arrived is not the same as the file'],
   ['upload', 'hub-full', 'continue', 'The hub has no space for this file.'],

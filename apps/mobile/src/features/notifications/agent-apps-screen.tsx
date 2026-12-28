@@ -65,7 +65,7 @@ export function AgentAppsScreen() {
               {unlisted.length > 0 ? (
                 <Section label={t`Not in Google Play, off at first`}>
                   <Text px="$1" fontSize="$2" color="$textMuted">
-                    {t`The hub cannot tell whether one of these is a bank.`}
+                    {t`The hub does not know whether one of these is a bank.`}
                   </Text>
                   <AppChoices apps={unlisted} />
                 </Section>

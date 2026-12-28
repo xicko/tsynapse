@@ -199,6 +199,6 @@ describe('the room of the conversation', () => {
     expect(await screen.findByText('42% used')).toBeOnTheScreen();
     expect(screen.getByText('Starts again in 2 h')).toBeOnTheScreen();
     expect(screen.getByText('91% used')).toBeOnTheScreen();
-    expect(screen.getByText('The agent tells it after its next answer.')).toBeOnTheScreen();
+    expect(screen.getByText('The agent reports it after its next answer.')).toBeOnTheScreen();
   });
 });

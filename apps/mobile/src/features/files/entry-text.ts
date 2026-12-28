@@ -10,7 +10,7 @@ export const madeBy = ({ projectName }: From, deviceName: string | undefined) =>
   projectName && deviceName ? t`${projectName}, on ${deviceName}` : (projectName ?? deviceName);
 
 export const fileIsGone = {
-  title: t`This file is gone`,
+  title: t`This file no longer exists`,
   message: t`It was deleted or it expired.`,
 };
 

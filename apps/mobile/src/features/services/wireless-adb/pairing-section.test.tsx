@@ -61,7 +61,7 @@ test('the computer that was named stays, also when another one is better meanwhi
   expect(screen.getByRole('radio', { name: 'Desk' })).toBeChecked();
 });
 
-test('a computer that is gone is not replaced without a choice', async () => {
+test('a removed computer is not replaced without a choice', async () => {
   await openScreen();
   expect(await screen.findByText(/^Pairs Desk with this phone/)).toBeOnTheScreen();
   await comeBackAndFind([laptop]);

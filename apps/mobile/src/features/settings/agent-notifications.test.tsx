@@ -110,7 +110,7 @@ test('the owner leaves out an app and allows another one, but never a bank', asy
     'Sideloaded',
     'Unknown',
   ]);
-  expect(screen.getAllByText('The hub cannot tell whether one of these is a bank.')).toHaveLength(
+  expect(screen.getAllByText('The hub does not know whether one of these is a bank.')).toHaveLength(
     1,
   );
   expect(choice('Fresh')).not.toBeChecked();

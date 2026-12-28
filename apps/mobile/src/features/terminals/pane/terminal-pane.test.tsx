@@ -304,7 +304,7 @@ describe('the end', () => {
 
   test('of a terminal the hub lost leads back to the list', async () => {
     act(() => streamOf('one').end(4004));
-    expect(await screen.findByText('This terminal is gone')).toBeOnTheScreen();
+    expect(await screen.findByText('This terminal no longer exists')).toBeOnTheScreen();
     hub.answer('get', '/terminals', { items: [] });
     await pressLater('Leave');
     expect(await screen.findByText('Open a new one on')).toBeOnTheScreen();

@@ -41,12 +41,12 @@ func (s *Service) obstacle(ctx context.Context, row store.Rule, trigger RuleTrig
 	_, err := s.nameOf(ctx, trigger)
 	if errors.Is(err, core.ErrNotFound) {
 		if trigger.JobID != "" {
-			return wording.Say("The job that starts it is gone"), nil
+			return wording.Say("The job that starts it was deleted"), nil
 		}
 		if trigger.TagID != "" {
-			return wording.Say("The tag that starts it is gone"), nil
+			return wording.Say("The tag that starts it was deleted"), nil
 		}
-		return wording.Say("The device that starts it is gone"), nil
+		return wording.Say("The device that starts it was removed"), nil
 	}
 	if err != nil {
 		return wording.Text{}, err

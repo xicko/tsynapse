@@ -35,7 +35,8 @@ export function openRoom(session: AgentSession) {
 
 function Conversation({ session }: RoomRequest) {
   const { room } = session;
-  if (!room) return <Text color="$textMuted">{t`The agent tells it after its next answer.`}</Text>;
+  if (!room)
+    return <Text color="$textMuted">{t`The agent reports it after its next answer.`}</Text>;
   return (
     <Meter
       name={t`Conversation`}

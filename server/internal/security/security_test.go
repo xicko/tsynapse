@@ -71,7 +71,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
 		{Kind: "terminal-opened", Label: "A terminal was opened or joined", Choice: inList},
 		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
-		{Kind: "agent-used", Label: "An agent was started or told something", Choice: inList},
+		{Kind: "agent-used", Label: "An agent was started or got a message", Choice: inList},
 	}
 	if !slices.Equal(got.Items, want) {
 		t.Errorf("kinds = %+v, want %+v", got.Items, want)
@@ -160,7 +160,7 @@ func TestAUseNamesBothDevices(t *testing.T) {
 	}
 	want := map[string]string{
 		"Terminal on Cellar (server)": "Opened or joined from laptop. 2",
-		"Agent on laptop":             "Started or told something from the device itself. 1",
+		"Agent on laptop":             "Started or got a message from the device itself. 1",
 		"Control of n9":               "By a command, keys or its screen, from laptop. 1",
 	}
 	if !maps.Equal(got, want) {

@@ -83,7 +83,7 @@ func (s *Service) aboutContact(ctx context.Context, one contact, now time.Time) 
 	finding.Level = 1
 	finding.Title = wording.Say("%s is not in sync with %s", name, wording.Listed(others))
 	finding.Detail = wording.Say("They have not reached each other for a day, although they are on. What changed in a synced folder since then is only on one side.")
-	finding.Action = wording.Say("Often a firewall blocks port 22000 of Syncthing. Files > Synced folders says what is in the way.")
+	finding.Action = wording.Say("Often a firewall blocks port 22000 of Syncthing. Files > Synced folders shows the reason.")
 	return finding
 }
 

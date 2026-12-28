@@ -12,8 +12,8 @@ type Deed = { readonly does: (target: string) => string; readonly gone: string }
 const startsRules = t`Starts its rules`;
 
 const deeds: Readonly<Record<string, Deed>> = {
-  wake: { does: (target) => t`Wakes ${target}`, gone: t`Its computer is gone` },
-  'run-job': { does: (target) => t`Runs ${target}`, gone: t`Its job is gone` },
+  wake: { does: (target) => t`Wakes ${target}`, gone: t`Its computer was removed` },
+  'run-job': { does: (target) => t`Runs ${target}`, gone: t`Its job was deleted` },
   'start-rules': { does: () => startsRules, gone: startsRules },
 };
 

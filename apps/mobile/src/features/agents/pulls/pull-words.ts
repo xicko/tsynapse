@@ -48,7 +48,7 @@ const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
   unreachable: () => ({ title: t`GitHub did not answer` }),
   no_git: (computer) => ({
     title: t`Git is not installed on ${computer}`,
-    message: t`It tells where the repository of the project is.`,
+    message: t`It says where the repository of the project is.`,
   }),
   slow: (computer) => ({ title: t`${computer} did not answer in time` }),
   unreadable: (computer) => ({
@@ -60,7 +60,7 @@ const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
     message: t`It begins above the folders where agents may work.`,
   }),
   no_folder: (computer) => ({
-    title: t`The folder is gone`,
+    title: t`The folder no longer exists`,
     message: t`It was moved or deleted on ${computer}.`,
   }),
   no_repository: () => ({ title: t`This project has no Git repository` }),

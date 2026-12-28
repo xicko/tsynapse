@@ -156,7 +156,10 @@ export function GroupDetails({ groupId, inRow = false, draw, ...actions }: Group
       query={useFileGroup(groupId)}
       loading={t`Loading the files…`}
       failed={t`Could not load these files`}
-      gone={{ title: t`These files are gone`, message: t`They were deleted or they expired.` }}
+      gone={{
+        title: t`These files no longer exist`,
+        message: t`They were deleted or they expired.`,
+      }}
       fits={inRow ? 'page' : 'content'}
     >
       {(group) =>

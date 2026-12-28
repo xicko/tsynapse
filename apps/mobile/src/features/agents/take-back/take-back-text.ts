@@ -40,7 +40,7 @@ export function wordsFor({ name, isGone }: NextStep) {
         title: t`Undo ${name}`,
         wayBack: t`You can bring it back the same way.`,
         submit: t`Undo`,
-        done: t`The changes of ${name} are gone`,
+        done: t`The changes of ${name} were undone`,
       };
 }
 
@@ -64,7 +64,7 @@ const told: Readonly<Record<OwnObstacle, Told>> = {
     message: t`The files are as they were before this turn, apart from those that stay.`,
   },
   state_gone: {
-    title: t`The old files are gone`,
+    title: t`The old files are missing`,
     message: t`The computer no longer has everything that this turn replaced.`,
   },
 };

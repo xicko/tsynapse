@@ -86,6 +86,6 @@ test('the page of a deleted file says that it is gone and offers no other try', 
   const { id } = storePage();
   files.files.delete(id);
   await openApp(hub, `/storage/pages/${id}`);
-  expect(await screen.findByText('This file is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This file no longer exists')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 });

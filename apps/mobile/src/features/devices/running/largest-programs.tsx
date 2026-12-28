@@ -62,7 +62,7 @@ export function LargestPrograms({ device }: { readonly device: Computer }) {
         <Text
           fontSize="$2"
           color="$textMuted"
-        >{t`macOS tells only about the programs of this account.`}</Text>
+        >{t`macOS only shows the programs of this account.`}</Text>
       ) : null}
     </YStack>
   );

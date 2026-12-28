@@ -16,20 +16,20 @@ const problemWords = (problem: string) => t`${{ problemAfterWhen: inside(problem
 type Happening = (name: string | undefined, words: string | undefined) => string;
 
 const happenings: Readonly<Record<string, Happening>> = {
-  home: (phone) => (phone ? t`${phone} comes home` : t`a device that is gone comes home`),
-  away: (phone) => (phone ? t`${phone} leaves home` : t`a device that is gone leaves home`),
-  'device-on': (device) => (device ? t`${device} turns on` : t`a device that is gone turns on`),
-  'device-off': (device) => (device ? t`${device} turns off` : t`a device that is gone turns off`),
+  home: (phone) => (phone ? t`${phone} comes home` : t`a removed device comes home`),
+  away: (phone) => (phone ? t`${phone} leaves home` : t`a removed device leaves home`),
+  'device-on': (device) => (device ? t`${device} turns on` : t`a removed device turns on`),
+  'device-off': (device) => (device ? t`${device} turns off` : t`a removed device turns off`),
   message: (app, words) => {
     if (app && words) return t`a message of ${app} with “${words}” comes`;
     if (app) return t`a message of ${app} comes`;
     return words ? t`a message with “${words}” comes` : t`a message comes`;
   },
   problem: (problem) => (problem ? problemWords(problem) : t`there is a problem`),
-  'job-done': (job) => (job ? t`${job} is done` : t`a job that is gone is done`),
-  'job-failed': (job) => (job ? t`${job} fails` : t`a job that is gone fails`),
+  'job-done': (job) => (job ? t`${job} is done` : t`a deleted job is done`),
+  'job-failed': (job) => (job ? t`${job} fails` : t`a deleted job fails`),
   'agent-done': (computer) => (computer ? t`an agent on ${computer} is done` : t`an agent is done`),
-  tag: (tag) => (tag ? t`${tag} is tapped` : t`a tag that is gone is tapped`),
+  tag: (tag) => (tag ? t`${tag} is tapped` : t`a deleted tag is tapped`),
 } satisfies Record<TriggerKind, Happening>;
 
 const pauseAll = t`pause all agents`;
@@ -47,12 +47,12 @@ const deeds: Readonly<Record<string, (target: string) => string>> = {
 } satisfies Record<ActionKind, (target: string) => string>;
 
 const lost: Readonly<Record<string, string>> = {
-  wake: t`wake a computer that is gone`,
-  'run-job': t`run a job that is gone`,
+  wake: t`wake a removed computer`,
+  'run-job': t`run a deleted job`,
   message: t`send a message`,
-  ring: t`ring a phone that is gone`,
-  'send-page': t`send a page to a computer that is gone`,
-  'start-agent': t`ask an agent on a computer that is gone`,
+  ring: t`ring a removed phone`,
+  'send-page': t`send a page to a removed computer`,
+  'start-agent': t`ask an agent on a removed computer`,
   'pause-agents': pauseAll,
   'resume-agents': resumeAll,
 } satisfies Record<ActionKind, string>;
@@ -95,11 +95,12 @@ export function whatIsGone({
   triggerName,
   actions,
 }: Pick<Rule, 'trigger' | 'triggerName' | 'actions'>): string | undefined {
-  if (triggerName === undefined && trigger.deviceId) return t`The device that starts it is gone`;
-  if (triggerName === undefined && trigger.jobId) return t`The job that starts it is gone`;
-  if (triggerName === undefined && trigger.tagId) return t`The tag that starts it is gone`;
+  if (triggerName === undefined && trigger.deviceId)
+    return t`The device that starts it was removed`;
+  if (triggerName === undefined && trigger.jobId) return t`The job that starts it was deleted`;
+  if (triggerName === undefined && trigger.tagId) return t`The tag that starts it was deleted`;
   return actions.some(({ targetName }) => targetName === undefined)
-    ? t`Something that it needs is gone`
+    ? t`Something that it needs no longer exists`
     : undefined;
 }
 

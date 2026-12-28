@@ -109,7 +109,7 @@ test('says what waits and why, and lets the owner open the folder again', async 
   await waitFor(() => expect(phone.calls).toEqual(['screenshots to mini']));
 });
 
-test('a computer that is gone can still be left', async () => {
+test('a removed computer can still be left', async () => {
   hub.answer('get', '/nodes', { items: [computer('laptop')] });
   open({ reason: 'computer-gone', waiting: 1, detail: null });
   expect(

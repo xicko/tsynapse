@@ -76,7 +76,7 @@ func TestOneFailureDoesNotStopTheOthers(t *testing.T) {
 	bench.actions.failures[wakeDesk] = errors.New("password=secret")
 	delete(bench.actions.names, runReport)
 	bench.happen(deskOff)
-	bench.wantRuns(rule, "failed: Did desk: Something went wrong in the hub\nWhat it needs is gone", "failed: Did desk: No other node is connected\nDid Report")
+	bench.wantRuns(rule, "failed: Did desk: Something went wrong in the hub\nSomething that it needs no longer exists", "failed: Did desk: No other node is connected\nDid Report")
 	if got := bench.read(rule); got.Actions[1].TargetName != "" {
 		t.Errorf("the job that is gone is still named %q", got.Actions[1].TargetName)
 	}
@@ -161,7 +161,7 @@ func TestAProblemAndTheEndOfAJobStartRules(t *testing.T) {
 	bench.wantRan(wakeDesk)
 
 	delete(bench.actions.names, runReport)
-	if trial := bench.try(failed); trial.Problem != "The job that starts it is gone" {
+	if trial := bench.try(failed); trial.Problem != "The job that starts it was deleted" {
 		t.Errorf("the trial says %+v", trial)
 	}
 }
@@ -205,7 +205,7 @@ func TestATagStartsRules(t *testing.T) {
 	bench.wantRuns(report, "skipped: The app lock was closed, and this starts an agent", "done: Did Report")
 
 	delete(bench.tags, tagID)
-	if trial := bench.try(report); trial.Problem != "The tag that starts it is gone" {
+	if trial := bench.try(report); trial.Problem != "The tag that starts it was deleted" {
 		t.Errorf("the trial says %+v", trial)
 	}
 }
@@ -372,7 +372,7 @@ func TestARuleBelongsToOnePerson(t *testing.T) {
 	bench.service.dependencies.Config.AllowedLogins = []string{"guest@example.com"}
 	bench.happen(comesHome)
 	bench.wantRan()
-	bench.wantRuns(rule, "skipped: Its owner may not use this hub any more", "skipped: Only a phone or tablet of your own tells whether it is at home")
+	bench.wantRuns(rule, "skipped: Its owner may not use this hub any more", "skipped: Only your own phone or tablet reports whether it is at home")
 }
 
 func TestWhatCannotWorkIsRefused(t *testing.T) {
