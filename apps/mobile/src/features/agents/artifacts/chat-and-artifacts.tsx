@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { Keyboard, Platform, StyleSheet } from 'react-native';
 import { View } from 'tamagui';
 
+import { columnWidths } from '@/components/page-column';
 import { useTabInAddress } from '@/components/tab-in-address';
 
 import { ArtifactList } from './artifact-list';
@@ -35,6 +36,7 @@ export function ChatAndArtifacts({ session, chat }: ChatAndArtifactsProps) {
     <PageTabs
       label={t`This session`}
       isRowShown={count > 0}
+      columnWidth={columnWidths.text}
       tabs={[
         { name: 'chat', label: t`Conversation`, icon: MessagesSquare },
         { name: 'artifacts', label: t`Artifacts`, icon: Shapes, count: toReview },

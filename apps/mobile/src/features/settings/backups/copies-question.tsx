@@ -27,13 +27,12 @@ export function CopiesQuestion() {
         {offers.length === 1 ? (
           <AllowButton node={first} capability="backup" label={t`Keep copies`} />
         ) : (
-          <Button size="$3" minH="$true" onPress={() => router.push(backupsHref)}>
+          <Button px="$3" onPress={() => router.push(backupsHref)}>
             {t`Choose a computer`}
           </Button>
         )}
         <Button
-          size="$3"
-          minH="$true"
+          px="$3"
           look="outline"
           busy={isPending}
           onPress={() => mutate({ copiesAsked: true })}

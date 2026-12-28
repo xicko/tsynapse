@@ -7,7 +7,6 @@ type CardButtonProps = {
   readonly described?: { readonly ids: string; readonly words: string };
   readonly onPress: ((event: unknown) => void) | undefined;
   readonly urgent?: boolean;
-  readonly framed?: boolean;
   readonly shown?: boolean | undefined;
   readonly menu?: { readonly title: string; readonly items: readonly MenuItem[] };
   readonly children: ReactNode;
@@ -18,13 +17,12 @@ export function CardButton({
   described,
   onPress,
   urgent = false,
-  framed = false,
   shown,
   menu,
   children,
 }: CardButtonProps) {
-  const quiet = framed ? '$borderButton' : '$borderColor';
-  const usual = urgent ? '$warningBorder' : quiet;
+  const usual = urgent ? '$warningBorder' : '$borderCard';
+  const borderColor = shown ? '$accentBorder' : usual;
   return (
     <Button
       aria-label={label}
@@ -36,7 +34,7 @@ export function CardButton({
       p="$4"
       rounded="$5"
       bg={shown ? '$accentSurface' : '$surface'}
-      borderColor={shown ? '$accentBorder' : usual}
+      borderColor={borderColor}
       onPress={onPress}
     >
       <YStack flex={1} minW={0} gap="$2" {...wordsFromTheStart}>

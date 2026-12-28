@@ -20,9 +20,11 @@ import { FadeIn } from './fade-in';
 import { ToolbarStop } from './in-toolbar';
 import { fullTarget, withoutPointer } from './pressable';
 
+type BaseProps = ComponentProps<typeof BaseButton>;
+
 const pressed = { scale: 0.97 } as const;
 
-const withEdge = (borderColor: '$borderColor' | '$borderButton') => ({
+const withEdge = (borderColor: BaseProps['borderColor']) => ({
   borderColor,
   hoverStyle: { borderColor },
   pressStyle: { ...pressed, borderColor },
@@ -45,8 +47,6 @@ const looks = {
 } as const;
 
 export type ButtonLook = keyof typeof looks;
-
-type BaseProps = ComponentProps<typeof BaseButton>;
 
 export type ButtonProps = Omit<
   BaseProps,
@@ -124,6 +124,7 @@ function PlainButton({
   icon,
   onPress,
   opacity,
+  borderColor,
   fontWeight = wordWeight,
   textProps,
   children,
@@ -141,6 +142,7 @@ function PlainButton({
       scaleIcon={pictureScale}
       {...fullTarget}
       {...looks[look]}
+      {...(borderColor ? withEdge(borderColor) : {})}
       textProps={words}
       {...hintOf({ ...rest, children })}
       {...rest}

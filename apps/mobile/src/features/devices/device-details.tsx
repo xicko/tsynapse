@@ -4,7 +4,7 @@ import { Activity, Info, SlidersHorizontal } from '@tamagui/lucide-icons';
 import { endGoesBelow, Name, oneLineOrTwo, PageTabs, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
-import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { columnWidths, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useTabInAddress } from '@/components/tab-in-address';
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
 import { useNow } from '@/time/use-now';
@@ -64,6 +64,7 @@ export function DeviceDetails({ device }: DeviceProps) {
         tabs={tabs}
         selected={tab}
         onSelect={setTab}
+        columnWidth={columnWidths.text}
       >
         <ScrollView key={tab}>
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow}>

@@ -23,7 +23,7 @@ export function NewPageLine() {
         <Text shrink={1} fontSize="$2" fontWeight="600" color="$warningText">
           {t`The hub was updated. Load the page again when you are done here.`}
         </Text>
-        <Button size="$3" minH="$true" onPress={() => loadPage()}>
+        <Button px="$3" onPress={() => loadPage()}>
           {t`Load again`}
         </Button>
       </Spoken>

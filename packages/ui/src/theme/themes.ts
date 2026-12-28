@@ -65,6 +65,7 @@ function baseTheme(name: ThemeName, color: ColorName) {
     ...same('borderColor', line),
     borderColorFocus: accent.solid[0],
     borderButton: lineButton,
+    borderCard: line,
     borderStrong: lineStrong,
     outlineColor: accent.text,
     ...toneTokens(name, color),

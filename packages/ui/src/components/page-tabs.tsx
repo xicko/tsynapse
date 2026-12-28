@@ -37,6 +37,7 @@ type PageTabsProps<Name extends string> = {
   readonly instead?: ReactNode;
   readonly isRowShown?: boolean;
   readonly waitsForPress?: boolean;
+  readonly columnWidth?: number;
   readonly children: ReactNode;
 };
 
@@ -92,7 +93,8 @@ function TabRow<Name extends string>({
   label,
   tabs,
   selected,
-}: Pick<PageTabsProps<Name>, 'label' | 'tabs' | 'selected'>) {
+  columnWidth,
+}: Pick<PageTabsProps<Name>, 'label' | 'tabs' | 'selected' | 'columnWidth'>) {
   const names = tabs.map(({ name }) => name);
   const { row, place, setWidth } = useChosenInView(names, selected, besideTabs);
   return (
@@ -102,7 +104,7 @@ function TabRow<Name extends string>({
       showsHorizontalScrollIndicator={false}
       scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"
-      style={{ flexGrow: 0 }}
+      style={{ flexGrow: 0, width: '100%', maxWidth: columnWidth, alignSelf: 'center' }}
       contentContainerStyle={{ paddingHorizontal: besideTabs }}
     >
       <Tabs.List disablePassBorderRadius aria-label={label}>
@@ -137,6 +139,7 @@ export function PageTabs<Name extends string>({
   instead,
   isRowShown = true,
   waitsForPress = false,
+  columnWidth,
   children,
 }: PageTabsProps<Name>) {
   const [lent, lend] = useState<ReactNode>();
@@ -166,7 +169,7 @@ export function PageTabs<Name extends string>({
             bg="$borderColor"
           />
           <Swap quick at={other ? 'instead' : 'tabs'}>
-            {other ?? <TabRow label={label} tabs={tabs} selected={selected} />}
+            {other ?? <TabRow {...{ label, tabs, selected, columnWidth }} />}
           </Swap>
         </View>
       </Reveal>

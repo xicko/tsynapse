@@ -101,7 +101,6 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
   return (
     <CardButton
       urgent={!isAnswered}
-      framed={isAnswered}
       label={label}
       described={described}
       shown={shown}

@@ -42,6 +42,14 @@ test.each([{}, { busy: true }])('shows where a button without a fill ends, %j', 
   });
 });
 
+test('a card that is a button has the line that every card has', () => {
+  renderThemed(<Button borderColor="$borderCard">Save</Button>);
+  expect(button()).toHaveStyle({
+    borderTopWidth: 1,
+    borderTopColor: themes.dark.borderColor,
+  });
+});
+
 test('shows what is chosen by an edge, not only by a color of the ground', () => {
   renderThemed(<Button look="selected">Save</Button>);
   expect(button()).toHaveStyle({

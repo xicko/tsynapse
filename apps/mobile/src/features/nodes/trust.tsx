@@ -103,8 +103,7 @@ export function AllowButton({ node, capability, label = t`Allow` }: TrustButtonP
   };
   return (
     <Button
-      size="$3"
-      minH="$true"
+      px="$3"
       busy={isPending}
       aria-label={said[capability].allow(node.displayName)}
       onPress={() => void allow()}
@@ -138,8 +137,7 @@ export function TakeBackButton({
   };
   return (
     <Button
-      size="$3"
-      minH="$true"
+      px="$3"
       look="outline"
       busy={isPending}
       aria-label={spoken}
