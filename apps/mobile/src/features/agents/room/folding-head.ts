@@ -1,5 +1,5 @@
 export const foldsAfter = 50;
-export const unfoldsAfter = 1_000;
+export const unfoldsAfter = 2_000;
 
 export type Part = 'project' | 'tasks' | 'sites';
 export type Hold = 'typing' | 'finger' | 'reading further up' | 'details' | 'list of tasks';
