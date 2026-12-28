@@ -6,7 +6,6 @@ import { storage } from '@/storage/storage';
 
 const prefix = 'draft/';
 const keptFor = 30 * 24 * 60 * 60 * 1_000;
-const mostDrafts = 50;
 
 export type SentAs = { readonly key: string; readonly to: string };
 type Draft = { readonly text: string; readonly typedAt: number; readonly sentAs?: SentAs };
@@ -42,16 +41,13 @@ function read(key: string): Draft | undefined {
 
 export function savedDrafts(): Drafts {
   const keys = storage.getAllKeys().filter((key) => key.startsWith(prefix));
-  const kept = keys
-    .flatMap((key) => {
-      const draft = read(key);
-      return draft ? [{ key, ...draft }] : [];
-    })
-    .sort((one, other) => other.typedAt - one.typedAt)
-    .slice(0, mostDrafts);
-  const keptKeys = new Set(kept.map(({ key }) => key));
-  for (const key of keys) if (!keptKeys.has(key)) storage.delete(key);
-  return Object.fromEntries(kept.map(({ key, text }) => [key.slice(prefix.length), text]));
+  const kept = keys.flatMap((key) => {
+    const draft = read(key);
+    if (draft) return [[key.slice(prefix.length), draft.text] as const];
+    storage.delete(key);
+    return [];
+  });
+  return Object.fromEntries(kept);
 }
 
 function newKey(): string {
