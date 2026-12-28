@@ -74,7 +74,7 @@ export function DevicesHeader({
         ) : (
           <AddComputerButton />
         )}
-        {Platform.OS === 'web' ? (
+        {Platform.OS === 'web' && hasComputers ? (
           <IconButton label={t`Refresh`} icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
         ) : null}
       </XStack>
