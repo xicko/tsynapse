@@ -3,7 +3,6 @@ import type { Folder, FolderCheck, FolderComputer, Node } from '@tsynapse/api';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
-import { inAList } from '@/sentences/in-a-list';
 
 const mostBytes = 1_000_000_000;
 const mostFiles = 10_000;
@@ -55,21 +54,4 @@ export function contentsOf(check: FolderCheck): string {
         one: `# file there already (${size})`,
         other: `# files there already (${size})`,
       });
-}
-
-type Overview = { readonly detail?: string; readonly problem?: string };
-
-export function overviewOf(folders: readonly Folder[], nodes: readonly Node[]): Overview {
-  if (folders.length === 0) return { detail: t`The same files on several computers` };
-  const troubled = folders.filter(({ computers }) =>
-    computers.some(({ nodeId, problem }) => problem && nodes.some(({ id }) => id === nodeId)),
-  );
-  if (troubled.length === 0) return { detail: inAList(folders.map(({ name }) => name)) };
-  const names = inAList(troubled.map(({ name }) => name));
-  return {
-    problem: plural(
-      { count: troubled.length },
-      { one: `${names} needs a look`, other: `${names} need a look` },
-    ),
-  };
 }

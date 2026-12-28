@@ -528,10 +528,6 @@ msgstr "{count, plural, one {{names} асаалттай, гэхдээ юу ч э
 msgid "{count, plural, one {{names} is on.} other {{names} are on.}}"
 msgstr "{count, plural, one {{names} асаалттай.} other {{names} асаалттай.}}"
 
-#: apps/mobile/src/features/folders/folder-text.ts
-msgid "{count, plural, one {{names} needs a look} other {{names} need a look}}"
-msgstr "{count, plural, one {{names}-г шалгах хэрэгтэй} other {{names}-г шалгах хэрэгтэй}}"
-
 #: apps/mobile/src/features/terminals/tmux/tmux-text.ts
 msgid "{count, plural, one {{names} runs in it on {computer} and is ended.} other {{names} run in it on {computer} and are ended.}}"
 msgstr "{count, plural, one {{computer} дээр уг терминалд ажиллаж буй {names}-г зогсооно.} other {{computer} дээр уг терминалд ажиллаж буй {names}-г зогсооно.}}"
@@ -17162,7 +17158,6 @@ msgstr "Дүрэм үүсгэж чадсангүй"
 msgid "The same as the session"
 msgstr "Session-тэй адил"
 
-#: apps/mobile/src/features/folders/folder-text.ts
 #: apps/mobile/src/features/folders/folders-tab.tsx
 msgid "The same files on several computers"
 msgstr "Хэд хэдэн компьютер дээр ижил файлууд"

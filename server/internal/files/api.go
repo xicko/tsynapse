@@ -274,7 +274,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, newThumbnailOperation(), s.putThumbnail)
 	huma.Register(api, core.Operation("list-file-entries", http.MethodGet, "/file-entries", tag, "List files, and groups of files that were sent together as one entry each", http.StatusOK), s.listFileEntries)
 	huma.Register(api, core.Operation("get-file-group", http.MethodGet, "/file-groups/{groupId}", tag, "Read the details of a group of files", http.StatusOK), s.getFileGroup)
-	huma.Register(api, core.Operation("delete-file-group", http.MethodDelete, "/file-groups/{groupId}", tag, "Delete a group with all its files. The hub refuses files that still come for it", http.StatusNoContent), s.deleteFileGroup)
+	huma.Register(api, core.ServedUntil("2027-06-30", core.Operation("delete-file-group", http.MethodDelete, "/file-groups/{groupId}", tag, "Delete a group with all its files. The hub refuses files that still come for it. Newer apps use POST /file-deletions", http.StatusNoContent)), s.deleteFileGroup)
 	huma.Register(api, zipOperation(), s.getFileGroupContent)
 	huma.Register(api, core.Operation("delete-files", http.MethodPost, "/file-deletions", tag, "Delete several files and groups at once, all of them or none", http.StatusNoContent), s.deleteTogether)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)

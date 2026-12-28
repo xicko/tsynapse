@@ -24004,6 +24004,7 @@
     },
     "/file-groups/{groupId}": {
       "delete": {
+        "deprecated": true,
         "operationId": "delete-file-group",
         "parameters": [
           {
@@ -24031,10 +24032,11 @@
             "description": "Error"
           }
         },
-        "summary": "Delete a group with all its files. The hub refuses files that still come for it",
+        "summary": "Delete a group with all its files. The hub refuses files that still come for it. Newer apps use POST /file-deletions",
         "tags": [
           "files"
-        ]
+        ],
+        "x-sunset": "2027-06-30"
       },
       "get": {
         "operationId": "get-file-group",

@@ -2716,7 +2716,10 @@ export interface paths {
     readonly get: operations['get-file-group'];
     readonly put?: never;
     readonly post?: never;
-    /** Delete a group with all its files. The hub refuses files that still come for it */
+    /**
+     * Delete a group with all its files. The hub refuses files that still come for it. Newer apps use POST /file-deletions
+     * @deprecated
+     */
     readonly delete: operations['delete-file-group'];
     readonly options?: never;
     readonly head?: never;
