@@ -8,6 +8,7 @@ import { BoxedInput } from '../components/boxed-input';
 import { FadeIn } from '../components/fade-in';
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
 import { IconButton } from '../components/icon-button';
+import { useTypedText } from '../components/typed-texts';
 
 import { keysOfNumber } from './parts/keys-of-number';
 import { movedBy, problemOfNumber, rangeInWords } from './parts/number-limits';
@@ -53,6 +54,7 @@ export function NumberField({
   const written = value === undefined ? '' : writeNumber(value);
   const text = typed && typed.gives === value ? typed.text : written;
   const read = readNumber(text);
+  useTypedText(text);
 
   const found = () => {
     if (read !== undefined) return problemOfNumber(read, limits);

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
+import { holdsTypedText } from '../components/typed-texts';
 import { renderThemed } from '../testing/render';
 import { NumberField } from './number-field';
 import { readNumber, writeNumber } from './parts/number-text';
@@ -87,4 +88,14 @@ test.each([
 ])('%d is written as %s', (value, text) => {
   expect(writeNumber(value)).toBe(text);
   expect(readNumber(text)).toBe(value);
+});
+
+test('a number that was typed stays known as typed until it is as it was', () => {
+  show(30);
+  expect(holdsTypedText()).toBe(false);
+  fireEvent.changeText(field(), '12');
+  fireEvent(field(), 'blur');
+  expect(holdsTypedText()).toBe(true);
+  fireEvent.changeText(field(), '30');
+  expect(holdsTypedText()).toBe(false);
 });
