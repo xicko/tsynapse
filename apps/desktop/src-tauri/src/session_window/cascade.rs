@@ -1,10 +1,10 @@
-use objc2::{MainThreadMarker, rc::Retained};
-use objc2_app_kit::{NSApplication, NSWindow};
+use objc2::rc::Retained;
+use objc2_app_kit::NSWindow;
 use objc2_foundation::{NSPoint, NSRect};
 use tauri::{Manager, WebviewWindow};
 
 use super::is_one;
-use crate::window;
+use crate::{mac_window::of_the_system, window};
 
 pub fn step_aside(window: &WebviewWindow) -> tauri::Result<()> {
     let window = window.clone();
@@ -29,13 +29,6 @@ fn uncover(window: &NSWindow, others: &[Retained<NSWindow>]) {
         let next = covered.cascadeTopLeftFromPoint(NSPoint::ZERO);
         window.cascadeTopLeftFromPoint(next);
     }
-}
-
-fn of_the_system(window: &WebviewWindow) -> Option<Retained<NSWindow>> {
-    let address = window.ns_window().ok()?.cast_const();
-    let all = NSApplication::sharedApplication(MainThreadMarker::new()?).windows();
-    all.iter()
-        .find(|one| Retained::as_ptr(one).cast() == address)
 }
 
 fn top_left(NSRect { origin, size }: NSRect) -> NSPoint {

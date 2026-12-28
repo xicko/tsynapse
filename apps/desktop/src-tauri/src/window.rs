@@ -37,7 +37,10 @@ pub fn create(app: &AppHandle, settings: &Settings, address: Option<Url>) -> Res
     {
         config.url = WebviewUrl::External(address);
     }
-    build(app, &config, settings)
+    let window = build(app, &config, settings)?;
+    #[cfg(target_os = "macos")]
+    crate::mac_window::keep_its_place(&window)?;
+    Ok(window)
 }
 
 pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Result<WebviewWindow> {

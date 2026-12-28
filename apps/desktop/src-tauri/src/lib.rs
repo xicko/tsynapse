@@ -18,6 +18,8 @@ mod error;
 mod finder;
 mod leaving;
 mod login;
+#[cfg(target_os = "macos")]
+mod mac_window;
 mod menu;
 mod mirror;
 mod node;
@@ -53,7 +55,6 @@ use std::{
 use tauri::{App, AppHandle, Manager, RunEvent, Wry, async_runtime::block_on, plugin::TauriPlugin};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
-use tauri_plugin_window_state::StateFlags;
 
 use crate::{
     comeback::Comeback,
@@ -114,12 +115,6 @@ fn run() -> tauri::Result<()> {
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
                 .build(),
-        )
-        .plugin(
-            tauri_plugin_window_state::Builder::new()
-                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
-                .with_filter(|label| label == window::LABEL)
-                .build(),
         );
     if update::is_configured(context.config()) {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
@@ -130,6 +125,10 @@ fn run() -> tauri::Result<()> {
             .plugin(tauri_nspanel::init())
             .manage(page_ends::PageEnds::default())
             .on_web_content_process_terminate(page_ends::load_again);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        builder = builder.plugin(keep_the_place_of_the_window());
     }
     builder
         .invoke_handler(tauri::generate_handler![
@@ -185,6 +184,16 @@ fn run() -> tauri::Result<()> {
         .build(context)?
         .run(handle);
     Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keep_the_place_of_the_window() -> TauriPlugin<Wry> {
+    use tauri_plugin_window_state::{Builder, StateFlags};
+
+    Builder::new()
+        .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+        .with_filter(|label| label == window::LABEL)
+        .build()
 }
 
 fn log_to_a_file() -> TauriPlugin<Wry> {
