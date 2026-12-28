@@ -51,24 +51,11 @@ function Area({ children, ...givingWay }: AreaProps) {
   );
 }
 
-type BottomBarProps = PartsProps & {
-  readonly above?: ReactNode;
-  readonly urgent?: ReactNode;
-  readonly leavesRoom?: boolean;
-};
+type AboveBarProps = { readonly above?: ReactNode; readonly urgent?: ReactNode };
 
-export function BottomBar({ above, urgent, leavesRoom = false, children }: BottomBarProps) {
-  const below = useBelowBar();
-  const tallest = useTallestBar();
+export function AboveBar({ above, urgent }: AboveBarProps) {
   const head = useFoldingHead();
   const isLow = useIsLow();
-  const parts = (
-    <SmoothHeight keeps="bottom">
-      <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
-        {children}
-      </PageColumn>
-    </SmoothHeight>
-  );
   return (
     <>
       <View
@@ -96,15 +83,41 @@ export function BottomBar({ above, urgent, leavesRoom = false, children }: Botto
           {urgent}
         </Area>
       )}
-      {leavesRoom ? (
-        <GivingWay when="never" tallest={tallest} bg="$surface">
-          {parts}
-        </GivingWay>
-      ) : (
-        <YStack shrink={0} bg="$surface" overflow="hidden">
-          {parts}
-        </YStack>
-      )}
+    </>
+  );
+}
+
+type FieldBarProps = PartsProps & { readonly leavesRoom?: boolean };
+
+export function FieldBar({ leavesRoom = false, children }: FieldBarProps) {
+  const below = useBelowBar();
+  const tallest = useTallestBar();
+  const parts = (
+    <SmoothHeight keeps="bottom">
+      <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
+        {children}
+      </PageColumn>
+    </SmoothHeight>
+  );
+  if (leavesRoom) {
+    return (
+      <GivingWay when="never" tallest={tallest} bg="$surface">
+        {parts}
+      </GivingWay>
+    );
+  }
+  return (
+    <YStack shrink={0} bg="$surface" overflow="hidden">
+      {parts}
+    </YStack>
+  );
+}
+
+export function BottomBar({ above, urgent, ...field }: AboveBarProps & FieldBarProps) {
+  return (
+    <>
+      <AboveBar above={above} urgent={urgent} />
+      <FieldBar {...field} />
     </>
   );
 }

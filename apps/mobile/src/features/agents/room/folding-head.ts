@@ -4,6 +4,8 @@ export const unfoldsAfter = 1_000;
 export type Part = 'project' | 'tasks' | 'sites';
 export type Hold = 'typing' | 'finger' | 'reading further up' | 'details' | 'list of tasks';
 
+const staysUntilLow: ReadonlySet<Hold> = new Set(['details', 'list of tasks']);
+
 const sum = (heights: ReadonlyMap<string, number>) =>
   Array.from(heights.values()).reduce((total, height) => total + height, 0);
 
@@ -18,6 +20,7 @@ export function createFoldingHead({ least, onChange }: Options) {
   const holds = new Set<Hold>();
   let conversation: number | undefined;
   let mayFold = false;
+  let isLow = false;
   let isFolded = false;
   let next = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -42,11 +45,21 @@ export function createFoldingHead({ least, onChange }: Options) {
     );
   };
 
-  const decide = () => plan(holds.size > 0 ? isFolded : lacksRoom());
+  const isHeld = (wanted: boolean) =>
+    Array.from(holds).some((why) => !(wanted && isLow && staysUntilLow.has(why)));
+
+  const decide = () => {
+    const wanted = lacksRoom();
+    plan(isHeld(wanted) ? isFolded : wanted);
+  };
 
   return {
     allow: (isAllowed: boolean) => {
       mayFold = isAllowed;
+      decide();
+    },
+    page: (low: boolean) => {
+      isLow = low;
       decide();
     },
     conversation: (height: number) => {
@@ -61,8 +74,8 @@ export function createFoldingHead({ least, onChange }: Options) {
       hidden.set(name, height);
       decide();
     },
-    hold: (why: Hold, isHeld: boolean) => {
-      if (isHeld) holds.add(why);
+    hold: (why: Hold, holdsNow: boolean) => {
+      if (holdsNow) holds.add(why);
       else holds.delete(why);
       decide();
     },

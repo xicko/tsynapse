@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { PageColumn } from '@/components/page-column';
 import { useHasSidebar } from '@/navigation/layout-store';
 
-import { useIsCramped } from '../room-for-field';
+import { useIsCramped } from '../room/room-to-read';
 import { keepsFocus } from '../suggestions/keeps-focus';
 
 import { useOffer } from './next-message-area';

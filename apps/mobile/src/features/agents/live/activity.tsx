@@ -17,7 +17,7 @@ import { View, XStack, YStack } from 'tamagui';
 import { PlainText } from '@/components/plain-text-view';
 import { PageIsShown } from '@/events/shown-age';
 
-import { useIsCramped } from '../room-for-field';
+import { useIsCramped } from '../room/room-to-read';
 import { useShownWorkStore, type ShownWork } from '../shown/shown-work';
 
 import { lastLines } from './last-lines';

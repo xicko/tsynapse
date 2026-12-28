@@ -6,8 +6,6 @@ import { View, YStack } from 'tamagui';
 import { GivingWay } from '@/components/giving-way';
 import { useKeyboardShown } from '@/keyboard/keyboard-frame';
 
-import { useIsHeadFolded } from './room/room-to-read';
-
 const linesAround = 168;
 const oneLine = scale.size.true;
 const focusRing = scale.space[1];
@@ -24,11 +22,6 @@ export const useTallestBar = () => Math.max(use(PageHeight) - roomToRead, roomTo
 export function useIsLow(): boolean {
   const isLow = use(IsLow);
   return useKeyboardShown() || isLow;
-}
-
-export function useIsCramped(): boolean {
-  const isFolded = useIsHeadFolded();
-  return useIsLow() || isFolded;
 }
 
 type PartsProps = { readonly children: ReactNode };

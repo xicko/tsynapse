@@ -2,6 +2,8 @@ import { growthOfLetters, hasLargeLetters, scale, UnseenWhile } from '@tsynapse/
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
+import { useIsLow } from '../room-for-field';
+
 import { createFoldingHead, type FoldingHead, type Hold, type Part } from './folding-head';
 
 const linesToRead = 5;
@@ -14,6 +16,11 @@ const IsFolded = createContext(false);
 
 export const useIsHeadFolded = () => use(IsFolded);
 export const useFoldingHead = () => use(Head);
+
+export function useIsCramped(): boolean {
+  const isFolded = useIsHeadFolded();
+  return useIsLow() || isFolded;
+}
 
 export function useHoldsHead(why: Hold, isHeld: boolean): void {
   const head = use(Head);
@@ -42,8 +49,10 @@ export function RoomToRead({ hasRequest, children }: RoomToReadProps) {
   const [head] = useState(() => createFoldingHead({ least: roomToRead, onChange: setIsFolded }));
   const [hasArrived, setHasArrived] = useState(false);
   const mayFold = hasRequest || hasLargeLetters();
+  const isLow = useIsLow();
 
   useEffect(() => head.allow(mayFold), [head, mayFold]);
+  useEffect(() => head.page(isLow), [head, isLow]);
   useEffect(() => {
     const timer = setTimeout(() => setHasArrived(true), arrivesWithin);
     return () => {

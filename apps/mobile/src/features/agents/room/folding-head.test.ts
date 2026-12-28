@@ -72,6 +72,21 @@ test.each(['typing', 'finger', 'reading further up', 'details', 'list of tasks']
   },
 );
 
+test('on a low page open details do not keep the head, but nothing unfolds over them', () => {
+  const { head, seen, layOut } = busySession();
+  head.hold('details', true);
+  head.page(true);
+  layOut(300);
+  pass(foldsAfter);
+  expect(seen).toEqual([true]);
+  layOut(0);
+  pass(10 * unfoldsAfter);
+  expect(seen).toEqual([true]);
+  head.hold('details', false);
+  pass(unfoldsAfter);
+  expect(seen).toEqual([true, false]);
+});
+
 test('a hold that begins just before the change stops it', () => {
   const { head, seen, layOut } = busySession();
   layOut(300);

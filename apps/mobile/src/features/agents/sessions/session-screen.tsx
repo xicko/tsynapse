@@ -23,7 +23,7 @@ import { isOfWorkerIn } from '../approvals/new-requests';
 import { WaitingCard } from '../approvals/waiting-card';
 import { ChatAndArtifacts } from '../artifacts/chat-and-artifacts';
 import { AttachArea } from '../attachments/attach-area';
-import { BottomBar, PageWithBar } from '../bottom-bar';
+import { AboveBar, FieldBar, PageWithBar } from '../bottom-bar';
 import { NextMessageArea } from '../next-message/next-message-area';
 import { PagesOf } from '../pages/pages-of';
 import { ProjectLine } from '../projects/project-line';
@@ -98,62 +98,65 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
               chat={(isShown) => (
                 <RoomToRead hasRequest={approval !== undefined}>
                   <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
-                    <SessionSummary
-                      session={session}
-                      computer={name}
-                      standstill={standstill}
-                      now={now}
-                    />
-                    <ProjectLine session={session} />
-                    <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
-                    <Conversation>
-                      <QuoteInto draftName={sessionDraft(session.id)}>
-                        <SessionTimeline
-                          key={from ?? 'end'}
-                          session={session}
-                          standsStill={standstill !== undefined}
-                          from={from}
-                          isShown={isShown}
-                        />
-                      </QuoteInto>
-                    </Conversation>
-                    <BottomBar
-                      urgent={<WaitingCard approval={approval} />}
-                      above={
-                        <>
-                          <PhoneOfSession session={session} />
-                          <RunningSites session={session} computer={name} />
-                          {away ? (
-                            <Notice
-                              title={t`${name} is not connected`}
-                              message={t`The agent may still work there. What it does shows up when the computer is back.`}
-                            />
-                          ) : null}
-                          {!isOff && isPaused(session.nodeId) ? (
-                            <PausedHere computer={name} />
-                          ) : null}
-                          {isOff && (away || hasWaiting) ? (
-                            <WakeOffer
-                              computer={computer}
-                              inGap="$2"
-                              then={t`What you send meanwhile waits for it.`}
-                            />
-                          ) : null}
-                          <SharedTask session={session} />
-                          <AskAgain session={session} />
-                          <LaterMessages sessionId={session.id} />
-                          <WaitingMessages session={session} computer={name} />
-                          <QueuedMessages session={session} computer={name} away={away} />
-                          <PlannedPrompts session={session} />
-                        </>
-                      }
-                    >
+                    <View flex={1} minH={0} overflow="hidden">
+                      <SessionSummary
+                        session={session}
+                        computer={name}
+                        standstill={standstill}
+                        now={now}
+                      />
+                      <ProjectLine session={session} />
+                      <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
+                      <Conversation>
+                        <QuoteInto draftName={sessionDraft(session.id)}>
+                          <SessionTimeline
+                            key={from ?? 'end'}
+                            session={session}
+                            standsStill={standstill !== undefined}
+                            from={from}
+                            isShown={isShown}
+                          />
+                        </QuoteInto>
+                      </Conversation>
+                      <AboveBar
+                        urgent={<WaitingCard approval={approval} />}
+                        above={
+                          <>
+                            <PhoneOfSession session={session} />
+                            <RunningSites session={session} computer={name} />
+                            {away ? (
+                              <Notice
+                                title={t`${name} is not connected`}
+                                message={t`The agent may still work there. What it does shows up when the computer is back.`}
+                              />
+                            ) : null}
+                            {!isOff && isPaused(session.nodeId) ? (
+                              <PausedHere computer={name} />
+                            ) : null}
+                            {isOff && (away || hasWaiting) ? (
+                              <WakeOffer
+                                computer={computer}
+                                inGap="$2"
+                                then={t`What you send meanwhile waits for it.`}
+                              />
+                            ) : null}
+                            <SharedTask session={session} />
+                            <AskAgain session={session} />
+                            <LaterMessages sessionId={session.id} />
+                            <WaitingMessages session={session} computer={name} />
+                            <QueuedMessages session={session} computer={name} away={away} />
+                            <PlannedPrompts session={session} />
+                          </>
+                        }
+                      />
+                    </View>
+                    <FieldBar>
                       {session.worktree?.removed ? (
                         <WorktreeGone session={session} />
                       ) : (
                         <Composer session={session} computer={name} />
                       )}
-                    </BottomBar>
+                    </FieldBar>
                   </SuggestionArea>
                 </RoomToRead>
               )}

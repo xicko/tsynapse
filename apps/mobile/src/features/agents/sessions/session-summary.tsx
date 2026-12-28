@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { growthOfLetters, IconButton, Reveal, Text } from '@tsynapse/ui';
+import { growthOfLetters, IconButton, Reveal, scale, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
@@ -173,7 +173,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
           {session.question ? null : <BesideButtons session={session} />}
         </XStack>
       </PageColumn>
-      <GivingWay when="late">
+      <GivingWay when="late" least={scale.size.true}>
         <Reveal open={open}>
           <PageColumn kind="text" px={0}>
             {isFolded ? <FoldedParts session={session} computer={computer} /> : null}
