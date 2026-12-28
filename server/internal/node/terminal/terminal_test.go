@@ -219,15 +219,15 @@ func TestLeavingTheShellEndsWhatItLeftBehind(t *testing.T) {
 
 func TestAProcessThatLeftTheSessionDoesNotHoldTheTerminalOpen(t *testing.T) {
 	t.Parallel()
-	opened := connect(t, config.Node{}).script(t,
-		`perl -e 'use POSIX; if (fork == 0) { setsid(); $SIG{HUP} = "IGNORE"; sleep 4; exit }'; exit 6`)
-	started := time.Now()
+	opened := connect(t, config.Node{}).script(t, `perl -e 'use POSIX; $| = 1; pipe(LEFT, LEAVES);
+		if (fork == 0) { setsid(); $SIG{HUP} = "IGNORE"; print "other=$$\nother=done\n"; close LEAVES; sleep 3600; exit }
+		close LEAVES; <LEFT>'; exit 6`)
+	others := opened.processes("other", 1)
+	t.Cleanup(func() { _ = unix.Kill(others[0], unix.SIGKILL) })
 	if exitCode, err := opened.finish(); err != nil || exitCode != 6 {
 		t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
 	}
-	if waited := time.Since(started); waited > 3*time.Second {
-		t.Fatalf("the terminal ended after %s, only when the other process did", waited)
-	}
+	wantRunning(t, others)
 }
 
 func TestOutputWaitsForAcknowledgements(t *testing.T) {
