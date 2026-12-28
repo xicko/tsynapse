@@ -149,7 +149,7 @@ test('a picture that stood on the screen in the conversation is reviewed', async
     artifact(808, { title: 'Never shown', contentId: idOf(902) }),
   );
   expect(await screen.findByText('The page now')).toBeOnTheScreen();
-  await waitFor(() => expect(reviews()).toEqual([{ contentIds: [picture] }]), { timeout: 3_000 });
+  await waitFor(() => expect(reviews()).toEqual([{ contentIds: [picture] }]));
 });
 
 test('what nobody opened stands in one list over all sessions, and a page leaves it', async () => {

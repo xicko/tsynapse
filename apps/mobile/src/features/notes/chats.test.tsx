@@ -192,13 +192,8 @@ test('says again that a message is here when the hub did not take it', async () 
   });
   await openApp(hub, '/message?show=desk');
   await screen.findByText('Words 7');
-  await waitFor(
-    () =>
-      expect(bodies('PUT', '/chats/desk/received')).toEqual([
-        { noteIds: ['7'] },
-        { noteIds: ['7'] },
-      ]),
-    { timeout: 3_000 },
+  await waitFor(() =>
+    expect(bodies('PUT', '/chats/desk/received')).toEqual([{ noteIds: ['7'] }, { noteIds: ['7'] }]),
   );
 });
 

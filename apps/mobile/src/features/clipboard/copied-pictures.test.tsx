@@ -154,7 +154,7 @@ test('a picture that takes long says that it is being sent', async () => {
   copied(pixels);
   renderWithHub(hub, <CopiedScreen />);
   await press('Send what I copied here');
-  expect(await screen.findByText('Sending…', {}, { timeout: 3_000 })).toBeOnTheScreen();
+  expect(await screen.findByText('Sending…')).toBeOnTheScreen();
   slow.open();
   await waitFor(() => expect(screen.queryByText('Sending…')).not.toBeOnTheScreen());
 });
