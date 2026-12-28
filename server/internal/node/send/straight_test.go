@@ -124,6 +124,30 @@ func TestTheHubTakesWhatDoesNotGetThrough(t *testing.T) {
 	}
 }
 
+func TestAComputerWithoutRoomSaysWhy(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, 4500)
+	next, answers := b.hub.server.Config.Handler, []string{"The computer cannot take the file: it has no room for this file", "tsynapse on the computer is not connected"}
+	b.hub.server.Config.Handler = http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if request.Method+" "+request.URL.Path != introductions || len(answers) == 0 {
+			next.ServeHTTP(response, request)
+			return
+		}
+		response.WriteHeader(http.StatusServiceUnavailable)
+		_ = json.NewEncoder(response).Encode(map[string]string{"detail": answers[0]})
+		answers = answers[1:]
+	})
+	for index, want := range []string{"it has no room for this file", "", ""} {
+		parcel := Parcel{Path: write(t, someContent(4500)), Recipient: Recipient{ID: thisComputer}, Again: true}
+		if _, err := b.sender.Send(t.Context(), parcel); err != nil {
+			t.Fatal(err)
+		}
+		if got := b.sender.WhyNotTaken(thisComputer); got != want {
+			t.Errorf("after file %d the reason is %q, want %q", index+1, got, want)
+		}
+	}
+}
+
 func TestADeviceIsFoundByItsName(t *testing.T) {
 	t.Parallel()
 	sender := newSender(t, newStorage(t))

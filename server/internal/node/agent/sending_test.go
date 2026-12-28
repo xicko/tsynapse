@@ -23,14 +23,15 @@ type carried struct {
 	mutex   sync.Mutex
 	bundles []send.Bundle
 	way     send.Way
+	why     string
 	err     error
 }
 
-func (c *carried) carry(_ context.Context, bundle send.Bundle) (send.Way, error) {
+func (c *carried) carry(_ context.Context, bundle send.Bundle) (send.Way, string, error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.bundles = append(c.bundles, bundle)
-	return c.way, c.err
+	return c.way, c.why, c.err
 }
 
 func (c *carried) all() []send.Bundle {
@@ -89,6 +90,14 @@ func TestAnAgentSendsAFileAfterTheYes(t *testing.T) {
 			t.Errorf("%s: sent %+v", provider, sent)
 		}
 	}
+}
+
+func TestAnAgentHearsWhyAFileIsNotTaken(t *testing.T) {
+	t.Parallel()
+	b := newSendingBench(t, send.Through, nil, true)
+	b.carried.why = "it has no room for this file"
+	sessionID := b.startWithDevices("claude", policyAuto, `crew send_file {"path":"out/report.pdf","device":"pocket"}`)
+	b.waitForText(sessionID, "answered: out/report.pdf is on the hub, but pocket cannot take it now: it has no room for this file. It is fetched when that is over.")
 }
 
 func TestAnAgentSendsAFolder(t *testing.T) {

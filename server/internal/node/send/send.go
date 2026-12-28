@@ -79,6 +79,7 @@ type Sender struct {
 	mutex          sync.Mutex
 	straightPhones map[string]bool
 	computers      map[string]reachedComputer
+	notTaken       map[string]string
 }
 
 type reachedComputer struct {
@@ -109,7 +110,20 @@ func New(options Options) (*Sender, error) {
 
 		straightPhones: map[string]bool{},
 		computers:      map[string]reachedComputer{},
+		notTaken:       map[string]string{},
 	}, nil
+}
+
+func (s *Sender) WhyNotTaken(deviceID string) string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.notTaken[deviceID]
+}
+
+func (s *Sender) noteAnswerOf(deviceID string, err error) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.notTaken[deviceID] = reasonNotToTake(err)
 }
 
 func (s *Sender) computerAt(address, deviceID string) (*node.HubRequests, error) {
@@ -333,6 +347,7 @@ func (d delivery) tryStraight(ctx context.Context) (start, reached int64, err er
 		body.Group = nil
 		err = ask()
 	}
+	d.sender.noteAnswerOf(d.parcel.Recipient.ID, err)
 	if err != nil {
 		return -1, -1, err
 	}

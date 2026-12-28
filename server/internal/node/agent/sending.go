@@ -18,14 +18,15 @@ var (
 	errNoRecipient = errors.New("the hub did not say to whom the file goes, so nothing was sent")
 )
 
-type carrier func(ctx context.Context, bundle send.Bundle) (send.Way, error)
+type carrier func(ctx context.Context, bundle send.Bundle) (way send.Way, whyNotTaken string, err error)
 
-func (e *Executor) sendBundle(ctx context.Context, bundle send.Bundle) (send.Way, error) {
+func (e *Executor) sendBundle(ctx context.Context, bundle send.Bundle) (way send.Way, whyNotTaken string, err error) {
 	sender, err := send.New(send.Options{Settings: e.settings, Patience: sendPatience, Report: func(send.Progress) {}, Wait: func(error) {}, Logger: e.logger})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	return sender.SendBundle(ctx, bundle, func(int) {})
+	way, err = sender.SendBundle(ctx, bundle, func(int) {})
+	return way, sender.WhyNotTaken(bundle.Parcels[0].Recipient.ID), err
 }
 
 func (s *session) sendFile(ctx context.Context, wanted crew.FileToSend) (nodelink.AgentCrewAnswer, error) {
@@ -52,19 +53,21 @@ func (s *session) sendFile(ctx context.Context, wanted crew.FileToSend) (nodelin
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(turn, cancel)()
-	way, err := s.carry(ctx, packed.Bundle.To(recipient))
+	way, whyNotTaken, err := s.carry(ctx, packed.Bundle.To(recipient))
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, fmt.Errorf("%s did not reach %s: %w", packed.Place, recipient.Name, err)
 	}
-	return nodelink.AgentCrewAnswer{Text: arrivalOf(packed.Place, way, recipient)}, nil
+	return nodelink.AgentCrewAnswer{Text: arrivalOf(packed.Place, way, recipient, whyNotTaken)}, nil
 }
 
-func arrivalOf(place string, way send.Way, recipient send.Recipient) string {
+func arrivalOf(place string, way send.Way, recipient send.Recipient, whyNotTaken string) string {
 	switch {
 	case way == send.Earlier:
 		return place + " was sent to " + recipient.Name + " before and did not change. Set again to true when the owner wants it once more."
 	case way == send.Direct:
 		return place + " is on " + recipient.Name + " now."
+	case whyNotTaken != "":
+		return place + " is on the hub, but " + recipient.Name + " cannot take it now: " + whyNotTaken + ". It is fetched when that is over."
 	case recipient.Connected:
 		return place + " is on the hub, and " + recipient.Name + " fetches it now."
 	default:

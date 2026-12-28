@@ -120,7 +120,7 @@ func sendGroup(ctx context.Context, sender *send.Sender, bundle send.Bundle, out
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(output, resultOf(fmt.Sprintf("%s (%s)", bundle.Name, filesIn(total)), way, bundle.Parcels[0].Recipient))
+	_, err = fmt.Fprintln(output, resultOf(fmt.Sprintf("%s (%s)", bundle.Name, filesIn(total)), way, bundle.Parcels[0].Recipient, sender))
 	if bundle.LeftOut > 0 {
 		_, _ = fmt.Fprintf(os.Stderr, "tsyn: %s in %s stayed here. A link goes only when it is named itself\n", linksIn(bundle.LeftOut), bundle.Name)
 	}
@@ -162,12 +162,16 @@ func sendOne(ctx context.Context, sender *send.Sender, parcel send.Parcel, input
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
-	_, err = fmt.Fprintln(output, resultOf(name, way, parcel.Recipient))
+	_, err = fmt.Fprintln(output, resultOf(name, way, parcel.Recipient, sender))
 	return err
 }
 
-func resultOf(name string, way send.Way, recipient send.Recipient) string {
-	to := recipient.Name
+type asker interface {
+	WhyNotTaken(deviceID string) string
+}
+
+func resultOf(name string, way send.Way, recipient send.Recipient, asked asker) string {
+	to, reason := recipient.Name, asked.WhyNotTaken(recipient.ID)
 	switch {
 	case way == send.Earlier:
 		return name + " was sent before and did not change. --again sends it once more"
@@ -175,6 +179,8 @@ func resultOf(name string, way send.Way, recipient send.Recipient) string {
 		return name + " is on " + to
 	case to == "":
 		return name + " is on the hub for every device"
+	case reason != "":
+		return name + " is on the hub. " + to + " cannot take it now: " + reason
 	case recipient.Connected:
 		return name + " is on the hub, " + to + " fetches it now"
 	default:

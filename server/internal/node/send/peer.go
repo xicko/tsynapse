@@ -42,6 +42,14 @@ func isRefusal(err error, status int) bool {
 	return found && refused.status == status
 }
 
+const beforeTheReason = "cannot take the file: "
+
+func reasonNotToTake(err error) string {
+	refused, _ := errors.AsType[refusal](err)
+	_, reason, _ := strings.Cut(refused.detail, beforeTheReason)
+	return reason
+}
+
 type upload struct {
 	ID            uuid.UUID `json:"id"`
 	SizeBytes     int64     `json:"sizeBytes"`
