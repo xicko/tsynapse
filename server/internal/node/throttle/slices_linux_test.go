@@ -74,7 +74,7 @@ func TestALimitInsideOfALimitKeepsItsProcesses(t *testing.T) {
 	if err := write(filepath.Join(groupsFolder, own), membersFile, missed); err != nil {
 		t.Fatal(err)
 	}
-	scope.gather(agent.tree)
+	scope.way.strays.gather(map[*sliceSeat]*processes.Tree{scope: agent.tree})
 	if group := groupOf(limited); !strings.Contains(group, "inner") {
 		t.Errorf("a process that is limited inside was taken to %s", group)
 	}

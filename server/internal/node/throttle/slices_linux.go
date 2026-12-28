@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"math"
 	"os"
@@ -31,9 +30,6 @@ const (
 
 	weightOfProject = 100
 
-	firstStrays = 300 * time.Millisecond
-	laterStrays = 10 * time.Second
-
 	unitExists      = "org.freedesktop.systemd1.UnitExists"
 	unknownProperty = "org.freedesktop.DBus.Error.PropertyReadOnly"
 	membersFile     = "cgroup.procs"
@@ -50,6 +46,7 @@ type sliceWay struct {
 	name   string
 	folder string
 	caps   *caps
+	strays *strays
 }
 
 type projectSlice struct {
@@ -61,12 +58,13 @@ type sliceSeat struct {
 	way     *sliceWay
 	project string
 	folder  string
-	leaving chan struct{}
+	hasLeft bool
 	once    sync.Once
 }
 
 func openSlices(ctx context.Context, name string, logger *slog.Logger) (*sliceWay, error) {
 	opened := &sliceWay{logger: logger, name: name, caps: newCaps(logger)}
+	opened.strays = newStrays(logger, opened.isLimitedInside)
 	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
 		if err := startSlice(ctx, conn, name+".slice", "The coding agents of tsynapse", weightOfAll); err != nil {
 			return err
@@ -135,7 +133,7 @@ func (s *sliceWay) enter(ctx context.Context, project, name string, process int)
 	if err != nil {
 		return nil, fmt.Errorf("start the scope of an agent: %w", err)
 	}
-	taken := &sliceSeat{way: s, project: project, folder: filepath.Join(slice.folder, scope), leaving: make(chan struct{})}
+	taken := &sliceSeat{way: s, project: project, folder: filepath.Join(slice.folder, scope)}
 	if _, err := os.Stat(filepath.Join(taken.folder, membersFile)); err != nil {
 		return nil, fmt.Errorf("find the scope of an agent: %w", err)
 	}
@@ -173,44 +171,7 @@ func (p projectSlice) limit(processors float64) error {
 	return write(p.folder, limitFile, fmt.Sprintf("%s %d", quota, quotaPeriod))
 }
 
-func (s *sliceSeat) follow(tree *processes.Tree) {
-	go func() {
-		for wait := firstStrays; ; wait = min(3*wait, laterStrays) {
-			select {
-			case <-s.leaving:
-				return
-			case <-time.After(wait):
-				s.gather(tree)
-			}
-		}
-	}()
-}
-
-func (s *sliceSeat) gather(tree *processes.Tree) {
-	seen, err := processes.Look()
-	if err != nil {
-		return
-	}
-	own := groupOf("self")
-	for _, member := range tree.Members(seen) {
-		id := strconv.Itoa(member.ID)
-		group := groupOf(id)
-		if group == "" || strings.Contains(group, filepath.Base(s.folder)) || group != own && s.way.isLimitedInside(group) {
-			continue
-		}
-		if err := write(s.folder, membersFile, id); err != nil {
-			s.way.logger.Debug("a process of an agent stays outside of the limit", "error", err)
-		}
-	}
-}
-
-func groupOf(process string) string {
-	group, err := fs.ReadFile(os.DirFS("/proc"), process+"/cgroup")
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(group))
-}
+func (s *sliceSeat) follow(tree *processes.Tree) { s.way.strays.follow(s, tree) }
 
 func (s *sliceWay) isLimitedInside(group string) bool {
 	for unit := range strings.SplitSeq(group, "/") {
@@ -236,7 +197,7 @@ func (s *sliceSeat) release() {
 
 func (s *sliceSeat) leave() {
 	s.once.Do(func() {
-		close(s.leaving)
+		s.way.strays.forget(s)
 		s.way.caps.leave(s.project)
 	})
 	s.release()
