@@ -152,3 +152,22 @@ test('a reader who goes up while the list gets higher is not pulled back', () =>
   act(() => expect(end.current.moved({ offset: 1_780, viewport: 293, content: 2_182 })).toBe(true));
   expect(end.current.following).toBe(false);
 });
+
+test('a correction that comes after the change of the height goes on following', () => {
+  const { end } = followed();
+  act(() => void end.current.moved({ offset: 2_177, viewport: 192, content: 2_369 }));
+  act(() => void end.current.moved({ offset: 2_019, viewport: 120, content: 2_208 }));
+  act(() =>
+    expect(end.current.moved({ offset: 2_017, viewport: 120, content: 2_208 })).toBe(false),
+  );
+  expect(end.current.following).toBe(true);
+});
+
+test('a reader who goes up very slowly is noticed', () => {
+  const { end } = followed();
+  act(() => void end.current.moved(place(1_400)));
+  for (let offset = 1_398; offset >= 1_388; offset -= 2) {
+    act(() => void end.current.moved(place(offset)));
+  }
+  expect(end.current.following).toBe(false);
+});

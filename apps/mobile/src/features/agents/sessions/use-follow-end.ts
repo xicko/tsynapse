@@ -65,10 +65,15 @@ export function useFollowEnd(opensAtEnd = true) {
       const left = content - viewport - offset;
       const grown = viewport - known.current.viewport;
       const shorter = Math.max(0, known.current.content - content);
-      const byItself = shorter + Math.max(0, grown) + (grown === 0 ? 0 : ownCorrection);
+      const byItself = shorter + Math.max(0, grown) + ownCorrection;
       const gone = left - Math.max(0, -grown);
       const movedUp = offset < known.current.offset - byItself - 1 && gone > known.current.left + 1;
-      Object.assign(known.current, { offset, left, content, viewport });
+      const isSmallStep =
+        !movedUp &&
+        offset < known.current.offset &&
+        grown === 0 &&
+        content === known.current.content;
+      Object.assign(known.current, { content, viewport }, isSmallStep ? {} : { offset, left });
       if (movedUp) follow(gone <= slack);
       else if (left <= endZone) follow(true);
       return movedUp;
