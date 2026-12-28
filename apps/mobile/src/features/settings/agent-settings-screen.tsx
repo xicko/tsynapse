@@ -20,6 +20,8 @@ import { NewAgents } from './new-agents';
 import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
 
+const ownSwitches = ['agentsGoOn', 'agentsSuggestMessages', 'removeDoneWorktrees'] as const;
+
 type AgentSettingsProps = {
   readonly settings: Settings;
   readonly unsaved: SettingsChange;
@@ -53,41 +55,39 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
           onChange={(agentHistoryDays) => save({ agentHistoryDays })}
         />
       )}
-      {settings.agentsGoOn === undefined ? null : (
+      {ownSwitches.every((name) => settings[name] === undefined) ? null : (
         <Group>
-          <SwitchRow
-            label={t`Agents continue`}
-            icon="goOn"
-            hint={t`After a restart or a limit`}
-            value={settings.agentsGoOn}
-            {...switchState(unsaved.agentsGoOn !== undefined, waits)}
-            onChange={(agentsGoOn) => save({ agentsGoOn })}
-          />
-        </Group>
-      )}
-      {settings.agentsSuggestMessages === undefined ? null : (
-        <Group>
-          <SwitchRow
-            label={t`Suggest messages`}
-            icon="suggest"
-            hint={t`Claude only, counts toward your limits`}
-            value={settings.agentsSuggestMessages}
-            {...switchState(unsaved.agentsSuggestMessages !== undefined, waits)}
-            onChange={(agentsSuggestMessages) => save({ agentsSuggestMessages })}
-          />
-        </Group>
-      )}
-      {settings.removeDoneWorktrees === undefined ? null : (
-        <Group>
-          <SwitchRow
-            label={t`Tidy worktrees`}
-            icon="worktrees"
-            hint={t`Removes finished ones`}
-            onInfo={explains('worktrees')}
-            value={settings.removeDoneWorktrees}
-            {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}
-            onChange={(removeDoneWorktrees) => save({ removeDoneWorktrees })}
-          />
+          {settings.agentsGoOn === undefined ? null : (
+            <SwitchRow
+              label={t`Agents go on`}
+              icon="goOn"
+              hint={t`After a restart or a limit`}
+              value={settings.agentsGoOn}
+              {...switchState(unsaved.agentsGoOn !== undefined, waits)}
+              onChange={(agentsGoOn) => save({ agentsGoOn })}
+            />
+          )}
+          {settings.agentsSuggestMessages === undefined ? null : (
+            <SwitchRow
+              label={t`Suggest messages`}
+              icon="suggest"
+              hint={t`Claude only, counts toward your limits`}
+              value={settings.agentsSuggestMessages}
+              {...switchState(unsaved.agentsSuggestMessages !== undefined, waits)}
+              onChange={(agentsSuggestMessages) => save({ agentsSuggestMessages })}
+            />
+          )}
+          {settings.removeDoneWorktrees === undefined ? null : (
+            <SwitchRow
+              label={t`Tidy worktrees`}
+              icon="worktrees"
+              hint={t`Removes finished ones`}
+              onInfo={explains('worktrees')}
+              value={settings.removeDoneWorktrees}
+              {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}
+              onChange={(removeDoneWorktrees) => save({ removeDoneWorktrees })}
+            />
+          )}
         </Group>
       )}
       <HandOverSettings goesOn={settings.agentsGoOn === true} />
