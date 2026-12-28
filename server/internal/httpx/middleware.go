@@ -125,6 +125,13 @@ func noteCallers(note func(deviceID string)) handlerFunc {
 	}
 }
 
+func keepNothing(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(response, request)
+	})
+}
+
 func noteLanguage(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if wanted := request.Header.Get("Accept-Language"); wanted != "" {

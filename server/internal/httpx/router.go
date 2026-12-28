@@ -50,7 +50,7 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 			noteCallers(options.Heard),
 		)
 		guarded.Route(BasePath, func(versioned chi.Router) {
-			versioned.Use(middleware.Compress(compressionLevel, "application/json", "application/problem+json"), noteLanguage)
+			versioned.Use(keepNothing, middleware.Compress(compressionLevel, "application/json", "application/problem+json"), noteLanguage)
 			api = humachi.New(versioned, apiConfig(options.Version, options.Logger))
 			if options.Events != nil {
 				versioned.Method(http.MethodGet, "/events", options.Events)
