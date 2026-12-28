@@ -12367,7 +12367,7 @@ msgstr "Шинийг нээх"
 
 #: apps/mobile/src/features/terminals/terminal-choices.tsx
 msgid "Open a new one on"
-msgstr "Шинийг нээх компьютер"
+msgstr "Шинийг нээх төхөөрөмж"
 
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 msgid "Open a pull request…"
