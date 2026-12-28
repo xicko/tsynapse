@@ -113,6 +113,7 @@ async function compose() {
     console.log(`${rest.join(' ')} of ${state.running}`);
   }
   if (action === 'ps' && rest.includes('--quiet') && state.hub) console.log(state.hub.id);
+  if (action === 'ps' && rest.includes('--format') && state.hub) console.log(stateOfHub());
   if (action === 'logs' && state.hub) console.log(`what ${state.hub.version} said`);
   if (action === 'stop') state.running = null;
   if (action === 'down') {
@@ -127,6 +128,11 @@ async function compose() {
     if (state.broken.includes(version)) stop('the hub is not healthy');
     state.running = version;
   }
+}
+
+function stateOfHub() {
+  if (state.running) return 'running';
+  return state.broken.includes(state.hub.version) ? 'restarting' : 'exited';
 }
 
 function startHub(version) {

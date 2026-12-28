@@ -79,5 +79,16 @@ test('the status has the answer of the hub', async (t) => {
   const running = succeeded(computer.hub('status'));
   assert.match(running, /^-T hub tsyn status of v1$/m);
   succeeded(computer.hub('stop'));
+  assert.match(
+    succeeded(computer.hub('status')),
+    /the hub does not run\. Start it with: .*hub\.sh start/,
+  );
+  succeeded(computer.hub('remove'));
+  assert.match(succeeded(computer.hub('status')), /Start it with: .*hub\.sh start/);
+});
+
+test('the status of a hub that crashes again and again leads to its log', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.change({ broken: ['v1'], running: null });
   assert.match(succeeded(computer.hub('status')), /the hub does not answer\. See why with/);
 });

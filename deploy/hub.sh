@@ -400,8 +400,13 @@ main() {
     status)
       open_hub
       say "version $version in $home"
-      compose ps
-      compose exec -T hub tsyn status || say "the hub does not answer. See why with: $home/hub.sh logs"
+      case $(compose ps --all --format '{{.State}}' hub) in
+        '' | created | exited) say "the hub does not run. Start it with: $home/hub.sh start" ;;
+        *)
+          compose ps
+          compose exec -T hub tsyn status || say "the hub does not answer. See why with: $home/hub.sh logs"
+          ;;
+      esac
       show_room
       ;;
     logs)
