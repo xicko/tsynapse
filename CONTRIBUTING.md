@@ -43,7 +43,7 @@ pnpm --filter @tsynapse/mobile exec jest src/features/devices/battery-facts.test
 pnpm verify --quick                         # after your change
 ```
 
-After the clone, the test in the second line is green in about five minutes, most of them for `pnpm install`. The first `pnpm verify --quick` and the first commit on the server take minutes too, because Go compiles everything once.
+After the clone, the test in the second line is green in about five minutes, most of them for `pnpm install`. The first `pnpm verify --quick` can take a quarter of an hour, and the first commit on the server two minutes, because Go compiles everything once.
 
 `pnpm look devices` takes pictures of that page with example data, in both themes and on two screen sizes.
 
