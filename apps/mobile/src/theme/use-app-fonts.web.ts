@@ -1,4 +1,4 @@
-import { fontFaces } from '@tsynapse/ui/fonts';
+import { fontParts } from '@tsynapse/ui/fonts/in-browsers';
 import { Asset } from 'expo-asset';
 
 const elementId = 'app-fonts';
@@ -7,10 +7,10 @@ function addFontFaces() {
   if (document.getElementById(elementId)) return;
   const style = document.createElement('style');
   style.id = elementId;
-  style.textContent = fontFaces
-    .map(({ weight, source }) => {
+  style.textContent = fontParts
+    .map(({ source, characters }) => {
       const { uri } = Asset.fromModule(source);
-      return `@font-face{font-family:Inter;font-weight:${weight};font-display:swap;src:url("${uri}")}`;
+      return `@font-face{font-family:Inter;font-weight:300 700;font-display:swap;src:url("${uri}") format("woff2");unicode-range:${characters}}`;
     })
     .join('');
   document.head.append(style);

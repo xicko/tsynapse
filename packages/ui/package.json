@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./fonts": "./src/fonts/index.ts",
+    "./fonts/in-browsers": "./src/fonts/in-browsers.ts",
     "./jest": "./jest/index.js",
     "./jest/in-english": "./jest/in-english.js",
     "./jest/in-turn": "./jest/in-turn.js",

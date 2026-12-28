@@ -4,7 +4,7 @@ tsynapse is under the [MIT license](LICENSE). These parts of the repository belo
 
 | What | Where | Terms |
 | --- | --- | --- |
-| [Inter](https://github.com/rsms/inter) 4.1, a typeface | `packages/ui/assets/fonts` | [SIL Open Font License 1.1](packages/ui/assets/fonts/LICENSE) |
+| [Inter](https://github.com/rsms/inter) 4.1, a typeface | `packages/ui/assets/fonts`, cut smaller for browsers in `web` | [SIL Open Font License 1.1](packages/ui/assets/fonts/LICENSE) |
 | Six small icons of the Android app after [Lucide](https://github.com/lucide-icons/lucide): a computer, a phone, a plug, a flash, power and refresh | `apps/mobile/modules/tsynapse-native/android/src/main/res` | [ISC license](scripts/licenses/lucide.txt) |
 | The server part of [scrcpy](https://github.com/Genymobile/scrcpy) 5.2, unchanged | `server/internal/node/screen/scrcpy` | [Apache License 2.0](server/internal/node/screen/scrcpy/LICENSE) |
 | The snapshot helper of [agent-device](https://github.com/callstack/agent-device) 0.22.14, unchanged | `server/internal/node/adb/look/helper` | [MIT license](server/internal/node/adb/look/helper/LICENSE) |

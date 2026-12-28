@@ -19,6 +19,7 @@ const usual = {
     '^T[\\d:]+Z?$',
     '^use dom$',
     '^\\w+Error$|^Inter_',
+    '^@font-face|^U\\+\\d',
   ],
   ignoreNames: [
     { regex: { pattern: '^[A-Z0-9_-]+$' } },

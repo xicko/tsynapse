@@ -32,6 +32,7 @@ const compileForWeb = {
 };
 
 const compiled = [base.transform[scripts][0], compileForWeb];
+const asset = require.resolve('jest-expo/src/preset/assetFileTransformer.js');
 
 const browser = {
   id: 'browser',
@@ -48,7 +49,7 @@ const browser = {
     '^@react-native/assets-registry/registry$': 'react-native-web/dist/modules/AssetRegistry',
   },
   testMatch: ['<rootDir>/src/**/*.test.web.ts?(x)'],
-  transform: { [scripts]: compiled, [modules]: compiled },
+  transform: { [scripts]: compiled, [modules]: compiled, '\\.woff2$': asset },
   transformIgnorePatterns: base.transformIgnorePatterns,
 };
 
