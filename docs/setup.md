@@ -111,9 +111,7 @@ Members of this group effectively have root access to that computer. Docker on m
 pnpm release --install --host me@hub
 ```
 
-Without SSH, copy the archive from step 1 to that computer, and run there:
-
-In the first line, use the name that the build printed:
+Without SSH, copy the archive from step 1 to that computer, and run this there. In the first line, use the name that the build printed:
 
 ```bash
 archive=tsynapse-2026-12-27-0123456789ab.tar.gz
@@ -145,6 +143,12 @@ The command ends with `linked to http://…` or with an error message. You can r
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
+```
+
+On Windows it is in `%LOCALAPPDATA%\Programs\tsynapse`, which is not in the `PATH`. In PowerShell, write the whole path:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" send report.pdf
 ```
 
 ### Capabilities
