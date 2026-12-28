@@ -1,8 +1,7 @@
-import { t } from '@lingui/core/macro';
 import { Section, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { CopyButton } from '@/components/copy-button';
+import { CommandToCopy } from '@/components/copy-button';
 
 export type Way = {
   readonly title: string;
@@ -20,15 +19,8 @@ export function Steps({ title, steps, command }: Way) {
             <Text flex={1}>{step}</Text>
           </XStack>
         ))}
-        {command ? (
-          <XStack items="center" gap="$2" pl="$3" rounded="$3" bg="$field">
-            <Text flex={1} select="text" fontSize="$2">
-              {command}
-            </Text>
-            <CopyButton iconOnly label={t`Copy the command`} text={command} />
-          </XStack>
-        ) : null}
       </YStack>
+      {command ? <CommandToCopy command={command} /> : null}
     </Section>
   );
 }

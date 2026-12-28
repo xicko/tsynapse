@@ -5532,12 +5532,11 @@ msgstr "Bark дотроос хаягийг хуулаад энд буулган�
 msgid "Copy the branch"
 msgstr "Branch-ийг хуулах"
 
+#: apps/mobile/src/components/copy-button.tsx
 #: apps/mobile/src/features/agents/publish/git-hub-help.tsx
 #: apps/mobile/src/features/agents/pulls/merge-button.tsx
 #: apps/mobile/src/features/devices/power/turn-on-power.tsx
-#: apps/mobile/src/features/devices/waking/readiness-section.tsx
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
-#: apps/mobile/src/features/remote/steps.tsx
 msgid "Copy the command"
 msgstr "Command-ыг хуулах"
 

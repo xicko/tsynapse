@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import {
   BottomSheet,
   Button,
+  codeStyle,
   IconButton,
   SheetButton,
   SheetButtons,
@@ -47,7 +48,7 @@ function RecentCommandRow({ text }: { readonly text: string }) {
         aria-label={text}
         onPress={() => answer(text)}
       >
-        <Text flex={1} text="left" fontSize="$2" numberOfLines={3}>
+        <Text flex={1} text="left" fontSize="$2" numberOfLines={3} style={codeStyle}>
           {text}
         </Text>
       </Button>

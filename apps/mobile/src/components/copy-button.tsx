@@ -2,8 +2,10 @@ import { t } from '@lingui/core/macro';
 import { Button, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
 import { Check, Copy, X } from '@tamagui/lucide-icons';
 import { useEffect, useState } from 'react';
+import { XStack } from 'tamagui';
 
 import { putInClipboard } from './copy-text';
+import { PlainText } from './plain-text-view';
 
 type Outcome = 'copied' | 'failed';
 
@@ -51,5 +53,16 @@ export function CopyButton({ label, text, iconOnly = false, isSecret }: CopyButt
     <Button aria-label={caption} onPress={copy}>
       <SteadyCaption icon={icon} shown={caption} others={[label, results.copied]} />
     </Button>
+  );
+}
+
+export function CommandToCopy({ command }: { readonly command: string }) {
+  return (
+    <XStack items="center" gap="$2" paddingInlineStart="$3" rounded="$4" bg="$control">
+      <PlainText code flex={1} minW={0} fontSize="$2">
+        {command}
+      </PlainText>
+      <CopyButton iconOnly label={t`Copy the command`} text={command} />
+    </XStack>
   );
 }

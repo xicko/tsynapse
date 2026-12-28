@@ -18,7 +18,7 @@ import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { Link } from '@tsynapse/ui/show/link';
 import { View, XStack, YStack } from 'tamagui';
 
-import { CopyButton, CopyRow } from '@/components/copy-button';
+import { CommandToCopy, CopyButton, CopyRow } from '@/components/copy-button';
 import { FormButtons } from '@/components/form-buttons';
 import { WideButton } from '@/components/wide-button';
 import { CardButton } from '@/features/agents/card-button';
@@ -161,6 +161,7 @@ function CopyButtons({ data }: ShownProps) {
       <Group>
         <CopyRow label={data.labels[0] ?? ''} text={data.line} />
       </Group>
+      <CommandToCopy command={data.line} />
     </YStack>
   );
 }

@@ -48,7 +48,7 @@ const catalog = [
       { name: 'SplitButton', words: 'caret dropdown' },
       { name: 'Toolbar', words: 'action bar' },
       { name: 'Link', words: 'anchor url hyperlink' },
-      { name: 'CopyButton', also: ['CopyRow'], words: 'clipboard' },
+      { name: 'CopyButton', also: ['CopyRow', 'CommandToCopy'], words: 'clipboard' },
       { name: 'CardButton', of: 'agents' },
       { name: 'Small buttons', of: 'terminals', words: 'keys' },
     ],

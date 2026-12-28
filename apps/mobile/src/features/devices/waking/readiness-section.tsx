@@ -4,8 +4,7 @@ import { CircleAlert, CircleCheck, CircleHelp } from '@tamagui/lucide-icons';
 import { Card, scale, Section, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
-import { CopyButton } from '@/components/copy-button';
-import { PlainText } from '@/components/plain-text-view';
+import { CommandToCopy } from '@/components/copy-button';
 import { useNode } from '@/features/nodes/nodes-queries';
 import { timeAgo } from '@/time/format-time';
 
@@ -38,14 +37,7 @@ function FixRow({ check, device, number }: FixRowProps) {
       <Text fontSize="$2" color="$textMuted">
         {help}
       </Text>
-      {command ? (
-        <XStack items="center" gap="$2" pl="$3" bg="$control" rounded="$4">
-          <PlainText code flex={1} minW={0} fontSize="$2">
-            {command}
-          </PlainText>
-          <CopyButton iconOnly label={t`Copy the command`} text={command} />
-        </XStack>
-      ) : null}
+      {command ? <CommandToCopy command={command} /> : null}
     </YStack>
   );
 }
