@@ -20,11 +20,19 @@ export function currentTurn(events: readonly AgentEvent[]): Turn {
   return turnUntil(events, events.length);
 }
 
+function lastEnd(events: readonly AgentEvent[]): number {
+  const last = events.findLastIndex(endsTurn);
+  const told = events.slice(0, last + 1);
+  const work = told.findLastIndex((event) => event.kind !== 'state' || beginsTurn(event));
+  const isEnd = (event: AgentEvent) => endsTurn(event) && event.text === told[last]?.text;
+  return told.findIndex((event, index) => index > work && isEnd(event));
+}
+
 export function lastTurnTook(
   events: readonly AgentEvent[],
   knownBeginning: string | undefined,
 ): string | undefined {
-  const end = events.findLastIndex(endsTurn);
+  const end = lastEnd(events);
   const ended = events[end];
   if (!ended) return undefined;
   const { beganAt, isWhole } = turnUntil(events, end);

@@ -54,3 +54,24 @@ test('a turn whose beginning was not told has no time', () => {
   const turns = events(1, [0, 'prompt'], [10, 'idle'], [50, 'message'], [60, 'idle']);
   expect(lastTurnTook(turns, new Date(start).toISOString())).toBeUndefined();
 });
+
+test('a request of a helper at rest is not the end of a turn', () => {
+  const [prompt, ended, waiting, allowed, changed] = events(
+    1,
+    [0, 'prompt'],
+    [42, 'idle'],
+    [50, 'waiting'],
+    [60, 'idle'],
+    [70, 'idle'],
+  );
+  const asked = [waiting, allowed].map((event) => ({ ...event, tool: 'Bash' }) as AgentEvent);
+  const turn = [prompt, ended, ...asked, changed].filter((event) => event !== undefined);
+  expect(lastTurnTook(turn, undefined)).toBe('0:42');
+});
+
+test('what the owner changes at rest leaves the time of the last turn alone', () => {
+  const turn = events(1, [0, 'prompt'], [42, 'idle'], [100, 'idle'], [160, 'idle']);
+  expect(lastTurnTook(turn, undefined)).toBe('0:42');
+  const ended = events(1, [0, 'prompt'], [42, 'idle'], [100, 'stopped']);
+  expect(lastTurnTook(ended, undefined)).toBeUndefined();
+});
