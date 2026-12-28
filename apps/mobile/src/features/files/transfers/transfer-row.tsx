@@ -18,7 +18,7 @@ function removalQuestion({ record }: Transfer) {
   const isUpload = record.kind === 'upload';
   return {
     title: isUpload ? t`Stop this upload?` : t`Stop this download?`,
-    message: t`What arrived of "${{ name: record.name }}" is thrown away.`,
+    message: t`What arrived of "${{ name: record.name }}" is deleted.`,
     confirmLabel: isUpload ? t`Stop upload` : t`Stop download`,
     icon: 'stop',
     because: 'lost',

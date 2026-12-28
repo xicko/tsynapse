@@ -224,6 +224,7 @@ func (c *change) takePrompt(ctx context.Context, entry *store.CreateAgentEventsP
 	if err != nil {
 		return err
 	}
+	c.prompted = c.prompted || current
 	sender := c.senderOf(event)
 	if messageID, isMessage := messageIDFrom(event); isMessage && current {
 		if err := c.noteArrival(ctx, messageID); err != nil {

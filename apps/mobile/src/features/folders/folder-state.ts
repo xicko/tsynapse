@@ -60,9 +60,9 @@ function stuck({ files = 0, leftovers = 0, unread = 0 }: FolderState): string {
   const unreadable =
     unread > 0
       ? plural(unread, {
-          one: '# file cannot be read here, so the others do not get it. Look at its name and its rights.',
+          one: '# file cannot be read here, so the others do not get it. Check its name and its permissions.',
           other:
-            '# files cannot be read here, so the others do not get them. Look at their names and rights.',
+            '# files cannot be read here, so the others do not get them. Check their names and permissions.',
         })
       : undefined;
   const deleted = plural(leftovers, {
@@ -86,7 +86,7 @@ function stuck({ files = 0, leftovers = 0, unread = 0 }: FolderState): string {
   const words = [unwritten, unreadable, left].filter((one) => one !== undefined);
   return words.length > 0
     ? words.join(' ')
-    : t`Syncthing stopped here. Look at the free room and at the rights of the folder.`;
+    : t`Syncthing stopped here. Check the free space and the permissions of the folder.`;
 }
 
 function known(state: FolderState, seen: Seen): ComputerState {

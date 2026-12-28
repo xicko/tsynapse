@@ -32,13 +32,15 @@
   <string name="tsynapse_send_done_sensitive">Бусад төхөөрөмжид тань 10 минутын хугацаатай хууллаа</string>
   <string name="tsynapse_send_held">Энэ нь нууц үг, түлхүүр эсвэл код шиг харагдаж байна. Бусад төхөөрөмж рүүгээ илгээх үү?</string>
   <string name="tsynapse_send_this_one">Үүнийг илгээх</string>
-  <string name="tsynapse_send_nothing">Илгээх текст алга. Эхлээд хуулна уу.</string>
+  <string name="tsynapse_send_nothing">Илгээх зүйл алга. Эхлээд хуулна уу.</string>
   <string name="tsynapse_send_from">%1$s үүнийг бусад төхөөрөмж рүү тань илгээхийг хүсэж байна</string>
   <string name="tsynapse_send_from_unknown">Нэрээ хэлээгүй апп үүнийг бусад төхөөрөмж рүү тань илгээхийг хүсэж байна</string>
   <string name="tsynapse_send_yes">Илгээх</string>
   <string name="tsynapse_send_always">%1$s: дахин асуухгүй</string>
   <string name="tsynapse_send_cut">Энэ урт текстийн зөвхөн эхлэл ирсэн тул юу ч илгээгээгүй. Файлаар илгээнэ үү.</string>
   <string name="tsynapse_send_too_long">Энэ текст хэт урт байна. 100 KB хүртэл илгээж болно, эсвэл файлаар илгээнэ үү.</string>
+  <string name="tsynapse_send_picture_too_large">Энэ зураг хэт том байна. 10 MB хүртэл илгээж болно, эсвэл файлаар илгээнэ үү.</string>
+  <string name="tsynapse_send_picture_marked">Энэ зургийг хуулсан апп хувийн гэж тэмдэглэсэн тул илгээгээгүй.</string>
   <string name="tsynapse_send_refused">Хаб үүнийг авсангүй</string>
   <string name="tsynapse_upload">Байршуулах</string>
   <string name="tsynapse_download">Татах</string>

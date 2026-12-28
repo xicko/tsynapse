@@ -11,6 +11,7 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
   const now = useNow();
   const { connectionService, connectionNotices, root } = state;
   const helped = root?.done.findLast(({ deed }) => deed === 'tailscale-started');
+  const helpedAt = helped && clockTime(helped.at, now);
   return (
     <Group>
       <SwitchRow

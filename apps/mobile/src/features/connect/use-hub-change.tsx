@@ -14,7 +14,7 @@ function MovedHub({ before, hubUrl, answer }: Question) {
   return (
     <EmptyState
       title={t`Is this your hub at a new address?`}
-      message={t`The hub at ${hubUrl} says that it is the one from ${before}. If it is, all that you wrote and turned on for it goes along.`}
+      message={t`The hub at ${hubUrl} says that it is the one from ${before}. If it is, all that you wrote and turned on for it is kept.`}
     >
       <Button look="primary" onPress={() => answer('along')}>{t`Yes, take all along`}</Button>
       <Button look="outline" onPress={() => answer('apart')}>{t`No, it is another hub`}</Button>

@@ -34,7 +34,8 @@ export function useFoldingPart(name: Part, isThere: boolean) {
   const head = use(Head);
   const isFolded = use(IsFolded);
   useEffect(() => {
-    if (!isThere) head?.part(name, 0);
+    if (isThere) head?.expect(name);
+    else head?.part(name, 0);
   }, [head, name, isThere]);
   return {
     isShown: isThere && !isFolded,

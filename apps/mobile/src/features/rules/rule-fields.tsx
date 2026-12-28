@@ -257,9 +257,9 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
       ) : (
         <ChoiceGroup
           label={t`On`}
-          choices={[{ value: everywhere, label: t`Where it fits` }, ...targets.agentComputers]}
+          choices={[{ value: everywhere, label: t`The hub chooses` }, ...targets.agentComputers]}
           selected={draft.agentOn ?? everywhere}
-          hint={t`It hears what happened, and asks you before it does something.`}
+          hint={t`It is told what happened, and asks you before it does something.`}
           onSelect={(chosen) =>
             onChange({ agentOn: chosen === everywhere ? undefined : chosen }, 'task')
           }

@@ -19,9 +19,9 @@ import { View, XStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
+import { revealHidden } from '@/components/plain-text';
 
 import { useFoldingPart, useHoldsHead } from '../room/room-to-read';
-import { revealHidden } from '../text/plain-text';
 
 import { howFar } from './task-words';
 
@@ -108,9 +108,13 @@ function TaskList({ items, rests }: TaskListProps) {
   );
 }
 
-type SessionTasksProps = { readonly tasks: AgentTasks | undefined; readonly rests: boolean };
+type SessionTasksProps = {
+  readonly tasks: AgentTasks | undefined;
+  readonly rests: boolean;
+  readonly inDetails?: boolean;
+};
 
-export function SessionTasks({ tasks, rests }: SessionTasksProps) {
+export function SessionTasks({ tasks, rests, inDetails = false }: SessionTasksProps) {
   const [open, setOpen] = useState(false);
   if (open && !tasks) setOpen(false);
   const { isShown, onLayout } = useFoldingPart('tasks', tasks !== undefined);
@@ -129,7 +133,9 @@ export function SessionTasks({ tasks, rests }: SessionTasksProps) {
           <TaskList items={tasks?.items ?? []} rests={rests} />
         </Reveal>
       </GivingWay>
-      <Reveal open={tasks !== undefined}>{tasks ? <DoneLine tasks={tasks} /> : null}</Reveal>
+      <Reveal open={tasks !== undefined && !inDetails}>
+        {tasks ? <DoneLine tasks={tasks} /> : null}
+      </Reveal>
     </>
   );
 }

@@ -17,12 +17,12 @@ export function useSharePicture() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: clipKeys.lists }),
   });
   const share = async (picture: Bytes): Promise<boolean> => {
-    if (!mayBeSent(picture, 'Send it as a file.')) return false;
+    if (!mayBeSent(picture, t`Send it as a file.`)) return false;
     try {
       await mutateAsync(picture);
       return true;
     } catch (error) {
-      showFailure('Not shared', error);
+      showFailure(t`Not shared`, error);
       return false;
     }
   };

@@ -1,15 +1,17 @@
 import { t } from '@lingui/core/macro';
+import type { Settings } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 import { useState } from 'react';
 import { View } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
-type TakeCopiesRowProps = { readonly withPictures: boolean };
+type TakeCopiesRowProps = { readonly settings: Settings };
 
 function TakingSwitch({
   clipboard,
-  withPictures,
+  settings,
 }: TakeCopiesRowProps & { readonly clipboard: PhoneClipboard }) {
+  const picturesArrive = settings.clipboardPictures && settings.clipboardPicturesByThemselves;
   const [takes, setTakes] = useState(clipboard.takesCopies);
   const change = (enabled: boolean) => {
     clipboard.takeCopies(enabled);
@@ -30,7 +32,7 @@ function TakingSwitch({
   );
 }
 
-export function TakeCopiesRow({ withPictures }: TakeCopiesRowProps) {
+export function TakeCopiesRow({ settings }: TakeCopiesRowProps) {
   const { clipboard } = tsynapseNative;
-  return clipboard ? <TakingSwitch clipboard={clipboard} withPictures={withPictures} /> : null;
+  return clipboard ? <TakingSwitch clipboard={clipboard} settings={settings} /> : null;
 }

@@ -50,6 +50,19 @@ test('unfolds a while after everything has room again, and not for a moment betw
   expect(seen).toEqual([true, false]);
 });
 
+test('a site that starts while the head is folded does not unfold it for a moment', () => {
+  const { head, seen } = busySession();
+  head.part('sites', 0);
+  head.conversation(100);
+  pass(foldsAfter);
+  expect(seen).toEqual([true]);
+  head.conversation(290);
+  pass(unfoldsAfter / 2);
+  head.expect('sites');
+  pass(10 * unfoldsAfter);
+  expect(seen).toEqual([true]);
+});
+
 test('counts what scrolls above the field as taken', () => {
   const { head, seen } = busySession();
   head.conversation(130);

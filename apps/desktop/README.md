@@ -21,8 +21,8 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 | Path | What |
 |---|---|
 | `scripts/` | builds `tsyn` without the hub for the target of the app, adds the licenses, checks the oldest macOS |
-| `src-tauri/src/node/` | starts, watches and ends `tsyn node`, `tsyn news` and `tsyn deliver` |
-| `src-tauri/src/commands.rs`, `commands/files.rs` | everything that the page may ask for |
+| `src-tauri/src/node/` | starts, monitors and stops `tsyn node`, `tsyn news` and `tsyn deliver` |
+| `src-tauri/src/commands.rs`, `commands/files.rs` | every command that the page may call |
 | `src-tauri/src/permission.rs` | the questions before a shell, agents or notifications are allowed |
 | `src-tauri/src/notify.rs`, `click.rs`, `shown.rs`, `closing.rs`, `center.rs`, `toast.rs` | messages: showing and removing them, and reacting when one is clicked or closed |
 | `src-tauri/src/page.rs`, `stage.rs`, `dead_page.rs` | when a hidden page is closed, and what happens when its process dies |

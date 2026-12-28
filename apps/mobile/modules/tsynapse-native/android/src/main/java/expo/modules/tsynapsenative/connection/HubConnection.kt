@@ -16,6 +16,7 @@ internal class HubConnection(
   rootMemory: RootMemory,
   thisApp: AppOnPhone,
   hasInternet: () -> Boolean,
+  lookForTheHub: (inSeconds: Long) -> Unit,
 ) {
   private val notice = ConnectionNotice(context)
   private val rescue = TailscaleRescue(
@@ -29,6 +30,7 @@ internal class HubConnection(
     answers = ::answersOnTailnet,
   )
   val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice, rescue)
+  val earlyLook = EarlyLook(tailnet, lookForTheHub)
 
   fun hubChanged() = notice.hide()
 }

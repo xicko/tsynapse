@@ -7,6 +7,7 @@ import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.ring.RingWay
 import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.storage.KeptMessages
+import expo.modules.tsynapsenative.storage.ServiceSettings
 
 internal class ArrivingMessages(
   private val context: Context,
@@ -17,6 +18,8 @@ internal class ArrivingMessages(
   private val wasRead: (ReadMessage) -> Unit,
   private val endsAnOutage: () -> Boolean,
   private val blink: (key: String) -> Unit,
+  private val settings: ServiceSettings,
+  private val askWhatIsOver: () -> Unit,
 ) {
   fun show(message: PushedMessage) {
     if (message.saysThatTheHubIsBack && !endsAnOutage()) return
@@ -30,6 +33,13 @@ internal class ArrivingMessages(
     bubbles.showAgain(messages).forEach { shade.show(it, again = true) }
 
   fun takeBack(withdrawal: Withdrawal) {
+    takeAway(withdrawal)
+    val isAll = withdrawal.wholeSince <= settings.tookBackAt
+    settings.tookBackAt = maxOf(settings.tookBackAt, withdrawal.sentAt)
+    if (!isAll) askWhatIsOver()
+  }
+
+  fun takeAway(withdrawal: Withdrawal) {
     shade.takeBack(withdrawal)
     bubbles.takeBack(withdrawal)
     kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })

@@ -39,7 +39,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 - **The expiry of a request is fixed when it is created.** An approval counts only while the node waits for it.
 - **An approval for an offline computer is stored on the hub** and counts once, when that computer sends exactly the same request again before it expires. Then the hub checks again whether the login may still answer. A changed request is refused. A stopped session or the expiry discards the approval, and until then everyone who may answer can revoke it. Only a denial replaces an approval, so a page that is still open elsewhere cannot turn a denial into an approval. A denial is stored in the same way.
 - **A request can be approved only on its own page,** in the app or in the panel of the desktop app, behind the app lock, after its last line was on the screen, and not in the first second. A bubble offers only **Deny**, a notification offers neither. With the app lock on, a bubble shows nothing until the owner has unlocked it.
-- **The request shows every argument,** with hidden characters written out. A request that was truncated says so and can only be denied. `node/agent/render.go` writes that first line and `features/agents/approvals/request.ts` reads it, so change both together.
+- **The request shows every argument,** with hidden characters written out. A request that was truncated says so and can only be denied, in the app and in the hub. `nodelink/agent_questions.go` writes and reads that first line and `features/agents/approvals/request.ts` reads it too, so change both together.
 - **An approval for the session** covers one shell command, character for character, in the same folder. It ends with the process of the session. What the command does can still change, because the agent may edit the script that it runs.
 - **"Always" covers one shell command,** character for character, in one folder of one repository, on the computers that the owner chose. So one approval can also cover later requests. It is only possible while the computer is online. An approval that is stored for an offline computer never becomes a rule.
   - **Only a device that may [trust a computer](security.md#trust-from-the-app) can choose it,** on the page of a request, and never for itself. It sends the id of the request, never a command. Every device can remove a rule under Settings for agents > Allowed commands, and the next command asks again.
@@ -105,7 +105,7 @@ A web page that the agent read can make it write anything, so the app treats its
 - **Conversations are searched and read only for a person with a login,** and only when they began in a folder where agents may work. The node says how many it left out. The text goes through the hub to the app that asked. The hub stores and logs neither the text nor the search.
 - **The hub detects the type of an attachment from its content.** Only PNG, JPEG, GIF and WebP are shown as pictures, everything else is a download. On the computer they are stored outside of the project, readable only for that user. Text in a picture can contain instructions, but the policy stays the same.
 - **The local servers of the node for an agent** listen on loopback, need a random token of that run and refuse browsers. The one for requests can only ask.
-- **Never logged and never in a push message:** prompts, output, arguments, questions, answers and names of files. A push message names the session, the computer and the tool. The one in the morning has only numbers.
+- **Never logged and never in a push message:** prompts, output, arguments, questions and answers. A push message names the session, the computer and the tool. The one in the morning has only numbers. **Two names say more:** a question without a folder is named after the first 80 characters of its prompt, and the reminder of what waits for you names up to three pages or files.
 
 ## Phones for tests
 
@@ -122,7 +122,7 @@ An agent never gets a phone by default. The owner marks a phone for tests, and a
 
 ## The devices of the owner
 
-- **An agent sees** the name, the system, online or offline, when it was last seen, and the battery level. It sees no address and no location, and no device that is set to `never` or belongs to another person.
+- **An agent sees** the name, the system, online or offline, when it was last seen, and the battery level. It sees no address and no location, and no device that is set to `never` or belongs to a person who may not use this hub. With several people on one hub it also sees the devices of the others.
 - **Waking a device and sending a file need an approval each time,** as long as the setting is `ask`. Only a device that may trust a computer can allow more.
 - **Only files in the folder of the session can be sent,** and a symlink cannot lead out of it. The owner sees the path of the file.
 - **A command on another computer needs an approval in every policy,** and the computer must be trusted with `terminal`. After "Allow for this session" exactly this command runs there again without one, until the agent exits. The request shows the computer, the folder and the whole command. Before an approval, the agent learns only that a command cannot run there, never whether the folder or the program is missing. The command runs with the permissions of the owner there, and its output goes to the agent.
@@ -181,7 +181,7 @@ Off by default. The owner turns it on, on a device that may trust a computer. Th
 
 ## Notifications that an agent sums up
 
-Off by default. The hub decides what is never sent, and when in doubt a text is left out:
+Off by default. The owner turns it on, on a device that may trust a computer. The hub decides what is never sent, and when in doubt a text is left out:
 
 - **one-time codes and passwords,** detected by words in 17 languages and by their format,
 - **banks and wallets,** known by the name, the publisher or the category in Google Play, also as a sender or as a text about a balance or a payment. The owner cannot allow these, and an app that turns out to be one is turned off,

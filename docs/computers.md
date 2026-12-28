@@ -4,7 +4,7 @@ What you can do with a computer after its node is installed, see [setup.md](setu
 
 ## Send files from a computer or a script
 
-`tsyn` is installed on every computer where you ran the install command, and it is configured for your hub. On Windows it is not in the `PATH`: write `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe"` instead of `tsyn`.
+`tsyn` is installed on every computer where you ran the install command, and it is configured for your hub. If a terminal does not find it, see [step 3 of the setup](setup.md#3-a-computer).
 
 ```bash
 tsyn send report.pdf --to desk

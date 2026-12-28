@@ -60,7 +60,8 @@ export function UnpushedScreen() {
           >
             <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
               {here.length + away.length === 0 ? (
-                <EmptyState
+                <NoAgentComputer
+                  nodes={nodes}
                   title={t`No computer to check`}
                   message={t`A computer that runs Claude Code or Codex appears here.`}
                 />

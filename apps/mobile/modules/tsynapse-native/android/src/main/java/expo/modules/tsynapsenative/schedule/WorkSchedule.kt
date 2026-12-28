@@ -86,6 +86,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
 
   fun takeCopy() = atOnce(COPY, CopyWorker::class.java, ExistingWorkPolicy.REPLACE)
 
+  fun lookAtTheHub() = atOnce(HUB_AWAY, HubAwayWorker::class.java, ExistingWorkPolicy.KEEP)
+
   fun bringBackMessages() = atOnce(LOST_MESSAGES, LostMessagesWorker::class.java, ExistingWorkPolicy.KEEP)
 
   fun askWhatIsOver() {

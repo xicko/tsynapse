@@ -1,6 +1,6 @@
 # The link between hub and nodes
 
-One WebSocket for each computer. `tsyn node` opens it, and then both sides ask each other. The methods are in the package `nodelink`, each beside the types of its feature, and their limits in `nodelink/limits.go`. The reasons are in [computers.md](../decisions/computers.md).
+Each node has one WebSocket connection to the hub. `tsyn node` opens it, and then both sides send requests. The methods are in the package `nodelink`, next to the types of their feature, and their limits in `nodelink/limits.go`. The reasons are in [computers.md](../decisions/computers.md).
 
 ## What the link promises
 
@@ -13,9 +13,9 @@ One WebSocket for each computer. `tsyn node` opens it, and then both sides ask e
 
 The part of a method name before the dot is its **capability**. A node offers the capabilities that its owner enabled and that work. `battery`, `files`, `notifications`, `power` and `wake` are available on every node, the others need [approval](../security.md#nodes).
 
-- **It comes and goes by itself:** a tool that is installed later is found within a minute, or within an hour when only the login shell knows its folder. Nothing that runs ends because of it. What was allowed and does not work is named with its reason in `GET /nodes`.
-- **A look at a folder may hang.** macOS can ask on the screen before it lets a program open one, and nobody may be there to answer. So no look holds up the link.
-- **A new capability is a new question to the owner,** because it is off on every computer that is set up already.
+- **Capabilities change at runtime:** a tool that is installed later is detected within a minute, or within an hour if only the login shell knows its folder. This does not interrupt active work. `GET /nodes` lists each enabled capability that does not work, with the reason.
+- **Opening a folder can block.** macOS can show a permission dialog, and nobody may be there to answer. The link never waits for such a check.
+- **A new capability is disabled by default** on every existing node, so the owner always decides.
 
 **One node per computer.** Two nodes would close each other's link forever. The installed node wins, and the one of the desktop app waits and says so. Nodes of two user accounts cannot see each other's lock. The hub detects that they keep replacing each other's link, and reports it as a problem.
 
@@ -23,24 +23,24 @@ The part of a method name before the dot is its **capability**. A node offers th
 
 ## Staying awake
 
-A computer with a node stays awake while an agent works or waits for an answer, while a terminal or the screen of a phone is in use, and while a file or a backup is on its way. The screen may go dark, and a closed lid still means sleep. On battery this ends at 20 percent. `TSYN_NODE_STAY_AWAKE=false` or the switch in the desktop app turns it off.
+A node keeps its computer awake while an agent works or waits for an answer, while a terminal or the screen of a phone is in use, and during file and backup transfers. The display may turn off, and closing the lid still puts the computer to sleep. On battery this ends at 20 percent. `TSYN_NODE_STAY_AWAKE=false` or the switch in the desktop app disables it.
 
 ## Updates of nodes
 
-The hub names its release, and the node follows it: forward, and back to the one version that it still has as `tsyn.previous`.
+The hub announces its version, and the node updates to it. A downgrade is only possible to the previous binary, which the node keeps as `tsyn.previous`.
 
-1. It takes the signed list from `GET /programs`. It believes the keys in `node.env`, or a newer list of keys that one of those signed, so the key of the releases can change.
-2. It waits until nothing runs that would end, and only then downloads the program for its system.
-3. It starts the new program as its child. Only when that one was linked for a minute does it take the place of `tsyn`.
+1. It downloads the signed manifest from `GET /programs`. It trusts the keys in `node.env`, or a newer list of keys that one of them signed, so that release keys can be rotated.
+2. It waits until no work is active that the update would interrupt, and only then downloads the binary for its platform.
+3. It starts the new binary as a child process. Only after that one was connected for a minute does it replace `tsyn`.
 
 **So the installed binary has always worked before,** also after a power failure during the update. Windows cannot replace a running program, so the file is missing there for a moment, and the scheduled task checks for that first. The node of the desktop app, a node that was started manually and one with `--update false` never update themselves. The security of updates is described in [security.md](../security.md#updates-of-the-nodes).
 
 ## Updates of the apps
 
-- **They ask first,** and "Later" is one day of quiet for that version. Without an answer Android and a Mac install it after 10 minutes, when nobody uses the app. On Windows and Linux, and with **Update by itself** off, it is installed only after a press, because there nothing could take back a version that does not start.
-- **Android** installs through a session of the system, or with root without a dialog.
-- **The desktop app** uses the updater of Tauri with the hub as its server. Before it installs by itself, its node has to rest. After a press it asks first when something would end.
-- **The way back on a Mac:** the app starts a copy of itself, which watches the new one. When that does not start, or ends before it has reached the hub, the copy puts the old app back.
+- **The apps ask first.** "Later" postpones that version for a day. Without an answer Android and a Mac install it after 10 minutes, when nobody uses the app. On Windows and Linux, and if **Update by itself** is off, it is only installed after a press, because there a version that does not start cannot be rolled back.
+- **Android** installs through a session of the package installer, or with root without a dialog.
+- **The desktop app** uses the Tauri updater with the hub as its server. Its node has to be idle before an automatic installation. After a press the app asks first if this would interrupt work.
+- **Rollback on a Mac:** the app starts a copy of itself, which monitors the new version. If that does not start, or exits before it has reached the hub, the copy restores the old app.
 
 ## A computer that left the tailnet
 

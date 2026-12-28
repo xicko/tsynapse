@@ -85,6 +85,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   }
 
   function start() {
+    jobs.open();
     if (!isTidy) forgetWhatIsOld(hubUrl);
     isTidy = true;
     claims = openTabClaims?.((transferId) => jobs.find(transferId) !== undefined);
@@ -95,7 +96,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   function stop() {
     claims?.close();
     claims = undefined;
-    for (const job of jobs.all()) job.run?.controller.abort();
+    jobs.close();
   }
 
   function fetchFile(file: DownloadableFile, group: SentGroup | undefined) {

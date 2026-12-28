@@ -8,7 +8,7 @@ Thank you for helping. A bug report with clear steps is worth as much as code.
 
 ## Start
 
-You need [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), Docker and `make`. The tests of the server also need a C compiler, such as `gcc`. `pnpm look` and the checks of whole pages need Google Chrome. The desktop app needs [Rust](https://rustup.rs), and the Android app needs the Android SDK with Java 17 or newer.
+You need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), Docker and `make`. The tests of the server also need a C compiler, such as `gcc`. `pnpm look` and the checks of whole pages need Google Chrome, the desktop app needs [Rust](https://rustup.rs), and the Android app needs the Android SDK with Java 17 or newer.
 
 Follow [try it on one computer](README.md#try-it-on-one-computer): it starts the database, a hub and the app in a browser, and says how to stop them. Commands on this page run in the root of the repository.
 

@@ -90,7 +90,7 @@ export const stops = {
     remedy: 'none',
   },
   mismatch: {
-    problem: t`What arrived is not the same as the file, so the hub threw it away.`,
+    problem: t`What arrived is not the same as the file, so the hub deleted it.`,
     remedy: 'restart',
   },
   hubFull: {
@@ -102,7 +102,7 @@ export const stops = {
     remedy: 'continue',
   },
   fileGone: { problem: t`This file is no longer on the hub.`, remedy: 'none' },
-  damaged: { problem: t`What arrived is damaged, so it was thrown away.`, remedy: 'restart' },
+  damaged: { problem: t`What arrived is damaged, so it was deleted.`, remedy: 'restart' },
   phoneFull: {
     problem: t`This phone has no space for the file. Free some space, then continue.`,
     remedy: 'continue',

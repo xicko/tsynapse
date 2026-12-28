@@ -70,7 +70,7 @@ export function AuditLogScreen() {
         failed={t`Could not load what was done`}
         empty={{
           title: t`Nothing was done yet`,
-          message: t`What a device or the hub does comes here, such as a computer that was woken.`,
+          message: t`What a device or the hub does appears here, such as a computer that was woken.`,
           isPlain: true,
         }}
         keyOf={(entry) => entry.id}

@@ -63,6 +63,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
   const [text, setText] = useState('');
   const { share, isPending } = useShareText();
   const { share: sharePicture, isPending: isSendingPicture } = useSharePicture();
+  const isSlow = useIsSlow(isPending || isSendingPicture);
   usePastedPicture((picture) => void sharePicture(picture), withPictures);
 
   const send = async () => {

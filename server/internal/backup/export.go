@@ -27,7 +27,7 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 	if err != nil {
 		return summary, err
 	}
-	contents, err := v.exportDatabase(archive, described, exported, withoutMissing, &summary)
+	contents, err := v.exportDatabase(ctx, archive, described, exported, withoutMissing, &summary)
 	if err != nil {
 		return summary, err
 	}
@@ -39,7 +39,7 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 	return summary, exported.finish()
 }
 
-func (v *Vault) exportDatabase(archive *archiveReader, described manifest, exported *archiveWriter, withoutMissing bool, summary *Summary) (contents []Content, err error) {
+func (v *Vault) exportDatabase(ctx context.Context, archive *archiveReader, described manifest, exported *archiveWriter, withoutMissing bool, summary *Summary) (contents []Content, err error) {
 	for {
 		part, content, err := archive.next()
 		if errors.Is(err, io.EOF) {
@@ -51,7 +51,7 @@ func (v *Vault) exportDatabase(archive *archiveReader, described manifest, expor
 		switch {
 		case part == contentsName:
 			if contents, err = readContents(described, content); err == nil {
-				err = v.checkPresent(contents, withoutMissing, summary)
+				contents, err = v.present(ctx, contents, withoutMissing, summary)
 			}
 		case strings.HasPrefix(part, databasePart):
 			err = exported.addStream(part, content)
@@ -88,9 +88,6 @@ func (v *Vault) present(ctx context.Context, contents []Content, withoutMissing 
 }
 
 func (v *Vault) exportContent(ctx context.Context, exported *archiveWriter, content Content, summary *Summary) error {
-	if !v.has(content) {
-		return nil
-	}
 	if !content.IsPreview {
 		if err := v.exportFile(ctx, exported, content); err != nil {
 			return err

@@ -14,7 +14,7 @@ export async function tellMissing(): Promise<void> {
   if (finding === 'updated') {
     showToast({
       title: t`The hub was updated`,
-      message: t`This page is older than the hub. Load the page again to go on.`,
+      message: t`This page is older than the hub. Load the page again to continue.`,
       tone: 'warning',
       action: { label: t`Load again`, onPress: loadPage },
     });

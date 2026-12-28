@@ -2047,7 +2047,7 @@ msgid "{unlisted, plural, one {# file more changed, which is only on GitHub.} ot
 msgstr "{unlisted, plural, one {Дахиад # файл өөрчлөгдсөн, зөвхөн GitHub дээр байгаа.} other {Дахиад # файл өөрчлөгдсөн, зөвхөн GitHub дээр байгаа.}}"
 
 #: apps/mobile/src/features/folders/folder-state.ts
-msgid "{unread, plural, one {# file cannot be read here, so the others do not get it. Look at its name and its rights.} other {# files cannot be read here, so the others do not get them. Look at their names and rights.}}"
+msgid "{unread, plural, one {# file cannot be read here, so the others do not get it. Check its name and its permissions.} other {# files cannot be read here, so the others do not get them. Check their names and permissions.}}"
 msgstr "{unread, plural, one {Энд # файлыг уншиж чадахгүй байгаа тул бусад компьютерт очихгүй. Файлын нэр, эрхийг шалгана уу.} other {Энд # файлыг уншиж чадахгүй байгаа тул бусад компьютерт очихгүй. Файлын нэр, эрхийг шалгана уу.}}"
 
 #: apps/mobile/src/features/agents/approvals/asked-answers.tsx
@@ -2769,10 +2769,6 @@ msgstr "Шалгах хаяг"
 msgid "After 3 failed runs in a row it stops and tells you."
 msgstr "Дараалан 3 удаа амжилтгүй болбол зогсоод танд мэдэгдэнэ."
 
-#: apps/mobile/src/explained/facts.ts
-msgid "After a device was offline, an agent on one of your computers says in a few sentences what matters."
-msgstr "Төхөөрөмж холболтгүй байсны дараа таны нэг компьютер дээрх агент юу чухал болохыг хэдхэн өгүүлбэрээр хэлнэ."
-
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "After a restart"
 msgstr "Унтрааж асаасны дараа"
@@ -3024,6 +3020,10 @@ msgstr "{name}-д фолдер синк хийхийг зөвшөөрөх үү?"
 #: apps/mobile/src/features/services/phone-troubles.ts
 msgid "Allow access"
 msgstr "Хандалт зөвшөөрөх"
+
+#: apps/mobile/src/features/remote/adb-help-sheet.tsx
+msgid "Allow ADB again"
+msgstr "ADB-г дахин нэвтрүүлэх"
 
 #: apps/mobile/src/features/agents/approvals/wider-answers.tsx
 msgid "Allow for this session"
@@ -6057,6 +6057,7 @@ msgid "Could not open this screen"
 msgstr "Энэ дэлгэцийг нээж чадсангүй"
 
 #: apps/mobile/src/features/share/share-receiver.tsx
+#: apps/mobile/src/features/share/share-sheet.tsx
 msgid "Could not open what was shared"
 msgstr "Хуваалцсан зүйлийг нээж чадсангүй"
 
@@ -7485,6 +7486,10 @@ msgid "For your other devices"
 msgstr "Бусад төхөөрөмжид тань"
 
 #: apps/mobile/src/features/share/share-sheet.tsx
+msgid "For your other devices, no text"
+msgstr "Бусад төхөөрөмжид тань, текстгүй"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
 msgid "For your other devices, no title"
 msgstr "Бусад төхөөрөмжид тань, гарчиггүй"
 
@@ -7716,7 +7721,7 @@ msgid "GitHub still checks whether it can be merged. Try again in a moment."
 msgstr "GitHub merge хийж болох эсэхийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу."
 
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
-msgid "Give a star to what you want to keep. Without one it goes with the output of its session."
+msgid "Give a star to what you want to keep. Without one it is deleted with the output of its session."
 msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол session-ийнхоо гаралттай хамт устана."
 
 #: apps/mobile/src/features/hub-status/app-trial.tsx
@@ -8724,7 +8729,6 @@ msgid "It needs two computers that you allow to do this. They are below."
 msgstr "Үүнд таны зөвшөөрсөн хоёр компьютер хэрэгтэй. Доор байна."
 
 #: apps/mobile/src/features/folders/folders-tab.tsx
-#, fuzzy
 msgid "It needs two computers with tsynapse."
 msgstr "Үүнд tsynapse суулгасан хоёр компьютер хэрэгтэй."
 
@@ -8736,15 +8740,11 @@ msgstr "Хэзээ ч ажиллаагүй"
 msgid "It no longer knows this address. Paste the new one below."
 msgstr "Энэ хаягийг танихаа больсон. Шинийг нь доор буулгана уу."
 
-#: apps/mobile/src/features/terminals/pane/open-link.ts
-msgid "It opens {host}."
-msgstr "{host} руу хөтөлнө."
-
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
 msgid "It opens {shown}."
 msgstr "{shown} руу хөтөлнө."
 
-#: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/components/open-link.ts
 msgid "It opens a new mail."
 msgstr "Имэйл бичнэ."
 
@@ -10480,7 +10480,6 @@ msgid "Navigation"
 msgstr "Навигац"
 
 #: apps/mobile/src/features/devices/power/needs-program.tsx
-#, fuzzy
 msgid "Need tsynapse, one command there"
 msgstr "tsynapse хэрэгтэй, тэнд нэг л command"
 
@@ -10859,7 +10858,7 @@ msgstr "Ижил сүлжээнд асаалттай компьютер байх
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
 msgid "No computer to check"
-msgstr "Харах компьютер алга"
+msgstr "Шалгах компьютер алга"
 
 #: apps/mobile/src/features/agents/load/load-screen.tsx
 msgid "No computer to measure"
@@ -12131,7 +12130,7 @@ msgid "On your computers"
 msgstr "Таны компьютерууд дээр"
 
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "On your phone, choose “Always…” when an agent asks for one, and it comes here."
+msgid "On your phone, choose “Always…” when an agent asks for one, and it appears here."
 msgstr "Агент зөвшөөрөл хүсэхэд утсан дээрээ “Үргэлж…” гэдгийг сонговол энд нэмэгдэнэ."
 
 #: apps/mobile/src/explained/facts.ts
@@ -13188,7 +13187,6 @@ msgid "Pictures go to Pictures/tsynapse, videos to Movies/tsynapse and everythin
 msgstr "Зураг Pictures/tsynapse руу, видео Movies/tsynapse руу, бусад бүх зүйл Download/tsynapse руу орно."
 
 #: apps/mobile/src/features/clipboard/take-copies-row.tsx
-#, fuzzy
 msgid "Pictures only on Wi-Fi, for an hour"
 msgstr "Зураг зөвхөн Wi-Fi-аар, нэг цаг"
 
@@ -16229,7 +16227,6 @@ msgid "Terminals and agents that this app runs on this computer end."
 msgstr "Энэ компьютер дээр уг аппын ажиллуулж буй терминалууд хаагдаж, агентууд зогсоно."
 
 #: apps/mobile/src/features/devices/power/needs-program.tsx
-#, fuzzy
 msgid "Terminals, agents and files"
 msgstr "Терминал, агент, файл"
 
@@ -16672,7 +16669,7 @@ msgid "The hub asks this computer within 15 minutes."
 msgstr "Хаб энэ компьютерээс 15 минутын дотор асууна."
 
 #: apps/mobile/src/features/connect/use-hub-change.tsx
-msgid "The hub at {hubUrl} says that it is the one from {before}. If it is, all that you wrote and turned on for it goes along."
+msgid "The hub at {hubUrl} says that it is the one from {before}. If it is, all that you wrote and turned on for it is kept."
 msgstr "{hubUrl} хаягтай хаб өөрийгөө {before} хаягтай байсан хаб гэж байна. Хэрэв мөн бол түүнд зориулж бичсэн, асаасан бүхэн тань хамт шилжинэ."
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
@@ -16860,7 +16857,7 @@ msgid "The hub sent an answer this app does not understand."
 msgstr "Хабын илгээсэн хариуг энэ апп ойлгохгүй байна."
 
 #: apps/mobile/src/releases/update-texts.ts
-msgid "The hub sent an app that is not the next version of this one. It was thrown away."
+msgid "The hub sent an app that is not the next version of this one. It was deleted."
 msgstr "Хабын илгээсэн апп энэ аппын дараагийн хувилбар биш байсан тул устгалаа."
 
 #: apps/mobile/src/hub/unwrap.ts
@@ -17154,8 +17151,8 @@ msgid "The phone has no apps to show."
 msgstr "Утсанд харуулах апп алга."
 
 #: apps/mobile/src/explained/facts.ts
-msgid "The phone looks for the hub about every 15 minutes."
-msgstr "Утас хабыг ойролцоогоор 15 минут тутамд хайдаг."
+msgid "The phone looks for the hub about every 15 minutes, and sooner when its network changes."
+msgstr "Утас хабыг ойролцоогоор 15 минут тутамд хайдаг. Сүлжээ нь солигдвол түүнээс эрт хайна."
 
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "The phone stopped listening too early. The recording is still here."
@@ -17270,6 +17267,10 @@ msgstr "Shell дууслаа"
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "The shell ended with code {code}"
 msgstr "Shell {code} кодтой дууслаа"
+
+#: apps/mobile/src/features/devices/waking/readiness.ts
+msgid "The signal may not reach it: {title}"
+msgstr "Асаах дохиог хүлээж авахгүй байж магадгүй: {title}"
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "The skills of Claude Code and Codex on your computers appear here."
@@ -17793,7 +17794,7 @@ msgid "This device is offline."
 msgstr "Энэ төхөөрөмж холболтгүй байна."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
-msgid "This device uses {current} now. Drafts and unfinished transfers go along only if it is the same hub."
+msgid "This device uses {current} now. Drafts and unfinished transfers are kept only if it is the same hub."
 msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт зөвхөн ижил хаб бол хамт шилжинэ."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
@@ -17964,7 +17965,7 @@ msgstr "Энэ хуудас хаагдсан"
 
 #: apps/mobile/src/page/missing-script.tsx
 #: apps/mobile/src/page/tell-missing.ts
-msgid "This page is older than the hub. Load the page again to go on."
+msgid "This page is older than the hub. Load the page again to continue."
 msgstr "Энэ хуудас хабаас хуучин байна. Үргэлжлүүлэхийн тулд дахин ачаална уу."
 
 #: apps/mobile/src/components/app-error-boundary.tsx
@@ -20003,7 +20004,7 @@ msgstr "{provider} юу хийж болох вэ"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
 #, fuzzy
-msgid "What a device or the hub does comes here, such as a computer that was woken."
+msgid "What a device or the hub does appears here, such as a computer that was woken."
 msgstr "Төхөөрөмж эсвэл хабын хийсэн үйлдэл энд гарна, жишээ нь компьютер асаасан."
 
 #: apps/mobile/src/features/agents/use-providers.ts
@@ -20031,15 +20032,15 @@ msgid "What an agent started counts as its own, also builds. What runs in Docker
 msgstr "Build зэрэг агентын эхлүүлсэн бүхнийг агентын хэрэглээнд тооцно. Docker дотор ажиллаж буй зүйлсийг тооцохгүй. Агентыг түр зогсоосон ч тэдгээр нь ажилласаар байна."
 
 #: apps/mobile/src/features/files/transfers/problems.ts
-msgid "What arrived is damaged, so it was thrown away."
+msgid "What arrived is damaged, so it was deleted."
 msgstr "Хүлээн авсан файл гэмтэлтэй байсан тул устгалаа."
 
 #: apps/mobile/src/features/files/transfers/problems.ts
-msgid "What arrived is not the same as the file, so the hub threw it away."
+msgid "What arrived is not the same as the file, so the hub deleted it."
 msgstr "Хүлээн авсан файл эх файлтай таараагүй тул хаб устгалаа."
 
 #: apps/mobile/src/features/files/transfers/transfer-row.tsx
-msgid "What arrived of \"{name}\" is thrown away."
+msgid "What arrived of \"{name}\" is deleted."
 msgstr "“{name}” файлын хүлээн авсан хэсгийг устгана."
 
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
@@ -20203,11 +20204,9 @@ msgstr "Юуг блоклох вэ"
 msgid "What to show"
 msgstr "Юуг харуулах"
 
-#: apps/mobile/src/features/share/share-receiver.tsx
-#: apps/mobile/src/features/share/share-sheet.tsx
-#, fuzzy
-msgid "What was shared could not be opened"
-msgstr "Хуваалцсан зүйлийг нээж чадсангүй"
+#: apps/mobile/src/features/hub-status/hub-screen.tsx
+msgid "What uses the space"
+msgstr "Юу зай эзэлж байна"
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
@@ -20407,10 +20406,6 @@ msgstr "Хэнээс асуух"
 #, fuzzy
 msgid "Who opened, allowed or changed something in the last 180 days. Texts, commands and names of files are not in here."
 msgstr "Сүүлийн 180 хоногт хэн юу нээсэн, зөвшөөрсөн эсвэл өөрчилсөн. Текст, command, файлын нэр энд байхгүй."
-
-#: apps/mobile/src/features/share/share-sheet.tsx
-msgid "Whoever has room answers"
-msgstr "Үлдэгдэлтэй нь хариулна"
 
 #: apps/mobile/src/features/agents/questions/who-answers-sheet.tsx
 msgid "Whoever has the most usage left"

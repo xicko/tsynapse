@@ -34,7 +34,7 @@ internal abstract class ServiceWorker(context: Context, parameters: WorkerParame
       logFailure(javaClass.simpleName, failure)
       false
     }
-    if (!done && asksTheHub) Services.of(applicationContext).earlyLook.hubWasSilent()
+    if (!done && asksTheHub) Services.of(applicationContext).connection.earlyLook.hubWasSilent()
     if (!done && runAttemptCount + 1 < mostAttempts) return Result.retry()
     if (!done) gaveUp(Services.of(applicationContext))
     return Result.success()
@@ -69,7 +69,7 @@ internal class InboxWorker(context: Context, parameters: WorkerParameters) : Ser
 internal class CopyWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override val asksTheHub = true
 
-  override suspend fun run(services: Services): Boolean = services.arrivals.look()
+  override suspend fun run(services: Services): Boolean = services.clipboard.arrivals.look()
 }
 
 internal class LostMessagesWorker(context: Context, parameters: WorkerParameters) :
@@ -114,11 +114,15 @@ internal open class ConnectionWorker(context: Context, parameters: WorkerParamet
   protected open val isEarly = false
 
   override suspend fun run(services: Services): Boolean {
-    if (services.connection.watch.check() != Connection.OK) return true
+    if (services.connection.watch.check(isEarly) != Connection.OK) return true
     services.transfers.engine.wake()
     services.deliver()
     return true
   }
+}
+
+internal class EarlyConnectionWorker(context: Context, parameters: WorkerParameters) : ConnectionWorker(context, parameters) {
+  override val isEarly = true
 }
 
 internal class HubAwayWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {

@@ -135,7 +135,7 @@ function useCopyForOthers(given: Given): () => Promise<boolean> {
     try {
       return await sharePicture(await contentOf(picture.uri));
     } catch {
-      showToast({ title: t`What was shared could not be opened`, tone: 'error' });
+      showToast({ title: t`Could not open what was shared`, tone: 'error' });
       return false;
     } finally {
       discardGiven(given);
@@ -143,21 +143,21 @@ function useCopyForOthers(given: Given): () => Promise<boolean> {
   };
 }
 
-function leftOutOf({ words, text, caption }: Given): string {
-  if (caption) return ', no text';
-  return words === text ? '' : ', no title';
+function forOthers({ words, text, caption }: Given): string {
+  if (caption) return t`For your other devices, no text`;
+  return words === text ? t`For your other devices` : t`For your other devices, no title`;
 }
 
 function ClipboardChoice({ given, onChoose }: ChoicesProps) {
   const copyForOthers = useCopyForOthers(given);
   const copy = async () => {
-    if (await copyForOthers()) showToast({ title: 'Copied for your other devices' });
+    if (await copyForOthers()) showToast({ title: t`Copied for your other devices` });
   };
   return (
     <Row
-      title="Clipboard"
-      detail={`For your other devices${leftOutOf(given)}`}
-      icon={ClipboardCopy}
+      title={t`Clipboard`}
+      detail={forOthers(given)}
+      icon="clipboard"
       onPress={() => onChoose(() => void copy())}
     />
   );

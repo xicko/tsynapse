@@ -43,7 +43,7 @@ const (
 	scheduleDeleted = "its schedule was deleted"
 )
 
-var errSentAlready = errors.New("this prompt went out already, write a new one")
+var errSentAlready = errors.New("this prompt was sent already, write a new one")
 
 func (s *Service) expectPrompts() {
 	poke.Send(s.prompted)

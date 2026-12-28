@@ -64,10 +64,10 @@ func disksOf(row store.Node) ([]NodeDisk, error) {
 func (s *session) disks(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var report nodelink.Disks
 	if len(body) > helloLimit || json.Unmarshal(body, &report) != nil || !areDisks(report.Disks) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the room on the disks is not valid")
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the disk space is not valid")
 	}
 	if link := s.link.Load(); link == nil || !s.service.registry.Holds(link) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the room on the disks needs a hello before it")
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the disk space needs a hello before it")
 	}
 	kept := make([]keptDisk, 0, len(report.Disks))
 	for _, disk := range report.Disks {

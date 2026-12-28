@@ -152,7 +152,7 @@ function Connection({ shell, state }: DesktopProps) {
       />
       <BelowRow>
         <NodeStatusText report={state.nodeReport} />
-        <Reveal open={isElsewhere} inGap="$2">
+        <Reveal open={isElsewhere && status.holder === 'service'} inGap="$2">
           <ConnectedElsewhere />
         </Reveal>
       </BelowRow>

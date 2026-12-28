@@ -132,7 +132,11 @@ function FoldedParts({ session, computer }: FoldedPartsProps) {
   return (
     <InTheDetails>
       <ProjectLine session={session} />
-      <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
+      <SessionTasks
+        inDetails
+        tasks={session.tasks}
+        rests={session.state !== 'working' || session.continues !== undefined}
+      />
       <PageColumn kind="text" px="$4" py="$2">
         <RunningSites session={session} computer={computer} />
       </PageColumn>

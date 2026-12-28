@@ -193,6 +193,7 @@ The keys make sure that nobody changes a release later. What the build itself ta
 - **The Android app** takes its libraries only from Google, Maven Central and React Native, not from JitPack, where anybody can publish. Gradle itself has a checksum, its libraries have none. What Maven Central has once does not change.
 - **The tools of the AppImage have a fixed version and a checksum** in `deploy/release/appimage.mjs`, also the small program with which every AppImage begins. The build gets no other tool.
 - **The key of the desktop app comes in last,** when everything is compiled. What takes part before that does not find it in its environment.
+- **The checks on GitHub may only read.** They have no key and build no release, and each action from outside is named by its commit. Never give a public repository a runner of your own, because a pull request of a stranger runs programs on it.
 - **The computer that builds is the limit.** Its keys lie there without a password, and each package that takes part in a build runs as the same user. Whoever controls one of them can change the release or look for the keys.
 
 ## Updates of the nodes

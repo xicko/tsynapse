@@ -137,7 +137,7 @@ test('a shared picture that its app took back is not sent, and says so', async (
   const picture = await fileWith('back.png', 'image/png');
   share({ files: [{ ...picture, uri: `${picture.uri}.gone` }] });
   await press(/^Clipboard/);
-  expect(await screen.findByText('What was shared could not be opened')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not open what was shared')).toBeOnTheScreen();
   expect(sent()).toEqual([]);
 });
 

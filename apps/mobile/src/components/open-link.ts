@@ -9,11 +9,11 @@ import { revealHidden } from './plain-text';
 const onlyPlainLetters = /^[!-~]*$/;
 
 function whereItLeads(host: string | undefined): string {
-  if (host === undefined) return t`It writes a mail.`;
+  if (host === undefined) return t`It opens a new mail.`;
   const looksLikeAnother = !onlyPlainLetters.test(host) || /(?:^|\.)xn--/i.test(host);
   const shown = revealHidden(host);
   return [
-    t`It leads to ${shown}.`,
+    t`It opens ${shown}.`,
     looksLikeAnother && t`Some of its letters can look like those of another address.`,
   ]
     .filter(Boolean)

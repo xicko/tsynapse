@@ -237,7 +237,7 @@ test('without a computer for agents a rule says that it starts none', async () =
   await screen.findByRole('radio', { name: 'phone' });
   pick('checkbox', 'Start an agent');
   expect(await screen.findByText(/^No computer runs agents yet\./)).toBeOnTheScreen();
-  expect(screen.queryByRole('radio', { name: 'Where it fits' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'The hub chooses' })).toBeNull();
 });
 
 test('a problem starts an agent with a task', async () => {

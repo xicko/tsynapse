@@ -44,7 +44,7 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
 
   if (question) return question;
   const message = current
-    ? t`This device uses ${current} now. Drafts and unfinished transfers go along only if it is the same hub.`
+    ? t`This device uses ${current} now. Drafts and unfinished transfers are kept only if it is the same hub.`
     : t`Only connect to a hub that is yours. It gets the notifications and files you share.`;
   return (
     <EmptyState title={current ? t`Use another hub?` : t`Connect to this hub?`} message={message}>

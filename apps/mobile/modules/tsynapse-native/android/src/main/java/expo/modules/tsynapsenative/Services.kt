@@ -12,10 +12,7 @@ import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
 import expo.modules.tsynapsenative.chat.ChatApi
-import expo.modules.tsynapsenative.clipboard.Arrivals
-import expo.modules.tsynapsenative.clipboard.ClipApi
-import expo.modules.tsynapsenative.clipboard.TrustedApps
-import expo.modules.tsynapsenative.clipboard.WaysToSend
+import expo.modules.tsynapsenative.clipboard.SharedClipboard
 import expo.modules.tsynapsenative.commands.Commands
 import expo.modules.tsynapsenative.connection.HubConnection
 import expo.modules.tsynapsenative.connection.TailnetLink
@@ -229,7 +226,7 @@ internal class Services(
     deliverLater = schedule::deliver,
   )
   private val network: NetworkWatch = NetworkWatch(context, News())
-  val connection = HubConnection(context, settings, hub, tailnet, root, rootMemory, thisApp, network::hasInternet)
+  val connection = HubConnection(context, settings, hub, tailnet, root, rootMemory, thisApp, network::hasInternet, schedule::lookForTheHub)
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
   private val screenshotMemory = ScreenshotMemory(database)
   val transfers: Transfers = Transfers(
@@ -284,11 +281,13 @@ internal class Services(
     wasRead = readMessages::wasRead,
     endsAnOutage = connection.watch::endsAnOutage,
     blink = schedule::blink,
+    settings = settings,
+    askWhatIsOver = schedule::askWhatIsOver,
   )
   val lostMessages = LostMessages(settings, hub, shade, removals, show = arriving::show)
   private val catchUp = CatchUp(push, lostMessages, scope)
   val messagesBack =
-    MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain, takeBack = ::takeAway)
+    MessagesBack(settings, hub, kept, { Channels.isShown(context, it.channel) }, arriving::showAgain, arriving::takeAway)
   val tags = TagApi(quickCalls)
   val clipboard = SharedClipboard(context, settings, quickCalls, network, schedule::takeCopy)
   private val answersFromElsewhere = AnswersFromElsewhere(
@@ -299,7 +298,8 @@ internal class Services(
     deviceId = { if (hub.knowsThisDevice()) settings.deviceId else null },
     shown = MirrorListener::shownNow,
   )
-  val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
+  val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
+  val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
   val rest = Rest(transfers.engine::isMoving)
   val failures = AppFailures(context, database)
   val updates = Updates(
@@ -322,8 +322,8 @@ internal class Services(
     scope.launch(Dispatchers.IO) { updates.processStarted() }
   }
 
-  fun useHub(hubUrl: String) {
-    if (settings.useHub(hubUrl)) {
+  fun useHub(hubUrl: String, before: String? = null) {
+    if (settings.useHub(hubUrl, before)) {
       connection.hubChanged()
       kept.forgetAll()
       atWork.forget()
@@ -360,19 +360,6 @@ internal class Services(
     lostMessages.wereLost()
     settings.forgetSentPushToken()
     schedule.bringBackMessages()
-  }
-
-  fun takeBack(withdrawal: Withdrawal) {
-    takeAway(withdrawal)
-    val isAll = withdrawal.wholeSince <= settings.tookBackAt
-    settings.tookBackAt = maxOf(settings.tookBackAt, withdrawal.sentAt)
-    if (!isAll) schedule.askWhatIsOver()
-  }
-
-  private fun takeAway(withdrawal: Withdrawal) {
-    shade.takeBack(withdrawal)
-    bubbles.takeBack(withdrawal)
-    kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
   }
 
   private fun forgetWhatThisHubSent() {
@@ -488,7 +475,7 @@ internal class Services(
 
     override fun lost() = tailnet.changed()
 
-    override fun networkChanged() = earlyLook.networkChanged()
+    override fun networkChanged() = connection.earlyLook.networkChanged()
 
     override fun tailnetCameUp() {
       tailnet.cameUp()

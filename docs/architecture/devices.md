@@ -6,10 +6,10 @@ What the hub knows about a device, where it is, and how a computer is woken and 
 
 The list of devices comes from the Tailscale daemon on the computer of the hub, over its local socket. This needs no key for the admin API and no request to a server of Tailscale. Tailscale knows the name, the owner, the operating system and the addresses, but almost nothing about the hardware.
 
-- **The rest a device says by itself** as `facts`, a computer in the greeting of its node and an Android device over REST. They are shown, and they say what the app there can take, such as files or copied texts. Nothing decides by them who may do what, because a device could say anything.
-- **A name of its own** (`displayName`) is used in every list and message. The name on the tailnet stays, because it is the address.
-- **Its language** (`config.language`) is told by the app that runs on it, whenever the app shows another one than the hub knows. It only decides in which language the hub writes to this device. Without it, and for a language that the hub does not have, that is English.
-- **A computer with a connected node is online,** whatever Tailscale says. Tailscale can lose its line to its own server while everything else goes on.
+- **Devices report further information** as `facts`, a computer in the handshake of its node and an Android device over REST. It is displayed, and it says what the app there can receive, such as files or copied text. It never affects permissions, because a device could report anything.
+- **A custom name** (`displayName`) is used in every list and message. The name in the tailnet does not change, because it is the address.
+- **The language of a device** (`config.language`) is reported by its app when it differs from the stored one. It only selects the language of the texts that the hub sends to this device. The default is English, also for a language that the hub does not support.
+- **A computer with a connected node is online,** regardless of what Tailscale reports. Tailscale can lose the connection to its control server while everything else works.
 
 ### Devices of other people
 
@@ -19,12 +19,12 @@ A tailnet can contain devices of people who do not use this hub. The hub does no
 
 Each device has a small animated animal, so that devices are easy to tell apart. It is the same wherever a computer is selected or named: with the devices, the agents and the terminals, and when a file is sent. It stands and blinks while the device is online, swings its tail more often while somebody uses it, walks while agents work on it, hops once when one of them has finished its turn, and sleeps while it is offline. While somebody wakes the device, it stretches and yawns. It is only decoration: the state is always available as text and as a dot, and also for screen readers.
 
-- **The hub gives it** and keeps it with the device, so every app shows the same one, also after another device came or left. No two devices share one while there are enough. The owner can choose another, or none.
-- **Its name is text, not a fixed list.** An app shows the picture of the kind for a name that it does not know. A new character needs its picture and its name in the hub and in the app. A test compares the two.
-- **One with more in its picture is goofy** (`goofy.ts`), so far the chinchilla. It sleeps in one of five poses, chosen by the second in which the device was last seen, so every screen shows the same one and nothing is stored. At rest it makes a short move now and then, but only where it is large: a small one beside a name stays calm, because a list can show it twenty times.
-- **Sharp at every size:** a pixel of the picture is always a whole number of pixels of the screen, so the size follows the screen and is at most the wanted one. A small one beside a name is drawn smooth instead, because whole steps would change its size too much.
-- **All move in one short moment, then stand still.** Between two moments nothing asks for a frame. One that is offline is a single picture without a timer. Nothing moves out of view, below another page or tab, in the background, with fewer animations or in the power saver of a phone.
-- **On Android** a released app has its pictures as resources with a name, and a development build as files. The view (`modules/sprite`) opens both. No property of it may have the name of a style, because React Native would move the view by it.
+- **The hub assigns it** and stores it with the device, so every app shows the same one, also after other devices were added or removed. Two devices only share one if there are not enough. The owner can select another one, or none.
+- **Its name is a string, not an enum.** An app shows a fallback picture for an unknown name. A new character needs its sprite sheet and its name in the hub and in the app. A test compares both.
+- **A character with more frames has additional animations** (`goofy.ts`), currently the chinchilla. It sleeps in one of five poses, selected by the second in which the device was last seen, so every screen shows the same one and nothing is stored. While idle it plays a short animation now and then, but only in large sizes, because a list can show it twenty times.
+- **Pixel-perfect scaling:** a pixel of the sprite is always a whole number of screen pixels, so the size depends on the screen and is at most the requested one. Small sizes next to a name are smoothed instead, because integer scaling would change their size too much.
+- **All animations run at the same moment and then stop.** Between two moments no frame is requested. An offline character is a static picture without a timer. Nothing animates outside of the viewport, below another page or tab, in the background, with reduced motion or in battery saver mode.
+- **On Android** a release build has the sprites as named resources, and a development build as files. The view (`modules/sprite`) supports both. None of its props may have the name of a style, because React Native would apply it to the layout.
 
 ## Places
 
@@ -40,7 +40,7 @@ Two devices are at the same place if they are on the same physical network, such
 
 **Home, away or unknown** (`GET /presence`) describes where the phone is that the owner carries. Home applies immediately, away only after some minutes. If the internet connection at home seems to have failed, or a phone is silent for long, the result is `unknown`, and each feature has to define what happens then.
 
-**A whole place that goes offline is one message,** with the time and the devices in it, and one when it is back. The hub sees no router, so it goes by its devices: all are gone, at least two of them left within 5 minutes, and one is a computer that [should be on](operation.md#problems). Without such a computer nobody knows if they were only turned off. One whose alerts are off proves nothing, unless its owner said that it is always on.
+**When a whole place goes offline, there is one message,** with the time and the devices, and one when it is back. The hub cannot see the router, so it uses the devices: all are offline, at least two of them went offline within 5 minutes, and one of them is an [always-on computer](operation.md#problems). Without such a computer the devices could simply have been turned off. A computer whose alerts are off does not count, unless its owner set it to always on.
 
 - **The message is sent after 5 minutes,** because a router needs some time to restart.
 - **"Now offline" of a single device is delayed by up to 3 minutes** to see whether others follow, and only at a place where this applies. If a node there still responds, the network works, and the message is sent immediately.
@@ -67,20 +67,20 @@ On Linux the node only reads the temperature sensor of the CPU, because reading 
 
 **The history covers 7 days.** The state is stored once a minute and read in intervals, each with the average of its minutes. The free disk space is stored when a computer reports it: once an hour, and within 5 minutes after a change of one percent or when little is left. A longer gap means that the computer was off or offline.
 
-**The largest programs are read only while somebody looks,** and only on a computer that allows terminals. All processes of one program count together, on macOS all of one app. A program has the name of its file, because its title can hold what it was started with. macOS tells only about the programs of the account that the node runs with.
+**The process list is only read while somebody looks at it,** and only on a computer that allows terminals. All processes of one program are combined, on macOS all of one app. A program is shown with the name of its file, because its command line can contain private data. macOS only provides the programs of the user that the node runs as.
 
 **Ending a program needs a confirmation.** The node asks its oldest processes to exit, on Windows by closing their windows, and checks for 3 seconds what is left. Only then does the app offer to force it, with a second confirmation. The node compares the start time of a process right before it ends it, because the system reuses process IDs.
 
 ## Programs after a restart
 
-A computer notes once in 5 minutes what runs on it, only on its own disk (`node/comeback`). After a restart, on Windows after each login, it waits 5 minutes, compares, and tells the hub how much is missing. The hub makes a problem of it. The names stay on the computer and are read while its owner looks.
+A node records once in 5 minutes what runs on its computer, only on its own disk (`node/comeback`). After a restart it waits 5 minutes, compares, and tells the hub how many programs are missing. The hub creates a problem for it. The names stay on the computer and are read while its owner looks at them, if that computer allows terminals. On Windows a new login of the user counts as the restart.
 
-- **What counts** ran for at least 5 minutes before the restart: services, tmux sessions, and programs of the account that held a port below 32768. On Linux these are services that start by themselves or by hand, not those that a socket starts, and none of the type `dbus`. On Windows they start by themselves and are no part of Windows. On macOS they are agents that are not from Apple.
-- **What was closed before** is not missed. Between the last look and the restart are up to 5 minutes, so one that was closed in that time is named too much.
-- **Agents are not in it,** and neither are the servers that they started, because the hub [goes on with them](agents.md) by itself.
-- **A list that cannot be read** after the restart says nothing about its kind until it can be read.
-- **Starting again** is there for a service that the account may start, and for a tmux session. Its windows open in their folders. What ran in them does not start, because a command line can do harm the second time. A program with a port is only named.
-- **It ends** when all runs again, when somebody leaves the rest off, or after 7 days.
+- **What is recorded:** programs that ran for at least 5 minutes before the restart: services, tmux sessions, and processes of the user that listened on a port below 32768. On Linux these are services that are enabled or were started manually, not those that a socket activates, and none of the type `dbus`. On Windows they are automatic services that are not part of Windows. On macOS they are launch agents that are not from Apple.
+- **Programs that were closed before the restart** are not reported. There can be up to 5 minutes between the last record and the restart, so a program that was closed in that time is reported by mistake.
+- **Agents are excluded,** and so are the servers that they started, because the hub [resumes them](agents.md) automatically.
+- **If a list cannot be read** after the restart, nothing is reported for this kind until it can be read.
+- **Starting again** is offered for a service that the user may start, and for a tmux session. Its windows open in their folders. The programs in them are not started, because running a command a second time can do harm. A process with a port is only listed.
+- **The problem is closed** when everything runs again, when somebody dismisses the rest, or after 7 days.
 
 ## Which device is in use
 
@@ -88,26 +88,26 @@ A computer notes once in 5 minutes what runs on it, only on its own disk (`node/
 
 When a file or a page is sent, the device in use is listed first with the same label. The last target of a file stays selected.
 
-- **Only that, and only now.** The hub keeps it in memory, without a history and without what is done there. Only the owner of the device reads it.
-- **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once. On Linux only GNOME says when the last key was. On another desktop a computer counts as in use until the desktop tells `logind` that it rests, and as unknown when it never does.
-- **Input from another computer does not count.** macOS counts only what its own keyboards and mice do. On Windows and Linux a session that is shown elsewhere is not in use. What a program types into the session itself cannot be told apart there.
-- **A phone says it only after its owner turned that on,** with a switch on its own page. It then means a screen that is on and unlocked for more than 3 seconds. Android tells the app so while the app may read notifications, otherwise it counts only while the app is open. An iPhone does not say it.
-- **A phone that is controlled from elsewhere is not in use.** The hub ends it with the first command or when its screen opens elsewhere, and does not believe the phone until a minute after the end.
-- **A phone in use quiets the other phones only with [Ring where I am](push.md#how-a-message-goes-out).** It says `phonesRing`, so the hub can tell it from a computer, which quiets them by itself.
-- **Silence is not use.** A device that does not say it again is forgotten, a computer after some minutes, a phone after 10, so a phone sends nearly nothing.
-- **It waits instead of asking.** The system tells about a lock. The last input is read only when the answer can have changed.
+- **Only the current state.** The hub keeps it in memory, without a history and without any detail about the activity. Only the owner of the device can read it.
+- **In use** means keyboard or mouse input within the last 2 minutes, an unlocked session, and that this user session is in the foreground. Locking the screen ends it immediately. On Linux only GNOME reports the last input. On another desktop a computer counts as in use until the desktop reports to `logind` that it is idle, and as unknown if it never does.
+- **Input from another computer does not count.** macOS only counts its own keyboards and mice. On Windows and Linux a remote session is not in use. Input that a program generates in the session itself cannot be distinguished there.
+- **A phone only reports it after its owner enabled that,** with a switch on its page. It then means a screen that is on and unlocked for more than 3 seconds. Android provides this while the app may read notifications, otherwise it only counts while the app is open. An iPhone does not report it.
+- **A phone that is controlled remotely is not in use.** The hub ends the state with the first command or when its screen is opened elsewhere, and ignores reports of the phone until a minute after that.
+- **A phone in use only silences the other phones with [Ring where I am](push.md#sending).** It sends `phonesRing`, so that the hub can distinguish it from a computer, which silences them by default.
+- **The state expires** if it is not repeated, for a computer after some minutes, for a phone after 10, so a phone sends almost nothing.
+- **It uses events instead of polling where possible.** The system reports a lock. The last input is only read when the result can have changed.
 
 ## Waking computers
 
 A node reports the network cards of its computer and their networks, so that a computer can be woken when it is off, without entering a MAC address.
 
-- **Only real cards count,** with their permanent address. A private Wi-Fi address changes and is refused. A typed address always wins.
-- **Nodes on the same network send,** and the app says before the press who that is. When nobody there can, all other computers try, and the app names the one that was there last.
-- **A computer without a node** is found by a trusted neighbour, or by a rooted phone. An answer counts only when Tailscale reached the computer directly at that address. So a virtual machine never gets the card of its host.
-- **macOS asks before a program may use the local network.** The node opens a socket as soon as it is linked, so that the question comes while somebody is there.
-- **Whether a computer is ready to wake** is read while it is on, and nothing is changed. What could not be read is `unknown`, and then it is never called ready. No system tells whether the BIOS or UEFI leaves the card powered.
-- **The hub says how it ended.** It repeats the signal for a minute and waits until Tailscale sees the computer. It also says whether a computer on the same network sent it, because only that one is sure to have reached it.
-- **"Wake and …" is a wish of the open page,** not of the hub. It ends after 5 minutes, when the page is left, or when what was asked changes, so nothing starts that nobody looks at.
+- **Only physical cards count,** with their permanent address. A randomized Wi-Fi address changes and is rejected. A manually entered address always wins.
+- **Nodes on the same network send the packet,** and the app shows before the press which one it is. If none is available, all other computers try, and the app shows the one that was there last.
+- **A computer without a node** is found by a trusted node on the same network, or by a rooted phone. A result only counts if Tailscale reached the computer directly at that address. So a virtual machine never gets the address of its host.
+- **macOS asks before a program may use the local network.** The node opens a socket as soon as it is connected, so that the dialog appears while somebody is there.
+- **Whether a computer is ready to wake** is checked while it is on, and nothing is changed. A value that could not be read is `unknown`, and then the computer is never shown as ready. No system reports whether the BIOS or UEFI keeps the card powered.
+- **The hub reports the result.** It repeats the packet for a minute and waits until Tailscale sees the computer. It also reports whether a computer on the same network sent the packet, because only then did it certainly arrive.
+- **"Wake and …" belongs to the open page,** not to the hub. It is cancelled after 5 minutes, when the page is closed or the request changes, so nothing starts without a user who sees it.
 
 ## Turning computers off
 
@@ -123,19 +123,19 @@ A node reports the network cards of its computer and their networks, so that a c
 
 ## Installed programs
 
-The hub remembers which programs each computer has that allows terminals, so that the list is there on the day a computer breaks. It asks once a week, and a list is not lost when a manager does not answer or the disk was wiped.
+The hub stores the list of installed programs of each computer that allows terminals, so that it is available when a computer breaks. It is updated once a week, and is kept if a package manager does not respond or the disk was wiped.
 
 - **Only names are transferred,** and the node and the hub both validate their format. A Brewfile is Ruby code, and a list can contain a URL with credentials.
 - **tsynapse installs nothing.** *Set up like another computer* writes a file there and types one command into a terminal. The owner reads it, presses Enter and enters the password there.
 
 ## Device tools for agents
 
-A session that may do more than read has tools to list devices, wake one, send a file to one, run one command on another computer, and suggest a [rule](rules.md). `agentUse` of a device says `ask` (the default), `allow` or `never`. A command and a rule ask also with `allow` and in `auto`.
+A session that is not read-only has tools to list devices, wake one, send a file to one, run one command on another computer, and suggest a [rule](rules.md). The setting `agentUse` of a device is `ask` (the default), `allow` or `never`. A command and a rule need permission also with `allow` and in `auto`.
 
-- **The hub decides that it has to ask, and the computer of the agent asks,** as for any other request of the session. A yes counts for exactly this question. For a command the owner can also say that it counts for the same one until the program of the session ends.
-- **Nobody is asked in vain:** what cannot work is said to the agent before the owner hears of it.
-- **Claude Code gives up a silent tool after 5 minutes by itself,** and Codex after the limit in its settings. The node sets a longer one for this server in both, because an answer may take hours.
+- **The hub decides that a permission is needed, and the node of the agent requests it,** like any other request of the session. An approval applies to exactly this request. For a command the owner can extend it to the same command until the process of the session ends.
+- **The owner is only asked if the action can work.** Otherwise the agent gets the error immediately.
+- **Claude Code has a default timeout of 5 minutes for a tool,** and Codex uses the one in its settings. The node configures a longer one for this server in both, because an answer may take hours.
 
 ## NFC tags
 
-A person holds the unlocked phone on a sticker, and the hub wakes a computer, runs a job or starts [rules](rules.md). The sticker has only a code and the name of the app, so Android opens it without a question. Waking and jobs go through `core.Actions`. Rules hear of each tap from the tag itself. A tag for a prompt asks for the lock of the app first. A tag without a name of its own is called after what it does, and one that only starts rules is a sticker, in the language of who reads it, as a [rule](rules.md) is. An iPhone and the web can neither write nor tap.
+A person holds the unlocked phone on a sticker, and the hub wakes a computer, runs a job or starts [rules](rules.md). The sticker only contains a code and the package name of the app, so Android opens it without a dialog. Waking and jobs use `core.Actions`. Rules receive each tap from the tag itself. A tag that starts an agent asks to unlock the app first. A tag without a custom name is named after its action, one that only starts rules is a "Sticker", in the language of the reader, like a [rule](rules.md). An iPhone and the web can neither write nor read tags.

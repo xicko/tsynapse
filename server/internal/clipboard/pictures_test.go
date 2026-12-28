@@ -269,9 +269,13 @@ func TestWithoutItsOwnSwitchAPictureArrivesOnlyByHand(t *testing.T) {
 	r := newPictureRig(t)
 	r.fixture.Settings.Values.ClipboardPicturesByThemselves = false
 	text := r.copies(laptop, "a text")
+	r.fixture.Devices.Items = []core.Device{{ID: "pocket1", Name: "pocket1", OwnerLogin: laptop.Login, ReceivesCopies: true}}
 	sent := r.shoots(laptop, screenshot(t, 1))
 	if latest := coretest.Decode[Clip](t, r.as(desk).Get("/clips/latest"+withPictures).Body.Bytes()); latest.ID != text.ID {
 		t.Fatalf("a device puts %+v into its clipboard", latest)
+	}
+	if told := r.fixture.Push.Nudged(core.NudgeClipboard); len(told) != 0 {
+		t.Errorf("told %q of a picture that does not arrive", told)
 	}
 	r.wantPictures(sent)
 }

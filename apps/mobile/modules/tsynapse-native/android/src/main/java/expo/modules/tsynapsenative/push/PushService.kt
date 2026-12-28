@@ -37,9 +37,9 @@ internal class PushService : FirebaseMessagingService() {
     if (!services.seal.fits(message.data)) return services.messageWasRefused()
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
-    services.earlyLook.messageArrived()
+    services.connection.earlyLook.messageArrived()
     when (message.data[NUDGE]) {
-      FILES -> return services.lookForFiles()
+      FILES, OFFERS -> return services.lookForFiles()
       CLIPBOARD -> return services.clipboard.arrivals.lookSoon()
       ANSWERS -> return services.carryOutAnswers()
     }

@@ -9,7 +9,7 @@ const withheld = [
 ] satisfies Node['withheldCapabilities'];
 
 const pages = [
-  ['/agents?tab=unpushed', 'No computer to look at'],
+  ['/agents?tab=unpushed', 'No computer to check'],
   ['/agents?tab=load', 'No computer to measure'],
   ['/agents?tab=limits', 'No accounts yet'],
   ['/settings/skills', 'No computer runs agents'],

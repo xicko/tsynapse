@@ -4,30 +4,30 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 
 ## Installation and updates
 
-- **A release is one archive** with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit of `main` on which `pnpm verify --all` passed. The list of its programs is signed with a key that stays outside of the repository. The programs and the Android app lie packed in it and on the hub, which unpacks them only for a client that does not take gzip. The programs for macOS 12 come from the same source with the older modules in `server/monterey`. `pnpm release --publish` also puts it on GitHub, where [`install.sh`](../security.md#the-command-from-github) fetches it.
-- **The app for macOS may be older than the release,** because only a Mac can build it. It waits in `~/tsynapse/macos` with the signed list that it came with. `pnpm release --only-macos` adds a newer one while the hub runs.
-- **The hub runs in Docker on the network of its host,** because it has to see the Tailscale address of every caller. It ends when that address or its name changes, or when Tailscale is silent for 20 seconds, and Docker starts it again with the present ones.
-- **Its image comes from `docker import`.** Each `docker build` left about 1.6 GB in a cache that all projects on that computer share. Only the release that runs and the one before stay.
-- **Postgres has no network.** The hub reaches it through a socket in a shared volume, with a password that the first install makes up.
-- **`tsyn install`** sets up a systemd user unit, a launchd agent or a scheduled task. Doing it again updates the program and keeps the settings. When the hub is another device than before, the node keeps only `battery`. Everything else and its folders are gone until they are named again, and the command says what is off.
-- **An installation asks the running node what would end,** such as agents, terminals and transfers. Then somebody chooses to wait, to end it now or to stop. The terminal or agent in which the command was typed is never waited for. While it waits, the node goes on as usual. As soon as nothing is left, it takes nothing new until the new start.
-- **An update of the hub** saves the data, runs `tsyn migrate` and then changes the version. When a step before that change fails or is interrupted, `hub.sh` starts the old version again, with the saved data if the database had already changed. When only the new version does not start, `hub.sh` says so, and `hub.sh back` goes back.
-- **Going back keeps the data,** because most migrations only add something. One that an older hub cannot live with writes its number into `breaking_migrations`, and the older hub then refuses that database.
-- **Another major version of Postgres** cannot read the data of the one before. `hub.sh` refuses such a release. The first one that has it must bring its own way over.
-- **A new Android app** reaches the other phones only after one of them has tried it (`internal/apptrials`). A phone for tests goes first, and the one that the owner carries goes last. Some minutes on its screen without a fault are enough, or half a day without one. Two faults end the trial with a message, and the others keep their version. A phone that takes the new app and does not say a word counts as a failure too, because an app that cannot start cannot say so.
-- **Nobody waits for ever.** A turn without an end goes to the next phone, a phone whose own app keeps failing takes the newest one in any case, and a press on the phone or "Give it to all now" on the page of the hub ends the wait. With one phone nothing waits.
-- **An open page** fetches the files of the new version one after another and stays usable meanwhile. Then it loads itself again, or offers it while something would be lost or when a file did not come.
+- **A release is one archive** with the hub, the web app and `tsyn` for every system, built by `pnpm release` from a commit of `main` that passed `pnpm verify --all`. The manifest of its binaries is signed with a key that is stored outside of the repository. The binaries and the Android app are stored compressed, in the archive and on the hub, which only decompresses them for clients without gzip support. The binaries for macOS 12 are built from the same source with the older modules in `server/monterey`. `pnpm release --publish` also uploads the release to GitHub, where [`install.sh`](../security.md#the-command-from-github) downloads it.
+- **The macOS app can be older than the release,** because it can only be built on a Mac. It is stored in `~/tsynapse/macos` with its own signed manifest. `pnpm release --only-macos` adds a newer one while the hub runs.
+- **The hub runs in Docker with host networking,** because it has to see the Tailscale address of every caller. It exits when that address or its name changes, or when Tailscale does not respond for 20 seconds, and Docker restarts it with the current values.
+- **Its image is created with `docker import`.** Each `docker build` left about 1.6 GB in a build cache that all projects on that computer share. Only the current release and the previous one are kept.
+- **Postgres has no network access.** The hub connects through a Unix socket in a shared volume, with a password that the first installation generates.
+- **`tsyn install`** creates a systemd user unit, a launchd agent or a scheduled task. Running it again updates the binary and keeps the settings. If it connects to another hub than before, the node only keeps the capability `battery`. All other capabilities and their folders have to be set again, and the command lists them.
+- **The installer asks the running node for active work,** such as agents, terminals and transfers. The user can then wait, stop the work or cancel. The terminal or agent in which the command was entered does not count. While the installer waits, the node works as usual. As soon as nothing is active, it starts nothing new until the restart.
+- **An update of the hub** creates a backup, runs `tsyn migrate` and then switches the version. If a step before that switch fails or is interrupted, `hub.sh` starts the old version again, with the restored data if the database had already changed. If only the new version does not start, `hub.sh` says so, and `hub.sh back` returns to the old one.
+- **A rollback keeps the data,** because most migrations only add something. A migration that is not backward compatible writes its number to `breaking_migrations`, and an older hub then refuses that database.
+- **A new major version of Postgres** cannot read the data of the previous one. `hub.sh` rejects such a release. The first release that contains one has to include its own migration path.
+- **A new Android app is rolled out in stages** (`internal/apptrials`): the other phones only get it after one phone has run it successfully. The first phone is a test phone if there is one, and the one that the owner carries is the last. Some minutes in the foreground without an error are enough, or half a day without one. Two errors stop the rollout with a message, and the others keep their version. A phone that installs the new app and stays silent counts as failed, too, because an app that cannot start cannot report it.
+- **No phone waits forever.** If the first phone does not finish, the next one follows. A phone whose own app keeps failing always installs the newest version. A press on the phone or "Give it to all now" on the page of the hub ends the wait. With only one phone there is no rollout.
+- **An open page** downloads the files of the new version in the background and stays usable. Then it reloads, or offers this if unsaved input would be lost or a file could not be downloaded.
 
 ## Backups
 
-- **What is in one:** the version, each table as compressed `COPY` text, and a checksum of each part. A complete file, as `tsyn backup` writes it, also has the content of every file.
-- **The vault** is `.backups` in `TSYN_FILES_DIR`. A backup there names the contents by their SHA-256, and `contents/<sha256>` is a hard link to the file of the hub. So it costs nothing until the hub deletes that file.
-- **A name without `.part` means complete.** Everything is written under another name, read again and compared, and only then renamed. What a crash left is removed the next time.
-- **When:** once a day at the chosen hour. One that was missed is made up for. After a failure the hub tries again after 10, 30 and 90 minutes and then every 2 hours.
-- **Checks:** new contents are read again at once, all others once a week. Once a week the newest backup is restored into a second database, which is deleted again. A damaged content is set aside, and the next backup saves it again if the hub still has it.
-- **Room:** a backup leaves at least 512 MiB free, and uploads leave 1 GiB, so a disk that uploads filled still has room for one. When it does not fit, the oldest go, but never the last two good ones, and never the last one from before an update until it is 14 days old.
-- **A restore** fills a second database, checks everything, migrates it, and only then swaps the two by name. When the power fails on the way, the data from before is whole, and the hub removes at its next start what the restore left on the disk. A backup of an older version works. In one of a newer version, what this hub does not know is left out and named. Rows that only the newer version allows come back too.
-- **[Previews of files](files.md)** never stop anything. A lost one is left out and is not counted as a lost file.
+- **Content:** the version, each table as compressed `COPY` text, and a checksum of each part. A full backup in one file, as created by `tsyn backup`, also contains the content of every file.
+- **Location:** `.backups` in `TSYN_FILES_DIR`. A backup there refers to file contents by their SHA-256, and `contents/<sha256>` is a hard link to the file of the hub. So it needs no additional space until the hub deletes that file.
+- **A name without `.part` means complete.** Everything is written under a temporary name, read again, compared, and only then renamed. The next backup removes files that a crash left.
+- **Schedule:** once a day at the selected hour. A missed backup is made up for. After a failure the hub retries, first after 10 minutes and later every 2 hours.
+- **Verification:** new contents are read again immediately, all others once a week. Once a week the newest backup is restored into a temporary database. A corrupt content is quarantined, and the next backup saves it again if the hub still has it.
+- **Disk space:** a backup leaves at least 512 MiB free, and uploads leave 1 GiB, so there is still space for a backup on a disk that uploads have filled. If a backup or an upload does not fit, the oldest backups are deleted, but never the last two good ones, and never the last one from before an update until it is 14 days old.
+- **A restore** fills a second database, verifies everything, migrates it, and only then swaps the two databases. If the power fails during a restore, the previous data stays intact, and the hub deletes the remains of the restore at its next start. A backup of an older version works. From a backup of a newer version, the restore skips data that this hub does not know, and lists it. Rows that only the newer version allows are restored, too. A damaged or missing file affects only itself: the restore takes it from the hub if the hub still has it with the same SHA-256, and names the others, which `--without-missing` skips. The tables come before the files in a full backup, so this also works with one that was cut off. A damaged table stops the restore. If the newer version contains a breaking migration, the hub refuses the backup.
+- **[Previews of files](files.md)** never block a backup. A missing one is skipped and does not count as a lost file.
 
 **A second location.** A computer that is [allowed](../security.md#copies-of-the-backups) to keep copies downloads the newest backup automatically, after each one and once an hour, so that it catches up after it was off. Interrupted downloads resume. It keeps the last 14 copies and verifies them like the hub. The computer keeps 2 to 5 GB of its disk free and deletes older copies for that, but never the last two. If a content arrives corrupt, the hub verifies its file and creates a new backup immediately. `tsyn copies --export` creates the full backup file that `hub.sh restore` reads.
 
@@ -35,12 +35,12 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 
 ## What is kept, and for how long
 
-The hub has to fit on a small server for years, so what machines write into the database has an end. The chat and pinned sessions stay until somebody deletes them:
+The hub has to run on a small server for years, so nothing in the database grows without a limit, except what the owner keeps on purpose, such as a pinned session:
 
 | Kind | Kept |
 | --- | --- |
 | Previews of files | with the file, on the disk, about 16 KB each |
-| Output of agents | 90 days or the time in the settings. The session itself stays for a year, or without end when its output is kept without end or somebody pinned it |
+| Output of agents | 90 days or the time in the settings. The session itself stays for a year, or without a limit if its output has none or the session is pinned |
 | Messages of the chat | until somebody deletes them. Between two devices also until both have been out of the tailnet for 90 days |
 | Notifications | 30 days, or `TSYN_NOTIFICATION_RETENTION` |
 | Audit log | 180 days |
@@ -65,10 +65,10 @@ Data that tsynapse writes on a computer or a phone is deleted automatically, too
 
 | Where | Kind | Kept |
 | --- | --- | --- |
-| Computer | `tsyn` | this version and the one before, 35 to 39 MB each |
-| | Log of the node and of the desktop app | 1 MB each. The node keeps the full one before, too |
-| | States of a folder at the turns of an agent | the last 50 turns or about 64 MB beside the first state, until the session is deleted |
-| | Files given to an agent | until the output of the session goes, or the session is deleted |
+| Computer | `tsyn` | the current and the previous version, 35 to 39 MB each |
+| | Log of the node and of the desktop app | 1 MB each. The node also keeps the previous one |
+| | Snapshots of a folder at the turns of an agent | the last 50 turns or about 64 MB in addition to the first snapshot, until the session is deleted |
+| | Files given to an agent | until the output of the session or the session itself is deleted |
 | | Pictures pasted into a terminal | 24 hours |
 | | State of an agent in a terminal that waits or is done | until it continues, at most 7 days |
 | | Worktree of an agent | with its session. One with changes stays until it is [surely done](agents.md#what-changed) |
@@ -95,20 +95,20 @@ To write a check:
 
 How `care` processes findings:
 
-- **Two looks in a row** open a problem or end it. A finding that is `Sure` opens it at once.
-- **Each is told once,** again when it gets worse or after 7 days, and once more when it is over. Kinds with `Once` are not told again after 7 days: a key, a whole place, a computer that is too hot or gone, and messages of an agent that tsynapse does not know. One that returns within a day is only listed, unless it is urgent.
-- **What is over leaves the phones.** Several at a time make one message, an urgent one comes alone.
-- **A muted kind** is listed and never told. The switches are under **Settings > Messages**.
+- **Two consecutive checks** open or close a problem. A finding with `Sure` opens it immediately.
+- **Each problem causes one message,** another one when it gets worse or after 7 days, and one when it is solved. Kinds with `Once`, such as an expiring key or an offline computer, cause no message after 7 days. A problem that returns within a day is only listed, unless it is urgent.
+- **Messages about solved problems are removed from the phones.** Several problems at a time are combined into one message, an urgent one is sent separately.
+- **A muted kind** is listed but never sent. The switches are under **Settings > Messages**.
 
-Each feature lists its kinds in a function `Checks`, with the limits beside it. These need a reason:
+Each feature lists its kinds in a function `Checks`, with the limits next to it. These need an explanation:
 
-| Kind | Found when |
+| Kind | Reported when |
 | --- | --- |
-| `key` | the Tailscale key of a device ends soon or has ended. That of the hub is urgent, because afterwards it cannot send anything |
-| `computer-heat` | the processor of a computer was at its limit on average for 10 minutes. With little to do, less heat is enough, because a fan that stands still shows there first |
-| `computer-gone` | a computer that should be on has been gone for 10 minutes, and nobody turned it off with tsynapse. The hub finds these by itself, from how long they were on in the last days. `alwaysOn` in the settings of the device says yes or no instead. It takes the place of "Now offline" for that computer |
-| `place-offline` | all devices at one place, such as the home, [went offline together](devices.md#places). It takes the place of the messages about each of them, and is urgent as they are |
-| `not-back` | a computer started again, and something that ran before does not run now, see [what did not come back](devices.md#what-did-not-come-back) |
+| `key` | the Tailscale key of a device expires soon or has expired. For the hub it is urgent, because it cannot send anything after that |
+| `computer-heat` | the average CPU temperature reached its limit for 10 minutes. With low load a lower temperature is enough, because a broken fan is noticed there first |
+| `computer-gone` | an always-on computer has been offline for 10 minutes, and nobody turned it off with tsynapse. The hub detects these computers by how long they were online in the last days. `alwaysOn` in the settings of the device overrides this. It replaces the message "Now offline" for that computer |
+| `place-offline` | all devices at one place, such as the home, [went offline together](devices.md#places). It replaces the messages about each of them, and is as urgent |
+| `not-back` | a computer restarted, and something that ran before does not run now, see [programs after a restart](devices.md#programs-after-a-restart) |
 | `folders-apart` | a computer has not reached the others of a [synced folder](folders.md#whether-a-folder-is-in-sync) for a day, although all of them were on for the last hour |
 | `agent-messages` | Claude Code or Codex sent a message type that the node [does not know](agents.md#when-claude-code-or-codex-change) |
 | `restarts` | the hub started 3 times in 10 minutes without a user action |
@@ -118,8 +118,8 @@ Each feature lists its kinds in a function `Checks`, with the limits beside it. 
 
 Every disk is checked in the same way (`diskspace`), on the hub and on the computers:
 
-- **What is left** (`levels.go`), and on the hub it can be urgent.
-- **How fast it goes,** at the pace of the last hours. One large download does not count.
+- **Free space** (`levels.go`). On the hub, very little is urgent.
+- **Trend:** at the rate of the last hours the disk is full soon. A single large download does not count.
 
 A computer measures the disk with the home folder, and on Windows also the system disk. **Linux in WSL also measures the Windows drive that contains its virtual disk.** Linux itself reports the maximum size of that file, so it can show hundreds of free GB until the drive is full and every program stops. If a computer goes offline with a full disk, the problem stays open for 3 days, because it may be the reason.
 
@@ -151,17 +151,17 @@ Limitations:
 
 Security-relevant events of the devices are collected in a short list. It is not a copy of a log, and it never blocks anything. A feature reports an event, and `security` decides whether it is stored, combined or sent as a message. In the app it is **Settings > Security**. A row opens its device, and **What is noted** there has the setting for each kind and shows what each computer can detect. The app does not store the list for offline use, because it contains addresses.
 
-- **Each kind can be told, only listed or off.** `security/kinds.go` has them all, with what each does at first. Nobody can turn off the two that say that somebody chose to hear less.
-- **A login is unknown** when it came from an address that is none of the devices, or when one of your computers used a key there for the first time. One that comes from the computer itself, as through `ssh -R`, is a kind of its own, because nobody sees where it really came from.
-- **Failed logins have three kinds,** because the internet tries every open port all day, and somebody nearby does not.
-- **What happens again within 24 hours is one row,** with its number and the first and last time. Logins from new addresses ring up to 3 times a day for each computer and kind.
-- **It is told once, and not forgotten before.** A message that could not be handed over is tried again, also after a restart.
-- **What may have arrived counts.** A command to a phone is noted before the computer gets it, so a wrong PIN has a row. What the hub refuses is only in the audit log.
-- **Only what a device asked for is a use.** Runs by the clock and the workers of a manager are none.
-- **A row has two names where they differ,** the one in the hub and the one in the tailnet. Any device can give itself a name in the hub, so a stranger could be called "Laptop" there.
-- **A computer can only fill its own part:** at most 20 rows with an address in 24 hours for each kind. Further ones share one row.
+- **Each kind has three settings:** message, only listed, or off. `security/kinds.go` contains all kinds with their defaults. The two that say that somebody reduced a setting cannot be disabled.
+- **A login is unknown** if it came from an address that belongs to none of the devices, or if one of your computers used a key there for the first time. A login of a computer to itself, as with `ssh -R`, is a separate kind, because its real origin is unknown.
+- **Failed logins have three kinds,** because every open port on the internet is attacked all day, and a local address is not.
+- **Repeated events within 24 hours are one row,** with a count and the first and last time. Logins from new addresses cause up to 3 messages a day per computer and kind.
+- **The message is sent reliably once.** If it could not be queued, it is retried, also after a restart.
+- **Attempts count.** A command to a phone is recorded before the node gets it, so a wrong PIN has a row. Requests that the hub rejects are only in the audit log.
+- **Only actions of a device are recorded,** not scheduled runs and the workers of a manager.
+- **A row shows two names if they differ,** the one in the hub and the one in the tailnet. Any device can set its name in the hub, so an unknown one could call itself "Laptop".
+- **Each computer has a limit:** at most 20 rows with an address in 24 hours per kind. Further ones are combined into one row.
 
-**Logins** come from `systemd-logind`, so far only on Linux. It sees SSH, Tailscale SSH and what else opens such a session. Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM. The name of the account stays on the computer. An address is known when it is the tailnet address of a device. For one that was online then, its private address at the same [place](devices.md#places) and its public IPv6 address count too. The public IPv4 address of the home alone counts as unknown, because all devices there share it.
+**Logins** are read from `systemd-logind`, currently only on Linux. This covers SSH, Tailscale SSH and everything else that opens such a session. It does not cover logins that started and ended while `tsyn` was not running, and those of an SSH server without PAM. The user name stays on the computer. An address is known if it is the tailnet address of a device. For a device that was online then, its private address at the same [place](devices.md#places) and its public IPv6 address count, too. The public IPv4 address of the home alone counts as unknown, because all devices there share it.
 
 **The SSH key identifies the computer behind a shared address.** The journal contains the fingerprint of the key that the SSH server accepted, and each node reports the fingerprints of its own keys: the `.pub` files in `~/.ssh` that have a private key next to them, which `tsyn` never opens. A login only counts as one from that computer if both match, the key and the public address from which Tailscale sees it at that time. So using a stolen key elsewhere causes a message, and so does a stranger at the same address. The first login with a key also causes a message. The login stays unknown without permission to read the journal, with a certificate, and with a key that only exists in an SSH agent.
 
@@ -169,6 +169,6 @@ Security-relevant events of the devices are collected in a short list. It is not
 
 ## Status of the hub
 
-`GET /hub/status`, **Settings > Hub** and `hub.sh status` show the same. The text for copying is made by the hub and has names of devices, but no address, login, note or notification. `hub.sh status` asks as an ordinary caller, so a hub computer with a tag that is not allowed is refused like any other device.
+`GET /hub/status`, **Settings > Hub** and `hub.sh status` show the same data. The hub generates the text for copying. It contains names of devices, but no address, login, chat message or notification. `hub.sh status` is an ordinary caller, so a hub computer with a tag that is not allowed is rejected like any other device.
 
-The log of the hub names the device and the app of each request, or the address when Tailscale does not know the caller. A request of more than 2 seconds is a warning, unless it is a socket or a large transfer. Status 499 is a request whose asker left before the answer, for example because the page was closed. It is no error of the hub. Docker deletes that log with the hub that wrote it, so `hub.sh` first puts its last 100,000 lines into `~/tsynapse/logs` and keeps two of these files.
+The log of the hub contains the device and the app of each request, or the address if Tailscale does not know the caller. A request of more than 2 seconds is logged as a warning, except sockets and large transfers. Status 499 means that the client closed the connection before the response, for example because the page was closed. It is not an error of the hub. Docker deletes the log with its container, so `hub.sh` first saves its last 100,000 lines to `~/tsynapse/logs` and keeps two of these files.

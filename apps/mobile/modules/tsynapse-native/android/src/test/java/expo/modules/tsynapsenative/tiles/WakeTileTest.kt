@@ -151,7 +151,7 @@ class WakeTileTest {
     chooseDesk()
     service.onStartListening()
     shows("desk", "Off")
-    for ((status, state) in listOf(500 to "Hub is away", 503 to "Cannot be woken", 429 to "Waking")) {
+    for ((status, state) in listOf(500 to "Hub is offline", 503 to "Cannot be woken", 429 to "Waking")) {
       services.current.waker.choose(TileTarget("desk-1", "desk"))
       wakeAnswer = { if (status == 500) MockResponse().setResponseCode(500) else TestHub.problem(status) }
       desk = WAKING

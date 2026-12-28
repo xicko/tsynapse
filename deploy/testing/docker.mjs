@@ -218,6 +218,8 @@ if (command === 'info') {
   const [container, path] = action.split(':');
   if (path !== '/usr/share/tsynapse/programs') stop(`no ${path}`);
   cpSync(programsOf(state.opened[container]), words.at(-1), { recursive: true });
+} else if (command === 'image' && words.at(-1).startsWith('postgres:')) {
+  changePostgres(words.at(-1));
 } else if (command === 'image') {
   changeImages();
 } else if (command === 'compose' && action !== 'version') {

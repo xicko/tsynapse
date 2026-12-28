@@ -136,7 +136,7 @@ export function updateText(state: AppUpdateState, age: Age): UpdateText | undefi
       return failure(t`Version ${release} arrived damaged. The app tries again within a day.`);
     case 'untrusted':
       return failure(
-        t`The hub sent an app that is not the next version of this one. It was thrown away.`,
+        t`The hub sent an app that is not the next version of this one. It was deleted.`,
       );
     case 'refused':
       return failure(refusalText(state.detail));

@@ -106,7 +106,10 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         now={now}
                       />
                       <ProjectLine session={session} />
-                      <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
+                      <SessionTasks
+                        tasks={session.tasks}
+                        rests={session.state !== 'working' || session.continues !== undefined}
+                      />
                       <Conversation>
                         <QuoteInto draftName={sessionDraft(session.id)}>
                           <SessionTimeline

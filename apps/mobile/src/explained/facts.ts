@@ -61,7 +61,7 @@ export const explained = {
     t`Neither the backups nor the copies are encrypted.`,
   ],
   rights: [
-    t`Ask me first: it looks around and asks before each change.`,
+    t`Ask me first: it reads files, and asks before each change.`,
     t`Change files on its own: Claude Code asks for everything else. Codex also runs commands in its folder.`,
     t`Auto: Claude Code or Codex looks at risky commands, and stops them or asks you. This check can be wrong.`,
     t`Only read: it changes nothing and never asks.`,

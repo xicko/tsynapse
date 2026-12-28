@@ -2,20 +2,20 @@
 
 A small window that opens from the tray icon of tsynapse, on top of any app. It has two tabs: **Now** shows requests of agents, new messages, active agents, usage limits and devices. **Copied** shows the [shared clipboard](clipboard.md). The reasons are in [desktop.md](../decisions/desktop.md) of the decisions.
 
-- **It is one page of the app,** `/panel`, in a window of its own (`src-tauri/src/panel/`). It is drawn with the same cards, rows and pages as the big window.
-- **What opens it says which part.** On a Mac a click on the icon opens **Now**, elsewhere it opens the big window, and the entry **Open the panel** opens **Now**. The entry **Copied texts** opens **Copied**. Each part can have keys of its own, which are chosen in the settings. The same press again closes it.
-- **A new request is there at once.** The first one that nobody looked at opens with the panel, on the [page of the request](../security-of-agents.md#requests). After **Back** it waits in the list.
-- **Of the agents at work the first ones have a line,** so that the limits stay in sight. The last line says how many more there are and opens **Agents**. Requests are never cut.
-- **A chat has a line** while its last message is from another device and was not read on this computer. A press opens it in the big window, where it counts as read.
-- **A device has a line** when it is on, when its battery is known, or when it can be woken. The others are counted in the last line, which opens **Devices**.
-- **Each part says how it stands.** Limits and devices that take long have a line in their place, and the devices wait for the limits above them, so nothing moves under the pointer. What failed is named at the top. The panel has no header, so a line of its own says when the hub is away and how old the page is.
-- **Everything else opens in the big window.** `navigation/elsewhere.ts` hands it over, so a row does not know where it is shown.
-- **On a Mac the app in front stays in front,** so the next Cmd+V goes where somebody was typing. The panel is an `NSPanel` and takes the keyboard without making tsynapse the active app. Elsewhere the panel takes the focus, and [pasting](clipboard.md#in-the-panel-of-the-desktop-app) gives it back.
-- **On Wayland** no app can place its own window. There the entries in the menu open the pages **Agents** and **Copied**.
+- **It is a page of the app,** `/panel`, in a separate window (`src-tauri/src/panel/`). It uses the same cards, rows and pages as the main window.
+- **How it is opened selects the tab.** On a Mac a click on the icon opens **Now**. On other systems it opens the main window, and the menu item **Open the panel** opens **Now**. The menu item **Copied texts** opens **Copied**. Each tab can have its own global shortcut, which is set in the settings. The same shortcut closes the panel.
+- **A new request is shown immediately.** The panel opens with the first unseen request, on the [page of the request](../security-of-agents.md#requests). After **Back** it stays in the list.
+- **Only the first active agents have a row,** so that the limits stay visible. The last row shows how many more there are and opens **Agents**. Requests are never cut.
+- **A chat has a row** while its last message is from another device and unread on this computer. A click opens it in the main window, where it is marked as read.
+- **A device has a row** if it is online, if its battery level is known, or if it can be woken. The last row counts the others and opens **Devices**.
+- **Each section shows its loading state.** Limits and devices show a placeholder while they load, and the devices wait for the limits above them, so that nothing moves under the pointer. Errors are shown at the top. The panel has no header, so a separate line says when the hub is offline and how old the data is.
+- **Everything else opens in the main window.** `navigation/elsewhere.ts` does this, so a row does not need to know where it is shown.
+- **On a Mac the active app stays active,** so the next Cmd+V goes to the field where the user was typing. The panel is an `NSPanel` and receives keyboard input without activating tsynapse. On other systems the panel takes the focus, and [pasting](clipboard.md#in-the-panel-of-the-desktop-app) returns it.
+- **On Wayland** an app cannot position its own window. There the menu items open the pages **Agents** and **Copied**.
 
 ## While it is closed
 
-- **It has no connection to the hub** and asks for nothing. How many requests wait comes from `tsyn news`. A Mac shows it beside the icon, the others in its menu.
-- **The page stays for 10 minutes,** so that it opens at once the next time. Then it is closed and its memory is free.
-- **The limits are what the hub knows.** The panel asks the computers only while it is open and the values are older than 15 minutes, because each of them starts its agents for that.
-- **A typed answer keeps the page,** also behind the other part.
+- **It has no connection to the hub** and sends no requests. The number of waiting requests comes from `tsyn news`. On a Mac it is a badge of the icon, on other systems it is in its menu.
+- **The page stays loaded for 10 minutes,** so that it opens quickly the next time. Then it is closed to free its memory.
+- **Usage limits come from the cache of the hub.** The panel only asks the computers while it is open and the values are older than 15 minutes, because each computer has to start its agents for that.
+- **Unsent text keeps the page loaded,** also on the other tab.

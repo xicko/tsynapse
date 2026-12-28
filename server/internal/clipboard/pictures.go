@@ -96,11 +96,11 @@ func (s *Service) createPicture(ctx context.Context, input *SharePictureInput) (
 	if err != nil {
 		return nil, err
 	}
-	kept, isNew, err := s.add(ctx, owner, clip{picture: copied, key: input.IdempotencyKey}, pictureKeptFor, emptied)
+	kept, isNew, err := s.add(ctx, owner, clip{picture: copied, key: input.IdempotencyKey, cameFrom: s.originOf(owner, copied)}, pictureKeptFor, emptied)
 	if err != nil {
 		return nil, err
 	}
-	if isNew {
+	if isNew && allowed.byThemselves {
 		s.tellPhones(ctx, owner)
 	}
 	shown := toClip(kept)

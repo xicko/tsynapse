@@ -32,7 +32,7 @@ const nothing = {
   },
   starred: {
     title: t`Nothing has a star`,
-    message: t`Give a star to what you want to keep. Without one it goes with the output of its session.`,
+    message: t`Give a star to what you want to keep. Without one it is deleted with the output of its session.`,
   },
 } as const;
 

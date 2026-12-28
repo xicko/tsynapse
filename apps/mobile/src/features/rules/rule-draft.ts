@@ -195,7 +195,7 @@ function problemsOfActions(draft: RuleDraft): RuleProblems {
   const problems: RuleProblems = {};
   if (does.length === 0) problems.actions = t`Choose what it does.`;
   if (aboutAgents(does).length > 1) {
-    problems.actions = t`Pause the agents or let them go on, not both.`;
+    problems.actions = t`Pause the agents or let them continue, not both.`;
   }
   if (count > mostActions) problems.actions = t`At most ${mostActions} things at once.`;
   if (wants('wake') && computers.length === 0) problems.computers = t`Choose a computer.`;

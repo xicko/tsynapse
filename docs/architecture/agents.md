@@ -83,7 +83,7 @@ The switch needs the permission **Comment and merge** for that computer, below t
 
 ### Repairing by itself
 
-The switch **Repair by itself** on the same page sends an agent the problems of the pull request without another confirmation: failed checks, once none is running any more, and comments that were added after the switch was turned on. It is off by default and applies to that pull request.
+The switch **Repair by itself** on the same page sends an agent the problems of the pull request without another confirmation: failed checks, once none is running any more, and comments that were added after the switch was turned on. It is off by default and applies to that pull request. A pull request from a fork does not have it.
 
 - **Which agent gets them:** the one that knows the work, first the agent of the last repair, then the last session on that branch. If none of them can continue, a new agent starts in a worktree from it.
 - **Which comments count:** those of people with write access to the repository. Bots, approvals and resolved threads do not count.

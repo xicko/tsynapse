@@ -27,6 +27,7 @@ export function createJobs() {
   }));
   const speedsOf = createGroupSpeeds();
   const jobs = new Map<string, Job>();
+  let isClosed = false;
 
   const all = () => Array.from(jobs.values());
   const isKnown = (job: Job) => jobs.get(job.transfer.record.id) === job;
@@ -60,7 +61,7 @@ export function createJobs() {
   function save(job: Job, change: Partial<UploadRecord> | Partial<DownloadRecord>) {
     const record = { ...job.transfer.record, ...change } as TransferRecord;
     job.transfer = { ...job.transfer, record };
-    if (!isKnown(job)) return;
+    if (!isKnown(job) || isClosed) return;
     saveTransfer(record);
     publish();
   }
@@ -88,8 +89,19 @@ export function createJobs() {
       .every((transfer) => transfer.phase.name === 'finished' || isCancelled(transfer));
   }
 
+  function open() {
+    isClosed = false;
+  }
+
+  function close() {
+    isClosed = true;
+    for (const { run } of all()) run?.controller.abort();
+  }
+
   return {
     store,
+    open,
+    close,
     all,
     find: (transferId: string) => jobs.get(transferId),
     shown,
