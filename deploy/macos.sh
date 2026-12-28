@@ -15,16 +15,18 @@ put_mac_app() {
 }
 
 keep_mac_app() {
+  opened=$project-opened
+  docker rm "$opened" >/dev/null 2>&1 || true
   if has_mac_app "$here/programs"; then
     return
   fi
   rm -rf "$home/macos.old"
-  if ! container=$(docker create "tsynapse-hub:$1"); then
+  if ! docker create --name "$opened" "tsynapse-hub:$1" >/dev/null; then
     say "the app for Macs of $1 could not be kept. Macs stay as they are until a Mac adds one"
     return
   fi
-  docker cp "$container:/usr/share/tsynapse/programs" "$home/macos.old" >/dev/null || rm -rf "$home/macos.old"
-  docker rm "$container" >/dev/null || true
+  docker cp "$opened:/usr/share/tsynapse/programs" "$home/macos.old" >/dev/null || rm -rf "$home/macos.old"
+  docker rm "$opened" >/dev/null || true
   if has_mac_app "$home/macos.old"; then
     if [ "$(signer_of "$home/macos.old")" = "$(signer_of "$here/programs")" ]; then
       put_mac_app "$home/macos.old"

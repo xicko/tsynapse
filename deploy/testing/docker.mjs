@@ -183,7 +183,8 @@ function changeImages() {
   } else if (!state.images.includes(version)) {
     stop(`no image ${version}`);
   } else if (action === 'rm') {
-    if (state.stuck.includes(version)) stop('image is being used by a stopped container');
+    if ([...state.stuck, ...Object.values(state.opened)].includes(version))
+      stop('image is being used by a stopped container');
     state.images = state.images.filter((image) => image !== version);
   }
 }
@@ -206,15 +207,17 @@ if (command === 'info') {
   if (!state.room) stop('the daemon is busy');
   console.log(state.room.join('\n'));
 } else if (command === 'create') {
-  const version = action.split(':')[1];
+  const version = words.at(-1).split(':')[1];
   if (state.unreadable) stop(`no image ${version}`);
-  console.log(`container-${version}`);
+  if (state.opened[optionAfter('--name')]) stop('this name is in use');
+  state.opened[optionAfter('--name')] = version;
+} else if (command === 'rm') {
+  if (!state.opened[action]) stop(`no container ${action}`);
+  delete state.opened[action];
 } else if (command === 'cp') {
   const [container, path] = action.split(':');
   if (path !== '/usr/share/tsynapse/programs') stop(`no ${path}`);
-  cpSync(programsOf(container.replace('container-', '')), words.at(-1), { recursive: true });
-} else if (command === 'image' && words.at(-1).startsWith('postgres:')) {
-  changePostgres(words.at(-1));
+  cpSync(programsOf(state.opened[container]), words.at(-1), { recursive: true });
 } else if (command === 'image') {
   changeImages();
 } else if (command === 'compose' && action !== 'version') {

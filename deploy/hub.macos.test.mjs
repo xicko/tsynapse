@@ -77,3 +77,12 @@ test('an update does not need the image of the version before', async (t) => {
   assert.match(output, /could not be kept/);
   assert.equal(computer.docker.running, 'v2');
 });
+
+test('a power cut while the app is looked for keeps no old version forever', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.change({ opened: { 'tsynapse-opened': 'v1' } });
+  succeeded(await installed(computer, 'v2'));
+  succeeded(await installed(computer, 'v3', { macApp: 'mac v3' }));
+  assert.deepEqual(computer.docker.opened, {});
+  assert.deepEqual(computer.docker.images, ['v2', 'v3']);
+});

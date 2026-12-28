@@ -63,6 +63,7 @@ export class Computer {
       tagged: '[]',
       loose: [],
       stuck: [],
+      opened: {},
       schemas: {},
       unfit: [],
       halfFit: [],
