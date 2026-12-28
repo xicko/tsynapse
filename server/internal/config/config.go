@@ -6,9 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
-	"reflect"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -132,24 +130,6 @@ func parseNode(options env.Options) (Node, error) {
 	}
 	node.Capabilities = namesIn(node.Capabilities)
 	return node, nil
-}
-
-func named[Settings any](err error) error {
-	all, isSeveral := errors.AsType[env.AggregateError](err)
-	if !isSeveral {
-		return err
-	}
-	problems := make([]error, 0, len(all.Errors))
-	for _, problem := range all.Errors {
-		if wrong, isWrong := errors.AsType[env.ParseError](problem); isWrong {
-			if field, isKnown := reflect.TypeFor[Settings]().FieldByName(wrong.Name); isKnown {
-				name, _, _ := strings.Cut(field.Tag.Get("env"), ",")
-				problem = fmt.Errorf("%s%s: %w", prefix, name, wrong.Err)
-			}
-		}
-		problems = append(problems, problem)
-	}
-	return errors.Join(problems...)
 }
 
 func (h Hub) validate() error {
