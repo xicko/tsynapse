@@ -15,6 +15,7 @@ const mockShell = { putOffUpdate: jest.fn(() => Promise.resolve()) };
 
 jest.mock('expo-router', () => ({ usePathname: jest.fn(() => '/devices') }));
 jest.mock('@/desktop/shell', () => ({ findShell: () => mockShell }));
+jest.mock('@/page/tell-missing', () => ({ tellMissing: jest.fn() }));
 
 const release = '2026-12-24-ba9876543210';
 
