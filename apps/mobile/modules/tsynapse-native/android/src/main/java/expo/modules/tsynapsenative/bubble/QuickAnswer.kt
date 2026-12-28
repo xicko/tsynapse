@@ -95,40 +95,52 @@ internal class QuickAnswer(private val longestWait: Long = LONGEST_WAIT) : Broad
   override fun onReceive(context: Context, intent: Intent) {
     val place = placeIn(intent) ?: return
     val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.toString()
-    inBackground("sending an answer") { answer(context, place, typed, intent) }
+    inBackground("sending an answer") { AnswerFromShade(context, place, intent).send(typed, longestWait) }
   }
+}
 
-  private suspend fun answer(context: Context, place: Place, typed: String?, intent: Intent) {
-    val services = Services.of(context)
-    val answers = services.answers
-    val shade = MessageShade(context)
+private class AnswerFromShade(private val context: Context, private val place: Place, private val received: Intent) {
+  private val services = Services.of(context)
+  private val answers = services.answers
+  private val shade = MessageShade(context)
+
+  suspend fun send(typed: String?, longestWait: Long) {
     if (typed != null) answers.writeAnother(place, typed)
     answers.saved()
-    val tellAsRead = { takeReadMessage(intent)?.let(services.readMessages::wasRead) }
     if (typed == null && answers.draft(place).isEmpty()) {
       shade.remove(place.messageKey)
-      tellAsRead()
-      return
+      return messageWasRead()
     }
-    val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
     val sending = if (isLocked) null else answers.send(place)
     val state = sending?.let { withTimeoutOrNull(longestWait) { it.await() } }
-    val tellTaken: (AnswerState) -> Unit = { taken ->
-      val isLast = answers.draft(place).isEmpty()
-      if (isLast) shade.follow(place.messageKey, context.getString(textOf(taken)), again = null)
-      tellAsRead()
+    if (state?.isTaken == true) return showTaken(state)
+    showNotSent(state?.detail)
+    if (sending != null && state == null) {
+      answers.whenEnded(sending) { late -> if (late.isTaken && shade.sendsAgain(place.messageKey)) showTaken(late) }
     }
-    if (state?.isTaken == true) return tellTaken(state)
-    val stripped = Intent(intent).apply { clipData = null }
-    shade.follow(
-      place.messageKey,
-      state?.detail?.let { context.getString(R.string.tsynapse_bubble_refused, it) }
-        ?: context.getString(R.string.tsynapse_bubble_not_sent),
-      sendAgain(context, place, stripped),
-    )
-    if (sending == null || state != null) return
-    answers.whenEnded(sending) { late ->
-      if (late.isTaken && shade.sendsAgain(place.messageKey)) tellTaken(late)
+  }
+
+  private val isLocked: Boolean
+    get() = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
+
+  private fun showTaken(state: AnswerState) {
+    if (answers.draft(place).isEmpty()) {
+      shade.follow(place.messageKey, context.getString(textOf(state)), again = null)
     }
+    messageWasRead()
+  }
+
+  private fun showNotSent(refusal: String?) {
+    val text = if (refusal == null) {
+      context.getString(R.string.tsynapse_bubble_not_sent)
+    } else {
+      context.getString(R.string.tsynapse_bubble_refused, refusal)
+    }
+    val withoutText = Intent(received).apply { clipData = null }
+    shade.follow(place.messageKey, text, sendAgain(context, place, withoutText))
+  }
+
+  private fun messageWasRead() {
+    takeReadMessage(received)?.let(services.readMessages::wasRead)
   }
 }

@@ -58,22 +58,25 @@ internal class DownloadRun(
     Part(record, files).use { part ->
       part.goOn()
       if (!files.hasRoomFor(transfer.size - part.received + copy)) throw FullPhoneException()
-      while (part.received < transfer.size) {
-        record.mustNotWaitForWifi()
-        val before = part.received
-        record.show(Phase.MOVING, before)
-        try {
-          origin.download(before) { part.take(it) }
-          if (part.received < transfer.size) throw UnreachableException("the answer ended early")
-        } catch (failure: TransferException) {
-          if (part.received > before) patience.progressed()
-          val reason = origin.reasonOf(failure, hasProgressed = part.received > before)
-          if (!reason.mayPass || !patience.canWaitAfter(reason)) throw reason
-        }
-      }
+      while (!part.isWhole) receiveMore(record, part, origin, patience)
       if (part.hash() != transfer.sha256) throw DamagedFileException()
     }
     if (!withContext(Dispatchers.IO) { files.finish(transfer) }) throw FullPhoneException()
+  }
+
+  private suspend fun receiveMore(record: Record, part: Part, origin: DownloadOrigin, patience: Patience) {
+    record.mustNotWaitForWifi()
+    val before = part.received
+    record.show(Phase.MOVING, before)
+    try {
+      origin.download(before) { part.take(it) }
+      if (!part.isWhole) throw UnreachableException("the answer ended early")
+    } catch (failure: TransferException) {
+      val hasProgressed = part.received > before
+      if (hasProgressed) patience.progressed()
+      val reason = origin.reasonOf(failure, hasProgressed)
+      if (!reason.mayPass || !patience.canWaitAfter(reason)) throw reason
+    }
   }
 }
 
@@ -85,6 +88,9 @@ private class Part(private val record: Record, files: DownloadFiles) : AutoClose
 
   var received = 0L
     private set
+
+  val isWhole: Boolean
+    get() = received >= size
 
   private fun open(files: DownloadFiles): RandomAccessFile {
     val part = files.part(record.id)

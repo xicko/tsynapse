@@ -110,20 +110,22 @@ internal class WidgetPainter(
       show(R.id.tsynapse_widget_animal)
     }
     seen?.let { show(R.id.tsynapse_widget_seen, it) }
-    charge?.let {
-      val level = if (it.isLow(now())) R.id.tsynapse_widget_level_low else R.id.tsynapse_widget_level
-      show(level, text(R.string.tsynapse_widget_percent, it.level))
-      if (it.holding) {
-        show(R.id.tsynapse_widget_held)
-      } else if (it.charging) {
-        show(R.id.tsynapse_widget_charging)
-      }
-    }
+    charge?.let { showCharge(it) }
     val state = text(if (device.online) R.string.tsynapse_widget_is_online else R.string.tsynapse_widget_is_offline)
     val battery = charge?.let { text(wordsFor(it), it.level) }
     setContentDescription(R.id.tsynapse_widget_row, listOfNotNull(device.name, state, seen, battery).joinToString())
     val target = mapOf("category" to "devices", "deviceId" to device.id)
     setOnClickPendingIntent(R.id.tsynapse_widget_row, open("device", device.id, target))
+  }
+
+  private fun RemoteViews.showCharge(charge: Charge) {
+    val level = if (charge.isLow(now())) R.id.tsynapse_widget_level_low else R.id.tsynapse_widget_level
+    show(level, text(R.string.tsynapse_widget_percent, charge.level))
+    if (charge.holding) {
+      show(R.id.tsynapse_widget_held)
+    } else if (charge.charging) {
+      show(R.id.tsynapse_widget_charging)
+    }
   }
 
   @StringRes
