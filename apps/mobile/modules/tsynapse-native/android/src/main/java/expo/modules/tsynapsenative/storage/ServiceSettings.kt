@@ -160,8 +160,8 @@ internal class ServiceSettings(
     }
 
   var tookBackAt: Long
-    get() = database.readableDatabase.readSetting(TOOK_BACK)?.toLongOrNull() ?: 0
-    set(moment) = write(TOOK_BACK, moment.toString())
+    get() = database.readSetting(TOOK_BACK)?.toLongOrNull() ?: 0
+    set(moment) = database.saveSetting(TOOK_BACK, moment.toString())
 
   var workPutAway: Long?
     get() = database.readSetting(WORK_PUT_AWAY)?.toLongOrNull()
