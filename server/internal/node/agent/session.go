@@ -304,6 +304,12 @@ func (s *session) end(state, reason string) {
 	}
 }
 
+func (s *session) isStopped() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.ending == stateStopped
+}
+
 func (s *session) add(event nodelink.AgentEvent, always bool) (number int64) {
 	event.Run = s.run
 	event.At = time.Now().UTC()
@@ -516,7 +522,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	if isSilence {
 		s.halt(tool)
 	}
-	if turn.Err() != nil && s.context.Err() == nil {
+	if turn.Err() != nil && (s.context.Err() == nil || s.isStopped()) {
 		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
 	}
 	return nodelink.AgentDecision{Reason: "no answer reached this computer", Expired: isSilence || asked.kind == nodelink.AgentAsksPlan}

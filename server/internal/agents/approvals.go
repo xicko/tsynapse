@@ -26,6 +26,7 @@ const (
 	pendingLimit     = 20
 	summaryLimit     = 64 << 10
 	toolLimit        = 100
+	stopArrival      = 5 * time.Second
 )
 
 var (
@@ -68,6 +69,13 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 		}
 		if err != nil {
 			return nodelink.AgentDecision{}, fmt.Errorf("wait for an answer: %w", err)
+		}
+	}
+	if approval.Status == statusDenied && approval.DecidedBy == "" {
+		select {
+		case <-ctx.Done():
+			return nodelink.AgentDecision{}, ctx.Err()
+		case <-time.After(stopArrival):
 		}
 	}
 	return s.decisionOf(ctx, approval)
