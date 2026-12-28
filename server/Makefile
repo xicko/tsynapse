@@ -12,11 +12,12 @@ MONTEREY_SYSTEM := 12.0
 MONTEREY_GO := 1.26.12
 MONTEREY_TAILSCALE := v1.102.5
 MONTEREY := GOTOOLCHAIN=go$(MONTEREY_GO) go
+MONTEREY_SYSTEMS ?= $(sort darwin $(shell go env GOHOSTOS))
 MONTEREY_PROGRAMS := bin/monterey/tsyn-darwin-amd64 bin/monterey/tsyn-darwin-arm64
 PACKAGES ?= ./...
 NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/installed ./internal/node/... ./internal/nodelink ./internal/release/...
 
-.PHONY: build check cross current generate hub lint lint-other-systems test tidy vuln
+.PHONY: build check contract cross current current-contract generate hub lint lint-other-systems queries test tidy vuln
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vet monterey-vuln
 
 build cross lint-other-systems test monterey-tidy monterey-build monterey-test: | bin/CACHEDIR.TAG
@@ -42,8 +43,16 @@ cross:
 current: generate
 	git diff --exit-code -- . ../packages/api/openapi.json
 
-generate:
+current-contract: contract
+	git diff --exit-code -- . ../packages/api/openapi.json
+
+generate: queries
+	@$(MAKE) --no-print-directory contract
+
+queries:
 	$(SQLC) generate
+
+contract:
 	go run ./cmd/tsyn openapi > ../packages/api/openapi.json.new
 	mv ../packages/api/openapi.json.new ../packages/api/openapi.json
 	go run ./cmd/link-contract > internal/linkcontract/link.json.new
@@ -55,9 +64,10 @@ hub: export TSYN_FILES_DIR ?= $(CURDIR)/data/files
 hub:
 	go run ./cmd/tsyn hub
 
+lint: here = $(if $(filter ./...,$(PACKAGES)),./...,$(shell go list -e -f '{{if or .GoFiles .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' $(PACKAGES)))
 lint:
 	node ../scripts/check-shape.mjs
-	$(LINT) run --allow-parallel-runners ./...
+	$(if $(here),$(LINT) run --allow-parallel-runners $(here))
 	@$(MAKE) --no-print-directory lint-other-systems monterey-vet
 
 lint-other-systems: export GOBIN := $(CURDIR)/bin
@@ -115,7 +125,7 @@ monterey-build:
 	go run ./cmd/macos-minimum $(MONTEREY_SYSTEM) $(MONTEREY_PROGRAMS)
 
 monterey-vet:
-	@for system in $(sort darwin $(shell go env GOHOSTOS)); do \
+	@for system in $(MONTEREY_SYSTEMS); do \
 		export GOOS=$$system CGO_ENABLED=0; \
 		here=$$($(MONTEREY) list -modfile=monterey/go.mod -e -f '{{if or .GoFiles .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
 		test -n "$$here" || continue; \

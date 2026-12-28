@@ -19,6 +19,8 @@ const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugi
 const withTexts = /^(apps\/mobile|packages\/ui)\/src\/(?!.+\.test\.).+\.(po|ts|tsx)$/;
 const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
 const ofServerLibraries = /^server\/go\.(mod|sum)$/;
+const ofServerModules = /^server\/((monterey\/)?go\.(mod|sum)|Makefile)$/;
+const ofServerQueries = /^server\/(sqlc\.yaml|Makefile|.+\.sql|.+\/store\/.+)$/;
 const wholeProgram = './cmd/tsyn';
 const translatedAnswers = './internal/wording';
 const answers = /^server\/.+(?<!_test)\.go$/;
@@ -66,7 +68,7 @@ function findGoPackages(files, root) {
   return found;
 }
 
-function checkServer(files, root) {
+function checkServer(files, root, newImports) {
   const { touches, matches } = read(files, root);
   const packages = findGoPackages(files, root);
   const tested = new Set(packages);
@@ -76,16 +78,19 @@ function checkServer(files, root) {
   const inspected = [...packages].sort().join(' ');
   const chosen = [...tested].sort().join(' ');
   const make = ['make', '-C', 'server'];
-  const ofLint = inspected && !matches(ofServerLint) ? [`PACKAGES=${inspected}`] : [];
+  const some = inspected && !matches(ofServerLint);
+  const ofLint = some ? [`PACKAGES=${inspected}`, 'MONTEREY_SYSTEMS=darwin'] : [];
+  const contract = { commands: [[...make, 'current-contract']] };
   return {
     'server-test': chosen && { commands: [[...make, 'test', `PACKAGES=${chosen}`]], cost: 4 },
-    'server-tidy': touches('server') && {},
+    'server-tidy': (newImports || matches(ofServerModules)) && {},
     'server-lint': touches('server') && {
       change: (command) => [...command.split(' '), ...ofLint],
       cost: 3,
     },
     'server-cross': touches('server') && { commands: [[...make, 'cross', otherSystems]], cost: 2 },
-    'server-generated': touches('server', 'packages/api') && {},
+    'server-generated':
+      touches('server', 'packages/api') && (matches(ofServerQueries) ? {} : contract),
     'client-generated': touches('server', 'packages/api') && {},
   };
 }
@@ -171,11 +176,11 @@ function checkTheRest(files, root, base) {
 }
 
 export function choosePartsFor(files, options) {
-  const { root, base, onlyStatic = false, newPrograms = true } = options;
+  const { root, base, onlyStatic = false, newPrograms = true, newImports = false } = options;
   const ofApps = newPrograms ? files : files.filter((file) => file !== 'package.json');
   const parts = {
     ...checkTheRest(files, root, base),
-    ...checkServer(files, root),
+    ...checkServer(files, root, newImports),
     ...checkApps(ofApps, root),
   };
   return (check) => {

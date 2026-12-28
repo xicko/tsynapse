@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { plan } from './plan.mjs';
 import { choosePartsFor } from './quick.mjs';
+import { openRepository } from './repository.mjs';
 import { newProject } from './testing/project.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -19,7 +20,11 @@ function asText(command) {
 }
 
 function chosenFor(...changed) {
-  const select = choosePartsFor(changed, { root, base: 'origin/main' });
+  return chosenWith({}, ...changed);
+}
+
+function chosenWith(options, ...changed) {
+  const select = choosePartsFor(changed, { root, base: 'origin/main', ...options });
   return Object.fromEntries(
     checks.flatMap((planned) => {
       const { check } = select(planned);
@@ -55,13 +60,29 @@ test('a change of the server tests the packages it touches and the whole program
   assert.deepEqual(chosen['server-lint'], ['make -C server lint']);
   const code = ['server/internal/agents/service.go', 'server/internal/database/open.go'];
   assert.deepEqual(chosenFor(...code)['server-lint'], [
-    'make -C server lint PACKAGES=./internal/agents ./internal/database',
+    'make -C server lint PACKAGES=./internal/agents ./internal/database MONTEREY_SYSTEMS=darwin',
   ]);
   assert.deepEqual(chosen['apps-test'], [
     'pnpm turbo run @tsynapse/desktop#test @tsynapse/api#test',
   ]);
   const others = ['apps-test', 'client-generated', 'scripts', 'server-test'];
   assert.deepEqual(Object.keys(chosen).sort(), [...rules, ...server, ...others].sort());
+});
+
+test('a change of code alone leaves out what only queries and modules need', () => {
+  const change = 'server/internal/agents/service.go';
+  const chosen = chosenFor(change);
+  assert.equal(chosen['server-tidy'], undefined);
+  assert.deepEqual(chosen['server-generated'], ['make -C server current-contract']);
+  assert.deepEqual(chosenWith({ newImports: true }, change)['server-tidy'], [
+    'make -C server tidy',
+  ]);
+  for (const file of ['internal/agents/queries.sql', 'internal/agents/store/db.go', 'sqlc.yaml']) {
+    assert.deepEqual(chosenFor(`server/${file}`)['server-generated'], ['make -C server current']);
+  }
+  for (const file of ['go.sum', 'monterey/go.mod', 'Makefile']) {
+    assert.deepEqual(chosenFor(`server/${file}`)['server-tidy'], ['make -C server tidy']);
+  }
 });
 
 test('a new version of a library of the server tests the whole program', () => {
@@ -224,4 +245,21 @@ test('the static part leaves every test to the quick check and says so', async (
   ];
   const { last, output } = await project.verify(stages, { quick: true, onlyStatic: true });
   assert.match(last, /^STATIC CHECK PASSED for tree \w+: 3 checks, left out: server-test$/, output);
+});
+
+test('an import of a library is noticed, and one of the own code is not', async (t) => {
+  const project = await newProject(t);
+  const repository = openRepository(project.folder, process.env);
+  const write = (...lines) => project.commit('server/a.go', `package a\n\n${lines.join('\n')}\n`);
+  project.commit('server/go.mod', 'module example.com/own/server\n');
+  const base = await repository.commit();
+  const own = 'example.com/own/server/internal/until';
+  write('import (', '\t"fmt"', `\t"${own}"`, ')', 'const text = "https://example.com/a"');
+  assert.equal(await repository.importsChanged(base), false);
+  const second = await repository.commit();
+  write('import (', '\t"fmt"', '\tnames "tailscale.com/util/dnsname"', ')');
+  assert.equal(await repository.importsChanged(second), true);
+  const third = await repository.commit();
+  write('import "fmt"');
+  assert.equal(await repository.importsChanged(third), true);
 });

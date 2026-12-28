@@ -119,8 +119,9 @@ async function perform(options, { report, environment, guard, sayWait }) {
   const changed = await repository.changedSince(base);
   const newPrograms =
     changed.includes('package.json') && !(await repository.onlyScriptsChanged(base));
+  const newImports = quick && (await repository.importsChanged(base));
   const select = quick
-    ? choosePartsFor(changed, { root: folder, base, onlyStatic, newPrograms })
+    ? choosePartsFor(changed, { root: folder, base, onlyStatic, newPrograms, newImports })
     : await chooseByWorkflow(changed, options);
   const chosen = await choose(others, { select, environment, report });
   for (const stage of chosen) await runStage(stage, { capacity, start });

@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process';
 
 const patience = 60_000;
 const largest = 64 * 1024 * 1024;
+const imported = /^[+-]\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w-]+(?:\.[\w-]+)+\/[^"\s]+)"$/gm;
+const ownModule = /^module (\S+)$/m;
 const outputs = [
   /(^|\/)(\.expo|\.turbo|coverage|node_modules)\//,
   /^(\.claude|\.husky\/_|\.idea|\.look|\.verify|\.worktrees|deploy\/dist|server\/(bin|data))\//,
@@ -50,6 +52,14 @@ export function openRepository(folder, environment) {
       (await git('diff', '--name-only', '--no-renames', '-z', base, 'HEAD'))
         .split('\0')
         .filter(Boolean),
+
+    importsChanged: async (base) => {
+      const code = await git('diff', '--unified=0', base, 'HEAD', '--', 'server/*.go');
+      const paths = [...code.matchAll(imported)].map(([, path]) => path);
+      if (paths.length === 0) return false;
+      const [, own] = ownModule.exec(await git('show', 'HEAD:server/go.mod')) ?? [];
+      return paths.some((path) => !path.startsWith(`${own}/`));
+    },
 
     onlyScriptsChanged: async (base) => {
       const at = async (commit) => {
