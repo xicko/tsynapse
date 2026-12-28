@@ -1,4 +1,4 @@
-import type { Presence } from '@tsynapse/api';
+import type { Node, Presence } from '@tsynapse/api';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 import { Text } from 'tamagui';
@@ -23,9 +23,22 @@ const others = [
   createDevice({ id: 'guest', ownerLogin: 'friend@example.com' }),
 ];
 
+const laptop: Node = {
+  id: 'laptop',
+  name: 'laptop.example.ts.net',
+  displayName: 'laptop',
+  os: 'darwin',
+  arch: 'arm64',
+  version: '0.1.0',
+  capabilities: [],
+  withheldCapabilities: [],
+  connected: true,
+  connectedAt: since,
+};
+
 beforeEach(() => {
   hub.answer('get', '/devices', { items: [phone, spare, ...others] });
-  hub.answer('get', '/nodes', { items: [] });
+  hub.answer('get', '/nodes', { items: [laptop] });
 });
 
 test('only phones and tablets of the owner can be carried', () => {
