@@ -11,6 +11,8 @@ import { revealHidden } from '@/components/plain-text';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { openProject } from '../open-agent';
+import { useFoldingPart } from '../room/room-to-read';
+import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { computersText, namedComputers, ProjectComputers } from './project-computers';
@@ -84,13 +86,16 @@ export function ProjectLine({ session }: { readonly session: AgentSession }) {
   const isWorthIt =
     project !== undefined && !isLoneSession(project) && (role !== 'manager' || hasOthers(project));
   const isAwaited = query.isLoading && role !== undefined;
+  const { isShown, onLayout } = useFoldingPart('project', isWorthIt || isAwaited);
   return (
-    <Reveal open={isWorthIt || isAwaited}>
-      {project && isWorthIt ? (
-        <LineOfProject project={project} role={role} />
-      ) : isAwaited ? (
-        <AwaitedLine />
-      ) : null}
+    <Reveal open={isShown}>
+      <View onLayout={onLayout}>
+        {project && isWorthIt ? (
+          <LineOfProject project={project} role={role} />
+        ) : isAwaited ? (
+          <AwaitedLine />
+        ) : null}
+      </View>
     </Reveal>
   );
 }

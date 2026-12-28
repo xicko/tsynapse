@@ -1,4 +1,4 @@
-import { oneOff, scale, SmoothHeight } from '@tsynapse/ui';
+import { growthOfLetters, oneOff, scale, SmoothHeight } from '@tsynapse/ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, YStack } from 'tamagui';
@@ -7,11 +7,17 @@ import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
+import { useFoldingHead } from './room/room-to-read';
 import { MeasuredPage, useTallestBar } from './room-for-field';
 
 const edge = scale.space[3];
 const gap = scale.space[2];
 const tallestAbove = oneOff(200, 'what is above the field scrolls before it takes a low phone');
+
+const oneLineAndAHalf = 1.5 * scale.lineHeight[2];
+const mostGrowth = 1.5;
+const leastAbove = () => Math.max(oneLineAndAHalf * growthOfLetters(), scale.size.true);
+const leastUrgent = () => scale.size.bar * Math.min(growthOfLetters(), mostGrowth);
 
 const useRoomForSystemBar = () => Math.max(useSafeAreaInsets().bottom - edge, 0);
 
@@ -54,6 +60,7 @@ type BottomBarProps = PartsProps & {
 export function BottomBar({ above, urgent, leavesRoom = false, children }: BottomBarProps) {
   const below = useBelowBar();
   const tallest = useTallestBar();
+  const head = useFoldingHead();
   const parts = (
     <SmoothHeight keeps="bottom">
       <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
@@ -70,8 +77,24 @@ export function BottomBar({ above, urgent, leavesRoom = false, children }: Botto
         borderTopWidth="$line.hairline"
         borderColor="$borderColor"
       />
-      {above === undefined ? null : <Area tallest={tallestAbove}>{above}</Area>}
-      {urgent === undefined ? null : <Area when="late">{urgent}</Area>}
+      {above === undefined ? null : (
+        <Area
+          tallest={tallestAbove}
+          least={leastAbove()}
+          onHidden={(height) => head?.hidden('above', height)}
+        >
+          {above}
+        </Area>
+      )}
+      {urgent === undefined ? null : (
+        <Area
+          when="late"
+          least={leastUrgent()}
+          onHidden={(height) => head?.hidden('urgent', height)}
+        >
+          {urgent}
+        </Area>
+      )}
       {leavesRoom ? (
         <GivingWay when="never" tallest={tallest} bg="$surface">
           {parts}

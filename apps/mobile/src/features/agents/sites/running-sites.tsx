@@ -6,6 +6,7 @@ import { View } from 'tamagui';
 import { ActionLine } from '@/components/action-line';
 
 import { FoldedList } from '../folded-list';
+import { useFoldingPart } from '../room/room-to-read';
 
 import { useCloseSite, useOpenSite, useSites } from './site-queries';
 
@@ -73,17 +74,20 @@ type RunningSitesProps = { readonly session: AgentSession; readonly computer: st
 export function RunningSites({ session, computer }: RunningSitesProps) {
   const sites = useSites(session);
   const count = sites.length;
+  const { isShown, onLayout } = useFoldingPart('sites', count > 0);
   return (
-    <Reveal open={count > 0} appears follows inGap="$2">
+    <Reveal open={isShown} appears follows inGap="$2">
       {count > 0 ? (
-        <FoldedList
-          title={count > 1 ? t`${count} local addresses on ${computer}` : undefined}
-          count={count}
-        >
-          {sites.map((site) => (
-            <SiteLine key={site.port} sessionId={session.id} site={site} computer={computer} />
-          ))}
-        </FoldedList>
+        <View onLayout={onLayout}>
+          <FoldedList
+            title={count > 1 ? t`${count} local addresses on ${computer}` : undefined}
+            count={count}
+          >
+            {sites.map((site) => (
+              <SiteLine key={site.port} sessionId={session.id} site={site} computer={computer} />
+            ))}
+          </FoldedList>
+        </View>
       ) : null}
     </Reveal>
   );

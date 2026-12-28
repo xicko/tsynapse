@@ -115,7 +115,9 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
         >
           {title}
         </PlainText>
-        {isClosed ? null : <TimeLeft id={`${id}left`} until={approval.expiresAt} />}
+        <Swap at={approval.keptAnswer ? 'kept' : approval.status} quick>
+          <Action approval={approval} />
+        </Swap>
       </XStack>
       <PlainText
         id={`${id}asked`}
@@ -136,9 +138,7 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
         >
           {place}
         </PlainText>
-        <Swap at={approval.keptAnswer ? 'kept' : approval.status} quick>
-          <Action approval={approval} />
-        </Swap>
+        {isClosed ? null : <TimeLeft id={`${id}left`} until={approval.expiresAt} />}
       </XStack>
     </CardButton>
   );

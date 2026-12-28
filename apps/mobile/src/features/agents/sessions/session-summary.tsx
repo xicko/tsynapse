@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { IconButton, Reveal, Text } from '@tsynapse/ui';
+import { growthOfLetters, IconButton, Reveal, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
@@ -23,9 +23,14 @@ import { FolderFact } from '../folder-fact';
 import { LinkedSessions } from '../forks/fork-links';
 import { LoadFact } from '../load/load-fact';
 import { insteadOfAuto, workplaceName } from '../names';
+import { ProjectLine } from '../projects/project-line';
+import { InTheDetails, useHoldsHead, useIsHeadFolded } from '../room/room-to-read';
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { ShownChoice } from '../shown/shown-choice';
+import { RunningSites } from '../sites/running-sites';
+import { SessionTasks } from '../tasks/session-tasks';
+import { howFar } from '../tasks/task-words';
 import { TokensFact } from '../tokens/tokens-fact';
 import { useDeviceName } from '../use-computers';
 import { useSessionProvider } from '../use-providers';
@@ -33,6 +38,8 @@ import { RemoveWorktree, WorktreeFacts } from '../worktrees/worktree-details';
 
 import { EndAgent } from './end-agent';
 import { SessionActions } from './session-actions';
+
+const roomForThePlace = 1.5;
 
 type SessionSummaryProps = {
   readonly session: AgentSession;
@@ -119,10 +126,28 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
   );
 }
 
+type FoldedPartsProps = Pick<SessionSummaryProps, 'session' | 'computer'>;
+
+function FoldedParts({ session, computer }: FoldedPartsProps) {
+  return (
+    <InTheDetails>
+      <ProjectLine session={session} />
+      <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
+      <PageColumn kind="text" px="$4" py="$2">
+        <RunningSites session={session} computer={computer} />
+      </PageColumn>
+    </InTheDetails>
+  );
+}
+
 export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
+  const isFolded = useIsHeadFolded();
+  useHoldsHead('details', open);
   const place = `${computer} · ${workplaceName(session)}`;
   const action = open ? t`Hide the details` : t`Show the details`;
+  const state = stateLabel({ session, standstill, now });
+  const tasks = isFolded && session.tasks ? howFar(session.tasks) : undefined;
   return (
     <>
       <PageColumn kind="text" px={0}>
@@ -131,14 +156,16 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             <FoldHead
               dense
               open={open}
-              name={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
+              name={[`${action}. ${state}`, place, tasks].filter(Boolean).join(', ')}
               onToggle={setOpen}
             >
               <XStack items="center" gap="$3">
                 <SessionState session={session} standstill={standstill} now={now} />
-                <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
-                  {place}
-                </Text>
+                {growthOfLetters() > roomForThePlace ? null : (
+                  <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
+                    {place}
+                  </Text>
+                )}
               </XStack>
             </FoldHead>
           </View>
@@ -146,9 +173,10 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
           {session.question ? null : <BesideButtons session={session} />}
         </XStack>
       </PageColumn>
-      <GivingWay>
+      <GivingWay when="late">
         <Reveal open={open}>
           <PageColumn kind="text" px={0}>
+            {isFolded ? <FoldedParts session={session} computer={computer} /> : null}
             <Details session={session} computer={computer} />
           </PageColumn>
         </Reveal>

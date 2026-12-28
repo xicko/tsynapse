@@ -1,0 +1,70 @@
+import { growthOfLetters, hasLargeLetters, scale, UnseenWhile } from '@tsynapse/ui';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
+
+import { createFoldingHead, type FoldingHead, type Hold, type Part } from './folding-head';
+
+const linesToRead = 5;
+const arrivesWithin = 300;
+
+export const roomToRead = () => linesToRead * scale.lineHeight[4] * growthOfLetters();
+
+const Head = createContext<FoldingHead | undefined>(undefined);
+const IsFolded = createContext(false);
+
+export const useIsHeadFolded = () => use(IsFolded);
+export const useFoldingHead = () => use(Head);
+
+export function useHoldsHead(why: Hold, isHeld: boolean): void {
+  const head = use(Head);
+  useEffect(() => {
+    head?.hold(why, isHeld);
+    return () => head?.hold(why, false);
+  }, [head, why, isHeld]);
+}
+
+export function useFoldingPart(name: Part, isThere: boolean) {
+  const head = use(Head);
+  const isFolded = use(IsFolded);
+  useEffect(() => {
+    if (!isThere) head?.part(name, 0);
+  }, [head, name, isThere]);
+  return {
+    isShown: isThere && !isFolded,
+    onLayout: ({ nativeEvent }: LayoutChangeEvent) => head?.part(name, nativeEvent.layout.height),
+  };
+}
+
+type RoomToReadProps = { readonly hasRequest: boolean; readonly children: ReactNode };
+
+export function RoomToRead({ hasRequest, children }: RoomToReadProps) {
+  const [isFolded, setIsFolded] = useState(false);
+  const [head] = useState(() => createFoldingHead({ least: roomToRead, onChange: setIsFolded }));
+  const [hasArrived, setHasArrived] = useState(false);
+  const mayFold = hasRequest || hasLargeLetters();
+
+  useEffect(() => head.allow(mayFold), [head, mayFold]);
+  useEffect(() => {
+    const timer = setTimeout(() => setHasArrived(true), arrivesWithin);
+    return () => {
+      clearTimeout(timer);
+      head.stop();
+    };
+  }, [head]);
+
+  return (
+    <Head value={head}>
+      <IsFolded value={isFolded}>
+        <UnseenWhile unseen={!hasArrived}>{children}</UnseenWhile>
+      </IsFolded>
+    </Head>
+  );
+}
+
+export function InTheDetails({ children }: { readonly children: ReactNode }) {
+  return (
+    <Head value={undefined}>
+      <IsFolded value={false}>{children}</IsFolded>
+    </Head>
+  );
+}

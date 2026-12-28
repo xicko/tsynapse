@@ -20,6 +20,7 @@ import { useShownWorkStore } from '../shown/shown-work';
 import { useFillView } from '../shown/use-fill-view';
 import { useKeepPlace } from '../shown/use-keep-place';
 import { useShownKey } from '../shown/use-shown-key';
+import { useFoldingHead, useHoldsHead } from '../room/room-to-read';
 
 import { createArrivals } from './arrivals';
 import { ArrivingRow } from './arriving-row';
@@ -77,6 +78,8 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
   useForgetEarlier(earlier, end);
   useSoughtLetter(session.id, events, from);
   const { list, following, moved, held, jumpToEnd } = end;
+  const head = useFoldingHead();
+  useHoldsHead('reading further up', !following);
   const newest = events.at(-1)?.sequence ?? 0;
   const today = useToday();
   const newsAfter = useNewsLine(session, newest, caughtUp);
@@ -154,7 +157,10 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
           />
         }
         onMoved={onMoved}
-        onHeld={held}
+        onHeld={(isHeld) => {
+          head?.hold('finger', isHeld);
+          held(isHeld);
+        }}
         onResized={resized}
       />
       <NextMessage session={session} isAtEnd={following} />
