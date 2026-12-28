@@ -57,7 +57,7 @@ pnpm verify --quick                         # all checks that your change affect
 
 The last one is enough. With a change of the server it needs the database of `pnpm server:db`. Say in the pull request what you ran and what you did not.
 
-**A text that people read** is in English and Mongolian. You need no Mongolian: leave `msgstr` empty in `apps/mobile/src/language/mn.po`, the app then shows the English. An answer of the hub has its Mongolian in `server/internal/wording/mongolian-answers.json`, put the English there twice. Say in the pull request that the Mongolian is missing.
+**A text that people read** is in English and Mongolian. You need no Mongolian: write the English there once more, and say in the pull request that the translation is missing. The app has its texts in `apps/mobile/src/language/mn.po`, the hub its answers in `server/internal/wording/mongolian-answers.json`.
 
 ## What fits
 

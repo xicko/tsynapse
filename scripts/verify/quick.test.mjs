@@ -38,6 +38,9 @@ test('a document needs only the rules of the repository, for what changed', () =
   assert.match(chosen.secrets[0], / --log-opts=origin\/main\.\.HEAD /);
 });
 
+const missingTexts =
+  'pnpm --filter @tsynapse/mobile exec node --test scripts/no-missing-text.test.mjs';
+
 test('a change of the server tests the packages it touches and the whole program', () => {
   const chosen = chosenFor(
     'server/internal/agents/queries.sql',
@@ -47,7 +50,7 @@ test('a change of the server tests the packages it touches and the whole program
     'server/go.mod',
   );
   assert.deepEqual(chosen['server-test'], [
-    'make -C server test PACKAGES=./cmd/tsyn ./internal/agents ./internal/database',
+    'make -C server test PACKAGES=./cmd/tsyn ./internal/agents ./internal/database ./internal/wording',
   ]);
   assert.deepEqual(chosen['server-lint'], ['make -C server lint']);
   const code = ['server/internal/agents/service.go', 'server/internal/database/open.go'];
@@ -76,9 +79,20 @@ test('a change of the app is inspected and tested where it is', () => {
   assert.deepEqual(chosen['apps-types'], ['pnpm turbo run @tsynapse/mobile#typecheck']);
   assert.deepEqual(chosen['apps-test'], [
     `${start} jest --passWithNoTests --filter=../../scripts/verify/beside.cjs --findRelatedTests ${layout}`,
+    missingTexts,
   ]);
   const apps = ['apps-lint', 'apps-test', 'apps-types'];
   assert.deepEqual(Object.keys(chosen).sort(), [...apps, ...rules].sort());
+});
+
+test('a text without its translation is found where a text can change, and nowhere else', () => {
+  const looks = (...files) => (chosenFor(...files)['apps-test'] ?? []).includes(missingTexts);
+  assert.ok(looks('apps/mobile/src/language/mn.po'));
+  assert.ok(!looks('apps/mobile/src/language/speak.test.ts'));
+  const hub = chosenFor('server/internal/agents/service.go')['server-test'];
+  assert.match(hub[0], / \.\/internal\/wording$/);
+  const onlyTests = chosenFor('server/internal/agents/service_test.go')['server-test'];
+  assert.doesNotMatch(onlyTests[0], /wording/);
 });
 
 test('of the tests that import a changed file those beside it run', () => {
@@ -91,7 +105,7 @@ test('of the tests that import a changed file those beside it run', () => {
 
 test('a shared package checks the types of the app too', () => {
   const chosen = chosenFor('packages/ui/src/components/button.tsx');
-  assert.deepEqual(chosen['apps-test'], ['pnpm turbo run @tsynapse/ui#test']);
+  assert.deepEqual(chosen['apps-test'], ['pnpm turbo run @tsynapse/ui#test', missingTexts]);
   assert.deepEqual(chosen['apps-types'], [
     'pnpm turbo run @tsynapse/ui#typecheck @tsynapse/mobile#typecheck',
   ]);

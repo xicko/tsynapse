@@ -16,9 +16,12 @@ const ofAllLint =
   /^(eslint\.config\.mjs|scripts\/lint\/.+|packages\/ui\/src\/theme\/values\.json)$/;
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
+const withTexts = /^(apps\/mobile|packages\/ui)\/src\/(?!.+\.test\.).+\.(po|ts|tsx)$/;
 const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
 const ofServerLibraries = /^server\/go\.(mod|sum)$/;
 const wholeProgram = './cmd/tsyn';
+const translatedAnswers = './internal/wording';
+const answers = /^server\/.+(?<!_test)\.go$/;
 const migrations = 'server/internal/database/migrations';
 const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const shell = /(\.sh|(^|\/)[^./]+|^\.(editorconfig|shellcheckrc)|^scripts\/check-shell\.mjs)$/;
@@ -68,6 +71,7 @@ function checkServer(files, root) {
   const packages = findGoPackages(files, root);
   const tested = new Set(packages);
   if (packages.size > 0 || matches(ofServerLibraries)) tested.add(wholeProgram);
+  if (matches(answers)) tested.add(translatedAnswers);
   if (touches('deploy')) tested.add('./internal/programs');
   const inspected = [...packages].sort().join(' ');
   const chosen = [...tested].sort().join(' ');
@@ -91,9 +95,11 @@ function testMobile({ matches, inside }) {
   const changed = inside('apps/mobile', imported);
   const beside = ['--passWithNoTests', '--filter=../../scripts/verify/beside.cjs'];
   const programs = ['scripts/*.test.mjs', 'modules/*/*.test.mjs', 'plugins/*.test.mjs'];
+  const texts = matches(withTexts) ? ['scripts/no-missing-text.test.mjs'] : [];
+  const tested = matches(mobilePrograms) ? programs : texts;
   return [
     changed.length > 0 && ['jest', ...beside, '--findRelatedTests', ...changed],
-    matches(mobilePrograms) && ['node', '--test', ...programs],
+    tested.length > 0 && ['node', '--test', ...tested],
   ]
     .filter(Boolean)
     .map((command) => inPackage('apps/mobile', ...command));
