@@ -98,10 +98,11 @@ export function TypedValue({
   onSubmit,
 }: TypedValueProps) {
   const ownId = useId();
-  useTypedText(text);
+  const held = useTypedText(text);
   return (
     <Input
       {...typedLook}
+      {...held}
       id={id ?? ownId}
       flex={1}
       minW={0}

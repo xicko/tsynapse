@@ -8,6 +8,7 @@ import type {
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
 import { attachmentOf, installFakeAttachments } from '../testing/fake-attachments';
@@ -286,6 +287,31 @@ test('a message that went out during the edit leaves the new text in the message
   fireEvent.press(button('Save'));
   expect(await screen.findByText('It already went to the agent')).toBeOnTheScreen();
   await waitFor(async () => expect((await field()).props['value']).toBe('first, but better'));
+});
+
+test('nothing is typed or added while a change is saved, and after a refusal it goes on', async () => {
+  list = { items: [queued(901, 'first')] };
+  await openSession();
+  const editor = await openEditor('first');
+  fireEvent.changeText(editor, 'first, but better');
+  const slow = createGate();
+  hub.respond('patch', messagePath, async () => {
+    await slow.pass();
+    return problem(500, { detail: 'not now' });
+  });
+  nextPhoto('IMG_1.jpg', { type: 'image/jpeg', width: 1_200, height: 900 });
+  const addToQueued = () => {
+    const [, add] = screen.getAllByRole('button', { name: 'Add pictures or files' });
+    fireEvent.press(add as ReturnType<typeof button>);
+    return screen.queryByRole('button', { name: 'Photos' });
+  };
+  fireEvent.press(button('Save'));
+  await waitFor(() => expect(editor.props['readOnly']).toBe(true));
+  expect(addToQueued()).toBeNull();
+  slow.open();
+  expect(await screen.findByText(/not now/)).toBeOnTheScreen();
+  expect(editor.props['readOnly']).toBe(false);
+  expect(editor.props['value']).toBe('first, but better');
 });
 
 test('a change on another device is not overwritten without a word', async () => {

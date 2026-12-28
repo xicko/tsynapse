@@ -13,11 +13,11 @@ const askToDiscard = () =>
   });
 
 export function useLeaving(onClose: () => void) {
-  const { holdsTyped, note } = useTypedInside();
+  const { holdsTyped, inside } = useTypedInside();
   const leave = async (): Promise<boolean> => {
     const leaves = !holdsTyped || (await askToDiscard());
     if (leaves) onClose();
     return leaves;
   };
-  return { holdsTyped, note, leave };
+  return { holdsTyped, inside, leave };
 }

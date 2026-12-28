@@ -55,7 +55,7 @@ const scrollView: Scroller<ScrollViewInstance> = {
 
 export function SheetFrame(props: SheetFrameProps) {
   const { id, title, scrolls, fillsPhone, header, children, onClose } = props;
-  const { holdsTyped, note, leave } = useLeaving(onClose);
+  const { holdsTyped, inside, leave } = useLeaving(onClose);
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const isWhole = fillsPhone && width < scale.width.wide;
@@ -74,7 +74,7 @@ export function SheetFrame(props: SheetFrameProps) {
   const hasFooter = footer.length > 0;
   const body = (
     <YStack shrink={1} px="$4" pt="$4" pb="$2" gap="$4">
-      <TypedInside value={note}>{children}</TypedInside>
+      <TypedInside value={inside}>{children}</TypedInside>
     </YStack>
   );
   return (

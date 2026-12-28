@@ -17,7 +17,7 @@ export function TextField({
 }: TextFieldProps) {
   const words = { label, hint, error };
   const { noteId, said } = useFieldWords(words, { disabled });
-  useTypedText(value);
+  const held = useTypedText(value);
   return (
     <FieldFrame {...words} noteId={noteId} disabled={disabled}>
       <Input
@@ -26,6 +26,7 @@ export function TextField({
         minH="$true"
         {...fieldEdge(Boolean(error))}
         {...input}
+        {...held}
         {...said}
         value={value}
         disabled={disabled}

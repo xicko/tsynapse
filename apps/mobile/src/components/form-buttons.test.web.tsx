@@ -68,6 +68,15 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+test('a field takes no letters while the form is saved', async () => {
+  const field = () => document.querySelector('input');
+  expect(field()?.readOnly).toBe(false);
+  await doing(() => button()?.click());
+  expect(field()?.readOnly).toBe(true);
+  await doing(() => answer());
+  expect(field()?.readOnly).toBe(false);
+});
+
 test('the button of a form leads to the field that the hub refused, with each press', async () => {
   await doing(() => button()?.click());
   expect(scrollTo).not.toHaveBeenCalled();

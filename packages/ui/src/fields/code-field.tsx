@@ -59,7 +59,7 @@ export function CodeField({
   const { noteId, said } = useFieldWords(words, { disabled });
   const [focused, setFocused] = useState(false);
   const [caret, setCaret] = useState(value.length);
-  useTypedText(value);
+  const held = useTypedText(value);
   const type = (text: string) => {
     const code = text.replace(beyondDigits, '').slice(0, digits);
     if (code === value) return;
@@ -85,6 +85,7 @@ export function CodeField({
         </XStack>
         <Input
           {...said}
+          {...held}
           {...(fromMessage ? fromAMessage : fromAnotherScreen)}
           {...over}
           height="100%"

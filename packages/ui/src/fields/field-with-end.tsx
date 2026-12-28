@@ -54,7 +54,7 @@ export function FieldWithEnd({
   const words = { label, hint, error };
   const { noteId, said } = useFieldWords(words, { wrong, disabled });
   const growing = useGrowingField(value, mostLines);
-  useTypedText(isDraft ? undefined : value);
+  const held = useTypedText(isDraft ? undefined : value);
   const lines =
     mostLines === undefined
       ? ({ submitBehavior: 'submit', onSubmitEditing: onSubmit } as const)
@@ -64,6 +64,7 @@ export function FieldWithEnd({
       <BoxedInput
         {...lines}
         {...input}
+        {...held}
         {...said}
         wrong={wrong}
         value={value}

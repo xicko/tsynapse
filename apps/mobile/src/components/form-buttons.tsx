@@ -1,5 +1,12 @@
 import { t } from '@lingui/core/macro';
-import { Problem, Reveal, SheetButton, SheetButtons, type PictureName } from '@tsynapse/ui';
+import {
+  Problem,
+  Reveal,
+  SheetButton,
+  SheetButtons,
+  useHeldTyping,
+  type PictureName,
+} from '@tsynapse/ui';
 import { SheetFooter, useShowFirstWrong } from '@tsynapse/ui/sheets';
 import { useEffect, useRef, useState } from 'react';
 import { YStack } from 'tamagui';
@@ -39,6 +46,7 @@ export function FormButtons({
   onSubmit,
 }: FormButtonsProps) {
   const press = useAnsweredPress(busy, onSubmit);
+  useHeldTyping(busy);
   return (
     <SheetFooter>
       <YStack gap="$3">

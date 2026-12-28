@@ -42,7 +42,7 @@ export function TextBox({
   const words = { label, hint, error };
   const { noteId, said } = useFieldWords(words, { disabled });
   const growing = useGrowingField(value, mostLines, room);
-  useTypedText(isDraft ? undefined : value);
+  const held = useTypedText(isDraft ? undefined : value);
   const area = (
     <TextArea
       {...typedLook}
@@ -53,6 +53,7 @@ export function TextBox({
       placeholderTextColor="$textMuted"
       onKeyPress={keysOfField({ onSubmit, takesKey })}
       {...input}
+      {...held}
       {...growing}
       {...said}
       value={value}

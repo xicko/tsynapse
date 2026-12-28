@@ -174,7 +174,7 @@ export function SheetFrame({ title, inWideWindow, fillsPhone, ...frame }: SheetF
   const form = isWide ? inWideWindow : onPhone;
   const [isOnTop, setIsOnTop] = useState(false);
   const isLeaving = use(SheetAround)?.isClosing === true;
-  const { note, leave } = useLeaving(frame.onClose);
+  const { inside, leave } = useLeaving(frame.onClose);
   return (
     <Modal
       transparent
@@ -185,7 +185,7 @@ export function SheetFrame({ title, inWideWindow, fillsPhone, ...frame }: SheetF
       onShow={() => setIsOnTop(true)}
       onRequestClose={() => void leave()}
     >
-      <TypedInside value={note}>
+      <TypedInside value={inside}>
         <SheetWindow {...frame} title={title} form={form} isOnTop={isOnTop} leave={leave} />
       </TypedInside>
       <ToastHost coversButtons={!isWide && !isLeaving} />

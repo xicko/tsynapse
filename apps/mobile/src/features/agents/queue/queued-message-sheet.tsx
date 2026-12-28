@@ -4,7 +4,7 @@ import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api'
 import { BottomSheet, scale } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { XStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
@@ -141,14 +141,16 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
         minH={scale.size[12]}
         mostLines={10}
       />
-      <AttachedStrip
-        shown={attachments.shown}
-        onRemove={attachments.remove}
-        onTryAgain={attachments.tryAgain}
-      />
-      <XStack>
-        <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-      </XStack>
+      <YStack gap="$4" pointerEvents={form.busy ? 'none' : 'auto'}>
+        <AttachedStrip
+          shown={attachments.shown}
+          onRemove={attachments.remove}
+          onTryAgain={attachments.tryAgain}
+        />
+        <XStack>
+          <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
+        </XStack>
+      </YStack>
       <FormButtons
         submitLabel={t`Save`}
         icon="agree"

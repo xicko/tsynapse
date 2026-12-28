@@ -28,7 +28,7 @@ export function SecretField({
   const words = { label, hint, error };
   const { noteId, said } = useFieldWords(words, { disabled });
   const [shown, setShown] = useState(false);
-  useTypedText(value);
+  const held = useTypedText(value);
   if (shown && value === '') setShown(false);
   return (
     <FieldFrame {...words} noteId={noteId} disabled={disabled}>
@@ -38,6 +38,7 @@ export function SecretField({
         spellCheck={false}
         {...(shown ? learnsNothing : {})}
         {...input}
+        {...held}
         {...said}
         secureTextEntry={!shown}
         wrong={error !== undefined}
