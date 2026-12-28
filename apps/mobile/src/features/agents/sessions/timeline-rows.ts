@@ -67,6 +67,8 @@ type OpenRow = Omit<StepsRow, 'entries' | 'events' | 'isLast'> & {
   readonly entries: OpenEntry[];
 };
 
+type StepInRow = { readonly step: OpenStep; readonly row: OpenRow };
+
 type BuiltRow = Exclude<TimelineRow, StepsRow> | OpenRow;
 
 export type TimelineOptions = {
@@ -111,7 +113,8 @@ class RowBuilder {
   private readonly rows: BuiltRow[] = [];
   private readonly starts: number[];
   private group: OpenRow | undefined;
-  private running: { readonly step: OpenStep; readonly row: OpenRow }[] = [];
+  private running: StepInRow[] = [];
+  private cutOff: StepInRow[] = [];
   private readonly answers = new Map<string, number>();
   private readonly helpers = new Set<string>();
   private readonly unread = new Set<string>();
@@ -203,7 +206,7 @@ class RowBuilder {
   }
 
   private end(event: AgentEvent) {
-    const found = event.call ? this.runningCall(event.call) : this.onlyRunning(event.tool);
+    const found = event.call ? this.startOf(event.call) : this.onlyRunning(event.tool);
     if (!found) {
       this.addStep(event);
       if (!event.call) this.countAnswer(event.tool);
@@ -212,10 +215,11 @@ class RowBuilder {
     found.step.ended = event;
     found.row.events.push(event);
     this.running = this.running.filter((open) => open !== found);
+    this.cutOff = this.cutOff.filter((open) => open !== found);
   }
 
-  private runningCall(call: string) {
-    return this.running.findLast(({ step }) => step.started?.call === call);
+  private startOf(call: string) {
+    return [...this.cutOff, ...this.running].findLast(({ step }) => step.started?.call === call);
   }
 
   private withoutCall(tool: string | undefined) {
@@ -256,7 +260,10 @@ class RowBuilder {
     const key = this.keyFor(event);
     if (event.kind !== 'message') {
       this.rows.push({ kind: 'event', key, events: [event] });
-      if (event.kind === 'prompt') this.unread.add(key);
+      if (event.kind === 'prompt') {
+        this.unread.add(key);
+        this.cutOff = [];
+      }
       if (endsTurn(event)) this.endTurn();
       return;
     }
@@ -278,6 +285,7 @@ class RowBuilder {
 
   private endTurn() {
     for (const { step } of this.running) step.isOver = true;
+    if (this.running.length > 0) this.cutOff = this.running;
     this.running = [];
     this.answers.clear();
   }

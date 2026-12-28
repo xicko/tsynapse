@@ -122,6 +122,20 @@ describe('steps in the timeline', () => {
     ).toEqual([['1-0 unknown'], 'event', 'answer', ['4-5 done']]);
   });
 
+  it('gives a result that comes after the end to the step it belongs to', () => {
+    const cut = [tool('Bash', 'a'), tool('Read', 'b'), state('stopped')];
+    expect(outline([...cut, result('Bash', 'a', { detail: 'failed' })])).toEqual([
+      ['1-4 failed', '2-0 unknown'],
+      'event',
+    ]);
+    expect(outline([...cut, { kind: 'prompt' }, result('Bash', 'a')])).toEqual([
+      ['1-0 unknown', '2-0 unknown'],
+      'event',
+      'event',
+      ['0-5 done'],
+    ]);
+  });
+
   it('joins events of an older computer only when there is one answer to it', () => {
     expect(
       outline([
