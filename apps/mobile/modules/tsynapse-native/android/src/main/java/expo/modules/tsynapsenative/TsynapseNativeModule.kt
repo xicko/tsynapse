@@ -92,7 +92,7 @@ class TsynapseNativeModule : Module() {
     Function("setConnectionService") { enabled: Boolean -> services.useConnectionService(enabled) }
     Function("setConnectionNotices") { enabled: Boolean -> services.useConnectionNotices(enabled) }
     Function("letLargeFilesUseMobileData") { enabled: Boolean -> services.letLargeFilesUseMobileData(enabled) }
-    Function("takeAnswersFromElsewhere") { enabled: Boolean -> services.takeAnswersFromElsewhere(enabled) }
+    Function("takeAnswersFromElsewhere") { enabled: Boolean -> services.settings.takesAnswersFromElsewhere = enabled }
     Function("tellsUse") { services.settings.tellsUse }
     Function("tellUse") { enabled: Boolean -> services.use.switch(enabled) }
     Function("setFetchesFiles") { enabled: Boolean -> services.fetchFiles(enabled) }
@@ -105,7 +105,7 @@ class TsynapseNativeModule : Module() {
     Function("openAppInfo") { screens.openAppInfo() }
     Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }
 
-    Function("sendWaiting") { services.sendNow() }
+    Function("sendWaiting") { services.mirror.sendNow() }
 
     Function("openTailscale") { services.tailscale.open() }
     Function("connectTailscale") { services.tailnet.connect() }

@@ -91,7 +91,7 @@ class LostMessagesTest {
   @Test
   fun `what is on the screen or was taken back stays as it is`() {
     hubKnows(sent("job:1", "category" to "jobs"), sent("note:1", "category" to "note"), sent("note:2", "category" to "note"))
-    services.current.showMessage(checkNotNull(readDrawn(mapOf("key" to "job:1", "id" to "id-of-job:1", "category" to "jobs"), now, 0)))
+    services.current.arriving.show(checkNotNull(readDrawn(mapOf("key" to "job:1", "id" to "id-of-job:1", "category" to "jobs"), now, 0)))
     MessageShade(context).takeBack(Withdrawal(listOf("note:1"), sentAt = now))
     assertTrue(bringBack())
     assertEquals(mapOf("job:1" to "jobs", "note:2" to "notes"), shown())

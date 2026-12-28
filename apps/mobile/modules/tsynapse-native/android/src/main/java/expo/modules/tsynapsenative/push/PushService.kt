@@ -45,8 +45,8 @@ internal class PushService : FirebaseMessagingService() {
     }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {
-      null -> readPushed(message, now)?.let(services::showMessage)
-      else -> services.takeBack(withdrawal)
+      null -> readPushed(message, now)?.let(services.arriving::show)
+      else -> services.arriving.takeBack(withdrawal)
     }
     services.widgets.refreshSoon()
   }

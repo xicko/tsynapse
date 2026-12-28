@@ -160,7 +160,7 @@ class MessagesBackTest {
     receive("approval:1", "approvalId" to "1", "endsIn" to "1")
     receive("note:3", sentAt = now - 7 * MINUTE)
     receive("note:4", sentAt = now)
-    services.current.takeBack(Withdrawal(listOf("note:4"), sentAt = now))
+    services.current.arriving.takeBack(Withdrawal(listOf("note:4"), sentAt = now))
     restart()
     hubTookBack(
       mapOf("note:2" to now - MINUTE, "device:1" to now - 3 * MINUTE),
@@ -259,7 +259,7 @@ class MessagesBackTest {
   fun `a message with 200 names takes 200 stored ones back`() {
     val kept = services.current.kept
     repeat(200) { kept.keep(checkNotNull(readDrawn(mapOf("key" to "note:$it"), sentAt = now, onTheWay = 0)).toKeep(now)) }
-    services.current.takeBack(Withdrawal(List(200) { "note:$it" }, sentAt = now))
+    services.current.arriving.takeBack(Withdrawal(List(200) { "note:$it" }, sentAt = now))
     assertTrue(kept().isEmpty())
   }
 

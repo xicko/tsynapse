@@ -104,7 +104,7 @@ class BeforeUnlockTest {
   @Test
   fun `nothing is said when nothing waits`() {
     receiveNote()
-    services.current.takeBack(Withdrawal(listOf("note:1"), sentAt = System.currentTimeMillis()))
+    services.current.arriving.takeBack(Withdrawal(listOf("note:1"), sentAt = System.currentTimeMillis()))
     restart()
     beforeUnlock.phoneStarted()
     assertTrue(shown().isEmpty())

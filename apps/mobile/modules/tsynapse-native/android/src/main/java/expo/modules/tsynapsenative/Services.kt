@@ -1,7 +1,6 @@
 package expo.modules.tsynapsenative
 
 import android.content.Context
-import android.database.sqlite.SQLiteException
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.atwork.AgentsAtWork
@@ -50,24 +49,18 @@ import expo.modules.tsynapsenative.mirror.OutboxDelivery
 import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
+import expo.modules.tsynapsenative.push.ArrivingMessages
 import expo.modules.tsynapsenative.push.CatchUp
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.LostMessages
 import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.MessagesBack
-import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushSeal
 import expo.modules.tsynapsenative.push.PushTokens
-import expo.modules.tsynapsenative.push.PushedMessage
 import expo.modules.tsynapsenative.push.ReadMessages
 import expo.modules.tsynapsenative.push.Receipts
-import expo.modules.tsynapsenative.push.Withdrawal
-import expo.modules.tsynapsenative.push.asRead
-import expo.modules.tsynapsenative.push.toKeep
-import expo.modules.tsynapsenative.ring.RingWay
-import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.root.AppOnPhone
 import expo.modules.tsynapsenative.root.RootAccess
 import expo.modules.tsynapsenative.root.RootCommand
@@ -282,9 +275,19 @@ internal class Services(
   )
   private val shade = MessageShade(context, gaveWay = kept::forget)
   val readMessages = ReadMessages(shade, kept, bubbles, receipts, scope)
-  val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
+  val arriving = ArrivingMessages(
+    context = context,
+    kept = kept,
+    shade = shade,
+    bubbles = bubbles,
+    receipts = receipts,
+    wasRead = readMessages::wasRead,
+    endsAnOutage = connection.watch::endsAnOutage,
+    blink = schedule::blink,
+  )
+  val lostMessages = LostMessages(settings, hub, shade, removals, show = arriving::show)
   private val catchUp = CatchUp(push, lostMessages, scope)
-  val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
+  val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = arriving::showAgain)
   val tags = TagApi(quickCalls)
   val clipboard = SharedClipboard(context, settings, quickCalls, network, schedule::takeCopy)
   private val answersFromElsewhere = AnswersFromElsewhere(
@@ -351,43 +354,11 @@ internal class Services(
     use.look()
   }
 
-  fun showMessage(message: PushedMessage) {
-    if (message.saysThatTheHubIsBack && !connection.watch.endsAnOutage()) return
-    val isOnPage = bubbles.isOnPage(message) || OnScreen.shows(message)
-    if (isOnPage) message.asRead()?.let(readMessages::wasRead)
-    if (isOnPage || showInShade(message)) receipts.arrived(message)
-    if (message.ringing == RingWay.LIGHT) schedule.blink(message.key)
-  }
-
-  private fun showInShade(message: PushedMessage): Boolean {
-    if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
-    val isShown = bubbles.show(message) || shade.show(message)
-    if (!isShown) kept.forget(message.key, message.id.orEmpty())
-    return isShown
-  }
-
-  private fun keep(message: PushedMessage) {
-    try {
-      kept.keep(message.toKeep(System.currentTimeMillis()))
-    } catch (failure: SQLiteException) {
-      logFailure("keeping a message for after a restart", failure)
-    }
-  }
-
-  private fun showAgain(messages: List<PushedMessage>) =
-    bubbles.showAgain(messages).forEach { shade.show(it, again = true) }
-
   fun messageWasRefused() {
     logInfo("a push message without the seal of the hub was refused")
     lostMessages.wereLost()
     settings.forgetSentPushToken()
     schedule.bringBackMessages()
-  }
-
-  fun takeBack(withdrawal: Withdrawal) {
-    shade.takeBack(withdrawal)
-    bubbles.takeBack(withdrawal)
-    kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
   }
 
   private fun forgetWhatThisHubSent() {
@@ -475,10 +446,6 @@ internal class Services(
     schedule.lookForFiles()
   }
 
-  fun takeAnswersFromElsewhere(enabled: Boolean) {
-    settings.takesAnswersFromElsewhere = enabled
-  }
-
   fun carryOutAnswers() = answersFromElsewhere.carryOut()
 
   fun lookForFiles() {
@@ -490,8 +457,6 @@ internal class Services(
     network.start()
     return transfers
   }
-
-  fun sendNow() = mirror.sendNow()
 
   suspend fun deliver(): Boolean {
     val delivered = delivery.deliverAll()

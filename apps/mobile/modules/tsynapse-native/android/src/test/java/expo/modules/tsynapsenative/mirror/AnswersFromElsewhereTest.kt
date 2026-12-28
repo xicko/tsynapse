@@ -139,7 +139,7 @@ class AnswersFromElsewhereTest {
 
   @Test
   fun `offers nothing before the owner turned it on`() {
-    services.current.takeAnswersFromElsewhere(false)
+    services.current.settings.takesAnswersFromElsewhere = false
     val item = mirrored(chat(answering(), marking()))
     assertFalse(item.has("answerable") || item.has("buttons"))
   }
@@ -186,7 +186,7 @@ class AnswersFromElsewhereTest {
   fun `sends nothing after the owner turned it off`() {
     val chat = chat(answering())
     show(chat)
-    services.current.takeAnswersFromElsewhere(false)
+    services.current.settings.takesAnswersFromElsewhere = false
     assertEquals("off", ask(chat, text = "At one"))
     assertEquals(0, sent(WROTE).size)
   }
