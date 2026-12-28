@@ -267,6 +267,7 @@ export const hubAnswers = {
     items: listOf(3, (index) => ({
       id: idOf(350 + index),
       action: 'device.wake',
+      title: 'Wake a device',
       target: 'desktop',
       deviceId: 'phone',
       actorLogin: 'someone@example.com',

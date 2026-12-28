@@ -3876,7 +3876,9 @@ msgstr "{busy} дээр ажиллаж байна"
 msgid "Attached page"
 msgstr "Хавсаргасан хуудас"
 
+#: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts
+#: apps/mobile/src/features/security/security-screen.tsx
 msgid "Audit log"
 msgstr "Аудитын бүртгэл"
 
@@ -5909,6 +5911,11 @@ msgstr "Хянах зүйлсийг ачаалж чадсангүй"
 msgid "Could not load what the agent made"
 msgstr "Агентын хийсэн зүйлсийг ачаалж чадсангүй"
 
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "Could not load what was done"
+msgstr "Хийсэн үйлдлүүдийг ачаалж чадсангүй"
+
 #: apps/mobile/src/features/agents/conversations/conversation-timeline.tsx
 msgid "Could not load what was said next."
 msgstr "Дараа юу хэлснийг ачаалж чадсангүй."
@@ -6489,6 +6496,11 @@ msgstr "Эхэлсэнгүй: {reason}"
 #: apps/mobile/src/features/agents/start/start-results.tsx
 msgid "Did not start: no reason given"
 msgstr "Эхэлсэнгүй: шалтгааныг хэлээгүй"
+
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "Did not work"
+msgstr "Амжилтгүй болсон"
 
 #: packages/ui/src/fields/number-field.tsx
 msgid "Digits only"
@@ -9737,6 +9749,11 @@ msgstr "Хянах зүйлсийг ачаалж байна…"
 msgid "Loading what the agent made…"
 msgstr "Агентын хийсэн зүйлсийг ачаалж байна…"
 
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "Loading what was done…"
+msgstr "Хийсэн үйлдлүүдийг ачаалж байна…"
+
 #: apps/mobile/src/features/agents/conversations/conversation-timeline.tsx
 msgid "Loading what was said next"
 msgstr "Дараа юу хэлснийг ачаалж байна"
@@ -11808,6 +11825,11 @@ msgstr "Юу ч өөрчлөгдөөгүй."
 msgid "Nothing was done with {name}"
 msgstr "{name} дээр юу ч хийгээгүй"
 
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "Nothing was done yet"
+msgstr "Одоогоор юу ч хийгээгүй"
+
 #: apps/mobile/src/features/agents/voice/dictation.ts
 msgid "Nothing was recorded"
 msgstr "Юу ч бичигдээгүй"
@@ -13731,6 +13753,11 @@ msgstr "Улаан панда"
 #: apps/mobile/src/features/devices/devices-header.tsx
 msgid "Refresh"
 msgstr "Сэргээх"
+
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "Refused"
+msgstr "Татгалзсан"
 
 #: apps/mobile/src/features/hub-status/status-facts.ts
 msgid "Refuses the key of the hub"
@@ -16646,6 +16673,11 @@ msgstr "Хаб энэ компьютерээс 15 минутын дотор ас
 #: apps/mobile/src/features/connect/use-hub-change.tsx
 msgid "The hub at {hubUrl} says that it is the one from {before}. If it is, all that you wrote and turned on for it goes along."
 msgstr "{hubUrl} хаягтай хаб өөрийгөө {before} хаягтай байсан хаб гэж байна. Хэрэв мөн бол түүнд зориулж бичсэн, асаасан бүхэн тань хамт шилжинэ."
+
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "The hub by itself"
+msgstr "Хаб өөрөө"
 
 #: apps/mobile/src/events/hub-away.tsx
 msgid "The hub can only be reached through it, and its app is not on this phone. Start it the way it was set up here."
@@ -19968,6 +20000,11 @@ msgstr "Гэртээ тавтай морил"
 msgid "What {provider} may do"
 msgstr "{provider} юу хийж болох вэ"
 
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "What a device or the hub does comes here, such as a computer that was woken."
+msgstr "Төхөөрөмж эсвэл хабын хийсэн үйлдэл энд гарна, жишээ нь компьютер асаасан."
+
 #: apps/mobile/src/features/agents/use-providers.ts
 msgid "what agents can do"
 msgstr "агентуудын хийж чадах зүйлс"
@@ -20356,9 +20393,23 @@ msgstr "Таныг эзгүйд"
 msgid "Who answers"
 msgstr "Хэн хариулах"
 
+#: apps/mobile/src/features/security/security-screen.tsx
+#, fuzzy
+msgid "Who did what"
+msgstr "Хэн юу хийсэн"
+
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
 msgid "Who is asked"
 msgstr "Хэнээс асуух"
+
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "Who opened, allowed or changed something in the last 180 days. Texts, commands and names of files are not in here."
+msgstr "Сүүлийн 180 хоногт хэн юу нээсэн, зөвшөөрсөн эсвэл өөрчилсөн. Текст, command, файлын нэр энд байхгүй."
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+msgid "Whoever has room answers"
+msgstr "Үлдэгдэлтэй нь хариулна"
 
 #: apps/mobile/src/features/agents/questions/who-answers-sheet.tsx
 msgid "Whoever has the most usage left"

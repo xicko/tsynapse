@@ -328,7 +328,7 @@ A computer accepts files only with `files`, which is off at first.
 | What | Where | How long | Who can read it |
 | --- | --- | --- | --- |
 | The room of the chat for all devices, files, prompts and output of agents, mirrored notifications | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
-| Audit log: action, target, outcome and login | the hub | 180 days | every allowed login |
+| Audit log: action, target, outcome and login. The app shows it under Settings > Security | the hub | 180 days | every allowed login |
 | [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
 | [Place](architecture/devices.md#places) of a device: a random id and its private address, the last one and the one that it had at each place with a name | the hub | 90 days after the device was last online | the owner of a device at that place |
 | Whether a phone is at home, and since when, without a history | the hub | until the next change | the owner of the phone |

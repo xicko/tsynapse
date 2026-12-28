@@ -114,6 +114,7 @@ function HubPages() {
       <Stack.Screen name="settings/agents" options={page(t`Settings for agents`)} />
       <Stack.Screen name="settings/agent-apps" options={page(t`Apps for agents`)} />
       <Stack.Screen name="settings/allowed-commands" options={page(allowedCommands)} />
+      <Stack.Screen name="settings/audit-log" options={page(t`Audit log`)} />
       <Stack.Screen name="settings/components/index" options={page(t`Components`)} />
       <Stack.Screen
         name="settings/components/[category]"

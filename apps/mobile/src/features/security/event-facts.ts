@@ -45,11 +45,15 @@ export function whenText({ count, lastAt }: Pick<SecurityEvent, 'count' | 'lastA
   });
 }
 
-export function daysOf(events: readonly SecurityEvent[], now: number): ItemGroup<SecurityEvent>[] {
-  const days = new Map<string, SecurityEvent[]>();
-  for (const event of events) {
-    const day = dayName(event.lastAt, now);
-    days.set(day, [...(days.get(day) ?? []), event]);
+export function daysOf<Item>(
+  listed: readonly Item[],
+  atOf: (item: Item) => string,
+  now: number,
+): ItemGroup<Item>[] {
+  const days = new Map<string, Item[]>();
+  for (const item of listed) {
+    const day = dayName(atOf(item), now);
+    days.set(day, [...(days.get(day) ?? []), item]);
   }
   return [...days].map(([label, items]) => ({ label, items }));
 }

@@ -26,7 +26,7 @@ function EventRow({ event }: { readonly event: SecurityEvent }) {
   );
 }
 
-function NotedRow() {
+function MoreRows() {
   const query = useSecurityWatchers();
   useTellMissing(query, t`what each computer notices`);
   return (
@@ -37,6 +37,12 @@ function NotedRow() {
           detail={query.data?.items.some(missesLogins) ? t`Not every login is seen` : undefined}
           icon="noted"
           onPress={() => router.push('/settings/noted')}
+        />
+        <Row
+          title={t`Audit log`}
+          detail={t`Who did what`}
+          icon="history"
+          onPress={() => router.push('/settings/audit-log')}
         />
       </Group>
     </View>
@@ -53,7 +59,7 @@ export function SecurityScreen() {
     <View flex={1} bg="$background">
       <GroupedList
         query={query}
-        header={<NotedRow />}
+        header={<MoreRows />}
         loading={t`Loading what happened…`}
         shape={<SkeletonGroup heading icon />}
         failed={t`Could not load what happened`}
@@ -63,7 +69,7 @@ export function SecurityScreen() {
           isPlain: true,
         }}
         keyOf={(event) => event.id}
-        groupsOf={(events) => daysOf(events, now)}
+        groupsOf={(events) => daysOf(events, ({ lastAt }) => lastAt, now)}
         renderItem={(event) => <EventRow event={event} />}
       />
     </View>

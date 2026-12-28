@@ -28,6 +28,19 @@ export function useSecurityEvents() {
   );
 }
 
+export function useAuditLog() {
+  const { api } = useHub();
+  return useInfiniteQuery(
+    pagedQueryOptions({
+      queryKey: securityKeys.actions,
+      fetchPage: (cursor, signal) =>
+        unwrap(
+          api.GET('/audit-entries', { params: { query: { limit: pageSize, cursor } }, signal }),
+        ),
+    }),
+  );
+}
+
 export function useSecurityKinds() {
   const { api } = useHub();
   const query = useQuery({
