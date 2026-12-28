@@ -9,10 +9,7 @@ const mockApp = { here: false };
 const mockTerminal = jest.fn();
 
 jest.mock('expo-router', () => ({ usePathname: () => '/devices' }));
-jest.mock('@tsynapse/ui/sheets', () => ({
-  getSheetStack: () => [],
-  SheetManager: { show: (id: string) => mockShow(id) as unknown },
-}));
+jest.mock('@/sheets/open-sheet', () => ({ openSheet: (id: string) => mockShow(id) as unknown }));
 jest.mock('@/navigation/places', () => ({ goTo: jest.fn() }));
 jest.mock('@/desktop/size', () => ({ changeSize: jest.fn() }));
 jest.mock('@/features/terminals/use-next-terminal', () => ({
