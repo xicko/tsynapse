@@ -19,7 +19,7 @@ export const pages = [
   {
     name: 'in-tmux',
     path: '/agents/in-tmux?nodeId=laptop&sessionId=1-1-1',
-    shows: 'This tmux session is gone',
+    shows: 'This tmux session no longer exists',
   },
   { name: 'helper', path: `/agents/helpers/${session}/${helper}`, shows: 'repaired' },
   {

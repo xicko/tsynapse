@@ -157,7 +157,7 @@ test('a file that changed during the upload stops it and is asked for again', as
   await engine.upload(chosenFrom(file));
   await until(inPhase(engine, 'stopped'));
   expect(onlyTransfer(engine).phase).toMatchObject({ remedy: 'choose' });
-  expect(problemOf(engine)).toMatch(/changed or is gone/);
+  expect(problemOf(engine)).toMatch(/changed or deleted/);
   await settle(100);
   expect(files.uploads.size).toBe(0);
 });

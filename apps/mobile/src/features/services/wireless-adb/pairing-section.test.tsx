@@ -65,7 +65,7 @@ test('a removed computer is not replaced without a choice', async () => {
   await openScreen();
   expect(await screen.findByText(/^Pairs Desk with this phone/)).toBeOnTheScreen();
   await comeBackAndFind([laptop]);
-  expect(screen.getByText(/^Desk is not connected any more/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Desk is no longer connected/)).toBeOnTheScreen();
   expect(screen.getByRole('button', theButton)).toBeDisabled();
   fireEvent.press(screen.getByRole('radio', { name: 'Laptop' }));
   expect(screen.getByText(/^Pairs Laptop with this phone/)).toBeOnTheScreen();

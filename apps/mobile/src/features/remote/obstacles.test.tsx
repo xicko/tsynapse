@@ -152,7 +152,7 @@ describe('a port of Wireless debugging that knows no computer', () => {
     hub.fail('post', pairPath, 409, { type: 'urn:tsynapse:adb:no-computer', detail });
     typeDialog(sheet);
     expect(await sheet.findByText(detail)).toBeOnTheScreen();
-    expect(await sheet.findByText(/^desk is not connected any more/)).toBeOnTheScreen();
+    expect(await sheet.findByText(/^desk is no longer connected/)).toBeOnTheScreen();
     expect(sheet.getByRole('button', { name: 'Pair' })).toBeDisabled();
     fireEvent.press(sheet.getByRole('radio', { name: 'laptop' }));
     expect(sheet.getByText(/^Pairs laptop with this phone/)).toBeOnTheScreen();
