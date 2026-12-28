@@ -1,3 +1,5 @@
+import { awayAfter } from '@/reading/signs-of-somebody';
+
 import { play } from './sprite-clock';
 import { beat } from './sprite-sheet';
 
@@ -47,4 +49,19 @@ test('nothing runs while the page is hidden, or when no picture is left', () => 
 test('a picture that never changes needs no timer', () => {
   shownBy([3, 3]);
   expect(jest.getTimerCount()).toBe(0);
+});
+
+test('a picture rests while nobody is there, and moves again with the first sign', () => {
+  const shown = shownBy([4, 5]);
+  jest.advanceTimersByTime(awayAfter - beat);
+  window.dispatchEvent(new Event('pointermove'));
+  jest.advanceTimersByTime(awayAfter - beat);
+  expect(jest.getTimerCount()).toBe(1);
+  jest.advanceTimersByTime(2 * beat);
+  expect(shown.at(-1)).toBe(4);
+  expect(jest.getTimerCount()).toBe(0);
+  const before = shown.length;
+  window.dispatchEvent(new Event('keydown'));
+  jest.advanceTimersByTime(2 * (beat + late));
+  expect(shown.slice(before)).toContain(5);
 });

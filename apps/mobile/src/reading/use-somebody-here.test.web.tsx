@@ -1,6 +1,7 @@
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
-import { awayAfter, useSomebodyHere } from './use-somebody-here.web';
+import { awayAfter } from './signs-of-somebody';
+import { useSomebodyHere } from './use-somebody-here.web';
 
 function Page() {
   return <output>{useSomebodyHere() ? 'read' : 'alone'}</output>;

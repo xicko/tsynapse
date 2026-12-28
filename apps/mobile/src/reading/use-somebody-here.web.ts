@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const awayAfter = 2 * 60 * 1_000;
-
-const signs = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'focus'] as const;
+import { awayAfter, onSign } from './signs-of-somebody';
 
 export function useSomebodyHere(): boolean {
   const [isHere, setIsHere] = useState(false);
@@ -17,11 +15,11 @@ export function useSomebodyHere(): boolean {
       leaving = setTimeout(leave, awayAfter);
       setIsHere(true);
     };
-    for (const sign of signs) window.addEventListener(sign, stay, { passive: true });
+    const stopListening = onSign(stay);
     window.addEventListener('blur', leave);
     return () => {
       clearTimeout(leaving);
-      for (const sign of signs) window.removeEventListener(sign, stay);
+      stopListening();
       window.removeEventListener('blur', leave);
     };
   }, []);

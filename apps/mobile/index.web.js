@@ -3,6 +3,8 @@ import './src/desktop/older-webkit';
 import { chosenLanguage } from './src/language/language';
 import { speak } from './src/language/speak';
 
+process.env.TAMAGUI_DISABLE_SLIDER_INTERVAL = '1';
+
 const inEnglish = { language: 'en', messages: {} };
 
 async function texts() {
