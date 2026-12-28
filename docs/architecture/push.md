@@ -73,7 +73,7 @@ A message that was read, answered or deleted on one device is removed from the o
 - **On phones it is slow when it is much:** after some messages in a row the hub gathers what to take back, because Google allows only one every few minutes.
 - **Computers ask** for what was withdrawn and remember it for 7 days, so this also works after sleep and without Firebase.
 
-What each operating system allows is described in the [README of the desktop app](../../apps/desktop/README.md#taking-messages-away).
+What each operating system allows is described in the [README of the desktop app](../../apps/desktop/README.md#removing-messages).
 
 ## Widgets and bubbles
 
