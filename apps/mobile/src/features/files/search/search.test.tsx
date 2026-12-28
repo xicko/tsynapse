@@ -4,6 +4,7 @@ import { setStringAsync } from 'expo-clipboard';
 
 import { computer, installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { useHubStore } from '@/hub/hub-store';
+import { fileAnswers } from '@/testing/every-answer/files';
 import { problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 
@@ -165,7 +166,9 @@ test('an agent starts in a folder that was found, but only where agents may work
 });
 
 test('Files leads to the search with the same words', async () => {
-  hub.answer('get', '/file-entries', { items: [] });
+  hub.answer('get', '/file-entries', ({ query }) =>
+    query['search'] ? { items: [] } : fileAnswers['/file-entries'],
+  );
   answer({ desk: () => found([]), attic: () => found([]) });
   act(() => useHubStore.getState().saveHubUrl(hub.url));
   const app = await agents.open('/storage');
