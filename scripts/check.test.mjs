@@ -78,6 +78,14 @@ test('does not know a new kind of file', () => {
   assert.equal(commentsIn('x.new', 'a'), undefined);
 });
 
+test('the version behind an action is no comment, because Dependabot keeps it right', () => {
+  const step = '- uses: a/b@0123456789abcdef0123456789abcdef01234567';
+  assert.deepEqual(found('x.yml', `${step} # v6.1.0`), []);
+  assert.deepEqual(found('x.yml', `${step} # v6.1.0, the last good one`), [
+    '1 # v6.1.0, the last good one',
+  ]);
+});
+
 test('lets instructions for tools pass, but no words behind them', () => {
   assert.deepEqual(found('x.sql', '-- +goose Up\n-- name: GetNote :one'), []);
   assert.deepEqual(found('x.go', '//go:build linux'), []);

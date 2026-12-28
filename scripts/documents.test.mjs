@@ -161,3 +161,16 @@ test('a link in a document leads to a file and a heading that are there', () => 
     [],
   );
 });
+
+test('the badges say what the project is made with', () => {
+  const found = read('README.md').matchAll(/badge\/([A-Za-z]+)-([\w.]+)-/g);
+  const badges = Object.fromEntries(Array.from(found, ([, name, value]) => [name, value]));
+  const versionIn = (file, form) => form.exec(read(file))?.[1];
+  assert.deepEqual(badges, {
+    license: versionIn('LICENSE', /^(MIT) License/),
+    Go: versionIn('server/go.mod', /^go (\d+\.\d+)/m),
+    Expo: versionIn('apps/mobile/package.json', /"expo": "~(\d+)\./),
+    Tauri: versionIn('apps/desktop/src-tauri/Cargo.toml', /^tauri = \{ version = "(\d+)\./m),
+    PostgreSQL: versionIn('deploy/compose.yml', /postgres:(\d+)-/),
+  });
+});
