@@ -89,9 +89,25 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 	}
 	done, err := s.actions.Run(ctx, core.ActionSource{Kind: core.SourceTag, Key: "tag:" + row.ID.String(), Name: nameOf(row, action, target.Name)}, action)
 	if err != nil {
+		s.release(ctx, row, moment, now)
 		return TagTap{}, inWords(err)
 	}
 	return TagTap{State: stateDone, Message: done.Said.In(wording.OfReader(ctx))}, nil
+}
+
+func (s *Service) release(ctx context.Context, row store.Tag, moment core.Moment, tappedAt time.Time) {
+	if ctx.Err() != nil {
+		return
+	}
+	started, err := s.rules.CountStartedBy(ctx, moment)
+	if err == nil && started == 0 {
+		err = s.queries.ReleaseTap(ctx, store.ReleaseTapParams{ID: row.ID, Before: row.LastTappedAt, TappedAt: tappedAt})
+	}
+	if err != nil {
+		s.logger.Error("release a failed tap", "tag", row.ID.String(), "error", err)
+		return
+	}
+	s.events.Publish(events.TagsUpdated, nil)
 }
 
 func unlockToStart(action core.Action, target core.ActionTarget) wording.Text {

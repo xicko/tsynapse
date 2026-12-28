@@ -207,3 +207,19 @@ func (q *Queries) ListTags(ctx context.Context, arg ListTagsParams) ([]Tag, erro
 	}
 	return items, nil
 }
+
+const releaseTap = `-- name: ReleaseTap :exec
+UPDATE tags SET last_tapped_at = $1::timestamptz
+WHERE id = $2 AND last_tapped_at = $3::timestamptz
+`
+
+type ReleaseTapParams struct {
+	Before   *time.Time
+	ID       uuid.UUID
+	TappedAt time.Time
+}
+
+func (q *Queries) ReleaseTap(ctx context.Context, arg ReleaseTapParams) error {
+	_, err := q.db.Exec(ctx, releaseTap, arg.Before, arg.ID, arg.TappedAt)
+	return err
+}

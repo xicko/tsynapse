@@ -30,5 +30,9 @@ UPDATE tags SET last_tapped_at = sqlc.arg('tapped_at')::timestamptz
 WHERE id = sqlc.arg('id')
   AND (last_tapped_at IS NULL OR last_tapped_at <= sqlc.arg('rested_at')::timestamptz);
 
+-- name: ReleaseTap :exec
+UPDATE tags SET last_tapped_at = sqlc.narg('before')::timestamptz
+WHERE id = sqlc.arg('id') AND last_tapped_at = sqlc.arg('tapped_at')::timestamptz;
+
 -- name: DeleteTag :execrows
 DELETE FROM tags WHERE id = $1;

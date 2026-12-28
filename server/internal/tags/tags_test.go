@@ -305,6 +305,43 @@ func TestATapSaysWhyNothingWasDone(t *testing.T) {
 	}
 }
 
+func TestATapThatFailedDoesNotCount(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	made := bench.create("Desk", wakeDesk)
+	bench.actions.failure = huma.Error503ServiceUnavailable("no node can send packets")
+	bench.wantTapRefused(made.Code, http.StatusServiceUnavailable, "")
+	if tag := bench.list()[0]; tag.LastTappedAt != nil {
+		t.Fatalf("a failed tap counts at %v", tag.LastTappedAt)
+	}
+
+	bench.actions.failure = nil
+	if again := bench.tap(made.Code, false); again.State != "done" {
+		t.Fatalf("the next tap gave %+v", again)
+	}
+	succeeded := bench.now
+
+	bench.now = bench.now.Add(tapRest)
+	bench.actions.failure = huma.Error503ServiceUnavailable("no node can send packets")
+	bench.wantTapRefused(made.Code, http.StatusServiceUnavailable, "")
+	if tag := bench.list()[0]; tag.LastTappedAt == nil || !tag.LastTappedAt.Equal(succeeded) {
+		t.Fatalf("last tapped at %v, want %v", tag.LastTappedAt, succeeded)
+	}
+}
+
+func TestATapThatFailedAfterItStartedRulesStillCounts(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	made := bench.create("Desk", wakeDesk)
+	bench.rules.count = 1
+	bench.actions.failure = huma.Error503ServiceUnavailable("no node can send packets")
+	bench.wantTapRefused(made.Code, http.StatusServiceUnavailable, "")
+	bench.actions.failure = nil
+	if again := bench.tap(made.Code, false); again.State != "repeated" {
+		t.Fatalf("the next tap gave %+v, so its rules started twice", again)
+	}
+}
+
 func TestATapStartsRules(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
