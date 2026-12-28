@@ -33,7 +33,7 @@ keep_postgres() {
 
 pack() {
   docker run --rm --init --quiet --log-driver none --network none \
-    --security-opt label=disable --volume "$here:/release:ro" \
+    --security-opt label=disable --volume "$here:/release:ro" --tmpfs /var/lib/postgresql \
     --env "PROCESSOR=$processor" --entrypoint sh \
     "$(database_image "$here")" -c "$pack_system" </dev/null
 }
