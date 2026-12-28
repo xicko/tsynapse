@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
+import { busySessions, readLostParts } from './accessibility/busy-session.mjs';
 import {
   highPhone,
   readButtonsWithoutRoom,
@@ -83,6 +84,15 @@ const inLargeLetters = (name) => () =>
     { size: highPhone, waits: showsWords, beforeOpening: withLongWordsInLargeLetters },
   );
 
+const inBusySession = (session) => () =>
+  visit(
+    'agent',
+    'phone',
+    async (page) =>
+      (await readLostParts(page, session)).map((problem) => `${session.where}: ${problem}`),
+    { waits: showsWords, ...session.options },
+  );
+
 const onSheet = (way) => () =>
   visit(
     way.on,
@@ -111,6 +121,7 @@ try {
         ...Object.keys(sizes).map((size) => onPage(name, size)),
         inLargeLetters(name),
       ]),
+    ...(isAsked('agent') ? busySessions.map(inBusySession) : []),
     ...sheets.filter(({ on }) => isAsked(on)).map(onSheet),
   ];
   const found = [...(await inTurns(tasks, together)), ...(chosen ? [] : neverOpened())];

@@ -22,14 +22,14 @@ export function GivingWay({
   children,
 }: GivingWayProps) {
   const heights = useRef({ whole: 0, shown: 0 });
-  const [stays, setStays] = useState(0);
+  const [content, setContent] = useState(0);
   const tell = (measured: Partial<typeof heights.current>) => {
     Object.assign(heights.current, measured);
     const { whole, shown } = heights.current;
     onHidden?.(Math.max(Math.min(whole, tallest) - shown, 0));
   };
   return (
-    <YStack shrink={givesWay[when]} minH={stays} {...(bg ? { bg } : {})}>
+    <YStack shrink={givesWay[when]} minH={Math.min(content, least)} {...(bg ? { bg } : {})}>
       <ScrollView
         style={{
           flexGrow: 0,
@@ -42,7 +42,7 @@ export function GivingWay({
         nestedScrollEnabled
         onLayout={({ nativeEvent }) => tell({ shown: nativeEvent.layout.height })}
         onContentSizeChange={(_, whole) => {
-          setStays(Math.min(whole, least));
+          setContent(whole);
           tell({ whole });
         }}
       >

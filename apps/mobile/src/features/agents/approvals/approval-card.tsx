@@ -38,7 +38,7 @@ function Action({ approval }: { readonly approval: AgentApproval }) {
   }
   if (outcome === undefined) {
     return (
-      <Text fontSize="$2" fontWeight="600" color="$warningText">
+      <Text testID="what to do" fontSize="$2" fontWeight="600" color="$warningText">
         {actions[kindOf(approval)]}
       </Text>
     );
