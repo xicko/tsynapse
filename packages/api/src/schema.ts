@@ -4908,6 +4908,11 @@ export interface components {
        */
       readonly kind:
         'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error' | 'page' | 'picture';
+      /**
+       * Format: int64
+       * @description How many characters in the middle of a long output were removed because of its age. A line with … stands in their place
+       */
+      readonly leftOut?: number;
       /** @description What a manager was told about its workers. The text says the same. Missing when the hub cannot take the text apart */
       readonly news?: readonly components['schemas']['AgentWorkerNews'][];
       /** Format: int64 */

@@ -1407,6 +1407,11 @@
             ],
             "type": "string"
           },
+          "leftOut": {
+            "description": "How many characters in the middle of a long output were removed because of its age. A line with … stands in their place",
+            "format": "int64",
+            "type": "integer"
+          },
           "news": {
             "description": "What a manager was told about its workers. The text says the same. Missing when the hub cannot take the text apart",
             "items": {

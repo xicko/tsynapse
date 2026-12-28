@@ -175,6 +175,16 @@ describe('what an agent did', () => {
     expect(reads().at(-1)?.query).toMatchObject({ after: '1', limit: '1' });
   });
 
+  test('says how much of an old output is gone', async () => {
+    const session = agents.session();
+    const output = { text: 'the start\n…\nthe end', leftOut: 12_288 };
+    await show(session, started('a', 'run', 'make one'), ended('a', 'run', 'make one', output));
+    fireEvent.press(row(/Ran make one/));
+    expect(
+      screen.getByText('12,288 characters in the middle were removed because of their age'),
+    ).toBeOnTheScreen();
+  });
+
   test('says which tool waits for a yes, and keeps who gave it', async () => {
     const session = agents.session({ state: 'waiting' });
     const asked = {

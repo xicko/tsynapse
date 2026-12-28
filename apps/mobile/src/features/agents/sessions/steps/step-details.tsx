@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
 import { Button, endGoesBelow, Problem, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -42,9 +42,14 @@ export function hasDetails(step: Step): boolean {
   );
 }
 
-type PartProps = { readonly id: string; readonly title: string; readonly children: string };
+type PartProps = {
+  readonly id: string;
+  readonly title: string;
+  readonly leftOut?: number | undefined;
+  readonly children: string;
+};
 
-function Part({ id, title, children }: PartProps) {
+function Part({ id, title, leftOut = 0, children }: PartProps) {
   const opensAll = useOpensAll();
   if (children === '') return null;
   return (
@@ -52,6 +57,14 @@ function Part({ id, title, children }: PartProps) {
       <Text fontSize="$1" fontWeight="600" color="$textMuted">
         {title}
       </Text>
+      {leftOut > 0 ? (
+        <Text fontSize="$1" color="$textMuted">
+          {plural(leftOut, {
+            one: '# character in the middle was removed because of its age',
+            other: '# characters in the middle were removed because of their age',
+          })}
+        </Text>
+      ) : null}
       <FoldableText
         id={id}
         kind={opensAll ? 'wholeCode' : 'code'}
@@ -97,6 +110,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
       ))}
       <Part
         id={`${id}:out`}
+        leftOut={step.ended?.leftOut}
         title={
           failed ? t`Failed with` : t({ message: 'Answer', context: 'what an agent answered' })
         }

@@ -18,6 +18,10 @@ const (
 	historyInterval = time.Hour
 	summaryKeptFor  = 365 * 24 * time.Hour
 	eventsAtOnce    = 5_000
+
+	outputWholeFor = 14 * 24 * time.Hour
+	longestOutput  = 4096
+	endOfOutput    = 1024
 )
 
 var errStillRuns = errors.New("the agent still works, stop it before you delete the session")
@@ -131,6 +135,7 @@ func (s *Service) forget(ctx context.Context) error {
 		s.forgetSessions(ctx, now.Add(-max(settings.AgentHistory, summaryKeptFor))),
 		s.forgetOutput(ctx, now.Add(-settings.AgentHistory)),
 		s.forgetBeginnings(ctx, now.Add(-settings.AgentHistory)),
+		s.shortenOutputs(ctx, now.Add(-outputWholeFor)),
 	)
 }
 
@@ -185,6 +190,24 @@ func (s *Service) forgetBeginnings(ctx context.Context, before time.Time) error 
 		_, err := s.removeOutput(ctx, sessionID, before, func(session store.AgentSession) bool { return !session.Pinned })
 		if err != nil && !isOvertaken(err) {
 			return fmt.Errorf("remove the beginning of session %s: %w", sessionID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) shortenOutputs(ctx context.Context, before time.Time) error {
+	long, err := s.queries.ListAgentSessionsWithLongOutputs(ctx, before)
+	if err != nil {
+		return fmt.Errorf("list agent sessions with long outputs: %w", err)
+	}
+	for _, sessionID := range long {
+		for reached := int64(eventsAtOnce); reached == eventsAtOnce; {
+			reached, err = s.queries.ShortenAgentOutputs(ctx, store.ShortenAgentOutputsParams{
+				SessionID: sessionID, Before: before, RowLimit: eventsAtOnce, Longest: longestOutput, EachEnd: endOfOutput,
+			})
+			if err != nil {
+				return fmt.Errorf("shorten the outputs of session %s: %w", sessionID, err)
+			}
 		}
 	}
 	return nil

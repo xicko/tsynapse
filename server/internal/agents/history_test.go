@@ -3,7 +3,9 @@ package agents
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -183,6 +185,57 @@ func TestTheBeginningOfASessionThatNeverRestsGoesToo(t *testing.T) {
 	b.deliver(working, said(6, "three"))
 	if shown := b.kept(working); shown[len(shown)-1].Text != "three" {
 		t.Errorf("the session does not go on, it shows %+v", shown)
+	}
+}
+
+func TestALongOutputKeepsItsEndsAfterTwoWeeks(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	long := strings.Repeat("ө", endOfOutput) + strings.Repeat("-", 3*longestOutput) + strings.Repeat("ү", endOfOutput)
+	just := strings.Repeat("a", longestOutput)
+	printed := func(number int64, text string) nodelink.AgentEvent {
+		return nodelink.AgentEvent{Number: number, Run: 1, Kind: "result", Tool: "Bash", Action: "run", Text: text}
+	}
+	working, pinned := b.startOne().ID, b.startOne().ID
+	coretest.WantStatus(t, b.phone.Patch("/agent-sessions/"+pinned, map[string]any{"pinned": true}).Code, http.StatusOK)
+	for _, id := range []string{working, pinned} {
+		b.deliver(id, state(1, 1, stateWorking), printed(2, long), printed(3, just), said(4, long))
+	}
+	whole := b.kept(working)
+
+	b.clock.advance(outputWholeFor - time.Minute)
+	b.forget()
+	if !reflect.DeepEqual(b.kept(working), whole) {
+		t.Fatal("an output was shortened too early")
+	}
+	b.deliver(working, printed(5, long))
+	b.clock.advance(2 * time.Minute)
+	b.fixture.Settings.Values.AgentHistory = 0
+	b.forget()
+	if !reflect.DeepEqual(b.kept(working)[:len(whole)], whole) {
+		t.Fatal("an output was shortened although it is kept for ever")
+	}
+
+	b.fixture.Settings.Values.AgentHistory = 90 * day
+	b.forget()
+	b.forget()
+	shown := b.kept(working)
+	want := strings.Repeat("ө", endOfOutput) + "\n…\n" + strings.Repeat("ү", endOfOutput)
+	if shown[1].Text != want || shown[1].LeftOut != 3*longestOutput {
+		t.Errorf("the output is %d characters long and leaves out %d", len([]rune(shown[1].Text)), shown[1].LeftOut)
+	}
+	for index, name := range map[int]string{2: "an output that is just short enough", 3: "a message", 4: "a new output"} {
+		if shown[index].Text != []string{2: just, 3: long, 4: long}[index] || shown[index].LeftOut != 0 {
+			t.Errorf("%s was shortened", name)
+		}
+	}
+	if !reflect.DeepEqual(b.kept(pinned), whole) {
+		t.Error("the output of a pinned session was shortened")
+	}
+	b.clock.advance(outputWholeFor)
+	b.forget()
+	if last := b.kept(working)[4]; last.Text != want {
+		t.Errorf("the later output stays %d characters long", len([]rune(last.Text)))
 	}
 }
 

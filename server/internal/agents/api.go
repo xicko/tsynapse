@@ -206,6 +206,7 @@ type AgentEvent struct {
 	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
 	Forkable    bool              `json:"forkable,omitempty" doc:"Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too"`
 	Shortened   bool              `json:"shortened,omitempty" doc:"True when the text or the detail of a step was cut because short steps were asked for"`
+	LeftOut     int64             `json:"leftOut,omitempty" doc:"How many characters in the middle of a long output were removed because of its age. A line with … stands in their place"`
 }
 
 type AgentEventList struct {

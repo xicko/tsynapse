@@ -42,12 +42,12 @@ Some seconds after an answer, Claude Code can suggest the next message of the ow
 
 ### Continuing
 
-- **After a restart during a turn** the hub resumes the session with a visible prompt, at most twice an hour, so that an agent that restarts its own node cannot loop.
-- **At a usage limit** the session waits for the reset, or another agent takes over if the owner enabled that. Two agents never work on one task at the same time.
-- **Claude Code deletes a conversation after 30 days** (`cleanupPeriodDays`). The session then continues in a new one with a summary.
-- **Forking from an earlier answer** is only offered if the installed version supports it. Files are not reverted.
-- **The owner gets a message about an agent without progress,** once per turn.
-- **Retention:** output is deleted after 90 days, or after the time in the settings, also the beginning of a session that is still in use. A session is deleted a year after its last change, or after that time if it is longer. Pinned sessions are kept whole.
+- **After a restart in the middle of a turn** the hub resumes the session with a visible prompt, at most twice an hour, so an agent that ends its own node cannot loop.
+- **At a usage limit** the session waits for the reset, or another agent takes over when the owner turned that on. Two agents never work on one task at the same time.
+- **Claude Code deletes a conversation after 30 days** (`cleanupPeriodDays`). The session then goes on in a new one with a recap.
+- **From an earlier answer** a new session needs Codex 0.179.0 or Claude Code 2.1.358. Files are not taken back.
+- **An agent that stands still is told,** once in a turn.
+- **Old output goes** after 90 days, or the time in the settings, also the beginning of a session that is still in use. A session goes when it did not change for a year. After 14 days an output of more than 4,096 characters keeps its first and last 1,024, and the app says how many are missing. Pinned sessions stay whole, and with "Never" in the settings all do.
 
 ### What changed
 

@@ -238,6 +238,42 @@ WHERE NOT agent_sessions.pinned
     ) < sqlc.arg('before')::timestamptz
 ORDER BY agent_sessions.id;
 
+-- name: ListAgentSessionsWithLongOutputs :many
+SELECT agent_sessions.id FROM agent_sessions
+WHERE NOT agent_sessions.pinned
+    AND (
+        SELECT next.at FROM agent_events AS next
+        WHERE next.session_id = agent_sessions.id AND next.sequence > agent_sessions.shortened_through
+        ORDER BY next.sequence
+        LIMIT 1
+    ) < sqlc.arg('before')::timestamptz
+ORDER BY agent_sessions.id;
+
+-- name: ShortenAgentOutputs :one
+WITH reached AS (
+    SELECT event.sequence FROM agent_events AS event
+    JOIN agent_sessions AS session ON session.id = event.session_id
+    WHERE event.session_id = sqlc.arg('session_id')
+        AND event.sequence > session.shortened_through
+        AND event.sequence < coalesce((
+            SELECT min(younger.sequence) FROM agent_events AS younger
+            WHERE younger.session_id = sqlc.arg('session_id') AND younger.at >= sqlc.arg('before')::timestamptz
+        ), 9223372036854775807)
+    ORDER BY event.sequence
+    LIMIT sqlc.arg('row_limit')::bigint
+), shortened AS (
+    UPDATE agent_events
+    SET body = left(agent_events.body, sqlc.arg('each_end')::integer) || E'\n…\n' || right(agent_events.body, sqlc.arg('each_end')::integer),
+        left_out = length(agent_events.body) - 2 * sqlc.arg('each_end')::integer
+    FROM reached
+    WHERE agent_events.session_id = sqlc.arg('session_id') AND agent_events.sequence = reached.sequence
+        AND agent_events.kind = 'result' AND length(agent_events.body) > sqlc.arg('longest')::integer
+), noted AS (
+    UPDATE agent_sessions SET shortened_through = greatest(shortened_through, (SELECT max(reached.sequence) FROM reached))
+    WHERE id = sqlc.arg('session_id')
+)
+SELECT count(*) FROM reached;
+
 -- name: ListForgottenAgentSessions :many
 SELECT agent_sessions.id FROM agent_sessions
 WHERE agent_sessions.updated_at < sqlc.arg('changed_before')

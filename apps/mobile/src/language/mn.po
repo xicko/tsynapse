@@ -1287,6 +1287,11 @@ msgstr "{left} push хийгээгүй"
 msgid "{left}% left"
 msgstr "{left}% үлдсэн"
 
+#: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
+#, fuzzy
+msgid "{leftOut, plural, one {# character in the middle was removed because of its age} other {# characters in the middle were removed because of their age}}"
+msgstr "{leftOut, plural, one {Дунд хэсгийн # тэмдэгт хадгалах хугацаа дууссан тул устсан} other {Дунд хэсгийн # тэмдэгт хадгалах хугацаа дууссан тул устсан}}"
+
 #: apps/mobile/src/features/agents/changes/range-text.ts
 msgid "{leftOut, plural, one {# file from commits made elsewhere is left out.} other {# files from commits made elsewhere are left out.}}"
 msgstr "{leftOut, plural, one {Өөр газар хийсэн commit-ын # файлыг оруулаагүй.} other {Өөр газар хийсэн commit-ын # файлыг оруулаагүй.}}"

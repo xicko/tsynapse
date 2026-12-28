@@ -114,6 +114,7 @@ type AgentEvent struct {
 	Starts       *uuid.UUID
 	Conversation string
 	Place        string
+	LeftOut      *int64
 }
 
 type AgentHandOverRule struct {
@@ -342,6 +343,7 @@ type AgentSession struct {
 	ConversationFrom  string
 	TitleBy           string
 	SuggestedMessage  string
+	ShortenedThrough  int64
 }
 
 type AgentTodo struct {
