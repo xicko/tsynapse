@@ -31,9 +31,12 @@ check: tidy lint test cross current vuln monterey
 
 cross:
 	@for platform in $(PLATFORMS); do \
-		echo "build $$platform"; \
-		GOOS=$${platform%/*} GOARCH=$${platform#*/} CGO_ENABLED=0 go build -ldflags='-s -w' -o bin/another-system ./cmd/tsyn || exit 1; \
-		node ../scripts/check-program-size.mjs $$platform bin/another-system || exit 1; \
+		for tags in '' nohub; do \
+			name="$$platform$${tags:+ $$tags}"; \
+			echo "build $$name"; \
+			GOOS=$${platform%/*} GOARCH=$${platform#*/} CGO_ENABLED=0 go build -tags="$$tags" -ldflags='-s -w' -o bin/another-system ./cmd/tsyn || exit 1; \
+			node ../scripts/check-program-size.mjs "$$name" bin/another-system || exit 1; \
+		done; \
 	done
 
 current: generate

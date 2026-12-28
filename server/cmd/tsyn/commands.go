@@ -12,8 +12,6 @@ import (
 
 	"tailscale.com/client/local"
 
-	"github.com/xicko/tsynapse/server/internal/config"
-	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/node/agenthooks"
 	"github.com/xicko/tsynapse/server/internal/node/files"
@@ -115,44 +113,6 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 
 func becomeShell(_ context.Context, arguments []string, _ io.Reader, _ io.Writer) error {
 	return tmux.BecomeShell(arguments)
-}
-
-func runMigrate(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	if err := parse(newOptions("migrate", output), arguments); err != nil {
-		return err
-	}
-	settings, err := config.LoadHub()
-	if err != nil {
-		return err
-	}
-	return hub.Migrate(ctx, settings)
-}
-
-func runHealth(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	if err := parse(newOptions("health", output), arguments); err != nil {
-		return err
-	}
-	settings, err := config.LoadHub()
-	if err != nil {
-		return err
-	}
-	return hub.CheckReady(ctx, settings)
-}
-
-func runStatus(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	if err := parse(newOptions("status", output), arguments); err != nil {
-		return err
-	}
-	settings, err := config.LoadHub()
-	if err != nil {
-		return err
-	}
-	text, err := hub.ReadStatus(ctx, settings)
-	if err != nil {
-		return err
-	}
-	_, err = io.WriteString(output, text)
-	return err
 }
 
 func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {

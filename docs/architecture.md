@@ -12,7 +12,7 @@ flowchart LR
   hub -->|push| fcm[FCM, Bark and ntfy]
 ```
 
-There is one server program, `tsyn`.
+There is one server program, `tsyn`. The desktop app carries it without the hub, which the build tag `nohub` leaves out.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
 - **`tsyn node`** runs on every computer that should do something. It dials the hub, so a computer opens no port for that. Three things open one, only on its Tailscale address: a file that the hub announced to it, a synced folder, and a web page of an agent that somebody opened.

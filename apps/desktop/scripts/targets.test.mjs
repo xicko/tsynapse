@@ -42,6 +42,13 @@ test('the node of a Mac is built with the versions that still run on macOS 12', 
   assert.ok(!linux.arguments.includes('-modfile=monterey/go.mod'));
 });
 
+test('the app carries no hub', () => {
+  for (const system of ['apple-darwin', 'unknown-linux-gnu', 'pc-windows-msvc']) {
+    const build = nodeBuild(`aarch64-${system}`, 'binaries', monterey);
+    assert.ok(build.arguments.includes('-tags=nohub'));
+  }
+});
+
 test('the app and its node name the same oldest macOS', () => {
   const { bundle, build } = JSON.parse(read('../src-tauri/tauri.conf.json'));
   assert.equal(bundle.macOS.minimumSystemVersion, '12.0');

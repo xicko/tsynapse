@@ -57,7 +57,7 @@ export function nodeBuild(triple, binaries, montereyModule, release) {
     output,
     environment: { ...go, ...toolchain, CGO_ENABLED: '0' },
     arguments: [
-      ...['build', ...module, '-trimpath', `-ldflags=${settingsOf(release)}`],
+      ...['build', ...module, '-tags=nohub', '-trimpath', `-ldflags=${settingsOf(release)}`],
       ...['-o', output, './cmd/tsyn'],
     ],
   };

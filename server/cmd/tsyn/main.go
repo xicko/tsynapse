@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,7 +16,6 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
-	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/licenses"
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node/deliveries"
@@ -118,14 +116,6 @@ func printText(text string) func(context.Context, io.Reader, io.Writer) error {
 	}
 }
 
-func runHub(ctx context.Context) error {
-	settings, err := config.LoadHub()
-	if err != nil {
-		return err
-	}
-	return hub.Start(ctx, settings, newLogger(settings.LogLevel, os.Stderr))
-}
-
 func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 	settings, err := config.LoadNode()
 	if err != nil {
@@ -186,18 +176,6 @@ func configFolder() string {
 		return ""
 	}
 	return filepath.Join(folder, "tsynapse")
-}
-
-func printDocument(output io.Writer) error {
-	document, err := hub.Document()
-	if err != nil {
-		return fmt.Errorf("describe the API: %w", err)
-	}
-	var indented json.RawMessage = document
-	encoder := json.NewEncoder(output)
-	encoder.SetIndent("", "  ")
-	encoder.SetEscapeHTML(false)
-	return encoder.Encode(indented)
 }
 
 func newLogger(level slog.Level, output io.Writer) *slog.Logger {

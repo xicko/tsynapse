@@ -50,6 +50,13 @@ linters:
               desc: >-
                 It calls methods by their name, so Go keeps every method of every library and each
                 program grows by 5 MB. Take strings.NewReplacer.
+        hub:
+          files: ['!$test', '!**/cmd/tsyn/hub.go', '!**/internal/hub/**']
+          deny:
+            - pkg: github.com/xicko/tsynapse/server/internal/hub$
+              desc: >-
+                The desktop app carries tsyn without the hub, which makes it 15 MB smaller. Only
+                cmd/tsyn/hub.go may bring the hub in.
     exhaustive:
       default-signifies-exhaustive: true
     forbidigo:

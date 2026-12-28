@@ -10,10 +10,10 @@ const embedded = ['internal', 'licenses', 'licenses.txt'];
 const fields = '{{.Path}}\t{{.Version}}\t{{.Dir}}';
 const listed = `{{with .Module}}{{if not .Main}}${fields}{{end}}{{end}}\t{{.Dir}}`;
 
-export function worksInProgram({ server, environment, modules = [] }) {
+export function worksInProgram({ server, environment, choices = [] }) {
   const go = (...options) => ask('go', options, { folder: server, environment });
   const works = new Map();
-  for (const found of go('list', ...modules, '-deps', '-f', listed, './cmd/tsyn').split('\n')) {
+  for (const found of go('list', ...choices, '-deps', '-f', listed, './cmd/tsyn').split('\n')) {
     const [name, version, top, folder] = found.split('\t');
     if (!name || !folder) continue;
     const work = works.get(name) ?? {
@@ -31,9 +31,9 @@ export function worksInProgram({ server, environment, modules = [] }) {
 }
 
 export function withLicenses([command, ...options], { server, environment }) {
-  const modules = options.filter((option) => option.startsWith('-modfile='));
+  const choices = options.filter((option) => /^-(modfile|tags)=/.test(option));
   const own = readFileSync(join(server, '..', 'LICENSE'), 'utf8').trim();
-  const text = `${own}\n\n${describeWorks(worksInProgram({ server, environment, modules }))}`;
+  const text = `${own}\n\n${describeWorks(worksInProgram({ server, environment, choices }))}`;
   const folder = mkdtempSync(join(tmpdir(), 'tsynapse-licenses-'));
   const given = join(folder, 'licenses.txt');
   const overlay = join(folder, 'overlay.json');
