@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -24,6 +25,8 @@ const (
 	batchEvents  = 100
 	batchBytes   = 128 << 10
 	spentBytes   = 8 << 20
+
+	confirmTimeout = 2 * time.Second
 
 	spoolSuffix = ".jsonl"
 )
@@ -178,6 +181,28 @@ func (o *outbox) confirm(last int64) error {
 		return o.rewrite()
 	}
 	return nil
+}
+
+func (o *outbox) waitUntilConfirmed(ctx context.Context, number int64) {
+	ctx, cancel := within(ctx, confirmTimeout)
+	defer cancel()
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	for ctx.Err() == nil && len(o.pending) > 0 && o.pending[0].event.Number <= number {
+		confirmed := o.room
+		o.mutex.Unlock()
+		select {
+		case <-confirmed:
+		case <-ctx.Done():
+		}
+		o.mutex.Lock()
+	}
+}
+
+func (o *outbox) lastNumber() int64 {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	return o.last
 }
 
 func (o *outbox) empty() error {

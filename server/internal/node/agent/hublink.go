@@ -62,12 +62,14 @@ func (h *hubLink) wait(ctx context.Context) (node.Caller, error) {
 	}
 }
 
-func (h *hubLink) ask(ctx context.Context, asked nodelink.AgentApproval) (nodelink.AgentDecision, error) {
+func (h *hubLink) ask(ctx context.Context, written *outbox, asked nodelink.AgentApproval) (nodelink.AgentDecision, error) {
+	last := written.lastNumber()
 	for {
 		hub, err := h.wait(ctx)
 		if err != nil {
 			return nodelink.AgentDecision{}, err
 		}
+		written.waitUntilConfirmed(ctx, last)
 		var decision nodelink.AgentDecision
 		err = hub.Call(ctx, nodelink.MethodAgentApproval, asked, &decision)
 		if err == nil {

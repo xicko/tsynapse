@@ -505,7 +505,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 		}
 		approvalID = made
 	}
-	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
+	decision, err := s.hub.ask(ctx, s.box, nodelink.AgentApproval{
 		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",
 		Kind: asked.kind, Questions: asked.questions, Helper: asked.helper, Command: s.copy.tells(asked.command),
 	})

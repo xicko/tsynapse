@@ -212,3 +212,38 @@ func TestOnlySessionFilesAreRead(t *testing.T) {
 		t.Fatalf("leftSessions() = %v, %v", left, err)
 	}
 }
+
+func TestARequestWaitsForTheEventsBeforeIt(t *testing.T) {
+	t.Parallel()
+	directory, id := t.TempDir(), uuid.NewString()
+	synctest.Test(t, func(t *testing.T) {
+		box := newTestBox(t, directory, id)
+		waits := func(number int64) time.Duration {
+			began := time.Now()
+			box.waitUntilConfirmed(t.Context(), number)
+			return time.Since(began)
+		}
+		confirms := func(number int64) {
+			<-time.After(time.Millisecond)
+			if err := box.confirm(number); err != nil {
+				t.Error(err)
+			}
+		}
+		if waited := waits(box.lastNumber()); waited != 0 {
+			t.Fatalf("waited %s for nothing", waited)
+		}
+		fill(t, box, 2)
+		asked := box.lastNumber()
+		fill(t, box, 1)
+		go func() {
+			confirms(1)
+			confirms(2)
+		}()
+		if waited := waits(asked); waited != 2*time.Millisecond {
+			t.Fatalf("waited %s, want until the second event arrived", waited)
+		}
+		if waited := waits(box.lastNumber()); waited != confirmTimeout*slowness {
+			t.Fatalf("waited %s for a hub that takes no events", waited)
+		}
+	})
+}
