@@ -38,11 +38,11 @@ internal class AppFailures(
   @Synchronized
   fun pageFailed() = tryTo("remembering the page that failed") {
     val moments = (failedPages().map { it.at } + now()).takeLast(PAGES_REMEMBERED)
-    database.writableDatabase.saveSetting(SettingName.PAGE_FAILED, moments.joinToString(" "))
+    database.saveSetting(SettingName.PAGE_FAILED, moments.joinToString(" "))
   }
 
   private fun failedPages(): List<AppFailure> =
-    database.readableDatabase.readSetting(SettingName.PAGE_FAILED).orEmpty().split(' ')
+    database.readSetting(SettingName.PAGE_FAILED).orEmpty().split(' ')
       .mapNotNull { it.toLongOrNull() }.map { AppFailure(it, FailureKind.PAGE) }
 
   private fun ends(): List<AppFailure> {

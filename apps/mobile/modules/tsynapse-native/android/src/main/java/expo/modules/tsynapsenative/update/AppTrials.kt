@@ -48,7 +48,7 @@ internal class AppTrials(
 
   @Synchronized
   fun beginAnew() {
-    database.writableDatabase.forgetSetting(SettingName.TIME_ON_SCREEN)
+    database.forgetSetting(SettingName.TIME_ON_SCREEN)
     countsFrom = countsFrom?.let { uptime() }
   }
 
@@ -99,12 +99,12 @@ internal class AppTrials(
   }
 
   private fun counted(): TimeOnScreen {
-    val saved = database.readableDatabase.readSetting(SettingName.TIME_ON_SCREEN)?.split(' ')?.mapNotNull { it.toLongOrNull() }
+    val saved = database.readSetting(SettingName.TIME_ON_SCREEN)?.split(' ')?.mapNotNull { it.toLongOrNull() }
     val time = if (saved?.size == 3) TimeOnScreen(saved[0], saved[1], saved[2]) else TimeOnScreen()
     return time.copy(millis = time.millis + (countsFrom?.let { uptime() - it } ?: 0))
   }
 
-  private fun save(time: TimeOnScreen) = database.writableDatabase.saveSetting(
+  private fun save(time: TimeOnScreen) = database.saveSetting(
     SettingName.TIME_ON_SCREEN,
     "${time.millis} ${time.untilFailure} ${time.failedAt}",
   )

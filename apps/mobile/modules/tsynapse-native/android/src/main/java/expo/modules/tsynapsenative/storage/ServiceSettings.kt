@@ -105,37 +105,37 @@ internal class ServiceSettings(
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   val hubUrl: String?
-    get() = database.readableDatabase.readSetting(HUB_URL)
+    get() = database.readSetting(HUB_URL)
 
   val deviceId: String?
-    get() = database.readableDatabase.readSetting(DEVICE_ID)
+    get() = database.readSetting(DEVICE_ID)
 
   val hubIsOnTailnet: Boolean
     get() = isOn(ON_TAILNET, default = false)
 
   var connectionServiceEnabled: Boolean
     get() = isOn(CONNECTION_SERVICE, default = true)
-    set(enabled) = write(CONNECTION_SERVICE, enabled.toString())
+    set(enabled) = database.saveSetting(CONNECTION_SERVICE, enabled.toString())
 
   var connectionNoticesEnabled: Boolean
     get() = isOn(CONNECTION_NOTICES, default = true)
-    set(enabled) = write(CONNECTION_NOTICES, enabled.toString())
+    set(enabled) = database.saveSetting(CONNECTION_NOTICES, enabled.toString())
 
   var tailnetLeftOff: Boolean
     get() = isOn(TAILNET_LEFT_OFF, default = false)
-    set(leftOff) = write(TAILNET_LEFT_OFF, leftOff.toString())
+    set(leftOff) = database.saveSetting(TAILNET_LEFT_OFF, leftOff.toString())
 
   var rescue: RescueRecord
-    get() = RescueRecord.read(database.readableDatabase.readSetting(RESCUE))
-    set(record) = write(RESCUE, record.write())
+    get() = RescueRecord.read(database.readSetting(RESCUE))
+    set(record) = database.saveSetting(RESCUE, record.write())
 
   var largeFilesOverMobileData: Boolean
     get() = isOn(LARGE_FILES_OVER_MOBILE_DATA, default = false)
-    set(enabled) = write(LARGE_FILES_OVER_MOBILE_DATA, enabled.toString())
+    set(enabled) = database.saveSetting(LARGE_FILES_OVER_MOBILE_DATA, enabled.toString())
 
   var fetchesFiles: Boolean
     get() = isOn(FETCHES_FILES, default = true)
-    set(enabled) = write(FETCHES_FILES, enabled.toString())
+    set(enabled) = database.saveSetting(FETCHES_FILES, enabled.toString())
 
   val takenFiles: List<String>
     get() = database.readableDatabase.readList(TAKEN_FILES)
@@ -144,79 +144,79 @@ internal class ServiceSettings(
     get() = database.readableDatabase.readList(DECLINED_FILES)
 
   var lastStop: Long?
-    get() = database.readableDatabase.readSetting(LAST_STOP)?.toLongOrNull()
-    set(stoppedAt) = write(LAST_STOP, stoppedAt.toString())
+    get() = database.readSetting(LAST_STOP)?.toLongOrNull()
+    set(stoppedAt) = database.saveSetting(LAST_STOP, stoppedAt.toString())
 
   var lastMessageAt: Long?
-    get() = database.readableDatabase.readSetting(LAST_MESSAGE)?.toLongOrNull()
-    set(receivedAt) = write(LAST_MESSAGE, receivedAt.toString())
+    get() = database.readSetting(LAST_MESSAGE)?.toLongOrNull()
+    set(receivedAt) = database.saveSetting(LAST_MESSAGE, receivedAt.toString())
 
   var messagesLostSince: Long?
-    get() = database.readableDatabase.readSetting(MESSAGES_LOST)?.toLongOrNull()
+    get() = database.readSetting(MESSAGES_LOST)?.toLongOrNull()
     set(moment) {
-      if (moment != null) write(MESSAGES_LOST, moment.toString()) else database.writableDatabase.forgetSetting(MESSAGES_LOST)
+      database.saveSetting(MESSAGES_LOST, moment?.toString())
     }
 
   var workPutAway: Long?
-    get() = database.readableDatabase.readSetting(WORK_PUT_AWAY)?.toLongOrNull()
+    get() = database.readSetting(WORK_PUT_AWAY)?.toLongOrNull()
     set(begun) {
-      if (begun != null) write(WORK_PUT_AWAY, begun.toString()) else database.writableDatabase.forgetSetting(WORK_PUT_AWAY)
+      database.saveSetting(WORK_PUT_AWAY, begun?.toString())
     }
 
   var toldWaiting: String
-    get() = database.readableDatabase.readSetting(TOLD_WAITING).orEmpty()
-    set(waiting) = write(TOLD_WAITING, waiting)
+    get() = database.readSetting(TOLD_WAITING).orEmpty()
+    set(waiting) = database.saveSetting(TOLD_WAITING, waiting)
 
   var announcedConnection: Connection
-    get() = database.readableDatabase.readSetting(ANNOUNCED_CONNECTION).let { saved ->
+    get() = database.readSetting(ANNOUNCED_CONNECTION).let { saved ->
       Connection.entries.find { it.value == saved } ?: Connection.OK
     }
-    set(connection) = write(ANNOUNCED_CONNECTION, connection.value)
+    set(connection) = database.saveSetting(ANNOUNCED_CONNECTION, connection.value)
 
   var shareTargets: String?
-    get() = database.readableDatabase.readSetting(SHARE_TARGETS)
+    get() = database.readSetting(SHARE_TARGETS)
     set(targets) {
-      if (targets == null) database.writableDatabase.forgetSetting(SHARE_TARGETS) else write(SHARE_TARGETS, targets)
+      database.saveSetting(SHARE_TARGETS, targets)
     }
 
   var appLock: String?
-    get() = database.readableDatabase.readSetting(APP_LOCK)
-    set(lock) = write(APP_LOCK, lock.orEmpty())
+    get() = database.readSetting(APP_LOCK)
+    set(lock) = database.saveSetting(APP_LOCK, lock.orEmpty())
 
   var neighboursLookedAt: Long?
-    get() = database.readableDatabase.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()
-    set(lookedAt) = write(NEIGHBOURS_LOOKED, lookedAt.toString())
+    get() = database.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()
+    set(lookedAt) = database.saveSetting(NEIGHBOURS_LOOKED, lookedAt.toString())
 
   var takesCopies: Boolean
     get() = isOn(TAKES_COPIES, default = true)
-    set(enabled) = write(TAKES_COPIES, enabled.toString())
+    set(enabled) = database.saveSetting(TAKES_COPIES, enabled.toString())
 
   var takesAnswersFromElsewhere: Boolean
     get() = isOn(ANSWERS_FROM_ELSEWHERE, default = false)
-    set(enabled) = write(ANSWERS_FROM_ELSEWHERE, enabled.toString())
+    set(enabled) = database.saveSetting(ANSWERS_FROM_ELSEWHERE, enabled.toString())
 
   var tellsUse: Boolean
     get() = isOn(TELLS_USE, default = false)
-    set(enabled) = write(TELLS_USE, enabled.toString())
+    set(enabled) = database.saveSetting(TELLS_USE, enabled.toString())
 
   var lastArrival: String?
-    get() = database.readableDatabase.readSetting(LAST_ARRIVAL)
-    set(clipId) = write(LAST_ARRIVAL, clipId.orEmpty())
+    get() = database.readSetting(LAST_ARRIVAL)
+    set(clipId) = database.saveSetting(LAST_ARRIVAL, clipId.orEmpty())
 
   var hasToldAboutArrivals: Boolean
     get() = isOn(TOLD_ARRIVALS, default = false)
-    set(told) = write(TOLD_ARRIVALS, told.toString())
+    set(told) = database.saveSetting(TOLD_ARRIVALS, told.toString())
 
   var hasSendTile: Boolean
     get() = isOn(SEND_TILE, default = false)
-    set(isThere) = write(SEND_TILE, isThere.toString())
+    set(isThere) = database.saveSetting(SEND_TILE, isThere.toString())
 
   var trustedApps: String?
-    get() = database.readableDatabase.readSetting(TRUSTED_APPS)
-    set(apps) = write(TRUSTED_APPS, apps.orEmpty())
+    get() = database.readSetting(TRUSTED_APPS)
+    set(apps) = database.saveSetting(TRUSTED_APPS, apps.orEmpty())
 
   val adbPort: Int?
-    get() = database.readableDatabase.readSetting(ADB_PORT)?.toIntOrNull()
+    get() = database.readSetting(ADB_PORT)?.toIntOrNull()
 
   val pushTokenIsOutdated: Boolean
     get() = isOn(PUSH_OUTDATED, default = false)
@@ -252,12 +252,12 @@ internal class ServiceSettings(
   fun rememberFacts(hubUrl: String, facts: String, sentAt: Long) =
     ifStillUsing(hubUrl) { saveSetting(FACTS_SENT, "$sentAt $facts") }
 
-  fun listing(name: String): String? = database.readableDatabase.readSetting(name)
+  fun listing(name: String): String? = database.readSetting(name)
 
   fun rememberListing(hubUrl: String, name: String, listing: String) = ifStillUsing(hubUrl) { saveSetting(name, listing) }
 
   val pushSealKey: ByteArray?
-    get() = database.readableDatabase.readSetting(PUSH_SEAL)?.let { Base64.decode(it, Base64.NO_WRAP) }
+    get() = database.readSetting(PUSH_SEAL)?.let { Base64.decode(it, Base64.NO_WRAP) }
 
   fun agreeOnPushSeal(hubUrl: String, key: ByteArray) =
     ifStillUsing(hubUrl) { saveSetting(PUSH_SEAL, Base64.encodeToString(key, Base64.NO_WRAP)) }
@@ -265,17 +265,17 @@ internal class ServiceSettings(
   fun forgetPushSeal(hubUrl: String) = ifStillUsing(hubUrl) { forgetSetting(PUSH_SEAL) }
 
   val hasSentAPushToken: Boolean
-    get() = database.readableDatabase.readSetting(PUSH_SENT) != null
+    get() = database.readSetting(PUSH_SENT) != null
 
   fun forgetSentPushToken() {
-    database.writableDatabase.forgetSetting(PUSH_SENT)
+    database.forgetSetting(PUSH_SENT)
   }
 
   fun pushTokenWasRenewed() {
-    database.writableDatabase.forgetSetting(PUSH_OUTDATED)
+    database.forgetSetting(PUSH_OUTDATED)
   }
 
-  fun rememberAdbPort(port: Int) = write(ADB_PORT, port.toString())
+  fun rememberAdbPort(port: Int) = database.saveSetting(ADB_PORT, port.toString())
 
   fun rememberOpenedMessage(messageId: String): Boolean = addToList(OPENED_MESSAGES, messageId)
 
@@ -302,16 +302,14 @@ internal class ServiceSettings(
   private fun SQLiteDatabase.readList(name: String): List<String> = readSetting(name)?.lines().orEmpty()
 
   private fun wasSent(name: String, what: String, during: LongRange): Boolean {
-    val sent = database.readableDatabase.readSetting(name) ?: return false
+    val sent = database.readSetting(name) ?: return false
     return sent.substringAfter(' ') == what && (sent.substringBefore(' ').toLongOrNull() ?: 0) in during
   }
 
   private fun sentTo(hubUrl: String, deviceId: String, fingerprint: String) = "$hubUrl $deviceId $fingerprint"
 
   private fun isOn(name: String, default: Boolean): Boolean =
-    database.readableDatabase.readSetting(name)?.toBooleanStrictOrNull() ?: default
-
-  private fun write(name: String, value: String) = database.writableDatabase.saveSetting(name, value)
+    database.readSetting(name)?.toBooleanStrictOrNull() ?: default
 
   private fun <T> ifStillUsing(hubUrl: String, change: SQLiteDatabase.() -> T): T? =
     database.writableDatabase.transaction {

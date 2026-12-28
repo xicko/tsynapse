@@ -7,8 +7,6 @@ import expo.modules.tsynapsenative.battery.Battery
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -97,14 +95,14 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     whenMissing: JSONObject? = null,
     whenRefused: JSONObject? = null,
   ): JSONObject? {
-    val address = address(hubUrl, path, query) ?: return null
+    val address = addressOnHub(hubUrl, path, query) ?: return null
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken())
       .inTheLanguageOfTheReader().build()
     return await(client.newCall(request), null) { readObject(it, whenMissing, whenRefused) }
   }
 
   suspend fun reportRun(hubUrl: String, deviceId: String, run: JSONObject): JSONObject? {
-    val address = address(hubUrl, listOf("devices", deviceId, "app-run")) ?: return null
+    val address = addressOnHub(hubUrl, listOf("devices", deviceId, "app-run")) ?: return null
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).put(json(run.toString())).build()
     return await(client.newCall(request), null) { answer ->
       if (answer.code in knowsNoTrials) JSONObject() else readObject(answer, whenMissing = null, whenRefused = null)
@@ -125,18 +123,11 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     client: OkHttpClient = this.client,
     prepare: Request.Builder.() -> Request.Builder,
   ): HubAnswer {
-    val address = address(hubUrl, path) ?: return HubAnswer.Unreachable
+    val address = addressOnHub(hubUrl, path) ?: return HubAnswer.Unreachable
     val route = RouteTaken()
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, route)
       .inTheLanguageOfTheReader().prepare().build()
     return await(client.newCall(request), HubAnswer.Unreachable) { read(it, route) }
-  }
-
-  private fun address(hubUrl: String, path: List<String>, query: Map<String, String> = emptyMap()): HttpUrl? {
-    val address = hubUrl.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("api/v1") ?: return null
-    path.forEach { address.addPathSegment(it) }
-    query.forEach { (name, value) -> address.addQueryParameter(name, value) }
-    return address.build()
   }
 
   private suspend fun <T> await(call: Call, lost: T, read: (Response) -> T): T = suspendCancellableCoroutine { waiting ->
@@ -150,10 +141,10 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
 
   private fun readObject(response: Response, whenMissing: JSONObject?, whenRefused: JSONObject?): JSONObject? = try {
     when {
-      response.isSuccessful && typeOf(response) == "application/json" ->
+      response.isSuccessful && response.mediaType == "application/json" ->
         JSONObject(response.peekBody(LONGEST_LIST).string())
 
-      typeOf(response) != "application/problem+json" -> null
+      response.mediaType != PROBLEM -> null
 
       response.code == 404 -> whenMissing
 
@@ -167,15 +158,12 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     null
   }
 
-  private fun typeOf(response: Response): String? =
-    response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
-
   private fun read(response: Response, route: RouteTaken): HubAnswer {
-    val type = typeOf(response)
+    val type = response.mediaType
     return when {
       response.code == 204 -> HubAnswer.Accepted(null, route.onTailnet)
       response.isSuccessful && type == "application/json" -> readBody(response, route)
-      response.code >= 400 && type == "application/problem+json" -> HubAnswer.Refused(response.code)
+      response.code >= 400 && type == PROBLEM -> HubAnswer.Refused(response.code)
       else -> HubAnswer.Unreachable
     }
   }

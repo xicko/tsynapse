@@ -4,7 +4,6 @@ import expo.modules.tsynapsenative.hub.HubCalls
 import expo.modules.tsynapsenative.hub.HubReply
 import expo.modules.tsynapsenative.hub.readObject
 import expo.modules.tsynapsenative.hub.text
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
 private val nobodyWakes = setOf("no-card", "no-node", "turned-off")
@@ -34,8 +33,7 @@ internal class WakeApi(private val calls: HubCalls) {
     List(items.length()) { computerOf(items.getJSONObject(it)) }
   }
 
-  suspend fun wake(id: String): HubReply<Unit> =
-    calls.ask(listOf("devices", id, "wake"), prepare = { post(ByteArray(0).toRequestBody()) }) {}
+  suspend fun wake(id: String): HubReply<Unit> = calls.press("devices", id, "wake")
 }
 
 private fun computerOf(device: JSONObject): Computer {

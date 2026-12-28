@@ -13,8 +13,8 @@ internal enum class ShownChange { NONE, NEW, UPDATED }
 
 internal class ShownNotifications(private val database: ServiceDatabase) {
   var mirrorsSince: Long?
-    get() = database.readableDatabase.readSetting(SettingName.MIRRORS_SINCE)?.toLongOrNull()
-    set(moment) = database.writableDatabase.saveSetting(SettingName.MIRRORS_SINCE, moment.toString())
+    get() = database.readSetting(SettingName.MIRRORS_SINCE)?.toLongOrNull()
+    set(moment) = database.saveSetting(SettingName.MIRRORS_SINCE, moment.toString())
 
   fun change(key: String, content: String): ShownChange = database.writableDatabase.transaction {
     val before = contentOf(key)

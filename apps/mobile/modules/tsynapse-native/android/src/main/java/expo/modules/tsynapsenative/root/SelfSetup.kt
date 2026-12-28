@@ -1,9 +1,6 @@
 package expo.modules.tsynapsenative.root
 
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 private val untilNextTry = TimeUnit.DAYS.toMillis(1)
@@ -29,24 +26,21 @@ internal class SelfSetup(
 ) {
   private val turn = Mutex()
 
-  suspend fun check() = inTurn {
+  suspend fun check() = turn.inTurn {
     if (root.isOn) repair(memory.setup)
   }
 
-  suspend fun again() = inTurn {
+  suspend fun again() = turn.inTurn {
     if (root.isOn) repair(SetupRecord())
   }
 
-  suspend fun put(step: SetupStep): Boolean = inTurn {
+  suspend fun put(step: SetupStep): Boolean = turn.inTurn {
     val before = memory.setup
     if (root.isOn) {
       repair(before.copy(inPlace = before.inPlace - step, leftAlone = before.leftAlone - step, failed = before.failed - step))
     }
     places.isInPlace(step)
   }
-
-  private suspend fun <Answer> inTurn(work: suspend () -> Answer): Answer =
-    withContext(Dispatchers.IO) { turn.withLock { work() } }
 
   private suspend fun repair(before: SetupRecord) {
     val wanted = SetupStep.entries.filter(places::isWanted)

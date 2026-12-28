@@ -1,7 +1,5 @@
 package expo.modules.tsynapsenative.hub
 
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -50,15 +48,15 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
     wanted: String = JSON,
     read: (Response) -> T,
   ): HubReply<T> {
-    val address = address(path, query) ?: return HubReply.Away
+    val address = hubUrl()?.let { addressOnHub(it, path, query) } ?: return HubReply.Away
     return try {
       val request = Request.Builder().url(address).inTheLanguageOfTheReader().prepare().build()
       client.newCall(request).answerWith { response ->
         when {
-          response.isSuccessful && (response.code in withoutText || typeOf(response) == wanted) ->
+          response.isSuccessful && (response.code in withoutText || response.mediaType == wanted) ->
             HubReply.Given(understand(response, read))
 
-          response.code >= 400 && typeOf(response) == "application/problem+json" -> refusal(response)
+          response.code >= 400 && response.mediaType == PROBLEM -> refusal(response)
 
           else -> HubReply.Away
         }
@@ -68,6 +66,8 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
     }
   }
 
+  suspend fun press(vararg path: String): HubReply<Unit> = ask(path.asList(), prepare = { post(ByteArray(0).toRequestBody()) }) {}
+
   private fun <T> understand(response: Response, read: (Response) -> T): T = try {
     read(response)
   } catch (failure: JSONException) {
@@ -75,15 +75,6 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
   } catch (failure: IllegalStateException) {
     throw IOException("the answer has another shape", failure)
   }
-
-  private fun address(path: List<String>, query: Map<String, String>): HttpUrl? {
-    val address = hubUrl()?.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("api/v1") ?: return null
-    path.forEach { address.addPathSegment(it) }
-    query.forEach { (name, value) -> address.addQueryParameter(name, value) }
-    return address.build()
-  }
-
-  private fun typeOf(response: Response): String? = response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
 
   private fun refusal(response: Response): HubReply.Refused {
     val problem = runCatching { JSONObject(response.peekBody(LONGEST_PROBLEM).string()) }.getOrDefault(JSONObject())

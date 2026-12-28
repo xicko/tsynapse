@@ -33,8 +33,8 @@ internal class UpdateMemory(
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   var isByItself: Boolean
-    get() = read(SettingName.UPDATES_BY_ITSELF)?.toBooleanStrictOrNull() ?: true
-    set(enabled) = write(SettingName.UPDATES_BY_ITSELF, enabled.toString())
+    get() = database.readSetting(SettingName.UPDATES_BY_ITSELF)?.toBooleanStrictOrNull() ?: true
+    set(enabled) = database.saveSetting(SettingName.UPDATES_BY_ITSELF, enabled.toString())
 
   var wasPressed: Boolean
     get() = has(SettingName.UPDATE_PRESSED)
@@ -48,13 +48,13 @@ internal class UpdateMemory(
     get() = has(SettingName.UPDATE_TOLD)
 
   val lastTook: Long?
-    get() = read(SettingName.UPDATE_TOOK)?.toLongOrNull()
+    get() = database.readSetting(SettingName.UPDATE_TOOK)?.toLongOrNull()
 
   fun rememberFailure(sha256: String, step: Step, detail: String?) =
-    write(SettingName.UPDATE_FAILED, "${now()} $sha256 ${step.value} ${detail.orEmpty()}")
+    database.saveSetting(SettingName.UPDATE_FAILED, "${now()} $sha256 ${step.value} ${detail.orEmpty()}")
 
   fun recentFailure(sha256: String): Failed? {
-    val (at, failed, step, detail) = read(SettingName.UPDATE_FAILED)?.split(' ', limit = 4) ?: return null
+    val (at, failed, step, detail) = database.readSetting(SettingName.UPDATE_FAILED)?.split(' ', limit = 4) ?: return null
     if (failed != sha256 || !isRecent(at)) return null
     return Step.entries.find { it.value == step }?.let { Failed(it, detail.ifBlank { null }) }
   }
@@ -63,53 +63,47 @@ internal class UpdateMemory(
 
   fun askedRecently(sha256: String): Boolean = sinceNoted(SettingName.UPDATE_ASKED, sha256) != null
 
-  fun forgetAsked() = forget(SettingName.UPDATE_ASKED)
+  fun forgetAsked() = database.forgetSetting(SettingName.UPDATE_ASKED)
 
   fun putOff(sha256: String) = note(SettingName.UPDATE_PUT_OFF, sha256)
 
   fun isPutOff(sha256: String): Boolean = sinceNoted(SettingName.UPDATE_PUT_OFF, sha256) != null
 
-  fun forgetPutOff() = forget(SettingName.UPDATE_PUT_OFF)
+  fun forgetPutOff() = database.forgetSetting(SettingName.UPDATE_PUT_OFF)
 
   fun rememberTold(sha256: String) = note(SettingName.UPDATE_TOLD, sha256)
 
-  fun forgetTold() = forget(SettingName.UPDATE_TOLD)
+  fun forgetTold() = database.forgetSetting(SettingName.UPDATE_TOLD)
 
   fun toldAgo(sha256: String): Long? = sinceNoted(SettingName.UPDATE_TOLD, sha256)
 
-  fun installBegins() = write(SettingName.UPDATE_BEGAN, now().toString())
+  fun installBegins() = database.saveSetting(SettingName.UPDATE_BEGAN, now().toString())
 
   fun installEnded() {
-    val took = now() - (read(SettingName.UPDATE_BEGAN)?.toLongOrNull() ?: return)
-    if (took in 0..<longestInstall) write(SettingName.UPDATE_TOOK, took.toString())
+    val took = now() - (database.readSetting(SettingName.UPDATE_BEGAN)?.toLongOrNull() ?: return)
+    if (took in 0..<longestInstall) database.saveSetting(SettingName.UPDATE_TOOK, took.toString())
   }
 
-  fun forgetAll() = aboutOneRelease.forEach(::forget)
+  fun forgetAll() = aboutOneRelease.forEach(database::forgetSetting)
 
-  fun forgetAnswers() = answers.forEach(::forget)
+  fun forgetAnswers() = answers.forEach(database::forgetSetting)
 
   fun isNewEnd(at: Long): Boolean {
-    if (read(SettingName.UPDATE_AFTER_END) == at.toString()) return false
-    write(SettingName.UPDATE_AFTER_END, at.toString())
+    if (database.readSetting(SettingName.UPDATE_AFTER_END) == at.toString()) return false
+    database.saveSetting(SettingName.UPDATE_AFTER_END, at.toString())
     return true
   }
 
-  private fun note(name: String, sha256: String) = write(name, "${now()} $sha256")
+  private fun note(name: String, sha256: String) = database.saveSetting(name, "${now()} $sha256")
 
   private fun sinceNoted(name: String, sha256: String): Long? {
-    val (at, noted) = read(name)?.split(' ', limit = 2) ?: return null
+    val (at, noted) = database.readSetting(name)?.split(' ', limit = 2) ?: return null
     return if (noted == sha256 && isRecent(at)) now() - at.toLong() else null
   }
 
   private fun isRecent(at: String): Boolean = now() - (at.toLongOrNull() ?: 0) in 0..<quietTime
 
-  private fun has(name: String): Boolean = read(name) != null
+  private fun has(name: String): Boolean = database.readSetting(name) != null
 
-  private fun mark(name: String, on: Boolean) = if (on) write(name, "true") else forget(name)
-
-  private fun read(name: String): String? = database.readableDatabase.readSetting(name)
-
-  private fun write(name: String, value: String) = database.writableDatabase.saveSetting(name, value)
-
-  private fun forget(name: String) = database.writableDatabase.forgetSetting(name)
+  private fun mark(name: String, on: Boolean) = database.saveSetting(name, if (on) "true" else null)
 }

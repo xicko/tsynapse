@@ -88,3 +88,10 @@ internal fun SQLiteDatabase.saveSetting(name: String, value: String) {
 internal fun SQLiteDatabase.forgetSetting(name: String) {
   delete("settings", "name = ?", arrayOf(name))
 }
+
+internal fun ServiceDatabase.readSetting(name: String): String? = readableDatabase.readSetting(name)
+
+internal fun ServiceDatabase.saveSetting(name: String, value: String?) =
+  if (value == null) forgetSetting(name) else writableDatabase.saveSetting(name, value)
+
+internal fun ServiceDatabase.forgetSetting(name: String) = writableDatabase.forgetSetting(name)

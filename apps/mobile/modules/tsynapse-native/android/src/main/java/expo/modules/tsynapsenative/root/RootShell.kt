@@ -1,13 +1,10 @@
 package expo.modules.tsynapsenative.root
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -34,7 +31,7 @@ internal class RootShell(
   val isAvailable: Boolean
     get() = find() != null
 
-  suspend fun run(command: RootCommand): RootAnswer = inTurn {
+  suspend fun run(command: RootCommand): RootAnswer = turn.inTurn {
     try {
       askOpenSession(command) ?: askNewSession(command)
     } finally {
@@ -43,10 +40,7 @@ internal class RootShell(
     }
   }
 
-  suspend fun close() = inTurn { end() }
-
-  private suspend fun <Answer> inTurn(work: suspend () -> Answer): Answer =
-    withContext(Dispatchers.IO) { turn.withLock { work() } }
+  suspend fun close() = turn.inTurn { end() }
 
   private suspend fun askOpenSession(command: RootCommand): RootAnswer? =
     when (val reply = session?.takeIf { it.isUsable }?.ask(command)) {

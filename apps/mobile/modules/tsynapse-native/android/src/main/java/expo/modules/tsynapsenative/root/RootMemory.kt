@@ -2,7 +2,6 @@ package expo.modules.tsynapsenative.root
 
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.SettingName
-import expo.modules.tsynapsenative.storage.forgetSetting
 import expo.modules.tsynapsenative.storage.readSetting
 import expo.modules.tsynapsenative.storage.saveSetting
 import org.json.JSONArray
@@ -41,20 +40,20 @@ internal class RootMemory(
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   var choice: RootChoice?
-    get() = read(SettingName.ROOT_USE).let { saved -> RootChoice.entries.find { it.value == saved } }
-    set(choice) = if (choice == null) forget(SettingName.ROOT_USE) else write(SettingName.ROOT_USE, choice.value)
+    get() = database.readSetting(SettingName.ROOT_USE).let { saved -> RootChoice.entries.find { it.value == saved } }
+    set(choice) = database.saveSetting(SettingName.ROOT_USE, choice?.value)
 
   var hasDataRule: Boolean
-    get() = read(SettingName.ROOT_DATA_RULE) != null
-    set(isSet) = if (isSet) write(SettingName.ROOT_DATA_RULE, "true") else forget(SettingName.ROOT_DATA_RULE)
+    get() = database.readSetting(SettingName.ROOT_DATA_RULE) != null
+    set(isSet) = database.saveSetting(SettingName.ROOT_DATA_RULE, if (isSet) "true" else null)
 
   var sendsCodes: Boolean
-    get() = read(SettingName.ROOT_CODES)?.toBooleanStrictOrNull() ?: true
-    set(enabled) = write(SettingName.ROOT_CODES, enabled.toString())
+    get() = database.readSetting(SettingName.ROOT_CODES)?.toBooleanStrictOrNull() ?: true
+    set(enabled) = database.saveSetting(SettingName.ROOT_CODES, enabled.toString())
 
   var setup: SetupRecord
-    get() = SetupRecord.read(read(SettingName.ROOT_SETUP))
-    set(record) = write(SettingName.ROOT_SETUP, record.write())
+    get() = SetupRecord.read(database.readSetting(SettingName.ROOT_SETUP))
+    set(record) = database.saveSetting(SettingName.ROOT_SETUP, record.write())
 
   val done: List<DoneWithRoot>
     get() = readLog().mapNotNull(::readDeed)
@@ -73,11 +72,11 @@ internal class RootMemory(
     val log = entries.takeLast(MOST_REMEMBERED).map { entry ->
       JSONObject().put("deed", entry.deed.value).put("at", entry.at).putOpt("detail", entry.detail)
     }
-    write(SettingName.ROOT_LOG, JSONArray(log).toString())
+    database.saveSetting(SettingName.ROOT_LOG, JSONArray(log).toString())
   }
 
   private fun readLog(): List<JSONObject> = try {
-    val log = JSONArray(read(SettingName.ROOT_LOG) ?: "[]")
+    val log = JSONArray(database.readSetting(SettingName.ROOT_LOG) ?: "[]")
     List(log.length()) { log.getJSONObject(it) }
   } catch (_: JSONException) {
     emptyList()
@@ -87,10 +86,4 @@ internal class RootMemory(
     val deed = RootDeed.entries.find { it.value == entry.optString("deed") } ?: return null
     return DoneWithRoot(deed, entry.optLong("at"), entry.optString("detail").ifEmpty { null })
   }
-
-  private fun read(name: String): String? = database.readableDatabase.readSetting(name)
-
-  private fun write(name: String, value: String) = database.writableDatabase.saveSetting(name, value)
-
-  private fun forget(name: String) = database.writableDatabase.forgetSetting(name)
 }

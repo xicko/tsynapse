@@ -4,7 +4,6 @@ import expo.modules.tsynapsenative.hub.HubCalls
 import expo.modules.tsynapsenative.hub.HubReply
 import expo.modules.tsynapsenative.hub.readObject
 import expo.modules.tsynapsenative.hub.text
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
 internal const val COMMAND = "command"
@@ -28,8 +27,7 @@ internal class CommandApi(private val calls: HubCalls) {
     List(jobs.length(), jobs::getJSONObject).filter { it.text("kind") == COMMAND }.map(::commandOf)
   }
 
-  suspend fun run(id: String): HubReply<Unit> =
-    calls.ask(listOf("jobs", id, "runs"), prepare = { post(ByteArray(0).toRequestBody()) }) {}
+  suspend fun run(id: String): HubReply<Unit> = calls.press("jobs", id, "runs")
 }
 
 internal fun asksFirst(job: JSONObject): Boolean =

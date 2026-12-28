@@ -1,11 +1,12 @@
 package expo.modules.tsynapsenative.transfers
 
+import expo.modules.tsynapsenative.hub.PROBLEM
 import expo.modules.tsynapsenative.hub.TailnetGuard
+import expo.modules.tsynapsenative.hub.addressOnHub
 import expo.modules.tsynapsenative.hub.answerWith
+import expo.modules.tsynapsenative.hub.mediaType
 import expo.modules.tsynapsenative.hub.timestamp
 import okhttp3.Call
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -234,16 +235,10 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
   }
 
   private fun request(peer: Peer, vararg path: String, prepare: Request.Builder.() -> Request.Builder): Request {
-    val address = address(peer.url, path) ?: throw UnreachableException("the address is not valid")
+    val address = addressOnHub(peer.url, path.asList()) ?: throw UnreachableException("the address is not valid")
     val request = Request.Builder().url(address)
     peer.senderKey?.let { request.header("Authorization", "Bearer $it") }
     return request.prepare().build()
-  }
-
-  private fun address(url: String, path: Array<out String>): HttpUrl? {
-    val address = url.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("api/v1") ?: return null
-    path.forEach { address.addPathSegment(it) }
-    return address.build()
   }
 
   private suspend fun <T> Call.answer(peer: Peer, read: (Response) -> T): T = try {
@@ -259,8 +254,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
   }
 
   private fun refusal(response: Response): IOException {
-    val type = response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
-    if (type != "application/problem+json") return UnreachableException("something else answers with ${response.code}")
+    if (response.mediaType != PROBLEM) return UnreachableException("something else answers with ${response.code}")
     val problem = runCatching { JSONObject(response.peekBody(LONGEST_ANSWER).string()) }.getOrDefault(JSONObject())
     val errors = problem.optJSONArray("errors") ?: JSONArray()
     val places = List(errors.length()) { errors.optJSONObject(it)?.optString("location") }

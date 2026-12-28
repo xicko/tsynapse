@@ -107,7 +107,7 @@ internal class ScreenshotMemory(
   }
 
   private fun <T> read(name: String, parse: JSONObject.() -> T?): T? {
-    val saved = database.readableDatabase.readSetting(name) ?: return null
+    val saved = database.readSetting(name) ?: return null
     return try {
       JSONObject(saved).parse()
     } catch (_: JSONException) {

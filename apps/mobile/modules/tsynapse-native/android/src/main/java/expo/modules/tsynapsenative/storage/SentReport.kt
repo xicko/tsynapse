@@ -12,7 +12,7 @@ internal class SentReport(
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   fun isDue(state: String, leftOut: Long): Boolean {
-    val sent = database.readableDatabase.readSetting(REPORT_SENT) ?: return true
+    val sent = database.readSetting(REPORT_SENT) ?: return true
     val sentAt = sent.substringAfterLast(' ').toLongOrNull() ?: return true
     return sent.substringBeforeLast(' ') != "$state $leftOut" || now() - sentAt !in 0..<atLeastEvery
   }
