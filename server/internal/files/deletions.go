@@ -57,6 +57,7 @@ func (s *Service) removeTogether(ctx context.Context, fileIDs, groupIDs []uuid.U
 			s.leases.interrupt(file.ID, errNoUpload)
 		}
 		s.removeStored(file)
+		s.fetches.end(file.ID)
 		if file.CompletedAt != nil {
 			s.publishDeleted(file.ID)
 		}

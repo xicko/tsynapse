@@ -40,14 +40,18 @@ func isUndelivered(file store.File) bool {
 	return file.RecipientID != nil && file.CompletedAt != nil && file.DeliveredAt == nil
 }
 
-func (s *Service) keepWhileFetched(ctx context.Context, file store.File) error {
+func isWaitingForCaller(ctx context.Context, file store.File) bool {
 	caller, found := identity.FromContext(ctx)
-	if !found || !isUndelivered(file) || *file.RecipientID != caller.DeviceID {
+	return found && isUndelivered(file) && *file.RecipientID == caller.DeviceID
+}
+
+func (s *Service) keepWhileFetched(ctx context.Context, file store.File) error {
+	if !isWaitingForCaller(ctx, file) {
 		return nil
 	}
 	_, err := s.queries.ExtendWaiting(ctx, store.ExtendWaitingParams{
 		ID:          file.ID,
-		RecipientID: caller.DeviceID,
+		RecipientID: *file.RecipientID,
 		Soonest:     s.dependencies.Now().Add(fetchingLifetime),
 	})
 	if err != nil {

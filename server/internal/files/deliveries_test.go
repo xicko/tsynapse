@@ -2,6 +2,7 @@ package files
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"slices"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (h *harness) sendToComputer(key string, content []byte) File {
@@ -185,6 +187,41 @@ func TestAReportThatIsNotValidIsRefused(t *testing.T) {
 	if len(h.waiting(computer)) != 1 {
 		t.Fatal("a report about another file took this one off the list")
 	}
+}
+
+func TestAFileThatIsDeletedOnItsWayDoesNotArrive(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWithComputer(t)
+	for name, step := range map[string]struct {
+		caller string
+		breaks bool
+	}{
+		"its-recipient": {computer, true},
+		"somebody-else": {coretest.Caller.DeviceID, false},
+	} {
+		file := h.sendToComputer(name, pattern(32<<20, 1))
+		h.callAs(step.caller)
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, h.url+"/files/"+file.ID+"/content", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fetched, err := h.client.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.callAs(coretest.Caller.DeviceID)
+		h.want(h.remove("/files/"+file.ID), http.StatusNoContent)
+		content, err := io.ReadAll(fetched.Body)
+		if broke := err != nil && int64(len(content)) < file.SizeBytes; broke != step.breaks {
+			t.Errorf("%s got %d of %d bytes, %v", name, len(content), file.SizeBytes, err)
+		}
+		_ = fetched.Body.Close()
+	}
+	until.True(t, "no fetch is left", func() bool {
+		h.service.fetches.mutex.Lock()
+		defer h.service.fetches.mutex.Unlock()
+		return len(h.service.fetches.running) == 0
+	})
 }
 
 func TestAnExpiredOrDeletedFileDoesNotWait(t *testing.T) {

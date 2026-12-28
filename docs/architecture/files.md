@@ -53,6 +53,7 @@ For all transfers to a computer:
 
 - **The method changes at most once,** and a computer that already has the file does not store it twice.
 - **Every side resumes after a restart,** an update or a crash.
+- **A file that somebody deletes on its way does not arrive.** Its recipient stops fetching it and removes the part that it has. A download by another device runs to its end.
 - **An undelivered file is never deleted silently.** It is kept for 30 days. Every device gets a message a day before and when it is deleted.
 - **Received files** are listed for 30 days, without content.
 

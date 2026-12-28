@@ -76,7 +76,7 @@ func (s *Service) stream(ctx context.Context, row store.File, input *ContentInpu
 		} else {
 			response.SetStatus(http.StatusOK)
 		}
-		s.send(response, content, selected, row.ID)
+		s.send(response, content, selected, row)
 	}}, nil
 }
 
@@ -101,18 +101,23 @@ func (s *Service) openFile(ctx context.Context, id uuid.UUID) (*os.File, error) 
 	}
 }
 
-func (s *Service) send(response huma.Context, content *os.File, selected section, id uuid.UUID) {
+func (s *Service) send(response huma.Context, content *os.File, selected section, row store.File) {
 	if _, err := content.Seek(selected.start, io.SeekStart); err != nil {
-		s.dependencies.Logger.Error("find a range in the content", "file", id, "error", err)
+		s.dependencies.Logger.Error("find a range in the content", "file", row.ID, "error", err)
 		return
 	}
 	ctx, done := s.untilStopped(response.Context())
 	defer done()
+	if isWaitingForCaller(ctx, row) {
+		var left func()
+		ctx, left = s.fetches.begin(ctx, row.ID)
+		defer left()
+	}
 	err := deadline.Send(ctx, response, content, selected.length, s.idle)
 	switch {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
-		s.dependencies.Logger.Error("the content is shorter than its row says", "file", id)
+		s.dependencies.Logger.Error("the content is shorter than its row says", "file", row.ID)
 	case err != nil:
-		s.dependencies.Logger.Debug("a download ended early", "file", id, "error", err)
+		s.dependencies.Logger.Debug("a download ended early", "file", row.ID, "error", err)
 	}
 }

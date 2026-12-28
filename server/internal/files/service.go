@@ -31,6 +31,7 @@ type Service struct {
 	queries      *store.Queries
 	disk         disk
 	leases       *leases
+	fetches      *fetches
 	drawing      chan struct{}
 	arrived      *gathering.Gatherer[arrivedFiles]
 	expiring     *gathering.Gatherer[undeliveredFiles]
@@ -56,6 +57,7 @@ func New(dependencies core.Dependencies) *Service {
 		framers:      dependencies.Config.Origins(),
 		disk:         disk{directory: dependencies.Config.FilesDir},
 		leases:       newLeases(),
+		fetches:      newFetches(),
 		drawing:      make(chan struct{}, 1),
 		receiving:    map[uuid.UUID]bool{},
 		measure:      diskspace.Measure,
