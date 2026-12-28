@@ -40,6 +40,7 @@ const (
 
 var (
 	errNeedsAnswers  = errors.New("the agent asks a question: answer each part of it, or say no")
+	errCutRequest    = errors.New("the request is too long to show in full, so it can only be denied")
 	errWrongAnswers  = errors.New("the answers do not fit the question")
 	errOnlyWords     = errors.New(core.TooOld(core.ThisComputer, "take pictures and files in an answer"))
 	errNothingToPlan = errors.New("a session that may only read changes nothing, so it cannot start with a plan")
@@ -129,6 +130,9 @@ func read[Item any](encoded []byte) ([]Item, error) {
 }
 
 func (a answer) fits(asked store.AgentApproval) error {
+	if a.allow && asked.Kind != kindQuestion && nodelink.IsCutRequest(asked.Summary) {
+		return errCutRequest
+	}
 	if a.forSession && (!a.allow || !asked.Repeatable) {
 		return errNotRepeatable
 	}

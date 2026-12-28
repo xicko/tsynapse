@@ -196,7 +196,7 @@ func outcomeOf(err error) core.Outcome {
 	case err == nil:
 		return core.Succeeded
 	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable),
-		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords),
+		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errCutRequest),
 		errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errManyRules), errors.As(err, new(notGiverError)):
 		return core.Refused
 	default:

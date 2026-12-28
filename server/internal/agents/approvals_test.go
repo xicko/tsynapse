@@ -97,6 +97,22 @@ func TestADecisionIsFinal(t *testing.T) {
 	}
 }
 
+func TestACutRequestTakesOnlyANo(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	for _, kind := range []string{"", nodelink.AgentAsksPlan} {
+		asked := b.askFor(nodelink.AgentApproval{
+			ID: uuid.NewString(), SessionID: id, Run: 1, Tool: "Bash", Kind: kind, Summary: nodelink.CutRequest(7, "command: ls"),
+		})
+		coretest.WantStatus(t, b.decide(b.phone, asked.id, "allow", ""), http.StatusUnprocessableEntity)
+		coretest.WantStatus(t, b.decide(b.phone, asked.id, "deny", ""), http.StatusOK)
+		if asked.wait(t).Allowed {
+			t.Fatalf("a cut request of the kind %q was allowed", kind)
+		}
+	}
+}
+
 func TestOnlyOneOfTwoAnswersCounts(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

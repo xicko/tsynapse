@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
@@ -92,7 +93,7 @@ func summarize(fields []field) string {
 func shortened(text string, limit int) string {
 	shown := shorten.Bytes(text, limit)
 	if missing := utf8.RuneCountInString(text[len(shown):]); missing > 0 {
-		return fmt.Sprintf("%d characters at the end of this request are not shown.\n%s", missing, shown)
+		return nodelink.CutRequest(missing, shown)
 	}
 	return shown
 }

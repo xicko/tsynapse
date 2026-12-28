@@ -387,7 +387,7 @@ func problem(err error) error {
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
 	case errors.Is(err, errUnknownAttachment):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errNothingToPlan),
+	case errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errCutRequest), errors.Is(err, errNothingToPlan),
 		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject), errors.Is(err, errTodoAnswer), errors.Is(err, errTodoLaterWhen):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping), errors.Is(err, errQuestionAway):

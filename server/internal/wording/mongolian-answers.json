@@ -885,6 +885,7 @@
   "the request for a simulated phone is not valid": "загварчилсан утасны хүсэлт буруу байна",
   "the request for commands is not valid": "command-ын хүсэлт буруу байна",
   "the request is not valid": "хүсэлт буруу байна",
+  "the request is too long to show in full, so it can only be denied": "хүсэлт бүтнээр харуулахад хэт урт тул зөвхөн татгалзаж болно",
   "the request needs a tool and a summary of at most %d bytes": "хүсэлтэд хэрэгсэл болон хамгийн ихдээ %d байт тайлбар хэрэгтэй",
   "the request of the agent is not valid": "агентын хүсэлт буруу байна",
   "the request to end a program is not valid": "програмыг дуусгах хүсэлт буруу байна",
