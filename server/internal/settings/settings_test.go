@@ -230,7 +230,11 @@ func TestNoAgentSumsUpUntilTheOwnerSaysSo(t *testing.T) {
 	t.Parallel()
 	fixture := coretest.New(databasetest.New(t))
 	service := New(fixture.Dependencies)
+	hand := &trustedHand{reason: "only a phone or tablet can allow this"}
+	service.UseGivers(hand)
 	api := coretest.Serve(t, service, coretest.Caller)
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"sumUpNotifications": true}).Code, http.StatusForbidden)
+	hand.reason = ""
 	for _, want := range []bool{false, true} {
 		current, err := service.Current(t.Context())
 		if err != nil {
@@ -242,7 +246,7 @@ func TestNoAgentSumsUpUntilTheOwnerSaysSo(t *testing.T) {
 		}
 		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"sumUpNotifications": true}).Code, http.StatusOK)
 	}
-	if entries := fixture.Audit.Entries(); len(entries) != 2 || entries[0].Action != summariesAction || entries[0].Target != "on" {
+	if entries := fixture.Audit.Entries(); len(entries) != 3 || entries[0].Outcome != core.Refused || entries[1].Action != summariesAction || entries[1].Target != "on" {
 		t.Fatalf("the audit log has %+v", entries)
 	}
 }

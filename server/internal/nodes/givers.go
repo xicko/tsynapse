@@ -45,6 +45,14 @@ func (s *Service) WhyNotGiver(ctx context.Context, caller identity.Caller) (stri
 		return "only a person can allow this, and this device has no owner", nil
 	case from.areNobody():
 		return fmt.Sprintf("%s=none on the hub turns this off", giversSetting), nil
+	}
+	isForTests, err := s.testPhones.IsTestPhone(ctx, caller.DeviceID)
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case isForTests:
+		return "this phone is for tests by agents, so an agent could allow this in your place. Turn that off first, or use another phone", nil
 	case from.areKnownByID():
 		if !slices.Contains(from.devices, caller.DeviceID) {
 			return fmt.Sprintf("%s on the hub does not name this device", giversSetting), nil
@@ -75,13 +83,6 @@ func (s *Service) whyNotPhone(ctx context.Context, deviceID string) (string, err
 	}
 	if isNode {
 		return fmt.Sprintf("this device is a computer of this hub itself. %s on the hub can name it", giversSetting), nil
-	}
-	isForTests, err := s.testPhones.IsTestPhone(ctx, deviceID)
-	if err != nil {
-		return "", err
-	}
-	if isForTests {
-		return "this phone is for tests by agents, so an agent could allow this in your place. Turn that off first, or use another phone", nil
 	}
 	return "", nil
 }

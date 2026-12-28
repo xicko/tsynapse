@@ -181,7 +181,7 @@ Off until the owner turns it on, on a device that may trust a computer. The text
 
 ## Notifications that an agent sums up
 
-Off until the owner turns it on. The hub decides what is never sent, and when in doubt a text is left out:
+Off until the owner turns it on, on a device that may trust a computer. The hub decides what is never sent, and when in doubt a text is left out:
 
 - **one-time codes and passwords,** by words in 17 languages and by their form,
 - **banks and wallets,** known by the name, the publisher or the category in Google Play, also as a sender or as a text about a balance or a payment. The owner cannot allow these, and an app that turns out to be one is turned off,

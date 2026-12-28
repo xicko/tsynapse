@@ -90,7 +90,10 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 	if zone := input.Body.TimeZone; zone != nil && !isTimeZone(*zone) {
 		return nil, huma.Error422UnprocessableEntity("this time zone is not known")
 	}
-	if err := s.mayLetRead(ctx, input.Body.AgentsReadNotifications); err != nil {
+	if err := s.mayGiveTexts(ctx, summariesAction, input.Body.SumUpNotifications); err != nil {
+		return nil, err
+	}
+	if err := s.mayGiveTexts(ctx, readingAction, input.Body.AgentsReadNotifications); err != nil {
 		return nil, err
 	}
 	byAgent, err := changeOf(input.Body.AgentPolicies)

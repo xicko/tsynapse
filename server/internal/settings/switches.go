@@ -14,7 +14,7 @@ const (
 	readingAction   = "settings.agents_read_notifications"
 )
 
-func (s *Service) mayLetRead(ctx context.Context, wanted *bool) error {
+func (s *Service) mayGiveTexts(ctx context.Context, action string, wanted *bool) error {
 	if wanted == nil || !*wanted {
 		return nil
 	}
@@ -24,7 +24,7 @@ func (s *Service) mayLetRead(ctx context.Context, wanted *bool) error {
 		return err
 	}
 	if refusal != "" {
-		s.recordSwitch(ctx, readingAction, wanted, core.Refused)
+		s.recordSwitch(ctx, action, wanted, core.Refused)
 		return huma.Error403Forbidden(refusal)
 	}
 	return nil

@@ -283,6 +283,20 @@ func TestAPhoneForTestsMayNotAllow(t *testing.T) {
 	h.wantChange(phone, http.MethodDelete, laptop.DeviceID, "terminal", http.StatusNoContent)
 }
 
+func TestNoSettingLetsAPhoneForTestsAllow(t *testing.T) {
+	t.Parallel()
+	for _, from := range []string{"any", phone.DeviceID} {
+		h := newTrustHarness(t)
+		h.phones = testPhones{phone.DeviceID}
+		if err := h.fixture.Dependencies.Config.TrustFrom.UnmarshalText([]byte(from)); err != nil {
+			t.Fatal(err)
+		}
+		h.restart()
+		h.link(laptop, everything...)
+		h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "for tests by agents")
+	}
+}
+
 func TestOnlyWhatIsOfferedCanBeAllowed(t *testing.T) {
 	t.Parallel()
 	h := newTrustHarness(t)
