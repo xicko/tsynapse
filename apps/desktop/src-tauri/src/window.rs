@@ -139,8 +139,25 @@ pub fn in_front(app: &AppHandle) -> Option<WebviewWindow> {
 pub fn to_ask_in(app: &AppHandle) -> Option<WebviewWindow> {
     let is_shown = |window: &WebviewWindow| window.is_visible().unwrap_or_default();
     in_front(app)
-        .or_else(|| app.get_webview_window(LABEL).filter(is_shown))
-        .or_else(|| besides_the_panel(app).find(is_shown))
+        .or_else(|| main_or_another(app, is_shown))
+        .or_else(|| main_or_another(app, is_put_away))
+}
+
+fn main_or_another(
+    app: &AppHandle,
+    is_right: impl Fn(&WebviewWindow) -> bool,
+) -> Option<WebviewWindow> {
+    app.get_webview_window(LABEL)
+        .filter(&is_right)
+        .or_else(|| besides_the_panel(app).find(&is_right))
+}
+
+pub fn is_put_away(window: &WebviewWindow) -> bool {
+    #[cfg(target_os = "macos")]
+    if crate::mac_window::is_app_hidden(window) {
+        return true;
+    }
+    window.is_minimized().unwrap_or_default()
 }
 
 pub fn pages_in_front(app: &AppHandle) -> Option<Vec<String>> {

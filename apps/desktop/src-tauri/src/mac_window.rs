@@ -1,3 +1,5 @@
+use std::sync::mpsc;
+
 use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{NSApplication, NSWindow};
 use objc2_foundation::NSString;
@@ -22,4 +24,14 @@ pub fn keep_its_place(window: &WebviewWindow) -> tauri::Result<()> {
             log::warn!("nobody keeps the place of the window");
         }
     })
+}
+
+pub fn is_app_hidden(window: &WebviewWindow) -> bool {
+    let (sender, answer) = mpsc::channel();
+    let asked = window.run_on_main_thread(move || {
+        let thread = MainThreadMarker::new();
+        let app = thread.map(NSApplication::sharedApplication);
+        let _ = sender.send(app.is_some_and(|app| app.isHidden()));
+    });
+    asked.is_ok() && answer.recv().unwrap_or_default()
 }

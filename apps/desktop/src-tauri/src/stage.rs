@@ -142,7 +142,9 @@ pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
 }
 
 pub async fn in_use(app: &AppHandle) -> Option<Reason> {
-    if window::all(app).any(|window| window.is_visible().unwrap_or(true)) {
+    let is_shown = |window: WebviewWindow| window.is_visible().unwrap_or(true);
+    let is_put_away = |window: WebviewWindow| window::is_put_away(&window);
+    if window::all(app).any(is_shown) || window::besides_the_panel(app).any(is_put_away) {
         return Some(Reason::WindowOpen);
     }
     for window in window::all(app) {

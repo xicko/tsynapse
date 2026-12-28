@@ -70,7 +70,7 @@ macOS does not let an app read the notifications of other apps. Linux does over 
 
 The app gets its updates from the hub when it was built with `pnpm release --desktop`, or with `--only-macos` on a Mac, see [setup.md](../../docs/setup.md#1-build-a-release). An app from `pnpm --filter @tsynapse/desktop app` has no key and offers no update.
 
-- **On macOS it installs updates automatically** when no work is in progress, if it can replace itself without a password. **On Linux and Windows it only shows a button,** because there is no rollback for a new version that does not start.
+- **On macOS it installs updates automatically** when no window is open and no work is in progress, if it can replace itself without a password. A minimized window counts as open, and so does the window of a hidden app. **On Linux and Windows it only shows a button,** because there is no rollback for a new version that does not start.
 - **The rollback on macOS:** the old app stays in `update/previous` in the config folder until the new one has reached the hub. When the new one does not start within 90 seconds, it is stopped, and the old one is restored and says so. When that is not possible, the old one is started from that folder.
 - **The app has no certificate, for macOS or for Windows.** macOS refuses a copy from another computer until you allow it under Privacy & Security, or until the app is [signed and notarized](https://v2.tauri.app/distribute/sign/macos/). Notarization needs the hardened runtime, so remove `hardenedRuntime` from `src-tauri/tauri.conf.json` then.
 
