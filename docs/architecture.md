@@ -15,7 +15,7 @@ flowchart LR
 There is one server program, `tsyn`.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
-- **`tsyn node`** runs on every computer that should do something. It dials the hub. A computer opens a port only on its Tailscale address and only when it is needed: for a file that comes or goes straight, for a web page that an agent runs, and for synced folders.
+- **`tsyn node`** runs on every computer that should do something. It dials the hub, so a computer opens no port for that. Three things open one, only on its Tailscale address: a file that the hub announced to it, a synced folder, and a web page of an agent that somebody opened.
 - **`tsyn news`** tells the desktop app what is new, also while its page is closed.
 - **`tsyn deliver`** sends files of the desktop app to phones. It runs only while one is on its way.
 

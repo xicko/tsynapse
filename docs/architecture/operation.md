@@ -23,7 +23,7 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 - **What is in one:** the version, each table as compressed `COPY` text, and a checksum of each part. A complete file, as `tsyn backup` writes it, also has the content of every file.
 - **The vault** is `.backups` in `TSYN_FILES_DIR`. A backup there names the contents by their SHA-256, and `contents/<sha256>` is a hard link to the file of the hub. So it costs nothing until the hub deletes that file.
 - **A name without `.part` means complete.** Everything is written under another name, read again and compared, and only then renamed. What a crash left is removed the next time.
-- **When:** once a day at the chosen hour. One that was missed is made up for, and one that failed is tried again, first after 10 minutes and later every 2 hours.
+- **When:** once a day at the chosen hour. One that was missed is made up for. After a failure the hub tries again after 10, 30 and 90 minutes and then every 2 hours.
 - **Checks:** new contents are read again at once, all others once a week. Once a week the newest backup is restored into a second database, which is deleted again. A damaged content is set aside, and the next backup saves it again if the hub still has it.
 - **Room:** a backup leaves at least 512 MiB free, and uploads leave 1 GiB, so a disk that uploads filled still has room for one. When it does not fit, the oldest go, but never the last two good ones, and never the last one from before an update until it is 14 days old.
 - **A restore** fills a second database, checks everything, migrates it, and only then swaps the two by name. When the power fails on the way, the data from before is whole, and the hub removes at its next start what the restore left on the disk. A backup of an older version works. In one of a newer version, what this hub does not know is left out and named. Rows that only the newer version allows come back too.
@@ -35,12 +35,12 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 
 ## What is kept, and for how long
 
-The hub has to fit on a small server for years, so nothing in the database grows without an end, except what the owner keeps on purpose, such as a pinned session:
+The hub has to fit on a small server for years, so what machines write into the database has an end. The chat and pinned sessions stay until somebody deletes them:
 
 | Kind | Kept |
 | --- | --- |
 | Previews of files | with the file, on the disk, about 16 KB each |
-| Output of agents | 90 days or the time in the settings. The session itself stays for a year |
+| Output of agents | 90 days or the time in the settings. The session itself stays for a year, or without end when its output is kept without end or somebody pinned it |
 | Messages of the chat | until somebody deletes them. Between two devices also until both have been out of the tailnet for 90 days |
 | Notifications | 30 days, or `TSYN_NOTIFICATION_RETENTION` |
 | Audit log | 180 days |
@@ -96,7 +96,7 @@ To write a check:
 How `care` processes findings:
 
 - **Two looks in a row** open a problem or end it. A finding that is `Sure` opens it at once.
-- **Each is told once,** again when it gets worse or after 7 days, and once more when it is over. Kinds marked `Once` are not told again after 7 days, such as a key or a computer that is gone. One that returns within a day is only listed, unless it is urgent.
+- **Each is told once,** again when it gets worse or after 7 days, and once more when it is over. Kinds with `Once` are not told again after 7 days: a key, a whole place, a computer that is too hot or gone, and messages of an agent that tsynapse does not know. One that returns within a day is only listed, unless it is urgent.
 - **What is over leaves the phones.** Several at a time make one message, an urgent one comes alone.
 - **A muted kind** is listed and never told. The switches are under **Settings > Messages**.
 

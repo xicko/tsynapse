@@ -2317,8 +2317,9 @@ msgid "A computer with Claude Code or Codex shows here what they left."
 msgstr "Claude Code эсвэл Codex-той компьютер агентуудын үлдээсэн зүйлийг энд харуулна."
 
 #: apps/mobile/src/explained/facts.ts
-msgid "A computer with the app sends each copy by itself. On a phone or in a browser you press Send."
-msgstr "Апптай компьютер хуулсан зүйл бүрийг автоматаар илгээнэ. Утас эсвэл хөтөч дээр “Илгээх” товчийг дарна уу."
+#, fuzzy
+msgid "A computer with the app sends each copy by itself, but not Linux with Wayland. Elsewhere you press Send."
+msgstr "Апптай компьютер хуулсан зүйл бүрийг автоматаар илгээнэ, Wayland-тай Linux илгээхгүй. Бусад дээр “Илгээх” товчийг дарна уу."
 
 #: apps/mobile/src/features/agents/pulls/pull-lines.tsx
 msgid "a copy: {branch}"
@@ -4290,8 +4291,9 @@ msgid "Change files on its own"
 msgstr "Файлыг өөрөө өөрчлөх"
 
 #: apps/mobile/src/explained/facts.ts
-msgid "Change files on its own: it asks for everything except changes in its folder."
-msgstr "Файлыг өөрөө өөрчлөх: фолдер доторх өөрчлөлтөөс бусад бүхэнд зөвшөөрөл асууна."
+#, fuzzy
+msgid "Change files on its own: Claude Code asks for everything else. Codex also runs commands in its folder."
+msgstr "Файлыг өөрөө өөрчлөх: Claude Code бусад бүхэнд зөвшөөрөл асууна. Codex фолдер дотроо command ч ажиллуулна."
 
 #: apps/mobile/src/features/settings/hub-address-sheet.tsx
 msgid "Change hub"
@@ -4375,8 +4377,9 @@ msgid "Changes files"
 msgstr "Файл өөрчилнө"
 
 #: apps/mobile/src/features/agents/names.ts
-msgid "Changes files in its folder without asking. It asks for everything else."
-msgstr "Фолдер доторх файлыг асуухгүйгээр өөрчилнө. Түүнээс бусад бүхэнд зөвшөөрөл асууна."
+#, fuzzy
+msgid "Changes files in its folder without asking. Codex also runs commands there."
+msgstr "Фолдер доторх файлыг асуухгүйгээр өөрчилнө. Codex тэнд command ч ажиллуулна."
 
 #: apps/mobile/src/features/agents/names.ts
 msgid "changes files on its own"
@@ -4529,10 +4532,6 @@ msgstr "Чинчилла"
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 msgid "Choose \"All conversations can bubble\" and come back."
 msgstr "“Бүх харилцан яриаг бөмбөлөг болгох боломжтой”-г сонгоод буцаж ирнэ үү."
-
-#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "Choose “Always…” when an agent asks for one, and it appears here."
-msgstr "Агент зөвшөөрөл хүсэхэд “Үргэлж…” гэдгийг сонговол энд нэмэгдэнэ."
 
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 msgid "Choose {name} again"
@@ -7691,8 +7690,9 @@ msgid "GitHub still checks whether it can be merged. Try again in a moment."
 msgstr "GitHub merge хийж болох эсэхийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу."
 
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
-msgid "Give a star to what you want to keep. Without one it is deleted with its old session."
-msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол хуучин session-тэйгээ хамт устана."
+#, fuzzy
+msgid "Give a star to what you want to keep. Without one it goes with the output of its session."
+msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол session-ийнхоо гаралттай хамт устана."
 
 #: apps/mobile/src/features/hub-status/app-trial.tsx
 msgid "Give it to all"
@@ -7934,8 +7934,9 @@ msgid "Home"
 msgstr "Гэр"
 
 #: apps/mobile/src/features/devices/place-sheet.tsx
-msgid "Home is where the hub and a phone are together."
-msgstr "Хаб, утас хоёр хамт байгаа газрыг гэр гэж үзнэ."
+#, fuzzy
+msgid "Home is where a phone is with the hub, or with most of your computers."
+msgstr "Утас хабтай эсвэл ихэнх компьютертэй тань хамт байгаа газрыг гэр гэж үзнэ."
 
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 msgid "Homebrew, the App Store, winget and apt were looked for."
@@ -12074,6 +12075,11 @@ msgstr "Цааш: {later} / {count}"
 msgid "On your computers"
 msgstr "Таны компьютерууд дээр"
 
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+#, fuzzy
+msgid "On your phone, choose “Always…” when an agent asks for one, and it comes here."
+msgstr "Агент зөвшөөрөл хүсэхэд утсан дээрээ “Үргэлж…” гэдгийг сонговол энд нэмэгдэнэ."
+
 #: apps/mobile/src/explained/facts.ts
 msgid "Once a day, each computer removes the Git worktrees of agents that are surely done. Not on Windows."
 msgstr "Компьютер бүр ажил нь гарцаагүй дууссан агентуудын Git worktree-г өдөрт нэг удаа устгадаг. Windows дээр устгадаггүй."
@@ -12104,8 +12110,9 @@ msgid "One push at a time"
 msgstr "Нэг удаад нэг push"
 
 #: apps/mobile/src/explained/facts.ts
-msgid "One that you made by hand stays."
-msgstr "Таны гараар үүсгэсэн нь үлдэнэ."
+#, fuzzy
+msgid "One that you made by hand stays, unless an agent worked in it."
+msgstr "Таны гараар үүсгэсэн нь агент дотор нь ажиллаагүй бол үлдэнэ."
 
 #: apps/mobile/src/features/services/one-time-codes.tsx
 #: apps/mobile/src/features/services/root/root-texts.ts
@@ -20184,6 +20191,11 @@ msgstr "{name} авсны дараа хабаас устгах хугацаа"
 msgid "When {program} reaches its limit."
 msgstr "{program} хязгаартаа хүрэхэд."
 
+#: apps/mobile/src/explained/facts.ts
+#, fuzzy
+msgid "When a device missed 10 messages or more, an agent on one of your computers sums them up."
+msgstr "Төхөөрөмж 10 ба түүнээс олон мэдэгдэл аваагүй бол таны нэг компьютер дээрх агент товчилж хэлнэ."
+
 #: apps/mobile/src/features/agents/pulls/pulls-screen.tsx
 msgid "When an agent or a person opens one, it is here."
 msgstr "Агент эсвэл хүн pull request нээхэд энд гарна."
@@ -20672,8 +20684,9 @@ msgid "You choose later which apps are left out. Turn on tsynapse in the list."
 msgstr "Аль аппыг оруулахгүйг дараа сонгоно. Жагсаалтаас tsynapse-г асаана уу."
 
 #: apps/mobile/src/explained/facts.ts
-msgid "You choose the apps under Apps for agents. Banks and payments are never sent."
-msgstr "Аппуудыг “Агентуудад нээлттэй аппууд” дотроос сонгоно. Банк, төлбөрийн аппын мэдэгдлийг хэзээ ч илгээдэггүй."
+#, fuzzy
+msgid "You choose the apps under Apps for agents. Banks and payments that the hub knows are never sent."
+msgstr "Аппуудыг “Агентуудад нээлттэй аппууд” дотроос сонгоно. Хабын таньдаг банк, төлбөрийн аппын мэдэгдлийг хэзээ ч илгээдэггүй."
 
 #: apps/mobile/src/features/devices/always-on.ts
 msgid "You get a message when it is offline for 10 minutes."

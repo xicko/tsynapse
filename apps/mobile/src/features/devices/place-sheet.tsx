@@ -26,7 +26,7 @@ const choices = [
 ] as const;
 
 const hints: Record<HomeChoice, string | undefined> = {
-  automatic: t`Home is where the hub and a phone are together.`,
+  automatic: t`Home is where a phone is with the hub, or with most of your computers.`,
   yes: undefined,
   no: t`tsynapse never takes this place for your home.`,
 };

@@ -6,7 +6,7 @@ How sessions of Claude Code and Codex run on a computer, ask the owner and are l
 
 A session is one conversation with an agent in one folder of one computer. The hub stores the session, its events and its requests. The node runs the CLI of the agent and translates its protocol.
 
-- **A provider is one type** in `node/agent`: `claude` drives `claude --print` with JSON on standard input and output, `codex` drives `codex app-server`. To add an agent, implement `provider` and add it to `providers()`. Its kinds of messages, its home and the readers of its files have lists of their own.
+- **One file drives each provider,** in `node/agent`: `claude.go` drives `claude --print` with JSON on standard input and output, `codex.go` drives `codex app-server`. To add an agent, implement `provider` and add it to `providers()`. Then search for the names of the two others: tokens, limits, hand-over, skills and hooks have code of their own for each.
 - **A run** is one process of a session. A message to a session whose process has ended starts the next run with the agent's own resume id. Both sides send the number of the run, so a late answer from an old one changes nothing.
 - **Events are numbered on the node** and written to a file before they are sent. The hub ignores repeats and asks again after a gap. When the file is full, the agent waits.
 - **What an agent is still writing** is shown live and not kept (`internal/livetext`). The stored event takes its place.
@@ -83,7 +83,7 @@ The switch needs the permission **Comment and merge** for that computer, below t
 
 ### Repairing by itself
 
-The switch **Repair by itself** on the same page sends an agent the problems of the pull request without another confirmation: failed checks, once none is running any more, and comments that were added after the switch was turned on. It is off by default and applies to that pull request.
+The switch **Repair by itself** on the same page sends an agent what the pull request needs, without another press: checks that failed, once none runs any more, and comments that came after the switch was turned on. It is off at first and belongs to that pull request. A pull request from a fork does not have it.
 
 - **Who hears of it:** the agent that knows the work, first the one of the last repair, then the last session on that branch. When none can go on, a new agent starts in a worktree from it.
 - **Which comments count:** those of people who may write to the repository. Bots, approvals and settled discussions do not count.
@@ -151,7 +151,7 @@ Each computer has one limit for all its agents together. The default is 70 perce
 
 | | Linux with systemd | macOS, Linux without it | Windows |
 | --- | --- | --- | --- |
-| How | `cpu.max` of one slice for all agents, and of one for each project while several work | stops and continues the processes in turns of 100 ms | nested jobs with a hard cap |
+| How | `cpu.max` for the slice of all agents, with a slice for each project and a scope for each session below it | stops and continues the processes in turns of 100 ms | nested jobs with a hard cap |
 | Exact | yes | about, the app says so | yes |
 
 `tsyn try-limit` shows what a limit does on a computer, and `tsyn try-limit --limits 50 -- <command>` holds one command. `TSYN_NODE_LIMIT_AGENTS=false` turns the limit and the lower priority off, and agents hear nothing of the queue. `tsyn heavy` itself still takes turns.

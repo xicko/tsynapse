@@ -298,7 +298,7 @@
   "Open its page to see what is missing.": "Юу дутуу байгааг хуудсаас нь үзнэ үү.",
   "Open tsynapse there and see if version %s starts. Until then your other phone keeps the version it has.": "Тэнд tsynapse-г нээж, %s хувилбар ажиллаж байгаа эсэхийг шалгана уу. Тэр хүртэл нөгөө утас тань одоогийн хувилбартайгаа үлдэнэ.",
   "Open tsynapse there and see if version %s starts. Until then your other phones keep the version they have.": "Тэнд tsynapse-г нээж, %s хувилбар ажиллаж байгаа эсэхийг шалгана уу. Тэр хүртэл бусад утас тань одоогийн хувилбартайгаа үлдэнэ.",
-  "Open tsynapse there, and look under Settings > This phone. If the app was removed, turn off battery sync for this device.": "Тэнд tsynapse-г нээж, “Тохиргоо > Энэ утас”-г шалгана уу. Аппыг устгасан бол батарей синкийг нь унтраана уу.",
+  "Open tsynapse there, and look under Settings > This phone > Background services. If the app was removed, turn off battery sync for this device.": "Тэнд tsynapse-г нээж, “Тохиргоо > Энэ утас > Background үйлчилгээ”-г шалгана уу. Аппыг устгасан бол батарей синкийг нь унтраана уу.",
   "Open tsynapse there, or run the command for adding a computer again. If it should not be connected any more, remove it.": "Тэнд tsynapse-г нээх эсвэл компьютер нэмэх command-ыг дахин ажиллуулна уу. Хэрэггүй болсон бол хасна уу.",
   "Opened or joined from %s.": "Нээсэн эсвэл холбогдсон. Эх сурвалж: %s.",
   "Over SSH": "SSH-ээр",

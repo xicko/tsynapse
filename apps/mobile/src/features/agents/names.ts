@@ -19,7 +19,7 @@ export const policies = [
     value: 'edit',
     title: t`Change files on its own`,
     short: t`changes files on its own`,
-    explanation: t`Changes files in its folder without asking. It asks for everything else.`,
+    explanation: t`Changes files in its folder without asking. Codex also runs commands there.`,
   },
   {
     value: 'auto',

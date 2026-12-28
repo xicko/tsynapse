@@ -12,7 +12,7 @@ How the app shows a session and accepts messages. The server side is described i
 - **A draft is kept on the device** with its attachments and its key, until the hub has the message.
 - **A shared text or file becomes a draft,** never a sent message.
 
-**Speech** becomes text on the phone itself, in English, and on Android from version 13 on. The recording goes to a file, and the text is made from that file. The words that are shown while somebody speaks come from a second session of the same recognizer and are only a preview. Two sessions of the recognizer must never overlap. The recording and the words never leave the phone.
+**Speech** is converted to text on the phone, on Android from version 13 on, in English. The recording is written to a file, and the text is created from that file. The live words during the recording come from a second session of the same recognizer and are only a preview. Two sessions of the recognizer must never overlap. The recording and the text never leave the phone.
 
 **Markdown** is parsed by our own parser, which can render text that is still being written. It delays what it cannot decide yet, such as the header of a table.
 

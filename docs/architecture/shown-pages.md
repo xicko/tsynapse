@@ -35,8 +35,8 @@ The tab Artifacts of a session lists its pages, documents, pictures and sent fil
 
 An agent that builds a web page starts a server for it, such as `vite` on `localhost:5173`. The app shows the URL, and a press opens it in the browser of the current device.
 
-- **What runs is found, not told:** a port on which a program of this session listens, and whose address was written in the session.
-- **A door in the node** passes requests on to it, only for the device that asked. For the program the visitor comes from `localhost`. The door ends after 30 minutes without a request, 12 hours after somebody last opened it from the app, or with the session. A computer has only a few, and a new one closes the one that was unused longest.
+- **Servers are detected, not reported:** a port on which a process of this session listens, and whose URL appeared in the session.
+- **A proxy in the node** forwards requests to it, only for the device that opened it. The server sees requests from `localhost`. The proxy ends after 30 minutes without a request, 12 hours after it was opened last, with the session, or when a sixth one opens on that computer.
 
 Some things do not work through the proxy, because the browser uses plain `http` and another URL than the server expects:
 

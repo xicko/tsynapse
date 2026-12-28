@@ -39,7 +39,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 - **The end of a request is fixed when it is asked.** A yes counts only while the node waits for it.
 - **A yes for a computer that is away is kept on the hub** and counts once, when that computer asks exactly the same again before the end of the request. Then the hub looks again whether the login may still answer. A changed request is refused, a stopped session or the end drops the yes, and until then everyone who may answer can take it back. Only a no replaces a yes, so a page that is still open elsewhere cannot turn a no into a yes. A no is kept in the same way.
 - **A yes is given only on the page of the request,** in the app or in the panel of the desktop app, behind the app lock, after its last line was on the screen, and not in the first second. A bubble offers only a no, a notification neither. With the app lock on, a bubble shows nothing until the owner is recognised.
-- **The request shows every argument,** with hidden characters written out. One that was cut says so and can only be refused, in the app and in the hub. `nodelink/agent_questions.go` writes and reads that first line and `features/agents/approvals/request.ts` reads it too, so change both together.
+- **The request shows every argument,** with hidden characters written out. One that was cut says so, and the app only offers to refuse it. `node/agent/render.go` writes that first line and `features/agents/approvals/request.ts` reads it, so change both together.
 - **A yes for the session** covers one shell command, character for character, in the same folder. It ends with the program of the session. What the command does can still change, because the agent may edit the script that it runs.
 - **"Always" covers one shell command,** character for character, in one folder of one repository, on the computers that the owner chose. So a yes can also count for later requests. It can only be said while the computer listens. A yes that is kept for a computer that is away never becomes a rule.
   - **Only a device that may [trust a computer](security.md#trust-from-the-app) can say it,** on the page of a request, and never for itself. It sends the id of the request, never a command. Every device can take a rule off under Settings for agents > Allowed commands, and the next command asks again.
@@ -105,7 +105,7 @@ A web page that the agent read can make it write anything, so the app treats its
 - **Conversations are searched and read only for a person with a login,** and only when they began in a folder where agents may work. The node says how many it left out. The text goes through the hub to the app that asked. The hub does not store or log it, and neither what was searched.
 - **The hub finds the type of an attachment in its content.** Only PNG, JPEG, GIF and WebP are pictures, everything else is a download. On the computer they lie outside of the project, for that user only. Text in a picture can try to give orders, and the policy stays the same.
 - **What the node offers an agent on loopback** needs a random token of that run and refuses browsers. The one for requests can only ask.
-- **Never logged and never in a push message:** prompts, output, arguments, questions, answers and names of files. A push names the session, the computer and the tool, the one of the morning only numbers.
+- **Never logged and never in a push message:** prompts, output, arguments, questions and answers. A push names the session, the computer and the tool, the one of the morning only numbers. **Two names say more:** a question without a folder is called by the first 80 characters of its prompt, and the reminder of what waits for you names up to three pages or files.
 
 ## Phones for tests
 
@@ -122,7 +122,7 @@ An agent never gets a phone by itself. The owner marks one as for tests, and onl
 
 ## The devices of the owner
 
-- **An agent sees** name, system, on or off, when it was last seen, and the battery. It sees no address and no place, and no device with `never` or of another person.
+- **An agent sees** name, system, on or off, when it was last seen, and the battery. It sees no address and no place, and no device with `never` or of a person who may not use this hub. With several people on one hub it also sees the devices of the others.
 - **Waking a device and sending a file need a yes each time,** as long as the setting is `ask`. Only a device that may trust a computer can allow more.
 - **Only files in the folder of the session can be sent,** opened in a way that cannot leave it. The owner sees where the file lies.
 - **A command on another computer needs a yes in every policy,** and the computer must be trusted with `terminal`. After "Allow for this session" exactly this command runs again there without one, until the agent ends. The question has the computer, the folder and the whole command. Before it, the agent hears only that a command cannot run there, never whether the folder or the program is missing. The command runs with the rights of the owner there, and what it prints goes to the agent.

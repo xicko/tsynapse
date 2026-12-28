@@ -63,7 +63,7 @@ export function AllowedCommandsScreen() {
         failed={t`Could not load the allowed commands`}
         empty={{
           title: t`Every command asks`,
-          message: t`Choose “Always…” when an agent asks for one, and it appears here.`,
+          message: t`On your phone, choose “Always…” when an agent asks for one, and it comes here.`,
           isPlain: true,
         }}
         keyOf={({ id }) => id}

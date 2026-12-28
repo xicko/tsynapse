@@ -127,7 +127,7 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 - **It wakes its computer first** when that was chosen, once for each run. Only a computer of the one who allowed it, and only while waking is on in the settings.
 - **It can wait for its computer,** up to 7 days when that was chosen for the command or for one press, and then runs once. The trust of the computer and the login of whoever allowed it are checked again at that moment. One that asks first asks again, a changed one waits no more, and [nothing repeats it](architecture/saved-commands.md#when-its-computer-is-offline).
 - **It ends** by itself, with a stop by a person, with the connection of its computer, when `terminal` is taken back, or after 6 hours. Then everything ends that it started.
-- **The command and the end of what it printed are stored** on the hub, for the last 10 runs and at most 64 KiB each, and so they are in the backups. Neither is logged or in a push message. The audit log names the job, and who allowed, changed or pressed it.
+- **The command and the end of what it printed are stored** on the hub, for the last 10 runs and at most 64 KiB each, and so they are in the backups. Neither is logged or in a push message. The last line, at most 500 characters, stays with each of the last 200 runs. The audit log names the job, and who allowed, changed or pressed it.
 
 ### Terminals
 
@@ -169,7 +169,7 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub and first asks Tailscale whether it belongs to that device. It uses no proxy.
 - **The script has the SHA-256 of every program.** This finds a broken download. Whoever controls the hub at that time chooses the program.
 - **It does nothing before its last line has arrived,** refuses root, and runs the node as the user who installed it.
-- **`node.env` and the log can only be read by that user.** `tsyn node` refuses a settings file that others can read.
+- **`node.env` and the log can only be read by that user.** `tsyn node` refuses a settings file that others can read. On Windows the installation sets the rights, and nothing looks later.
 - **An installation asks the running node on loopback what it does,** with a token that only that user can read. No browser gets an answer.
 
 ### The command from GitHub
@@ -280,7 +280,7 @@ What the limit does not do:
 - **A link from another device never opens by itself.** The message shows its address with foreign letters written out.
 - **Read is not answered.** A request of an agent leaves the other devices only when it is answered, ends or is withdrawn.
 - **`tsyn tell`** never sends a last line that looks like a secret. That is a guess. `--quiet` leaves the line out.
-- **`tsyn watch-agents on`** and the switch for it in the app change the settings of Claude Code and Codex, and only after this yes. The switch needs a computer that is trusted with terminals. What it tells the hub is the name of the session, of its folder and of its window, never a prompt, a command or an answer.
+- **`tsyn watch-agents on`** and the switch for it in the app change the settings of Claude Code and Codex. The switch works from every device with a login, needs a computer that is trusted with terminals, and asks nothing there. What it tells the hub is the name of the session, of its folder and of its window, never a prompt, a command or an answer.
 - **macOS lets the page load http,** because a hub on a tailnet has no certificate. Without Tailscale the page shows what answers at that address. Only the node checks that.
 
 ## Files
@@ -313,16 +313,16 @@ A computer accepts files only with `files`, which is off at first.
 
 ## NFC tags
 
-- **The code on a sticker is no key.** Only the owner's own devices can use it. The hub keeps its hash.
-- **A tap does only what a person can do in the app,** and nothing that could lose work. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it.
+- **The code on a sticker is no key.** Only a device that may call the hub can use it. The hub keeps its hash.
+- **A tap does only what a person can do in the app,** and nothing that could lose work, except through a saved command: that runs the line that the owner allowed, unless it asks first. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it.
 - **A sticker stays writable.** Somebody who can touch it can break it, but cannot make the hub do anything new.
 
 ## Rules
 
-- **A rule does only what a person can do in the app,** from a fixed list, and nothing that could lose work. No text from outside goes into what it does.
+- **A rule does only what a person can do in the app,** from a fixed list, and nothing that could lose work, except through a saved command that does not ask first. No text from outside goes into what it does.
 - **It acts with the rights of who made it,** checked again at each run. One about home works only for the owner of the phone.
 - **A message can start a rule, so a stranger can.** The rule does only what its owner chose, at most as often as it may, and stores nothing of the text.
-- **Only that person sees it,** never a device with a tag. The audit log has an entry for each run, with the id of the rule.
+- **Only that person sees and changes it,** never a device with a tag. Its messages and the runs that it starts name it to every device of the hub. The audit log has an entry for each run, with the id of the rule.
 
 ## What is stored
 
@@ -331,11 +331,11 @@ A computer accepts files only with `files`, which is off at first.
 | The room of the chat for all devices, files, prompts and output of agents, mirrored notifications | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
 | Audit log: action, target, outcome and login | the hub | 180 days | every allowed login |
 | [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
-| [Place](architecture/devices.md#places) of a device: a random id and its private address, only the last one | the hub | 90 days after the device was last online | the owner of a device at that place |
+| [Place](architecture/devices.md#places) of a device: a random id and its private address, the last one and the one that it had at each place with a name | the hub | 90 days after the device was last online | the owner of a device at that place |
 | Whether a phone is at home, and since when, without a history | the hub | until the next change | the owner of the phone |
 | Rules and their last runs, also when a phone last came home | the hub and its backups | until the rule is deleted | who made the rule |
 | Messages between two devices | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | these two devices. Every program on them can, also an agent |
-| Texts of alerts, problems and broadcasts, and the first 200 characters of a message to one device | the hub | until they are over, at most 7 days | every device that may call the hub, and for a message to one device only that one |
+| Texts of alerts, problems, broadcasts and `tsyn tell`, the address of a page that was sent to a computer, and the first 200 characters of a message to one device | the hub | until they are over, at most 7 days | every device that may call the hub, and for a message to one device only that one |
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
 | Copied pictures, after the owner turned them on, too | memory of the hub | an hour, only the last 5 | the same login, never a tagged machine |
 | An answer to a notification on a phone | memory of the hub | until the phone fetched it, at most 20 seconds | only that phone |
@@ -344,7 +344,7 @@ A computer accepts files only with `files`, which is off at first.
 | Text of the messages that the phone shows, also one with a one-time code | the app on the phone | until each is opened, swiped away or over, at most 7 days and 200 | only the app |
 | Unsent notifications | the phone or the computer | 14 days | only the app or the user of the computer |
 | First page of the usual lists, and the last 20 opened pull requests and lists of them, without their files | the app on the phone | 7 days | only the app |
-| Drafts, and changes that wait for the hub | the app | 30 days, 24 hours for a message that waits, 7 days for other changes | only the app |
+| Drafts, and changes that wait for the hub | the app | 30 days, also for a message in the chat that waits. 24 hours for one to an agent, 7 days for other changes | only the app |
 | Recording of a spoken message | the app on the phone | until its text is in the field, at most 30 days | only the app |
 
 - **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. The names in the journal stay there.
@@ -352,7 +352,7 @@ A computer accepts files only with `files`, which is off at first.
 - **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error.
 - **A chat between two devices is kept apart, but it is no secret.** The hub gives it only to these two. Its text lies readable in the database and in every backup, and other devices can see who writes to whom and when, without the text.
 - **A device with a tag has no owner.** What only the owner of a device reads, every allowed login reads about such a one.
-- **Public addresses** say roughly where somebody is. They are compared in memory and never stored or logged.
+- **Public addresses** say roughly where somebody is. Those of your devices are compared in memory and never stored or logged. The address of a login over SSH is stored: 7 days for each login, and 180 days with the [event](architecture/operation.md#security-events) when it belongs to none of your devices.
 - **A backup holds everything in the database and every file,** and is not encrypted. An encrypted disk or `age` is the way to carry one elsewhere. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.
 - **A copied text that looks like a secret** is held back on a computer. A phone and a browser do not know the rule: there the text reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. A device that somebody took over can put a text into the clipboard, so each text names where it came from.
 - **Nothing looks into a copied picture.** A password in a screenshot goes along like everything else, so pictures have their own switch. That computers send each screenshot without a press is a second one, also off at first.

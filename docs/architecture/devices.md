@@ -73,14 +73,14 @@ On Linux the node only reads the temperature sensor of the CPU, because reading 
 
 ## Programs after a restart
 
-A computer notes once in 5 minutes what runs on it, only on its own disk (`node/comeback`). After a restart it waits 5 minutes, compares, and tells the hub how much is missing. The hub makes a problem of it. The names stay on the computer and are read while its owner looks, when that computer allows terminals. On Windows a new login of the account counts as the restart.
+A computer notes once in 5 minutes what runs on it, only on its own disk (`node/comeback`). After a restart, on Windows after each login, it waits 5 minutes, compares, and tells the hub how much is missing. The hub makes a problem of it. The names stay on the computer and are read while its owner looks.
 
-- **What is recorded:** programs that ran for at least 5 minutes before the restart: services, tmux sessions, and processes of the user that listened on a port below 32768. On Linux these are services that are enabled or were started manually, not those that are activated by a socket or D-Bus. On Windows they are automatic services that are not part of Windows. On macOS they are launch agents that are not from Apple.
-- **Programs that were closed before the restart** are not reported. There can be up to 5 minutes between the last record and the restart, so a program that was closed in that time is reported by mistake.
-- **Agents are excluded,** and so are the servers that they started, because the hub [resumes them](agents.md) automatically.
-- **If a list cannot be read** after the restart, nothing is reported for this kind until it can be read.
-- **Starting again** is offered for a service that the user may start, and for a tmux session. Its windows open in their folders. The programs in them are not started, because running a command a second time can do harm. A process with a port is only listed.
-- **The problem is closed** when everything runs again, when somebody dismisses the rest, or after 7 days.
+- **What counts** ran for at least 5 minutes before the restart: services, tmux sessions, and programs of the account that held a port below 32768. On Linux these are services that start by themselves or by hand, not those that a socket starts, and none of the type `dbus`. On Windows they start by themselves and are no part of Windows. On macOS they are agents that are not from Apple.
+- **What was closed before** is not missed. Between the last look and the restart are up to 5 minutes, so one that was closed in that time is named too much.
+- **Agents are not in it,** and neither are the servers that they started, because the hub [goes on with them](agents.md) by itself.
+- **A list that cannot be read** after the restart says nothing about its kind until it can be read.
+- **Starting again** is there for a service that the account may start, and for a tmux session. Its windows open in their folders. What ran in them does not start, because a command line can do harm the second time. A program with a port is only named.
+- **It ends** when all runs again, when somebody leaves the rest off, or after 7 days.
 
 ## Which device is in use
 
@@ -89,7 +89,7 @@ A computer notes once in 5 minutes what runs on it, only on its own disk (`node/
 When a file or a page is sent, the device in use is listed first with the same label. The last target of a file stays selected.
 
 - **Only that, and only now.** The hub keeps it in memory, without a history and without what is done there. Only the owner of the device reads it.
-- **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once.
+- **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once. On Linux only GNOME says when the last key was. On another desktop a computer counts as in use until the desktop tells `logind` that it rests, and as unknown when it never does.
 - **Input from another computer does not count.** macOS counts only what its own keyboards and mice do. On Windows and Linux a session that is shown elsewhere is not in use. What a program types into the session itself cannot be told apart there.
 - **A phone says it only after its owner turned that on,** with a switch on its own page. It then means a screen that is on and unlocked for more than 3 seconds. Android tells the app so while the app may read notifications, otherwise it counts only while the app is open. An iPhone does not say it.
 - **A phone that is controlled from elsewhere is not in use.** The hub ends it with the first command or when its screen opens elsewhere, and does not believe the phone until a minute after the end.
@@ -132,7 +132,7 @@ The hub remembers which programs each computer has that allows terminals, so tha
 
 A session that may do more than read has tools to list devices, wake one, send a file to one, run one command on another computer, and suggest a [rule](rules.md). `agentUse` of a device says `ask` (the default), `allow` or `never`. A command and a rule ask also with `allow` and in `auto`.
 
-- **The hub decides that it has to ask, and the computer of the agent asks,** as for any other request of the session. A yes counts for exactly this question. For a command the owner can let it count for the same command until the program of the session ends.
+- **The hub decides that it has to ask, and the computer of the agent asks,** as for any other request of the session. A yes counts for exactly this question. For a command the owner can also say that it counts for the same one until the program of the session ends.
 - **Nobody is asked in vain:** what cannot work is said to the agent before the owner hears of it.
 - **Claude Code gives up a silent tool after 5 minutes by itself,** and Codex after the limit in its settings. The node sets a longer one for this server in both, because an answer may take hours.
 

@@ -42,17 +42,17 @@ export const explained = {
     t`Do not keep keys or passwords in a synced folder.`,
   ],
   copied: [
-    t`A computer with the app sends each copy by itself. On a phone or in a browser you press Send.`,
+    t`A computer with the app sends each copy by itself, but not Linux with Wayland. Elsewhere you press Send.`,
     t`An Android phone also sends from the share menu, the menu of a marked text and a tile.`,
     t`The hub keeps a text for a day in memory, never on its disk. A pinned one stays on the disk.`,
     t`A picture stays an hour in memory. Nobody looks for a password in it.`,
     t`What looks like a password or a code waits until you send it. A password of plain words looks like any other text.`,
   ],
   notifications: [
-    t`After a device was offline, an agent on one of your computers says in a few sentences what matters.`,
+    t`When a device missed 10 messages or more, an agent on one of your computers sums them up.`,
     t`With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this.`,
     t`Codes, passwords and news about money are left out. Long numbers and links are taken out.`,
-    t`You choose the apps under Apps for agents. Banks and payments are never sent.`,
+    t`You choose the apps under Apps for agents. Banks and payments that the hub knows are never sent.`,
   ],
   backups: [
     t`A backup has the database and all files of the hub, and it is checked after it is made.`,
@@ -61,8 +61,8 @@ export const explained = {
     t`Neither the backups nor the copies are encrypted.`,
   ],
   rights: [
-    t`Ask me first: it reads files, and asks before each change.`,
-    t`Change files on its own: it asks for everything except changes in its folder.`,
+    t`Ask me first: it looks around and asks before each change.`,
+    t`Change files on its own: Claude Code asks for everything else. Codex also runs commands in its folder.`,
     t`Auto: Claude Code or Codex looks at risky commands, and stops them or asks you. This check can be wrong.`,
     t`Only read: it changes nothing and never asks.`,
     t`A session that exists keeps what it has. You can choose something else for each new one.`,
@@ -84,7 +84,7 @@ export const explained = {
     t`Once a day, each computer removes the Git worktrees of agents that are surely done. Not on Windows.`,
     t`All work in it is merged, nothing changed for a day, and no session uses it.`,
     t`You can bring one back for 30 days, on the page of the computer.`,
-    t`One that you made by hand stays.`,
+    t`One that you made by hand stays, unless an agent worked in it.`,
   ],
   ringing: [
     t`The other phones show the message without a sound.`,
