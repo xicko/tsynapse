@@ -43,7 +43,12 @@ func (s *session) interrupt(seenThrough int64) error {
 		s.mutex.Unlock()
 		return nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
-	if s.state != stateWorking || s.isHalting() {
+	if s.isHalting() {
+		s.mutex.Unlock()
+		return nil
+	}
+	if s.state != stateWorking {
+		s.withdrawRequests()
 		s.mutex.Unlock()
 		return nil
 	}
@@ -53,14 +58,18 @@ func (s *session) interrupt(seenThrough int64) error {
 	}
 	s.stopping = make(chan struct{})
 	s.haltTimer = s.after(s.timing.halt, s.closeHalted)
-	s.withdraw()
-	s.turn, s.withdraw = context.WithCancel(s.context)
+	s.withdrawRequests()
 	talk := s.conversation
 	s.mutex.Unlock()
 	if err := talk.interrupt(); err != nil {
 		s.logger.Warn("an agent does not take the request to stop its turn", "session", s.id, "error", err)
 	}
 	return nil
+}
+
+func (s *session) withdrawRequests() {
+	s.withdraw()
+	s.turn, s.withdraw = context.WithCancel(s.context)
 }
 
 func (s *session) isHalting() bool {

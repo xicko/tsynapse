@@ -65,6 +65,9 @@ func (s *Service) interrupt(ctx context.Context, sessionID uuid.UUID, seenThroug
 			return err
 		case made.session.State == stateIdle:
 			return s.stopQueue(ctx, made, isOver)
+		case made.session.AgentIdle:
+			made.session.QueueHeld = heldStopped
+			return nil
 		case isOver:
 			return errOtherTurn
 		default:
