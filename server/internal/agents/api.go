@@ -70,7 +70,7 @@ type AgentSession struct {
 	Archived       bool         `json:"archived" required:"false" doc:"Not in the list, but in the archive and in the search"`
 	Kept           bool         `json:"kept" required:"false" doc:"The same as pinned, for apps that know only this word"`
 	SeenThrough    int64        `json:"seenThrough" required:"false" doc:"The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device"`
-	RemovedThrough int64        `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
+	RemovedThrough int64        `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed because of their age"`
 	BegunBy        string       `json:"begunBy,omitempty" enum:"schedule,hand_over,manager,opinion,rule,repair" doc:"What started the session, when it was not the owner: a schedule, a rule, a pull request that is repaired by itself, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion"`
 	CreatedBy      string       `json:"createdBy"`
 	CreatedAt      time.Time    `json:"createdAt"`

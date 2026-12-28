@@ -130,6 +130,7 @@ func (s *Service) forget(ctx context.Context) error {
 	return errors.Join(
 		s.forgetSessions(ctx, now.Add(-max(settings.AgentHistory, summaryKeptFor))),
 		s.forgetOutput(ctx, now.Add(-settings.AgentHistory)),
+		s.forgetBeginnings(ctx, now.Add(-settings.AgentHistory)),
 	)
 }
 
@@ -164,61 +165,85 @@ func (s *Service) forgetOutput(ctx context.Context, before time.Time) error {
 		return fmt.Errorf("list agent sessions with old output: %w", err)
 	}
 	for _, sessionID := range old {
-		if err := s.removeOutput(ctx, sessionID, before); err != nil && !isOvertaken(err) {
+		attached, err := s.removeOutput(ctx, sessionID, s.now(), func(session store.AgentSession) bool { return isOld(session, before) })
+		if err != nil && !isOvertaken(err) {
 			return fmt.Errorf("remove the output of session %s: %w", sessionID, err)
+		}
+		if attached != "" {
+			s.forgetFolder(ctx, attached, sessionID)
 		}
 	}
 	return nil
 }
 
-func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before time.Time) error {
-	var nodeID string
+func (s *Service) forgetBeginnings(ctx context.Context, before time.Time) error {
+	long, err := s.queries.ListAgentSessionsWithOldEvents(ctx, before)
+	if err != nil {
+		return fmt.Errorf("list agent sessions with an old beginning: %w", err)
+	}
+	for _, sessionID := range long {
+		_, err := s.removeOutput(ctx, sessionID, before, func(session store.AgentSession) bool { return !session.Pinned })
+		if err != nil && !isOvertaken(err) {
+			return fmt.Errorf("remove the beginning of session %s: %w", sessionID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before time.Time, mayGo func(store.AgentSession) bool) (attachedOn string, err error) {
 	var attachments []uuid.UUID
 	for goesOn := true; goesOn; {
 		err := s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
-			if !isOld(session, before) {
+			if !mayGo(session) {
 				return errChanged
 			}
-			result, err := queries.RemoveAgentEvents(ctx, store.RemoveAgentEventsParams{SessionID: sessionID, RowLimit: eventsAtOnce})
+			result, err := queries.RemoveAgentEvents(ctx, store.RemoveAgentEventsParams{SessionID: sessionID, Before: before, RowLimit: eventsAtOnce})
 			if err != nil {
 				return fmt.Errorf("remove agent events: %w", err)
 			}
 			goesOn = result.Removed == eventsAtOnce
-			if err := queries.RemoveAgentHelpers(ctx, sessionID); err != nil {
-				return fmt.Errorf("remove the helpers of an agent: %w", err)
-			}
-			if err := queries.RemoveAgentApprovals(ctx, sessionID); err != nil {
-				return fmt.Errorf("remove agent approvals: %w", err)
-			}
-			if err := queries.RemoveAgentArtifacts(ctx, sessionID); err != nil {
-				return fmt.Errorf("remove what an agent left: %w", err)
-			}
-			if err := queries.TakeStarredAgentArtifactsOutOfChat(ctx, sessionID); err != nil {
-				return fmt.Errorf("keep what has a star: %w", err)
-			}
-			if err := queries.RemoveAgentCrewNotes(ctx, sessionID); err != nil {
-				return fmt.Errorf("remove what a worker told its manager: %w", err)
-			}
-			unlinked, err := queries.UnlinkAgentAttachments(ctx, sessionID)
+			unlinked, err := removeBeside(ctx, queries, sessionID, before, max(session.RemovedThrough, result.Last))
 			if err != nil {
-				return fmt.Errorf("let go of the attachments of an agent session: %w", err)
+				return err
 			}
-			nodeID, attachments = session.NodeID, append(attachments, unlinked...)
-			return queries.NoteRemovedAgentEvents(ctx, store.NoteRemovedAgentEventsParams{
-				ID:             sessionID,
-				RemovedThrough: max(session.RemovedThrough, result.Last),
-			})
+			if len(unlinked) > 0 {
+				attachedOn, attachments = session.NodeID, append(attachments, unlinked...)
+			}
+			return nil
 		})
 		if err != nil {
-			return err
+			return "", err
 		}
 	}
-	if len(attachments) > 0 {
-		s.discardLoose(ctx, attachments)
-		s.forgetFolder(ctx, nodeID, sessionID)
-	}
+	s.discardLoose(ctx, attachments)
 	s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
-	return nil
+	return attachedOn, nil
+}
+
+func removeBeside(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, before time.Time, through int64) ([]uuid.UUID, error) {
+	if err := queries.RemoveAgentHelpers(ctx, store.RemoveAgentHelpersParams{SessionID: sessionID, Before: before}); err != nil {
+		return nil, fmt.Errorf("remove the helpers of an agent: %w", err)
+	}
+	if err := queries.RemoveAgentApprovals(ctx, store.RemoveAgentApprovalsParams{SessionID: sessionID, Before: before}); err != nil {
+		return nil, fmt.Errorf("remove agent approvals: %w", err)
+	}
+	if err := queries.RemoveAgentArtifacts(ctx, store.RemoveAgentArtifactsParams{SessionID: sessionID, Through: through}); err != nil {
+		return nil, fmt.Errorf("remove what an agent left: %w", err)
+	}
+	if err := queries.TakeStarredAgentArtifactsOutOfChat(ctx, store.TakeStarredAgentArtifactsOutOfChatParams{SessionID: sessionID, Through: through}); err != nil {
+		return nil, fmt.Errorf("keep what has a star: %w", err)
+	}
+	if err := queries.RemoveAgentCrewNotes(ctx, store.RemoveAgentCrewNotesParams{WorkerID: sessionID, Before: before}); err != nil {
+		return nil, fmt.Errorf("remove what a worker told its manager: %w", err)
+	}
+	unlinked, err := queries.UnlinkAgentAttachments(ctx, store.UnlinkAgentAttachmentsParams{SessionID: sessionID, Before: before})
+	if err != nil {
+		return nil, fmt.Errorf("let go of the attachments of an agent session: %w", err)
+	}
+	if err := queries.NoteRemovedAgentEvents(ctx, store.NoteRemovedAgentEventsParams{ID: sessionID, RemovedThrough: through}); err != nil {
+		return nil, fmt.Errorf("note what was removed of an agent session: %w", err)
+	}
+	return unlinked, nil
 }
 
 func isOld(session store.AgentSession, before time.Time) bool {

@@ -226,6 +226,18 @@ WHERE agent_sessions.updated_at < sqlc.arg('changed_before')
         ))
 ORDER BY agent_sessions.updated_at;
 
+-- name: ListAgentSessionsWithOldEvents :many
+SELECT agent_sessions.id FROM agent_sessions
+WHERE NOT agent_sessions.pinned
+    AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
+    AND (
+        SELECT oldest.at FROM agent_events AS oldest
+        WHERE oldest.session_id = agent_sessions.id
+        ORDER BY oldest.sequence
+        LIMIT 1
+    ) < sqlc.arg('before')::timestamptz
+ORDER BY agent_sessions.id;
+
 -- name: ListForgottenAgentSessions :many
 SELECT agent_sessions.id FROM agent_sessions
 WHERE agent_sessions.updated_at < sqlc.arg('changed_before')
@@ -242,6 +254,10 @@ WITH removed AS (
         AND agent_events.sequence IN (
             SELECT oldest.sequence FROM agent_events AS oldest
             WHERE oldest.session_id = sqlc.arg('session_id')
+                AND oldest.sequence < coalesce((
+                    SELECT min(younger.sequence) FROM agent_events AS younger
+                    WHERE younger.session_id = sqlc.arg('session_id') AND younger.at >= sqlc.arg('before')::timestamptz
+                ), 9223372036854775807)
             ORDER BY oldest.sequence
             LIMIT sqlc.arg('row_limit')::bigint
         )
@@ -253,7 +269,7 @@ SELECT count(*) AS removed, coalesce(max(sequence), 0)::bigint AS last FROM remo
 UPDATE agent_sessions SET removed_through = $2 WHERE id = $1;
 
 -- name: RemoveAgentHelpers :exec
-DELETE FROM agent_helpers WHERE session_id = $1;
+DELETE FROM agent_helpers WHERE session_id = $1 AND coalesce(ended_at, started_at) < sqlc.arg('before')::timestamptz;
 
 -- name: CreateAgentHelper :one
 INSERT INTO agent_helpers (session_id, parent_id, key, description, kind, task, state, revision, started_at, ended_at)
@@ -339,7 +355,7 @@ USING shortened
 WHERE agent_helper_events.helper_id = shortened.id AND agent_helper_events.sequence <= shortened.removed_through;
 
 -- name: RemoveAgentApprovals :exec
-DELETE FROM agent_approvals WHERE session_id = $1;
+DELETE FROM agent_approvals WHERE session_id = $1 AND created_at < sqlc.arg('before')::timestamptz;
 
 -- name: CreateAgentEvents :copyfrom
 INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts, conversation, place)
@@ -618,13 +634,18 @@ ORDER BY attachment_id;
 -- name: UnlinkAgentAttachments :many
 DELETE FROM agent_session_attachments AS link
 WHERE link.session_id = $1
+    AND link.created_at < sqlc.arg('before')::timestamptz
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_events AS event
+        WHERE event.session_id = link.session_id AND event.attachments <> '{}' AND link.attachment_id = ANY(event.attachments)
+    )
     AND NOT EXISTS (
         SELECT 1 FROM agent_messages AS message
         WHERE message.session_id = link.session_id AND message.status = 'waiting' AND link.attachment_id = ANY(message.attachments)
     )
     AND NOT EXISTS (
         SELECT 1 FROM agent_artifacts AS artifact
-        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
+        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id
     )
 RETURNING link.attachment_id;
 
@@ -1235,7 +1256,7 @@ LIMIT sqlc.arg('row_limit')::bigint;
 UPDATE agent_crew_notes SET told_at = sqlc.arg('at')::timestamptz, body = '' WHERE id = ANY(sqlc.arg('ids')::uuid[]);
 
 -- name: RemoveAgentCrewNotes :exec
-DELETE FROM agent_crew_notes WHERE worker_id = $1;
+DELETE FROM agent_crew_notes WHERE worker_id = $1 AND at < sqlc.arg('before')::timestamptz;
 
 -- name: GetLastAgentCrewNote :one
 SELECT kind FROM agent_crew_notes
@@ -1581,10 +1602,10 @@ WHERE session_id = sqlc.arg('session_id')
     AND (address <> '' OR sha256 = sqlc.arg('sha256'));
 
 -- name: RemoveAgentArtifacts :exec
-DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL;
+DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL AND sequence <= sqlc.arg('through');
 
 -- name: TakeStarredAgentArtifactsOutOfChat :exec
-UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1;
+UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1 AND sequence <= sqlc.arg('through');
 
 -- name: ListAllAgentArtifacts :many
 SELECT sqlc.embed(artifact), session.title AS session_title, session.removed_through

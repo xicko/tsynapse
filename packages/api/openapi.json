@@ -3712,7 +3712,7 @@
             "type": "string"
           },
           "removedThrough": {
-            "description": "The events up to this sequence were removed, because the session did not change for a long time",
+            "description": "The events up to this sequence were removed because of their age",
             "format": "int64",
             "type": "integer"
           },
@@ -12889,7 +12889,7 @@
             "type": "integer"
           },
           "agentHistoryDays": {
-            "description": "How long the output of an agent session is kept after its last change, 0 for ever",
+            "description": "How long the output of agents is kept, 0 for ever",
             "format": "int32",
             "type": "integer"
           },

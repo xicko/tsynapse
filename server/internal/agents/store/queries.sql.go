@@ -4947,6 +4947,39 @@ func (q *Queries) ListAgentSessionsToSetApart(ctx context.Context, arg ListAgent
 	return items, nil
 }
 
+const listAgentSessionsWithOldEvents = `-- name: ListAgentSessionsWithOldEvents :many
+SELECT agent_sessions.id FROM agent_sessions
+WHERE NOT agent_sessions.pinned
+    AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
+    AND (
+        SELECT oldest.at FROM agent_events AS oldest
+        WHERE oldest.session_id = agent_sessions.id
+        ORDER BY oldest.sequence
+        LIMIT 1
+    ) < $1::timestamptz
+ORDER BY agent_sessions.id
+`
+
+func (q *Queries) ListAgentSessionsWithOldEvents(ctx context.Context, before time.Time) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAgentSessionsWithOldEvents, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentSessionsWithOldOutput = `-- name: ListAgentSessionsWithOldOutput :many
 SELECT agent_sessions.id FROM agent_sessions
 WHERE agent_sessions.updated_at < $1
@@ -7816,29 +7849,44 @@ func (q *Queries) RemoveAgentApprovalRulesOfNode(ctx context.Context, nodeID str
 }
 
 const removeAgentApprovals = `-- name: RemoveAgentApprovals :exec
-DELETE FROM agent_approvals WHERE session_id = $1
+DELETE FROM agent_approvals WHERE session_id = $1 AND created_at < $2::timestamptz
 `
 
-func (q *Queries) RemoveAgentApprovals(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, removeAgentApprovals, sessionID)
+type RemoveAgentApprovalsParams struct {
+	SessionID uuid.UUID
+	Before    time.Time
+}
+
+func (q *Queries) RemoveAgentApprovals(ctx context.Context, arg RemoveAgentApprovalsParams) error {
+	_, err := q.db.Exec(ctx, removeAgentApprovals, arg.SessionID, arg.Before)
 	return err
 }
 
 const removeAgentArtifacts = `-- name: RemoveAgentArtifacts :exec
-DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL
+DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL AND sequence <= $2
 `
 
-func (q *Queries) RemoveAgentArtifacts(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, removeAgentArtifacts, sessionID)
+type RemoveAgentArtifactsParams struct {
+	SessionID uuid.UUID
+	Through   int64
+}
+
+func (q *Queries) RemoveAgentArtifacts(ctx context.Context, arg RemoveAgentArtifactsParams) error {
+	_, err := q.db.Exec(ctx, removeAgentArtifacts, arg.SessionID, arg.Through)
 	return err
 }
 
 const removeAgentCrewNotes = `-- name: RemoveAgentCrewNotes :exec
-DELETE FROM agent_crew_notes WHERE worker_id = $1
+DELETE FROM agent_crew_notes WHERE worker_id = $1 AND at < $2::timestamptz
 `
 
-func (q *Queries) RemoveAgentCrewNotes(ctx context.Context, workerID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, removeAgentCrewNotes, workerID)
+type RemoveAgentCrewNotesParams struct {
+	WorkerID uuid.UUID
+	Before   time.Time
+}
+
+func (q *Queries) RemoveAgentCrewNotes(ctx context.Context, arg RemoveAgentCrewNotesParams) error {
+	_, err := q.db.Exec(ctx, removeAgentCrewNotes, arg.WorkerID, arg.Before)
 	return err
 }
 
@@ -7849,8 +7897,12 @@ WITH removed AS (
         AND agent_events.sequence IN (
             SELECT oldest.sequence FROM agent_events AS oldest
             WHERE oldest.session_id = $1
+                AND oldest.sequence < coalesce((
+                    SELECT min(younger.sequence) FROM agent_events AS younger
+                    WHERE younger.session_id = $1 AND younger.at >= $2::timestamptz
+                ), 9223372036854775807)
             ORDER BY oldest.sequence
-            LIMIT $2::bigint
+            LIMIT $3::bigint
         )
     RETURNING agent_events.sequence
 )
@@ -7859,6 +7911,7 @@ SELECT count(*) AS removed, coalesce(max(sequence), 0)::bigint AS last FROM remo
 
 type RemoveAgentEventsParams struct {
 	SessionID uuid.UUID
+	Before    time.Time
 	RowLimit  int64
 }
 
@@ -7868,7 +7921,7 @@ type RemoveAgentEventsRow struct {
 }
 
 func (q *Queries) RemoveAgentEvents(ctx context.Context, arg RemoveAgentEventsParams) (RemoveAgentEventsRow, error) {
-	row := q.db.QueryRow(ctx, removeAgentEvents, arg.SessionID, arg.RowLimit)
+	row := q.db.QueryRow(ctx, removeAgentEvents, arg.SessionID, arg.Before, arg.RowLimit)
 	var i RemoveAgentEventsRow
 	err := row.Scan(&i.Removed, &i.Last)
 	return i, err
@@ -7889,11 +7942,16 @@ func (q *Queries) RemoveAgentHelperEvents(ctx context.Context, arg RemoveAgentHe
 }
 
 const removeAgentHelpers = `-- name: RemoveAgentHelpers :exec
-DELETE FROM agent_helpers WHERE session_id = $1
+DELETE FROM agent_helpers WHERE session_id = $1 AND coalesce(ended_at, started_at) < $2::timestamptz
 `
 
-func (q *Queries) RemoveAgentHelpers(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, removeAgentHelpers, sessionID)
+type RemoveAgentHelpersParams struct {
+	SessionID uuid.UUID
+	Before    time.Time
+}
+
+func (q *Queries) RemoveAgentHelpers(ctx context.Context, arg RemoveAgentHelpersParams) error {
+	_, err := q.db.Exec(ctx, removeAgentHelpers, arg.SessionID, arg.Before)
 	return err
 }
 
@@ -9081,11 +9139,16 @@ func (q *Queries) TakeAgentSessionFromArchive(ctx context.Context, id uuid.UUID)
 }
 
 const takeStarredAgentArtifactsOutOfChat = `-- name: TakeStarredAgentArtifactsOutOfChat :exec
-UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1
+UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1 AND sequence <= $2
 `
 
-func (q *Queries) TakeStarredAgentArtifactsOutOfChat(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, takeStarredAgentArtifactsOutOfChat, sessionID)
+type TakeStarredAgentArtifactsOutOfChatParams struct {
+	SessionID uuid.UUID
+	Through   int64
+}
+
+func (q *Queries) TakeStarredAgentArtifactsOutOfChat(ctx context.Context, arg TakeStarredAgentArtifactsOutOfChatParams) error {
+	_, err := q.db.Exec(ctx, takeStarredAgentArtifactsOutOfChat, arg.SessionID, arg.Through)
 	return err
 }
 
@@ -9153,19 +9216,29 @@ func (q *Queries) TurnAgentSkillsOn(ctx context.Context, arg TurnAgentSkillsOnPa
 const unlinkAgentAttachments = `-- name: UnlinkAgentAttachments :many
 DELETE FROM agent_session_attachments AS link
 WHERE link.session_id = $1
+    AND link.created_at < $2::timestamptz
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_events AS event
+        WHERE event.session_id = link.session_id AND event.attachments <> '{}' AND link.attachment_id = ANY(event.attachments)
+    )
     AND NOT EXISTS (
         SELECT 1 FROM agent_messages AS message
         WHERE message.session_id = link.session_id AND message.status = 'waiting' AND link.attachment_id = ANY(message.attachments)
     )
     AND NOT EXISTS (
         SELECT 1 FROM agent_artifacts AS artifact
-        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
+        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id
     )
 RETURNING link.attachment_id
 `
 
-func (q *Queries) UnlinkAgentAttachments(ctx context.Context, sessionID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, unlinkAgentAttachments, sessionID)
+type UnlinkAgentAttachmentsParams struct {
+	SessionID uuid.UUID
+	Before    time.Time
+}
+
+func (q *Queries) UnlinkAgentAttachments(ctx context.Context, arg UnlinkAgentAttachmentsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unlinkAgentAttachments, arg.SessionID, arg.Before)
 	if err != nil {
 		return nil, err
 	}

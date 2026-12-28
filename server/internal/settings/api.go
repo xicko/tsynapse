@@ -19,7 +19,7 @@ type Settings struct {
 	WakeEnabled        bool      `json:"wakeEnabled" doc:"Allow wake-on-LAN"`
 	AgentAnswerMinutes int32     `json:"agentAnswerMinutes,omitempty" doc:"How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter"`
 	QuietWhileInUse    bool      `json:"quietWhileInUse" required:"false" doc:"While somebody works at a computer that shows a message too, it reaches the phones without a sound"`
-	AgentHistoryDays   int32     `json:"agentHistoryDays" required:"false" doc:"How long the output of an agent session is kept after its last change, 0 for ever"`
+	AgentHistoryDays   int32     `json:"agentHistoryDays" required:"false" doc:"How long the output of agents is kept, 0 for ever"`
 	AgentsGoOn         bool      `json:"agentsGoOn" required:"false" doc:"An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself"`
 	MorningAt          string    `json:"morningAt" required:"false" doc:"When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never"`
 	TimeZone           string    `json:"timeZone" required:"false" doc:"The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it"`

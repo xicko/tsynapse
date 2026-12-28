@@ -5984,7 +5984,7 @@ export interface components {
       readonly quietSince?: string;
       /**
        * Format: int64
-       * @description The events up to this sequence were removed, because the session did not change for a long time
+       * @description The events up to this sequence were removed because of their age
        */
       readonly removedThrough?: number;
       /**
@@ -9687,7 +9687,7 @@ export interface components {
       readonly agentAnswerMinutes?: number;
       /**
        * Format: int32
-       * @description How long the output of an agent session is kept after its last change, 0 for ever
+       * @description How long the output of agents is kept, 0 for ever
        */
       readonly agentHistoryDays?: number;
       /** @description The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks */

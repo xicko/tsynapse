@@ -47,7 +47,7 @@ Some seconds after an answer Claude Code can say in one line what the owner may 
 - **Claude Code deletes a conversation after 30 days** (`cleanupPeriodDays`). The session then goes on in a new one with a recap.
 - **From an earlier answer** a new session begins with a copy of the conversation up to there. With an older Claude Code or Codex the app does not offer it. Files are not taken back.
 - **An agent that stands still is told,** once in a turn.
-- **Old output goes** after 90 days, or the time in the settings, and the session after a year, or that time when it is longer. Pinned ones stay.
+- **Old output goes** after 90 days, or the time in the settings, also the beginning of a session that is still in use. A session goes when it did not change for a year. Pinned ones stay whole.
 
 ### What changed
 
