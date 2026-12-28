@@ -27,18 +27,19 @@ export function NoAgentComputer({ nodes, title, message }: NoAgentComputerProps)
   if (present.length === 0) return <FirstComputer title={title} message={message} />;
   const lacking = lackingAgents(present);
   return (
-    <YStack grow={1} gap="$3">
-      <EmptyState title={title} message={message} />
-      {lacking.map(({ node, obstacle }) => (
-        <UnusableComputer
-          key={node.id}
-          node={node}
-          obstacle={obstacle}
-          notOffered={notOffered}
-          outlook={undefined}
-        />
-      ))}
-      <HowToOffer offers={lacking} notOffered={notOffered} />
-    </YStack>
+    <EmptyState title={title} message={message}>
+      <YStack self="stretch" gap="$3" pt="$2">
+        {lacking.map(({ node, obstacle }) => (
+          <UnusableComputer
+            key={node.id}
+            node={node}
+            obstacle={obstacle}
+            notOffered={notOffered}
+            outlook={undefined}
+          />
+        ))}
+        <HowToOffer offers={lacking} notOffered={notOffered} />
+      </YStack>
+    </EmptyState>
   );
 }
