@@ -16,6 +16,7 @@ const onlyInActions = {
   'rustup toolchain install ': 'prepares an empty computer',
 };
 const onlyHere = {
+  'pnpm check:packages': 'loads the whole history of every package on an empty computer',
   'pnpm --filter @tsynapse/mobile check:hermes': 'an empty computer builds Hermes each time',
   'pnpm --filter @tsynapse/mobile check:states':
     'opens pages 700 times, too much for two processors',
