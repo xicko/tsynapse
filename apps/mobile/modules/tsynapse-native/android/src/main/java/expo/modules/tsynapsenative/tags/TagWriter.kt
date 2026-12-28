@@ -21,12 +21,12 @@ internal class TagWriter(
   private val open: (Tag) -> Sticker? = ::stickerOf,
 ) {
   private class Wish(val message: NdefMessage, val overwrite: Boolean) {
-    val answer = CompletableDeferred<Written?>()
+    val answer = CompletableDeferred<WriteResult?>()
   }
 
   private val current = AtomicReference<Wish?>()
 
-  suspend fun write(activity: Activity, message: NdefMessage, overwrite: Boolean): Written? {
+  suspend fun write(activity: Activity, message: NdefMessage, overwrite: Boolean): WriteResult? {
     val wish = Wish(message, overwrite)
     current.getAndSet(wish)?.answer?.complete(null)
     listen(activity)

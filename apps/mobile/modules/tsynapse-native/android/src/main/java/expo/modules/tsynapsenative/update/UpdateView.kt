@@ -1,6 +1,6 @@
 package expo.modules.tsynapsenative.update
 
-internal enum class Step(val value: String) {
+internal enum class UpdateStep(val value: String) {
   UNKNOWN("unknown"),
   HUB_AWAY("hub-away"),
   NOT_OFFERED("not-offered"),
@@ -22,7 +22,7 @@ internal enum class Step(val value: String) {
 }
 
 internal data class UpdateView(
-  val step: Step = Step.UNKNOWN,
+  val step: UpdateStep = UpdateStep.UNKNOWN,
   val offer: OfferedApp? = null,
   val done: Long = 0,
   val detail: String? = null,

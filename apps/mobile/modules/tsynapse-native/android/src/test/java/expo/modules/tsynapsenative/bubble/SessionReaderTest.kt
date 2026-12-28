@@ -27,7 +27,7 @@ class SessionReaderTest {
 
   private fun read() = runBlocking { reader.read() }
 
-  private fun found() = read() as Reading.Found
+  private fun found() = read() as SessionReading.Found
 
   @Test
   fun `shows what was said and leaves out what the agent did`() {
@@ -76,18 +76,18 @@ class SessionReaderTest {
   @Test
   fun `knows a session that is gone from a hub that is away`() {
     hub.disturb = { TestHub.problem(403) }
-    assertTrue(read() is Reading.Refused)
+    assertTrue(read() is SessionReading.Refused)
     hub.disturb = { TestHub.json("<html>") }
-    assertEquals(Reading.Away, read())
+    assertEquals(SessionReading.Away, read())
     hub.disturb = { TestHub.silence() }
-    assertEquals(Reading.Away, read())
+    assertEquals(SessionReading.Away, read())
     hub.disturb = { null }
     hub.isArchived = true
-    assertEquals(Reading.Gone(isArchived = true), read())
+    assertEquals(SessionReading.Gone(isArchived = true), read())
     hub.gone += SESSION
-    assertEquals(Reading.Gone(isArchived = false), read())
+    assertEquals(SessionReading.Gone(isArchived = false), read())
     fixture.hub.close()
-    assertEquals(Reading.Away, read())
+    assertEquals(SessionReading.Away, read())
   }
 
   @Test

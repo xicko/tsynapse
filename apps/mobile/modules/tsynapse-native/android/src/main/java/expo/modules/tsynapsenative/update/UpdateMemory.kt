@@ -26,7 +26,7 @@ private val answers = listOf(
   SettingName.UPDATE_TOLD,
 )
 
-internal data class Failed(val step: Step, val detail: String?)
+internal data class Failed(val step: UpdateStep, val detail: String?)
 
 internal class UpdateMemory(
   private val database: ServiceDatabase,
@@ -50,13 +50,13 @@ internal class UpdateMemory(
   val lastTook: Long?
     get() = database.readSetting(SettingName.UPDATE_TOOK)?.toLongOrNull()
 
-  fun rememberFailure(sha256: String, step: Step, detail: String?) =
+  fun rememberFailure(sha256: String, step: UpdateStep, detail: String?) =
     database.saveSetting(SettingName.UPDATE_FAILED, "${now()} $sha256 ${step.value} ${detail.orEmpty()}")
 
   fun recentFailure(sha256: String): Failed? {
     val (at, failed, step, detail) = database.readSetting(SettingName.UPDATE_FAILED)?.split(' ', limit = 4) ?: return null
     if (failed != sha256 || !isRecent(at)) return null
-    return Step.entries.find { it.value == step }?.let { Failed(it, detail.ifBlank { null }) }
+    return UpdateStep.entries.find { it.value == step }?.let { Failed(it, detail.ifBlank { null }) }
   }
 
   fun rememberAsked(sha256: String) = note(SettingName.UPDATE_ASKED, sha256)

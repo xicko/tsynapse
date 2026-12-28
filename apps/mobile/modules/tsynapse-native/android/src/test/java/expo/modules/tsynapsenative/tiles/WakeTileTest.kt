@@ -63,7 +63,7 @@ class WakeTileTest {
   private val wakes: Int
     get() = hub.requests.count { it.method == "POST" && it.path.endsWith("/desk-1/wake") }
 
-  private fun chooseDesk() = services.current.waker.choose(Chosen("desk-1", "desk"))
+  private fun chooseDesk() = services.current.waker.choose(TileTarget("desk-1", "desk"))
 
   private fun shows(label: String, state: String) = waitUntil("the tile shows $label, $state") {
     ShadowLooper.idleMainLooper()
@@ -151,8 +151,8 @@ class WakeTileTest {
     chooseDesk()
     service.onStartListening()
     shows("desk", "Off")
-    for ((status, state) in listOf(500 to "Hub is offline", 503 to "Cannot be woken", 429 to "Waking")) {
-      services.current.waker.choose(Chosen("desk-1", "desk"))
+    for ((status, state) in listOf(500 to "Hub is away", 503 to "Cannot be woken", 429 to "Waking")) {
+      services.current.waker.choose(TileTarget("desk-1", "desk"))
       wakeAnswer = { if (status == 500) MockResponse().setResponseCode(500) else TestHub.problem(status) }
       desk = WAKING
       pressed()

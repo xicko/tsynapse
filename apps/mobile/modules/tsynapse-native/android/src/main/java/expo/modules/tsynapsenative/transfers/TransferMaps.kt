@@ -126,7 +126,7 @@ internal class EarlierTransfer : Record {
   )
 }
 
-internal fun Pictured.toMap(): Map<String, Any?> = transfer.toMap() + mapOf(
+internal fun ShownTransfer.toMap(): Map<String, Any?> = transfer.toMap() + mapOf(
   "phase" to if (transfer.state == State.RUNNABLE) shown.phase.value else transfer.state.value,
   "phaseBytes" to shown.bytes,
   "bytesPerSecond" to shown.bytesPerSecond,

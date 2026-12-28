@@ -16,7 +16,7 @@ private const val APK = "tsynapse.apk"
 internal interface Installer {
   val isAllowed: Boolean
 
-  suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer?
+  suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): InstallResult?
 }
 
 internal class AppInstaller(private val context: Context) : Installer {
@@ -26,7 +26,7 @@ internal class AppInstaller(private val context: Context) : Installer {
   override val isAllowed: Boolean
     get() = context.packageManager.canRequestPackageInstalls()
 
-  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
+  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): InstallResult? {
     abandonEarlier()
     val id = sessions.createSession(sessionFor(context.packageName, offer.size, isAwaited))
     try {

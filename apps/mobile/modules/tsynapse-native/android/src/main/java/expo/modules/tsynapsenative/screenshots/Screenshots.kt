@@ -96,9 +96,9 @@ internal class Screenshots(
     waiting.forEachIndexed { index, screenshot ->
       if (memory.plan != plan) return false
       when (val result = sender.send(address, plan.computer.id, screenshot, folder.uriOf(tree, screenshot))) {
-        Result.Arrived -> memory.rememberSent(plan, screenshot)
-        Result.NotNow -> areAllThere = false
-        is Result.Stopped -> return stop(plan, result, waiting.size - index)
+        SendResult.Arrived -> memory.rememberSent(plan, screenshot)
+        SendResult.NotNow -> areAllThere = false
+        is SendResult.Stopped -> return stop(plan, result, waiting.size - index)
       }
     }
     memory.note(plan, null)
@@ -108,19 +108,19 @@ internal class Screenshots(
   private fun waitingFor(plan: ScreenshotPlan): List<Screenshot>? = try {
     memory.unsent(folder.read(Uri.parse(plan.folder), plan.since)).sortedBy { it.takenAt }
   } catch (_: SecurityException) {
-    stop(plan, Result.Stopped(Reason.NO_ACCESS), waiting = 0)
+    stop(plan, SendResult.Stopped(Reason.NO_ACCESS), waiting = 0)
     null
   }
 
-  private suspend fun obstacleBefore(plan: ScreenshotPlan, address: String, waiting: List<Screenshot>): Result.Stopped? {
-    if (waitsForWifi(waiting.sumOf { it.size })) return Result.Stopped(Reason.WIFI)
+  private suspend fun obstacleBefore(plan: ScreenshotPlan, address: String, waiting: List<Screenshot>): SendResult.Stopped? {
+    if (waitsForWifi(waiting.sumOf { it.size })) return SendResult.Stopped(Reason.WIFI)
     val nodes = hub.read(address, NODES)?.optJSONArray("items")
-      ?: return Result.Stopped(Reason.HUB_AWAY, mayPassSoon = true)
+      ?: return SendResult.Stopped(Reason.HUB_AWAY, mayPassSoon = true)
     val computer = List(nodes.length(), nodes::optJSONObject).find { it?.optString("id") == plan.computer.id }
     return when {
-      computer == null -> Result.Stopped(Reason.COMPUTER_GONE)
-      !computer.optBoolean("connected") -> Result.Stopped(Reason.COMPUTER_AWAY)
-      !computer.takesFiles -> Result.Stopped(Reason.COMPUTER_GONE)
+      computer == null -> SendResult.Stopped(Reason.COMPUTER_GONE)
+      !computer.optBoolean("connected") -> SendResult.Stopped(Reason.COMPUTER_AWAY)
+      !computer.takesFiles -> SendResult.Stopped(Reason.COMPUTER_GONE)
       else -> null
     }
   }
@@ -128,7 +128,7 @@ internal class Screenshots(
   private val JSONObject.takesFiles: Boolean
     get() = optJSONArray("capabilities")?.let { offered -> (0 until offered.length()).any { offered.optString(it) == FILES } } == true
 
-  private fun stop(plan: ScreenshotPlan, stopped: Result.Stopped, waiting: Int): Boolean {
+  private fun stop(plan: ScreenshotPlan, stopped: SendResult.Stopped, waiting: Int): Boolean {
     logInfo("$waiting screenshots wait: ${stopped.reason.value}")
     memory.note(plan, Obstacle(stopped.reason, waiting, stopped.detail))
     return !stopped.mayPassSoon

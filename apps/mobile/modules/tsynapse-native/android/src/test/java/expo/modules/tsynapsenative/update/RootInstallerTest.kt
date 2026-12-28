@@ -79,7 +79,7 @@ class RootInstallerTest {
   fun `a no of Android is told and not tried another way`() {
     su.knows("pm", "cat >/dev/null\necho 'Failure [INSTALL_FAILED_VERSION_DOWNGRADE: older]'\nexit 1")
     val reason = "INSTALL_FAILED_VERSION_DOWNGRADE: older"
-    assertEquals(Answer(PackageInstaller.STATUS_FAILURE, "1.2.3", digest, reason), install())
+    assertEquals(InstallResult(PackageInstaller.STATUS_FAILURE, "1.2.3", digest, reason), install())
     su.knows("pm", "cat >/dev/null\necho 'Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]'\nexit 1")
     assertEquals(PackageInstaller.STATUS_FAILURE_STORAGE, install()?.status)
     assertEquals(emptyList<String>(), withoutRoot.installed)

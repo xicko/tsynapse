@@ -22,19 +22,19 @@ import java.io.IOException
 private const val HASH_BUFFER = 1 shl 18
 private const val KIND = "screenshot"
 
-internal sealed interface Result {
-  data object Arrived : Result
+internal sealed interface SendResult {
+  data object Arrived : SendResult
 
-  data object NotNow : Result
+  data object NotNow : SendResult
 
-  data class Stopped(val reason: Reason, val detail: String? = null, val mayPassSoon: Boolean = false) : Result
+  data class Stopped(val reason: Reason, val detail: String? = null, val mayPassSoon: Boolean = false) : SendResult
 }
 
 internal class ScreenshotSender(private val api: FileApi, private val documents: Documents) {
-  suspend fun send(hubUrl: String, computerId: String, screenshot: Screenshot, uri: Uri): Result {
-    val document = documents.describe(uri) ?: return Result.NotNow
+  suspend fun send(hubUrl: String, computerId: String, screenshot: Screenshot, uri: Uri): SendResult {
+    val document = documents.describe(uri) ?: return SendResult.NotNow
     return ContentReader { documents.open(uri) }.use { content ->
-      val sha256 = hashOf(content, document) ?: return Result.NotNow
+      val sha256 = hashOf(content, document) ?: return SendResult.NotNow
       val file = Transfer(
         id = keyOf(screenshot, sha256),
         direction = Direction.UPLOAD,
@@ -50,10 +50,10 @@ internal class ScreenshotSender(private val api: FileApi, private val documents:
         logFailure("introducing a screenshot", failure)
         return refusedByHub(failure)
       }
-      if (!introduction.isShelved) return Result.Stopped(Reason.COMPUTER_TOO_OLD)
+      if (!introduction.isShelved) return SendResult.Stopped(Reason.COMPUTER_TOO_OLD)
       try {
         sendTo(introduction, content, document.size)
-        Result.Arrived
+        SendResult.Arrived
       } catch (failure: TransferException) {
         logFailure("sending a screenshot", failure)
         refusedByComputer(failure)
@@ -71,19 +71,19 @@ internal class ScreenshotSender(private val api: FileApi, private val documents:
     }
   }
 
-  private fun refusedByHub(failure: TransferException): Result = when {
-    failure is RefusedException && failure.isAboutShelves -> Result.Stopped(Reason.HUB_TOO_OLD)
-    failure is RefusedException -> Result.Stopped(Reason.COMPUTER_REFUSES, failure.detail)
-    else -> Result.Stopped(Reason.HUB_AWAY, mayPassSoon = true)
+  private fun refusedByHub(failure: TransferException): SendResult = when {
+    failure is RefusedException && failure.isAboutShelves -> SendResult.Stopped(Reason.HUB_TOO_OLD)
+    failure is RefusedException -> SendResult.Stopped(Reason.COMPUTER_REFUSES, failure.detail)
+    else -> SendResult.Stopped(Reason.HUB_AWAY, mayPassSoon = true)
   }
 
-  private fun refusedByComputer(failure: TransferException): Result = when {
+  private fun refusedByComputer(failure: TransferException): SendResult = when {
     failure is RefusedException && failure.status >= 500 && !failure.mayPass ->
-      Result.Stopped(Reason.COMPUTER_REFUSES, failure.detail)
+      SendResult.Stopped(Reason.COMPUTER_REFUSES, failure.detail)
 
-    failure is UnreachableException || failure.mayPass -> Result.Stopped(Reason.COMPUTER_AWAY, mayPassSoon = true)
+    failure is UnreachableException || failure.mayPass -> SendResult.Stopped(Reason.COMPUTER_AWAY, mayPassSoon = true)
 
-    else -> Result.NotNow
+    else -> SendResult.NotNow
   }
 
   private fun hashOf(content: ContentReader, document: Document): String? = try {

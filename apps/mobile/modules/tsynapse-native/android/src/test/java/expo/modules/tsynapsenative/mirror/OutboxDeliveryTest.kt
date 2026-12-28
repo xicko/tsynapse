@@ -26,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
-class DeliveryTest {
+class OutboxDeliveryTest {
   private val fixture = Fixture()
   private val hub = fixture.hub
   private val outbox = fixture.outbox
@@ -34,7 +34,7 @@ class DeliveryTest {
   private var clock = 1_767_323_045_678
   private var state = "ok"
   private val pause = DeliveryPause { uptime }
-  private val delivery = Delivery(
+  private val delivery = OutboxDelivery(
     outbox,
     fixture.link,
     SentReport(fixture.database, now = { clock }),

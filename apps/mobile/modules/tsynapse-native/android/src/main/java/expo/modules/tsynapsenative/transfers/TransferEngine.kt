@@ -36,7 +36,7 @@ internal enum class Holder(val need: Need?) {
   INBOX(null),
 }
 
-internal interface Company {
+internal interface TransferJobs {
   fun request(need: Need)
 
   fun hurry(need: Need)
@@ -51,7 +51,7 @@ internal class TransferEngine(
   private val lastStop: LastStop,
   private val hubUrl: () -> String?,
   private val scope: CoroutineScope,
-  private val company: Company,
+  private val jobs: TransferJobs,
   private val inOrder: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
   private val lanes: Lanes = Lanes(),
   private val longestQuiet: Long = TimeUnit.MINUTES.toMillis(10),
@@ -129,9 +129,9 @@ internal class TransferEngine(
     cutHeldBack()
     missing().forEach { need ->
       if (mayAskAgain) {
-        company.hurry(need)
+        jobs.hurry(need)
       } else if (need != holder.need) {
-        company.request(need)
+        jobs.request(need)
       }
     }
     val moving = runs.filterKeys { it !in looks && it !in cut }
@@ -181,7 +181,7 @@ internal class TransferEngine(
       delay(HANGING)
       endHangingRuns()
     }
-    missing().forEach(company::hurry)
+    missing().forEach(jobs::hurry)
   }
 
   private fun endHangingRuns() {
@@ -239,7 +239,7 @@ internal class TransferEngine(
     val ids = withWork.map { it.id }.toSet()
     runs.filterKeys { it !in ids || (it in looks && it !in heldBack) }.values.forEach(Job::cancel)
     cutHeldBack()
-    missing().forEach(company::request)
+    missing().forEach(jobs::request)
     if (holders.isEmpty()) return
     val (running, waiting) = withWork.partition { it.id in runs }
     val next = lanes.next(waiting.filter { it.id !in heldBack }, running.filter { it.id !in looks })

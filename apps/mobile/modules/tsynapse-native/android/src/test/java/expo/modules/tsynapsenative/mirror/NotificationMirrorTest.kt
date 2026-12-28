@@ -36,7 +36,7 @@ class NotificationMirrorTest {
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
     keeper = NotificationKeeper(ShownNotifications(fixture.database), outbox, fixture.removals),
-    delivery = Delivery(outbox, fixture.link, SentReport(fixture.database), fixture.report, { "ok" }, pause),
+    delivery = OutboxDelivery(outbox, fixture.link, SentReport(fixture.database), fixture.report, { "ok" }, pause),
     pause = pause,
     scope = scope,
     inOrder = Dispatchers.IO.limitedParallelism(1),

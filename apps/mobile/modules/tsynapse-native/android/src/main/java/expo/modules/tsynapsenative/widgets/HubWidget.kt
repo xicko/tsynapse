@@ -38,13 +38,13 @@ internal class RequestsWidget : HubWidget()
 
 internal class CommandsWidget : HubWidget()
 
-internal fun providerOf(source: Source): Class<out HubWidget> = when (source) {
-  Source.DEVICES -> DevicesWidget::class.java
-  Source.REQUESTS -> RequestsWidget::class.java
-  Source.COMMANDS -> CommandsWidget::class.java
+internal fun providerOf(source: WidgetSource): Class<out HubWidget> = when (source) {
+  WidgetSource.DEVICES -> DevicesWidget::class.java
+  WidgetSource.REQUESTS -> RequestsWidget::class.java
+  WidgetSource.COMMANDS -> CommandsWidget::class.java
 }
 
-internal fun refreshIntent(context: Context, source: Source): PendingIntent {
+internal fun refreshIntent(context: Context, source: WidgetSource): PendingIntent {
   val intent = Intent(context, providerOf(source)).setAction(REFRESH)
   return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }

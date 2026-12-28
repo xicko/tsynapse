@@ -10,7 +10,7 @@ import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.waitUntil
-import expo.modules.tsynapsenative.tiles.Chosen
+import expo.modules.tsynapsenative.tiles.TileTarget
 import okhttp3.mockwebserver.MockResponse
 import org.json.JSONArray
 import org.json.JSONObject
@@ -133,7 +133,7 @@ class CommandTileTest {
     jobs = listOf(jobAnswer("a", "First"), jobAnswer("b", "Second"), jobAnswer("c", "Stand up", kind = "reminder"))
     service.onStartListening()
     shows("Run a command", "Choose one")
-    services.current.commands.presser.choose(Chosen("b", "Second"))
+    services.current.commands.presser.choose(TileTarget("b", "Second"))
     service.onStopListening()
     service.onStartListening()
     shows("Second", "Press to run")

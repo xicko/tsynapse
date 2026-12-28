@@ -14,10 +14,10 @@ import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.PushedMessage
 
-internal enum class Way(val value: String) { SOUND("sound"), LIGHT("light") }
+internal enum class RingWay(val value: String) { SOUND("sound"), LIGHT("light") }
 
-internal val PushedMessage.ringing: Way?
-  get() = Way.entries.find { it.value == data["ring"] }
+internal val PushedMessage.ringing: RingWay?
+  get() = RingWay.entries.find { it.value == data["ring"] }
 
 internal val alarmSound: Uri = Settings.System.DEFAULT_ALARM_ALERT_URI
 
@@ -26,9 +26,9 @@ internal val asAnAlarm: AudioAttributes = AudioAttributes.Builder()
   .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
   .build()
 
-internal fun NotificationCompat.Builder.ring(context: Context, key: String, way: Way): NotificationCompat.Builder =
+internal fun NotificationCompat.Builder.ring(context: Context, key: String, way: RingWay): NotificationCompat.Builder =
   setCategory(NotificationCompat.CATEGORY_ALARM)
-    .setSilent(way == Way.LIGHT)
+    .setSilent(way == RingWay.LIGHT)
     .setSound(alarmSound, AudioManager.STREAM_ALARM)
     .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
     .addAction(0, context.getString(R.string.tsynapse_ring_stop), StopRinging.intent(context, key))

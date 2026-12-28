@@ -9,7 +9,7 @@ import expo.modules.tsynapsenative.Services
 private const val RELEASE = "release"
 private const val SHA256 = "sha256"
 
-internal data class Answer(
+internal data class InstallResult(
   val status: Int,
   val release: String,
   val sha256: String,
@@ -19,7 +19,7 @@ internal data class Answer(
 
 internal class InstallAnswer : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val answer = Answer(
+    val answer = InstallResult(
       status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE),
       release = intent.getStringExtra(RELEASE).orEmpty(),
       sha256 = intent.getStringExtra(SHA256).orEmpty(),

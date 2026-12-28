@@ -9,12 +9,12 @@ import androidx.core.app.NotificationCompat.MessagingStyle
 import androidx.core.app.Person
 import java.util.concurrent.TimeUnit
 
-internal data class ChatMessage(val content: MirroredNotification, val sender: String, val sentAt: Long)
+internal data class MirroredChatMessage(val content: MirroredNotification, val sender: String, val sentAt: Long)
 
-internal sealed interface Reading {
-  data class Whole(val content: MirroredNotification, val isHidden: Boolean = false) : Reading
+internal sealed interface NotificationReading {
+  data class Whole(val content: MirroredNotification, val isHidden: Boolean = false) : NotificationReading
 
-  data class Chat(val messages: List<ChatMessage>) : Reading
+  data class Chat(val messages: List<MirroredChatMessage>) : NotificationReading
 }
 
 private val fastestClock = TimeUnit.MINUTES.toMillis(1)
@@ -26,14 +26,14 @@ internal class NotificationReader(
   private val replacementText: String? = textInPlaceOfCodes(),
   private val offers: () -> Boolean = { false },
 ) {
-  fun read(posted: StatusBarNotification): Reading? {
+  fun read(posted: StatusBarNotification): NotificationReading? {
     val whole = readWhole(posted)
     val messages = readMessages(posted, whole)
     return when {
-      whole.body == replacementText -> Reading.Whole(whole.copy(body = HIDDEN_TEXT), isHidden = true)
-      messages.isNotEmpty() -> Reading.Chat(messages)
+      whole.body == replacementText -> NotificationReading.Whole(whole.copy(body = HIDDEN_TEXT), isHidden = true)
+      messages.isNotEmpty() -> NotificationReading.Chat(messages)
       whole.title.isEmpty() && whole.body.isEmpty() -> null
-      else -> Reading.Whole(whole)
+      else -> NotificationReading.Whole(whole)
     }
   }
 
@@ -46,11 +46,11 @@ internal class NotificationReader(
       body = extras.text(Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT).ifEmpty { extras.lines() },
       conversation = extras.text(Notification.EXTRA_CONVERSATION_TITLE),
       postedAt = posted.postTime,
-      offer = if (offers()) readOffer(posted.notification) else Offer.none,
+      offer = if (offers()) readOffer(posted.notification) else OfferedActions.none,
     )
   }
 
-  private fun readMessages(posted: StatusBarNotification, whole: MirroredNotification): List<ChatMessage> {
+  private fun readMessages(posted: StatusBarNotification, whole: MirroredNotification): List<MirroredChatMessage> {
     val style = MessagingStyle.extractMessagingStyleFromNotification(posted.notification) ?: return emptyList()
     return style.messages.filterNot { it.isFromOwner(style.user) }.mapNotNull { message ->
       val body = message.text?.toString()?.trim().orEmpty().ifEmpty { wordFor(message.dataMimeType) }
@@ -62,7 +62,7 @@ internal class NotificationReader(
         body = body,
         postedAt = if (isBelievable) message.timestamp else posted.postTime,
       )
-      ChatMessage(content, sender, message.timestamp)
+      MirroredChatMessage(content, sender, message.timestamp)
     }
   }
 

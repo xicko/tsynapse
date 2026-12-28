@@ -66,8 +66,8 @@ internal class AnswersFromElsewhere(
   private fun isAbout(answer: WaitingAnswer, posted: StatusBarNotification): Boolean {
     val current = when (val reading = reader.read(posted)) {
       null -> return false
-      is Reading.Whole -> listOf(reading.content)
-      is Reading.Chat -> reading.messages.map { it.content }
+      is NotificationReading.Whole -> listOf(reading.content)
+      is NotificationReading.Chat -> reading.messages.map { it.content }
     }
     return if (answer.conversation.isEmpty()) {
       current.any { it.conversation.isEmpty() && it.title.isSameNameAs(answer.title) }

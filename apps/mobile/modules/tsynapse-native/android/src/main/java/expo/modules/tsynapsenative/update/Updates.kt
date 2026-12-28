@@ -127,7 +127,7 @@ internal class Updates(
   fun putOff(sha256: String) {
     memory.putOff(sha256)
     notice.hide()
-    shown.update { if (it.step in asks && it.offer?.sha256 == sha256) it.copy(step = Step.PUT_OFF) else it }
+    shown.update { if (it.step in asks && it.offer?.sha256 == sha256) it.copy(step = UpdateStep.PUT_OFF) else it }
   }
 
   fun appIsInFront(inFront: Boolean) {
@@ -136,7 +136,7 @@ internal class Updates(
     if (!inFront && trials.isOnTrial) plans.lookNow()
     if (inFront && !noticeWaits && !isBroken) notice.hide()
     if (isInstalling) memory.comesBack = inFront
-    if (!inFront && shown.value.step == Step.WAITS_FOR_REST) plans.lookWhenLeftAlone()
+    if (!inFront && shown.value.step == UpdateStep.WAITS_FOR_REST) plans.lookWhenLeftAlone()
   }
 
   suspend fun follow(): Boolean = turn.withLock {
@@ -147,23 +147,23 @@ internal class Updates(
         show(found)
         isPressed = false
       }
-      found?.step != Step.HUB_AWAY
+      found?.step != UpdateStep.HUB_AWAY
     }
   }
 
   private val isInstalling: Boolean
-    get() = shown.value.step == Step.INSTALLING && uptime() - handedOverAt < LONGEST_INSTALL
+    get() = shown.value.step == UpdateStep.INSTALLING && uptime() - handedOverAt < LONGEST_INSTALL
 
   private suspend fun step(): UpdateView? {
     val hubUrl = hubUrl() ?: return UpdateView()
-    val list = hub.read(hubUrl, "programs", whenMissing = JSONObject()) ?: return shown.value.copy(step = Step.HUB_AWAY)
+    val list = hub.read(hubUrl, "programs", whenMissing = JSONObject()) ?: return shown.value.copy(step = UpdateStep.HUB_AWAY)
     val offer = offerIn(list, phoneRuns)
     val own = packages.installed()
     val obstacle = obstacleFor(offer, own)
     download.dropAllBut(offer.takeIf { obstacle == null })
     if (offer == null || obstacle != null) {
-      trials.tell(hubUrl, own, follows = memory.isByItself && obstacle != Step.OTHER_KEY)
-      return UpdateView(obstacle ?: Step.NOT_OFFERED, offer)
+      trials.tell(hubUrl, own, follows = memory.isByItself && obstacle != UpdateStep.OTHER_KEY)
+      return UpdateView(obstacle ?: UpdateStep.NOT_OFFERED, offer)
     }
     val halt = if (isPressed) null else haltFor(offer) ?: waitForTrial(hubUrl, offer, own, isReady = false)
     if (halt != null) {
@@ -172,7 +172,7 @@ internal class Updates(
     }
     return try {
       val apk = download.fetch(hubUrl, offer, { isPressed || mayMove() }) { reached ->
-        shown.value = UpdateView(Step.DOWNLOADING, offer, reached)
+        shown.value = UpdateView(UpdateStep.DOWNLOADING, offer, reached)
       }
       installWhenAtRest(hubUrl, apk, offer, own)
     } catch (failure: TransferException) {
@@ -181,22 +181,22 @@ internal class Updates(
     }
   }
 
-  private fun obstacleFor(offer: OfferedApp?, own: AppIdentity): Step? = when {
-    offer == null -> Step.NOT_OFFERED
-    offer.versionCode <= own.versionCode -> Step.CURRENT
-    own.isTestBuild -> Step.TEST_BUILD
-    offer.certificate !in own.certificates -> Step.OTHER_KEY
+  private fun obstacleFor(offer: OfferedApp?, own: AppIdentity): UpdateStep? = when {
+    offer == null -> UpdateStep.NOT_OFFERED
+    offer.versionCode <= own.versionCode -> UpdateStep.CURRENT
+    own.isTestBuild -> UpdateStep.TEST_BUILD
+    offer.certificate !in own.certificates -> UpdateStep.OTHER_KEY
     else -> null
   }
 
   private fun haltFor(offer: OfferedApp): UpdateView? {
     val failed = memory.recentFailure(offer.sha256)
     if (failed != null) return UpdateView(failed.step, offer, detail = failed.detail)
-    if (memory.isPutOff(offer.sha256)) return UpdateView(Step.PUT_OFF, offer)
+    if (memory.isPutOff(offer.sha256)) return UpdateView(UpdateStep.PUT_OFF, offer)
     if (isBroken) waitsForAnswer(offer)
     if (memory.isByItself) return null
     if (!rest.isInFront) waitsForAnswer(offer)
-    return UpdateView(Step.SWITCHED_OFF, offer)
+    return UpdateView(UpdateStep.SWITCHED_OFF, offer)
   }
 
   private suspend fun waitForTrial(hubUrl: String, offer: OfferedApp, own: AppIdentity, isReady: Boolean): UpdateView? {
@@ -205,24 +205,24 @@ internal class Updates(
       trials.tell(hubUrl, own, follows = !asksOwner)
       return null
     }
-    val turn = trials.ask(hubUrl, own, offer.versionCode, isReady) ?: return UpdateView(Step.HUB_AWAY, offer)
+    val turn = trials.ask(hubUrl, own, offer.versionCode, isReady) ?: return UpdateView(UpdateStep.HUB_AWAY, offer)
     if (turn.goes || isPressed) return null
     notice.hide()
     memory.forgetTold()
-    return UpdateView(Step.WAITS_FOR_TRIAL, offer, trial = turn.trial)
+    return UpdateView(UpdateStep.WAITS_FOR_TRIAL, offer, trial = turn.trial)
   }
 
   private fun viewOf(failure: TransferException, offer: OfferedApp): UpdateView = when (failure) {
-    is WifiNeededException -> UpdateView(Step.WAITS_FOR_WIFI, offer, shown.value.done)
-    is FullPhoneException -> UpdateView(Step.PHONE_FULL, offer)
-    is DamagedFileException -> failed(Step.DAMAGED, offer.sha256, offer)
-    else -> UpdateView(Step.HUB_AWAY, offer, shown.value.done)
+    is WifiNeededException -> UpdateView(UpdateStep.WAITS_FOR_WIFI, offer, shown.value.done)
+    is FullPhoneException -> UpdateView(UpdateStep.PHONE_FULL, offer)
+    is DamagedFileException -> failed(UpdateStep.DAMAGED, offer.sha256, offer)
+    else -> UpdateView(UpdateStep.HUB_AWAY, offer, shown.value.done)
   }
 
   private suspend fun installWhenAtRest(hubUrl: String, apk: File, offer: OfferedApp, own: AppIdentity): UpdateView? {
     if (!isTheOffered(packages.read(apk), offer, own)) {
       download.dropAllBut(null)
-      return failed(Step.UNTRUSTED, offer.sha256, offer)
+      return failed(UpdateStep.UNTRUSTED, offer.sha256, offer)
     }
     if (!isPressed) {
       whyNotYet(offer)?.let { return UpdateView(it, offer, offer.size) }
@@ -233,25 +233,25 @@ internal class Updates(
     memory.comesBack = rest.isInFront
     memory.installBegins()
     handedOverAt = uptime()
-    shown.value = UpdateView(Step.INSTALLING, offer, offer.size)
+    shown.value = UpdateView(UpdateStep.INSTALLING, offer, offer.size)
     logInfo("Android gets version ${offer.release} of the app")
     return try {
       installer.install(apk, offer, isPressed)?.let(::androidAnswered)
       null
     } catch (failure: IOException) {
       logFailure("handing the new app to Android", failure)
-      UpdateView(Step.PHONE_FULL, offer)
+      UpdateView(UpdateStep.PHONE_FULL, offer)
     } catch (failure: RuntimeException) {
       logFailure("handing the new app to Android", failure)
-      failed(Step.REFUSED, offer.sha256, offer, failure.message)
+      failed(UpdateStep.REFUSED, offer.sha256, offer, failure.message)
     }
   }
 
-  private fun whyNotYet(offer: OfferedApp): Step? = when {
-    memory.isPutOff(offer.sha256) -> Step.PUT_OFF
-    !memory.isByItself -> Step.SWITCHED_OFF
-    memory.askedRecently(offer.sha256) -> Step.CONFIRM
-    rest.isInFront || waitsForAnswer(offer) || !rest.isDeep -> Step.WAITS_FOR_REST
+  private fun whyNotYet(offer: OfferedApp): UpdateStep? = when {
+    memory.isPutOff(offer.sha256) -> UpdateStep.PUT_OFF
+    !memory.isByItself -> UpdateStep.SWITCHED_OFF
+    memory.askedRecently(offer.sha256) -> UpdateStep.CONFIRM
+    rest.isInFront || waitsForAnswer(offer) || !rest.isDeep -> UpdateStep.WAITS_FOR_REST
     else -> null
   }
 
@@ -273,28 +273,28 @@ internal class Updates(
     found != null && found.packageName == own.packageName && found.versionCode == offer.versionCode &&
       found.versionCode > own.versionCode && found.certificates == own.certificates
 
-  private fun failed(step: Step, sha256: String, offer: OfferedApp?, detail: String? = null): UpdateView {
+  private fun failed(step: UpdateStep, sha256: String, offer: OfferedApp?, detail: String? = null): UpdateView {
     memory.rememberFailure(sha256, step, detail)
     return UpdateView(step, offer, detail = detail)
   }
 
-  fun androidAnswered(answer: Answer) {
+  fun androidAnswered(answer: InstallResult) {
     val offer = shown.value.offer?.takeIf { it.sha256 == answer.sha256 }
     if (answer.status in waitsForOwner) {
       notice.hide()
-      show(UpdateView(Step.CONFIRM, offer, offer?.size ?: 0))
+      show(UpdateView(UpdateStep.CONFIRM, offer, offer?.size ?: 0))
     }
     when (answer.status) {
       PackageInstaller.STATUS_SUCCESS -> return
       PackageInstaller.STATUS_PENDING_USER_ACTION -> ask(answer)
       PackageInstaller.STATUS_FAILURE_ABORTED -> memory.rememberAsked(answer.sha256)
-      PackageInstaller.STATUS_FAILURE_STORAGE -> show(UpdateView(Step.PHONE_FULL, offer))
-      else -> show(failed(Step.REFUSED, answer.sha256, offer, answer.message))
+      PackageInstaller.STATUS_FAILURE_STORAGE -> show(UpdateView(UpdateStep.PHONE_FULL, offer))
+      else -> show(failed(UpdateStep.REFUSED, answer.sha256, offer, answer.message))
     }
     isPressed = false
   }
 
-  private fun ask(answer: Answer) {
+  private fun ask(answer: InstallResult) {
     val confirmation = answer.confirmation ?: return
     memory.rememberAsked(answer.sha256)
     if (isPressed && rest.isInFront) {
@@ -324,8 +324,8 @@ internal class Updates(
   private companion object {
     val waitsForOwner =
       setOf(PackageInstaller.STATUS_PENDING_USER_ACTION, PackageInstaller.STATUS_FAILURE_ABORTED)
-    val asks = setOf(Step.SWITCHED_OFF, Step.WAITS_FOR_WIFI, Step.WAITS_FOR_REST, Step.CONFIRM)
-    val doesNotFollow = setOf(Step.SWITCHED_OFF, Step.PUT_OFF, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
-    val failedSteps = setOf(Step.HUB_AWAY, Step.PHONE_FULL, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
+    val asks = setOf(UpdateStep.SWITCHED_OFF, UpdateStep.WAITS_FOR_WIFI, UpdateStep.WAITS_FOR_REST, UpdateStep.CONFIRM)
+    val doesNotFollow = setOf(UpdateStep.SWITCHED_OFF, UpdateStep.PUT_OFF, UpdateStep.DAMAGED, UpdateStep.UNTRUSTED, UpdateStep.REFUSED)
+    val failedSteps = setOf(UpdateStep.HUB_AWAY, UpdateStep.PHONE_FULL, UpdateStep.DAMAGED, UpdateStep.UNTRUSTED, UpdateStep.REFUSED)
   }
 }

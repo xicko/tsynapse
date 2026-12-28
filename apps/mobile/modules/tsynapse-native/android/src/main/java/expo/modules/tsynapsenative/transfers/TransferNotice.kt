@@ -21,7 +21,7 @@ internal val storagePage = mapOf("category" to "files")
 
 internal class TransferNotice(
   private val context: Context,
-  private val transfers: () -> List<Pictured>,
+  private val transfers: () -> List<ShownTransfer>,
   private val beforeFirst: Long = 1_500,
   private val betweenLooks: Long = 1_000,
 ) {
@@ -53,13 +53,13 @@ internal class TransferNotice(
     val canPause: Boolean = true,
   )
 
-  internal fun contentOf(all: List<Pictured>): Content {
+  internal fun contentOf(all: List<ShownTransfer>): Content {
     val running = all.filter { it.transfer.isRunnable && it.shown.phase != Phase.WAITING_FOR_WIFI }
     val moving = running.filter { it.shown.phase == Phase.MOVING }
     val busy = running.filter { it.shown.phase != Phase.QUEUED }
     val only = running.map { it.transfer.entryKey }.distinct().singleOrNull()
     val together = all.filter { it.transfer.entryKey == only }
-    val group = together.firstOrNull()?.transfer?.group?.let { GroupState(it, together.map(Pictured::transfer)) }
+    val group = together.firstOrNull()?.transfer?.group?.let { GroupState(it, together.map(ShownTransfer::transfer)) }
     if (running.isEmpty()) return Content(text(R.string.tsynapse_transfers_ending), "", null, canPause = false)
     val progress = if (group == null) Progress(running) else Progress(together, group.bytesBeyond)
     val state = when {

@@ -90,7 +90,7 @@ class TransfersModule : Module() {
     OnStopObserving { stopWatching() }
     OnDestroy { stopWatching() }
 
-    Function("list") { transfers.now().map(Pictured::toMap) }
+    Function("list") { transfers.now().map(ShownTransfer::toMap) }
 
     Function("wake") { transfers.engine.wake() }
 
@@ -148,7 +148,7 @@ class TransfersModule : Module() {
     watching = appContext.backgroundCoroutineScope.launch {
       launch { shown.told.collect { sendEvent(ENDED, it.toMap()) } }
       shown.changes.conflate().collect {
-        val pictured = shown.now().map(Pictured::toMap)
+        val pictured = shown.now().map(ShownTransfer::toMap)
         sendEvent(CHANGED, mapOf("transfers" to pictured))
         delay(BETWEEN_CHANGES + pictured.size * MORE_FOR_EACH)
       }

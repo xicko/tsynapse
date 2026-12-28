@@ -26,7 +26,7 @@ class AppDownloadTest {
   fun `a download that breaks off goes on where it stopped`() {
     useLargeApp()
     test.hub.breaksOffAfter = 1 shl 20
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf("", "bytes=${1 shl 20}-"), test.hub.ranges)
     assertEquals(1, test.installer.installed.size)
   }
@@ -38,7 +38,7 @@ class AppDownloadTest {
     test.hub.isPacked = true
     test.offers()
     test.hub.breaksOffAfter = test.hub.packed().size / 2
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     val (first, rest) = test.hub.ranges
     assertEquals("", first)
     assertTrue("asked for $rest", rest.removePrefix("bytes=").removeSuffix("-").toInt() in (2 shl 20)..<app.size)
@@ -50,14 +50,14 @@ class AppDownloadTest {
     useLargeApp()
     test.isMetered = false
     test.hub.beforeContent = { test.isMetered = test.hub.ranges.isEmpty() }
-    assertEquals(Step.WAITS_FOR_WIFI, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_WIFI, test.follow())
     val kept = test.updates.view.value.done
     assertTrue("kept $kept", kept in (1L shl 20)..<(3L shl 20))
 
     test.isMetered = false
     test.hub.beforeContent = {}
     test.updates = test.startProcess()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf("", "bytes=$kept-"), test.hub.ranges)
   }
 
@@ -65,14 +65,14 @@ class AppDownloadTest {
   fun `a damaged download is thrown away`() {
     val app = useLargeApp()
     test.offers { put("sha256", "a".repeat(64)) }
-    assertEquals(Step.DAMAGED, test.follow())
-    assertEquals(Step.DAMAGED, test.follow())
+    assertEquals(UpdateStep.DAMAGED, test.follow())
+    assertEquals(UpdateStep.DAMAGED, test.follow())
     assertEquals(1, test.hub.ranges.size)
     assertTrue(test.installer.installed.isEmpty())
 
     test.hub.app = app
     test.offers()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf("", ""), test.hub.ranges)
   }
 
@@ -80,11 +80,11 @@ class AppDownloadTest {
   fun `the part of an older version is not mixed with the next one`() {
     useLargeApp()
     test.hub.beforeContent = { test.isMetered = test.hub.ranges.isEmpty() }
-    assertEquals(Step.WAITS_FOR_WIFI, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_WIFI, test.follow())
     test.isMetered = false
     test.hub.app = "another version".toByteArray()
     test.offers()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf("", ""), test.hub.ranges)
     assertEquals(listOf("another version"), test.installer.installed)
   }

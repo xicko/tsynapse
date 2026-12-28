@@ -6,22 +6,22 @@ import expo.modules.tsynapsenative.storage.saveSetting
 import org.json.JSONException
 import org.json.JSONObject
 
-internal data class Chosen(val id: String, val name: String)
+internal data class TileTarget(val id: String, val name: String)
 
 internal class TileMemory(private val database: ServiceDatabase, private val setting: String) {
-  val chosen: Chosen?
+  val chosen: TileTarget?
     get() = try {
-      database.readSetting(setting)?.let(::JSONObject)?.run { Chosen(getString("id"), getString("name")) }
+      database.readSetting(setting)?.let(::JSONObject)?.run { TileTarget(getString("id"), getString("name")) }
     } catch (_: JSONException) {
       null
     }
 
   @Synchronized
-  fun choose(wanted: Chosen?) =
+  fun choose(wanted: TileTarget?) =
     database.saveSetting(setting, wanted?.let { JSONObject().put("id", it.id).put("name", it.name).toString() })
 
   @Synchronized
-  fun replace(before: Chosen?, after: Chosen?) {
+  fun replace(before: TileTarget?, after: TileTarget?) {
     if (before != after && chosen == before) choose(after)
   }
 }

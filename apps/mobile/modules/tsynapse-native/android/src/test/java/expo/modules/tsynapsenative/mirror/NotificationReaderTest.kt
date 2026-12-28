@@ -22,7 +22,7 @@ import org.robolectric.Shadows.shadowOf
 class NotificationReaderTest {
   private val reader = NotificationReader(context.packageManager)
 
-  private fun whole(posted: StatusBarNotification) = (reader.read(posted) as? Reading.Whole)?.content
+  private fun whole(posted: StatusBarNotification) = (reader.read(posted) as? NotificationReading.Whole)?.content
 
   private fun install(app: String, label: String) {
     val installed = PackageInfo().apply {
@@ -52,10 +52,10 @@ class NotificationReaderTest {
   @Test
   fun `does not pass on the words of Android as if the app had written them`() {
     val careful = NotificationReader(context.packageManager, replacementText = "Sensitive content hidden")
-    val hidden = careful.read(posted(title = "Bank", text = "Sensitive content hidden")) as Reading.Whole
+    val hidden = careful.read(posted(title = "Bank", text = "Sensitive content hidden")) as NotificationReading.Whole
     assertTrue(hidden.isHidden)
     assertEquals("Bank: Text hidden by Android", "${hidden.content.title}: ${hidden.content.body}")
-    assertFalse((careful.read(posted()) as Reading.Whole).isHidden)
+    assertFalse((careful.read(posted()) as NotificationReading.Whole).isHidden)
   }
 
   @Test
@@ -100,7 +100,7 @@ class NotificationReaderTest {
           .addMessage("From next year", 99_000_000, ana),
       )
     }
-    val messages = (reader.read(chat) as Reading.Chat).messages.map { it.content }
+    val messages = (reader.read(chat) as NotificationReading.Chat).messages.map { it.content }
     assertEquals(listOf("Look!", "Picture", "From next year"), messages.map { it.body })
     assertEquals(listOf(1_000L, 2_000L, 10_000L), messages.map { it.postedAt })
     assertEquals(setOf("Ana"), messages.map { it.title }.toSet())

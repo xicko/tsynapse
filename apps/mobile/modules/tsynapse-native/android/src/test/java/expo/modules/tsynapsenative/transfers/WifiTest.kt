@@ -71,8 +71,8 @@ class WifiTest {
   fun `asks Android for a job with Wi-Fi and lets the other one end`() = runBlocking {
     test.isMetered = true
     test.upload("film.mp4", large)
-    assertTrue(Need.WIFI in test.company.requests)
-    assertFalse(Need.NETWORK in test.company.requests)
+    assertTrue(Need.WIFI in test.jobs.requests)
+    assertFalse(Need.NETWORK in test.jobs.requests)
     withTimeout(1_000) { assertTrue(engine.workAs(Holder.JOB)) }
     assertFalse(engine.hasWorkFor(Holder.JOB))
     assertTrue(engine.hasWorkFor(Holder.WIFI_JOB))
@@ -101,10 +101,10 @@ class WifiTest {
     test.upload("film.mp4", large)
     val job = async(Dispatchers.Default) { engine.workAs(Holder.WIFI_JOB) }
     hangs.await()
-    test.company.requests.clear()
+    test.jobs.requests.clear()
     test.isMetered = true
     job.cancel()
-    waitUntil("Android is asked") { test.company.requests.distinct() == listOf(Need.NETWORK) }
+    waitUntil("Android is asked") { test.jobs.requests.distinct() == listOf(Need.NETWORK) }
     withTimeout(5_000) { assertTrue(engine.workAs(Holder.JOB)) }
     assertArrayEquals(large, hub.content("film.mp4"))
   }

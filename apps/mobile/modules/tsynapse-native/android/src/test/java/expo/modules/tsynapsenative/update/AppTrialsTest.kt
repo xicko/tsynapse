@@ -41,11 +41,11 @@ class AppTrialsTest {
   @Test
   fun `waits while another phone tries the version, and loads nothing`() {
     test.hubSays(goes = false)
-    assertEquals(Step.WAITS_FOR_TRIAL, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_TRIAL, test.follow())
     assertEquals(Trial("trying", "Bench", 180, 300), test.updates.view.value.trial)
     assertTrue(test.hub.ranges.isEmpty())
     test.hubSays(goes = true, state = "passed")
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(false, false, true), test.hub.runs.map { it.getJSONObject("next").getBoolean("ready") })
   }
 
@@ -54,11 +54,11 @@ class AppTrialsTest {
     shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     val notices = context.getSystemService(NotificationManager::class.java)
     test.hubSays(goes = true)
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertEquals(1, notices.activeNotifications.size)
     test.minutesPass(10)
     test.hub.turn = { TestHub.json("""{"goes":${test.hub.runs.size == 2},"state":"trying"}""") }
-    assertEquals(Step.WAITS_FOR_TRIAL, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_TRIAL, test.follow())
     assertTrue(test.installer.installed.isEmpty())
     assertEquals(0, notices.activeNotifications.size)
   }
@@ -66,9 +66,9 @@ class AppTrialsTest {
   @Test
   fun `a press never asks the hub`() {
     test.hubSays(goes = false, state = "failed")
-    assertEquals(Step.WAITS_FOR_TRIAL, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_TRIAL, test.follow())
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(1, test.hub.runs.size)
   }
 
@@ -76,7 +76,7 @@ class AppTrialsTest {
   fun `an app that does not work never waits for a newer version`() {
     test.hubSays(goes = false)
     test.updates.offerRepair()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertTrue(test.hub.runs.all { it.getBoolean("follows") && !it.has("next") })
   }
 
@@ -85,7 +85,7 @@ class AppTrialsTest {
     for (status in listOf(404, 422)) {
       test.hub.turn = { TestHub.problem(status) }
       test.updates = test.startProcess()
-      assertEquals("$status", Step.INSTALLING, test.follow())
+      assertEquals("$status", UpdateStep.INSTALLING, test.follow())
     }
   }
 
@@ -94,11 +94,11 @@ class AppTrialsTest {
     val page = TestHub.json("<html>").setHeader("Content-Type", "text/html")
     for (answer in listOf(500, 403, 503).map(TestHub::problem) + page) {
       test.hub.turn = { answer }
-      assertEquals(answer.status, Step.HUB_AWAY, test.follow())
+      assertEquals(answer.status, UpdateStep.HUB_AWAY, test.follow())
     }
     assertTrue(test.installer.installed.isEmpty())
     test.hubSays(goes = true)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   private fun whileTheHubAnswers(goes: Boolean, happens: () -> Unit) {
@@ -112,15 +112,15 @@ class AppTrialsTest {
   @Test
   fun `what the owner does while the hub answers counts`() {
     whileTheHubAnswers(goes = true) { test.updates.appIsInFront(true) }
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     test.updates.appIsInFront(false)
     test.minutesPass(10)
     whileTheHubAnswers(goes = true) { test.memory.isByItself = false }
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertTrue(test.installer.installed.isEmpty())
     test.memory.isByItself = true
     whileTheHubAnswers(goes = false) { test.updates.installNow() }
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
@@ -130,7 +130,7 @@ class AppTrialsTest {
     runsTheNewest()
     opensFor(minutes = 3)
     test.minutesPass(60)
-    assertEquals(Step.CURRENT, test.follow())
+    assertEquals(UpdateStep.CURRENT, test.follow())
     assertEquals(200, lastRun().getInt("versionCode"))
     assertEquals(3 * 60, lastRun().getInt("onScreenSeconds"))
     assertEquals(63 * 60, lastRun().getInt("quietSeconds"))
@@ -167,15 +167,15 @@ class AppTrialsTest {
   fun `a phone that would not install says so, and a test build says nothing`() {
     test.hubSays(goes = true)
     test.updates.putOff(test.digest)
-    assertEquals(Step.PUT_OFF, test.follow())
+    assertEquals(UpdateStep.PUT_OFF, test.follow())
     assertFalse(lastRun().getBoolean("follows"))
     test.aDayPasses()
     test.updates.isByItself = false
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertFalse(lastRun().getBoolean("follows") || lastRun().has("next"))
     test.hub.runs.clear()
     test.packages.own = test.packages.own.copy(isTestBuild = true)
-    assertEquals(Step.TEST_BUILD, test.follow())
+    assertEquals(UpdateStep.TEST_BUILD, test.follow())
     assertTrue(test.hub.runs.isEmpty())
     val looks = test.plans.now
     opensFor(minutes = 1)
@@ -185,9 +185,9 @@ class AppTrialsTest {
   @Test
   fun `a phone whose Android asks the owner gives the turn away`() {
     test.hubSays(goes = true)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.asksToConfirm()
-    assertEquals(Step.CONFIRM, test.follow())
+    assertEquals(UpdateStep.CONFIRM, test.follow())
     assertFalse(lastRun().getBoolean("follows") || lastRun().has("next"))
   }
 

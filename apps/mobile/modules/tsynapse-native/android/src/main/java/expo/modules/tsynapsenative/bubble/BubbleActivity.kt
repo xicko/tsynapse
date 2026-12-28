@@ -176,23 +176,23 @@ internal class BubbleActivity : Activity(), PageActions {
     while (true) {
       val reading = reader.read()
       show(reading)
-      if (reading is Reading.Gone) return
-      if (reading is Reading.Found) tellWhatIsShown(reading.session)
-      val isBusy = reading !is Reading.Found || SessionReader.isBusy(reading.session)
+      if (reading is SessionReading.Gone) return
+      if (reading is SessionReading.Found) tellWhatIsShown(reading.session)
+      val isBusy = reading !is SessionReading.Found || SessionReader.isBusy(reading.session)
       withTimeoutOrNull(if (isBusy) WHILE_BUSY else WHILE_IDLE) { somethingIsNew.receive() }
     }
   }
 
-  private fun show(reading: Reading) {
+  private fun show(reading: SessionReading) {
     when (reading) {
-      is Reading.Found -> show(reading)
-      is Reading.Gone -> leaveFor(reading.isArchived)
-      is Reading.Refused -> page.showAway(reading.detail)
-      Reading.Away -> page.showAway(null)
+      is SessionReading.Found -> show(reading)
+      is SessionReading.Gone -> leaveFor(reading.isArchived)
+      is SessionReading.Refused -> page.showAway(reading.detail)
+      SessionReading.Away -> page.showAway(null)
     }
   }
 
-  private fun show(found: Reading.Found) {
+  private fun show(found: SessionReading.Found) {
     val isFirst = !page.hasLines && found.lines.isNotEmpty()
     page.show(found)
     if (isFirst) {

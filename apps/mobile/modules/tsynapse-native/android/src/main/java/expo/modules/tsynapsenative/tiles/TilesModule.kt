@@ -26,14 +26,14 @@ class TilesModule : Module() {
     Function("chosenCommand") { presser.chosen?.id }
 
     AsyncFunction("chooseCommand") Coroutine { id: String, name: String ->
-      presser.choose(Chosen(id, name))
+      presser.choose(TileTarget(id, name))
       offerTile(appContext.currentActivity, CommandTile::class.java, R.string.tsynapse_tile_command, R.drawable.tsynapse_tile_command)
     }
 
     Function("chosen") { waker.chosen?.id }
 
     AsyncFunction("choose") Coroutine { id: String, name: String ->
-      waker.choose(Chosen(id, name))
+      waker.choose(TileTarget(id, name))
       offerTile(appContext.currentActivity, WakeTile::class.java, R.string.tsynapse_tile_wake, R.drawable.tsynapse_tile_wake)
     }
   }

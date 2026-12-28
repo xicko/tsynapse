@@ -38,7 +38,6 @@ import expo.modules.tsynapsenative.inuse.tellUse
 import expo.modules.tsynapsenative.locked.WaitingMark
 import expo.modules.tsynapsenative.mirror.AnswerApi
 import expo.modules.tsynapsenative.mirror.AnswersFromElsewhere
-import expo.modules.tsynapsenative.mirror.Delivery
 import expo.modules.tsynapsenative.mirror.DeliveryPause
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.mirror.MirrorState
@@ -47,6 +46,7 @@ import expo.modules.tsynapsenative.mirror.NotificationKeeper
 import expo.modules.tsynapsenative.mirror.NotificationMirror
 import expo.modules.tsynapsenative.mirror.NotificationReader
 import expo.modules.tsynapsenative.mirror.OneTimeCodes
+import expo.modules.tsynapsenative.mirror.OutboxDelivery
 import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
@@ -66,7 +66,7 @@ import expo.modules.tsynapsenative.push.Receipts
 import expo.modules.tsynapsenative.push.Withdrawal
 import expo.modules.tsynapsenative.push.asRead
 import expo.modules.tsynapsenative.push.toKeep
-import expo.modules.tsynapsenative.ring.Way
+import expo.modules.tsynapsenative.ring.RingWay
 import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.root.AppOnPhone
 import expo.modules.tsynapsenative.root.RootAccess
@@ -157,7 +157,7 @@ internal class Services(
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val receipts = Receipts(removals, schedule::deliver)
-  private val delivery = Delivery(
+  private val delivery = OutboxDelivery(
     outbox = outbox,
     hub = hub,
     sent = SentReport(database),
@@ -356,7 +356,7 @@ internal class Services(
     val isOnPage = bubbles.isOnPage(message) || OnScreen.shows(message)
     if (isOnPage) message.asRead()?.let(readMessages::wasRead)
     if (isOnPage || showInShade(message)) receipts.arrived(message)
-    if (message.ringing == Way.LIGHT) schedule.blink(message.key)
+    if (message.ringing == RingWay.LIGHT) schedule.blink(message.key)
   }
 
   private fun showInShade(message: PushedMessage): Boolean {

@@ -28,12 +28,12 @@ internal class Widgets(
     get() = manager?.isRequestPinAppWidgetSupported == true
 
   fun add(kind: String): Boolean {
-    val source = Source.entries.find { it.kind == kind } ?: return false
+    val source = WidgetSource.entries.find { it.kind == kind } ?: return false
     return manager?.requestPinAppWidget(ComponentName(context, providerOf(source)), null, null) == true
   }
 
   fun refreshSoon() {
-    if (Source.entries.any(::isUsed)) schedule.refreshWidgets()
+    if (WidgetSource.entries.any(::isUsed)) schedule.refreshWidgets()
   }
 
   suspend fun refreshNow(): Boolean {
@@ -44,7 +44,7 @@ internal class Widgets(
 
   private suspend fun fetchAll(): Boolean = refreshing.withLock {
     val hubUrl = settings.hubUrl
-    val answered = hubUrl == null || Source.entries.filter(::isUsed).map { fetch(hubUrl, it) }.all { it }
+    val answered = hubUrl == null || WidgetSource.entries.filter(::isUsed).map { fetch(hubUrl, it) }.all { it }
     paint()
     answered
   }
@@ -52,7 +52,7 @@ internal class Widgets(
   @Synchronized
   fun paint() {
     val painter = WidgetPainter(context, opensTheApp, now)
-    Source.entries.forEach { source ->
+    WidgetSource.entries.forEach { source ->
       val state = if (settings.hubUrl == null) WidgetState.NoHub else WidgetState.Known(saved(source))
       idsOf(source).forEach { id -> painter.paint(source, state, id) }
     }
@@ -60,26 +60,26 @@ internal class Widgets(
 
   fun showRunning(commandId: String) {
     val hubUrl = settings.hubUrl ?: return
-    val listing = saved(Source.COMMANDS)?.withRunning(commandId, timestamp(now())) ?: return
-    settings.rememberListing(hubUrl, Source.COMMANDS.setting, listing.toJson())
+    val listing = saved(WidgetSource.COMMANDS)?.withRunning(commandId, timestamp(now())) ?: return
+    settings.rememberListing(hubUrl, WidgetSource.COMMANDS.setting, listing.toJson())
     paint()
   }
 
   fun untilNextChange(): Long? = listOfNotNull(untilARequestExpires(), untilACommandMayHaveEnded()).minOrNull()
 
   private fun untilARequestExpires(): Long? {
-    if (!isUsed(Source.REQUESTS)) return null
-    val firstToExpire = saved(Source.REQUESTS)?.requests(now())?.firstOrNull() ?: return null
+    if (!isUsed(WidgetSource.REQUESTS)) return null
+    val firstToExpire = saved(WidgetSource.REQUESTS)?.requests(now())?.firstOrNull() ?: return null
     return firstToExpire.expiresAt - now() + 1_000
   }
 
   private fun untilACommandMayHaveEnded(): Long? {
-    if (!isUsed(Source.COMMANDS)) return null
-    val hasJustBegun = saved(Source.COMMANDS)?.commands().orEmpty().any { it.isRunning && now() - (it.ranAt ?: 0) < BEGINNING }
+    if (!isUsed(WidgetSource.COMMANDS)) return null
+    val hasJustBegun = saved(WidgetSource.COMMANDS)?.commands().orEmpty().any { it.isRunning && now() - (it.ranAt ?: 0) < BEGINNING }
     return WHILE_IT_BEGINS.takeIf { hasJustBegun }
   }
 
-  private suspend fun fetch(hubUrl: String, source: Source): Boolean {
+  private suspend fun fetch(hubUrl: String, source: WidgetSource): Boolean {
     val listing = hub.read(hubUrl, source.path, source.query)?.let { source.take(it, now()) }
       ?: saved(source)?.copy(missed = true)
       ?: Listing(takenAt = 0, items = emptyList(), missed = true)
@@ -87,22 +87,22 @@ internal class Widgets(
     return !listing.missed
   }
 
-  private fun saved(source: Source): Listing? = settings.listing(source.setting)?.let(Listing::read)
+  private fun saved(source: WidgetSource): Listing? = settings.listing(source.setting)?.let(Listing::read)
 
-  private fun WidgetPainter.paint(source: Source, state: WidgetState, id: Int) {
+  private fun WidgetPainter.paint(source: WidgetSource, state: WidgetState, id: Int) {
     val manager = manager ?: return
     val views = manager.getAppWidgetOptions(id).paintedFor { height ->
       when (source) {
-        Source.DEVICES -> devices(state, height)
-        Source.REQUESTS -> requests(state, height)
-        Source.COMMANDS -> commands(state, height)
+        WidgetSource.DEVICES -> devices(state, height)
+        WidgetSource.REQUESTS -> requests(state, height)
+        WidgetSource.COMMANDS -> commands(state, height)
       }
     }
     manager.updateAppWidget(id, views)
   }
 
-  private fun isUsed(source: Source) = idsOf(source).isNotEmpty()
+  private fun isUsed(source: WidgetSource) = idsOf(source).isNotEmpty()
 
-  private fun idsOf(source: Source): IntArray =
+  private fun idsOf(source: WidgetSource): IntArray =
     manager?.getAppWidgetIds(ComponentName(context, providerOf(source))) ?: IntArray(0)
 }

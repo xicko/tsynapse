@@ -28,7 +28,7 @@ class TagWriterTest {
       writer.write(activity, messageOf(CODE, "dev.example.tsynapse"), overwrite = false)
     }
     writer.found(tag)
-    assertEquals(Written.DONE, written.await())
+    assertEquals(WriteResult.DONE, written.await())
     writer.found(tag)
     assertEquals(1, sticker.writes)
   }
@@ -54,7 +54,7 @@ class TagWriterTest {
     }
     assertNull(first.await())
     writer.found(tag)
-    assertEquals(Written.DONE, second.await())
+    assertEquals(WriteResult.DONE, second.await())
     assertEquals(OTHER_CODE, codeIn(sticker.content))
   }
 }

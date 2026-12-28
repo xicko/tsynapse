@@ -9,7 +9,7 @@ import android.nfc.tech.NdefFormatable
 import java.io.Closeable
 import java.io.IOException
 
-internal enum class Written(val word: String) {
+internal enum class WriteResult(val word: String) {
   DONE("done"),
   HOLDS_TAG("holds-tag"),
   HOLDS_OTHER("holds-other"),
@@ -29,30 +29,30 @@ internal interface Sticker : Closeable {
   fun read(): NdefMessage?
 }
 
-internal fun writeOn(open: () -> Sticker?, message: NdefMessage, overwrite: Boolean): Written = try {
-  open()?.use { write(it, message, overwrite) } ?: Written.UNUSABLE
+internal fun writeOn(open: () -> Sticker?, message: NdefMessage, overwrite: Boolean): WriteResult = try {
+  open()?.use { write(it, message, overwrite) } ?: WriteResult.UNUSABLE
 } catch (_: IOException) {
-  Written.MOVED
+  WriteResult.MOVED
 } catch (_: FormatException) {
-  Written.MOVED
+  WriteResult.MOVED
 }
 
-private fun write(sticker: Sticker, message: NdefMessage, overwrite: Boolean): Written {
+private fun write(sticker: Sticker, message: NdefMessage, overwrite: Boolean): WriteResult {
   val content = sticker.content
   return when {
-    content == message -> Written.DONE
+    content == message -> WriteResult.DONE
 
-    !sticker.canBeWritten -> Written.READ_ONLY
+    !sticker.canBeWritten -> WriteResult.READ_ONLY
 
-    sticker.room < message.byteArrayLength -> Written.TOO_SMALL
+    sticker.room < message.byteArrayLength -> WriteResult.TOO_SMALL
 
-    !overwrite && codeIn(content) != null -> Written.HOLDS_TAG
+    !overwrite && codeIn(content) != null -> WriteResult.HOLDS_TAG
 
-    !overwrite && !isBlank(content) -> Written.HOLDS_OTHER
+    !overwrite && !isBlank(content) -> WriteResult.HOLDS_OTHER
 
     else -> {
       sticker.write(message)
-      if (sticker.read() == message) Written.DONE else Written.MOVED
+      if (sticker.read() == message) WriteResult.DONE else WriteResult.MOVED
     }
   }
 }

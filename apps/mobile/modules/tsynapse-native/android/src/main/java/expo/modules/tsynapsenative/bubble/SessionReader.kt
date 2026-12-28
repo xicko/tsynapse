@@ -7,18 +7,18 @@ private const val FEW_LINES = 3
 private const val MOST_NEW = 200
 private val spans = listOf(50, 200, 500)
 
-internal sealed interface Reading {
+internal sealed interface SessionReading {
   data class Found(
     val session: SessionNow,
     val lines: List<SessionLine>,
     val requests: List<PendingRequest>,
-  ) : Reading
+  ) : SessionReading
 
-  data class Gone(val isArchived: Boolean) : Reading
+  data class Gone(val isArchived: Boolean) : SessionReading
 
-  data class Refused(val detail: String?) : Reading
+  data class Refused(val detail: String?) : SessionReading
 
-  data object Away : Reading
+  data object Away : SessionReading
 }
 
 internal class SessionReader(private val api: SessionApi, private val sessionId: String) {
@@ -26,16 +26,16 @@ internal class SessionReader(private val api: SessionApi, private val sessionId:
   private var lines = emptyList<SessionLine>()
   private var toldSeen = 0L
 
-  suspend fun read(): Reading {
+  suspend fun read(): SessionReading {
     val session = when (val reply = api.session(sessionId)) {
       is HubReply.Given -> reply.value
-      is HubReply.Refused -> return if (reply.isMissing) Reading.Gone(false) else Reading.Refused(reply.detail)
-      HubReply.Away -> return Reading.Away
+      is HubReply.Refused -> return if (reply.isMissing) SessionReading.Gone(false) else SessionReading.Refused(reply.detail)
+      HubReply.Away -> return SessionReading.Away
     }
-    if (session.isArchived) return Reading.Gone(true)
-    if (!follow(session)) return Reading.Away
+    if (session.isArchived) return SessionReading.Gone(true)
+    if (!follow(session)) return SessionReading.Away
     val requests = if (session.state == WAITING) api.requests(sessionId) else HubReply.Given(emptyList())
-    return if (requests is HubReply.Given) Reading.Found(session, lines, requests.value) else Reading.Away
+    return if (requests is HubReply.Given) SessionReading.Found(session, lines, requests.value) else SessionReading.Away
   }
 
   suspend fun tellSeen(session: SessionNow) {

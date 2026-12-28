@@ -11,7 +11,7 @@ import expo.modules.tsynapsenative.animals.Animals
 import expo.modules.tsynapsenative.animals.enlarged
 import expo.modules.tsynapsenative.bubble.answerAction
 import expo.modules.tsynapsenative.look.noticeOn
-import expo.modules.tsynapsenative.ring.Way
+import expo.modules.tsynapsenative.ring.RingWay
 import expo.modules.tsynapsenative.ring.ring
 import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.ring.untilStopped
@@ -155,7 +155,7 @@ internal class MessageShade(
     builder.extras.putLong(SENT_AT, message.sentAt)
     val way = message.ringing ?: return builder.build()
     val ringing = builder.ring(context, message.key, way).build()
-    return if (way == Way.SOUND) ringing.untilStopped() else ringing
+    return if (way == RingWay.SOUND) ringing.untilStopped() else ringing
   }
 
   private fun animalOf(message: PushedMessage) =

@@ -21,7 +21,7 @@ private val harmlessActions = setOf(
 
 internal data class OfferedButton(val title: String, val isHarmless: Boolean)
 
-internal data class Offer(val isAnswerable: Boolean, val buttons: List<OfferedButton>) {
+internal data class OfferedActions(val isAnswerable: Boolean, val buttons: List<OfferedButton>) {
   fun addTo(json: JSONObject): JSONObject {
     if (isAnswerable) json.put("answerable", true)
     if (buttons.isNotEmpty()) json.put("buttons", JSONArray(buttons.map { it.toJson() }))
@@ -29,7 +29,7 @@ internal data class Offer(val isAnswerable: Boolean, val buttons: List<OfferedBu
   }
 
   companion object {
-    val none = Offer(isAnswerable = false, buttons = emptyList())
+    val none = OfferedActions(isAnswerable = false, buttons = emptyList())
   }
 }
 
@@ -38,7 +38,7 @@ private fun OfferedButton.toJson(): JSONObject {
   return if (isHarmless) json.put("harmless", true) else json
 }
 
-internal fun readOffer(notification: Notification): Offer = Offer(
+internal fun readOffer(notification: Notification): OfferedActions = OfferedActions(
   isAnswerable = answerAction(notification) != null,
   buttons = pressable(notification)
     .map { OfferedButton(it.name, it.semanticAction in harmlessActions) }

@@ -30,7 +30,7 @@ private val quick = Timing(
   lookEvery = 20,
 )
 
-internal class FakeCompany : Company {
+internal class FakeTransferJobs : TransferJobs {
   val requests = CopyOnWriteArrayList<Need>()
   val hurries = CopyOnWriteArrayList<Need>()
 
@@ -54,7 +54,7 @@ internal class TransfersFixture(
   val database = ServiceDatabase(context)
   val settings = ServiceSettings(database)
   val table = TransferTable(database)
-  val company = FakeCompany()
+  val jobs = FakeTransferJobs()
   val endings = CopyOnWriteArrayList<Ending>()
 
   @Volatile
@@ -103,7 +103,7 @@ internal class TransfersFixture(
       hub = link,
       scope = scope,
       wifi = wifi,
-      company = company,
+      jobs = jobs,
       timing = quick.copy(offers = offers),
       folders = folders,
       artist = { _, _ -> drawn },

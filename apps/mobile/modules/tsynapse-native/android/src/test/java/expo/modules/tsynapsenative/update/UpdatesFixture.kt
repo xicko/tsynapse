@@ -29,11 +29,11 @@ internal val releaseKey = "c".repeat(64)
 internal class FakeInstaller : Installer {
   override var isAllowed = true
   var problem: Exception? = null
-  var answer: Answer? = null
+  var answer: InstallResult? = null
   val installed = mutableListOf<String>()
   val awaited = mutableListOf<Boolean>()
 
-  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
+  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): InstallResult? {
     awaited += isAwaited
     problem?.let { throw it }
     installed += apk.readText()
@@ -134,14 +134,14 @@ internal class UpdatesFixture : AutoCloseable {
     hub.turn = { TestHub.json(turn.toString()) }
   }
 
-  fun follow(): Step {
+  fun follow(): UpdateStep {
     runBlocking { updates.follow() }
     return updates.view.value.step
   }
 
   fun androidSays(status: Int, message: String? = null, confirmation: Intent? = null) {
     val offer = checkNotNull(updates.view.value.offer)
-    updates.androidAnswered(Answer(status, offer.release, offer.sha256, message, confirmation))
+    updates.androidAnswered(InstallResult(status, offer.release, offer.sha256, message, confirmation))
   }
 
   fun asksToConfirm() =

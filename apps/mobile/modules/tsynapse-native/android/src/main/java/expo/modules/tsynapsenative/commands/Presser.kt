@@ -1,8 +1,8 @@
 package expo.modules.tsynapsenative.commands
 
 import expo.modules.tsynapsenative.hub.HubReply
-import expo.modules.tsynapsenative.tiles.Chosen
 import expo.modules.tsynapsenative.tiles.TileMemory
+import expo.modules.tsynapsenative.tiles.TileTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,13 +50,13 @@ internal class Presser(
 
   val face: StateFlow<CommandFace> = shown.asStateFlow()
 
-  val chosen: Chosen?
+  val chosen: TileTarget?
     get() = memory.chosen
 
   val mayRun: Boolean
     get() = face.value.canRun && !isLocked()
 
-  fun choose(command: Chosen) {
+  fun choose(command: TileTarget) {
     memory.choose(command)
     shown.value = CommandFace(CommandLook.ASKING, command.name)
   }
@@ -93,7 +93,7 @@ internal class Presser(
     }
   }
 
-  private fun forget(command: Chosen): CommandFace {
+  private fun forget(command: TileTarget): CommandFace {
     memory.replace(command, null)
     return CommandFace(CommandLook.NOTHING_CHOSEN)
   }
@@ -104,8 +104,8 @@ internal class Presser(
     return faceOf(command, before = null)
   }
 
-  private fun faceOf(command: SavedCommand, before: Chosen?): CommandFace {
-    memory.replace(before, Chosen(command.id, command.name))
+  private fun faceOf(command: SavedCommand, before: TileTarget?): CommandFace {
+    memory.replace(before, TileTarget(command.id, command.name))
     val look = when {
       command.waitsForYes -> CommandLook.WAITS_FOR_YES
       command.isRunning -> CommandLook.RUNNING

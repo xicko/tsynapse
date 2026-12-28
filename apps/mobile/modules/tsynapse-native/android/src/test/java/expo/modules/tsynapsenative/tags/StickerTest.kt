@@ -17,7 +17,7 @@ class StickerTest {
   private val message = messageOf(CODE, APP)
   private val link = NdefMessage(NdefRecord.createUri("https://example.com"))
 
-  private fun put(sticker: FakeSticker, overwrite: Boolean = false): Written {
+  private fun put(sticker: FakeSticker, overwrite: Boolean = false): WriteResult {
     val written = writeOn({ sticker }, message, overwrite)
     assertTrue("the sticker is closed", sticker.isClosed)
     return written
@@ -27,19 +27,19 @@ class StickerTest {
   fun `an empty sticker is written and read again`() {
     for (content in listOf(null, NdefMessage(NdefRecord(NdefRecord.TNF_EMPTY, null, null, null)))) {
       val sticker = FakeSticker(content)
-      assertEquals(Written.DONE, put(sticker))
+      assertEquals(WriteResult.DONE, put(sticker))
       assertEquals(CODE, codeIn(sticker.content))
     }
   }
 
   @Test
   fun `what is on a sticker goes only after a yes`() {
-    for ((content, answer) in listOf(link to Written.HOLDS_OTHER, messageOf(OTHER_CODE, APP) to Written.HOLDS_TAG)) {
+    for ((content, answer) in listOf(link to WriteResult.HOLDS_OTHER, messageOf(OTHER_CODE, APP) to WriteResult.HOLDS_TAG)) {
       val sticker = FakeSticker(content)
       assertEquals(answer, put(sticker))
       assertEquals(0, sticker.writes)
       assertEquals(content, sticker.content)
-      assertEquals(Written.DONE, put(sticker, overwrite = true))
+      assertEquals(WriteResult.DONE, put(sticker, overwrite = true))
       assertEquals(message, sticker.content)
     }
   }
@@ -47,27 +47,27 @@ class StickerTest {
   @Test
   fun `a sticker that has the code already is done`() {
     val sticker = FakeSticker(message, canBeWritten = false)
-    assertEquals(Written.DONE, put(sticker))
+    assertEquals(WriteResult.DONE, put(sticker))
     assertEquals(0, sticker.writes)
   }
 
   @Test
   fun `a sticker that cannot take the code is left alone`() {
     val answers = mapOf(
-      FakeSticker(link, canBeWritten = false) to Written.READ_ONLY,
-      FakeSticker(room = message.byteArrayLength - 1) to Written.TOO_SMALL,
+      FakeSticker(link, canBeWritten = false) to WriteResult.READ_ONLY,
+      FakeSticker(room = message.byteArrayLength - 1) to WriteResult.TOO_SMALL,
     )
     for ((sticker, answer) in answers) {
       assertEquals(answer, put(sticker, overwrite = true))
       assertEquals(0, sticker.writes)
     }
-    assertEquals(Written.UNUSABLE, writeOn({ null }, message, overwrite = true))
+    assertEquals(WriteResult.UNUSABLE, writeOn({ null }, message, overwrite = true))
   }
 
   @Test
   fun `a sticker that was lifted too early can be tried again`() {
-    assertEquals(Written.MOVED, put(FakeSticker(isLiftedWhileWriting = true)))
-    assertEquals(Written.MOVED, writeOn({ throw IOException("too far away") }, message, overwrite = false))
-    assertEquals(Written.MOVED, writeOn({ throw FormatException("half a message") }, message, overwrite = false))
+    assertEquals(WriteResult.MOVED, put(FakeSticker(isLiftedWhileWriting = true)))
+    assertEquals(WriteResult.MOVED, writeOn({ throw IOException("too far away") }, message, overwrite = false))
+    assertEquals(WriteResult.MOVED, writeOn({ throw FormatException("half a message") }, message, overwrite = false))
   }
 }

@@ -29,7 +29,7 @@ class TransferNoticeTest {
   private val manager = context.getSystemService(NotificationManager::class.java)
   private val notice = TransferNotice(context, { running }, beforeFirst = 1, betweenLooks = 5)
   private val film = Transfer("film", Direction.UPLOAD, "http://hub.test", "film.mp4", 1_000 * MIB, 0)
-  private var running = listOf(Pictured(film, Shown(Phase.MOVING, 450 * MIB, 5 * MIB)))
+  private var running = listOf(ShownTransfer(film, Shown(Phase.MOVING, 450 * MIB, 5 * MIB)))
 
   private fun granted() = shadowOf(context as android.app.Application)
     .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -66,7 +66,7 @@ class TransferNoticeTest {
   @Test
   fun `counts several files and offers to pause all of them`() {
     val photo = Transfer("photo", Direction.UPLOAD, "http://hub.test", "photo.jpg", 1_000 * MIB, 1)
-    val content = notice.contentOf(running + Pictured(photo, Shown(Phase.QUEUED, 0)))
+    val content = notice.contentOf(running + ShownTransfer(photo, Shown(Phase.QUEUED, 0)))
     assertEquals("2 files", content.title)
     assertEquals("22%, 5 MB/s, 5 min left", content.text)
     assertNull(content.onlyEntry)
@@ -76,21 +76,21 @@ class TransferNoticeTest {
   fun `one line for what is sent together, with all its files`() {
     val trip = SentGroup("trip-0001", "Trip", 40, 4_000 * MIB)
     fun inTrip(id: String, change: Transfer.() -> Transfer = { this }) = film.copy(id = id, group = trip).change()
-    val moving = Pictured(inTrip("a"), Shown(Phase.MOVING, 500 * MIB, 5 * MIB))
-    val queued = Pictured(inTrip("b"), Shown(Phase.QUEUED, 0))
-    val paused = Pictured(inTrip("c") { copy(state = State.PAUSED) }, Shown(Phase.QUEUED, 0))
+    val moving = ShownTransfer(inTrip("a"), Shown(Phase.MOVING, 500 * MIB, 5 * MIB))
+    val queued = ShownTransfer(inTrip("b"), Shown(Phase.QUEUED, 0))
+    val paused = ShownTransfer(inTrip("c") { copy(state = State.PAUSED) }, Shown(Phase.QUEUED, 0))
     val content = notice.contentOf(listOf(moving, queued, paused))
     assertEquals("Trip", content.title)
     assertEquals("37%, 5 MB/s, 8 min left", content.text)
     assertEquals("Upload, 37 of 40 files", content.about)
     assertEquals("upload/trip-0001", content.onlyEntry)
-    val other = Pictured(film.copy(id = "other"), Shown(Phase.QUEUED, 0))
+    val other = ShownTransfer(film.copy(id = "other"), Shown(Phase.QUEUED, 0))
     assertEquals("3 files", notice.contentOf(listOf(moving, queued, paused, other)).title)
   }
 
   @Test
   fun `says what a transfer waits for`() {
-    fun textIn(phase: Phase) = notice.contentOf(listOf(Pictured(film, Shown(phase, 0)))).text
+    fun textIn(phase: Phase) = notice.contentOf(listOf(ShownTransfer(film, Shown(phase, 0)))).text
     assertEquals("0%, waiting for the hub", textIn(Phase.WAITING))
     assertEquals("0%, reading the file", textIn(Phase.CHECKING))
     assertEquals("0%, connecting to the other device", textIn(Phase.CONNECTING))
@@ -100,7 +100,7 @@ class TransferNoticeTest {
   @Test
   fun `updates what is shown`() {
     granted()
-    followUntil({ running = listOf(Pictured(film, Shown(Phase.MOVING, 900 * MIB, 5 * MIB))) }) { shown() != null }
+    followUntil({ running = listOf(ShownTransfer(film, Shown(Phase.MOVING, 900 * MIB, 5 * MIB))) }) { shown() != null }
     assertEquals("90%, 5 MB/s, less than a minute left", shown()?.text(NotificationCompat.EXTRA_TEXT))
   }
 
@@ -234,7 +234,7 @@ class TransferNoticeTest {
   @Test
   fun `leaves out what waits for Wi-Fi while something else moves`() {
     val waiting = film.copy(id = "waiting", name = "waiting.mp4")
-    running = running + Pictured(waiting, Shown(Phase.WAITING_FOR_WIFI, 0))
+    running = running + ShownTransfer(waiting, Shown(Phase.WAITING_FOR_WIFI, 0))
     assertEquals("film.mp4", firstDrawn().text(NotificationCompat.EXTRA_TITLE))
   }
 

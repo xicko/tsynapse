@@ -55,15 +55,15 @@ class UpdateQuestionTest {
 
   @Test
   fun `a phone that nobody uses asks first and installs after ten minutes without an answer`() {
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertEquals(QUESTION, title())
     assertEquals(listOf("Update now", "Later"), notice()?.actions?.map { it.title })
     assertEquals(1, test.plans.later)
     test.minutesPass(9)
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertEquals(1, test.plans.later)
     test.minutesPass(1)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(false), test.installer.awaited)
     test.updates.wasReplaced()
     assertEquals("tsynapse is updated", title())
@@ -76,13 +76,13 @@ class UpdateQuestionTest {
     assertEquals(UpdateAction.LATER, UpdateAction.of(later))
     test.updates.putOff(checkNotNull(later.getStringExtra("sha256")))
     assertNull(notice())
-    assertEquals(Step.PUT_OFF, test.updates.view.value.step)
+    assertEquals(UpdateStep.PUT_OFF, test.updates.view.value.step)
     test.minutesPass(60)
     test.updates = test.startProcess()
-    assertEquals(Step.PUT_OFF, test.follow())
+    assertEquals(UpdateStep.PUT_OFF, test.follow())
     assertNull(notice())
     test.aDayPasses()
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertEquals(QUESTION, title())
     assertTrue(test.installer.installed.isEmpty())
   }
@@ -94,7 +94,7 @@ class UpdateQuestionTest {
     assertEquals(UpdateAction.NOW, UpdateAction.of(now))
     test.updates.installFromNotice(checkNotNull(now.getStringExtra("release")))
     assertEquals("tsynapse is being updated", title())
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(true), test.installer.awaited)
     test.androidSays(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, "INSTALL_FAILED_OLDER_SDK")
     assertEquals("tsynapse was not updated", title())
@@ -107,12 +107,12 @@ class UpdateQuestionTest {
     test.rest.hasUnfinishedWork = true
     test.updates.installFromNotice("2026-12-24-ba9876543210")
     assertEquals("Update tsynapse anyway?", title())
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertTrue(test.installer.installed.isEmpty())
     val anyway = intentOf("Update anyway")
     assertEquals(UpdateAction.ANYWAY, UpdateAction.of(anyway))
     test.updates.installAnyway(checkNotNull(anyway.getStringExtra("release")))
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
@@ -120,13 +120,13 @@ class UpdateQuestionTest {
     test.follow()
     test.updates.installFromNotice("2026-12-24-ba9876543210")
     test.updates.appIsInFront(true)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals("tsynapse is being updated", title())
     test.asksToConfirm()
     assertNull(notice())
     test.androidSays(PackageInstaller.STATUS_FAILURE_ABORTED, "User rejected permissions")
     test.hub.list = { TestHub.problem(503) }
-    assertEquals(Step.HUB_AWAY, test.follow())
+    assertEquals(UpdateStep.HUB_AWAY, test.follow())
     assertNull(notice())
   }
 
@@ -135,21 +135,21 @@ class UpdateQuestionTest {
     test.follow()
     test.updates.installFromNotice("2026-12-24-ba9876543210")
     test.hub.list = { TestHub.problem(503) }
-    assertEquals(Step.HUB_AWAY, test.follow())
+    assertEquals(UpdateStep.HUB_AWAY, test.follow())
     assertEquals("tsynapse was not updated", title())
   }
 
   @Test
   fun `with the switch off it asks once a day and never installs by itself`() {
     test.updates.isByItself = false
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertEquals(QUESTION, title())
     notifications.cancelAll()
     test.minutesPass(60)
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertNull(notice())
     test.aDayPasses()
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertEquals(QUESTION, title())
     assertTrue(test.hub.ranges.isEmpty() && test.installer.installed.isEmpty())
     assertEquals(0, test.plans.later)
@@ -158,12 +158,12 @@ class UpdateQuestionTest {
   @Test
   fun `the open app asks itself, so no notification is shown`() {
     test.updates.appIsInFront(true)
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertNull(notice())
     test.updates.later()
-    assertEquals(Step.PUT_OFF, test.follow())
+    assertEquals(UpdateStep.PUT_OFF, test.follow())
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
@@ -176,16 +176,16 @@ class UpdateQuestionTest {
   @Test
   fun `later does not stop an install that already runs`() {
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.updates.later()
-    assertEquals(Step.INSTALLING, test.updates.view.value.step)
+    assertEquals(UpdateStep.INSTALLING, test.updates.view.value.step)
   }
 
   @Test
   fun `later and the switch still count while the new version loads, however long that takes`() {
     val answers = mapOf(
-      Step.PUT_OFF to { test.updates.putOff(test.digest) },
-      Step.SWITCHED_OFF to { test.updates.isByItself = false },
+      UpdateStep.PUT_OFF to { test.updates.putOff(test.digest) },
+      UpdateStep.SWITCHED_OFF to { test.updates.isByItself = false },
     )
     for ((step, answer) in answers) {
       test.hub.beforeContent = {
@@ -200,7 +200,7 @@ class UpdateQuestionTest {
     assertEquals(2, test.hub.ranges.size)
     assertTrue(test.installer.installed.isEmpty())
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
@@ -239,18 +239,18 @@ class UpdateQuestionTest {
   fun `an app that ended twice offers the new version while it is in front, and again after later`() {
     test.follow()
     test.updates.later()
-    assertEquals(Step.PUT_OFF, test.follow())
+    assertEquals(UpdateStep.PUT_OFF, test.follow())
     endsAt(2, 1)
     test.updates.processStarted()
     assertEquals(1, test.plans.now)
     test.updates.appIsInFront(true)
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     test.updates.appIsInFront(false)
     test.updates.appIsInFront(true)
     assertEquals(REPAIR, title())
     assertEquals(listOf("Update now", "Later"), notice()?.actions?.map { it.title })
     test.updates.installFromNotice("2026-12-24-ba9876543210")
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
@@ -259,12 +259,12 @@ class UpdateQuestionTest {
     endsAt(2, 1)
     test.updates.processStarted()
     test.updates.appIsInFront(true)
-    assertEquals(Step.WAITS_FOR_WIFI, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_WIFI, test.follow())
     assertEquals(REPAIR, title())
     test.updates.putOff(test.digest)
     test.memory.isByItself = false
     test.updates.offerRepair()
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertEquals(REPAIR, title())
   }
 

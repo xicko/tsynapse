@@ -18,7 +18,7 @@ private val untilTheHubIsNewer = TimeUnit.HOURS.toMillis(1)
 
 private enum class Step { MORE, DONE, FAILED }
 
-internal class Delivery(
+internal class OutboxDelivery(
   private val outbox: Outbox,
   private val hub: HubLink,
   private val sent: SentReport,

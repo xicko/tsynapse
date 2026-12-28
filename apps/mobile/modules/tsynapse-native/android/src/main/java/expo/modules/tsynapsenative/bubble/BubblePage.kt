@@ -114,7 +114,7 @@ internal class BubblePage(private val activity: Activity, private val actions: P
     state.text = detail?.let(::revealHidden) ?: activity.getString(R.string.tsynapse_bubble_hub_away)
   }
 
-  fun show(found: Reading.Found) {
+  fun show(found: SessionReading.Found) {
     val isFirst = lines.isEmpty
     title.text = revealHidden(found.session.title)
     state.text = describe(found.session)

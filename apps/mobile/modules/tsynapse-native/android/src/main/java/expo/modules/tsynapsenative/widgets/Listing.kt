@@ -13,7 +13,7 @@ internal const val STATUS = "status"
 internal const val RAN_AT = "ranAt"
 internal const val CHARACTER = "character"
 
-internal enum class Source(
+internal enum class WidgetSource(
   val kind: String,
   val setting: String,
   val path: String,

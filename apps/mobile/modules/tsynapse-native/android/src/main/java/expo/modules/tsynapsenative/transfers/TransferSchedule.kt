@@ -21,7 +21,7 @@ private val firstPause = TimeUnit.SECONDS.toMillis(30)
 internal class TransferSchedule(
   private val context: Context,
   private val jobs: JobScheduler? = ownJobs(context),
-) : Company {
+) : TransferJobs {
 
   override fun request(need: Need) {
     if (hasJob(need) || startsJob(need)) return

@@ -30,7 +30,7 @@ internal class WidgetPainter(
 
   fun devices(state: WidgetState, height: Float): RemoteViews {
     val devices = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
-    val frame = frame(Source.DEVICES, state, R.string.tsynapse_widget_devices)
+    val frame = frame(WidgetSource.DEVICES, state, R.string.tsynapse_widget_devices)
     if (devices.isNotEmpty()) {
       val online = devices.count { it.online }
       frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_online, online))
@@ -40,7 +40,7 @@ internal class WidgetPainter(
 
   fun requests(state: WidgetState, height: Float): RemoteViews {
     val requests = (state as? WidgetState.Known)?.listing?.requests(now()).orEmpty()
-    val frame = frame(Source.REQUESTS, state, R.string.tsynapse_widget_requests)
+    val frame = frame(WidgetSource.REQUESTS, state, R.string.tsynapse_widget_requests)
     if (requests.isNotEmpty()) {
       frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_waiting, requests.size))
     }
@@ -49,11 +49,11 @@ internal class WidgetPainter(
 
   fun commands(state: WidgetState, height: Float): RemoteViews {
     val commands = (state as? WidgetState.Known)?.listing?.commands().orEmpty()
-    val frame = frame(Source.COMMANDS, state, R.string.tsynapse_widget_commands)
+    val frame = frame(WidgetSource.COMMANDS, state, R.string.tsynapse_widget_commands)
     return frame.fill(commands.map(::row), state, height, R.string.tsynapse_widget_no_commands)
   }
 
-  private fun frame(source: Source, state: WidgetState, @StringRes title: Int): RemoteViews {
+  private fun frame(source: WidgetSource, state: WidgetState, @StringRes title: Int): RemoteViews {
     val takenAt = (state as? WidgetState.Known)?.listing?.takenAt?.takeIf { it > 0 }
     return layout(R.layout.tsynapse_widget).apply {
       setTextViewText(R.id.tsynapse_widget_title, text(title))
@@ -172,10 +172,10 @@ internal class WidgetPainter(
   private fun open(kind: String, id: String, target: Map<String, String>) =
     openAppIntent(context, "widget-$kind-$id", target)
 
-  private fun pageOf(source: Source): Map<String, String> = when (source) {
-    Source.DEVICES -> mapOf("category" to "devices")
-    Source.REQUESTS -> mapOf("category" to "agents")
-    Source.COMMANDS -> pageOf(commandId = null)
+  private fun pageOf(source: WidgetSource): Map<String, String> = when (source) {
+    WidgetSource.DEVICES -> mapOf("category" to "devices")
+    WidgetSource.REQUESTS -> mapOf("category" to "agents")
+    WidgetSource.COMMANDS -> pageOf(commandId = null)
   }
 
   private fun RemoteViews.show(id: Int, text: String? = null) {

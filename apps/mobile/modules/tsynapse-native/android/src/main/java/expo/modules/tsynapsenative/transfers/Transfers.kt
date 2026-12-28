@@ -27,7 +27,7 @@ import java.net.InetAddress
 private const val MOST_ENDINGS = 1_024
 private const val COPYING = 3_600_000L
 
-internal data class Pictured(val transfer: Transfer, val shown: Shown)
+internal data class ShownTransfer(val transfer: Transfer, val shown: Shown)
 
 internal data class Ending(val transfer: Transfer, val outcome: Outcome)
 
@@ -62,7 +62,7 @@ internal class Transfers(
   private val hub: HubLink,
   private val scope: CoroutineScope,
   wifi: WifiRule,
-  company: Company = TransferSchedule(context),
+  jobs: TransferJobs = TransferSchedule(context),
   timing: Timing = Timing(),
   private val folders: PhoneFolders = PhoneFolders(context),
   artist: Artist = PhoneArtist(context.contentResolver),
@@ -112,7 +112,7 @@ internal class Transfers(
     lastStop = LastStop(context, settings),
     hubUrl = settings::hubUrl,
     scope = scope,
-    company = company,
+    jobs = jobs,
     lookEvery = timing.lookEvery,
   )
 
@@ -135,8 +135,8 @@ internal class Transfers(
   private val hubUrl: String
     get() = settings.hubUrl.orEmpty()
 
-  fun now(): List<Pictured> =
-    table.ofHub(hubUrl).filter { it.state != State.CANCELLED }.map { Pictured(it, board.of(it)) }
+  fun now(): List<ShownTransfer> =
+    table.ofHub(hubUrl).filter { it.state != State.CANCELLED }.map { ShownTransfer(it, board.of(it)) }
 
   suspend fun upload(id: String, chosen: Chosen, delivery: Delivery = Delivery()) {
     val source = keep(chosen)

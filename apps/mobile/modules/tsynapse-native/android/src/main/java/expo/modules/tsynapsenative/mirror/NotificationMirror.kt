@@ -16,7 +16,7 @@ internal class NotificationMirror(
   private val filter: NotificationFilter,
   private val reader: NotificationReader,
   private val keeper: NotificationKeeper,
-  private val delivery: Delivery,
+  private val delivery: OutboxDelivery,
   private val pause: DeliveryPause,
   private val scope: CoroutineScope,
   private val inOrder: CoroutineDispatcher,

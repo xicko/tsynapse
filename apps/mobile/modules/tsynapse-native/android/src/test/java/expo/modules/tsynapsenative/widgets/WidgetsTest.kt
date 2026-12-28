@@ -87,7 +87,7 @@ class WidgetsTest {
     .put("createdAt", timestamp(now))
     .put("expiresAt", timestamp(expiresAt))
 
-  private fun add(source: Source, height: Float? = null): Int {
+  private fun add(source: WidgetSource, height: Float? = null): Int {
     val id = shadowOf(manager).createWidget(providerOf(source), R.layout.tsynapse_widget)
     if (height != null) {
       val sizes = Bundle().apply {
@@ -136,7 +136,7 @@ class WidgetsTest {
       device("laptop", online = true, battery = battery(83, charging = true)),
     )
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     refresh()
     assertEquals(listOf("laptop", "Tablet", "a server", "just gone", "long away"), rows(id).map { it.first() })
     assertEquals(listOf("laptop", "83%"), rows(id)[0])
@@ -152,7 +152,7 @@ class WidgetsTest {
       device("old", online = true, battery = battery(12, measuredAt = now - HOURS.toMillis(7))),
     )
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     refresh()
     val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
     val marks = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(R.id.tsynapse_widget_level_low).visibility }
@@ -165,12 +165,12 @@ class WidgetsTest {
     val config = JSONObject().put("character", "penguin").put("macAddress", "00:00:5e:00:53:01")
     devices = listOf(device("a desk", online = true).put("config", config), device("b phone", online = true))
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     refresh()
     val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
     val animals = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(R.id.tsynapse_widget_animal).visibility }
     assertEquals(listOf(View.VISIBLE, View.GONE), animals)
-    val kept = checkNotNull(services.settings.listing(Source.DEVICES.setting))
+    val kept = checkNotNull(services.settings.listing(WidgetSource.DEVICES.setting))
     assertTrue(kept.contains("penguin"))
     assertFalse(kept.contains("00:00:5e:00:53:01"))
   }
@@ -183,7 +183,7 @@ class WidgetsTest {
       device("pocket", online = true, battery = battery(62)),
     )
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     refresh()
     val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
     fun shown(sign: Int) = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(sign).visibility == View.VISIBLE }
@@ -197,9 +197,9 @@ class WidgetsTest {
   fun `shows as many rows as fit and says how many are left`() {
     devices = List(5) { device("device $it", online = true) }
     services.useHub(test.hub.url)
-    val tall = add(Source.DEVICES, height = 300f)
-    val middle = add(Source.DEVICES, height = 160f)
-    val flat = add(Source.DEVICES, height = 60f)
+    val tall = add(WidgetSource.DEVICES, height = 300f)
+    val middle = add(WidgetSource.DEVICES, height = 160f)
+    val flat = add(WidgetSource.DEVICES, height = 60f)
     refresh()
     assertEquals(5 to null, rows(tall).size to note(tall))
     assertEquals(1 to "4 more", rows(middle).size to note(middle))
@@ -214,7 +214,7 @@ class WidgetsTest {
       request("plans", "plan", now + MINUTES.toMillis(9), kind = "plan"),
     )
     services.useHub(test.hub.url)
-    val id = add(Source.REQUESTS, height = 400f)
+    val id = add(WidgetSource.REQUESTS, height = 400f)
     refresh()
     assertEquals(listOf("Asks you something", "Has a plan to read"), rows(id).map { it.first() })
   }
@@ -227,11 +227,11 @@ class WidgetsTest {
       request("first", "Bash", now + MINUTES.toMillis(4)),
     )
     services.useHub(test.hub.url)
-    val id = add(Source.REQUESTS, height = 400f)
+    val id = add(WidgetSource.REQUESTS, height = 400f)
     refresh()
     assertEquals(listOf("Wants to use Bash", "Wants to use Write"), rows(id).map { it.first() })
     assertEquals("2 waiting", text(id, R.id.tsynapse_widget_summary))
-    assertFalse(checkNotNull(services.settings.listing(Source.REQUESTS.setting)).contains("nobody may read"))
+    assertFalse(checkNotNull(services.settings.listing(WidgetSource.REQUESTS.setting)).contains("nobody may read"))
     assertEquals(1, test.active("late-widgets").size)
   }
 
@@ -239,7 +239,7 @@ class WidgetsTest {
   fun `keeps the last list when the hub is away and says so`() {
     devices = listOf(device("laptop", online = true))
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     refresh()
     test.hub.respond = { TestHub.problem(503) }
     refresh()
@@ -253,7 +253,7 @@ class WidgetsTest {
   @Test
   fun `asks again by itself while the hub is away`() = runBlocking {
     services.useHub(test.hub.url)
-    add(Source.DEVICES)
+    add(WidgetSource.DEVICES)
     val worker = TestListenableWorkerBuilder<WidgetWorker>(context).build()
     test.hub.respond = { TestHub.problem(503) }
     assertEquals(Result.retry(), worker.doWork())
@@ -264,7 +264,7 @@ class WidgetsTest {
   @Test
   fun `a new network refreshes them`() {
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     devices = listOf(device("laptop", online = true))
     val networks = shadowOf(context.getSystemService(ConnectivityManager::class.java))
     networks.networkCallbacks.forEach { it.onAvailable(ShadowNetwork.newInstance(7)) }
@@ -273,8 +273,8 @@ class WidgetsTest {
 
   @Test
   fun `has its own text without a hub, before the first answer and without entries`() {
-    val devicesId = add(Source.DEVICES)
-    val requestsId = add(Source.REQUESTS)
+    val devicesId = add(WidgetSource.DEVICES)
+    val requestsId = add(WidgetSource.REQUESTS)
     services.widgets.paint()
     assertEquals("Open tsynapse to connect to your hub", note(devicesId))
     val mayAnswer = CountDownLatch(1)
@@ -294,7 +294,7 @@ class WidgetsTest {
   fun `forgets the devices of a hub that is no longer used`() {
     devices = listOf(device("laptop", online = true))
     services.useHub(test.hub.url)
-    val id = add(Source.DEVICES, height = 400f)
+    val id = add(WidgetSource.DEVICES, height = 400f)
     refresh()
     services.useHub("http://127.0.0.1:1")
     assertEquals(emptyList<List<String>>(), rows(id))
@@ -308,7 +308,7 @@ class WidgetsTest {
     services.widgets.refreshSoon()
     assertEquals(emptyList<String>(), asked())
     assertEquals(0, test.work("widgets").size)
-    add(Source.DEVICES)
+    add(WidgetSource.DEVICES)
     services.widgets.refreshSoon()
     waitForWork()
     assertEquals(1, test.work("widgets").size)
@@ -332,10 +332,10 @@ class WidgetsTest {
     services.appLock.use(null)
     jobs = listOf(jobAnswer("web", "Restart"), jobAnswer("c", "Stand up", kind = "reminder"), jobAnswer("all", "Clean", asksFirst = true))
     services.useHub(test.hub.url)
-    val id = add(Source.COMMANDS, height = 400f)
+    val id = add(WidgetSource.COMMANDS, height = 400f)
     refresh()
     assertEquals(listOf(listOf("Clean"), listOf("Restart")), rows(id))
-    assertFalse(services.settings.listing(Source.COMMANDS.setting).orEmpty().contains("nobody may read"))
+    assertFalse(services.settings.listing(WidgetSource.COMMANDS.setting).orEmpty().contains("nobody may read"))
 
     jobs = listOf(jobAnswer("web", "Restart", status = "running", startedAt = timestamp(now)))
     press(id, row = 1)
@@ -356,7 +356,7 @@ class WidgetsTest {
     services.appLock.use(null)
     jobs = listOf(jobAnswer("web", "Restart", asksFirst = true))
     services.useHub(test.hub.url)
-    val id = add(Source.COMMANDS, height = 400f)
+    val id = add(WidgetSource.COMMANDS, height = 400f)
     refresh()
     press(id, row = 0)
     services.appLock.use(5)

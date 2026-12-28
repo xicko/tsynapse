@@ -36,7 +36,7 @@ class UpdatesTest {
 
   @Test
   fun `a newer version of the release is downloaded and installed`() {
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(app), test.installer.installed)
     assertEquals("2026-12-24-ba9876543210", test.updates.view.value.offer?.release)
     assertTrue(shownNotices().isEmpty())
@@ -46,19 +46,19 @@ class UpdatesTest {
   fun `a hub without an app for this phone changes nothing`() {
     val older = JSONObject().put("version", "1.2.3").put("items", JSONArray())
     test.answers(older)
-    assertEquals(Step.NOT_OFFERED, test.follow())
+    assertEquals(UpdateStep.NOT_OFFERED, test.follow())
     test.offers { put("arch", "amd64") }
-    assertEquals(Step.NOT_OFFERED, test.follow())
+    assertEquals(UpdateStep.NOT_OFFERED, test.follow())
     test.offers { put("os", "darwin") }
-    assertEquals(Step.NOT_OFFERED, test.follow())
+    assertEquals(UpdateStep.NOT_OFFERED, test.follow())
     test.offers { put("name", "../../databases/services") }
-    assertEquals(Step.NOT_OFFERED, test.follow())
+    assertEquals(UpdateStep.NOT_OFFERED, test.follow())
     test.hub.list = { TestHub.problem(404) }
-    assertEquals(Step.NOT_OFFERED, test.follow())
+    assertEquals(UpdateStep.NOT_OFFERED, test.follow())
     test.hub.list = { MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html").setBody("a hotel") }
-    assertEquals(Step.HUB_AWAY, test.follow())
+    assertEquals(UpdateStep.HUB_AWAY, test.follow())
     test.hub.list = { TestHub.problem(503) }
-    assertEquals(Step.HUB_AWAY, test.follow())
+    assertEquals(UpdateStep.HUB_AWAY, test.follow())
     assertTrue(test.hub.ranges.isEmpty() && test.installer.installed.isEmpty())
   }
 
@@ -66,7 +66,7 @@ class UpdatesTest {
   fun `the same version and an older one are not installed`() {
     for (offered in listOf(100, 99)) {
       test.offers { put("versionCode", offered) }
-      assertEquals(Step.CURRENT, test.follow())
+      assertEquals(UpdateStep.CURRENT, test.follow())
     }
     assertTrue(test.hub.ranges.isEmpty())
   }
@@ -75,10 +75,10 @@ class UpdatesTest {
   fun `an app with another key does not follow`() {
     test.packages.own = test.packages.own.copy(certificates = setOf("d".repeat(64)))
     test.updates.installNow()
-    assertEquals(Step.OTHER_KEY, test.follow())
+    assertEquals(UpdateStep.OTHER_KEY, test.follow())
     test.packages.own = test.packages.own.copy(certificates = setOf(releaseKey), isTestBuild = true)
     test.updates.installNow()
-    assertEquals(Step.TEST_BUILD, test.follow())
+    assertEquals(UpdateStep.TEST_BUILD, test.follow())
     assertTrue(test.hub.ranges.isEmpty() && test.installer.installed.isEmpty())
   }
 
@@ -96,7 +96,7 @@ class UpdatesTest {
     for (found in wrong) {
       test.packages.offered = found
       test.aDayPasses()
-      assertEquals("$found", Step.UNTRUSTED, test.follow())
+      assertEquals("$found", UpdateStep.UNTRUSTED, test.follow())
     }
     assertTrue(test.installer.installed.isEmpty())
     assertEquals(wrong.size, test.hub.ranges.size)
@@ -105,10 +105,10 @@ class UpdatesTest {
   @Test
   fun `an app that cannot be trusted is not fetched again all day`() {
     test.packages.offered = null
-    repeat(3) { assertEquals(Step.UNTRUSTED, test.follow()) }
+    repeat(3) { assertEquals(UpdateStep.UNTRUSTED, test.follow()) }
     assertEquals(1, test.hub.ranges.size)
     test.updates.installNow()
-    assertEquals(Step.UNTRUSTED, test.follow())
+    assertEquals(UpdateStep.UNTRUSTED, test.follow())
     assertEquals(2, test.hub.ranges.size)
   }
 
@@ -116,48 +116,48 @@ class UpdatesTest {
   fun `nothing happens with the switch off, but a press still installs`() {
     test.updates.isByItself = false
     assertEquals(1, test.plans.now)
-    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertEquals(UpdateStep.SWITCHED_OFF, test.follow())
     assertTrue(test.hub.ranges.isEmpty())
     test.updates.installNow()
     assertEquals(2, test.plans.now)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(app), test.installer.installed)
   }
 
   @Test
   fun `waits while the app is open and some time after it`() {
     test.updates.appIsInFront(true)
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertEquals(0, test.plans.later)
     test.updates.appIsInFront(false)
     assertEquals(1, test.plans.later)
     test.uptime += TimeUnit.MINUTES.toMillis(9)
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     test.uptime += TimeUnit.MINUTES.toMillis(1)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(1, test.hub.ranges.size)
   }
 
   @Test
   fun `waits for transfers and for what was typed`() {
     test.transfersMove = true
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     test.transfersMove = false
     test.rest.hasUnfinishedWork = true
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     assertTrue(test.installer.installed.isEmpty())
     test.rest.hasUnfinishedWork = false
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
   fun `a press installs at once, also over mobile data and with the app open`() {
     test.isMetered = true
     test.updates.appIsInFront(true)
-    assertEquals(Step.WAITS_FOR_WIFI, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_WIFI, test.follow())
     assertTrue(test.hub.ranges.isEmpty())
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(app), test.installer.installed)
   }
 
@@ -166,51 +166,51 @@ class UpdatesTest {
     test.memory.rememberTold(test.digest)
     test.minutesPass(10)
     allowNotifications()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.asksToConfirm()
     val notice = shownNotices().single()
     assertEquals("problems", notice.channelId)
     assertEquals("android.content.pm.action.CONFIRM", shadowOf(notice.contentIntent).savedIntent.action)
-    assertEquals(Step.CONFIRM, test.follow())
+    assertEquals(UpdateStep.CONFIRM, test.follow())
     assertEquals(1, test.installer.installed.size)
     assertNull(application.nextStartedActivity)
     test.aDayPasses()
-    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertEquals(UpdateStep.WAITS_FOR_REST, test.follow())
     test.minutesPass(10)
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
   }
 
   @Test
   fun `the question of Android opens at once after a press in the app`() {
     test.updates.appIsInFront(true)
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.asksToConfirm()
     assertEquals("android.content.pm.action.CONFIRM", application.nextStartedActivity.action)
     assertTrue(shownNotices().isEmpty())
     test.androidSays(PackageInstaller.STATUS_FAILURE_ABORTED, "User rejected permissions")
-    assertEquals(Step.CONFIRM, test.updates.view.value.step)
+    assertEquals(UpdateStep.CONFIRM, test.updates.view.value.step)
   }
 
   @Test
   fun `an install that Android refuses is told and not repeated all day`() {
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.androidSays(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, "INSTALL_FAILED_OLDER_SDK")
-    assertEquals(Step.REFUSED, test.follow())
+    assertEquals(UpdateStep.REFUSED, test.follow())
     assertEquals("INSTALL_FAILED_OLDER_SDK", test.updates.view.value.detail)
     test.updates = test.startProcess()
-    assertEquals(Step.REFUSED, test.follow())
+    assertEquals(UpdateStep.REFUSED, test.follow())
     assertEquals("INSTALL_FAILED_OLDER_SDK", test.updates.view.value.detail)
     assertEquals(1, test.installer.installed.size)
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(2, test.installer.installed.size)
   }
 
   @Test
   fun `another look does not disturb an install that runs`() {
-    assertEquals(Step.INSTALLING, test.follow())
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(1, test.installer.installed.size)
     test.uptime += TimeUnit.MINUTES.toMillis(3)
     test.follow()
@@ -220,20 +220,20 @@ class UpdatesTest {
   @Test
   fun `a full phone is told`() {
     test.freeSpace = 1L shl 20
-    assertEquals(Step.PHONE_FULL, test.follow())
+    assertEquals(UpdateStep.PHONE_FULL, test.follow())
     assertTrue(test.hub.ranges.isEmpty())
     test.freeSpace = Long.MAX_VALUE
     test.phoneIsFull()
-    assertEquals(Step.PHONE_FULL, test.follow())
+    assertEquals(UpdateStep.PHONE_FULL, test.follow())
     test.installer.problem = null
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.androidSays(PackageInstaller.STATUS_FAILURE_STORAGE)
-    assertEquals(Step.PHONE_FULL, test.updates.view.value.step)
+    assertEquals(UpdateStep.PHONE_FULL, test.updates.view.value.step)
   }
 
   @Test
   fun `after the update the file is gone, and only a press is answered with a notice`() {
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.asksToConfirm()
     allowNotifications()
     test.updates.wasReplaced()
@@ -241,7 +241,7 @@ class UpdatesTest {
     assertFalse(context.cacheDir.resolve("update").list().orEmpty().any())
 
     test.updates.installNow()
-    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals(UpdateStep.INSTALLING, test.follow())
     test.updates.wasReplaced()
     assertEquals("tsynapse is updated", shownNotices().single().extras.getString("android.title"))
   }

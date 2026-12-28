@@ -21,7 +21,7 @@ internal class RootInstaller(
   override val isAllowed: Boolean
     get() = root.isOn || withoutRoot.isAllowed
 
-  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
+  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): InstallResult? {
     if (!root.isOn) return withoutRoot.install(apk, offer, isAwaited)
     val noted = memory.note(RootDeed.APP_INSTALLED, offer.release)
     val answer = root.run(RootCommand.install(app, apk, offer.size, offer.sha256))
@@ -35,9 +35,9 @@ internal class RootInstaller(
     return refusedWith(refusal, offer)
   }
 
-  private fun refusedWith(refusal: String, offer: OfferedApp): Answer {
+  private fun refusedWith(refusal: String, offer: OfferedApp): InstallResult {
     val status = if (NO_SPACE in refusal) PackageInstaller.STATUS_FAILURE_STORAGE else PackageInstaller.STATUS_FAILURE
     val reason = refusal.substringAfter("[").substringBefore("]")
-    return Answer(status, offer.release, offer.sha256, reason)
+    return InstallResult(status, offer.release, offer.sha256, reason)
   }
 }

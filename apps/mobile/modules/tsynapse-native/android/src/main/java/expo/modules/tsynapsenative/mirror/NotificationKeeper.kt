@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 private val recently = TimeUnit.MINUTES.toMillis(10)
 
-internal class SeenNotification(posted: StatusBarNotification, val reading: Reading, val isSilent: Boolean = false) {
+internal class SeenNotification(posted: StatusBarNotification, val reading: NotificationReading, val isSilent: Boolean = false) {
   val key = fingerprint(posted.key)
   val postTime = posted.postTime
   val shownTime = posted.notification.`when`
@@ -59,7 +59,7 @@ internal class NotificationKeeper(
   }
 
   private fun newOnes(seen: SeenNotification, since: Long): List<NewNotification> = when (val reading = seen.reading) {
-    is Reading.Whole -> {
+    is NotificationReading.Whole -> {
       val change = shown.change(seen.key, reading.content.fingerprint(seen.shownTime))
       val news = NewNotification(
         appId = reading.content.appId,
@@ -72,7 +72,7 @@ internal class NotificationKeeper(
       if (change == ShownChange.NONE) emptyList() else listOf(news)
     }
 
-    is Reading.Chat ->
+    is NotificationReading.Chat ->
       reading.messages
         .filter { shown.isNewMessage(it.fingerprint()) && it.content.postedAt >= since }
         .map { NewNotification(it.content.appId, it.content.toJson(), seen.key, isMessage = true, isSilent = seen.isSilent) }
@@ -81,5 +81,5 @@ internal class NotificationKeeper(
   private fun MirroredNotification.fingerprint(shownTime: Long) =
     fingerprint(appId, appName, title, body, conversation, shownTime)
 
-  private fun ChatMessage.fingerprint() = fingerprint(content.appId, sender, content.body, sentAt)
+  private fun MirroredChatMessage.fingerprint() = fingerprint(content.appId, sender, content.body, sentAt)
 }

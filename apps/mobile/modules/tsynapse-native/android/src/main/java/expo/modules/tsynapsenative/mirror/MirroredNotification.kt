@@ -14,7 +14,7 @@ internal data class MirroredNotification(
   val body: String,
   val conversation: String,
   val postedAt: Long,
-  val offer: Offer = Offer.none,
+  val offer: OfferedActions = OfferedActions.none,
 ) {
   fun toJson(): String = JSONObject()
     .put("platform", "android")
