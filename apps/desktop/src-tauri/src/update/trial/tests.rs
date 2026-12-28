@@ -268,6 +268,17 @@ fn an_update_that_did_not_happen_is_forgotten_at_the_next_start() {
 }
 
 #[test]
+fn a_copy_that_breaks_off_leaves_nothing_behind() {
+    let bench = Bench::new();
+    let locked = bench.bundle.join("Contents/unreadable");
+    fs::write(&locked, "").unwrap();
+    allow(&locked, 0o000);
+    assert!(bench.app().begin(&bench.bundle, "2.0.0", "two").is_err());
+    bench.nothing_is_left();
+    assert_eq!(bench.installed(), "old");
+}
+
+#[test]
 fn a_version_that_works_ends_the_story_of_the_one_that_did_not() {
     let bench = Bench::new();
     bench.update();

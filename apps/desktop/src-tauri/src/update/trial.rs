@@ -66,6 +66,16 @@ impl Folder {
             .join(bundle.file_name().unwrap_or_default())
     }
 
+    fn keep(&self, attempt: &Attempt) -> io::Result<PathBuf> {
+        let kept = self.kept(&attempt.bundle);
+        if let Some(folder) = kept.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        copy(&attempt.bundle, &kept)?;
+        write(&self.attempt(), attempt)?;
+        Ok(kept)
+    }
+
     fn forget(&self) {
         for file in [self.attempt(), self.running(), self.left()] {
             let _ = fs::remove_file(file);
@@ -110,21 +120,17 @@ impl Trial {
 
     pub fn begin(&self, bundle: &Path, version: &str, release: &str) -> io::Result<PathBuf> {
         self.folder.forget();
-        let kept = self.folder.kept(bundle);
-        if let Some(folder) = kept.parent() {
-            fs::create_dir_all(folder)?;
+        let attempt = Attempt {
+            bundle: bundle.into(),
+            version: version.into(),
+            release: release.into(),
+            language: spoken(),
+        };
+        let kept = self.folder.keep(&attempt);
+        if kept.is_err() {
+            self.folder.forget();
         }
-        copy(bundle, &kept)?;
-        write(
-            &self.folder.attempt(),
-            &Attempt {
-                bundle: bundle.into(),
-                version: version.into(),
-                release: release.into(),
-                language: spoken(),
-            },
-        )?;
-        Ok(kept)
+        kept
     }
 
     pub fn forget(&self) {
