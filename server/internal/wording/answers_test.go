@@ -44,7 +44,7 @@ func TestAnswersAreTranslated(t *testing.T) {
 	texts := read(mongolian)
 	for text := range answers {
 		if !inCode[text] {
-			t.Errorf("nothing answers this any more, take it out of server/internal/wording/mongolian-answers.json: %q", text)
+			t.Errorf("nothing answers this any more. Take it out of server/internal/wording/mongolian-answers.json, or change it there too: %q", text)
 		}
 		if texts[text] != "" {
 			t.Errorf("this is in mongolian.json already, take it out of mongolian-answers.json: %q", text)

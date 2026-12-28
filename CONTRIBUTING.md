@@ -8,9 +8,15 @@ Thank you for helping. A bug report with clear steps is worth as much as code.
 
 ## Start
 
-You need [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), Docker and `make`. The tests of the server also need a C compiler, such as `gcc`. The desktop app needs [Rust](https://rustup.rs), and the Android app needs the Android SDK with Java 17 or newer.
+You need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), Docker and `make`. The tests of the server also need a C compiler, such as `gcc`. `pnpm look` needs Google Chrome, the desktop app needs [Rust](https://rustup.rs), and the Android app needs the Android SDK with Java 17 or newer.
 
 Follow [try it on one computer](README.md#try-it-on-one-computer): it starts the database, a hub and the app in a browser, and says how to stop them. Commands on this page run in the root of the repository.
+
+Tell Git once who you are here. A commit takes only a masked address, because what is pushed stays public. GitHub shows yours under **Settings > Emails**:
+
+```bash
+git config user.email "<number>+<login>@users.noreply.github.com"
+```
 
 `go env -w GOFLAGS=-trimpath` lets several worktrees share the Go build cache.
 
@@ -37,18 +43,21 @@ pnpm --filter @tsynapse/mobile exec jest src/features/devices/battery-facts.test
 pnpm verify --quick                         # after your change
 ```
 
+After the clone, the test in the second line is green in about five minutes, most of them for `pnpm install`. The first `pnpm verify --quick` and the first commit on the server take minutes too, because Go compiles everything once.
+
 `pnpm look devices` takes pictures of that page with example data, in both themes and on two screen sizes.
 
 ## Before a pull request
 
 ```bash
-pnpm verify --quick                         # all checks that your change affects
-pnpm check                                  # types, lint, format and the tests of the apps
-pnpm server:test                            # the tests of the server, with Postgres
 pnpm generate                               # after a change of an api.go or a queries.sql
+pnpm texts                                  # after a change of a text in the app
+pnpm verify --quick                         # all checks that your change affects
 ```
 
-You can run only the checks for your change. Say in the pull request what you ran and what you did not.
+The last one is enough. With a change of the server it needs the database of `pnpm server:db`. Say in the pull request what you ran and what you did not.
+
+**A text that people read** is in English and Mongolian. You need no Mongolian: leave `msgstr` empty in `apps/mobile/src/language/mn.po`, the app then shows the English. An answer of the hub has its Mongolian in `server/internal/wording/mongolian-answers.json`, put the English there twice. Say in the pull request that the Mongolian is missing.
 
 ## What fits
 

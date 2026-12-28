@@ -5,9 +5,11 @@ const width = 23;
 
 const seconds = (milliseconds) => `${(milliseconds / 1000).toFixed(1)} s`.padStart(8);
 
+const isPrintedScreen = (line) => line.trimStart().startsWith('\u001b[');
+
 async function lastLines(log) {
   const lines = (await readFile(log, 'utf8')).trimEnd().split('\n');
-  return lines.slice(-shownLines);
+  return lines.filter((line) => !isPrintedScreen(line)).slice(-shownLines);
 }
 
 export function openReport(write) {

@@ -12,5 +12,6 @@ if [ -n "$GO" ]; then
     echo "gofmt: $UNFORMATTED" >&2
     exit 1
   fi
+  echo 'Checking the server. The first time takes a minute or two.'
   (cd server && go vet ./...)
 fi

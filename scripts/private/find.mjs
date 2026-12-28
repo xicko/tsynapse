@@ -29,7 +29,7 @@ export function readList(environment = process.env) {
   }
 }
 
-export const listIsMissing = `There is no ~/.config/${listName} here, so only general patterns were looked for, no names.`;
+export const listIsMissing = `There is no ~/.config/${listName} here, so only general patterns were looked for, no names. A contributor needs none.`;
 
 export function openFinder({ folder, list = [] }) {
   const { stdout } = spawnSync('git', ['remote', 'get-url', 'origin'], {
