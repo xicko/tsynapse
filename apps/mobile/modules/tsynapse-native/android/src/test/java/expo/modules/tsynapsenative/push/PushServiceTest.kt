@@ -371,11 +371,10 @@ class PushServiceTest {
 
   @Test
   fun `a bundle leaves with its last message, because Android takes the messages away with the bundle`() {
-    val later = System.currentTimeMillis() + 1_000
     listOf("1", "2").forEach { copy("notification:$it", "pixel/chat") }
     listOf("3", "4").forEach { copy("notification:$it", "pixel/mail") }
     notifications.notify("another notice of the app", 1, posted("notification:1"))
-    service.onMessageReceived(withdrawal("notification:1", "notification:3", "notification:4", sentAt = later))
+    service.onMessageReceived(withdrawal("notification:1", "notification:3", "notification:4", sentAt = System.currentTimeMillis() + 1_000))
     assertEquals(setOf("notification:2", "pixel/chat", "another notice of the app"), tags())
     val last = posted("notification:2")
     notifications.cancel("notification:2", 0)
