@@ -20,7 +20,7 @@
         "!**/*.test.*",
         "!**/testing/**",
         "!scripts/**",
-        "scripts/{fetch-screens-early,write-licenses}.mjs",
+        "scripts/{prepare-start,write-licenses}.mjs",
         "!**/*.md"
       ],
       "outputs": ["dist/**"]

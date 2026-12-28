@@ -6,11 +6,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type ReactElement } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { DesktopLink } from '@/desktop/desktop-link';
+import { KeyboardProvider } from '@/keyboard/keyboard-room';
 import { useLanguageOfPhone } from '@/language/use-language-of-phone';
 import { LeastHeight } from '@/navigation/least-height';
 import { Guard } from '@/page/guard';

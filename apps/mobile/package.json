@@ -12,7 +12,7 @@
     "check:hermes": "node scripts/check-hermes.mjs",
     "check:scrolling": "node ../../scripts/need.mjs chrome && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-scrolling.mjs",
     "check:states": "node ../../scripts/need.mjs chrome && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-states.mjs",
-    "export:web": "expo export --platform web --output-dir dist && node scripts/fetch-screens-early.mjs && node scripts/write-licenses.mjs",
+    "export:web": "expo export --platform web --output-dir dist && node scripts/prepare-start.mjs && node scripts/write-licenses.mjs",
     "ios": "expo run:ios",
     "lint": "eslint --max-warnings 0 .",
     "measure:jumps": "node ../../scripts/need.mjs chrome && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-jumps.mjs",

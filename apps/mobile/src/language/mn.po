@@ -5883,6 +5883,7 @@ msgid "Could not load this notification"
 msgstr "Энэ мэдэгдлийг ачаалж чадсангүй"
 
 #: apps/mobile/src/page/missing-script.tsx
+#: apps/mobile/src/page/tell-missing.ts
 msgid "Could not load this screen"
 msgstr "Энэ дэлгэцийг ачаалж чадсангүй"
 
@@ -9517,6 +9518,7 @@ msgstr "Ачаалал"
 
 #: apps/mobile/src/page/missing-script.tsx
 #: apps/mobile/src/page/new-page-line.tsx
+#: apps/mobile/src/page/tell-missing.ts
 msgid "Load again"
 msgstr "Дахин ачаалах"
 
@@ -9764,6 +9766,7 @@ msgstr "Компьютеруудыг тань ачаалж байна…"
 
 #: apps/mobile/src/features/panel/panel-row.web.tsx
 #: apps/mobile/src/features/settings/messages/morning-time.tsx
+#: apps/mobile/src/sheets/open-sheet.ts
 #: packages/ui/src/components/when-loaded.tsx
 msgid "Loading…"
 msgstr "Ачаалж байна…"
@@ -16822,6 +16825,7 @@ msgid "The hub uses this port."
 msgstr "Хаб энэ портыг ашигладаг."
 
 #: apps/mobile/src/page/missing-script.tsx
+#: apps/mobile/src/page/tell-missing.ts
 msgid "The hub was updated"
 msgstr "Хаб шинэчлэгдлээ"
 
@@ -17904,7 +17908,8 @@ msgid "This page is closed"
 msgstr "Энэ хуудас хаагдсан"
 
 #: apps/mobile/src/page/missing-script.tsx
-msgid "This page is older than the hub. Load the page again to continue."
+#: apps/mobile/src/page/tell-missing.ts
+msgid "This page is older than the hub. Load the page again to go on."
 msgstr "Энэ хуудас хабаас хуучин байна. Үргэлжлүүлэхийн тулд дахин ачаална уу."
 
 #: apps/mobile/src/components/app-error-boundary.tsx

@@ -2,28 +2,13 @@ import { t } from '@lingui/core/macro';
 import { Button, ErrorState, LoadingState, OfflineState } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 
-import { hasUnfinishedWork } from '@/desktop/unfinished-work';
-import { findHubProblem } from '@/hub/check-hub';
 import { onlyWhenStopped } from '@/hub/let-pass';
 
-import { loadPage, loadPageOnce } from './load-page';
-import { bringNewPage } from './new-page-files';
-
-type Finding = 'looking' | 'updated' | { readonly problem: string };
+import { loadPage } from './load-page';
+import { lookForPage, type Finding } from './look-for-page';
 
 export function isMissingScript(error: Error): boolean {
   return error.name === 'AsyncRequireError';
-}
-
-async function look(hubUrl: string, signal: AbortSignal): Promise<Finding> {
-  const problem = await findHubProblem(hubUrl, signal);
-  if (problem !== undefined) return { problem };
-  const isHere = await bringNewPage().then(
-    () => true,
-    () => false,
-  );
-  if (signal.aborted) return 'looking';
-  return isHere && !hasUnfinishedWork() && loadPageOnce() ? 'looking' : 'updated';
 }
 
 export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {
@@ -33,7 +18,7 @@ export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    look(hubUrl, signal).then((found) => {
+    lookForPage(hubUrl, signal).then((found) => {
       if (!signal.aborted) setFinding(found);
     }, onlyWhenStopped);
     return () => controller.abort();

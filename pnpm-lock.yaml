@@ -193,6 +193,7 @@ overrides:
 
 patchedDependencies:
   '@expo/cli': c3e928d5c362499a08eab67b7445ce4f19a5ecac3c3bc3cb47a9a4c6d0a9097f
+  '@expo/metro-config@58.0.29': 7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096
   '@tamagui/core@1.127.1': 9d76c68b1721fbbca48eae822cbbe870b2a542f127abf1d471d54b80dd00d992
   '@tamagui/web@1.127.1': aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e
 
@@ -443,7 +444,7 @@ importers:
         version: 6.13.0
       '@lingui/metro-transformer':
         specifier: 6.13.0
-        version: 6.13.0(@expo/metro-config@58.0.29(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3))(@react-native/metro-babel-transformer@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)
+        version: 6.13.0(@expo/metro-config@58.0.29(patch_hash=7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096)(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3))(@react-native/metro-babel-transformer@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)
       '@react-native/jest-preset':
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)
@@ -7566,7 +7567,7 @@ snapshots:
       '@expo/log-box': 58.0.16(@expo/dom-webview@58.0.2)(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@expo/log-box-utils': 58.0.2
       '@expo/metro': 58.1.1(supports-color@10.2.2)
-      '@expo/metro-config': 58.0.29(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)
+      '@expo/metro-config': 58.0.29(patch_hash=7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096)(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)
       '@expo/metro-file-map': 58.0.10(supports-color@10.2.2)(typescript@6.0.3)
       '@expo/osascript': 2.8.1
       '@expo/package-manager': 1.14.2
@@ -7757,7 +7758,7 @@ snapshots:
     optionalDependencies:
       expo: 58.1.5(556c585a6c74f9782d0c8d09a8de36e9)
 
-  '@expo/metro-config@58.0.29(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@expo/metro-config@58.0.29(patch_hash=7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096)(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       2g: 1.0.1(typescript@6.0.3)
       '@babel/code-frame': 7.29.20
@@ -8361,14 +8362,14 @@ snapshots:
       '@messageformat/parser': 5.2.0
       '@noble/hashes': 2.5.1
 
-  '@lingui/metro-transformer@6.13.0(@expo/metro-config@58.0.29(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3))(@react-native/metro-babel-transformer@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@lingui/metro-transformer@6.13.0(@expo/metro-config@58.0.29(patch_hash=7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096)(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3))(@react-native/metro-babel-transformer@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@lingui/cli': 6.13.0(supports-color@10.2.2)
       '@lingui/conf': 6.13.0
       memoize-one: 6.0.0
       react-native: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
     optionalDependencies:
-      '@expo/metro-config': 58.0.29(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)
+      '@expo/metro-config': 58.0.29(patch_hash=7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096)(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)
       '@react-native/metro-babel-transformer': 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2)
       expo: 58.1.5(556c585a6c74f9782d0c8d09a8de36e9)
     transitivePeerDependencies:
@@ -11725,7 +11726,7 @@ snapshots:
       '@expo/log-box': 58.0.16(@expo/dom-webview@58.0.2)(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@expo/log-box-utils': 58.0.2
       '@expo/metro': 58.1.1(supports-color@10.2.2)
-      '@expo/metro-config': 58.0.29(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)
+      '@expo/metro-config': 58.0.29(patch_hash=7a36123dbe4082a267a36c261d7b5c46ddd2a89adb858cafd5b5c55a19532096)(expo@58.1.5)(supports-color@10.2.2)(typescript@6.0.3)
       '@ungap/structured-clone': 1.4.0
       babel-preset-expo: 58.0.32(@babel/core@7.29.21(supports-color@10.2.2))(@babel/runtime@7.29.20)(expo@58.1.5)(react-refresh@0.14.2)(supports-color@10.2.2)
       expo-asset: 58.0.21(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@6.0.3)

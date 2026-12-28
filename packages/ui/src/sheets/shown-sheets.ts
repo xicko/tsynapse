@@ -7,6 +7,8 @@ import {
   type ElementType,
 } from 'react';
 
+import { isLate } from './late-sheet';
+
 export type SheetComponents = Readonly<Record<string, ElementType>>;
 
 export type ShownSheet = {
@@ -44,6 +46,11 @@ function leave(key: number): void {
 
 function replace(sheet: ShownSheet, changed: Partial<ShownSheet>): void {
   change(shown.map((one) => (one === sheet ? { ...sheet, ...changed } : one)));
+}
+
+export function bringSheet(id: string): Promise<unknown> | undefined {
+  const sheet = known[id];
+  return sheet && isLate(sheet) ? sheet.load() : undefined;
 }
 
 export function showSheet(id: string, payload: unknown): Promise<unknown> {

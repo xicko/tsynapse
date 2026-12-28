@@ -3,7 +3,9 @@ import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const root = resolve(process.argv[2] ?? 'dist');
-const loadedAtTheStart = /<script[^>]+src="(\/_expo\/[^"]+\.js)"/g;
+const mostCompressed = 1_100_000;
+const mostScripts = 12;
+const loadedAtTheStart = /<(?:script[^>]+src|link rel="preload"[^>]+href)="(\/_expo\/[^"]+\.js)"/g;
 const inKilobytes = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 
 const scripts = Array.from(
@@ -17,3 +19,9 @@ const compressed = sum(scripts.map((script) => gzipSync(script).length));
 console.log(
   `The start loads ${scripts.length} scripts, ${inKilobytes(plain)}, ${inKilobytes(compressed)} compressed`,
 );
+if (compressed > mostCompressed || scripts.length > mostScripts) {
+  console.error(
+    `The start may load ${mostScripts} scripts and ${inKilobytes(mostCompressed)} compressed. Load what the first page does not show with import().`,
+  );
+  process.exitCode = 1;
+}

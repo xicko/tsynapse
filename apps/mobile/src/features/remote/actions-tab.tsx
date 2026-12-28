@@ -2,10 +2,10 @@ import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, scale, Section, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { View, XStack } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
+import { ScrollAboveKeyboard } from '@/keyboard/keyboard-room';
 
 import { useDeviceInput } from './device-input';
 import { quickActionGroups, type QuickAction } from './quick-actions';
@@ -61,7 +61,7 @@ export function ActionsTab({ device }: { readonly device: Device }) {
       <PageColumn kind="controls" pt="$2">
         <SendingStatus sending={sending} />
       </PageColumn>
-      <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" bottomOffset={80}>
+      <ScrollAboveKeyboard keyboardShouldPersistTaps="handled" bottomOffset={80}>
         <PageColumn kind="controls" pb={spaceBelow} gap="$5">
           <SendTextCard device={device} />
           <UnlockCard device={device} />
@@ -86,7 +86,7 @@ export function ActionsTab({ device }: { readonly device: Device }) {
             </View>
           ))}
         </PageColumn>
-      </KeyboardAwareScrollView>
+      </ScrollAboveKeyboard>
     </View>
   );
 }

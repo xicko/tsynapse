@@ -11,12 +11,29 @@ async function read(address: string, options: RequestInit): Promise<Response> {
   return answer;
 }
 
+function screensOf(page: Document): readonly string[] {
+  const list = page.getElementById('screens')?.textContent;
+  return list ? (JSON.parse(list) as readonly string[]) : [];
+}
+
 function filesOf(page: Document): ReadonlySet<string> {
   const scripts = Array.from(page.querySelectorAll('script[src]'), (one) =>
     one.getAttribute('src'),
   );
   const links = Array.from(page.querySelectorAll(linked), (one) => one.getAttribute('href'));
-  return new Set([...scripts, ...links].filter((address) => address !== null));
+  const named = [...scripts, ...links, ...screensOf(page)];
+  return new Set(named.filter((address) => address !== null));
+}
+
+async function bringEach(addresses: Iterable<string>): Promise<void> {
+  for (const address of addresses) {
+    const file = await read(address, { priority: 'low' });
+    await file.arrayBuffer();
+  }
+}
+
+export async function bringScreens(): Promise<void> {
+  await bringEach(screensOf(document));
 }
 
 async function bring(): Promise<boolean> {
@@ -24,10 +41,7 @@ async function bring(): Promise<boolean> {
   const page = new DOMParser().parseFromString(await start.text(), 'text/html');
   const own = ownRelease();
   if (own !== undefined && releaseOfPage(page) === own) return false;
-  for (const address of filesOf(page)) {
-    const file = await read(address, { priority: 'low' });
-    await file.arrayBuffer();
-  }
+  await bringEach(filesOf(page));
   return true;
 }
 

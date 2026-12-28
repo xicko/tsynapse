@@ -1,7 +1,13 @@
+import { whenLoaded } from '@tsynapse/ui';
+
 import { useShortcut } from '@/keyboard/use-shortcut';
 
-import { Palette } from './palette.web';
 import { usePaletteStore } from './palette-store';
+
+const Palette = whenLoaded(
+  async () => (await import('./palette.web')).Palette,
+  () => null,
+);
 
 function toggle(): void {
   const { open, show, hide } = usePaletteStore.getState();

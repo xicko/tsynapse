@@ -25,10 +25,115 @@
         flex: 1;
         overflow: hidden;
       }
+      #opening {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 16px;
+        width: 100%;
+        padding: 24px;
+        box-sizing: border-box;
+        color: #b0b4c4;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+        animation: opening-appears 0.2s 0.4s both;
+      }
+      #opening p {
+        margin: 0;
+      }
+      #opening div {
+        width: 160px;
+        height: 2px;
+        border-radius: 1px;
+        background: rgb(128 132 150 / 30%);
+      }
+      #opening span {
+        display: block;
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: currentcolor;
+        transition: width 0.3s;
+      }
+      #opening button {
+        min-height: 44px;
+        padding: 0 20px;
+        border: 1px solid;
+        border-radius: 10px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      @media (prefers-color-scheme: light) {
+        #opening {
+          color: #545869;
+        }
+      }
+      @keyframes opening-appears {
+        from {
+          opacity: 0;
+        }
+      }
     </style>
   </head>
   <body>
     <noscript>Turn on JavaScript to use tsynapse.</noscript>
-    <div id="root"></div>
+    <div id="root">
+      <main id="opening">
+        <p role="status" data-mn="Ачаалж байна…">Loading…</p>
+        <div><span></span></div>
+        <p role="alert" data-mn="Энэ дэлгэцийг ачаалж чадсангүй" hidden>
+          Could not load this screen
+        </p>
+        <button type="button" data-mn="Дахин оролдох" hidden>Try again</button>
+      </main>
+    </div>
+    <script>
+      (() => {
+        const opening = document.getElementById('opening');
+        const [loading, failed] = opening.querySelectorAll('p');
+        const bar = opening.querySelector('div');
+        const again = opening.querySelector('button');
+        const here = new Set();
+
+        const language = () => {
+          try {
+            const chosen = localStorage.getItem('tsynapse\\language');
+            if (chosen !== 'device') return chosen;
+          } catch {
+            return 'en';
+          }
+          const codes = navigator.languages.map((name) => name.split('-')[0]);
+          return codes.find((code) => code === 'en' || code === 'mn');
+        };
+
+        if (language() === 'mn') {
+          document.documentElement.lang = 'mn';
+          for (const one of opening.querySelectorAll('[data-mn]')) {
+            one.textContent = one.dataset.mn;
+          }
+        }
+
+        const isScript = (one) => one.as === 'script' || one.tagName === 'SCRIPT';
+        const fail = () => {
+          loading.hidden = bar.hidden = true;
+          failed.hidden = again.hidden = false;
+        };
+        const move = ({ target }) => {
+          if (!isScript(target)) return;
+          here.add(target);
+          const all = document.querySelectorAll('link[as="script"], script[src]').length;
+          bar.firstChild.style.width = `${(100 * here.size) / all}%`;
+        };
+
+        document.addEventListener('load', move, true);
+        document.addEventListener('error', ({ target }) => isScript(target) && fail(), true);
+        window.addEventListener('start-failed', fail);
+        again.addEventListener('click', () => location.reload());
+      })();
+    </script>
   </body>
 </html>

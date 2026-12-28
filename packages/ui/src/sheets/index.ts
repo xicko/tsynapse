@@ -1,8 +1,9 @@
 import type { ConfirmRequest } from '../components/confirm';
 import type { OfferedItems } from '../menu/menu-sheet';
-import { framedSheets, hideSheet, showSheet } from './shown-sheets';
+import { bringSheet, framedSheets, hideSheet, showSheet } from './shown-sheets';
 
 export { AboveContent } from './above-content';
+export { lateSheet } from './late-sheet';
 export { SheetFooter } from './sheet-footer';
 export { SheetHost } from './sheet-host';
 export { SheetList } from './sheet-list';
@@ -30,6 +31,8 @@ export type SheetProps<Id extends SheetId> = {
 };
 
 export const SheetManager = {
+  bring: (id: SheetId) => bringSheet(id),
+
   show: <Id extends SheetId>(id: Id, options: { readonly payload?: Sheets[Id]['payload'] } = {}) =>
     showSheet(id, options.payload) as Promise<Sheets[Id]['returnValue'] | undefined>,
 

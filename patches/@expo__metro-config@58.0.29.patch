@@ -1,0 +1,28 @@
+diff --git a/build/serializer/chunking/computeBitSetChunks.js b/build/serializer/chunking/computeBitSetChunks.js
+index 1dec1d3124be42fbe66a853fb74125438bd583af..160c5b7033074f87886fbd5f0abc57d6e28b858f 100644
+--- a/build/serializer/chunking/computeBitSetChunks.js
++++ b/build/serializer/chunking/computeBitSetChunks.js
+@@ -60,7 +60,8 @@ function computeBitSetChunkPlan(initialEntries, graph, options) {
+     const rawAtoms = groupModulesByOwners(dependentEntriesByModule);
+     const syncDependencyAtomsByEntry = getSyncDependencyAtomsByEntry(entryPoints, rawAtoms);
+     const guaranteedLoadedAtomsByEntry = computeGuaranteedLoadedAtoms(entryPoints, dynamicImportsByEntry, syncDependencyAtomsByEntry, rawAtoms.length);
+-    const chunks = normalizeAtomOwners(rawAtoms, guaranteedLoadedAtomsByEntry);
++    const ownedChunks = normalizeAtomOwners(rawAtoms, guaranteedLoadedAtomsByEntry);
++    const chunks = options.mergeChunks?.(ownedChunks) ?? ownedChunks;
+     const requiredChunksByEntryPath = getRequiredChunksByEntryPath(entryPoints, chunks, dependentEntriesByModule);
+     return {
+         ...analysis,
+diff --git a/build/serializer/chunking/createGranularChunkingStrategy.js b/build/serializer/chunking/createGranularChunkingStrategy.js
+index 68d441f1ef68595a5165104d73d3947dc440b824..61fc59bd065dfe9b06bcaf5dfa125aac10fe30ed 100644
+--- a/build/serializer/chunking/createGranularChunkingStrategy.js
++++ b/build/serializer/chunking/createGranularChunkingStrategy.js
+@@ -76,7 +76,8 @@ function createGranularChunkingStrategy(context) {
+             const plan = (0, _computeBitSetChunks.computeBitSetChunkPlan)([
+                 entryModule
+             ], graph, {
+-                isLazyBundle: options.includeAsyncPaths
++                isLazyBundle: options.includeAsyncPaths,
++                mergeChunks: context.serializerConfig.mergeChunks
+             });
+             const materializedPlan = materializeChunkPlan(context, strategy, plan);
+             const { chunks, entryChunk } = materializedPlan;

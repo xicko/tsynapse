@@ -34,6 +34,7 @@ import { PageFrame } from '@/navigation/page-frame';
 import { useTitlePlace } from '@/navigation/use-title-place';
 import { WithSidebar } from '@/navigation/with-sidebar';
 import { NewPageWatch } from '@/page/new-page-watch';
+import { ScreensEarly } from '@/page/screens-early';
 import { Errands } from '@/palette/errands';
 import { PaletteHost } from '@/palette/palette-host';
 import { AppUpdateWatch } from '@/releases/app-update-watch';
@@ -204,6 +205,7 @@ export default function HubLayout() {
             <DropAnywhere />
             <NewRequestWatch />
             <NewPageWatch />
+            <ScreensEarly />
             <AppUpdateWatch />
             <UpdateQuestion />
             <OwnBattery />

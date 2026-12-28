@@ -2,13 +2,13 @@ import { t } from '@lingui/core/macro';
 import { LoadingState, Text } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { View, YStack } from 'tamagui';
 
 import { findShell } from '@/desktop/shell';
 import { findHubProblem } from '@/hub/check-hub';
 import { useHubStore } from '@/hub/hub-store';
 import { onlyWhenStopped } from '@/hub/let-pass';
+import { ScrollAboveKeyboard } from '@/keyboard/keyboard-room';
 
 import { FoundHubs } from './found-hubs';
 import { HubAddressForm } from './hub-address-form';
@@ -46,7 +46,7 @@ export function ConnectScreen() {
   if (question) return question;
   return (
     <View role="main" flex={1} bg="$background">
-      <KeyboardAwareScrollView
+      <ScrollAboveKeyboard
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}
       >
@@ -60,7 +60,7 @@ export function ConnectScreen() {
           <FoundHubs onConnected={change} />
           <HubAddressForm submitLabel={t`Connect`} onConnected={change} />
         </YStack>
-      </KeyboardAwareScrollView>
+      </ScrollAboveKeyboard>
     </View>
   );
 }

@@ -12,7 +12,7 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 
 `@tsynapse/ui` is one file that every start loads. A component of a family has a separate address, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
 
-**What two pages use is loaded at the start,** because the bundler puts shared code there, and each category of the gallery counts as a page. A small component may do that. One with a separate library goes behind `import()`, as `whenLoaded` does it for `Calendar`, `LineChart` and `DataTable`, and all parts that need this library go through the same file.
+**The frame of the app is loaded at the start,** with everything that it imports: the sidebar, the tabs and what listens on every page. Shared code comes with the first page that needs it. What the first page does not show goes behind `import()`: a sheet through `lateSheet` in `src/sheets/app-sheets.web.tsx`, and a part with a separate library through `whenLoaded`, as `Calendar`, `LineChart` and `DataTable` do it. All parts that need this library go through the same file. The build stops when the start gets too large.
 
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 
@@ -50,4 +50,4 @@ A new component takes two steps, both in `apps/mobile/src/features/gallery`:
 1. **A line in `catalog.ts`,** in the category where one would look for it, with its name and with `words`: what others call it, such as "dropdown" or "modal". The search goes by them.
 2. **An example of the same name** in the file of this category in `examples`, with one for each state. The types ask for it.
 
-The tests of the gallery fail when a component is missing, when one cannot be drawn with little, much or broken data or from right to left, and when `axe-core` finds a shared one without a name, a role or a value. An example belongs to one category only, because what two of them use is loaded at the start.
+The tests of the gallery fail when a component is missing, when one cannot be drawn with little, much or broken data or from right to left, and when `axe-core` finds a shared one without a name, a role or a value. An example belongs to one category only, so that each category loads only its own.
