@@ -173,7 +173,10 @@ export function createScreenConnection({
     let problem: unknown;
     socket = joined;
     joined.binaryType = 'arraybuffer';
-    timer = setTimeout(() => lose(new LostScreen()), openTimeout);
+    timer = setTimeout(() => {
+      if (isOpen) pace.missFirst();
+      lose(new LostScreen());
+    }, openTimeout);
     reviewing = setInterval(follow, reviewInterval);
     pace.restart();
     joined.onopen = () => {

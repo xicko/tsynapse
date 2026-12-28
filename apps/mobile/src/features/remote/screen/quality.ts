@@ -28,6 +28,7 @@ export const choiceNamed = (name: unknown): QualityChoice =>
   choices.find(({ value }) => value === name)?.value ?? 'automatic';
 
 const firstLevel = 3;
+const levelsAtOnce = 2;
 const longLag = 250;
 const lagOfAFault = 1_000;
 const fewestPictures = 5;
@@ -119,6 +120,10 @@ export function createPace(now: () => number = Date.now) {
       largestSide = enough?.longestSide ?? Infinity;
     },
     restart: forget,
+    missFirst: () => {
+      level = Math.max(0, level - levelsAtOnce);
+      calmSince = now();
+    },
     arrive: (time: number, size: number) => {
       const delay = now() - time;
       baseline = Math.min(baseline, delay);

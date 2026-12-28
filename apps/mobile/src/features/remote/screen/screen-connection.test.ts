@@ -1,5 +1,6 @@
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
 
+import type { Quality } from './quality';
 import { LostScreen, createScreenConnection } from './screen-connection';
 
 const size = Uint8Array.from([0x80, 0, 0, 0, 0, 0, 2, 0x40, 0, 0, 5, 0]).buffer;
@@ -8,7 +9,7 @@ const realSocket = globalThis.WebSocket;
 
 function createRig() {
   let count = 0;
-  const open = jest.fn(() => {
+  const open = jest.fn((_quality: Quality, _isDark: boolean) => {
     count += 1;
     const id = `s${count}`;
     return Promise.resolve({ id, addressOf: () => `ws://hub/screens/${id}/stream` });
@@ -166,4 +167,19 @@ test('the quality follows the line and what was chosen', async () => {
   socket.end(4004);
   await settle();
   expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ longestSide: 1024 }), true);
+});
+
+test('a line that is too slow for the first picture gets a smaller one with each try', async () => {
+  const { connection, open } = createRig();
+  connection.start();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await settle();
+    const socket = lastSocket('/screens');
+    socket.accept();
+    socket.receive(size);
+    await jest.advanceTimersByTimeAsync(12_001);
+    await jest.advanceTimersByTimeAsync(attempt * 2_500);
+  }
+  const sides = open.mock.calls.map(([{ longestSide }]) => longestSide);
+  expect(sides).toEqual([1280, 800, 640, 640]);
 });
