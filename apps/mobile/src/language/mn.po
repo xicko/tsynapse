@@ -8324,10 +8324,6 @@ msgstr "Энэ таны гэр үү?"
 msgid "Is this your hub at a new address?"
 msgstr "Энэ шинэ хаягтай болсон таны хаб мөн үү?"
 
-#: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
-msgid "It already went to the agent"
-msgstr "Аль хэдийн агентад очсон байна"
-
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 msgid "It applies to new notifications."
 msgstr "Шинэ мэдэгдлүүдэд үйлчилнэ."
@@ -8581,6 +8577,10 @@ msgstr "Git энэ фолдерыг алгасдаг тул доторх өөр�
 #: apps/mobile/src/features/agents/attachments/use-attachments.ts
 msgid "It is no longer here. Add it again."
 msgstr "Энд байхгүй болсон. Дахин нэмнэ үү."
+
+#: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
+msgid "It is no longer in the queue"
+msgstr "Дараалалд байхгүй болсон байна"
 
 #: apps/mobile/src/features/devices/presence.ts
 msgid "It is not clear where {phone} is. It may be offline, or the internet at home failed."

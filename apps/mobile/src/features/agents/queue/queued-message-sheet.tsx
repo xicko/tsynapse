@@ -85,7 +85,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
       attachments.shown.map(({ progress: _, ...item }) => item),
     );
     return {
-      title: t`It already went to the agent`,
+      title: t`It is no longer in the queue`,
       message: t`What you changed is in the message field.`,
     };
   };

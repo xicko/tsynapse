@@ -285,7 +285,7 @@ test('a message that went out during the edit leaves the new text in the message
   hub.fail('patch', messagePath, 404, { detail: 'no such message waits' });
   list = { items: [] };
   fireEvent.press(button('Save'));
-  expect(await screen.findByText('It already went to the agent')).toBeOnTheScreen();
+  expect(await screen.findByText('It is no longer in the queue')).toBeOnTheScreen();
   await waitFor(async () => expect((await field()).props['value']).toBe('first, but better'));
 });
 
