@@ -17,6 +17,7 @@ const (
 	hasWatch = true
 
 	watchInterval = time.Second
+	calmInterval  = 10 * time.Second
 	watchPause    = 5 * time.Millisecond
 	watchShare    = 10
 	watchBurst    = 100 * time.Millisecond
@@ -72,22 +73,31 @@ func (w *watch) register(id, filter int, notes uint32) error {
 
 func (w *watch) run() {
 	defer close(w.stopped)
-	patience := unix.NsecToTimespec(int64(watchInterval))
+	patience := watchInterval
 	happened := make([]unix.Kevent_t, 32)
 	used := effort{counted: time.Now()}
 	for {
 		began := time.Now()
-		w.follow()
+		isWrittenDown := w.follow()
 		if used.isTooMuch(began, time.Now()) {
 			time.Sleep(watchPause)
 		}
-		_, _ = unix.Kevent(w.queue, nil, happened, &patience)
+		wait := unix.NsecToTimespec(int64(patience))
+		count, err := unix.Kevent(w.queue, nil, happened, &wait)
+		patience = patienceAfter(patience, isWrittenDown && count == 0 && err == nil)
 		select {
 		case <-w.stopping:
 			return
 		default:
 		}
 	}
+}
+
+func patienceAfter(before time.Duration, isCalm bool) time.Duration {
+	if !isCalm {
+		return watchInterval
+	}
+	return min(2*before, calmInterval)
 }
 
 func (w *watch) newcomers() []member {
@@ -97,7 +107,7 @@ func (w *watch) newcomers() []member {
 	return slices.DeleteFunc(found, before.has)
 }
 
-func (w *watch) follow() {
+func (w *watch) follow() (isWrittenDown bool) {
 	for {
 		fresh := w.newcomers()
 		for _, process := range fresh {
@@ -110,10 +120,15 @@ func (w *watch) follow() {
 	w.tree.mutex.Lock()
 	current := w.tree.known.processes
 	w.tree.mutex.Unlock()
-	if clock.Since(w.rememberedAt) >= watchInterval && !maps.Equal(current, w.remembered) {
-		w.remember(current)
-		w.remembered, w.rememberedAt = current, time.Now()
+	if maps.Equal(current, w.remembered) {
+		return true
 	}
+	if clock.Since(w.rememberedAt) < watchInterval {
+		return false
+	}
+	w.remember(current)
+	w.remembered, w.rememberedAt = current, time.Now()
+	return true
 }
 
 func (w *watch) close() {

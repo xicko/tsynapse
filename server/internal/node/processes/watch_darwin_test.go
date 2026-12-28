@@ -98,3 +98,17 @@ func TestWatchingPausesOnlyUnderConstantWork(t *testing.T) {
 		t.Errorf("only %d pauses under constant work", count)
 	}
 }
+
+func TestTheWatchLooksRarelyWhileNothingStarts(t *testing.T) {
+	t.Parallel()
+	patience := watchInterval
+	for range 4 {
+		patience = patienceAfter(patience, true)
+	}
+	if patience != calmInterval {
+		t.Errorf("after four calm looks the watch waits %s", patience)
+	}
+	if patience = patienceAfter(patience, false); patience != watchInterval {
+		t.Errorf("after a new process the watch waits %s", patience)
+	}
+}
