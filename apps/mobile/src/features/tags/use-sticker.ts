@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { NfcTags } from 'tsynapse-native';
 
 import { troubles } from './tag-words';
+import { useNfcIsOff } from './use-nfc';
 
 export type StickerStep =
   | { readonly name: 'waits'; readonly trouble?: string }
@@ -27,6 +28,12 @@ async function writeUntilDecided(
 export function useSticker(nfc: NfcTags, code: string, onWritten: () => void) {
   const [step, setStep] = useState<StickerStep>({ name: 'waits' });
   const [attempt, setAttempt] = useState({ overwrite: false });
+  const isOff = useNfcIsOff();
+  const [wasOff, setWasOff] = useState(isOff);
+  if (isOff !== wasOff) {
+    setWasOff(isOff);
+    if (!isOff && step.name === 'waits') setAttempt({ ...attempt });
+  }
 
   useEffect(() => {
     const showTrouble = (trouble: string) => setStep({ name: 'waits', trouble });

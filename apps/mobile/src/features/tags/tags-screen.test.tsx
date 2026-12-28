@@ -136,6 +136,27 @@ test('a new tag wakes a computer and is kept when its sticker is written', async
   expect(hub.countOf('delete', '/tags/{tagId}')).toBe(0);
 });
 
+test('a sticker is waited for again when NFC comes on, and not once it is written', async () => {
+  phone.nfc = 'off';
+  await openNew();
+  await make();
+  const seconds = () => act(() => jest.advanceTimersByTimeAsync(4_000));
+  await seconds();
+  expect(phone.stickerCalls).toEqual([`write ${code}`]);
+
+  phone.sticker = ['done'];
+  phone.nfc = 'on';
+  await seconds();
+  expect(await screen.findByText('The tag is ready')).toBeOnTheScreen();
+  expect(phone.stickerCalls).toEqual([`write ${code}`, `write ${code}`]);
+
+  phone.nfc = 'off';
+  await seconds();
+  phone.nfc = 'on';
+  await seconds();
+  expect(phone.stickerCalls).toEqual([`write ${code}`, `write ${code}`]);
+});
+
 test('a new tag runs a job under the name that was typed', async () => {
   phone.sticker = ['done'];
   await openNew();
