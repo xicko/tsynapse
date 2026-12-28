@@ -23,10 +23,10 @@ services:
     security_opt: [no-new-privileges:true]
     healthcheck:
       test: '[ "$$(cat /proc/1/comm)" = postgres ] && pg_isready --quiet --username tsynapse'
-      interval: 10s
+      interval: 5m
       timeout: 5s
       retries: 3
-      start_period: 2m
+      start_period: 5m
       start_interval: 1s
     logging:
       driver: local
@@ -55,10 +55,10 @@ services:
     security_opt: [no-new-privileges:true, label:disable]
     healthcheck:
       test: [CMD, tsyn, health]
-      interval: 30s
+      interval: 5m
       timeout: 10s
       retries: 3
-      start_period: 1m
+      start_period: 5m
       start_interval: 1s
     logging:
       driver: local

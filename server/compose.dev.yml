@@ -14,9 +14,11 @@ services:
       - postgres:/var/lib/postgresql
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'tsynapse', '-d', 'tsynapse']
-      interval: 2s
+      interval: 5m
       timeout: 3s
-      retries: 20
+      retries: 3
+      start_period: 5m
+      start_interval: 1s
 
   tests:
     image: postgres:18-alpine
@@ -44,9 +46,11 @@ services:
       - /var/lib/postgresql:size=4g
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'tsynapse', '-d', 'tsynapse']
-      interval: 2s
+      interval: 5m
       timeout: 3s
-      retries: 20
+      retries: 3
+      start_period: 5m
+      start_interval: 1s
 
 volumes:
   postgres:

@@ -38,6 +38,15 @@ test('both services come back by themselves and say how they are', () => {
   assert.equal(services.hub.depends_on.database.condition, 'service_healthy');
 });
 
+test('Docker asks often while a service starts, and hardly ever afterwards', () => {
+  const script = readFileSync(new URL('hub.sh', import.meta.url), 'utf8');
+  const patience = Number(/--wait-timeout (\d+)/.exec(script)[1]);
+  for (const { healthcheck } of [services.database, services.hub]) {
+    assert.deepEqual([healthcheck.start_interval, healthcheck.interval], ['1s', '5m']);
+    assert.ok(60 * parseInt(healthcheck.start_period, 10) > patience, healthcheck.start_period);
+  }
+});
+
 test('the log of changes of the database has a limit for a small disk', () => {
   assert.deepEqual(services.database.command.slice(2), [
     '--max-wal-size=128MB',
