@@ -6,7 +6,7 @@ import { YStack } from 'tamagui';
 
 import { CopyRow } from '@/components/copy-button';
 import { ComputerCommands } from '@/features/jobs/computer-commands';
-import { useNode } from '@/features/nodes/nodes-queries';
+import { useNode, useNodes } from '@/features/nodes/nodes-queries';
 import { useChats } from '@/features/notes/notes-queries';
 import { openAddress } from '@/features/notes/open-address';
 import { openChat } from '@/features/notes/open-chat';
@@ -25,7 +25,7 @@ import { useIsOwn } from './history/use-is-own';
 import { LostLineNote } from './lost-line-note';
 import { NotBackSection } from './not-back/not-back-section';
 import { macAddressOf } from './mac-address';
-import { NeedsProgram } from './power/needs-program';
+import { MoreWithProgram, NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { offersPower } from './power/power-view';
 import { RemoteDesktopRow } from './remote-desktop-row';
@@ -68,9 +68,13 @@ function PhoneRows({ device }: DeviceProps) {
   );
 }
 
-function PowerWithoutProgram({ device }: DeviceProps) {
+function useIsOurs(device: Device): boolean {
   const thisOne = useDevices().data?.find(({ current }) => current);
-  const isOurs = thisOne === undefined || ownerOf(thisOne) === ownerOf(device);
+  return thisOne === undefined || ownerOf(thisOne) === ownerOf(device);
+}
+
+function PowerWithoutProgram({ device }: DeviceProps) {
+  const isOurs = useIsOurs(device);
   if (device.online) return isOurs ? <NeedsProgram device={device} /> : null;
   return macAddressOf(device) ? <WakeButton device={device} /> : null;
 }
@@ -86,9 +90,12 @@ type ComputerProps = DeviceProps & { readonly hasPower: boolean; readonly hasTsy
 
 function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
   const isSomewhereElse = !device.current && !device.hostsHub;
+  const isOurs = useIsOurs(device);
+  const isMissing = useNodes().data !== undefined && !hasTsyn;
   return (
     <>
       {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
+      {!isSomewhereElse && isMissing && isOurs ? <MoreWithProgram device={device} /> : null}
       <RemoteDesktopRow device={device} />
       {hasTsyn ? (
         <Row

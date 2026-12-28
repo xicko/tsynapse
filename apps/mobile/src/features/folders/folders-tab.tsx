@@ -6,6 +6,7 @@ import { ScrollView, View } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { AddComputerButton } from '@/features/nodes/first-computer';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
 import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
@@ -30,7 +31,9 @@ const newFolder = {
   onPress: () => void openSheet('folder-sheet', {}),
 };
 
-function Nothing({ canBegin }: { readonly canBegin: boolean }) {
+type NothingProps = { readonly canBegin: boolean; readonly computers: number };
+
+function Nothing({ canBegin, computers }: NothingProps) {
   return (
     <Card>
       <Text
@@ -43,11 +46,13 @@ function Nothing({ canBegin }: { readonly canBegin: boolean }) {
         color="$textMuted"
       >{t`Choose a small folder and the computers that hold it.`}</Text>
       {canBegin ? null : (
-        <Text
-          fontSize="$3"
-          color="$textMuted"
-        >{t`It needs two computers that you allow to do this. They are below.`}</Text>
+        <Text fontSize="$3" color="$textMuted">
+          {computers < fewest
+            ? t`It needs two computers with tsynapse.`
+            : t`It needs two computers that you allow to do this. They are below.`}
+        </Text>
       )}
+      {computers < fewest ? <AddComputerButton /> : null}
     </Card>
   );
 }
@@ -78,8 +83,10 @@ export function FoldersTab() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
               >
                 <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
-                  <NotABackup />
-                  {folders.length === 0 ? <Nothing canBegin={canBegin} /> : null}
+                  {canBegin || folders.length > 0 ? <NotABackup /> : null}
+                  {folders.length === 0 ? (
+                    <Nothing canBegin={canBegin} computers={helpers.length} />
+                  ) : null}
                   {folders.map((folder) => (
                     <FolderCard key={folder.id} folder={folder} nodes={nodes} states={states} />
                   ))}

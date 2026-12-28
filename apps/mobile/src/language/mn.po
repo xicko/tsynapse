@@ -4005,6 +4005,7 @@ msgid "Back up now"
 msgstr "Одоо нөөцлөх"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/notifications/first-phone.tsx
 #: apps/mobile/src/features/settings/this-device/this-device-screen.tsx
 msgid "Background services"
 msgstr "Background үйлчилгээ"
@@ -5200,6 +5201,7 @@ msgstr "Холбоод турших"
 
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
+#: apps/mobile/src/features/notifications/first-phone.tsx
 msgid "Connect another device"
 msgstr "Өөр төхөөрөмж холбох"
 
@@ -8716,6 +8718,11 @@ msgstr "Үүнд root, USB дебаг, Tailscale хэрэгтэй."
 msgid "It needs two computers that you allow to do this. They are below."
 msgstr "Үүнд таны зөвшөөрсөн хоёр компьютер хэрэгтэй. Доор байна."
 
+#: apps/mobile/src/features/folders/folders-tab.tsx
+#, fuzzy
+msgid "It needs two computers with tsynapse."
+msgstr "Үүнд tsynapse суулгасан хоёр компьютер хэрэгтэй."
+
 #: apps/mobile/src/features/rules/rule-screen.tsx
 msgid "It never ran"
 msgstr "Хэзээ ч ажиллаагүй"
@@ -10461,6 +10468,11 @@ msgstr "агентын нэрс"
 #: apps/mobile/src/features/remote/quick-actions.ts
 msgid "Navigation"
 msgstr "Навигац"
+
+#: apps/mobile/src/features/devices/power/needs-program.tsx
+#, fuzzy
+msgid "Need tsynapse, one command there"
+msgstr "tsynapse хэрэгтэй, тэнд нэг л command"
 
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 msgid "needs a filter of Git"
@@ -16185,6 +16197,11 @@ msgstr "Терминал"
 #: apps/mobile/src/releases/update-offer.ts
 msgid "Terminals and agents that this app runs on this computer end."
 msgstr "Энэ компьютер дээр уг аппын ажиллуулж буй терминалууд хаагдаж, агентууд зогсоно."
+
+#: apps/mobile/src/features/devices/power/needs-program.tsx
+#, fuzzy
+msgid "Terminals, agents and files"
+msgstr "Терминал, агент, файл"
 
 #: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
 #: apps/mobile/src/features/files/page/file-page.tsx

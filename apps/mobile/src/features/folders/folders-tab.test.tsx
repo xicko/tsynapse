@@ -121,6 +121,15 @@ async function openChange() {
   await screen.findByRole('checkbox', { name: /^studio/ });
 }
 
+test.each([[[]], [['studio']]])('with the computers %j it offers to add one', async (names) => {
+  hub.answer('get', '/nodes', { items: names.map((id) => computer(id)) });
+  renderWithHub(hub, <FoldersTab />);
+  expect(await screen.findByText('It needs two computers with tsynapse.')).toBeOnTheScreen();
+  expect(button('Add a computer')).toBeOnTheScreen();
+  expect(screen.queryByText('This is not a backup')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull();
+});
+
 test('the page says that it is no backup and what is wrong on a computer', async () => {
   folders = [personal];
   renderWithHub(hub, <FoldersTab />);

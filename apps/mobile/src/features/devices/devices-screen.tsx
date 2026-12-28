@@ -52,7 +52,12 @@ export function DevicesScreen() {
         query={query}
         above={
           devices && devices.length > 0 ? (
-            <DevicesHeader devices={devices} refreshing={refreshing} onRefresh={refresh} />
+            <DevicesHeader
+              devices={devices}
+              hasComputers={nodes.data?.length !== 0}
+              refreshing={refreshing}
+              onRefresh={refresh}
+            />
           ) : undefined
         }
         loading={t`Fetching devices…`}

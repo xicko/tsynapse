@@ -2,6 +2,7 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
+import { fileAnswers } from '@/testing/every-answer/files';
 
 const agents = installFakeAgents();
 
@@ -12,7 +13,7 @@ const settle = () => act(() => jest.advanceTimersByTimeAsync(400));
 
 beforeEach(() => {
   agents.hub.answer('get', '/notifications', { items: [] });
-  agents.hub.answer('get', '/file-entries', { items: [] });
+  agents.hub.answer('get', '/file-entries', fileAnswers['/file-entries']);
 });
 
 test('a filtered address opens the filtered notifications, and clearing it cleans the address', async () => {

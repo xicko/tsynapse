@@ -68,6 +68,7 @@ describe('the list', () => {
   test('explains an empty hub', async () => {
     renderWithHub(hub, <FilesScreen />);
     expect(await screen.findByText('No files yet')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Search files')).toBeNull();
   });
 
   test('says what went wrong and tries again', async () => {

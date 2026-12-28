@@ -9,6 +9,7 @@ import { NeedsUpdate } from '@/components/needs-update';
 import { revealHidden } from '@/components/plain-text';
 import { useTabInAddress } from '@/components/tab-in-address';
 import { useSettled } from '@/components/use-settled';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -96,6 +97,8 @@ export function ArtifactsScreen() {
   } as const;
   const toReview = useToReview();
   const library = useLibrary(choice, isLibrary);
+  const { data: nodes } = useNodes();
+  const isBare = !isLibrary && toReview.data?.length === 0 && nodes?.length === 0;
   const isNarrow = isLibrary && Boolean(search || filter.kind || filter.project);
   if (isMissing(toReview.error)) return <NeedsUpdate />;
   return (
@@ -104,13 +107,15 @@ export function ArtifactsScreen() {
       listId={isLibrary ? JSON.stringify(choice) : list}
       header={
         <YStack gap="$3" pb="$3">
-          <ChoiceGroup
-            label={t`What to show`}
-            labelShown={false}
-            choices={lists}
-            selected={list}
-            onSelect={setList}
-          />
+          {isBare ? null : (
+            <ChoiceGroup
+              label={t`What to show`}
+              labelShown={false}
+              choices={lists}
+              selected={list}
+              onSelect={setList}
+            />
+          )}
           <Reveal open={isLibrary} inGap="$3">
             <Narrow typed={typed} filter={filter} onType={setTyped} onFilter={setFilter} />
           </Reveal>

@@ -15,6 +15,7 @@ import { Platform } from 'react-native';
 import { XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { AddComputerButton } from '@/features/nodes/first-computer';
 import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -25,11 +26,17 @@ import { PresenceButton } from './presence-button';
 
 type DevicesHeaderProps = {
   readonly devices: readonly Device[];
+  readonly hasComputers: boolean;
   readonly refreshing: boolean;
   readonly onRefresh: () => void;
 };
 
-export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderProps) {
+export function DevicesHeader({
+  devices,
+  hasComputers,
+  refreshing,
+  onRefresh,
+}: DevicesHeaderProps) {
   const own = ownDevices(devices);
   const online = own.filter((device) => device.online).length;
   const outdatedSince = useOutdatedSince();
@@ -55,12 +62,18 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
         </Reveal>
       </Spoken>
       <XStack ml="auto" items="center">
-        <PresenceButton devices={devices} />
-        <IconButton
-          label={t`Add a computer`}
-          icon={Plus}
-          onPress={() => void openSheet('add-computer-sheet')}
-        />
+        {hasComputers ? (
+          <>
+            <PresenceButton devices={devices} />
+            <IconButton
+              label={t`Add a computer`}
+              icon={Plus}
+              onPress={() => void openSheet('add-computer-sheet')}
+            />
+          </>
+        ) : (
+          <AddComputerButton />
+        )}
         {Platform.OS === 'web' ? (
           <IconButton label={t`Refresh`} icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
         ) : null}

@@ -89,6 +89,10 @@ test('says what is missing when nothing was ever mirrored', async () => {
   stored = [];
   renderWithHub(hub, <NotificationsScreen />);
   expect(await screen.findByText('No notifications yet')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Search notifications')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull();
+  fireEvent.press(button('Connect another device'));
+  expect(await screen.findByText(/^Turn on Tailscale on the phone/)).toBeOnTheScreen();
 });
 
 test('shows a notification as soon as the hub has stored it', async () => {

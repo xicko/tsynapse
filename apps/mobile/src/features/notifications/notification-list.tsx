@@ -5,6 +5,7 @@ import type { MenuItem } from '@tsynapse/ui';
 import { FeedList } from '@/queries/feed-list';
 import type { Selection } from '@/selection/use-selection';
 
+import { FirstPhone } from './first-phone';
 import type { NotificationApp } from './notification-filter';
 import { NotificationRow } from './notification-row';
 import { NotificationsShape } from './notifications-shape';
@@ -14,6 +15,7 @@ import { idsOf, type NotificationRows } from './use-notification-rows';
 const nothingYet = {
   title: t`No notifications yet`,
   message: t`Phones that mirror their notifications to this hub show them here.`,
+  step: <FirstPhone />,
 };
 const nothingFound = {
   title: t`Nothing matches`,

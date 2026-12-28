@@ -62,11 +62,14 @@ export function FilesTab({
     message: t`Nothing here has "${search}" in its name.`,
     isPlain: true,
   };
+  const isBare = files.data?.length === 0 && search === '' && typed === '';
   const header = (
     <YStack gap="$2" mt="$-1" pb="$2.5">
-      <XStack>
-        <SearchField label={t`Search files`} value={typed} onChange={onType} />
-      </XStack>
+      {isBare ? null : (
+        <XStack>
+          <SearchField label={t`Search files`} value={typed} onChange={onType} />
+        </XStack>
+      )}
       <Reveal open={search.length >= shortestSearch} inGap="$2">
         <Button
           look="outline"

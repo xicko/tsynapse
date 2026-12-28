@@ -104,6 +104,7 @@ describe('wake', () => {
     async (place) => {
       await openControls({ ...desk, online: true, ...place });
       expect(screen.queryByText('Sleep or shut down')).not.toBeOnTheScreen();
+      expect(await screen.findByText('Terminals, agents and files')).toBeOnTheScreen();
     },
   );
 

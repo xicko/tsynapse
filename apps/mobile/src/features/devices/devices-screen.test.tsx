@@ -43,6 +43,13 @@ beforeEach(() => {
   });
 });
 
+test('without a computer the header says in words how to add the first one', async () => {
+  hub.answer('get', '/nodes', { items: [] });
+  await openDevices();
+  expect(screen.getByText('Add a computer')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^You: / })).toBeNull();
+});
+
 test('this device leads, then what is on, then what is off', async () => {
   devices = [desk, phone, createDevice({ id: 'mine', current: true })];
   await openDevices();

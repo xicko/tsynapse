@@ -74,7 +74,9 @@ export function NotificationsScreen() {
 
   const query = filterQuery({ ...filter, search });
   const ofOneDevice = query.deviceId?.length === 1;
+  const isFiltered = Object.keys(query).length > 0;
   const list = useNotificationRows(query, away, today);
+  const isBare = !isFiltered && filter.search === '' && list.feed.items?.length === 0;
   const selection = useSelection(entriesIn(list.rows), shown);
   const deleteChosen = () => {
     selection.clear();
@@ -103,7 +105,7 @@ export function NotificationsScreen() {
             <Swap at={selection.choosing ? 'selection' : 'search'}>
               {selection.choosing ? (
                 <SelectionBar selection={selection} actions={actions} />
-              ) : (
+              ) : isBare ? null : (
                 <XStack gap="$2">
                   <SearchField
                     label={t`Search notifications`}
@@ -129,7 +131,7 @@ export function NotificationsScreen() {
           </PageColumn>
           <NotificationList
             list={list}
-            filtered={Object.keys(query).length > 0}
+            filtered={isFiltered}
             selection={selection}
             selectionActions={selectionMenu(selection, actions)}
             deviceName={ofOneDevice ? nobody : nameOf}
