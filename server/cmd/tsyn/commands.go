@@ -161,7 +161,7 @@ func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
-	socket := os.Getenv("TAILSCALE_SOCKET")
+	socket := tailscaleSocket()
 	hubs, err := find.New(&local.Client{Socket: socket, UseSocketOnly: socket != ""}).Hubs(ctx)
 	if err != nil {
 		return err

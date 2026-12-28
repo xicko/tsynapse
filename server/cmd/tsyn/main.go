@@ -84,26 +84,36 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 		}
 		return err
 	}
-	if len(arguments) > 1 {
+	start, isKnown := withoutOptions[command]
+	switch {
+	case !isKnown:
+		return fmt.Errorf("there is no command %q. \"tsyn --help\" lists all of them", command)
+	case len(arguments) > 1:
 		return fmt.Errorf("%s takes no options", command)
+	default:
+		return start(ctx, input, output)
 	}
-	switch command {
-	case "hub":
-		return runHub(ctx)
-	case "news":
-		return runNews(ctx, input, output)
-	case "deliver":
-		return runDeliver(ctx, input, output)
-	case "openapi":
-		return printDocument(output)
-	case "licenses":
-		_, err := fmt.Fprint(output, licenses.Text())
-		return err
-	case "version":
+}
+
+var withoutOptions = map[string]func(ctx context.Context, input io.Reader, output io.Writer) error{
+	"":         printText(usage),
+	"help":     printText(usage),
+	"--help":   printText(usage),
+	"-h":       printText(usage),
+	"licenses": printText(licenses.Text()),
+	"version": func(_ context.Context, _ io.Reader, output io.Writer) error {
 		_, err := fmt.Fprintln(output, thisProgram.release)
 		return err
-	default:
-		_, err := fmt.Fprint(output, usage)
+	},
+	"openapi": func(_ context.Context, _ io.Reader, output io.Writer) error { return printDocument(output) },
+	"hub":     func(ctx context.Context, _ io.Reader, _ io.Writer) error { return runHub(ctx) },
+	"news":    runNews,
+	"deliver": runDeliver,
+}
+
+func printText(text string) func(context.Context, io.Reader, io.Writer) error {
+	return func(_ context.Context, _ io.Reader, output io.Writer) error {
+		_, err := fmt.Fprint(output, text)
 		return err
 	}
 }

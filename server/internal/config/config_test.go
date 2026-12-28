@@ -162,3 +162,17 @@ func TestANodeReadsNothingPrivateUnlessItIsToldTo(t *testing.T) {
 		t.Fatalf("a node starts with %v, want %v", node.Capabilities, want)
 	}
 }
+
+func TestAWrongValueNamesItsSetting(t *testing.T) {
+	t.Setenv("TSYN_DATABASE_URL", "postgres://hub")
+	t.Setenv("TSYN_NOTIFICATION_RETENTION", "30d")
+	t.Setenv("TSYN_LOG_LEVEL", "loud")
+	_, err := LoadHub()
+	if err == nil || !strings.Contains(err.Error(), "TSYN_NOTIFICATION_RETENTION: ") || !strings.Contains(err.Error(), "TSYN_LOG_LEVEL: ") {
+		t.Errorf("LoadHub() = %v", err)
+	}
+	_, err = LoadNodeFrom(map[string]string{"TSYN_HUB_URL": "http://hub.example.ts.net:7420", "TSYN_RECEIVE_PORT": "many"})
+	if err == nil || !strings.Contains(err.Error(), "TSYN_RECEIVE_PORT: ") {
+		t.Errorf("LoadNodeFrom() = %v", err)
+	}
+}

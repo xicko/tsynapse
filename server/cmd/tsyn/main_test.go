@@ -125,3 +125,29 @@ func TestFoundHubsArePrintedForPeopleAndPrograms(t *testing.T) {
 		}
 	}
 }
+
+func TestACommandThatDoesNotExistIsNamed(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		arguments []string
+		problem   string
+	}{
+		"nothing":          {nil, ""},
+		"help":             {[]string{"--help"}, ""},
+		"a mistyped one":   {[]string{"sned", "a.pdf"}, `there is no command "sned"`},
+		"one too many":     {[]string{"version", "--short"}, "version takes no options"},
+		"a word of a list": {[]string{"backup ps"}, `there is no command "backup ps"`},
+	} {
+		var output strings.Builder
+		err := run(t.Context(), test.arguments, strings.NewReader(""), &output)
+		if test.problem == "" {
+			if err != nil || !strings.HasPrefix(output.String(), "tsyn connects") {
+				t.Errorf("%s: %v, %q", name, err, output.String())
+			}
+			continue
+		}
+		if err == nil || !strings.Contains(err.Error(), test.problem) || output.Len() > 0 {
+			t.Errorf("%s: %v, %q", name, err, output.String())
+		}
+	}
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -243,13 +244,17 @@ func readKeep(text string) (time.Duration, error) {
 	return kept, nil
 }
 
+func tailscaleSocket() string {
+	return cmp.Or(os.Getenv("TSYN_TAILSCALE_SOCKET"), os.Getenv("TAILSCALE_SOCKET"))
+}
+
 func sendSettings(hub string) (config.Node, error) {
 	installed := filepath.Join(configFolder(), installedName)
 	values, err := config.ReadFile(installed)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, fs.ErrPermission) {
 		return config.Node{}, err
 	}
-	chosen := config.Node{HubURL: hub, TailscaleSocket: os.Getenv("TAILSCALE_SOCKET")}
+	chosen := config.Node{HubURL: hub, TailscaleSocket: tailscaleSocket()}
 	if chosen.HubURL == "" {
 		chosen.HubURL = os.Getenv(hubSetting)
 	}

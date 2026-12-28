@@ -14,7 +14,8 @@ usage='The tsynapse hub of this computer.
   hub.sh logs                  follow the log of the hub
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer,
-                               or let that computer keep copies: backup:<device>
+                               let that computer keep copies: backup:<device>,
+                               or sync folders with others: folders:<device>
   hub.sh backup                save the database and the files in one file that
                                can go to another computer. The hub also saves
                                its data by itself, see Settings in the app
@@ -28,7 +29,7 @@ usage='The tsynapse hub of this computer.
                                backups too, once you typed the name of this
                                computer'
 
-project=${TSYNAPSE_PROJECT:-tsynapse}
+project=tsynapse
 port=7420
 here=$(cd "$(dirname "$0")" && pwd)
 home=${TSYNAPSE_HOME:-$HOME/tsynapse}
@@ -445,7 +446,8 @@ main() {
       open_hub alone
       remove "$@"
       ;;
-    *) echo "$usage" ;;
+    '' | help | --help | -h) echo "$usage" ;;
+    *) fail "there is no command $action. To see all of them, run: $0" ;;
   esac
 }
 
