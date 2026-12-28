@@ -49,7 +49,7 @@ without an account for tsynapse. push messages and coding agents are optional an
 
 - **devices**: online status and battery levels. wake a computer, put it to sleep or lock it.
 - **notifications**: the notifications of your Android phone appear on your other devices, with a button to copy one-time codes. dismiss one, and it is gone everywhere.
-- **files**: send files and folders from the share sheet, the app or a script. transfers go directly to a computer that is online, and resume after an interruption.
+- **files**: send files from the share sheet, and whole folders from the app or a script. transfers go directly to a computer that is online, and resume after an interruption.
 - **terminals**: a shell on every computer, also from the phone. it survives a lost connection.
 - **coding agents**: run [Claude Code](https://code.claude.com) and [Codex](https://openai.com/codex/) on your own computers from anywhere. follow their work, answer their requests, review the changes and schedule prompts for the night.
 - **Android control**: see and control the screen of a phone, unlock it, open apps and run `adb` commands. no root required.
@@ -68,7 +68,7 @@ this is a young project, and most of it was tried by one person.
 | **Windows** 10 and newer<br>tried | the same, and it shares its notifications | shells end when `tsyn` restarts, because there is no tmux. updates of the desktop app need one click |
 | **Linux**<br>hub and computers every day, the desktop app only built | the hub itself, and all features for a computer | the desktop app shares the clipboard only on X11, and its updates need one click |
 
-the desktop apps are not signed by a known publisher, so macOS and Windows warn before the first start.
+the desktop apps are not signed by a known publisher, so macOS and Windows warn about a copy that came through a browser. the command that adds a Mac or a Windows computer installs the app, too. on Linux you download it from your hub.
 
 ---
 

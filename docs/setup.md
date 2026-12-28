@@ -133,13 +133,13 @@ Run it in a terminal of the new computer as your own user, never with `sudo`. Ta
 
 | System | Good to know |
 | --- | --- |
-| Linux | The node starts at boot. If the command asks for `sudo loginctl enable-linger`, run it, otherwise the node starts only after you log in. If it asks for `sudo usermod -aG systemd-journal`, run it and restart the computer, otherwise [Security](architecture/operation.md#security-events) misses some logins |
+| Linux | The node starts at boot. The desktop app is not installed with it. If your release contains it, open `/api/v1/programs/tsynapse-linux-amd64.deb` at the address of your hub, or the same name with `.appimage`. If the command asks for `sudo loginctl enable-linger`, run it, otherwise the node starts only after you log in. If it asks for `sudo usermod -aG systemd-journal`, run it and restart the computer, otherwise [Security](architecture/operation.md#security-events) misses some logins |
 | macOS 12 and newer | The node starts when you log in. macOS may ask whether `tsyn` may find devices on the local network: allow it. If the release contains the desktop app, the command also installs it into **Applications**. `--without-app` skips it |
 | Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without administrator rights. If the release contains the desktop app, the command installs it too. `--without-app` skips it. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a separate window |
 
-The command ends with `linked to http://…` or with an error message. You can run it again at any time: it updates `tsyn` and keeps your settings.
+The command prints `linked to http://…` or an error message. You can run it again at any time: it updates `tsyn` and keeps your settings.
 
-**If the shell does not find `tsyn` afterwards,** `~/.local/bin` is not in your `PATH`. On a Mac, run this once and open a new terminal. On Linux, log in again:
+**If the shell does not find `tsyn` afterwards,** `~/.local/bin` is not in your `PATH`. On Linux, log in again: most systems add the folder then. If yours does not, add it in the profile of your shell. On a Mac, run this once and open a new terminal:
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
@@ -176,9 +176,9 @@ In PowerShell, the options go before the last `}`:
 | `agent` | run Claude Code and Codex, in the folders that `--agent-roots` names |
 | `files` | receive files into the folder that `--receive-dir` names |
 | `folders` | [sync folders](architecture/folders.md) between your computers |
-| `notifications` | show the notifications of this computer on your other devices. Not on macOS, which does not let programs read them |
+| `notifications` | show the notifications of this computer on your other devices. Only on Linux. On Windows, turn it on in the desktop app. macOS does not let programs read them |
 
-**The list replaces the previous one,** so include every capability that the node should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the full command.
+**The list replaces the previous one,** so include every capability that the node should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the full command. On Windows, run `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" install --capabilities …` as administrator.
 
 **Then approve it on the hub.** `adb`, `terminal`, `agent` and `folders` also need your approval for each computer. Do that on your phone, in its browser or in the app after step 4: open the computer under **Devices**, choose **Settings** and press **Allow**. This button is not available on a computer. Without a phone, run the command below on the computer of the hub. The install command printed it, with the device ID:
 
@@ -192,7 +192,7 @@ The app cannot change what you approve this way. To revoke it, edit `TSYN_TRUSTE
 
 ### Android
 
-The app needs Android 8 or newer.
+The app needs Android 8 or newer on a phone with a 64-bit system.
 
 1. Install Tailscale from the Play Store, log in with the same account and connect.
 2. In the browser of a computer, open the hub and go to **Settings > Hub > Connect another device**. Scan the code with the camera of the phone and open the link.
