@@ -35,11 +35,11 @@ type AskFormProps = { readonly judged: Judged; readonly choices: AgentOpinionCho
 
 function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
   const now = useNow();
-  const [picked, setPicked] = useState<string>();
   const [key] = useState(() => newId('request'));
   const { mutateAsync } = useAskOpinion(judged);
   const form = useSheetForm({ sheetId, fields: [], failed: t`Nobody was asked` });
   const able = items.filter(({ obstacle }) => !obstacle);
+  const [picked, setPicked] = useState(able[0]?.provider);
   const chosen = able.find(({ provider }) => provider === picked) ?? able[0];
 
   const ask = () => {

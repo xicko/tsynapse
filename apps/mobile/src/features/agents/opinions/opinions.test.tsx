@@ -121,6 +121,29 @@ test('what the last ones took is said before', async () => {
   ).toBeOnTheScreen();
 });
 
+test('the agent that is chosen stays chosen when another one has more room', async () => {
+  const session = finished();
+  const received = takesQuestions(session);
+  await open(session);
+  await hub.connect();
+  await waitFor(() => expect(askButtons()).toHaveLength(1));
+  fireEvent.press(button(ask));
+  expect(await screen.findByRole('radio', { name: 'Codex. 62% left' })).toBeChecked();
+
+  const items = [
+    { provider: 'claude', same: true, left: 40 },
+    { provider: 'codex', left: 12 },
+  ];
+  hub.answer('get', choicesPath, { ...choices, items });
+  hub.disconnect();
+  await agents.wait(5_000);
+  await hub.connect();
+  expect(await screen.findByRole('radio', { name: 'Codex. 12% left' })).toBeChecked();
+  fireEvent.press(button('Ask'));
+  await waitFor(() => expect(received).toHaveLength(1));
+  expect(received[0]?.body).toEqual({ provider: 'codex', sequence: answer });
+});
+
 test('when nobody has room it says so', async () => {
   const obstacle = 'less than 10 % of its limit is left';
   hub.answer('get', choicesPath, {
