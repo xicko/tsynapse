@@ -33,17 +33,16 @@ const NOW_KEYS: Option<&str> = if cfg!(target_os = "macos") {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Theme {
-    #[default]
-    System,
     Dark,
     Light,
+    #[default]
+    #[serde(other)]
+    System,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Color {
-    #[default]
-    Indigo,
     Blue,
     Teal,
     Green,
@@ -51,6 +50,9 @@ pub enum Color {
     Pink,
     Violet,
     Graphite,
+    #[default]
+    #[serde(other)]
+    Indigo,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,10 +444,12 @@ mod tests {
     }
 
     #[test]
-    fn a_language_of_a_later_version_loses_no_other_setting() {
-        let settings = r#"{"language":"de","hub":"http://hub.test:7420","terminal":true}"#;
+    fn a_choice_of_a_later_version_loses_no_other_setting() {
+        let settings = r#"{"language":"de","theme":"paper","color":"gold","hub":"http://hub.test:7420","terminal":true}"#;
         let settings = serde_json::from_str::<Settings>(settings).unwrap();
         assert_eq!(settings.language, Language::English);
+        assert_eq!(settings.theme, Theme::System);
+        assert_eq!(settings.color, Color::Indigo);
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
         assert!(settings.allowed.terminal);
     }
