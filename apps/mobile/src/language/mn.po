@@ -6449,6 +6449,7 @@ msgstr "Төхөөрөмж: {phone}, {state}"
 #: apps/mobile/src/features/files/files-queries.ts
 #: apps/mobile/src/features/panel/limits-and-devices.tsx
 #: apps/mobile/src/features/rules/rule-targets.ts
+#: apps/mobile/src/features/terminals/terminal-choices.tsx
 msgid "devices"
 msgstr "төхөөрөмжүүд"
 
