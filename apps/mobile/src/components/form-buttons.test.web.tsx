@@ -53,6 +53,7 @@ const scrollTo = jest.fn();
 let remove: () => Promise<void>;
 
 beforeEach(async () => {
+  scrollTo.mockClear();
   Element.prototype.scrollTo = scrollTo;
   jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: Element,
