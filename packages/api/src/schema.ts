@@ -6704,6 +6704,8 @@ export interface components {
       /** @enum {string} */
       readonly outcome: 'succeeded' | 'failed' | 'refused';
       readonly target: string;
+      /** @description What the action is, for a person to read */
+      readonly title: string;
     };
     readonly BackupCopies: {
       /** @description Whether somebody answered the question which computer keeps copies */

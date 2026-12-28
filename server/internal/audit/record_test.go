@@ -36,7 +36,7 @@ func TestRecordNamesTheActor(t *testing.T) {
 			t.Errorf("the entry has the id %q", got.ID)
 		}
 		want := actor.want
-		want.ID, want.At, want.Action, want.Target = got.ID, h.clock.now(), "device.wake", "tablet1"
+		want.ID, want.At, want.Action, want.Title, want.Target = got.ID, h.clock.now(), "device.wake", "Wake a device", "tablet1"
 		if got != want {
 			t.Errorf("recorded %+v, want %+v", got, want)
 		}

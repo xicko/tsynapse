@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/audit/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const tag = "audit"
@@ -22,6 +23,7 @@ type AuditEntry struct {
 	ActorLogin string    `json:"actorLogin"`
 	DeviceID   string    `json:"deviceId"`
 	Action     string    `json:"action"`
+	Title      string    `json:"title" doc:"What the action is, for a person to read"`
 	Target     string    `json:"target"`
 	Outcome    string    `json:"outcome" enum:"succeeded,failed,refused"`
 }
@@ -42,18 +44,21 @@ func (s *Service) list(ctx context.Context, input *core.PageInput) (*core.Output
 	if err != nil {
 		return nil, fmt.Errorf("list audit entries: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, toEntry, func(row store.AuditEntry) uuid.UUID { return row.ID })
+	page := core.NewPage(rows, input.Limit, entryFor(wording.OfReader(ctx)), func(row store.AuditEntry) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[AuditEntry]]{Body: page}, nil
 }
 
-func toEntry(row store.AuditEntry) AuditEntry {
-	return AuditEntry{
-		ID:         row.ID.String(),
-		At:         row.At,
-		ActorLogin: row.ActorLogin,
-		DeviceID:   row.ActorDeviceID,
-		Action:     row.Action,
-		Target:     row.Target,
-		Outcome:    row.Outcome,
+func entryFor(spoken wording.Language) func(store.AuditEntry) AuditEntry {
+	return func(row store.AuditEntry) AuditEntry {
+		return AuditEntry{
+			ID:         row.ID.String(),
+			At:         row.At,
+			ActorLogin: row.ActorLogin,
+			DeviceID:   row.ActorDeviceID,
+			Action:     row.Action,
+			Title:      titleOf(row.Action).In(spoken),
+			Target:     row.Target,
+			Outcome:    row.Outcome,
+		}
 	}
 }

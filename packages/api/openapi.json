@@ -5280,6 +5280,10 @@
           },
           "target": {
             "type": "string"
+          },
+          "title": {
+            "description": "What the action is, for a person to read",
+            "type": "string"
           }
         },
         "required": [
@@ -5288,6 +5292,7 @@
           "actorLogin",
           "deviceId",
           "action",
+          "title",
           "target",
           "outcome"
         ],
