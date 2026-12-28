@@ -82,8 +82,8 @@ async function checkPage({ browser, origin, height, isCrowded }) {
   await field.fill(words.repeat(8));
   if (isCrowded) {
     await shown('button', /^Review the request/).waitFor();
-    await shown('button', /^Show the tasks/).click();
     await shown('button', /^Show the details/).click();
+    await shown('button', /^Show the tasks/).click();
   }
   const parts = { 'the message field': field, 'the send button': send };
   if (isCrowded) parts['the line of the tasks'] = shown('button', /^Hide the tasks/);
