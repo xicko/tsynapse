@@ -8,6 +8,7 @@ import { useUnfoldedStore } from '../text/unfolded-store';
 
 const endZone = 40;
 const slack = 4;
+const ownCorrection = 2;
 
 export type ListHandle = {
   readonly scrollToEnd: () => void;
@@ -62,12 +63,11 @@ export function useFollowEnd(opensAtEnd = true) {
     isFollowing: () => known.current.following,
     moved: ({ offset, viewport, content }: ScrollPlace): boolean => {
       const left = content - viewport - offset;
-      const pulledUp = Math.max(0, known.current.content - content);
-      const covered = Math.max(0, known.current.viewport - viewport);
-      const uncovered = Math.max(0, viewport - known.current.viewport);
-      const gone = left - covered;
-      const pushed = known.current.offset - pulledUp - uncovered;
-      const movedUp = offset < pushed - 1 && gone > known.current.left + 1;
+      const grown = viewport - known.current.viewport;
+      const shorter = Math.max(0, known.current.content - content);
+      const byItself = shorter + Math.max(0, grown) + (grown === 0 ? 0 : ownCorrection);
+      const gone = left - Math.max(0, -grown);
+      const movedUp = offset < known.current.offset - byItself - 1 && gone > known.current.left + 1;
       Object.assign(known.current, { offset, left, content, viewport });
       if (movedUp) follow(gone <= slack);
       else if (left <= endZone) follow(true);

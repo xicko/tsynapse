@@ -115,3 +115,40 @@ test('a reader who goes up while a line opens above the list is not pulled back'
   expect(end.current.following).toBe(false);
   expect(stayAtEnd).not.toHaveBeenCalled();
 });
+
+test.each([
+  [
+    'shrinks',
+    { offset: 4_275, viewport: 201, content: 4_484 },
+    { offset: 4_273, viewport: 195, content: 4_484 },
+  ],
+  [
+    'shrinks by more',
+    { offset: 1_999, viewport: 188, content: 2_208 },
+    { offset: 1_997, viewport: 134, content: 2_208 },
+  ],
+  [
+    'grows',
+    { offset: 1_908, viewport: 204, content: 2_112 },
+    { offset: 1_819, viewport: 293, content: 2_182 },
+  ],
+  [
+    'grows by less',
+    { offset: 1_828, viewport: 287, content: 2_115 },
+    { offset: 1_825, viewport: 290, content: 2_139 },
+  ],
+])('a list that corrects its place while its height %s goes on following', (_, before, after) => {
+  const { end, stayAtEnd } = followed();
+  act(() => void end.current.moved(before));
+  act(() => expect(end.current.moved(after)).toBe(false));
+  expect(end.current.following).toBe(true);
+  end.current.resized();
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
+});
+
+test('a reader who goes up while the list gets higher is not pulled back', () => {
+  const { end } = followed();
+  act(() => void end.current.moved({ offset: 1_908, viewport: 204, content: 2_112 }));
+  act(() => expect(end.current.moved({ offset: 1_780, viewport: 293, content: 2_182 })).toBe(true));
+  expect(end.current.following).toBe(false);
+});
