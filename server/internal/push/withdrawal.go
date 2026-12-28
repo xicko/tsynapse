@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -18,7 +19,8 @@ import (
 )
 
 const (
-	withdrawnKey = "withdrawn"
+	withdrawnKey  = "withdrawn"
+	wholeSinceKey = "wholeSince"
 
 	longestWithdrawal   = 5 * time.Minute
 	withdrawalsAtOnce   = 10
@@ -59,7 +61,7 @@ func (w *withdrawals) from(deviceID string, keys []string) {
 }
 
 func (w *withdrawals) compose(deviceID string) (message, bool) {
-	keys := w.ledger.takenFrom(deviceID)
+	keys, since := w.ledger.takenFrom(deviceID)
 	id, err := uuid.NewV7()
 	if err != nil || len(keys) == 0 {
 		return message{}, false
@@ -69,7 +71,7 @@ func (w *withdrawals) compose(deviceID string) (message, bool) {
 		Key:       string(core.CategoryWithdrawal),
 		GivesWay:  true,
 		ExpiresAt: w.now().Add(withdrawalUsefulFor),
-		Data:      map[string]string{withdrawnKey: strings.Join(keys, withdrawnSeparator)},
+		Data:      map[string]string{withdrawnKey: strings.Join(keys, withdrawnSeparator), wholeSinceKey: strconv.FormatInt(since.UnixMilli(), 10)},
 	}}, true
 }
 

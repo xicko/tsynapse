@@ -174,6 +174,52 @@ class MessagesBackTest {
     assertEquals("the hub is not asked for what is older than all messages", 3, services.hub.requests.count { "/withdrawn" in it.path })
   }
 
+  private fun takeAway(key: String, wholeSince: Long, sentAt: Long) = service.onMessageReceived(
+    RemoteMessage(
+      Bundle().apply {
+        putLong("google.sent_time", sentAt)
+        putString("withdrawn", key)
+        putString("wholeSince", wholeSince.toString())
+      },
+    ),
+  )
+
+  private fun asksForMore() = services.active("what-is-over").isNotEmpty()
+
+  @Test
+  fun `a phone that heard nothing for days asks for what the message does not name any more`() {
+    listOf("note:1", "note:2", "note:3", "note:4").forEach { receive(it, sentAt = now - 50 * MINUTE) }
+    receive("note:4", "id" to "newer", sentAt = now)
+    services.current.settings.tookBackAt = now - 60 * MINUTE
+    hubTookBack(
+      mapOf("note:2" to now - 10 * MINUTE, "note:9" to now - 20 * MINUTE),
+      mapOf("note:1" to now - 40 * MINUTE, "note:4" to now - 45 * MINUTE),
+    )
+    takeAway("note:2", wholeSince = now - 30 * MINUTE, sentAt = now - 9 * MINUTE)
+    assertEquals(setOf("note:1", "note:3", "note:4"), shown().keys)
+    assertTrue(asksForMore())
+    assertTrue(runBlocking { services.current.messagesBack.takeAwayWhatIsOver() })
+    assertEquals("a newer message of the same subject stays", setOf("note:3", "note:4"), shown().keys)
+    assertEquals(setOf("note:3", "note:4"), kept())
+  }
+
+  @Test
+  fun `a phone that hears of everything asks for nothing`() {
+    receive("note:1")
+    services.current.settings.tookBackAt = now - 20 * MINUTE
+    takeAway("note:1", wholeSince = now - 30 * MINUTE, sentAt = now)
+    assertTrue(shown().isEmpty())
+    assertFalse(asksForMore())
+  }
+
+  @Test
+  fun `the question for what is over is asked again when the hub does not answer`() {
+    receive("note:1")
+    services.hub.respond = { if ("/withdrawn-messages" in it.path) TestHub.problem(503) else null }
+    assertFalse(runBlocking { services.current.messagesBack.takeAwayWhatIsOver() })
+    assertEquals(setOf("note:1"), shown().keys)
+  }
+
   @Test
   fun `without the hub everything that is stored comes back soon`() {
     Fixture().use { fixture ->

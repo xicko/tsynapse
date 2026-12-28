@@ -4,13 +4,14 @@ import com.google.firebase.messaging.RemoteMessage
 
 private const val MOST_REMEMBERED = 200
 
-internal data class Withdrawal(val keys: List<String>, val sentAt: Long) {
+internal data class Withdrawal(val keys: List<String>, val sentAt: Long, val wholeSince: Long = 0) {
   fun covers(messageSentAt: Long) = messageSentAt <= sentAt
 }
 
 internal fun readWithdrawal(message: RemoteMessage): Withdrawal? {
   val keys = message.data["withdrawn"] ?: return null
-  return Withdrawal(keys.split(' ').filter { it.isNotEmpty() }, message.sentTime)
+  val wholeSince = message.data["wholeSince"]?.toLongOrNull() ?: 0
+  return Withdrawal(keys.split(' ').filter { it.isNotEmpty() }, message.sentTime, wholeSince)
 }
 
 internal object RecentWithdrawals {

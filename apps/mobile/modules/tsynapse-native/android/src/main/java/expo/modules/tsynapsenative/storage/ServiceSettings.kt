@@ -43,6 +43,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TELLS_USE
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_ARRIVALS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
+import expo.modules.tsynapsenative.storage.SettingName.TOOK_BACK
 import expo.modules.tsynapsenative.storage.SettingName.TRUSTED_APPS
 import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_COMMANDS
@@ -68,6 +69,7 @@ private val perHub = listOf(
   PUSH_SEAL,
   LAST_MESSAGE,
   MESSAGES_LOST,
+  TOOK_BACK,
   REPORT_SENT,
   FACTS_SENT,
   NEIGHBOURS_LOOKED,
@@ -156,6 +158,10 @@ internal class ServiceSettings(
     set(moment) {
       database.saveSetting(MESSAGES_LOST, moment?.toString())
     }
+
+  var tookBackAt: Long
+    get() = database.readableDatabase.readSetting(TOOK_BACK)?.toLongOrNull() ?: 0
+    set(moment) = write(TOOK_BACK, moment.toString())
 
   var workPutAway: Long?
     get() = database.readSetting(WORK_PUT_AWAY)?.toLongOrNull()

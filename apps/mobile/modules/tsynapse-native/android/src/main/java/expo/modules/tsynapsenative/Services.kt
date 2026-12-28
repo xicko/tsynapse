@@ -287,7 +287,8 @@ internal class Services(
   )
   val lostMessages = LostMessages(settings, hub, shade, removals, show = arriving::show)
   private val catchUp = CatchUp(push, lostMessages, scope)
-  val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = arriving::showAgain)
+  val messagesBack =
+    MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain, takeBack = ::takeAway)
   val tags = TagApi(quickCalls)
   val clipboard = SharedClipboard(context, settings, quickCalls, network, schedule::takeCopy)
   private val answersFromElsewhere = AnswersFromElsewhere(
@@ -359,6 +360,19 @@ internal class Services(
     lostMessages.wereLost()
     settings.forgetSentPushToken()
     schedule.bringBackMessages()
+  }
+
+  fun takeBack(withdrawal: Withdrawal) {
+    takeAway(withdrawal)
+    val isAll = withdrawal.wholeSince <= settings.tookBackAt
+    settings.tookBackAt = maxOf(settings.tookBackAt, withdrawal.sentAt)
+    if (!isAll) schedule.askWhatIsOver()
+  }
+
+  private fun takeAway(withdrawal: Withdrawal) {
+    shade.takeBack(withdrawal)
+    bubbles.takeBack(withdrawal)
+    kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
   }
 
   private fun forgetWhatThisHubSent() {

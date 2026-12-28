@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -66,7 +67,7 @@ func TestAnAnsweredMessageIsTakenFromTheDevicesThatGotIt(t *testing.T) {
 		if one.Data[withdrawnKey] == "" {
 			continue
 		}
-		if one.Android.Priority != "NORMAL" || one.Android.CollapseKey == "" || one.Notification != nil || one.Android.Notification != nil || len(one.Data) != 1 {
+		if one.Android.Priority != "NORMAL" || one.Android.CollapseKey == "" || one.Notification != nil || one.Android.Notification != nil || len(one.Data) != 2 {
 			t.Errorf("a phone would show or be woken by %+v", one)
 		}
 		if life, err := time.ParseDuration(one.Android.TimeToLive); err != nil || life > withdrawalUsefulFor || life < withdrawalUsefulFor-time.Minute {
@@ -182,6 +183,7 @@ func TestAPhoneThatWasAwayForDaysHearsWhatWasReadOnTheFirstDay(t *testing.T) {
 
 func TestManyWithdrawalsStayBelowTheLimitOfGoogle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
+		begun := time.Now()
 		sent := make(chan message, 200)
 		made := newWithdrawals(newLedger(time.Now), defaultPace.withdrawals, time.Now, func(_ string, outgoing message) { sent <- outgoing })
 		for number := range 200 {
@@ -201,6 +203,9 @@ func TestManyWithdrawalsStayBelowTheLimitOfGoogle(t *testing.T) {
 		keys := strings.Fields(last.Data[withdrawnKey])
 		if len(keys) != mostWithdrawn || keys[0] != "140" || keys[mostWithdrawn-1] != "199" {
 			t.Fatalf("the last one names %v", keys)
+		}
+		if since, err := strconv.ParseInt(last.Data[wholeSinceKey], 10, 64); err != nil || since != begun.Add(139*5*time.Second).UnixMilli() {
+			t.Fatalf("it says that nothing is missing since %q", last.Data[wholeSinceKey])
 		}
 	})
 }

@@ -38,6 +38,7 @@ internal object SettingName {
   const val LARGE_FILES_OVER_MOBILE_DATA = "large-files-over-mobile-data"
   const val LAST_MESSAGE = "last-message"
   const val MESSAGES_LOST = "messages-lost"
+  const val TOOK_BACK = "took-back"
   const val LAST_STOP = "last-stop"
   const val TOLD_GROUPS = "told-groups"
   const val TOLD_WAITING = "told-waiting"

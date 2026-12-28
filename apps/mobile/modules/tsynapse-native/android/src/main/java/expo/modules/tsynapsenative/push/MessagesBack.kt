@@ -20,6 +20,7 @@ internal class MessagesBack(
   private val kept: KeptMessages,
   private val isShown: (PushedMessage) -> Boolean,
   private val showAgain: (List<PushedMessage>) -> Unit,
+  private val takeBack: (Withdrawal) -> Unit = {},
   private val patience: Long = PATIENCE,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -34,24 +35,36 @@ internal class MessagesBack(
     showAgain(messages - withoutRoom)
   }
 
+  suspend fun takeAwayWhatIsOver(): Boolean {
+    val hubUrl = settings.hubUrl ?: return true
+    val keys = kept.all().map { it.key }.toSet()
+    return keys.isEmpty() || readWhatIsOver(hubUrl) { moments ->
+      moments.filterKeys(keys::contains).forEach { (key, moment) -> takeBack(Withdrawal(listOf(key), moment)) }
+    }
+  }
+
   private suspend fun askWhatIsOver(hubUrl: String) {
     while (true) {
       val answer = hub.identify(hubUrl)
-      if (answer is HubAnswer.Accepted) return forgetWhatIsOver(hubUrl)
+      if (answer is HubAnswer.Accepted) {
+        readWhatIsOver(hubUrl, kept::forgetSentUntil)
+        return
+      }
       if (answer is HubAnswer.Refused && answer.isAboutThisDevice) return
       delay(PAUSE)
     }
   }
 
-  private suspend fun forgetWhatIsOver(hubUrl: String) {
-    val oldest = kept.all().minOfOrNull { it.sentAt } ?: return
+  private suspend fun readWhatIsOver(hubUrl: String, take: (Map<String, Long>) -> Unit): Boolean {
+    val oldest = kept.all().minOfOrNull { it.sentAt } ?: return true
     var cursor: String? = null
     do {
-      val page = hub.withdrawnMessages(hubUrl, cursor) ?: return
+      val page = hub.withdrawnMessages(hubUrl, cursor) ?: return false
       val moments = momentsIn(page)
-      kept.forgetSentUntil(moments)
+      take(moments)
       cursor = page.text("nextCursor")
     } while (cursor != null && moments.values.all { it >= oldest })
+    return true
   }
 
   private fun momentsIn(page: JSONObject): Map<String, Long> {

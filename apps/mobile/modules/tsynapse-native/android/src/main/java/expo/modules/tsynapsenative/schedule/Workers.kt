@@ -83,6 +83,12 @@ internal class LostMessagesWorker(context: Context, parameters: WorkerParameters
   override fun gaveUp(services: Services) = services.lostMessages.giveUp()
 }
 
+internal class WhatIsOverWorker(context: Context, parameters: WorkerParameters) :
+  ServiceWorker(context, parameters) {
+
+  override suspend fun run(services: Services): Boolean = services.messagesBack.takeAwayWhatIsOver()
+}
+
 internal class MessagesBackWorker(context: Context, parameters: WorkerParameters) :
   ServiceWorker(context, parameters) {
 

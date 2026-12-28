@@ -40,6 +40,7 @@ type ledger struct {
 	withdrawn map[string]time.Time
 	gone      map[string]time.Time
 	taken     map[string][]withdrawnMessage
+	cut       map[string]time.Time
 }
 
 func newLedger(now func() time.Time) *ledger {
@@ -50,6 +51,7 @@ func newLedger(now func() time.Time) *ledger {
 		withdrawn: map[string]time.Time{},
 		gone:      map[string]time.Time{},
 		taken:     map[string][]withdrawnMessage{},
+		cut:       map[string]time.Time{},
 	}
 }
 
@@ -209,18 +211,19 @@ func (l *ledger) take(deviceID string, keys []string) {
 		l.taken[deviceID] = append(l.taken[deviceID], withdrawnMessage{key: key, at: l.now()})
 	}
 	if tooMany := len(l.taken[deviceID]) - mostWithdrawn; tooMany > 0 {
+		l.cut[deviceID] = l.taken[deviceID][tooMany-1].at
 		l.taken[deviceID] = slices.Delete(l.taken[deviceID], 0, tooMany)
 	}
 }
 
-func (l *ledger) takenFrom(deviceID string) []string {
+func (l *ledger) takenFrom(deviceID string) (newest []string, wholeSince time.Time) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	keys := make([]string, 0, len(l.taken[deviceID]))
 	for _, one := range l.taken[deviceID] {
 		keys = append(keys, one.key)
 	}
-	return keys
+	return keys, slices.MaxFunc([]time.Time{l.startedAt, l.cut[deviceID], l.now().Add(-rememberSentFor)}, time.Time.Compare)
 }
 
 func (l *ledger) entry(key string) *sentMessage {

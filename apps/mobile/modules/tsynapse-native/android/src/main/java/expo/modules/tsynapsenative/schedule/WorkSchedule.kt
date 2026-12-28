@@ -88,6 +88,13 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
 
   fun bringBackMessages() = atOnce(LOST_MESSAGES, LostMessagesWorker::class.java, ExistingWorkPolicy.KEEP)
 
+  fun askWhatIsOver() {
+    val request = OneTimeWorkRequest.Builder(WhatIsOverWorker::class.java)
+      .setConstraints(whenConnected)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+    work.enqueueUniqueWork(WHAT_IS_OVER, ExistingWorkPolicy.KEEP, request.build())
+  }
+
   fun showMessagesAgain(delayMillis: Long) {
     val request = OneTimeWorkRequest.Builder(MessagesBackWorker::class.java)
       .setInputData(Data.Builder().putLong(DELAY, delayMillis).build())
@@ -219,6 +226,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val HUB_AWAY = "hub-away"
     const val LOST_MESSAGES = "lost-messages"
     const val MESSAGES_BACK = "messages-back"
+    const val WHAT_IS_OVER = "what-is-over"
     const val DELAY = "delay"
     const val SCREENSHOTS = "screenshots"
     const val SCREENSHOT_WATCH = "screenshot-watch"
