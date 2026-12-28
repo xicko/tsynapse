@@ -39,6 +39,10 @@ function refuseUncommitted() {
     throw new Error(`commit everything first, a release belongs to a commit:\n${changes}`);
 }
 
+function installPackages() {
+  run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline']);
+}
+
 async function buildPrograms(folder, version, builtAt) {
   for (const program of programs) {
     console.log(`build ${program.name}`);
@@ -129,6 +133,7 @@ async function release({ version, install, host: named, unsigned, desktop, ...op
 
   const chosen = checkVersion(version ?? commitName() ?? '');
   console.log(`release ${chosen}\n${summaryOf(plan)}\n`);
+  installPackages();
   const { archive, online } = await build({
     ...{ version: chosen, signer, plan, onlyMacos },
     isPublished: Boolean(publish),

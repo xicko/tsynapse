@@ -68,34 +68,22 @@ export async function buildDesktop({ target, key, version, builtAt, folder }) {
     desktopSettings({ version: ownVersion, publicKey: key.publicKey }),
   );
   console.log(`build the desktop app for ${target.triple}`);
-  const bundles = wanted.map(({ bundle }) => bundle).join(',');
+  const environment = {
+    ...languageOf(),
+    PATH: searchPath().join(delimiter),
+    TSYN_RELEASE: version,
+    TSYN_BUILT_AT: String(builtAt),
+  };
+  const options = ['--ci', '--target', target.triple, '--config', settings];
+  const runner = target.runner ? ['--runner', target.runner] : [];
+  const locked = ['--', '--locked'];
+  run('pnpm', [...cli, 'build', '--no-bundle', ...options, ...runner, ...locked], { environment });
   const [processor] = target.triple.split('-');
   const ofAppImage = target.os === 'linux' ? await prepareAppImage({ processor }) : {};
-  run(
-    'pnpm',
-    [
-      ...cli,
-      'build',
-      '--ci',
-      ...(target.runner ? ['--runner', target.runner] : []),
-      '--target',
-      target.triple,
-      '--bundles',
-      bundles,
-      '--config',
-      settings,
-    ],
-    {
-      environment: {
-        ...key.environment,
-        ...languageOf(),
-        ...ofAppImage,
-        PATH: searchPath().join(delimiter),
-        TSYN_RELEASE: version,
-        TSYN_BUILT_AT: String(builtAt),
-      },
-    },
-  );
+  const bundles = wanted.map(({ bundle }) => bundle).join(',');
+  run('pnpm', [...cli, 'bundle', ...options, '--bundles', bundles], {
+    environment: { ...environment, ...ofAppImage, ...key.environment },
+  });
   const { bundle } = JSON.parse(await readFile(join(crate, 'tauri.conf.json'), 'utf8'));
   const output = resolve(process.env.CARGO_TARGET_DIR ?? join(crate, 'target'), target.triple);
   const apps = [];

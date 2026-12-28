@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 
-import { desktopKey, desktopSettings, findPackage } from './desktop.mjs';
+import { buildDesktop, desktopKey, desktopSettings, findPackage } from './desktop.mjs';
 import { run } from './run.mjs';
+import { desktopVersion } from './versions.mjs';
 
 function folderFor(t) {
   const folder = mkdtempSync(join(tmpdir(), 'tsynapse-desktop-'));
@@ -59,4 +68,50 @@ test('only a signed package of this version is taken', async (t) => {
   await assert.rejects(findPackage(folder, deb), /is not signed/);
   write('tsynapse_1.2.3_amd64.deb.sig');
   assert.equal(await findPackage(folder, deb), join(folder, 'tsynapse_1.2.3_amd64.deb'));
+});
+
+const standIn = `#!/bin/sh
+echo "$4 $5 \${TAURI_SIGNING_PRIVATE_KEY:-without the key} $*" >>"$STAND_IN/steps"
+[ "$5" = bundle ] || exit 0
+mkdir -p "$STAND_IN/x86_64-pc-windows-msvc/release/bundle/nsis"
+cd "$STAND_IN/x86_64-pc-windows-msvc/release/bundle/nsis"
+echo setup >"tsynapse_\${VERSION}_x64-setup.exe"
+echo signature >"tsynapse_\${VERSION}_x64-setup.exe.sig"
+`;
+
+test('nothing that is compiled sees the key, and it takes only the locked packages', async (t) => {
+  const folder = folderFor(t);
+  const builtAt = Date.UTC(2026, 11, 27) / 1000;
+  writeFileSync(join(folder, 'pnpm'), standIn, { mode: 0o755 });
+  const before = { ...process.env };
+  t.after(() => Object.assign(process.env, before));
+  Object.assign(process.env, {
+    PATH: [folder, process.env.PATH].join(delimiter),
+    STAND_IN: folder,
+    CARGO_TARGET_DIR: folder,
+    VERSION: desktopVersion(builtAt),
+  });
+  const given = join(folder, 'given');
+  mkdirSync(given);
+  const [app] = await buildDesktop({
+    target: {
+      triple: 'x86_64-pc-windows-msvc',
+      os: 'windows',
+      arch: 'amd64',
+      runner: 'cargo-xwin',
+    },
+    key: { publicKey: 'public', environment: { TAURI_SIGNING_PRIVATE_KEY: 'with the key' } },
+    version: 'v1',
+    builtAt,
+    folder: given,
+  });
+  assert.equal(app.signature, 'signature');
+  assert.ok(existsSync(join(given, app.name)));
+  const [build, bundle, ...more] = readFileSync(join(folder, 'steps'), 'utf8').trim().split('\n');
+  assert.deepEqual(more, []);
+  assert.match(
+    build,
+    /^tauri build without the key .* --no-bundle .* --runner cargo-xwin -- --locked$/,
+  );
+  assert.match(bundle, /^tauri bundle with the key .* --bundles nsis$/);
 });
