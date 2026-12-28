@@ -1,17 +1,19 @@
 import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 import { Section } from '@tsynapse/ui';
-import { View, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
+import { useDevices } from '@/features/devices/devices-queries';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { FirstComputer } from '@/features/nodes/first-computer';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { HowToOffer } from '@/features/nodes/unusable-computer';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 
-import { hostsOf, newestFirst, notOffered } from './hosts';
+import { hostsOf, newestFirst, notOffered, phonesToOpen } from './hosts';
 import { usePlaceName } from './places';
-import { StartRow } from './start-row';
+import { OpenButton, StartRow } from './start-row';
 import { TerminalRow } from './terminal-row';
 import { TmuxList } from './tmux/tmux-list';
 import type { SeenTmuxSession } from './tmux/tmux-queries';
@@ -30,6 +32,7 @@ type TerminalChoicesProps = {
   readonly onClosed: (terminalId: string) => void;
   readonly onOpen: (nodeId: string) => void;
   readonly onChooseFolder: (nodeId: string) => void;
+  readonly onOpenPhone: (deviceId: string) => void;
   readonly onOpenTmux: (session: SeenTmuxSession) => void;
 };
 
@@ -45,10 +48,14 @@ export function TerminalChoices({
   onClosed,
   onOpen,
   onChooseFolder,
+  onOpenPhone,
   onOpenTmux,
 }: TerminalChoicesProps) {
   const nameOfPlace = usePlaceName();
   const sleepers = useSleepers();
+  const devices = useDevices();
+  useTellMissing(devices, t`devices`);
+  const phones = phonesToOpen(devices.data ?? []);
   const shown = new Set(terminals.map(({ tmux }) => tmux?.sessionId));
   const notShown = tmuxSessions.filter(({ id }) => !shown.has(id));
   return (
@@ -98,6 +105,15 @@ export function TerminalChoices({
                     onOpen={onOpenTmux}
                   />
                 </View>
+              ))}
+              {phones.map((phone) => (
+                <XStack key={phone.id}>
+                  <OpenButton
+                    on={phone}
+                    busy={openingOn === phone.id}
+                    onOpen={() => onOpenPhone(phone.id)}
+                  />
+                </XStack>
               ))}
               <HowToOffer offers={hosts} notOffered={notOffered} />
             </Section>

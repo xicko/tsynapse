@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
+import { createDevice } from '@/testing/device-fixture';
 import { phone } from '@/testing/open-shell-tab';
 
 import { useLiveArgumentsStore } from './live-arguments';
@@ -45,6 +46,45 @@ test('a live view names the phone and what it shows', async () => {
     expect(screen.getByRole('button', { name: 'Terminal: phone · logcat' })).toBeVisible(),
   );
   expect(screen.getByLabelText('Terminal on phone')).toBeOnTheScreen();
+});
+
+describe('the shell of a phone', () => {
+  const opens = 'Open a terminal on phone';
+  const asked = () => hub.requests.find(({ method }) => method === 'POST')?.body;
+
+  test('opens like the one of a computer', async () => {
+    answerTerminals(hub);
+    hub.answer('get', '/devices', {
+      items: [
+        phone,
+        createDevice({ id: 'off', displayName: 'off', online: false, config: { adbPort: 5555 } }),
+        createDevice({ id: 'closed', displayName: 'closed' }),
+        createDevice({ id: 'attic', displayName: 'attic', os: 'linux' }),
+      ],
+    });
+    hub.answer('post', '/terminals', createTerminal('shell', { deviceId: phone.id }));
+    const app = await openTerminalTab(hub);
+    fireEvent.press(await screen.findByRole('button', { name: opens }));
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=shell'));
+    expect(asked()).toMatchObject({ deviceId: phone.id });
+    expect(asked()).not.toHaveProperty('arguments');
+    for (const name of ['off', 'closed', 'attic']) {
+      expect(screen.queryByRole('button', { name: `Open a terminal on ${name}` })).toBeNull();
+    }
+  });
+
+  test('says how to go on when the phone refuses', async () => {
+    answerTerminals(hub);
+    hub.answer('get', '/devices', { items: [phone] });
+    hub.fail('post', '/terminals', 409, {
+      type: 'urn:tsynapse:adb:unconfirmed-port',
+      detail: 'Type the port once to confirm it',
+    });
+    await openTerminalTab(hub);
+    fireEvent.press(await screen.findByRole('button', { name: opens }));
+    expect(await screen.findByText('Could not open a terminal on phone')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Set the ADB port' })).toBeOnTheScreen();
+  });
 });
 
 describe('a live view that ended', () => {

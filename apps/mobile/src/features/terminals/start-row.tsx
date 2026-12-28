@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import type { Device } from '@tsynapse/api';
 import { FolderOpen } from '@tamagui/lucide-icons';
 import { Button, Card, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -50,26 +51,38 @@ type StartRowProps = {
 
 type UsableHostProps = Omit<StartRowProps, 'here' | 'outlook'>;
 
+type OpenButtonProps = {
+  readonly on: Pick<Device, 'id' | 'os' | 'displayName'>;
+  readonly busy: boolean;
+  readonly onOpen: () => void;
+};
+
+export function OpenButton({ on: { id, os, displayName: name }, busy, onOpen }: OpenButtonProps) {
+  return (
+    <Button
+      flex={1}
+      minW={0}
+      height="auto"
+      minH="$row"
+      px="$3"
+      justify="flex-start"
+      icon={<ComputerMark id={id} os={os} />}
+      aria-label={t`Open a terminal on ${name}`}
+      busy={busy}
+      onPress={onOpen}
+    >
+      <Button.Text grow={1} text="left" numberOfLines={1}>
+        {busy ? t`Opening on ${name}…` : name}
+      </Button.Text>
+    </Button>
+  );
+}
+
 function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHostProps) {
   const name = node.displayName;
   return (
     <XStack gap="$2">
-      <Button
-        flex={1}
-        minW={0}
-        height="auto"
-        minH="$row"
-        px="$3"
-        justify="flex-start"
-        icon={<ComputerMark id={node.id} os={node.os} />}
-        aria-label={t`Open a terminal on ${name}`}
-        busy={busy}
-        onPress={onOpen}
-      >
-        <Button.Text grow={1} text="left" numberOfLines={1}>
-          {busy ? t`Opening on ${name}…` : name}
-        </Button.Text>
-      </Button>
+      <OpenButton on={node} busy={busy} onOpen={onOpen} />
       <Button
         width="$row"
         height="auto"

@@ -13,7 +13,15 @@ import { useTitleInPage } from '@/navigation/use-window-title';
 import { QueryView } from '@/queries/query-view';
 
 import { useLiveArgumentsStore } from './live-arguments';
-import { besideIt, nameBeside, nameOfPane, samePlace, type NamedPane } from './pane-places';
+import {
+  besideIt,
+  nameBeside,
+  nameOfPane,
+  placeId,
+  samePlace,
+  shellOf,
+  type NamedPane,
+} from './pane-places';
 import { TerminalPane } from './pane/terminal-pane';
 import type { Pane } from './panes';
 import { usePlaceName } from './places';
@@ -53,7 +61,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const { active, titles, split, tabIds, place, leave } = shown;
   const openings = useOpenings({ activeId, shown, onReturn: returnToTerminal });
   const { opening, openAt } = openings;
-  const openingOn = opening && 'nodeId' in opening && !opening.tmux ? opening.nodeId : undefined;
+  const openingOn = opening && placeId(opening);
 
   const nameOf = (pane: NamedPane) => nameOfPane(nameOfPlace(pane.terminal), pane);
   const longNameOf = (pane: NamedPane) => nameBeside(nameOfPlace(pane.terminal), pane);
@@ -83,7 +91,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     headerRight: () => (
       <TerminalActions
         split={split}
-        here={nameOfPlace({ nodeId: pane.terminal.nodeId })}
+        here={nameOfPlace(pane.terminal)}
         others={terminals
           .filter(({ id, ended }) => !ended && !split.shownIds.includes(id))
           .map((terminal) => ({
@@ -139,6 +147,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               onClosed={leave}
               onOpen={(nodeId) => openAt({ nodeId })}
               onChooseFolder={(nodeId) => void openings.openInFolder(nodeId)}
+              onOpenPhone={(deviceId) => openAt(shellOf(deviceId))}
               onOpenTmux={(session) => void openings.showTmux(session)}
             />
           </PageColumn>

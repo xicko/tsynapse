@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
-import type { Node, Terminal } from '@tsynapse/api';
+import type { Device, Node, Terminal } from '@tsynapse/api';
 
+import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import {
   obstacleTo,
   offersOnceOn,
@@ -34,6 +35,9 @@ export function hostsOf(
   });
   return usefulFirst(hosts, notOffered);
 }
+
+export const phonesToOpen = (devices: readonly Device[]) =>
+  devices.filter((device) => isAndroid(device) && device.online && adbAddress(device));
 
 export function newestFirst(terminals: readonly Terminal[]): readonly Terminal[] {
   return [...terminals].reverse();

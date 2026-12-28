@@ -16,6 +16,7 @@ const sheetId = 'terminals-sheet';
 type TerminalChoice =
   | { readonly kind: 'show' | 'closed'; readonly terminalId: string }
   | { readonly kind: 'open' | 'folder'; readonly nodeId: string }
+  | { readonly kind: 'phone'; readonly deviceId: string }
   | { readonly kind: 'tmux'; readonly session: TmuxSession };
 
 type TerminalsRequest = { readonly activeId: string | undefined; readonly titles: TerminalTitles };
@@ -55,6 +56,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
         }}
         onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
         onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
+        onOpenPhone={(deviceId) => answer({ kind: 'phone', deviceId })}
         onOpenTmux={(session) => answer({ kind: 'tmux', session })}
       />
     </BottomSheet>

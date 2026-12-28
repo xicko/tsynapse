@@ -19,7 +19,15 @@ export function nameBeside(place: string, pane: NamedPane): string {
   return joined([nameOfPane(place, pane), !title && !terminal.tmux && terminal.directory]);
 }
 
-export function besideIt({ nodeId, directory }: Terminal): OnComputer {
+export function placeId(place: OnComputer | OnPhone): string | undefined {
+  if ('deviceId' in place) return place.deviceId;
+  return place.tmux ? undefined : place.nodeId;
+}
+
+export const shellOf = (deviceId: string): OnPhone => ({ deviceId, words: ['shell'] });
+
+export function besideIt({ nodeId, deviceId, directory }: Terminal): OnComputer | OnPhone {
+  if (deviceId) return shellOf(deviceId);
   return { nodeId, ...(directory ? { directory } : {}) };
 }
 

@@ -1,10 +1,13 @@
 import { t } from '@lingui/core/macro';
 import type { TmuxSession } from '@tsynapse/api';
 
-import { showFailure } from '@/hub/show-failure';
+import { useDevices } from '@/features/devices/devices-queries';
+import { showObstacle } from '@/features/remote/obstacles';
+import { failureLook, showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
 import type { Direction } from '@/navigation/split/layout';
 
+import { shellOf } from './pane-places';
 import type { Pane } from './panes';
 import { usePlaceName } from './places';
 import { askForFolder } from './terminal-folder-sheet';
@@ -25,6 +28,7 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
   const { place, leave, titles } = shown;
   const space = useContentSize();
   const nameOfPlace = usePlaceName();
+  const { data: devices } = useDevices();
   const { mutate, isPending, variables } = useOpenTerminal();
   const { open: openTmux, openingId } = useOpenTmux();
 
@@ -33,8 +37,13 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
       { ...where, ...likelySize(space) },
       {
         onSuccess: ({ id }) => place(id, direction),
-        onError: (error) =>
-          showFailure(t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`, error),
+        onError: (error) => {
+          const title = t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`;
+          const phone =
+            'deviceId' in where ? devices?.find(({ id }) => id === where.deviceId) : undefined;
+          if (phone) showObstacle(failureLook(title, error), error, phone);
+          else showFailure(title, error);
+        },
       },
     );
 
@@ -58,6 +67,7 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
     if (choice?.kind === 'show') place(choice.terminalId, direction);
     else if (choice?.kind === 'closed') leave(choice.terminalId);
     else if (choice?.kind === 'open') openAt({ nodeId: choice.nodeId }, direction);
+    else if (choice?.kind === 'phone') openAt(shellOf(choice.deviceId), direction);
     else if (choice?.kind === 'tmux') void showTmux(choice.session, direction);
     onReturn();
   };
