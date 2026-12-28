@@ -259,7 +259,7 @@ describe('when the hub says no', () => {
     await until(inPhase(engine, 'stopped'));
     const { record, phase } = onlyTransfer(engine);
     expect(phase).toMatchObject({ remedy: 'continue' });
-    expect(problemOf(engine)).toMatch(/no room/);
+    expect(problemOf(engine)).toMatch(/no space/);
     expect(files.chunks).toHaveLength(2);
     const kept = files.onlyUpload().content.length;
     expect(record.doneBytes).toBe(kept);

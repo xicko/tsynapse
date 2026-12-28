@@ -183,7 +183,7 @@ test('a phone without room does not start to fetch', async () => {
   engine.download([file]);
   await until(inPhase(engine, 'stopped'));
   expect(onlyTransfer(engine).phase).toMatchObject({ remedy: 'continue' });
-  expect(problemOf(engine)).toMatch(/no room/);
+  expect(problemOf(engine)).toMatch(/no space/);
   expect(files.ranges).toEqual([]);
 });
 
