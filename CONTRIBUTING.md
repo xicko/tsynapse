@@ -12,10 +12,10 @@ You need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 wi
 
 Follow [try it on one computer](README.md#try-it-on-one-computer): it starts the database, a hub and the app in a browser, and says how to stop them. Commands on this page run in the root of the repository.
 
-Tell Git once who you are here. A commit takes only a masked address, because what is pushed stays public. GitHub shows yours under **Settings > Emails**:
+Tell Git once who you are here. A commit takes only a masked address, because what is pushed stays public. GitHub shows yours in its settings, under Emails:
 
 ```bash
-git config user.email "<number>+<login>@users.noreply.github.com"
+git config user.email 1234567+ada@users.noreply.github.com
 ```
 
 `go env -w GOFLAGS=-trimpath` lets several worktrees share the Go build cache.
