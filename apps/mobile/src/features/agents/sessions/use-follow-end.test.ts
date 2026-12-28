@@ -94,6 +94,19 @@ test('a small step of the list itself is not taken for a reader when a line open
   expect(stayAtEnd).toHaveBeenCalledTimes(1);
 });
 
+test('rows that arrive while a bar closes are followed', () => {
+  const { end, stayAtEnd } = followed();
+  act(() => void end.current.moved({ offset: 1_400, viewport: 500, content: 1_900 }));
+  act(() =>
+    expect(end.current.moved({ offset: 1_300, viewport: 600, content: 2_000 })).toBe(false),
+  );
+  end.current.resized();
+  expect(end.current.following).toBe(true);
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
+  act(() => expect(end.current.moved({ offset: 1_250, viewport: 600, content: 2_000 })).toBe(true));
+  expect(end.current.following).toBe(false);
+});
+
 test('a reader who goes up while a line opens above the list is not pulled back', () => {
   const { end, stayAtEnd } = followed();
   act(() => void end.current.moved(place(1_400)));

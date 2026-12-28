@@ -64,8 +64,10 @@ export function useFollowEnd(opensAtEnd = true) {
       const left = content - viewport - offset;
       const pulledUp = Math.max(0, known.current.content - content);
       const covered = Math.max(0, known.current.viewport - viewport);
+      const uncovered = Math.max(0, viewport - known.current.viewport);
       const gone = left - covered;
-      const movedUp = offset < known.current.offset - pulledUp - 1 && gone > known.current.left + 1;
+      const pushed = known.current.offset - pulledUp - uncovered;
+      const movedUp = offset < pushed - 1 && gone > known.current.left + 1;
       Object.assign(known.current, { offset, left, content, viewport });
       if (movedUp) follow(gone <= slack);
       else if (left <= endZone) follow(true);
