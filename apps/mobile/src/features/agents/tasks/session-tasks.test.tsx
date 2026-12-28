@@ -47,6 +47,17 @@ test('a task that is done gets its check in place, and nothing turns after the t
   expect(screen.getByText('3 of 3 done')).toBeOnTheScreen();
 });
 
+test('nothing turns while the agent waits for the end of a usage limit', async () => {
+  const session = agents.session({ tasks, continues: 'limit' });
+  await agents.open(`/agents/${session.id}`);
+  fireEvent.press(await button('Show the tasks. 1 of 3 done. Fix the cart'));
+  await screen.findByLabelText('Now: Fix the cart');
+  const rings = screen.UNSAFE_getAllByType(StateRing).map(({ props }) => props);
+  expect(rings.filter(({ state }) => state === 'working')).toEqual([
+    expect.objectContaining({ rests: true }),
+  ]);
+});
+
 test('the line follows the agent and leaves with the list', async () => {
   const session = agents.session({ tasks });
   await agents.open(`/agents/${session.id}`);

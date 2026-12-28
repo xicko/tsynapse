@@ -134,6 +134,14 @@ test('while the agent waits for an answer the line is away', async () => {
   expect(line('Working')).toBe(0);
 });
 
+test('while the agent waits for the end of a usage limit the line is away', async () => {
+  const session = await open();
+  await change(session, { continues: 'limit' });
+  expect(line('Working')).toBe(0);
+  await change(session, { continues: undefined });
+  expect(line('Working')).toBe(1);
+});
+
 const ago = (seconds: number) => new Date(Date.now() - seconds * 1_000).toISOString();
 const soFar = () => {
   const [time] = within(screen.getByTestId('timeline')).queryAllByText(/^· \d+:\d\d$/);

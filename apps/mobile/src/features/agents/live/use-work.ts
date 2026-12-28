@@ -57,7 +57,7 @@ function nowDoing({ session, step, live, events }: WorkOptions): Doing | undefin
   const lastAt = events.at(-1)?.at;
   const stepAt = step?.started?.at;
   if (session.state === 'starting') return { word: t`Starting`, since: lastAt };
-  if (session.state !== 'working') return undefined;
+  if (session.state !== 'working' || session.continues) return undefined;
   if (openBlock(live, 'thinking') !== undefined) return { word: t`Thinking`, since: lastAt };
   if (openBlock(live, 'message') !== undefined) return { word: t`Writing` };
   if (openBlock(live, 'checking') !== undefined) {
