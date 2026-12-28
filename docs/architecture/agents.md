@@ -47,7 +47,7 @@ Some seconds after an answer, Claude Code can suggest the next message of the ow
 - **Claude Code deletes a conversation after 30 days** (`cleanupPeriodDays`). The session then continues in a new one with a summary.
 - **Forking from an earlier answer** is only offered if the installed version supports it. Files are not reverted.
 - **The owner gets a message about an agent without progress,** once per turn.
-- **Retention:** old output is deleted after 90 days, or after the time in the settings, and the session after a year, or after that time if it is longer. Pinned sessions are kept.
+- **Retention:** output is deleted after 90 days, or after the time in the settings, also the beginning of a session that is still in use. A session is deleted a year after its last change, or after that time if it is longer. Pinned sessions are kept whole.
 
 ### What changed
 
