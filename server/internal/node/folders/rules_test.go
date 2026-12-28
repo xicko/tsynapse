@@ -92,6 +92,23 @@ func TestOnlyHarmlessFoldersOfTheHomeFolder(t *testing.T) {
 	}
 }
 
+func TestAPlaceWithoutRightsIsNotCalledAFile(t *testing.T) {
+	t.Parallel()
+	home := homeWith(t, "locked/deep")
+	locked := filepath.Join(home, "locked")
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) })
+	if _, err := os.Lstat(filepath.Join(locked, "deep")); err == nil {
+		t.Skip("this user may look into every folder")
+	}
+	_, err := rules{home: home, system: "linux"}.find("", "~/locked/deep")
+	if want := "this computer cannot use the folder: permission denied"; reasonOf(err) != want {
+		t.Fatalf("the reason is %q, want %q", reasonOf(err), want)
+	}
+}
+
 func TestAFolderGetsAPlaceFromItsName(t *testing.T) {
 	t.Parallel()
 	home := homeWith(t)

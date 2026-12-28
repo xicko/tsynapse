@@ -156,6 +156,9 @@ func resolved(full string) (string, error) {
 		if err == nil {
 			return filepath.Join(real, rest), nil
 		}
+		if errors.Is(err, fs.ErrPermission) {
+			return "", err
+		}
 		if !errors.Is(err, fs.ErrNotExist) {
 			return "", errNoFolder
 		}
