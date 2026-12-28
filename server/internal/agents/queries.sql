@@ -241,6 +241,7 @@ ORDER BY agent_sessions.id;
 -- name: ListAgentSessionsWithLongOutputs :many
 SELECT agent_sessions.id FROM agent_sessions
 WHERE NOT agent_sessions.pinned
+    AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
     AND (
         SELECT next.at FROM agent_events AS next
         WHERE next.session_id = agent_sessions.id AND next.sequence > agent_sessions.shortened_through
@@ -254,6 +255,7 @@ WITH reached AS (
     SELECT event.sequence FROM agent_events AS event
     JOIN agent_sessions AS session ON session.id = event.session_id
     WHERE event.session_id = sqlc.arg('session_id')
+        AND NOT session.pinned
         AND event.sequence > session.shortened_through
         AND event.sequence < coalesce((
             SELECT min(younger.sequence) FROM agent_events AS younger

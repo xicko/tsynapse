@@ -239,6 +239,34 @@ func TestALongOutputKeepsItsEndsAfterTwoWeeks(t *testing.T) {
 	}
 }
 
+func TestAPinnedSessionKeepsItsOutputWithItsOpinionsAndWhenItIsPinnedLate(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.judges(nil)
+	judged, answer := b.answersOnce()
+	opinion := b.judging(judged, "codex", map[string]any{"sequence": answer}).SessionID
+	late := b.startOne().ID
+	long := nodelink.AgentEvent{Number: 3, Run: 1, Kind: "result", Tool: "Bash", Action: "run", Text: strings.Repeat("-", 2*longestOutput)}
+	b.opines(opinion, long)
+	b.deliver(late, state(1, 1, stateWorking), said(2, "one"), long)
+	kept := map[string][]AgentEvent{opinion: b.kept(opinion), late: b.kept(late)}
+
+	b.clock.advance(outputWholeFor + time.Minute)
+	coretest.WantStatus(t, b.phone.Patch("/agent-sessions/"+judged, map[string]any{"pinned": true}).Code, http.StatusOK)
+	coretest.WantStatus(t, b.phone.Patch("/agent-sessions/"+late, map[string]any{"pinned": true}).Code, http.StatusOK)
+	if _, err := b.service.queries.ShortenAgentOutputs(t.Context(), store.ShortenAgentOutputsParams{
+		SessionID: uuid.MustParse(late), Before: b.service.now(), RowLimit: eventsAtOnce, Longest: longestOutput, EachEnd: endOfOutput,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	b.forget()
+	for id, whole := range kept {
+		if !reflect.DeepEqual(b.kept(id), whole) {
+			t.Errorf("session %s lost a part of its output, opinion: %v", id, id == opinion)
+		}
+	}
+}
+
 func TestTheOwnerChoosesHowLongOutputIsKept(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
