@@ -3,6 +3,7 @@ package agents
 import (
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -150,4 +151,28 @@ func TestATurnThatCannotBeStoppedSaysWhy(t *testing.T) {
 	b := newBench(t)
 	status, _ := b.interrupt("0190a1b2-0000-7000-8000-000000000000")
 	coretest.WantStatus(t, status, http.StatusNotFound)
+}
+
+func TestATurnEndsAndBeginsWhileAHelperWaitsForAnAnswer(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.inTurn()
+	asked := b.ask(id)
+	b.deliver(id, said(2, "The helper goes on"), state(3, 1, stateIdle))
+	b.wantState(id, stateWaiting)
+	b.deliver(id, state(4, 1, stateWorking))
+	b.wantState(id, stateWaiting)
+	if code := b.decide(b.phone, asked.id, "allow", ""); code != http.StatusOK {
+		t.Fatalf("the answer got %d", code)
+	}
+	b.wantState(id, stateWorking)
+	var told []string
+	for _, event := range b.events(id) {
+		if event.Kind == kindState {
+			told = append(told, strings.TrimSpace(event.Text+" "+event.Tool))
+		}
+	}
+	if want := []string{"working", "waiting Bash", "idle", "working", "working Bash"}; !slices.Equal(told, want) {
+		t.Fatalf("the timeline tells %q, want %q", told, want)
+	}
 }

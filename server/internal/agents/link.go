@@ -278,13 +278,17 @@ func (c *change) moment(at time.Time) time.Time {
 func (c *change) follow(ctx context.Context, state, tool, detail string) error {
 	switch state {
 	case stateWorking:
-		if c.session.AgentIdle {
+		rested := c.session.AgentIdle
+		if rested {
 			c.beginTurn()
 		}
 		c.session.AgentIdle = false
 		c.session.Unanswered = ""
 		c.outcome = outcome{}
-		if c.session.State != stateWaiting && c.session.State != stateWorking {
+		switch {
+		case c.session.State == stateWaiting && rested:
+			c.record(stateWorking, "", detail)
+		case c.session.State != stateWaiting && c.session.State != stateWorking:
 			c.note(stateWorking, "", detail)
 		}
 	case stateIdle:
@@ -297,7 +301,9 @@ func (c *change) follow(ctx context.Context, state, tool, detail string) error {
 		if tool != "" {
 			c.outcome, detail = outcome{text: stoppedOutcome, unanswered: tool}, stoppedUnanswered
 		}
-		if c.session.State != stateWaiting {
+		if c.session.State == stateWaiting {
+			c.record(stateIdle, tool, detail)
+		} else {
 			c.note(stateIdle, tool, detail)
 		}
 	case stateStopped, stateFailed:

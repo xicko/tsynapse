@@ -172,6 +172,10 @@ func (c *change) add(entry store.CreateAgentEventsParams) {
 
 func (c *change) note(state, tool, detail string) {
 	c.session.State = state
+	c.record(state, tool, detail)
+}
+
+func (c *change) record(state, tool, detail string) {
 	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: tool, Detail: detail, At: c.now})
 }
 
