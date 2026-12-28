@@ -11,6 +11,7 @@ export function plan({ base, platform }) {
       },
       { name: 'comments', commands: ['pnpm check:comments'] },
       { name: 'file-size', commands: ['pnpm check:size'] },
+      { name: 'packages', commands: ['pnpm check:packages'] },
       { name: 'server-tidy', commands: ['make -C server tidy'], needs: ['make', 'go'] },
       {
         name: 'apps-lint',

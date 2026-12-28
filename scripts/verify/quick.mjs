@@ -21,6 +21,7 @@ const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
 const ofServerLibraries = /^server\/go\.(mod|sum)$/;
 const ofServerModules = /^server\/((monterey\/)?go\.(mod|sum)|Makefile)$/;
 const ofServerQueries = /^server\/(sqlc\.yaml|Makefile|.+\.sql|.+\/store\/.+)$/;
+const ofPackages = /^pnpm-(lock|workspace)\.yaml$/;
 const wholeProgram = './cmd/tsyn';
 const translatedAnswers = './internal/wording';
 const answers = /^server\/.+(?<!_test)\.go$/;
@@ -167,6 +168,7 @@ function checkTheRest(files, root, base) {
       change: (command) => command.replace('--log-opts=HEAD', `--log-opts=${base}..HEAD`),
     },
     scripts: scripts.length > 0 && { commands: scripts },
+    packages: matches(ofPackages) && {},
     shell: matches(shell) && {},
     powershell: matches(powerShell) && {},
     workflows: touches('.github') && {},

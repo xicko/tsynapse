@@ -138,6 +138,7 @@ test('the contract and new versions of libraries reach what depends on them', ()
     ['apps-test', 'apps-types', 'client-generated', 'server-generated'],
   );
   const every = chosenFor('pnpm-lock.yaml');
+  assert.deepEqual(every.packages, ['pnpm check:packages']);
   assert.deepEqual(every['apps-test'].at(-1), 'pnpm turbo run @tsynapse/mobile#test');
   assert.deepEqual(every['apps-lint'], ['pnpm turbo run lint']);
 });

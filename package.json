@@ -14,6 +14,7 @@
     "check:contract": "node scripts/check-contract.mjs",
     "check:last-release": "node scripts/check-last-release.mjs",
     "check:powershell": "node scripts/need.mjs docker && node scripts/check-powershell.mjs",
+    "check:packages": "pnpm install --frozen-lockfile --lockfile-only --ignore-scripts --trust-policy=no-downgrade",
     "check:private": "node scripts/check-private.mjs",
     "check:scripts": "node --test \"scripts/**/*.test.mjs\" \"deploy/**/*.test.mjs\"",
     "check:shell": "node scripts/need.mjs go && node scripts/check-shell.mjs",
