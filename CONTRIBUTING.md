@@ -8,7 +8,7 @@ Thank you for helping. A bug report with clear steps is worth as much as code.
 
 ## Start
 
-You need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), Docker and `make`. The tests of the server also need a C compiler, such as `gcc`. `pnpm look` needs Google Chrome, the desktop app needs [Rust](https://rustup.rs), and the Android app needs the Android SDK with Java 17 or newer.
+You need [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), Docker and `make`. The tests of the server also need a C compiler, such as `gcc`. `pnpm look` and the checks of whole pages need Google Chrome. The desktop app needs [Rust](https://rustup.rs), and the Android app needs the Android SDK with Java 17 or newer.
 
 Follow [try it on one computer](README.md#try-it-on-one-computer): it starts the database, a hub and the app in a browser, and says how to stop them. Commands on this page run in the root of the repository.
 
@@ -58,6 +58,18 @@ pnpm verify --quick                         # all checks that your change affect
 The last one is enough. With a change of the server it needs the database of `pnpm server:db`. Say in the pull request what you ran and what you did not.
 
 **A text that people read** is in English and Mongolian. You need no Mongolian: write the English there once more, and say in the pull request that the translation is missing. The app has its texts in `apps/mobile/src/language/mn.po`, the hub its answers in `server/internal/wording/mongolian-answers.json`.
+
+**On a small computer,** with 4 processors and 8 GB of memory, `pnpm verify --quick` takes about this long. The first run also builds the tools:
+
+| After a change of | First run | Next runs | Memory |
+| --- | --- | --- | --- |
+| a document | 2 minutes | under a minute | 1 GB |
+| the app | 4 minutes | up to 4 minutes | 2.5 GB |
+| the server | 11 minutes | 2 minutes | 5 GB |
+
+`pnpm server:test` runs every test of the server, which takes 16 minutes and nearly all of the 8 GB there. Name the packages to run only theirs: `make -C server test PACKAGES="./internal/tags ./internal/jobs"`.
+
+A command that lacks a tool says so in one line, before it starts.
 
 ## What fits
 
