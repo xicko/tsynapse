@@ -3067,6 +3067,11 @@ msgstr "Эхлээд мэдэгдлийг зөвшөөрнө үү. Бөмбөл�
 msgid "Allow sleep and shutdown"
 msgstr "Sleep-хийх, унтраахыг зөвшөөрөх"
 
+#: apps/mobile/src/features/settings/this-device/linux-app.tsx
+#, fuzzy
+msgid "Allow the AppImage to run as a program, then open it."
+msgstr "AppImage-г программ болгон ажиллуулахыг зөвшөөрөөд нээнэ үү."
+
 #: apps/mobile/src/features/jobs/command-yes.tsx
 msgid "Allow this command on {computer}?"
 msgstr "Энэ command-ыг {computer} дээр зөвшөөрөх үү?"
@@ -6389,6 +6394,7 @@ msgstr "буурахаар эрэмбэлсэн"
 
 #: apps/mobile/src/desktop/desktop-link.tsx
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
+#: apps/mobile/src/features/settings/this-device/linux-app.tsx
 #: apps/mobile/src/palette/errands.tsx
 msgid "Desktop app"
 msgstr "Компьютерийн апп"
@@ -7422,6 +7428,16 @@ msgstr "Олдсон фолдерууд"
 #: apps/mobile/src/features/files/file-facts.ts
 msgid "For {recipientName}"
 msgstr "{recipientName}-д"
+
+#: apps/mobile/src/features/settings/this-device/linux-app.tsx
+#, fuzzy
+msgid "For any other Linux"
+msgstr "Бусад Linux-д"
+
+#: apps/mobile/src/features/settings/this-device/linux-app.tsx
+#, fuzzy
+msgid "For Debian and Ubuntu"
+msgstr "Debian, Ubuntu-д"
 
 #: apps/mobile/src/features/agents/publish/publish-sheet.tsx
 msgid "For example: open it as a draft"
@@ -19286,7 +19302,7 @@ msgstr "{release} хувилбарыг эхлээд {first} дээр суулг�
 msgid "Version {version}"
 msgstr "Хувилбар {version}"
 
-#: apps/mobile/src/features/settings/this-device/android-app.tsx
+#: apps/mobile/src/features/settings/this-device/offered-app.tsx
 msgid "Version {version}, {size}"
 msgstr "Хувилбар {version}, {size}"
 

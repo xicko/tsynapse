@@ -14,6 +14,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { DesktopSettings } from '../desktop-settings';
 
 import { AndroidApp } from './android-app';
+import { LinuxApp } from './linux-app';
 import { LockSetting } from './lock-setting';
 import { LookSettings } from './look-settings';
 
@@ -61,7 +62,12 @@ export function ThisDeviceScreen() {
         <LookSettings />
         {isBrowser ? null : <LockSetting />}
         <DesktopSettings />
-        {isBrowser && !findShell() ? <AndroidApp /> : null}
+        {isBrowser && !findShell() ? (
+          <>
+            <LinuxApp />
+            <AndroidApp />
+          </>
+        ) : null}
       </PageColumn>
     </ScrollView>
   );

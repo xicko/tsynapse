@@ -8,8 +8,8 @@ const textsWith = (words, message, within = '') =>
   ].map((selector) => ({ selector, message }));
 
 const names = [
-  'Allow|Android|Anthropic|Bark|Claude|Code|Codex|December|Desktop|Disturb|Do|English|Enter|February|Files',
-  'Git|Google|Homebrew|Linux|Mac|Mongolian|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Wake|Wi',
+  'Allow|Android|Anthropic|Bark|Claude|Code|Codex|Debian|December|Desktop|Disturb|Do|English|Enter|February|Files',
+  'Git|Google|Homebrew|Linux|Mac|Mongolian|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Ubuntu|Wake|Wi',
 ].join('|');
 
 const lookedAt = '(checked|tested|translated|proofread)';
