@@ -62,6 +62,7 @@ class TailscaleModuleTest {
     settings.rememberDevice(fixture.hub.url, "phone-1", onTailnet = true)
     fixture.hub.respond = { TestHub.json("""{"items":[]}""") }
     su.knows("nsenter", "shift 3\nexec \"$@\"")
+    su.knows("setsid", "exec \"$@\"")
     su.knows("pidof", "exit 1")
   }
 
