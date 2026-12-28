@@ -109,11 +109,11 @@ export function DecisionBar({
         }
         second={
           <Button
-            key={blocked === undefined ? 'allow' : 'allow later'}
+            key={mayAllow ? 'allow' : 'allow later'}
             look="primary"
             px="$2"
             icon={Check}
-            disabled={isPending || blocked !== undefined}
+            disabled={isPending || !mayAllow}
             busy={sending === 'allow'}
             onPress={allow}
           >

@@ -32,7 +32,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
     if (cut) return t`It is too long to show here in full, so it cannot be approved.`;
     const deaf = whyItCannotHear(asker);
     if (deaf) return deaf;
-    return reachedEnd && ready ? undefined : t`Read the plan to its end to approve it.`;
+    return ready && !reachedEnd ? t`Read the plan to its end to approve it.` : undefined;
   };
 
   return (

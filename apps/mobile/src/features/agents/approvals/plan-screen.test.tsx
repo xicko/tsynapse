@@ -11,7 +11,7 @@ const button = (label: string | RegExp) => screen.getByRole('button', { name: la
 const answers = () =>
   hub.requests.filter(({ path }) => path.endsWith('/decision')).map(({ body }) => body);
 
-async function openPlan(fields: Partial<AgentApproval> = {}) {
+async function showPlan(fields: Partial<AgentApproval> = {}) {
   const session = agents.session({ state: 'waiting', planning: true, approvalPolicy: 'edit' });
   const approval = agents.approval(session, {
     kind: 'plan',
@@ -22,6 +22,10 @@ async function openPlan(fields: Partial<AgentApproval> = {}) {
   await agents.open(`/agents/approvals/${approval.id}`);
   await screen.findByTestId('approval-request');
   await screen.findByText(/^desk · /);
+}
+
+async function openPlan(fields: Partial<AgentApproval> = {}) {
+  await showPlan(fields);
   await agents.wait(doubleTap);
 }
 
@@ -45,6 +49,15 @@ test('a plan is approved after it was read to its end', async () => {
   fireEvent.press(button('Approve'));
   expect(await screen.findByText(/^Approved from/)).toBeOnTheScreen();
   expect(answers()).toEqual([{ decision: 'allow' }]);
+});
+
+test('a short plan never asks to be read to its end, and waits against a double tap', async () => {
+  await showPlan();
+  layOut(300);
+  expect(button('Approve')).toBeDisabled();
+  expect(screen.queryByText('Read the plan to its end to approve it.')).toBeNull();
+  await agents.wait(doubleTap);
+  expect(button('Approve')).toBeEnabled();
 });
 
 test('a sentence sends it back', async () => {

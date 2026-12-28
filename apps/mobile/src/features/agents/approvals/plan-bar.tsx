@@ -42,8 +42,9 @@ export function PlanBar({
   const reject = () => {
     if (ready) mutate({ decision: 'deny' });
   };
+  const mayApprove = ready && blocked === undefined;
   const approve = () => {
-    if (ready && blocked === undefined) mutate({ decision: 'allow' });
+    if (mayApprove) mutate({ decision: 'allow' });
   };
 
   return (
@@ -86,11 +87,11 @@ export function PlanBar({
             </Button>
           ) : (
             <Button
-              key={blocked === undefined ? 'approve' : 'approve later'}
+              key={mayApprove ? 'approve' : 'approve later'}
               look="primary"
               px="$2"
               icon={Check}
-              disabled={isPending || blocked !== undefined}
+              disabled={isPending || !mayApprove}
               busy={sending?.decision === 'allow'}
               onPress={approve}
             >

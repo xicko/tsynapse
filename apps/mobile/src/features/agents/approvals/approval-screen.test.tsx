@@ -30,9 +30,14 @@ function ask(fields: Partial<AgentApproval> = {}) {
   return { session, approval: agents.approval(session, fields) };
 }
 
-async function openApproval({ id }: AgentApproval) {
+async function showApproval({ id }: AgentApproval) {
   const app = await agents.open(`/agents/approvals/${id}`);
   await screen.findByTestId('approval-request');
+  return app;
+}
+
+async function openApproval(approval: AgentApproval) {
+  const app = await showApproval(approval);
   await agents.wait(doubleTap);
   return app;
 }
@@ -116,6 +121,16 @@ describe('allowing', () => {
     fireEvent.press(button('Allow'));
     expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
     expect(answers()).toEqual([{ decision: 'allow' }]);
+  });
+
+  test('a short request never asks to be read to its end, and waits against a double tap', async () => {
+    await showApproval(ask().approval);
+    await screen.findByText('desk');
+    layOut(300);
+    expect(button('Allow')).toBeDisabled();
+    expect(screen.queryByText('Read the request to its end to allow it.')).toBeNull();
+    await agents.wait(doubleTap);
+    expect(button('Allow')).toBeEnabled();
   });
 
   test('with large text the time stands above the answers, which take the room they need', async () => {

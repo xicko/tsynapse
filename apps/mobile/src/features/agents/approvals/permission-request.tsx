@@ -60,7 +60,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
     if (cut) return t`It is too long to show here in full, so it can only be denied.`;
     if (asker.isLoading) return t`Looking up which computer asks…`;
     if (asker.isUnknown) return t`Without the computer it can only be denied.`;
-    if (!reachedEnd || !ready) return t`Read the request to its end to allow it.`;
+    if (ready && !reachedEnd) return t`Read the request to its end to allow it.`;
     return undefined;
   };
 
