@@ -252,15 +252,19 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
         mostLines={8}
         onChangeText={(task) => onChange({ task }, 'task')}
       />
-      <ChoiceGroup
-        label={t`On`}
-        choices={[{ value: everywhere, label: t`The hub chooses` }, ...targets.agentComputers]}
-        selected={draft.agentOn ?? everywhere}
-        hint={t`It is told what happened, and asks you before it does something.`}
-        onSelect={(chosen) =>
-          onChange({ agentOn: chosen === everywhere ? undefined : chosen }, 'task')
-        }
-      />
+      {targets.agentsAreKnown && targets.agentComputers.length === 0 ? (
+        <FieldNote hint={t`No computer runs agents yet. Until one does, this rule starts none.`} />
+      ) : (
+        <ChoiceGroup
+          label={t`On`}
+          choices={[{ value: everywhere, label: t`Where it fits` }, ...targets.agentComputers]}
+          selected={draft.agentOn ?? everywhere}
+          hint={t`It hears what happened, and asks you before it does something.`}
+          onSelect={(chosen) =>
+            onChange({ agentOn: chosen === everywhere ? undefined : chosen }, 'task')
+          }
+        />
+      )}
     </YStack>
   );
 }

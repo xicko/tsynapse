@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Group, Section, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
+import { EmptyState, Group, Section, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
@@ -49,6 +49,14 @@ export function AgentAppsScreen() {
       failed={t`Could not load the apps`}
     >
       {(all) => {
+        if (all.length === 0) {
+          return (
+            <EmptyState
+              title={t`No apps yet`}
+              message={t`An app appears here when it has sent its first notification to this hub.`}
+            />
+          );
+        }
         const apps = [...all].sort((one, other) => nameOf(one).localeCompare(nameOf(other)));
         const banks = apps.filter(({ leftOutFor }) => leftOutFor === 'money');
         const named = apps.filter((app) => app.leftOutFor !== 'money' && hasName(app));

@@ -1284,7 +1284,6 @@ msgid "{left}% left"
 msgstr "{left}% үлдсэн"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
-#, fuzzy
 msgid "{leftOut, plural, one {# character in the middle was removed because of its age} other {# characters in the middle were removed because of their age}}"
 msgstr "{leftOut, plural, one {Дунд хэсгийн # тэмдэгт хадгалах хугацаа дууссан тул устсан} other {Дунд хэсгийн # тэмдэгт хадгалах хугацаа дууссан тул устсан}}"
 
@@ -2048,7 +2047,6 @@ msgid "{unlisted, plural, one {# file more changed, which is only on GitHub.} ot
 msgstr "{unlisted, plural, one {Дахиад # файл өөрчлөгдсөн, зөвхөн GitHub дээр байгаа.} other {Дахиад # файл өөрчлөгдсөн, зөвхөн GitHub дээр байгаа.}}"
 
 #: apps/mobile/src/features/folders/folder-state.ts
-#, fuzzy
 msgid "{unread, plural, one {# file cannot be read here, so the others do not get it. Look at its name and its rights.} other {# files cannot be read here, so the others do not get them. Look at their names and rights.}}"
 msgstr "{unread, plural, one {Энд # файлыг уншиж чадахгүй байгаа тул бусад компьютерт очихгүй. Файлын нэр, эрхийг шалгана уу.} other {Энд # файлыг уншиж чадахгүй байгаа тул бусад компьютерт очихгүй. Файлын нэр, эрхийг шалгана уу.}}"
 
@@ -2314,7 +2312,6 @@ msgid "A computer with Claude Code or Codex shows here what they left."
 msgstr "Claude Code эсвэл Codex-той компьютер агентуудын үлдээсэн зүйлийг энд харуулна."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "A computer with the app sends each copy by itself, but not Linux with Wayland. Elsewhere you press Send."
 msgstr "Апптай компьютер хуулсан зүйл бүрийг автоматаар илгээнэ, Wayland-тай Linux илгээхгүй. Бусад дээр “Илгээх” товчийг дарна уу."
 
@@ -3068,7 +3065,6 @@ msgid "Allow sleep and shutdown"
 msgstr "Sleep-хийх, унтраахыг зөвшөөрөх"
 
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
-#, fuzzy
 msgid "Allow the AppImage to run as a program, then open it."
 msgstr "AppImage-г программ болгон ажиллуулахыг зөвшөөрөөд нээнэ үү."
 
@@ -3228,6 +3224,10 @@ msgstr "Агент таны хариуг хүлээж байна: {tool}"
 #: apps/mobile/src/explained/facts.ts
 msgid "An Android phone also sends from the share menu, the menu of a marked text and a tile."
 msgstr "Android утас хуваалцах цэс, тэмдэглэсэн текстийн цэс, шуурхай тохиргооны хавтангаас ч илгээдэг."
+
+#: apps/mobile/src/features/notifications/agent-apps-screen.tsx
+msgid "An app appears here when it has sent its first notification to this hub."
+msgstr "Апп энэ хаб руу анхны мэдэгдлээ илгээсний дараа энд харагдана."
 
 #: apps/mobile/src/features/agents/forks/fork-words.ts
 msgid "An empty folder of its own."
@@ -4298,7 +4298,6 @@ msgid "Change files on its own"
 msgstr "Файлыг өөрөө өөрчлөх"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "Change files on its own: Claude Code asks for everything else. Codex also runs commands in its folder."
 msgstr "Файлыг өөрөө өөрчлөх: Claude Code бусад бүхэнд зөвшөөрөл асууна. Codex фолдер дотроо command ч ажиллуулна."
 
@@ -4384,7 +4383,6 @@ msgid "Changes files"
 msgstr "Файл өөрчилнө"
 
 #: apps/mobile/src/features/agents/names.ts
-#, fuzzy
 msgid "Changes files in its folder without asking. Codex also runs commands there."
 msgstr "Фолдер доторх файлыг асуухгүйгээр өөрчилнө. Codex тэнд command ч ажиллуулна."
 
@@ -4749,7 +4747,6 @@ msgid "City or country"
 msgstr "Хот эсвэл улс"
 
 #: apps/mobile/src/features/agents/start/start-screen.tsx
-#, fuzzy
 msgid "Claude Code and Codex run on your own computers."
 msgstr "Claude Code болон Codex таны өөрийн компьютер дээр ажиллана."
 
@@ -7348,7 +7345,6 @@ msgid "Find another folder"
 msgstr "Өөр фолдер хайх"
 
 #: apps/mobile/src/features/files/search/search-screen.tsx
-#, fuzzy
 msgid "Find any file on your computers from here."
 msgstr "Компьютерууд дээрх ямар ч файлаа эндээс олно уу."
 
@@ -7432,12 +7428,10 @@ msgid "For {recipientName}"
 msgstr "{recipientName}-д"
 
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
-#, fuzzy
 msgid "For any other Linux"
 msgstr "Бусад Linux-д"
 
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
-#, fuzzy
 msgid "For Debian and Ubuntu"
 msgstr "Debian, Ubuntu-д"
 
@@ -7709,7 +7703,6 @@ msgid "GitHub still checks whether it can be merged. Try again in a moment."
 msgstr "GitHub merge хийж болох эсэхийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу."
 
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
-#, fuzzy
 msgid "Give a star to what you want to keep. Without one it goes with the output of its session."
 msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол session-ийнхоо гаралттай хамт устана."
 
@@ -7953,7 +7946,6 @@ msgid "Home"
 msgstr "Гэр"
 
 #: apps/mobile/src/features/devices/place-sheet.tsx
-#, fuzzy
 msgid "Home is where a phone is with the hub, or with most of your computers."
 msgstr "Утас хабтай эсвэл ихэнх компьютертэй тань хамт байгаа газрыг гэр гэж үзнэ."
 
@@ -10778,6 +10770,10 @@ msgstr "Энэ утсанд энэ файлыг нээх апп алга."
 msgid "No apps to choose yet."
 msgstr "Одоогоор сонгох апп алга."
 
+#: apps/mobile/src/features/notifications/agent-apps-screen.tsx
+msgid "No apps yet"
+msgstr "Одоогоор апп алга"
+
 #: apps/mobile/src/features/agents/names.ts
 msgid "no Auto here"
 msgstr "энд Автомат горим алга"
@@ -10826,6 +10822,10 @@ msgstr "Энэ төслийн аль ч компьютер холбогдоог�
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "No computer runs agents"
 msgstr "Ямар ч компьютер агент ажиллуулдаггүй"
+
+#: apps/mobile/src/features/rules/rule-fields.tsx
+msgid "No computer runs agents yet. Until one does, this rule starts none."
+msgstr "Одоогоор ямар ч компьютер агент ажиллуулдаггүй. Тийм компьютер гарах хүртэл энэ дүрэм агент эхлүүлэхгүй."
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "No computer shows messages yet. Open the tsynapse app on one first."
@@ -12108,7 +12108,6 @@ msgid "On your computers"
 msgstr "Таны компьютерууд дээр"
 
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-#, fuzzy
 msgid "On your phone, choose “Always…” when an agent asks for one, and it comes here."
 msgstr "Агент зөвшөөрөл хүсэхэд утсан дээрээ “Үргэлж…” гэдгийг сонговол энд нэмэгдэнэ."
 
@@ -12142,7 +12141,6 @@ msgid "One push at a time"
 msgstr "Нэг удаад нэг push"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "One that you made by hand stays, unless an agent worked in it."
 msgstr "Таны гараар үүсгэсэн нь агент дотор нь ажиллаагүй бол үлдэнэ."
 
@@ -12354,7 +12352,6 @@ msgid "Open a pull request…"
 msgstr "Pull request нээх…"
 
 #: apps/mobile/src/features/terminals/terminal-choices.tsx
-#, fuzzy
 msgid "Open a shell on any of your computers from here."
 msgstr "Аль ч компьютер дээрээ shell-ийг эндээс нээнэ үү."
 
@@ -17241,9 +17238,9 @@ msgstr "Shell дууслаа"
 msgid "The shell ended with code {code}"
 msgstr "Shell {code} кодтой дууслаа"
 
-#: apps/mobile/src/features/devices/waking/readiness.ts
-msgid "The signal may not reach it: {title}"
-msgstr "Асаах дохиог хүлээж авахгүй байж магадгүй: {title}"
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+msgid "The skills of Claude Code and Codex on your computers appear here."
+msgstr "Компьютерууд дээрх тань Claude Code болон Codex-ийн ур чадварууд энд харагдана."
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "The skills on {computer} cannot be read"
@@ -17489,6 +17486,10 @@ msgstr "Асуудал гарахад"
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "There is a problem"
 msgstr "Асуудал гарахад"
+
+#: apps/mobile/src/features/jobs/command-fields.tsx
+msgid "There is no computer yet. Add one under Devices first."
+msgstr "Одоогоор компьютер алга. Эхлээд Төхөөрөмж хуудсанд нэгийг нэмнэ үү."
 
 #: apps/mobile/src/features/files/on-device/dropped-files.ts
 msgid "There is no file in this folder."
@@ -20238,7 +20239,6 @@ msgid "When {program} reaches its limit."
 msgstr "{program} хязгаартаа хүрэхэд."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "When a device missed 10 messages or more, an agent on one of your computers sums them up."
 msgstr "Төхөөрөмж 10 ба түүнээс олон мэдэгдэл аваагүй бол таны нэг компьютер дээрх агент товчилж хэлнэ."
 
@@ -20730,7 +20730,6 @@ msgid "You choose later which apps are left out. Turn on tsynapse in the list."
 msgstr "Аль аппыг оруулахгүйг дараа сонгоно. Жагсаалтаас tsynapse-г асаана уу."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "You choose the apps under Apps for agents. Banks and payments that the hub knows are never sent."
 msgstr "Аппуудыг “Агентуудад нээлттэй аппууд” дотроос сонгоно. Хабын таньдаг банк, төлбөрийн аппын мэдэгдлийг хэзээ ч илгээдэггүй."
 

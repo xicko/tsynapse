@@ -10,6 +10,7 @@ import { phonesOf } from '@/features/devices/presence';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
 import { useTags } from '@/features/tags/tags-queries';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { usePageScreens } from '@/features/pages/page-computers';
 import { useProblems } from '@/features/problems/problems-queries';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -40,6 +41,7 @@ export function useRuleTargets(before: RuleDraft) {
   const { data: tags } = useTags();
   const { data: shown } = usePageScreens();
   const withAgents = useComputersWithAgents();
+  const { data: nodes } = useNodes();
   const all = devices ?? [];
   const computers = all.filter(isComputer);
   const sleepers = computers.filter(({ hostsHub }) => !hostsHub);
@@ -56,6 +58,7 @@ export function useRuleTargets(before: RuleDraft) {
     phones: phonesOf(all).map(chipOf),
     devices: all.map(chipOf),
     goOnAndOff: all.filter(({ id, hostsHub }) => !hostsHub || id === before.deviceId).map(chipOf),
+    agentsAreKnown: devices !== undefined && nodes !== undefined,
     agentComputers: computers
       .filter(
         ({ id }) =>

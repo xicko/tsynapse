@@ -96,6 +96,13 @@ test('an older hub offers no summary', async () => {
   expect(summing()).not.toBeOnTheScreen();
 });
 
+test('before any notification the page says how an app gets there', async () => {
+  apps = [];
+  await openApp(hub, '/settings/agent-apps');
+  expect(await screen.findByText('No apps yet')).toBeOnTheScreen();
+  expect(screen.queryByText(/^Codes, passwords/)).toBeNull();
+});
+
 test('the owner leaves out an app and allows another one, but never a bank', async () => {
   await openApp(hub, '/settings/agents');
   fireEvent.press(await screen.findByRole('button', { name: /Apps for agents/ }));

@@ -31,7 +31,8 @@ type CommandFieldsProps = {
   readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
 
-const noComputer = t`No computer may run commands yet. Allow a terminal in the settings of one, under Devices.`;
+const noComputer = t`There is no computer yet. Add one under Devices first.`;
+const noneAllowed = t`No computer may run commands yet. Allow a terminal in the settings of one, under Devices.`;
 
 const plainTyping = {
   autoCapitalize: 'none',
@@ -54,7 +55,8 @@ function Computers({
   );
   if (nodes.data && usable.length === 0) {
     const error = problems['parameters.command.nodeId'];
-    return <FieldNote hint={noComputer} error={error && noComputer} />;
+    const reason = hosts.length === 0 ? noComputer : noneAllowed;
+    return <FieldNote hint={reason} error={error && reason} />;
   }
   const label = fieldLabels['parameters.command.nodeId'];
   return (

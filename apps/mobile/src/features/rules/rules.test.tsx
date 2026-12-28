@@ -229,6 +229,17 @@ test('a page is sent to a computer that shows messages', async () => {
   await sheetToClose('New rule');
 });
 
+test('without a computer for agents a rule says that it starts none', async () => {
+  rules = [];
+  hub.answer('get', '/nodes', { items: [computer('desk', { capabilities: [] })] });
+  await openRules();
+  press('New rule');
+  await screen.findByRole('radio', { name: 'phone' });
+  pick('checkbox', 'Start an agent');
+  expect(await screen.findByText(/^No computer runs agents yet\./)).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: 'Where it fits' })).toBeNull();
+});
+
 test('a problem starts an agent with a task', async () => {
   rules = [];
   await openRules();
