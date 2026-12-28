@@ -17,7 +17,7 @@ export const wordsOfMessages = [
   'watch the hub is away offline in the morning what agents did problems blocked apps and words push',
 ].join(' ');
 
-export const wordsOfSecurity = 'logins new devices let in what is noted';
+export const wordsOfSecurity = 'logins new devices let in what is noted audit log who did what';
 
 export const wordsOfHub = [
   'needs attention problems change address connect another device code',
