@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { findJava } from '../../scripts/java.mjs';
 import { licensesOfApp } from '../../scripts/licenses/app.mjs';
 import { ask } from '../../scripts/licenses/ask.mjs';
+import { partsInside, worksInArchives, worksInParts } from '../../scripts/licenses/inside.mjs';
 import { librariesIn, worksInAndroid } from '../../scripts/licenses/maven.mjs';
 import { worksInReactNative } from '../../scripts/licenses/react-native.mjs';
 import { checkPages } from './pages.mjs';
@@ -118,7 +119,13 @@ async function addLicenses(gradle, environment) {
   const app = join(generated, 'app');
   const found = join(app, 'build', 'generated', 'aboutLibraries', 'aboutlibraries.json');
   const described = JSON.parse(await readFile(found, 'utf8'));
-  const works = [...worksInAndroid(described, librariesIn(contained)), ...worksInReactNative(root)];
+  const names = librariesIn(contained);
+  const works = [
+    ...worksInAndroid(described, names),
+    ...worksInArchives(described.libraries),
+    ...worksInParts(root, partsInside(names)),
+    ...worksInReactNative(root),
+  ];
   const assets = join(app, 'src', 'main', 'assets');
   await mkdir(assets, { recursive: true });
   await writeFile(join(assets, 'licenses.txt'), licensesOfApp(root, works));

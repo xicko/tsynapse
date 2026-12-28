@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { partsOfProgram } from './cargo.mjs';
 import { describeWorks } from './document.mjs';
+import { onceEach, partsInside, worksInArchives, worksInList, worksInParts } from './inside.mjs';
 import { librariesIn, worksInAndroid } from './maven.mjs';
 import { worksInIphone } from './pods.mjs';
 import { partsNamedIn, worksInReactNative } from './react-native.mjs';
@@ -154,4 +155,34 @@ test('a pod brings its own text, the text of its file, or the name of its licens
   );
   assert.throws(() => worksInIphone([]), /names no library/);
   assert.throws(() => worksInIphone([{ ...pod, name: 'silent' }]), /silent .* names no license/);
+});
+
+test('what is built into a library of Android is named with its text', () => {
+  const names = ['com.squareup.zstd:zstd-kmp-android', 'org.aomedia.avif.android:avif', 'a:b'];
+  const parts = partsInside(new Set(names));
+  assert.deepEqual(parts, ['dav1d', 'libavif', 'libcxx', 'libyuv', 'zstd']);
+  const works = worksInParts(fileURLToPath(new URL('../..', import.meta.url)), parts);
+  assert.ok(works.every(({ name, terms, texts: [text] }) => name && terms && text.length > 500));
+  assert.deepEqual(partsInside(new Set()), ['libcxx']);
+});
+
+test('the list of a library of Google is cut by bytes and not by letters', () => {
+  const texts = Buffer.from('Größe\nsecond');
+  const places = JSON.stringify({ One: { start: 0, length: 7 }, Two: { start: 8, length: 6 } });
+  assert.deepEqual(worksInList(places, texts), [
+    { name: 'One', texts: ['Größe'] },
+    { name: 'Two', texts: ['second'] },
+  ]);
+});
+
+test('a work that several libraries list comes once, with its longest text', () => {
+  const kotlin = (text) => ({ name: 'Kotlin', texts: [text] });
+  assert.deepEqual(onceEach([kotlin('short'), kotlin('the longer one')]), [
+    kotlin('the longer one'),
+  ]);
+});
+
+test('without the libraries of Gradle the build stops instead of naming nothing', () => {
+  const library = { uniqueId: 'a:b', artifactVersion: '1' };
+  assert.throws(() => worksInArchives([library], '/nowhere'), /has no library of the Android app/);
 });
