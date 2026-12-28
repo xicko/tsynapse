@@ -11923,6 +11923,7 @@ msgstr "10-р сар"
 #: apps/mobile/src/features/security/noted-screen.tsx
 #: apps/mobile/src/features/services/permission-sections.tsx
 #: apps/mobile/src/features/terminals/start-row.tsx
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Off"
 msgstr "Унтраалттай"
 
@@ -14975,6 +14976,10 @@ msgstr "Богино нэр"
 #: packages/ui/src/dates/parts/choose-moment-span.tsx
 msgid "Shortcuts"
 msgstr "Түргэн сонголтууд"
+
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Shortcuts with only “/” or “?”"
+msgstr "Зөвхөн “/” эсвэл “?” дарах товчлол"
 
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx
@@ -18668,6 +18673,10 @@ msgstr "Текст болгох"
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "Turn it off under Control Panel > Power Options > \"Choose what the power buttons do\"."
 msgstr "Control Panel > Power Options > “Choose what the power buttons do” дотор унтраана уу."
+
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Turn it off when you use voice control."
+msgstr "Дуут удирдлага ашигладаг бол унтраана уу."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "Turn it on under System Settings > Energy, on a MacBook under Battery > Options. Or run this command."

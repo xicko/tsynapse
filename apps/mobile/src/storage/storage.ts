@@ -31,6 +31,7 @@ export const storageKeys = {
   tabOrder: 'tab-order',
   tabUse: 'tab-use',
   sidebarCollapsed: 'sidebar-collapsed',
+  shortcutsWithOneKey: 'shortcuts-with-one-key',
   listWidth: 'list-width',
   panelWidth: 'panel-width',
   leftShare: 'left-share',

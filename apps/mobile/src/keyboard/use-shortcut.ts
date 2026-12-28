@@ -17,6 +17,6 @@ export type ArrowKey = 'left' | 'right' | 'up' | 'down';
 
 export function useArrowShortcut(_run: (arrow: ArrowKey) => void, _enabled: boolean): void {}
 
-export function usePlainKey(_key: string, _run: () => void): void {}
+export function usePlainKey(_key: string, _run: () => void, _enabled: boolean): void {}
 
 export function useShortcut(_letter: string, _run: () => void, _options?: ShortcutOptions): void {}

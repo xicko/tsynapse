@@ -51,7 +51,7 @@ type KeysProps = { readonly ways: readonly Together[]; readonly then?: string };
 
 export function Keys({ ways, then }: KeysProps) {
   const said = ways.map((keys) => keys.map((key) => spoken[key] ?? key).join(' ')).join(` ${or} `);
-  const label = then ? `${said} ${then}` : said;
+  const label = [said, then].filter(Boolean).join(' ');
   return (
     <XStack
       role="img"

@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, Section, Text } from '@tsynapse/ui';
+import { BottomSheet, Group, Section, SwitchRow, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Keys } from '@tsynapse/ui/show/keys';
 import { XStack, YStack } from 'tamagui';
 
+import { useOneKeyStore } from './one-key-store';
 import { hasPageKeys } from './page-keys';
 import { shortcutLabel } from './use-shortcut';
 
@@ -21,10 +22,16 @@ const held = (letter: string): Ways => {
   return [label.startsWith('⌘') ? ['⌘', label.slice(1)] : label.split('+')];
 };
 
-function groupsHere(): readonly { readonly title: string; readonly actions: readonly Action[] }[] {
+const orOff = (ways: Ways): Omit<Action, 'action'> =>
+  ways.length > 0 ? { ways } : { ways, then: t`Off` };
+
+type ActionGroup = { readonly title: string; readonly actions: readonly Action[] };
+
+function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
   const inApp = hasPageKeys();
   const onApple = shortcutLabel('k') === '⌘K';
   const holding = onApple ? '⌘' : 'Ctrl';
+  const alone = (key: string): Ways => (withOneKey ? [[key]] : []);
   return [
     {
       title: t`Everywhere`,
@@ -47,13 +54,13 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
               ...(onApple ? [{ action: t`Go to the page before`, ways: held('[') }] : []),
             ]
           : []),
-        { action: t`This list`, ways: [['?']] },
+        { action: t`This list`, ...orOff(alone('?')) },
       ],
     },
     {
       title: t`In a list`,
       actions: [
-        { action: t`Search in it`, ways: [['/'], ...(inApp ? held('f') : [])] },
+        { action: t`Search in it`, ...orOff([...alone('/'), ...(inApp ? held('f') : [])]) },
         { action: t`Show the next or the previous one beside it`, ways: [['↑'], ['↓']] },
         { action: t`Go into what is shown`, ways: [['Enter']] },
         { action: t`Go back`, ways: [['Esc']] },
@@ -121,10 +128,12 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
 }
 
 export function ShortcutsSheet() {
+  const isOn = useOneKeyStore((state) => state.isOn);
+  const setOn = useOneKeyStore((state) => state.setOn);
   return (
     <BottomSheet id="shortcuts-sheet" title={t`Keyboard shortcuts`}>
       <YStack gap="$5">
-        {groupsHere().map(({ title, actions }) => (
+        {groupsHere(isOn).map(({ title, actions }) => (
           <Section key={title} label={title}>
             {actions.map(({ action, ...keys }) => (
               <XStack key={action} items="center" flexWrap="wrap" columnGap="$4" rowGap="$1">
@@ -136,6 +145,15 @@ export function ShortcutsSheet() {
             ))}
           </Section>
         ))}
+        <Group>
+          <SwitchRow
+            label={t`Shortcuts with only “/” or “?”`}
+            icon="keys"
+            hint={t`Turn it off when you use voice control.`}
+            value={isOn}
+            onChange={setOn}
+          />
+        </Group>
       </YStack>
     </BottomSheet>
   );

@@ -123,8 +123,9 @@ export function useSizeKeys(run: (step: SizeStep) => void, enabled: boolean): vo
   }, [run, enabled]);
 }
 
-export function usePlainKey(key: string, run: () => void): void {
+export function usePlainKey(key: string, run: () => void, enabled: boolean): void {
   useEffect(() => {
+    if (!enabled) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       const { metaKey, ctrlKey, altKey, repeat, target } = event;
       if (event.key !== key || metaKey || ctrlKey || altKey || repeat) return;
@@ -134,5 +135,5 @@ export function usePlainKey(key: string, run: () => void): void {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [key, run]);
+  }, [key, run, enabled]);
 }

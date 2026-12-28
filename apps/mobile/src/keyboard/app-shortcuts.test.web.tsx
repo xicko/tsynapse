@@ -1,8 +1,10 @@
 import { changeSize } from '@/desktop/size';
 import { goTo } from '@/navigation/places';
+import { storage, storageKeys } from '@/storage/storage';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { AppShortcuts } from './app-shortcuts';
+import { useOneKeyStore } from './one-key-store';
 
 const mockShow = jest.fn();
 const mockApp = { here: false };
@@ -106,5 +108,19 @@ test('the size and a new terminal have keys in the desktop app, and a browser ke
   ]);
   await press('t', { ctrlKey: true });
   expect(mockTerminal).toHaveBeenCalledTimes(1);
+  await remove();
+});
+
+test('a key alone does nothing after it was turned off, and works again after', async () => {
+  const remove = await draw();
+  await doing(() => useOneKeyStore.getState().setOn(false));
+  await press('/');
+  await press('?', { shiftKey: true });
+  expect(document.activeElement).toBe(document.body);
+  expect(mockShow).not.toHaveBeenCalled();
+  expect(storage.getBoolean(storageKeys.shortcutsWithOneKey)).toBe(false);
+  await doing(() => useOneKeyStore.getState().setOn(true));
+  await press('/');
+  expect(document.activeElement).toBe(field('Search files'));
   await remove();
 });

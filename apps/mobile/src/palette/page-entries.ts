@@ -31,6 +31,7 @@ import { openFileSearch } from '@/features/files/search/open-search';
 import { openFolders } from '@/features/folders/open-folders';
 import { thisDevice } from '@/features/settings/this-device/this-device';
 import { useNextTerminal } from '@/features/terminals/use-next-terminal';
+import { useOneKeyStore } from '@/keyboard/one-key-store';
 import { hasPageKeys, pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
@@ -122,6 +123,7 @@ export function useActionEntries(): readonly Entry[] {
   const { canOpen, open } = useSidebar();
   const toggleSidebar = useLayoutStore((state) => state.toggleSidebar);
   const openTerminal = useNextTerminal();
+  const withOneKey = useOneKeyStore((state) => state.isOn);
   const actions: Entry[] = [
     {
       id: 'start agent',
@@ -285,7 +287,7 @@ export function useActionEntries(): readonly Entry[] {
             kind: 'Action' as const,
             label: t`Keyboard shortcuts`,
             words: 'keys help list',
-            keys: '?',
+            keys: withOneKey ? '?' : undefined,
             icon: Keyboard,
             run: () => void openSheet('shortcuts-sheet'),
           },

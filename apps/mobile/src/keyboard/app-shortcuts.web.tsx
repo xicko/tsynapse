@@ -5,6 +5,7 @@ import { useNextTerminal } from '@/features/terminals/use-next-terminal';
 import { goTo } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
 
+import { useOneKeyStore } from './one-key-store';
 import { hasPageKeys, pageKeys, type PageKey } from './page-keys';
 import { usePlainKey, useShortcut, useSizeKeys } from './use-shortcut';
 
@@ -28,8 +29,9 @@ function PageShortcut({ name, letter }: PageKey) {
 export function AppShortcuts() {
   const inApp = hasPageKeys();
   const openTerminal = useNextTerminal();
-  usePlainKey('/', search);
-  usePlainKey('?', showShortcuts);
+  const withOneKey = useOneKeyStore((state) => state.isOn);
+  usePlainKey('/', search, withOneKey);
+  usePlainKey('?', showShortcuts, withOneKey);
   useShortcut('f', search, { enabled: inApp });
   useShortcut('t', () => void openTerminal(), { enabled: inApp, inTerminal: 't' });
   useSizeKeys(changeSize, inApp);
