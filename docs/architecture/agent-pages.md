@@ -7,7 +7,7 @@ How the app shows a session and accepts messages. The server side is described i
 - **Rows keep their place.** The key of a row never changes when something loads above it, when live text becomes a stored event, or when steps join.
 - **How much of the work is shown** is one choice for all sessions, kept on the device (`shown-work.ts`): answers, steps or everything. It stands on top of the details of a session, and Ctrl+O or ⌘O goes to the next one. What waits for the owner, the step that a link leads to, an error and a question are always shown. In "everything" a step asks for its whole output only when its row stays in sight, because a quick look through a long session would load all of it.
 - **The place stays when the choice changes.** The list says before the change which rows are in view. The first of them that is still there, or the row that holds it now, goes back to the same height. When its row is left out, the next text takes the place. Who was at the end stays at the end.
-- **The message field gives way last.** Only a session whose worktree was removed has none.
+- **The message field never leaves the page.** Everything else gives way before it. First goes what waits above the field, then the conversation and a request share what is left. The project, the tasks and a running site fold into the line of the state before that (`room/folding-head.ts`).
 - **What moves is told by the data and stops by itself.** Nothing turns that nobody sees, and with reduced motion only fades are left.
 - **A draft is kept on the device** with its attachments and its key, until the hub has the message.
 - **A shared text or file becomes a draft,** never a sent message.

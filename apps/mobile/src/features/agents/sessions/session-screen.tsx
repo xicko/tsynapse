@@ -60,6 +60,7 @@ function Conversation({ children }: { readonly children: ReactNode }) {
       shrink={givesWay.late}
       flexBasis={roomToRead()}
       minH={0}
+      testID="conversation"
       onLayout={({ nativeEvent }) => head?.conversation(nativeEvent.layout.height)}
     >
       {children}

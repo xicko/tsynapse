@@ -8,7 +8,7 @@ import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { useFoldingHead } from './room/room-to-read';
-import { MeasuredPage, useTallestBar } from './room-for-field';
+import { MeasuredPage, useIsLow, useTallestBar } from './room-for-field';
 
 const edge = scale.space[3];
 const gap = scale.space[2];
@@ -61,6 +61,7 @@ export function BottomBar({ above, urgent, leavesRoom = false, children }: Botto
   const below = useBelowBar();
   const tallest = useTallestBar();
   const head = useFoldingHead();
+  const isLow = useIsLow();
   const parts = (
     <SmoothHeight keeps="bottom">
       <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
@@ -80,7 +81,7 @@ export function BottomBar({ above, urgent, leavesRoom = false, children }: Botto
       {above === undefined ? null : (
         <Area
           tallest={tallestAbove}
-          least={leastAbove()}
+          least={isLow ? 0 : leastAbove()}
           onHidden={(height) => head?.hidden('above', height)}
         >
           {above}
