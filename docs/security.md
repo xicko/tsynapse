@@ -51,6 +51,7 @@ The rest of this page lists the promises, for whoever changes the code or wants 
 - **A request with another `Origin` is refused,** also for sockets, so a page that is open in a browser of the tailnet cannot drive the hub. The names and addresses of the hub itself count as its own, and `TSYN_ALLOWED_ORIGINS` adds others.
 - **The `Host` header must be one of the hub,** which stops DNS rebinding.
 - **A browser keeps no answer of the hub on its disk,** so a message that was deleted is not left in its cache. Pictures and attachments are the exception: they stay for up to a week. A file that is opened may stay, too, and the browser asks the hub before it shows it again.
+- **The Android app has no such cache for answers.** It keeps pictures of files, and what [is listed below](#what-is-stored).
 - **The app changes only to an address that the hub named itself,** in the range of Tailscale, after the hub there answered with the same id, and never from https to http.
 
 ## Nodes
