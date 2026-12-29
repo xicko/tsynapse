@@ -133,6 +133,7 @@
   "The login manager of this computer did not answer. It probably waits for you on its screen. Answer there, then push again.": "Энэ компьютерийн нэвтрэлтийн програм хариулсангүй. Дэлгэц дээрээ таныг хүлээж байгаа байх. Тэнд хариулаад дахин push хийнэ үү.",
   "The loop ended, because %s": "Loop дууссан: %s",
   "The next message waits, because %s": "Дараагийн мессеж хүлээж байна: %s",
+  "The phone allows none of the computers that are connected now. Wait for one that it allows. The owner can allow another one by opening the phone in the app.": "Одоо холбогдсон компьютеруудын алийг нь ч утас зөвшөөрөөгүй байна. Зөвшөөрсөн компьютер холбогдохыг хүлээнэ үү. Эзэмшигч нь апп дээр утсаа нээж өөр компьютер зөвшөөрч болно.",
   "The phone did not confirm that its lock screen is in front, so unlocking stopped.": "Түгжээтэй дэлгэц нь урд байгааг утас баталгаажуулаагүй тул түгжээг тайлахаа зогсоолоо.",
   "The phone did not finish in time, so nobody knows how much of it arrived.": "Утас хугацаандаа дуусгасангүй, тиймээс хэр их нь очсон нь мэдэгдэхгүй.",
   "The phone did not install the build, and did not say why. Look at its screen, it may ask something.": "Утас build-ийг суулгаагүй, шалтгаанаа ч хэлсэнгүй. Дэлгэцийг нь харна уу, ямар нэг зүйл асууж байж магадгүй.",

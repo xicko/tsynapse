@@ -46,14 +46,15 @@ func New(dependencies core.Dependencies) *Service {
 }
 
 type target struct {
-	deviceID string
-	serial   string
-	port     int
-	guessed  bool
-	pairs    bool
-	online   bool
-	near     bool
-	plugged  plug
+	deviceID   string
+	serial     string
+	port       int
+	guessed    bool
+	pairs      bool
+	online     bool
+	near       bool
+	asksNobody bool
+	plugged    plug
 }
 
 func (t target) isOnCable() bool {

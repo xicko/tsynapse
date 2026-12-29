@@ -130,6 +130,26 @@ func TestAnAgentGetsNoPhoneOnAPortThatWasOnlyTried(t *testing.T) {
 	}
 }
 
+func TestAnAgentNeverMakesThePhoneAskForAComputer(t *testing.T) {
+	t.Parallel()
+	service, _, nodes := newService(map[string]*fakeNode{
+		"allowed": listing().connectsAs(stateReady),
+		"new":     listing().connectsAs(stateUnauthorized),
+	}, phone)
+	service.learn(t.Context(), phone.ID, "allowed", stateReady)
+	if err := service.WakeForAgent(t.Context(), phone.ID); err != nil {
+		t.Fatalf("the allowed computer: %v", err)
+	}
+	nodes.unlink("allowed")
+	nodes.forget()
+	if err := service.WakeForAgent(t.Context(), phone.ID); !core.HasProblem(err, notAllowed) || !strings.Contains(err.Error(), "allows none") {
+		t.Fatalf("without the allowed computer: %v", err)
+	}
+	if got := nodes.calls(); len(got) != 0 {
+		t.Fatalf("calls = %q, an agent must not make the phone ask", got)
+	}
+}
+
 func TestAnOlderNodeSaysThatItNeedsAnUpdate(t *testing.T) {
 	t.Parallel()
 	service, _, nodes := newService(map[string]*fakeNode{"a": listing(inState(stateReady))}, phone)

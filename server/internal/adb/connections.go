@@ -257,10 +257,14 @@ func (s *Service) ready(ctx context.Context, device target) (string, error) {
 		return connected.nodeID, s.confirm(ctx, connected.nodeID, device)
 	}
 	candidates, others := found.order.allowedFirst(found.free)
-	if len(found.asking) == 0 {
-		candidates = append(candidates, others...)
-	}
 	inTheWay := found.obstacle
+	switch {
+	case len(found.asking) > 0:
+	case !device.asksNobody:
+		candidates = append(candidates, others...)
+	case len(candidates) == 0 && len(others) > 0:
+		return "", errNoneAllowed()
+	}
 	for tried := range s.attempts(ctx, device.worthTrying(candidates), device) {
 		switch {
 		case tried.err != nil:

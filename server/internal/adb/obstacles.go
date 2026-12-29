@@ -47,6 +47,7 @@ const (
 	nowhereDetail       = "Nothing answers on this port. Keep the window with the code open. Its port is a new one each time."
 	overTailscaleDetail = "Nothing answers on this port over Tailscale. Keep the window with the code open. Its port is a new one each time."
 	besideDetail        = "%s %s is in the network of the phone and can try it there."
+	noneAllowedDetail   = "The phone allows none of the computers that are connected now. Wait for one that it allows. The owner can allow another one by opening the phone in the app."
 	leftDetail          = "This computer is not connected any more. Choose another one."
 	olderADBDetail      = "The adb on %s is too old. Update it."
 )
@@ -145,6 +146,10 @@ func errNotReady() error {
 func (s *Service) errNotAllowed(ctx context.Context, nodeID string) error {
 	detail := fmt.Sprintf("the device has not allowed %s yet, accept the prompt on its screen", core.NameOf(ctx, s.dependencies.Devices, nodeID))
 	return core.Problem(http.StatusConflict, notAllowed, detail)
+}
+
+func errNoneAllowed() error {
+	return core.Problem(http.StatusConflict, notAllowed, noneAllowedDetail)
 }
 
 func (s *Service) errOlderNode(ctx context.Context, nodeID string) error {

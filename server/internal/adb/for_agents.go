@@ -110,7 +110,7 @@ func (s *Service) findForAgent(ctx context.Context, deviceID string) (target, er
 	if device.guessed {
 		return target{}, core.Problem(http.StatusConflict, unconfirmed, guessedPort)
 	}
-	device.near = true
+	device.near, device.asksNobody = true, true
 	return device, nil
 }
 
