@@ -48,7 +48,7 @@ type JobRowProps = {
   readonly job: Job;
   readonly now: number;
   readonly shown?: boolean | undefined;
-  readonly saysWhere?: boolean;
+  readonly isAtComputer?: boolean;
 };
 
 function End({ job }: Pick<JobRowProps, 'job'>) {
@@ -66,12 +66,14 @@ function End({ job }: Pick<JobRowProps, 'job'>) {
   );
 }
 
-export function JobRow({ job, now, shown, saysWhere = true }: JobRowProps) {
+export function JobRow({ job, now, shown, isAtComputer = false }: JobRowProps) {
   const { command } = job.parameters;
   const nodes = useNodes();
-  useTellMissing(nodes, t`computers`, saysWhere && command !== undefined);
+  useTellMissing(nodes, t`computers`, !isAtComputer && command !== undefined);
   const computer = nodes.data?.find(({ id }) => id === command?.nodeId)?.displayName;
-  const where = saysWhere && computer ? t`On ${computer}` : undefined;
+  const where = !isAtComputer && computer ? t`On ${computer}` : undefined;
+  const isBelowItsHeading = job.waitsForYes && !isAtComputer;
+  const problem = isCommand(job) ? problemOfCommand(job, now) : failureOf(job, now);
   const detail = command
     ? [where, commandState(job, now)].filter(Boolean).join(' · ')
     : planOf(job, now);
@@ -84,7 +86,7 @@ export function JobRow({ job, now, shown, saysWhere = true }: JobRowProps) {
           icon={job.kind === 'command' ? iconOf(command) : icons[job.kind]}
           detail={detail}
           detailLines={3}
-          problem={isCommand(job) ? problemOfCommand(job, now) : failureOf(job, now)}
+          problem={isBelowItsHeading ? undefined : problem}
           trailing={null}
           shown={shown}
           actions={useJobMenu(job, shown)}

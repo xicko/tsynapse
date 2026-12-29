@@ -10,6 +10,7 @@ import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { ComputerCommands } from './computer-commands';
+import { JobsScreen } from './jobs-screen';
 import { JobPage } from './job-screen';
 
 const mockAgrees = jest.fn(() => Promise.resolve(true));
@@ -208,6 +209,17 @@ test('one from a computer cannot be pressed before it is allowed as it was read'
   await press('Allow');
   expect(await screen.findByRole('button', { name: 'Run Restart the shop now' })).toBeOnTheScreen();
   expect(sent('PUT')[0]?.body).toEqual({ updatedAt: '2026-01-02T03:04:05Z' });
+});
+
+test('the list names what waits for a yes once, in its heading, and a computer names it in the row', async () => {
+  jobs = [restart({}, { waitsForYes: true })];
+  const list = renderWithHub(hub, <JobsScreen />);
+  expect(await screen.findByText('Waiting for your yes')).toBeOnTheScreen();
+  expect(await screen.findByText('On desk')).toBeOnTheScreen();
+  expect(screen.queryByText('Waits for your yes')).not.toBeOnTheScreen();
+  list.unmount();
+  showComputer();
+  expect(await screen.findByText('Waits for your yes')).toBeOnTheScreen();
 });
 
 test('the newest run shows what it printed, an older one after a press', async () => {

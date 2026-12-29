@@ -36,7 +36,7 @@ export function ComputerCommands({ deviceId, now, onlyIf }: ComputerCommandsProp
               first={index === 0}
               last={!mayHaveOne && index === commands.length - 1}
             >
-              <JobRow job={job} now={now} saysWhere={false} />
+              <JobRow job={job} now={now} isAtComputer />
             </GroupPart>
           ))}
           {mayHaveOne ? (
