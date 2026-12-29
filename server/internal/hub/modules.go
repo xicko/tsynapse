@@ -187,6 +187,7 @@ func (h *Hub) introduce(m *modules) {
 	m.testPhones.UseGivers(m.nodes)
 
 	m.push.TellDeliveries(m.jobs.NoteDeliveries)
+	m.push.TellOpened(m.notifications.MarkOpened)
 	m.agents.TellMoments(m.rules.Note)
 	m.care.TellMoments(m.rules.Note)
 	m.devices.TellMoments(m.rules.Note)

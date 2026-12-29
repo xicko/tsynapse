@@ -119,8 +119,11 @@ func (s *Service) read(ctx context.Context, input *ReadMessagesInput) (*core.Emp
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	var keys, items []string
+	var keys, items, opened []string
 	for _, item := range input.Body.Items {
+		if item.ID == "" && item.WithEarlier {
+			opened = append(opened, item.Key)
+		}
 		switch {
 		case s.ledger.asks(item.Key):
 		case item.ID == "" && item.WithEarlier:
@@ -133,7 +136,7 @@ func (s *Service) read(ctx context.Context, input *ReadMessagesInput) (*core.Emp
 	}
 	s.takeBack(keys, nil)
 	s.Withdraw(items...)
-	return nil, nil
+	return nil, s.opened(ctx, opened)
 }
 
 func (s *Service) broadcast(ctx context.Context, input *BroadcastInput) (*core.Empty, error) {

@@ -5113,6 +5113,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/unopened-notification-kinds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the kinds of notifications that come often and were never opened, without codes, calls, alarms, chats and money */
+    readonly get: operations['list-unopened-notification-kinds'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/unopened-notification-kinds/kept': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Take a kind of notification out of this list for good, or offer it again */
+    readonly put: operations['keep-notification-kind'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/upload-introductions': {
     readonly parameters: {
       readonly query?: never;
@@ -9889,6 +9923,14 @@ export interface components {
        */
       readonly wokenAt?: string;
     };
+    readonly KeepKindInputBody: {
+      readonly appId: string;
+      readonly channelId?: string;
+      /** @description True takes this back, so that the list may offer it again */
+      readonly offered?: boolean;
+      /** @enum {string} */
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+    };
     readonly LastBackup: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -12006,6 +12048,50 @@ export interface components {
     readonly UnlockDeviceInputBody: {
       readonly pin: string;
     };
+    readonly UnopenedKind: {
+      readonly appId: string;
+      readonly appName?: string;
+      /**
+       * Format: int64
+       * @description How many messages there were. The same one on several devices counts once
+       */
+      readonly came: number;
+      /** @description What Android calls the channel. Absent when the whole app is meant */
+      readonly channelId?: string;
+      readonly channelName?: string;
+      /** @description The devices that showed it */
+      readonly deviceIds: readonly string[];
+      /** @description The newest one in a line */
+      readonly example?: string;
+      /** Format: uri */
+      readonly iconUrl?: string;
+      /** @enum {string} */
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      /**
+       * Format: int64
+       * @description How many of them made a sound, or were shown on other devices
+       */
+      readonly rang: number;
+      /**
+       * Format: int64
+       * @description How many were swiped away
+       */
+      readonly swiped: number;
+      /**
+       * Format: int64
+       * @description How many their app removed before anybody opened them
+       */
+      readonly taken: number;
+    };
+    readonly UnopenedKindList: {
+      /**
+       * Format: int64
+       * @description How many days were counted
+       */
+      readonly days: number;
+      /** @description Those that disturbed most come first, at most 20 */
+      readonly items: readonly components['schemas']['UnopenedKind'][];
+    };
     readonly UnreadMessage: {
       /** @description The same as in the data message of Firebase */
       readonly data: {
@@ -12667,6 +12753,7 @@ export type JobLimits = components['schemas']['JobLimits'];
 export type JobOutput = components['schemas']['JobOutput'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
+export type KeepKindInputBody = components['schemas']['KeepKindInputBody'];
 export type LastBackup = components['schemas']['LastBackup'];
 export type LastBeside = components['schemas']['LastBeside'];
 export type LicenseTexts = components['schemas']['LicenseTexts'];
@@ -12859,6 +12946,8 @@ export type UnfinishedCode = components['schemas']['UnfinishedCode'];
 export type UnfinishedCodeList = components['schemas']['UnfinishedCodeList'];
 export type UnfinishedCodePush = components['schemas']['UnfinishedCodePush'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
+export type UnopenedKind = components['schemas']['UnopenedKind'];
+export type UnopenedKindList = components['schemas']['UnopenedKindList'];
 export type UnreadMessage = components['schemas']['UnreadMessage'];
 export type UnreadMessages = components['schemas']['UnreadMessages'];
 export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupSettingsInputBody'];
@@ -24562,6 +24651,66 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['UnfinishedCodePush'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-unopened-notification-kinds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['UnopenedKindList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'keep-notification-kind': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['KeepKindInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

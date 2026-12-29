@@ -428,6 +428,9 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT kind, pattern, channel_id, only_collects FROM notification_rules
 WHERE device_id IS NULL OR device_id = sqlc.arg('device_id')::text;
 
+-- name: ListAllRules :many
+SELECT kind, pattern, channel_id FROM notification_rules WHERE kind <> 'text';
+
 -- name: CreateNotificationRule :one
 INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects)
 VALUES (
@@ -568,3 +571,102 @@ SELECT count(*) FROM notification_summaries WHERE begun_at > sqlc.arg('since')::
 
 -- name: ForgetSummaries :exec
 DELETE FROM notification_summaries WHERE begun_at <= sqlc.arg('begun_before')::timestamptz;
+
+-- name: MarkOpened :exec
+UPDATE notifications SET ending = 'opened'
+WHERE id = ANY(sqlc.arg('ids')::uuid[]) AND ending IS DISTINCT FROM 'answered' AND ending IS DISTINCT FROM 'opened';
+
+-- name: KeepKind :exec
+INSERT INTO notification_kept_kinds (platform, app_id, channel_id, kept_at)
+VALUES (sqlc.arg('platform'), sqlc.arg('app_id'), sqlc.arg('channel_id'), sqlc.arg('kept_at'))
+ON CONFLICT DO NOTHING;
+
+-- name: OfferKindAgain :exec
+DELETE FROM notification_kept_kinds
+WHERE platform = sqlc.arg('platform') AND app_id = sqlc.arg('app_id') AND channel_id = sqlc.arg('channel_id');
+
+-- name: ListUnopenedKinds :many
+WITH sources AS MATERIALIZED (
+    SELECT
+        id,
+        device_id,
+        platform,
+        CASE platform WHEN 'android' THEN coalesce(sqlc.arg('aliases')::jsonb ->> lower(app_id), app_id) ELSE app_id END AS app_id,
+        app_name,
+        channel_id,
+        channel_name
+    FROM notification_sources
+), numbered AS MATERIALIZED (
+    SELECT id, platform, lower(app_id) AS app_key, channel_id, dense_rank() OVER (ORDER BY platform, lower(app_id), channel_id) AS kind
+    FROM sources
+), messages AS (
+    SELECT
+        numbered.kind,
+        bool_or(NOT notifications.silent) AS rang,
+        bool_or(notifications.ending IN ('opened', 'answered')) AS was_opened,
+        bool_or(notifications.ending = 'swiped') AS was_swiped,
+        bool_or(notifications.ending = 'by-app') AS was_taken,
+        bool_or(notifications.chat_id IS NOT NULL OR notifications.category = ANY(sqlc.arg('never_offered')::text[])) AS is_kept_out
+    FROM notifications
+    JOIN numbered ON numbered.id = notifications.source_id
+    WHERE notifications.posted_at >= sqlc.arg('since')::timestamptz
+    GROUP BY numbered.kind, coalesce(notifications.copy_of, notifications.id)
+), counted AS (
+    SELECT
+        kind,
+        count(*) AS came,
+        count(*) FILTER (WHERE rang) AS rang,
+        count(*) FILTER (WHERE was_swiped) AS swiped,
+        count(*) FILTER (WHERE was_taken AND was_swiped IS NOT TRUE) AS taken
+    FROM messages
+    GROUP BY kind
+    HAVING NOT coalesce(bool_or(was_opened), false)
+        AND NOT coalesce(bool_or(is_kept_out), false)
+        AND count(*) FILTER (WHERE was_swiped OR was_taken) >= sqlc.arg('often')::bigint
+), kinds AS (
+    SELECT DISTINCT numbered.platform, numbered.app_key, numbered.channel_id, counted.*
+    FROM counted
+    JOIN numbered ON numbered.kind = counted.kind
+)
+SELECT
+    kinds.platform,
+    named.app_id::text AS app_id,
+    coalesce(nullif(named.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    kinds.channel_id,
+    named.channel_name::text AS channel_name,
+    named.source_ids::bigint[] AS source_ids,
+    named.device_ids::text[] AS device_ids,
+    kinds.came,
+    kinds.rang,
+    kinds.swiped,
+    kinds.taken,
+    app_icons.icon_url,
+    app_icons.category,
+    app_icons.publisher,
+    app_icons.recheck_at
+FROM kinds
+JOIN LATERAL (
+    SELECT
+        min(sources.app_id) AS app_id,
+        max(sources.app_name) AS app_name,
+        max(sources.channel_name) AS channel_name,
+        array_agg(sources.id) AS source_ids,
+        array_agg(DISTINCT sources.device_id) AS device_ids
+    FROM sources
+    WHERE sources.platform = kinds.platform AND lower(sources.app_id) = kinds.app_key AND sources.channel_id = kinds.channel_id
+) AS named ON true
+LEFT JOIN app_icons ON kinds.platform = 'android' AND app_icons.app_id = named.app_id
+WHERE NOT EXISTS (
+    SELECT 1 FROM notification_kept_kinds AS kept
+    WHERE kept.platform = kinds.platform AND kept.app_id = kinds.app_key AND kept.channel_id = kinds.channel_id
+)
+ORDER BY kinds.rang DESC, kinds.came DESC, kinds.app_key, kinds.channel_id;
+
+-- name: ListTextsOfKind :many
+WITH of_kind AS MATERIALIZED (
+    SELECT id, title, conversation, body FROM notifications
+    WHERE source_id = ANY(sqlc.arg('source_ids')::bigint[]) AND posted_at >= sqlc.arg('since')::timestamptz
+)
+SELECT title, conversation, body FROM of_kind
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;

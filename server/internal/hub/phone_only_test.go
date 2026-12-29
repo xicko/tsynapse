@@ -58,7 +58,7 @@ var openToComputers = map[string][]string{
 	},
 	"it uploads, reports or arranges": {
 		"answer-device-app-lock", "append-upload", "change-agent-artifact", "change-agent-session", "change-agent-todo", "change-terminal", "check-agent-accounts",
-		"choose-notification-summary-app", "create-backup", "create-notification-rule", "create-tag", "create-upload", "give-app-to-all", "introduce-upload",
+		"choose-notification-summary-app", "create-backup", "create-notification-rule", "create-tag", "create-upload", "give-app-to-all", "introduce-upload", "keep-notification-kind",
 		"leave-off", "note-received", "put-activity", "put-bark", "put-file-thumbnail", "put-push-token", "report-adb-port", "report-app-run",
 		"report-battery", "report-delivery", "report-facts", "report-neighbours", "report-phone-state", "review-agent-artifacts", "see-agent-session",
 		"settle-notification-answer", "settle-problem", "take-notification-answers", "update-backup-settings", "update-bark", "update-place",

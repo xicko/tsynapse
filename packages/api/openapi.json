@@ -10975,6 +10975,38 @@
         ],
         "type": "object"
       },
+      "KeepKindInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "channelId": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "offered": {
+            "description": "True takes this back, so that the list may offer it again",
+            "type": "boolean"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "appId"
+        ],
+        "type": "object"
+      },
       "LastBackup": {
         "additionalProperties": false,
         "properties": {
@@ -16487,6 +16519,100 @@
         },
         "required": [
           "pin"
+        ],
+        "type": "object"
+      },
+      "UnopenedKind": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "type": "string"
+          },
+          "appName": {
+            "type": "string"
+          },
+          "came": {
+            "description": "How many messages there were. The same one on several devices counts once",
+            "format": "int64",
+            "type": "integer"
+          },
+          "channelId": {
+            "description": "What Android calls the channel. Absent when the whole app is meant",
+            "type": "string"
+          },
+          "channelName": {
+            "type": "string"
+          },
+          "deviceIds": {
+            "description": "The devices that showed it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "example": {
+            "description": "The newest one in a line",
+            "type": "string"
+          },
+          "iconUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
+            "type": "string"
+          },
+          "rang": {
+            "description": "How many of them made a sound, or were shown on other devices",
+            "format": "int64",
+            "type": "integer"
+          },
+          "swiped": {
+            "description": "How many were swiped away",
+            "format": "int64",
+            "type": "integer"
+          },
+          "taken": {
+            "description": "How many their app removed before anybody opened them",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "platform",
+          "appId",
+          "deviceIds",
+          "came",
+          "rang",
+          "swiped",
+          "taken"
+        ],
+        "type": "object"
+      },
+      "UnopenedKindList": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "How many days were counted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Those that disturbed most come first, at most 20",
+            "items": {
+              "$ref": "#/components/schemas/UnopenedKind"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "items"
         ],
         "type": "object"
       },
@@ -34824,6 +34950,71 @@
         "summary": "Push the work of a folder or a branch to a new branch, after a yes to exactly this work",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/unopened-notification-kinds": {
+      "get": {
+        "operationId": "list-unopened-notification-kinds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnopenedKindList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the kinds of notifications that come often and were never opened, without codes, calls, alarms, chats and money",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/unopened-notification-kinds/kept": {
+      "put": {
+        "operationId": "keep-notification-kind",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepKindInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a kind of notification out of this list for good, or offer it again",
+        "tags": [
+          "notifications"
         ]
       }
     },

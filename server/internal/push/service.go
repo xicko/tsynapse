@@ -66,6 +66,7 @@ type Service struct {
 	ledger       *ledger
 	outcomes     *outcomes
 	follow       follower
+	opened       func(ctx context.Context, keys []string) error
 	fcm          atomic.Pointer[fcmSender]
 	bark         atomic.Pointer[barkSender]
 	isRefused    func(netip.Addr) bool
@@ -95,6 +96,7 @@ func New(dependencies core.Dependencies) *Service {
 		ledger:       newLedger(dependencies.Now),
 		outcomes:     &outcomes{},
 		follow:       nobodyFollows,
+		opened:       nobodyCounts,
 		isRefused:    webaddress.IsRefused,
 		keysProblem:  err,
 	}

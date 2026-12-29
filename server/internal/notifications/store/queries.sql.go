@@ -531,6 +531,59 @@ func (q *Queries) IsAppCurrent(ctx context.Context, arg IsAppCurrentParams) (boo
 	return exists, err
 }
 
+const keepKind = `-- name: KeepKind :exec
+INSERT INTO notification_kept_kinds (platform, app_id, channel_id, kept_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type KeepKindParams struct {
+	Platform  string
+	AppID     string
+	ChannelID string
+	KeptAt    time.Time
+}
+
+func (q *Queries) KeepKind(ctx context.Context, arg KeepKindParams) error {
+	_, err := q.db.Exec(ctx, keepKind,
+		arg.Platform,
+		arg.AppID,
+		arg.ChannelID,
+		arg.KeptAt,
+	)
+	return err
+}
+
+const listAllRules = `-- name: ListAllRules :many
+SELECT kind, pattern, channel_id FROM notification_rules WHERE kind <> 'text'
+`
+
+type ListAllRulesRow struct {
+	Kind      string
+	Pattern   string
+	ChannelID string
+}
+
+func (q *Queries) ListAllRules(ctx context.Context) ([]ListAllRulesRow, error) {
+	rows, err := q.db.Query(ctx, listAllRules)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllRulesRow{}
+	for rows.Next() {
+		var i ListAllRulesRow
+		if err := rows.Scan(&i.Kind, &i.Pattern, &i.ChannelID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAppsToSumUp = `-- name: ListAppsToSumUp :many
 SELECT DISTINCT
     notification_sources.platform,
@@ -1195,6 +1248,48 @@ func (q *Queries) ListSummaryChoices(ctx context.Context) ([]NotificationSummary
 	return items, nil
 }
 
+const listTextsOfKind = `-- name: ListTextsOfKind :many
+WITH of_kind AS MATERIALIZED (
+    SELECT id, title, conversation, body FROM notifications
+    WHERE source_id = ANY($2::bigint[]) AND posted_at >= $3::timestamptz
+)
+SELECT title, conversation, body FROM of_kind
+ORDER BY id DESC
+LIMIT $1::bigint
+`
+
+type ListTextsOfKindParams struct {
+	RowLimit  int64
+	SourceIds []int64
+	Since     time.Time
+}
+
+type ListTextsOfKindRow struct {
+	Title        string
+	Conversation string
+	Body         string
+}
+
+func (q *Queries) ListTextsOfKind(ctx context.Context, arg ListTextsOfKindParams) ([]ListTextsOfKindRow, error) {
+	rows, err := q.db.Query(ctx, listTextsOfKind, arg.RowLimit, arg.SourceIds, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTextsOfKindRow{}
+	for rows.Next() {
+		var i ListTextsOfKindRow
+		if err := rows.Scan(&i.Title, &i.Conversation, &i.Body); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTextsToSumUp = `-- name: ListTextsToSumUp :many
 SELECT
     notification_sources.platform,
@@ -1296,6 +1391,150 @@ func (q *Queries) ListUncheckedApps(ctx context.Context, arg ListUncheckedAppsPa
 	return items, nil
 }
 
+const listUnopenedKinds = `-- name: ListUnopenedKinds :many
+WITH sources AS MATERIALIZED (
+    SELECT
+        id,
+        device_id,
+        platform,
+        CASE platform WHEN 'android' THEN coalesce($1::jsonb ->> lower(app_id), app_id) ELSE app_id END AS app_id,
+        app_name,
+        channel_id,
+        channel_name
+    FROM notification_sources
+), numbered AS MATERIALIZED (
+    SELECT id, platform, lower(app_id) AS app_key, channel_id, dense_rank() OVER (ORDER BY platform, lower(app_id), channel_id) AS kind
+    FROM sources
+), messages AS (
+    SELECT
+        numbered.kind,
+        bool_or(NOT notifications.silent) AS rang,
+        bool_or(notifications.ending IN ('opened', 'answered')) AS was_opened,
+        bool_or(notifications.ending = 'swiped') AS was_swiped,
+        bool_or(notifications.ending = 'by-app') AS was_taken,
+        bool_or(notifications.chat_id IS NOT NULL OR notifications.category = ANY($2::text[])) AS is_kept_out
+    FROM notifications
+    JOIN numbered ON numbered.id = notifications.source_id
+    WHERE notifications.posted_at >= $3::timestamptz
+    GROUP BY numbered.kind, coalesce(notifications.copy_of, notifications.id)
+), counted AS (
+    SELECT
+        kind,
+        count(*) AS came,
+        count(*) FILTER (WHERE rang) AS rang,
+        count(*) FILTER (WHERE was_swiped) AS swiped,
+        count(*) FILTER (WHERE was_taken AND was_swiped IS NOT TRUE) AS taken
+    FROM messages
+    GROUP BY kind
+    HAVING NOT coalesce(bool_or(was_opened), false)
+        AND NOT coalesce(bool_or(is_kept_out), false)
+        AND count(*) FILTER (WHERE was_swiped OR was_taken) >= $4::bigint
+), kinds AS (
+    SELECT DISTINCT numbered.platform, numbered.app_key, numbered.channel_id, counted.kind, counted.came, counted.rang, counted.swiped, counted.taken
+    FROM counted
+    JOIN numbered ON numbered.kind = counted.kind
+)
+SELECT
+    kinds.platform,
+    named.app_id::text AS app_id,
+    coalesce(nullif(named.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    kinds.channel_id,
+    named.channel_name::text AS channel_name,
+    named.source_ids::bigint[] AS source_ids,
+    named.device_ids::text[] AS device_ids,
+    kinds.came,
+    kinds.rang,
+    kinds.swiped,
+    kinds.taken,
+    app_icons.icon_url,
+    app_icons.category,
+    app_icons.publisher,
+    app_icons.recheck_at
+FROM kinds
+JOIN LATERAL (
+    SELECT
+        min(sources.app_id) AS app_id,
+        max(sources.app_name) AS app_name,
+        max(sources.channel_name) AS channel_name,
+        array_agg(sources.id) AS source_ids,
+        array_agg(DISTINCT sources.device_id) AS device_ids
+    FROM sources
+    WHERE sources.platform = kinds.platform AND lower(sources.app_id) = kinds.app_key AND sources.channel_id = kinds.channel_id
+) AS named ON true
+LEFT JOIN app_icons ON kinds.platform = 'android' AND app_icons.app_id = named.app_id
+WHERE NOT EXISTS (
+    SELECT 1 FROM notification_kept_kinds AS kept
+    WHERE kept.platform = kinds.platform AND kept.app_id = kinds.app_key AND kept.channel_id = kinds.channel_id
+)
+ORDER BY kinds.rang DESC, kinds.came DESC, kinds.app_key, kinds.channel_id
+`
+
+type ListUnopenedKindsParams struct {
+	Aliases      []byte
+	NeverOffered []string
+	Since        time.Time
+	Often        int64
+}
+
+type ListUnopenedKindsRow struct {
+	Platform    string
+	AppID       string
+	AppName     string
+	ChannelID   string
+	ChannelName string
+	SourceIds   []int64
+	DeviceIds   []string
+	Came        int64
+	Rang        int64
+	Swiped      int64
+	Taken       int64
+	IconUrl     *string
+	Category    *string
+	Publisher   *string
+	RecheckAt   *time.Time
+}
+
+func (q *Queries) ListUnopenedKinds(ctx context.Context, arg ListUnopenedKindsParams) ([]ListUnopenedKindsRow, error) {
+	rows, err := q.db.Query(ctx, listUnopenedKinds,
+		arg.Aliases,
+		arg.NeverOffered,
+		arg.Since,
+		arg.Often,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnopenedKindsRow{}
+	for rows.Next() {
+		var i ListUnopenedKindsRow
+		if err := rows.Scan(
+			&i.Platform,
+			&i.AppID,
+			&i.AppName,
+			&i.ChannelID,
+			&i.ChannelName,
+			&i.SourceIds,
+			&i.DeviceIds,
+			&i.Came,
+			&i.Rang,
+			&i.Swiped,
+			&i.Taken,
+			&i.IconUrl,
+			&i.Category,
+			&i.Publisher,
+			&i.RecheckAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockNotificationSender = `-- name: LockNotificationSender :one
 SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders WHERE device_id = $1 FOR UPDATE
 `
@@ -1350,6 +1589,16 @@ type MarkCopiesParams struct {
 
 func (q *Queries) MarkCopies(ctx context.Context, arg MarkCopiesParams) error {
 	_, err := q.db.Exec(ctx, markCopies, arg.Copies, arg.Originals)
+	return err
+}
+
+const markOpened = `-- name: MarkOpened :exec
+UPDATE notifications SET ending = 'opened'
+WHERE id = ANY($1::uuid[]) AND ending IS DISTINCT FROM 'answered' AND ending IS DISTINCT FROM 'opened'
+`
+
+func (q *Queries) MarkOpened(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markOpened, ids)
 	return err
 }
 
@@ -1435,6 +1684,22 @@ func (q *Queries) NoteHandedOver(ctx context.Context, arg NoteHandedOverParams) 
 		arg.DeviceID,
 		arg.At,
 	)
+	return err
+}
+
+const offerKindAgain = `-- name: OfferKindAgain :exec
+DELETE FROM notification_kept_kinds
+WHERE platform = $1 AND app_id = $2 AND channel_id = $3
+`
+
+type OfferKindAgainParams struct {
+	Platform  string
+	AppID     string
+	ChannelID string
+}
+
+func (q *Queries) OfferKindAgain(ctx context.Context, arg OfferKindAgainParams) error {
+	_, err := q.db.Exec(ctx, offerKindAgain, arg.Platform, arg.AppID, arg.ChannelID)
 	return err
 }
 

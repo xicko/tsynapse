@@ -1,6 +1,7 @@
 package push
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -99,5 +100,24 @@ func TestWhatIsOverIsNoLongerUnread(t *testing.T) {
 	kept.withdraw([]string{"ends"})
 	if holders, _ := kept.holdersOf([]string{"ends"}); len(holders) != 1 {
 		t.Fatal("a message that is over cannot be taken back any more")
+	}
+}
+
+func TestOnlyAnOpenedMessageCountsAsOpened(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	var opened []string
+	running.TellOpened(func(_ context.Context, keys []string) error {
+		opened = append(opened, keys...)
+		return nil
+	})
+	response := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n1"}).Post("/devices/n1/read-messages", map[string]any{"items": []map[string]any{
+		{"key": "notification:1", "withEarlier": true},
+		{"key": "notification:2"},
+		{"key": "notification:3", "id": "m3", "withEarlier": true},
+	}})
+	coretest.WantStatus(t, response.Code, http.StatusNoContent)
+	if !slices.Equal(opened, []string{"notification:1"}) {
+		t.Fatalf("told that %v were opened", opened)
 	}
 }
