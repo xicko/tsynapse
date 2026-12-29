@@ -29,10 +29,9 @@ module.exports = {
   transform: { [scripts]: compiled, [modules]: compiled },
   maxWorkers: 4,
   workerIdleMemoryLimit: '1GB',
-  testTimeout: 60_000,
   resolver: require.resolve('./resolver'),
   testMatch: ['**/*.test.ts?(x)'],
-  setupFilesAfterEnv: ['./standing-clock', './in-english', './setup'].map((file) =>
+  setupFilesAfterEnv: ['./in-time', './standing-clock', './in-english', './setup'].map((file) =>
     require.resolve(file),
   ),
   transformIgnorePatterns: [`/node_modules/(?!(${compiledPackages.join('|')}))`],

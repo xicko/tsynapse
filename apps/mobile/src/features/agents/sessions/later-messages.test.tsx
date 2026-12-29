@@ -93,7 +93,7 @@ test('a message that loses the hub after its page was left goes out later', asyn
   await waitFor(() => expect(sent).toHaveLength(1));
   leave();
   connection.open();
-  await waitFor(() => expect(sent).toHaveLength(2), { timeout: 5_000 });
+  await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[0]).toEqual(sent[1]);
 });
 
@@ -107,7 +107,7 @@ test('a message whose answer is lost waits and is sent again with the same key',
     throw new TypeError('Network request failed');
   });
   await write('only once');
-  await waitFor(() => expect(sent).toHaveLength(2), { timeout: 5_000 });
+  await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[0]).toEqual(sent[1]);
   expect(sent[0]?.key).toEqual(expect.any(String));
   expect(screen.queryByText('Message: not confirmed')).toBeNull();

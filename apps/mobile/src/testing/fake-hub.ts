@@ -167,6 +167,7 @@ export class FakeHub {
   }
 
   async connect() {
+    if (lastSocket().closed) await waitFor(() => expect(lastSocket().closed).toBe(false));
     const socket = lastSocket();
     await act(async () => {
       socket.receiveEvent('ready');

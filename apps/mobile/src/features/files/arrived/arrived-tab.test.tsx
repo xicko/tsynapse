@@ -136,9 +136,7 @@ test('a history that cannot be loaded says so, also below a file that is being s
   fireEvent.press(tab('Sent'));
   const upload = { id: 'upload-1', kind: 'upload', name: 'film.mp4', sizeBytes: 1_000 } as const;
   shows({ ...upload, phase: 'moving', phaseBytes: 430 });
-  expect(
-    await screen.findByText('Could not load what was sent', undefined, { timeout: 15_000 }),
-  ).toBeOnTheScreen();
+  expect(await screen.findByText('Could not load what was sent')).toBeOnTheScreen();
   expect(screen.getByRole('progressbar', { name: 'Progress of film.mp4' })).toBeOnTheScreen();
   expect(screen.getByText('Retry')).toBeOnTheScreen();
 });

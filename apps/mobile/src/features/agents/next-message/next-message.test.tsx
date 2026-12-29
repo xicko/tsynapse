@@ -58,7 +58,7 @@ test('it goes when somebody types, and only the next answer brings one again', a
   news(session, { state: 'working', suggestedMessage: '' });
   await screen.findByRole('button', { name: 'Stop this turn' });
   news(session, { state: 'idle', suggestedMessage });
-  await waitFor(() => expect(chip()).toBeOnTheScreen(), { timeout: 5_000 });
+  await waitFor(() => expect(chip()).toBeOnTheScreen());
 });
 
 test.each<[string, Partial<AgentSession>]>([

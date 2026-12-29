@@ -75,9 +75,7 @@ describe('the list', () => {
     hub.fail('get', '/file-entries', 503, { detail: 'the files directory is not available' });
     hub.fail('get', '/file-space', 503);
     renderWithHub(hub, <FilesScreen />);
-    expect(
-      await screen.findByText('Could not load files', undefined, { timeout: 15_000 }),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Could not load files')).toBeOnTheScreen();
     expect(screen.getByText('the files directory is not available')).toBeOnTheScreen();
     expect(screen.getByText('The free space on the hub is unknown.')).toBeOnTheScreen();
     files = new FakeFiles(hub);

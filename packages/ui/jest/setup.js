@@ -1,5 +1,7 @@
 const { configure } = require('@testing-library/react-native');
 
+const { patience } = require('./patience');
+
 jest.mock('react-native-worklets', () => ({
   ...jest.requireActual('react-native-worklets'),
   getUIRuntimeHolder: () => ({}),
@@ -16,4 +18,4 @@ require('react-native-gesture-handler/jestSetup');
 require('react-native-reanimated').setUpTests();
 require('./told-in-short');
 
-configure({ asyncUtilTimeout: 10_000 });
+configure({ asyncUtilTimeout: patience().wait });

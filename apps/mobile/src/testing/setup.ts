@@ -1,5 +1,6 @@
 import { act, configure } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
+import { patience } from '@tsynapse/ui/jest/patience';
 import { Dimensions } from 'react-native';
 
 import { resetBattery } from './fake-battery';
@@ -25,7 +26,7 @@ jest.mock('@/features/files/view/document/reader-view', () => ({
     .FakeReaderView,
 }));
 
-configure({ asyncUtilTimeout: 10_000 });
+configure({ asyncUtilTimeout: patience().wait });
 
 notifyManager.setNotifyFunction((notify) => act(notify));
 

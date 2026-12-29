@@ -66,9 +66,7 @@ test('the notice opens the copy on the phone when the hub is out of reach', asyn
   phone.tailnet = 'off';
   hub.reachable = false;
   await pressNotice();
-  await waitFor(() => expect(calls.open).toHaveBeenCalledWith(`download-${id}`), {
-    timeout: 4_000,
-  });
+  await waitFor(() => expect(calls.open).toHaveBeenCalledWith(`download-${id}`));
   fireEvent.press(await screen.findByRole('button', theButton));
   expect(calls.open).toHaveBeenCalledTimes(2);
 });
@@ -76,9 +74,7 @@ test('the notice opens the copy on the phone when the hub is out of reach', asyn
 test('the notice opens the copy of a file that the hub cannot show', async () => {
   receive(false);
   await pressNotice();
-  await waitFor(() => expect(calls.open).toHaveBeenCalledWith(`download-${id}`), {
-    timeout: 4_000,
-  });
+  await waitFor(() => expect(calls.open).toHaveBeenCalledWith(`download-${id}`));
 });
 
 test('a page that the hub shows opens no copy, also when it fails later', async () => {

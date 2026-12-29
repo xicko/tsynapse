@@ -10,6 +10,8 @@
     "./jest": "./jest/index.js",
     "./jest/in-english": "./jest/in-english.js",
     "./jest/in-turn": "./jest/in-turn.js",
+    "./jest/in-time": "./jest/in-time.js",
+    "./jest/patience": "./jest/patience.js",
     "./jest/standing-clock": "./jest/standing-clock.js",
     "./jest/again": "./jest/again/index.js",
     "./testing": "./src/testing/contrast.ts",

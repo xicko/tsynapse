@@ -44,7 +44,7 @@ test('loads it again after the hub was away', async () => {
   hub.fail('get', '/notifications/{notificationId}', 500, { detail: 'the hub is starting' });
   await openApp(hub, `/notifications?open=${id}`);
   const failed = 'Could not load this notification';
-  expect(await screen.findByText(failed, undefined, { timeout: 15_000 })).toBeOnTheScreen();
+  expect(await screen.findByText(failed)).toBeOnTheScreen();
   hub.answer('get', '/notifications/{notificationId}', old);
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('The whole text')).toBeOnTheScreen();

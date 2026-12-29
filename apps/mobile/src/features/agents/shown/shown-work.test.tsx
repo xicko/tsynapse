@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { storage, storageKeys } from '@/storage/storage';
 
-import { staysBeforeLoading } from '../sessions/steps/whole-step';
 import { installFakeAgents } from '../testing/fake-agents';
 
 import { afterShown, useShownWorkStore, type ShownWork } from './shown-work';
@@ -61,7 +60,7 @@ test('in everything a cut output is asked for once its row stayed on the screen'
   await open(...ran('one', 'the beginning', { shortened: true }));
   const asked = () => agents.hub.requests.filter(({ query }) => query['steps'] === 'whole').length;
   expect(asked()).toBe(0);
-  await waitFor(() => expect(asked()).toBe(1), { timeout: staysBeforeLoading * 10 });
+  await waitFor(() => expect(asked()).toBe(1));
 });
 
 test('a request beside another call of the same tool can be seen in the answers', async () => {

@@ -23,6 +23,8 @@ const program = (name: string, canEnd = true): RunningProgram => ({
   canEnd,
 });
 
+const byForce = 'It may be waiting for an answer on its screen. By force it ends without saving.';
+
 const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 
@@ -62,7 +64,7 @@ test('ends a program after a yes, and by force only after a second one', async (
   await press('End by force');
   await waitFor(() => expect(asked).toHaveLength(2));
   expect(asked[1]).toEqual({ name: 'browser', force: true });
-  await sheetToClose('browser is still running');
+  await sheetToClose(byForce);
 });
 
 test('warns on the computer of the hub, and a no ends nothing', async () => {
@@ -82,7 +84,7 @@ test('a program that no force ends is a warning', async () => {
   await press('End by force');
   expect(await screen.findByText('It cannot be ended from here.')).toBeOnTheScreen();
   expect(screen.getByRole('alert')).toHaveProp('accessibilityLiveRegion', 'assertive');
-  await sheetToClose('browser is still running');
+  await sheetToClose(byForce);
 });
 
 test.each([

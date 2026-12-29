@@ -1,4 +1,4 @@
-const { maxWorkers, testTimeout, workerIdleMemoryLimit, ...base } = require('@tsynapse/ui/jest');
+const { maxWorkers, workerIdleMemoryLimit, ...base } = require('@tsynapse/ui/jest');
 const { againWhatFailed } = require('@tsynapse/ui/jest/again');
 const { inTurn } = require('@tsynapse/ui/jest/in-turn');
 
@@ -40,6 +40,7 @@ const browser = {
   displayName: 'browser',
   setupFiles: ['<rootDir>/src/testing/browser.js'],
   setupFilesAfterEnv: [
+    require.resolve('@tsynapse/ui/jest/in-time'),
     require.resolve('@tsynapse/ui/jest/standing-clock'),
     require.resolve('@tsynapse/ui/jest/in-english'),
   ],
@@ -56,7 +57,6 @@ const browser = {
 module.exports = inTurn(
   againWhatFailed({
     maxWorkers,
-    testTimeout,
     workerIdleMemoryLimit,
     projects: [app, browser],
   }),

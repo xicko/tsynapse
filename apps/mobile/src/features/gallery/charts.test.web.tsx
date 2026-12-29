@@ -1,3 +1,4 @@
+import '@tsynapse/ui/content/chart/drawn-line-chart';
 import { LineChart } from '@tsynapse/ui/content/line-chart';
 
 import { doing, drawInBrowser, whenDrawn } from '@/testing/draw-in-browser';
