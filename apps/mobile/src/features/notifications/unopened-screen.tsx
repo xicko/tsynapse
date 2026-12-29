@@ -3,6 +3,7 @@ import type { UnopenedKind } from '@tsynapse/api';
 import { Ban, Bell, BellOff, Ellipsis } from '@tamagui/lucide-icons';
 import {
   Button,
+  endGoesBelow,
   EmptyState,
   Group,
   IconButton,
@@ -23,6 +24,7 @@ import { appNameOf } from './notification-text';
 import { keyOfKind, nameOfKind, useUnopened, useUnopenedChoices } from './unopened-queries';
 
 const mostDevices = 2;
+const timesTheLeastText = 3;
 
 function countsOf({ came, rang, swiped }: UnopenedKind): string {
   return [
@@ -46,6 +48,7 @@ function KindRow({ kind, days, where, choices }: KindRowProps) {
   const app = appNameOf(kind);
   const key = keyOfKind(kind);
   const { came } = kind;
+  const text = textBeforeAnEnd();
   const block = () =>
     choices.block(key, t`${name} is blocked. It came ${came} times in ${days} days.`);
   const others = [
@@ -67,8 +70,8 @@ function KindRow({ kind, days, where, choices }: KindRowProps) {
   return (
     <LinedRow items="flex-start" py="$3">
       <AppIcon name={app} url={kind.iconUrl} />
-      <XStack flex={1} minW={0} flexWrap="wrap" items="center" gap="$2">
-        <YStack {...textBeforeAnEnd()} gap="$0.5">
+      <XStack {...endGoesBelow} flex={1} minW={0} items="center" gap="$2">
+        <YStack {...text} flexBasis={text.flexBasis * timesTheLeastText} gap="$0.5">
           <Text fontWeight="600">{name}</Text>
           <Text fontSize="$2" color="$textMuted">
             {[name === app ? undefined : app, where].filter(Boolean).join(' · ')}
