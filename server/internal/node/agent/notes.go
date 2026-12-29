@@ -199,14 +199,15 @@ func (e *Executor) projectOf(ctx context.Context, directory string) (string, err
 }
 
 func chosenNotesFolder(home string) (string, error) {
-	content, err := os.ReadFile(filepath.Join(home, "settings.json"))
-	if err != nil {
-		return "", nil
+	content, err := fs.ReadFile(os.DirFS(home), "settings.json")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("read the settings of Claude Code: %w", withoutPath(err))
 	}
 	var settings struct {
 		Notes string `json:"autoMemoryDirectory"`
 	}
-	if json.Unmarshal(content, &settings) != nil || settings.Notes == "" {
+	_ = json.Unmarshal(content, &settings)
+	if settings.Notes == "" {
 		return "", nil
 	}
 	folder, err := node.ConfiguredDirectory(settings.Notes)
