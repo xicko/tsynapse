@@ -118,6 +118,28 @@ func TestEveryDeviceTurnsTheChecksOnAgain(t *testing.T) {
 	}
 }
 
+func TestOnlyItsOwnerWritesToAnAgentWithoutChecks(t *testing.T) {
+	t.Parallel()
+	b := newChecksBench(t)
+	b.connected(workshop, phone.DeviceID)
+	path := "/agent-sessions/" + b.id + "/messages"
+	say := func(key string) int {
+		return b.laptop.Post(path, "Idempotency-Key: a-key-"+key, map[string]any{"text": "go on"}).Code
+	}
+	coretest.WantStatus(t, say("before"), http.StatusAccepted)
+	b.skips()
+	*b.givers = "only a phone or tablet can allow this"
+	coretest.WantStatus(t, say("while"), http.StatusForbidden)
+	coretest.WantStatus(t, b.laptop.Post(path, map[string]any{"text": "go on"}).Code, http.StatusForbidden)
+	*b.givers = ""
+	coretest.WantStatus(t, b.phone.Post(path, map[string]any{"text": "go on"}).Code, http.StatusAccepted)
+	b.exec("UPDATE agent_sessions SET asked_login = 'other@example.com'")
+	coretest.WantStatus(t, b.phone.Post(path, map[string]any{"text": "go on"}).Code, http.StatusForbidden)
+	coretest.WantStatus(t, b.laptop.Delete("/agent-sessions/"+b.id+"/without-checks").Code, http.StatusOK)
+	*b.givers = "only a phone or tablet can allow this"
+	coretest.WantStatus(t, say("after"), http.StatusAccepted)
+}
+
 func TestOnlyWhoMayTrustAComputerLetsAnAgentSkipChecks(t *testing.T) {
 	t.Parallel()
 	b := newChecksBench(t)

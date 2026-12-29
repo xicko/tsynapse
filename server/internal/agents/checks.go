@@ -33,6 +33,7 @@ var (
 	errMaySkipChecks = huma.Error502BadGateway("The computer did not confirm it. The agent may do everything without asking now. If you are not sure, let it ask again.")
 	errStillNoChecks = huma.Error502BadGateway("The computer did not confirm it, so the agent may still do everything without asking. Try it again, or stop its session.")
 	errOwnComputer   = huma.Error403Forbidden("a computer cannot allow this for itself, use another device")
+	errNotYourAgent  = huma.Error403Forbidden("this agent may do everything without asking now, so only the phone of the person who allowed it can write to it. Let it ask again first")
 	errSomebodyElse  = huma.Error403Forbidden("only the person who gave the agent its task can allow this")
 )
 
@@ -153,6 +154,20 @@ func (s *Service) sessionToSkip(ctx context.Context, input *PathInput) (store.Ag
 		return store.AgentSession{}, core.NodeError(nodelink.ErrDisconnected)
 	}
 	return session, nil
+}
+
+func (s *Service) mayWrite(ctx context.Context, caller identity.Caller, session store.AgentSession) error {
+	if !skipsChecks(session) {
+		return nil
+	}
+	refusal, err := s.givers.WhyNotGiver(ctx, caller)
+	if err != nil {
+		return fmt.Errorf("find out who may write to an agent without checks: %w", err)
+	}
+	if refusal != "" || caller.DeviceID == session.NodeID || caller.Login != session.AskedLogin {
+		return errNotYourAgent
+	}
+	return nil
 }
 
 func (s *Service) skipChecks(ctx context.Context, session store.AgentSession, signature []byte) (store.AgentSession, error) {

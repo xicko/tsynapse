@@ -267,7 +267,7 @@ func isRefused(err error) bool {
 	if _, ok := errors.AsType[*nodelink.Error](err); ok {
 		return !mayWorkLater(err)
 	}
-	return errors.Is(err, errCannotContinue) || errors.Is(err, errWorktreeRemoved) || errors.Is(err, errNoQueue) || errors.Is(err, errOlderNode)
+	return errors.Is(err, errCannotContinue) || errors.Is(err, errWorktreeRemoved) || errors.Is(err, errNoQueue) || errors.Is(err, errOlderNode) || errors.Is(err, errNotYourAgent)
 }
 
 func (s *Service) followScheduled(ctx context.Context, runID uuid.UUID) (progress core.PromptProgress, isKnown bool, err error) {

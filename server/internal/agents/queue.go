@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -249,7 +250,7 @@ type edit struct {
 	isEditing   bool
 }
 
-func (s *Service) editMessage(ctx context.Context, sessionID, messageID uuid.UUID, wanted edit) (store.AgentMessage, error) {
+func (s *Service) editMessage(ctx context.Context, caller identity.Caller, sessionID, messageID uuid.UUID, wanted edit) (store.AgentMessage, error) {
 	release, err := s.locks.acquire(ctx, sessionID)
 	if err != nil {
 		return store.AgentMessage{}, err
@@ -268,6 +269,13 @@ func (s *Service) editMessage(ctx context.Context, sessionID, messageID uuid.UUI
 	defer s.expectDeliveries()
 	if wanted.text == nil {
 		return s.holdMessage(ctx, message, wanted.isEditing)
+	}
+	session, err := s.find(ctx, sessionID)
+	if err == nil {
+		err = s.mayWrite(ctx, caller, session)
+	}
+	if err != nil {
+		return message, err
 	}
 	err = pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)

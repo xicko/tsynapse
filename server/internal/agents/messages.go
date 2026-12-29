@@ -53,6 +53,9 @@ func (s *Service) say(ctx context.Context, caller identity.Caller, sessionID uui
 	if err != nil {
 		return false, err
 	}
+	if err := s.mayWrite(ctx, caller, session); err != nil {
+		return false, err
+	}
 	message, err := s.keepMessage(ctx, caller, session, asked, key)
 	if err != nil || message.Status == messageDelivered {
 		return false, err

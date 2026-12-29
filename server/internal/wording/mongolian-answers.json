@@ -1077,6 +1077,7 @@
   "this account may not use the hub": "энэ бүртгэлд хабыг ашиглах эрх алга",
   "this adb command is not allowed": "энэ adb command зөвшөөрөгдөөгүй",
   "this agent is not on the computer of the session": "энэ агент session-ийн компьютер дээр алга",
+  "this agent may do everything without asking now, so only the phone of the person who allowed it can write to it. Let it ask again first": "энэ агент одоо асуулгүйгээр бүхнийг хийх эрхтэй тул зөвхөн үүнийг зөвшөөрсөн хүний утаснаас бичиж болно. Эхлээд дахин асуудаг болгоно уу",
   "this cannot be started from here": "үүнийг эндээс эхлүүлэх боломжгүй",
   "this chunk went silent, and the upload continues without it": "энэ хэсэг чимээгүй болсон тул байршуулалт түүнгүйгээр үргэлжилнэ",
   "this command asks first, so press it in the app": "энэ command эхлээд асуудаг тул аппаас дарна уу",

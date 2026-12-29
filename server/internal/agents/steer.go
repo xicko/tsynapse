@@ -340,7 +340,7 @@ func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
 	case errors.Is(err, errAllowanceUsed), errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
-		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions), errors.Is(err, errNothingToJudge):
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions), errors.Is(err, errNothingToJudge), errors.Is(err, errNotYourAgent):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
@@ -363,6 +363,9 @@ func (s *Service) send(ctx context.Context, caller identity.Caller, sessionID uu
 	defer release()
 	session, err := s.find(ctx, sessionID)
 	if err != nil {
+		return err
+	}
+	if err := s.mayWrite(ctx, caller, session); err != nil && asked.text != clearsGoal {
 		return err
 	}
 	if err := s.attachTo(ctx, sessionID, asked.attachments); err != nil {

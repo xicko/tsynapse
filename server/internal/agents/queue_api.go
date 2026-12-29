@@ -42,6 +42,10 @@ func (i *WaitingMessageInput) ids() (sessionID, messageID uuid.UUID, err error) 
 }
 
 func (s *Service) changeMessage(ctx context.Context, input *EditMessageInput) (*core.Output[WaitingMessage], error) {
+	caller, err := callerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
 	sessionID, messageID, err := input.ids()
 	if err != nil {
 		return nil, err
@@ -57,7 +61,7 @@ func (s *Service) changeMessage(ctx context.Context, input *EditMessageInput) (*
 		}
 		wanted.text = &text
 	}
-	message, err := s.editMessage(ctx, sessionID, messageID, wanted)
+	message, err := s.editMessage(ctx, caller, sessionID, messageID, wanted)
 	if wanted.text != nil {
 		s.recordOutcome(ctx, editAction, sessionID, err)
 		s.noteUse(ctx, sessionID, err)
