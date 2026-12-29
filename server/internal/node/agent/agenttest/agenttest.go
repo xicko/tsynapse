@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -181,4 +182,9 @@ func Children(t *testing.T, folder string) []int {
 		return true
 	})
 	return children
+}
+
+func WantEnded(t *testing.T, processes []int) {
+	t.Helper()
+	until.True(t, "every child process ends", func() bool { return !slices.ContainsFunc(processes, IsRunning) })
 }

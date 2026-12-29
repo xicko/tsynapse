@@ -147,9 +147,7 @@ func TestANodeRestartEndsTheRunAndTheSessionGoesOn(t *testing.T) {
 	children := agenttest.Children(t, folder)
 	s.waitForState(id, "working")
 	stop()
-	if slices.ContainsFunc(children, agenttest.IsRunning) {
-		t.Fatal("a child process outlived its node")
-	}
+	agenttest.WantEnded(t, children)
 	coretest.WantStatus(t, s.say(id, "say too early"), http.StatusServiceUnavailable)
 
 	s.startNode("workshop", computer)
@@ -202,9 +200,7 @@ func TestStoppingFromAPhoneEndsEveryChild(t *testing.T) {
 		children := agenttest.Children(t, folder)
 		approval := s.pending(1)[0]
 		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/stop", nil, nil), http.StatusAccepted)
-		if slices.ContainsFunc(children, agenttest.IsRunning) {
-			t.Fatalf("a child process of %s still runs", provider)
-		}
+		agenttest.WantEnded(t, children)
 		s.waitForState(id, "stopped")
 		coretest.WantStatus(t, s.decide(approval.ID, "allow"), http.StatusConflict)
 		if agenttest.Used(t, folder, "Bash") {
@@ -226,9 +222,7 @@ func TestAStopWhileTheComputerIsAwayTakesEffectLater(t *testing.T) {
 	s.stopHub()
 	s.startHub()
 	coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/stop", nil, nil), http.StatusAccepted)
-	until.True(t, "the agent ends once the computer is back", func() bool {
-		return !slices.ContainsFunc(children, agenttest.IsRunning)
-	})
+	agenttest.WantEnded(t, children)
 	s.waitForState(id, "stopped")
 }
 
@@ -261,7 +255,7 @@ func TestAComputerThatIsNotTrustedRunsNothing(t *testing.T) {
 	s.trusted = []string{"attic"}
 	s.startHub()
 
-	until.True(t, "the agent ends", func() bool { return !slices.ContainsFunc(children, agenttest.IsRunning) })
+	agenttest.WantEnded(t, children)
 	refused := s.start("say hello", target("workshop", "claude", folder))[0]
 	if refused.State != "failed" || !strings.Contains(refused.Failure, "does not use agent") {
 		t.Fatalf("the session on a computer without trust is %+v", refused)

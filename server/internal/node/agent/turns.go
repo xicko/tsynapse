@@ -77,6 +77,10 @@ type turnLimits struct {
 	snapshot time.Duration
 }
 
+func (e *Executor) LooksAtTurnsWithin(patience time.Duration) {
+	e.turnLimits = turnLimits{prompt: patience, snapshot: patience}
+}
+
 func (t *tracker) isResting(last pace) bool {
 	return last.took > t.limits.snapshot && clock.Since(last.finished) < snapshotShare*last.took
 }
@@ -168,7 +172,7 @@ func (t *tracker) note(sessionID string, work func(ctx context.Context, n *notes
 		return err
 	}
 	defer release()
-	ctx, cancel := within(t.background, snapshotPatience)
+	ctx, cancel := within(t.background, max(snapshotPatience, t.limits.prompt))
 	defer cancel()
 	known, err := t.load(sessionID)
 	if errors.Is(err, errNotTracked) || known.Obstacle != "" {

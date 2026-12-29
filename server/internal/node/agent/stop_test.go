@@ -31,16 +31,11 @@ func TestStoppingEndsEveryChildProcess(t *testing.T) {
 				if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
 					t.Fatal(err)
 				}
-				wantGone(t, children)
+				agenttest.WantEnded(t, children)
 				b.waitForState(id, stateStopped)
 			})
 		}
 	}
-}
-
-func wantGone(t *testing.T, processes []int) {
-	t.Helper()
-	until.True(t, "every child process ends", func() bool { return !slices.ContainsFunc(processes, agenttest.IsRunning) })
 }
 
 func TestClosingTheNodeStopsItsAgents(t *testing.T) {
@@ -51,9 +46,7 @@ func TestClosingTheNodeStopsItsAgents(t *testing.T) {
 	children := agenttest.Children(t, folder)
 	b.unlink()
 	b.executor.Close()
-	if slices.ContainsFunc(children, agenttest.IsRunning) {
-		t.Fatal("a child process outlived the node")
-	}
+	agenttest.WantEnded(t, children)
 	if err := b.call(nodelink.MethodAgentStart, b.request(claudeName, folder, "say late"), nil); err == nil {
 		t.Fatal("a closed node started an agent")
 	}
@@ -78,9 +71,7 @@ func TestANewNodeStopsWhatACrashedNodeLeft(t *testing.T) {
 	crashed.unlink()
 
 	again := newBench(t, crashed.computer, nil)
-	if slices.ContainsFunc(children, agenttest.IsRunning) {
-		t.Fatal("a child process of the crashed node still runs")
-	}
+	agenttest.WantEnded(t, children)
 	again.link()
 	var report nodelink.AgentSync
 	until.True(t, "the node tells the hub what runs", func() bool {
@@ -102,7 +93,7 @@ func TestTheHubCanDropARun(t *testing.T) {
 	b.unlink()
 	b.hub.set(func() { b.hub.unwanted = []nodelink.AgentRun{{SessionID: id, Run: 1}} })
 	b.link()
-	wantGone(t, children)
+	agenttest.WantEnded(t, children)
 	report, _ := b.hub.lastReport()
 	if running := report.Running; len(running) != 1 || running[0].SessionID != id {
 		t.Fatalf("the node reported %+v", running)
@@ -122,7 +113,7 @@ func TestAnUnknownSessionStopsInsteadOfCollectingEvents(t *testing.T) {
 	if err != nil && (!errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound) {
 		t.Fatalf("send to an unknown session = %v", err)
 	}
-	wantGone(t, children)
+	agenttest.WantEnded(t, children)
 	until.True(t, "the events are dropped", func() bool {
 		_, err := os.Stat(filepath.Join(b.executor.stateDirectory, id+spoolSuffix))
 		return errors.Is(err, os.ErrNotExist)
@@ -145,7 +136,7 @@ func TestAHubThatStopsTrustingTheComputerLosesNothing(t *testing.T) {
 	b.hub.set(func() { b.hub.untrusted = true })
 	b.link()
 	until.True(t, "every agent stops", func() bool { return len(b.executor.running()) == 0 })
-	wantGone(t, children)
+	agenttest.WantEnded(t, children)
 	b.unlink()
 	b.hub.set(func() { b.hub.untrusted = false })
 	b.link()

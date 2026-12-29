@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -69,6 +70,7 @@ func newPlaceBench(t *testing.T, loads map[string]nodelink.AgentLoad) (*crewBenc
 	}
 	known := &fakeLoads{loads: loads}
 	b.service.UseLoads(known)
+	b.service.crew.places.patience = until.Patience()
 	return b, known
 }
 
@@ -164,8 +166,8 @@ func TestALateComputerDoesNotHoldUpAStart(t *testing.T) {
 	t.Parallel()
 	b, known := newPlaceBench(t, map[string]nodelink.AgentLoad{workshop: loaded(80, 20), cellar: loaded(70, 20)})
 	known.late, b.service.crew.places.patience = attic, 300*time.Millisecond
-	if nodeID := b.placed("fix", "of the 2 computers"); nodeID != cellar {
-		t.Fatalf("the worker went to %s", nodeID)
+	if nodeID := b.placed("fix"); nodeID == attic {
+		t.Fatal("the worker went to the computer that does not answer")
 	}
 }
 

@@ -167,7 +167,9 @@ func (s *system) startNodeWith(name string, computer *agenttest.Computer, change
 		ClaudePath: computer.Program("claude"), CodexPath: computer.Program("codex"),
 	}
 	change(&settings)
-	linked, err := node.New(s.t.Context(), settings, []node.Executor{s.adapt(agent.New(settings, s.logger))}, s.logger)
+	executor := agent.New(settings, s.logger)
+	executor.LooksAtTurnsWithin(until.Patience())
+	linked, err := node.New(s.t.Context(), settings, []node.Executor{s.adapt(executor)}, s.logger)
 	if err != nil {
 		s.t.Fatal(err)
 	}

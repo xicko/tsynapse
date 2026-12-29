@@ -238,7 +238,7 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 	executor.homeOf = func(provider string) (string, error) { return filepath.Join(computer.Home, provider), nil }
 	executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(computer.Home), nil }
 	executor.cachePlaces = leftovers.Surroundings{Home: computer.Home, Variable: func(string) string { return "" }}.Caches
-	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}
+	executor.LooksAtTurnsWithin(until.Patience())
 	executor.options.patience = time.Minute
 	hub := newStandInHub()
 	executor.fetch, executor.upload = hub.contents.fetch, hub.contents.take

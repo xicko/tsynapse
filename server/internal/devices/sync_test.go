@@ -276,11 +276,15 @@ func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {
 	bench := newBench(t)
 	var log strings.Builder
 	calls := 0
+	isGoingOn := make(chan struct{})
 	bench.Dependencies.Logger = slog.New(slog.NewTextHandler(&log, nil))
 	bench.Dependencies.Tailnet = tailnetFunc(func(context.Context) (*ipnstate.Status, error) {
 		calls++
-		if calls < 3 {
+		switch calls {
+		case 1, 2:
 			return nil, errors.New("no daemon")
+		case 4:
+			close(isGoingOn)
 		}
 		return tailnetOf(phone()), nil
 	})
@@ -293,10 +297,10 @@ func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	finished := make(chan error, 1)
 	go func() { finished <- service.Run(ctx) }()
-	until.True(t, "both devices are listed", func() bool {
-		devices, err := service.List(t.Context())
-		return err == nil && len(devices) == 2
-	})
+	until.Received(t, isGoingOn)
+	if devices, err := service.List(t.Context()); err != nil || len(devices) != 2 {
+		t.Errorf("%d devices are listed, %v", len(devices), err)
+	}
 	bench.device(phoneID)
 	stop()
 	if err := until.Received(t, finished); err != nil {

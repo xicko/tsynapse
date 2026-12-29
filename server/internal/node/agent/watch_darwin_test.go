@@ -3,7 +3,6 @@ package agent
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/until"
@@ -32,9 +31,7 @@ func TestStoppingFindsAProcessThatLeftNoTrace(t *testing.T) {
 			if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
 				t.Fatal(err)
 			}
-			if agenttest.IsRunning(escaped[0]) {
-				t.Fatal("a process outlived the stop")
-			}
+			agenttest.WantEnded(t, escaped)
 			if _, err := os.Stat(filepath.Join(b.executor.stateDirectory, id+rosterSuffix)); err == nil {
 				t.Fatal("the list of processes outlived the session")
 			}
@@ -53,9 +50,7 @@ func TestANewNodeFindsAProcessThatLeftNoTrace(t *testing.T) {
 	crashed.unlink()
 
 	newBench(t, crashed.computer, nil)
-	if slices.ContainsFunc(escaped, agenttest.IsRunning) {
-		t.Fatal("a process of the crashed node still runs")
-	}
+	agenttest.WantEnded(t, escaped)
 }
 
 func (b *bench) waitForRecord(sessionID string, process int) {

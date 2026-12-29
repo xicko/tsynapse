@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
@@ -349,30 +350,63 @@ func TestATerminalNobodyLooksAtEnds(t *testing.T) {
 	}
 }
 
+func (e *Executor) leftAlone(t *testing.T, script string) *session {
+	t.Helper()
+	e.limits = limits{alone: time.Hour, atPrompt: time.Minute, look: time.Hour}
+	opened := linkTo(t, e.Handlers(nil)).keep(t, script)
+	opened.look(true)
+	opened.enter("")
+	opened.look(false)
+	e.mutex.Lock()
+	left := e.kept[opened.id]
+	e.mutex.Unlock()
+	until.True(t, "nobody looks at the terminal", func() bool {
+		left.mutex.Lock()
+		defer left.mutex.Unlock()
+		return !left.watched
+	})
+	return left
+}
+
 func TestATerminalThatWorksGoesOnAlone(t *testing.T) {
 	t.Parallel()
 	for name, testCase := range map[string]struct {
-		script   string
-		atPrompt time.Duration
-		works    func(*kept)
+		script string
+		works  func(console) bool
 	}{
-		"with a program":           {"set -m; read line; sleep 600", 2 * time.Second, func(opened *kept) { opened.wantRunning("sleep") }},
-		"with one in the back":     {"read line; sleep 600 & echo ready; read line", 2 * time.Second, func(opened *kept) { opened.waitFor("ready") }},
-		"that prints now and then": {"read line; while :; do echo .; read -t 1 line; done", 5 * time.Second, func(opened *kept) { opened.waitFor(".") }},
+		"with a program":       {"set -m; read line; sleep 600", func(shown console) bool { return shown.running() == "sleep" }},
+		"with one in the back": {"read line; sleep 600 & read line", console.hasOthers},
 	} {
 		t.Run(name, func(t *testing.T) {
 			eachWay(t, func(t *testing.T, executor *Executor) {
-				executor.limits = limits{alone: time.Hour, atPrompt: testCase.atPrompt, look: 20 * time.Millisecond}
-				opened := linkTo(t, executor.Handlers(nil)).keep(t, testCase.script)
-				opened.look(true)
-				opened.enter("")
-				testCase.works(opened)
-				opened.look(false)
-				time.Sleep(testCase.atPrompt + time.Second)
-				executor.wantKept(t, 1)
+				left := executor.leftAlone(t, testCase.script)
+				until.True(t, "the program works", func() bool { return testCase.works(left.console) })
+				if left.look(clock.Now().Add(2*executor.limits.atPrompt), executor.limits) {
+					t.Fatal("a terminal with a program ends like one at a prompt")
+				}
 			})
 		})
 	}
+}
+
+func TestATerminalThatPrintsNowAndThenGoesOnAlone(t *testing.T) {
+	t.Parallel()
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		left := executor.leftAlone(t, "read line; while :; do echo .; read -t 1 line; done")
+		var printed time.Time
+		until.True(t, "it prints after everybody left", func() bool {
+			left.mutex.Lock()
+			defer left.mutex.Unlock()
+			printed = left.active
+			return printed.Sub(left.left) > time.Millisecond
+		})
+		if left.look(printed.Add(executor.limits.atPrompt-time.Millisecond), executor.limits) {
+			t.Fatal("the time at a prompt counts from the last look and not from the last output")
+		}
+		if !left.look(clock.Now().Add(executor.limits.alone/2), executor.limits) {
+			t.Fatal("a terminal that prints nothing any more stays")
+		}
+	})
 }
 
 func TestATerminalSomebodyLooksAtStays(t *testing.T) {
