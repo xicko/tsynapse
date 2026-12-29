@@ -209,8 +209,8 @@ func TestAFullLinkEndsAtOnce(t *testing.T) {
 	if err := stream.Result(t.Context(), nil); !errors.Is(err, ErrDisconnected) {
 		t.Fatalf("Result() = %v, want ErrDisconnected", err)
 	}
-	if _, err := client.peer.Open(t.Context(), MethodAgentStop, AgentStop{}); !errors.Is(err, ErrDisconnected) {
-		t.Fatalf("Open() = %v on a link that ended, want ErrDisconnected", err)
+	if _, err := client.peer.Open(t.Context(), MethodAgentStop, AgentStop{}); !errors.Is(err, ErrNeverSent) {
+		t.Fatalf("Open() = %v on a link that ended, want ErrNeverSent", err)
 	}
 	if left := len(client.peer.serving); left != 0 {
 		t.Fatalf("%d requests are still served", left)
@@ -249,7 +249,7 @@ func TestACallOnABrokenLinkSaysThatTheOtherSideIsAway(t *testing.T) {
 	client := connectClient(t, nil)
 	_ = client.connection.CloseNow()
 	broken := NewPeer(client.connection, "n", nil, slog.New(slog.DiscardHandler))
-	if _, err := broken.Open(t.Context(), MethodAgentStop, AgentStop{}); !errors.Is(err, ErrDisconnected) {
+	if _, err := broken.Open(t.Context(), MethodAgentStop, AgentStop{}); !errors.Is(err, ErrDisconnected) || errors.Is(err, ErrNeverSent) {
 		t.Fatalf("Open() = %v before anybody noticed that the link ended, want ErrDisconnected", err)
 	}
 }

@@ -2,7 +2,6 @@ package explorer
 
 import (
 	"context"
-	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -52,20 +51,8 @@ func (s *Service) change(ctx context.Context, deviceID, action, method string, p
 		return err
 	}
 	err := s.call(ctx, deviceID, method, parameters, result)
-	s.note(ctx, action, deviceID, outcomeOf(err))
+	s.note(ctx, action, deviceID, core.OutcomeOf(err))
 	return problemOf(err)
-}
-
-func outcomeOf(err error) core.Outcome {
-	var told *nodelink.Error
-	switch {
-	case err == nil:
-		return core.Succeeded
-	case errors.As(err, &told):
-		return core.Failed
-	default:
-		return core.Unanswered
-	}
 }
 
 func (s *Service) note(ctx context.Context, action, deviceID string, outcome core.Outcome) {

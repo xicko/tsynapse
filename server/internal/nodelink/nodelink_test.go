@@ -163,8 +163,8 @@ func TestRegistryFindsCapableNodes(t *testing.T) {
 	if !registry.Remove(first) || registry.Remove(first) {
 		t.Fatal("a link is removed exactly once")
 	}
-	if err := registry.Call(t.Context(), "n1", "x", nil, nil); !errors.Is(err, ErrDisconnected) {
-		t.Fatalf("error = %v, want ErrDisconnected", err)
+	if err := registry.Call(t.Context(), "n1", "x", nil, nil); !errors.Is(err, ErrDisconnected) || !errors.Is(err, ErrNeverSent) {
+		t.Fatalf("error = %v, want ErrNeverSent", err)
 	}
 }
 

@@ -144,6 +144,18 @@ func RequireSelf(ctx context.Context, deviceID string) (identity.Caller, error) 
 	return caller, nil
 }
 
+func OutcomeOf(err error) Outcome {
+	var told *nodelink.Error
+	switch {
+	case err == nil:
+		return Succeeded
+	case errors.As(err, &told), errors.Is(err, nodelink.ErrNeverSent):
+		return Failed
+	default:
+		return Unanswered
+	}
+}
+
 func NodeError(err error) error {
 	var linkError *nodelink.Error
 	switch {

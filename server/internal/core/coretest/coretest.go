@@ -246,7 +246,7 @@ func (n *Nodes) WithCapability(capability nodelink.Capability) []string {
 func (n *Nodes) Call(_ context.Context, nodeID, method string, parameters, result any) error {
 	handler, found := n.Handlers[method]
 	if !found {
-		return nodelink.ErrDisconnected
+		return nodelink.ErrNeverSent
 	}
 	answer, err := handler(nodeID, parameters)
 	if err != nil || result == nil {
@@ -260,7 +260,7 @@ func (n *Nodes) Call(_ context.Context, nodeID, method string, parameters, resul
 }
 
 func (n *Nodes) Open(context.Context, string, string, any) (*nodelink.Stream, error) {
-	return nil, nodelink.ErrDisconnected
+	return nil, nodelink.ErrNeverSent
 }
 
 type Devices struct {

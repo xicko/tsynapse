@@ -119,7 +119,7 @@ func (p *Peer) Open(ctx context.Context, method string, parameters any) (*Stream
 	p.mutex.Lock()
 	if p.closed {
 		p.mutex.Unlock()
-		return nil, ErrDisconnected
+		return nil, ErrNeverSent
 	}
 	p.calls[stream.id] = stream
 	p.mutex.Unlock()

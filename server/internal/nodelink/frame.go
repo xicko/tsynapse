@@ -58,5 +58,6 @@ func HasCode(err error, code Code) bool {
 
 var (
 	ErrDisconnected = errors.New("the computer is not connected")
+	ErrNeverSent    = fmt.Errorf("%w", ErrDisconnected)
 	ErrOverflow     = errors.New("the stream's reader fell behind")
 )

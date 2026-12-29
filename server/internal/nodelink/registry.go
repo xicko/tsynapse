@@ -141,7 +141,7 @@ func (r *Registry) find(nodeID, method string) (*Link, error) {
 	defer r.mutex.RUnlock()
 	link, found := r.links[nodeID]
 	if !found {
-		return nil, ErrDisconnected
+		return nil, ErrNeverSent
 	}
 	if !link.Covers(method) {
 		return nil, Errorf(CodeUnavailable, "the hub does not use %s on this computer", capabilityOf(method))
