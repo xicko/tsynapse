@@ -84,11 +84,9 @@ func (g *giverStandIn) WhyNotGiver(context.Context, identity.Caller) (string, er
 func command(more map[string]any, schedule string) map[string]any {
 	wanted := map[string]any{"nodeId": "node-1", "folder": "~/shop", "line": "docker compose restart web", "icon": "restart"}
 	maps.Copy(wanted, more)
-	body := map[string]any{"name": "Restart the shop", "kind": "command", "parameters": map[string]any{"command": wanted}}
-	if schedule != "" {
-		body["schedule"] = schedule
+	return map[string]any{
+		"name": "Restart the shop", "kind": "command", "schedule": schedule, "parameters": map[string]any{"command": wanted},
 	}
-	return body
 }
 
 func (h *harness) lastRun(jobID string) JobRun {

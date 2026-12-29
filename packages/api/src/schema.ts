@@ -8045,7 +8045,7 @@ export interface components {
        * @description Send the prompt one time, instead of a schedule. Only for agent_prompt
        */
       readonly runAt?: string;
-      /** @description A five-field cron expression. Needed unless runAt is given. A command without one runs only when somebody presses it */
+      /** @description A five-field cron expression. Needed unless runAt is given. A command with an empty one, or without one, runs only when somebody presses it */
       readonly schedule?: string;
       /**
        * @description An IANA time zone

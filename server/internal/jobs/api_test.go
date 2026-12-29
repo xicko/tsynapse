@@ -148,6 +148,7 @@ func TestBadInputNamesTheField(t *testing.T) {
 		"a blank name":                  {"reminder", map[string]any{"name": "   "}, "body.name"},
 		"a name with a zero byte":       {"reminder", map[string]any{"name": "a\x00b"}, "body.name"},
 		"a long name":                   {"reminder", map[string]any{"name": strings.Repeat("é", 101)}, "body.name"},
+		"a reminder without a time":     {"reminder", map[string]any{"schedule": ""}, "body.schedule"},
 		"six fields":                    {"reminder", map[string]any{"schedule": "*/10 * * * * *"}, "body.schedule"},
 		"an impossible hour":            {"reminder", map[string]any{"schedule": "0 25 * * *"}, "body.schedule"},
 		"a date that never comes":       {"reminder", map[string]any{"schedule": "0 0 31 2 *"}, "body.schedule"},

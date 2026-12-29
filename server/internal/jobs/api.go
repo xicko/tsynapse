@@ -84,7 +84,7 @@ type CreateJobInput struct {
 	Body struct {
 		Name       string        `json:"name,omitempty" maxLength:"100" doc:"Only agent_prompt works without one. It is then named after the session or the folder"`
 		Kind       string        `json:"kind" enum:"reminder,day_count,health_check,agent_prompt,command"`
-		Schedule   string        `json:"schedule,omitempty" minLength:"9" maxLength:"100" doc:"A five-field cron expression. Needed unless runAt is given. A command without one runs only when somebody presses it"`
+		Schedule   string        `json:"schedule,omitempty" maxLength:"100" doc:"A five-field cron expression. Needed unless runAt is given. A command with an empty one, or without one, runs only when somebody presses it"`
 		RunAt      *time.Time    `json:"runAt,omitempty" doc:"Send the prompt one time, instead of a schedule. Only for agent_prompt"`
 		Limits     *JobLimits    `json:"limits,omitempty" doc:"Only for agent_prompt with a schedule"`
 		TimeZone   string        `json:"timeZone,omitempty" maxLength:"64" default:"UTC" doc:"An IANA time zone"`
