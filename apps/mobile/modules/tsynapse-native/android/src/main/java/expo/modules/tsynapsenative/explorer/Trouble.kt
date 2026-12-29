@@ -9,7 +9,7 @@ internal enum class Trouble(val code: String) {
   MISSING("missing"),
   STALE("stale"),
   DENIED("denied"),
-  BAD_NAME("bad_name"),
+  BAD_NAME("bad-name"),
   GONE("gone"),
   UNSUPPORTED("unsupported"),
   FAILED("failed"),

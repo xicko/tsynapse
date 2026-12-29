@@ -78,6 +78,31 @@ class ExplorerTest {
   }
 
   @Test
+  fun `finds names with every word in any order`() {
+    listOf("Garden plan.txt", "plan of the garden.txt", "plan.txt", ".garden plan.txt").forEach(::file)
+    assertEquals(listOf("Garden plan.txt", "plan of the garden.txt"), names(FolderWish(PLACE, "", search = " GARDEN plan ")))
+  }
+
+  @Test
+  fun `keeps the data of the app closed, also behind a link and in other letters`() {
+    file("Android/data/own/key.txt")
+    file("Android/data/other/a.txt")
+    Files.createSymbolicLink(root.resolve("link"), root.resolve("Android/data/own"))
+    val own = object : Places {
+      override fun all() = listOf(Place(PLACE, PlaceKind.STORAGE, root))
+
+      override fun closed() = listOf(root.resolve("Android/data/own"))
+    }
+    val explorer = Explorer(own, ::asPeopleCount, { null }, time)
+    assertEquals(listOf("other"), runBlocking { explorer.list(FolderWish(PLACE, "Android/data")) }.items.map(Entry::name))
+    for (path in listOf("Android/data/own", "Android/data/own/key.txt", "Android/data/own/away", "Android/data/OWN", "link/key.txt")) {
+      val refusal = assertThrows(ExplorerException::class.java) { runBlocking { explorer.look(PLACE, path) } }
+      assertEquals(path, Trouble.DENIED, refusal.trouble)
+    }
+    assertEquals("a.txt", runBlocking { explorer.look(PLACE, "Android/data/other/a.txt") }.entry.name)
+  }
+
+  @Test
   fun `gives an entry in the words of the contract`() {
     file("a.jpg", size = 5, changedAt = 1_000)
     val entry = runBlocking { explorer().list(FolderWish(PLACE, "")).toMap() }
@@ -86,7 +111,6 @@ class ExplorerTest {
       "kind" to "file",
       "sizeBytes" to 5L,
       "changedAt" to "1970-01-01T00:00:01Z",
-      "mediaType" to "image/jpeg",
       "hasThumbnail" to true,
     )
     assertEquals(mapOf("items" to listOf(expected), "total" to 1, "canWrite" to true), entry)

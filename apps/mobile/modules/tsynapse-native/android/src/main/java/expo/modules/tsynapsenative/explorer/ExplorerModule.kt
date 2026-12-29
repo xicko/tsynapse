@@ -27,11 +27,13 @@ internal class FolderRequest : Record {
 
   @Field val hidden: Boolean = false
 
+  @Field val search: String = ""
+
   @Field val limit: Int = 200
 
   @Field val cursor: String? = null
 
-  fun toWish() = FolderWish(placeId, path, SortBy.of(sort) ?: SortBy.NAME, descending, hidden, limit, cursor)
+  fun toWish() = FolderWish(placeId, path, SortBy.of(sort) ?: SortBy.NAME, descending, hidden, search, limit, cursor)
 }
 
 class ExplorerModule : Module() {

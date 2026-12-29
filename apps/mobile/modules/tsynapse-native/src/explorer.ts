@@ -15,7 +15,6 @@ export type PhoneEntry = {
   readonly leadsTo?: 'folder' | 'file' | 'nothing';
   readonly sizeBytes?: number;
   readonly changedAt?: string;
-  readonly mediaType?: string;
   readonly isHidden?: boolean;
   readonly isReadOnly?: boolean;
   readonly hasThumbnail?: boolean;
@@ -40,6 +39,7 @@ export type PhoneFolderRequest = {
   readonly sort?: 'name' | 'size' | 'changed' | 'kind';
   readonly descending?: boolean;
   readonly hidden?: boolean;
+  readonly search?: string;
   readonly limit?: number;
   readonly cursor?: string;
 };

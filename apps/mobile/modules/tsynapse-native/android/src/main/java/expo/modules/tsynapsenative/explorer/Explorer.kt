@@ -21,6 +21,7 @@ internal data class FolderWish(
   val sort: SortBy = SortBy.NAME,
   val isDescending: Boolean = false,
   val withHidden: Boolean = false,
+  val search: String = "",
   val limit: Int = 200,
   val cursor: String? = null,
 )
@@ -40,7 +41,7 @@ internal class Explorer(
     if (wish.cursor != null) return@reading kept.nextPage(wish.cursor, limit)
     val folder = locate(wish.placeId, wish.path)
     val order = folderOrder(wish.sort, wish.isDescending, names())
-    kept.firstPage(entriesOf(folder, wish.withHidden).sortedWith(order), Files.isWritable(folder), limit)
+    kept.firstPage(entriesOf(folder, choiceOf(wish)).sortedWith(order), Files.isWritable(folder), limit)
   }
 
   suspend fun look(placeId: String, path: String): Details = reading {
@@ -66,15 +67,24 @@ internal class Explorer(
     val place = places.all().find { it.id == placeId }
     if (place == null || !Files.exists(place.root)) throw ExplorerException(Trouble.GONE, "The place is not there any more.")
     if (place.state != PlaceState.READY) throw ExplorerException(Trouble.DENIED, "The app may not see all files.")
-    return namesOnDisk(path).fold(place.root, Path::resolve)
+    val item = namesOnDisk(path).fold(place.root, Path::resolve)
+    if (ClosedFolders(places.closed()).holds(item)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
+    return item
   }
 
-  private suspend fun entriesOf(folder: Path, withHidden: Boolean): List<Entry> = withContext(Dispatchers.IO) {
+  private fun choiceOf(wish: FolderWish): (String) -> Boolean {
+    val words = wish.search.split(' ').filter(String::isNotEmpty)
+    return { name -> (wish.withHidden || !name.startsWith('.')) && words.all { name.contains(it, ignoreCase = true) } }
+  }
+
+  private suspend fun entriesOf(folder: Path, isWished: (String) -> Boolean): List<Entry> = withContext(Dispatchers.IO) {
+    val closed = ClosedFolders(places.closed()).namesIn(folder)
     val entries = mutableListOf<Entry>()
     Files.newDirectoryStream(folder).use { items ->
       for (item in items) {
         ensureActive()
-        if (!withHidden && item.fileName.toString().startsWith('.')) continue
+        val name = item.fileName.toString()
+        if (!isWished(name) || name.lowercase() in closed) continue
         if (entries.size == MOST_ENTRIES) throw ExplorerException(Trouble.UNSUPPORTED, "The folder has more than $MOST_ENTRIES entries.")
         entryIfThere(item)?.let(entries::add)
       }
@@ -108,7 +118,6 @@ internal class Explorer(
       EntryKind.FILE,
       sizeBytes = size,
       changedAt = changedAt,
-      mediaType = type,
       hasThumbnail = size > 0 && type != null && (type.startsWith("image/") || type.startsWith("video/")),
     )
   }

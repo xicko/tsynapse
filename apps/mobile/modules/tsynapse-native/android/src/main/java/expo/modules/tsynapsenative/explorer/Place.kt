@@ -40,4 +40,6 @@ internal data class Place(
 
 internal fun interface Places {
   fun all(): List<Place>
+
+  fun closed(): List<Path> = emptyList()
 }

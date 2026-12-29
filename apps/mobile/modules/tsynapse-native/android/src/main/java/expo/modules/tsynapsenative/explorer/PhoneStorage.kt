@@ -7,7 +7,9 @@ import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
 import androidx.annotation.RequiresApi
 import java.io.File
+import java.nio.file.Path
 
+private val foldersOfApps = listOf("data", "media", "obb")
 private const val WHERE_STICKS_ARE = "/mnt/media_rw/"
 
 private val folders = mapOf(
@@ -31,6 +33,13 @@ internal class PhoneStorage(private val context: Context) : Places {
         else -> listOf(comesAndGoes(volume, root))
       }
     }
+  }
+
+  override fun closed(): List<Path> {
+    val own = listOf(context, context.createDeviceProtectedStorageContext()).map { it.dataDir.toPath() }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return own
+    val volumes = storage.storageVolumes.mapNotNull { it.directory?.toPath() }
+    return own + volumes.flatMap { root -> foldersOfApps.map { root.resolve("Android/$it/${context.packageName}") } }
   }
 
   @RequiresApi(Build.VERSION_CODES.R)

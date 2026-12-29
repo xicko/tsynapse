@@ -25,7 +25,6 @@ internal data class Entry(
   val leadsTo: LinkEnd? = null,
   val sizeBytes: Long? = null,
   val changedAt: Long? = null,
-  val mediaType: String? = null,
   val hasThumbnail: Boolean = false,
 ) {
   val isFolder: Boolean
@@ -37,7 +36,6 @@ internal data class Entry(
     leadsTo?.let { put("leadsTo", it.word) }
     sizeBytes?.let { put("sizeBytes", it) }
     changedAt?.let { put("changedAt", Instant.ofEpochMilli(it).toString()) }
-    mediaType?.let { put("mediaType", it) }
     if (name.startsWith('.')) put("isHidden", true)
     if (hasThumbnail) put("hasThumbnail", true)
   }

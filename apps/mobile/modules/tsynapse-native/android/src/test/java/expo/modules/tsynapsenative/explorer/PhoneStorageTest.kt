@@ -5,6 +5,7 @@ import android.os.Environment
 import android.os.Process
 import android.os.storage.StorageManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +17,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.StorageVolumeBuilder
 import java.io.File
+import java.nio.file.Path
 
 @RunWith(RobolectricTestRunner::class)
 class PhoneStorageTest {
@@ -58,6 +60,16 @@ class PhoneStorageTest {
     assertEquals(setOf(PlaceState.READY), places.map(Place::state).toSet())
     assertEquals(listOf(null, null, "Holiday"), places.map(Place::name))
     assertEquals(File(disk.root, "inside/${Environment.DIRECTORY_DOWNLOADS}").toPath(), places[1].root)
+  }
+
+  @Test
+  fun `closes the folders of this app on every volume`() {
+    val closed = storage.closed().map(Path::toString)
+    val name = context.packageName
+    for (folder in listOf("inside/Android/data/$name", "card/Android/data/$name", "card/Android/media/$name")) {
+      assertTrue(folder, closed.any { it.endsWith(folder) })
+    }
+    assertTrue(context.dataDir.path in closed)
   }
 
   @Test
