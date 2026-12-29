@@ -1,7 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { X } from '@tamagui/lucide-icons';
-import { Button, confirm, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { confirm } from '@tsynapse/ui';
 
 import { revealHidden } from '@/components/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
@@ -11,6 +9,7 @@ import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { OpenTerminal } from './here/shells-here';
+import { RowToClose } from './row-to-close';
 import { useCloseTerminal } from './terminals-queries';
 import { sessionTitle } from './tmux/tmux-text';
 
@@ -75,44 +74,21 @@ export function TerminalRow({
   };
 
   return (
-    <XStack gap="$2">
-      <Button
-        flex={1}
-        minW={0}
-        height="auto"
-        minH="$row"
-        px="$3"
-        py="$2"
-        justify="flex-start"
-        look={active ? 'selected' : 'secondary'}
-        aria-label={`${computer}, ${details}`}
-        aria-current={active ? 'true' : undefined}
-        onPress={onShow}
-        icon={<ComputerMark id={here ?? deviceId ?? nodeId} os={os} />}
-      >
-        <YStack flex={1} minW={0} gap="$0.5">
-          <Text fontWeight="600" text="left" numberOfLines={1}>
-            {computer}
-          </Text>
-          <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={2}>
-            {details}
-          </Text>
-        </YStack>
-      </Button>
-      <Button
-        width="$row"
-        height="auto"
-        minH="$row"
-        p={0}
-        icon={X}
-        aria-label={
-          tmux
-            ? t`Leave the tmux session ${{ name: sessionTitle(tmux) }} on ${computer}`
-            : t`Close the terminal on ${computer}, ${since}`
-        }
-        busy={closing.isPending}
-        onPress={() => void close()}
-      />
-    </XStack>
+    <RowToClose
+      title={computer}
+      details={details}
+      look={active ? 'selected' : 'secondary'}
+      icon={<ComputerMark id={here ?? deviceId ?? nodeId} os={os} />}
+      aria-label={`${computer}, ${details}`}
+      aria-current={active ? 'true' : undefined}
+      onPress={onShow}
+      close={{
+        'aria-label': tmux
+          ? t`Leave the tmux session ${{ name: sessionTitle(tmux) }} on ${computer}`
+          : t`Close the terminal on ${computer}, ${since}`,
+        busy: closing.isPending,
+        onPress: () => void close(),
+      }}
+    />
   );
 }
