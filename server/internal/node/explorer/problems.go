@@ -11,28 +11,36 @@ import (
 const mostInFolder = 200_000
 
 var (
-	errInvalid   = nodelink.Errorf(nodelink.CodeInvalid, "the question about files is not valid")
-	errStale     = nodelink.Errorf(nodelink.CodeExplorerStale, "the list of this folder is too old. Read it again")
-	errBadName   = nodelink.Errorf(nodelink.CodeExplorerBadName, "this computer has no such name")
-	errGone      = nodelink.Errorf(nodelink.CodeExplorerGone, "this disk or folder is not there any more")
-	errMissing   = nodelink.Errorf(nodelink.CodeExplorerMissing, "it is not there any more")
-	errDenied    = nodelink.Errorf(nodelink.CodeExplorerDenied, "the account of tsynapse on this computer may not open it")
-	errOwnFolder = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords there, so it stays closed here")
-	errGuarded   = nodelink.Errorf(nodelink.CodeExplorerDenied, "macOS protects this folder. Allow full disk access for tsyn in the settings of that Mac first")
-	errNoFolder  = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a folder")
-	errNoFile    = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a file that can be read")
-	errChanged   = nodelink.Errorf(nodelink.CodeExplorerStale, "the file changed meanwhile. Open it again")
-	errBusy      = nodelink.Errorf(nodelink.CodeExplorerBusy, "too many files of this computer are open at once")
-	errNoDrawing = nodelink.Errorf(nodelink.CodeExplorerMissing, "there is no small picture of it")
-	errTooMany   = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this folder has more than %d entries", mostInFolder)
-	errSlow      = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "this disk answers too slowly")
-	errExists    = nodelink.Errorf(nodelink.CodeExplorerExists, "this name is taken")
-	errOurName   = nodelink.Errorf(nodelink.CodeExplorerBadName, "tsynapse needs this name for itself")
-	errHoldsOurs = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords in this folder, so it stays where it is")
-	errFull      = nodelink.Errorf(nodelink.CodeExplorerFull, "there is no room left on this disk")
-	errInUse     = nodelink.Errorf(nodelink.CodeExplorerBusy, "another program uses it")
-	errLocked    = nodelink.Errorf(nodelink.CodeExplorerDenied, "this disk can only be read")
-	errNotRead   = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
+	errInvalid     = nodelink.Errorf(nodelink.CodeInvalid, "the question about files is not valid")
+	errStale       = nodelink.Errorf(nodelink.CodeExplorerStale, "the list of this folder is too old. Read it again")
+	errBadName     = nodelink.Errorf(nodelink.CodeExplorerBadName, "this computer has no such name")
+	errGone        = nodelink.Errorf(nodelink.CodeExplorerGone, "this disk or folder is not there any more")
+	errMissing     = nodelink.Errorf(nodelink.CodeExplorerMissing, "it is not there any more")
+	errDenied      = nodelink.Errorf(nodelink.CodeExplorerDenied, "the account of tsynapse on this computer may not open it")
+	errOwnFolder   = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords there, so it stays closed here")
+	errGuarded     = nodelink.Errorf(nodelink.CodeExplorerDenied, "macOS protects this folder. Allow full disk access for tsyn in the settings of that Mac first")
+	errNoFolder    = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a folder")
+	errNoFile      = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a file that can be read")
+	errChanged     = nodelink.Errorf(nodelink.CodeExplorerStale, "the file changed meanwhile. Open it again")
+	errBusy        = nodelink.Errorf(nodelink.CodeExplorerBusy, "too many files of this computer are open at once")
+	errNoDrawing   = nodelink.Errorf(nodelink.CodeExplorerMissing, "there is no small picture of it")
+	errTooMany     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this folder has more than %d entries", mostInFolder)
+	errSlow        = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "this disk answers too slowly")
+	errExists      = nodelink.Errorf(nodelink.CodeExplorerExists, "this name is taken")
+	errOurName     = nodelink.Errorf(nodelink.CodeExplorerBadName, "tsynapse needs this name for itself")
+	errHoldsOurs   = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords in this folder, so it stays where it is")
+	errFull        = nodelink.Errorf(nodelink.CodeExplorerFull, "there is no room left on this disk")
+	errInUse       = nodelink.Errorf(nodelink.CodeExplorerBusy, "another program uses it")
+	errLocked      = nodelink.Errorf(nodelink.CodeExplorerDenied, "this disk can only be read")
+	errOtherDisk   = nodelink.Errorf(nodelink.CodeExplorerDenied, "another disk hangs in this folder, so it was left")
+	errHoldsHome   = nodelink.Errorf(nodelink.CodeExplorerDenied, "the home folder is in it, so it stays")
+	errNotEmpty    = nodelink.Errorf(nodelink.CodeExplorerNotEmpty, "something was put into this folder meanwhile")
+	errMoved       = nodelink.Errorf(nodelink.CodeExplorerStale, "it changed meanwhile")
+	errTooDeep     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "more than %d folders lie in each other there", deepest)
+	errNoSuchWork  = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this computer cannot do that with files")
+	errTooMuchWork = nodelink.Errorf(nodelink.CodeExplorerBusy, "too much work with files waits on this computer already")
+	errNoJob       = nodelink.Errorf(nodelink.CodeExplorerMissing, "this job is not known here any more")
+	errNotRead     = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
 )
 
 func explained(err error) error {
@@ -46,6 +54,8 @@ func explained(err error) error {
 		return known
 	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ELOOP):
 		return errMissing
+	case isNotEmpty(err):
+		return errNotEmpty
 	case errors.Is(err, fs.ErrExist):
 		return errExists
 	case isFull(err):

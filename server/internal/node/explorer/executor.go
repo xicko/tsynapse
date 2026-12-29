@@ -11,12 +11,15 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+const changesFiles = "files of this computer are being changed"
+
 type Executor struct {
 	settings config.Node
 	logger   *slog.Logger
 	computer computer
 	lists    *lists
 	sender   *sender
+	jobs     *jobs
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -36,13 +39,25 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return err
 	}
+	work, err := openJobs(e.settings.StateDir, e.logger)
+	if err != nil {
+		return err
+	}
+	e.jobs = work
 	e.computer, e.sender = here, newSender(hub.Do, e.logger)
 	return nil
 }
 
-func (e *Executor) Run(ctx context.Context, _ node.Caller) error {
-	<-ctx.Done()
-	return nil
+func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
+	return e.jobs.tell(ctx, hub)
+}
+
+func (e *Executor) Watch(ctx context.Context) {
+	e.jobs.run(ctx, e.work)
+}
+
+func (e *Executor) TurnOff() {
+	e.jobs.stopAll()
 }
 
 func (e *Executor) Close() {
@@ -50,9 +65,26 @@ func (e *Executor) Close() {
 	if e.sender != nil {
 		e.sender.close()
 	}
+	if e.jobs != nil {
+		e.jobs.store.close()
+	}
+}
+
+func (e *Executor) Busy() string {
+	return e.Holds()
+}
+
+func (e *Executor) Work(node.Asker) []node.Work {
+	if e.jobs != nil && e.jobs.isBusy() {
+		return []node.Work{{What: changesFiles + ". It continues afterwards"}}
+	}
+	return nil
 }
 
 func (e *Executor) Holds() string {
+	if e.jobs != nil && e.jobs.isBusy() {
+		return changesFiles
+	}
 	if e.sender != nil && e.sender.isBusy() {
 		return "files of this computer are being opened"
 	}
@@ -79,6 +111,13 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		}),
 		nodelink.MethodExplorerRename: answering(func(ctx context.Context, asked nodelink.ExplorerNamed) (any, error) {
 			return through(ctx, asked.ExplorerSpot, diskPatience, func() (nodelink.ExplorerEntry, error) { return e.computer.rename(ctx, asked) })
+		}),
+		nodelink.MethodExplorerStart: answering(func(ctx context.Context, asked nodelink.ExplorerNewJob) (any, error) { return e.start(ctx, asked) }),
+		nodelink.MethodExplorerJobs: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
+			return e.jobs.list(), nil
+		},
+		nodelink.MethodExplorerStop: answering(func(_ context.Context, asked nodelink.ExplorerJobID) (any, error) {
+			return struct{}{}, e.jobs.stop(asked.ID)
 		}),
 		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })

@@ -1,0 +1,277 @@
+package explorer
+
+import (
+	"context"
+	"crypto/rand"
+	"log/slog"
+	"maps"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
+)
+
+const (
+	jobDelete  = "delete"
+	jobMeasure = "measure"
+
+	jobWaiting = "waiting"
+	jobRunning = "running"
+	jobDone    = "done"
+	jobFailed  = "failed"
+	jobStopped = "stopped"
+
+	jobsAtOnce   = 2
+	mostWaiting  = 100
+	mostProblems = 20
+	mostNames    = 3
+	keptJobs     = 24 * time.Hour
+	lookForOld   = time.Hour
+	saveEvery    = 2 * time.Second
+	tellEvery    = time.Second
+	tellPatience = 10 * time.Second
+	lastPatience = 5 * time.Second
+)
+
+type job struct {
+	record
+
+	items    []nodelink.ExplorerSpot
+	current  string
+	savedAt  time.Time
+	isActive bool
+	isOver   bool
+	cancel   context.CancelFunc
+}
+
+type jobs struct {
+	store  *store
+	logger *slog.Logger
+	hurry  chan struct{}
+	news   chan struct{}
+
+	mutex   sync.Mutex
+	all     map[string]*job
+	changed map[string]struct{}
+	running sync.WaitGroup
+}
+
+func openJobs(folder string, logger *slog.Logger) (*jobs, error) {
+	kept, err := openStore(folder)
+	if err != nil {
+		return nil, err
+	}
+	known, err := kept.load()
+	if err != nil {
+		return nil, err
+	}
+	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), all: known, changed: map[string]struct{}{}}, nil
+}
+
+func (j *jobs) add(wanted nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error) {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	waiting := 0
+	for _, known := range j.all {
+		if known.Key == wanted.Key {
+			return known.told(), nil
+		}
+		if known.State == jobWaiting {
+			waiting++
+		}
+	}
+	if waiting >= mostWaiting {
+		return nodelink.ExplorerJob{}, errTooMuchWork
+	}
+	made := &job{
+		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(wanted.Items), ItemCount: len(wanted.Items), StartedAt: time.Now().UTC()},
+		items:  wanted.Items,
+	}
+	if err := j.store.keep(made); err != nil {
+		return nodelink.ExplorerJob{}, err
+	}
+	j.all[made.ID] = made
+	j.note(made)
+	poke.Send(j.hurry)
+	return made.told(), nil
+}
+
+func (j *jobs) known(key string) (nodelink.ExplorerJob, bool) {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	for _, one := range j.all {
+		if one.Key == key {
+			return one.told(), true
+		}
+	}
+	return nodelink.ExplorerJob{}, false
+}
+
+func (j *jobs) list() nodelink.ExplorerJobs {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	told := nodelink.ExplorerJobs{Items: []nodelink.ExplorerJob{}}
+	newest := func(one, other *job) int { return other.StartedAt.Compare(one.StartedAt) }
+	for _, one := range slices.SortedFunc(maps.Values(j.all), newest) {
+		told.Items = append(told.Items, one.told())
+	}
+	return told
+}
+
+func (j *jobs) stop(id string) error {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	known, isKnown := j.all[id]
+	if !isKnown {
+		return errNoJob
+	}
+	j.end(known, jobStopped)
+	return nil
+}
+
+func (j *jobs) stopAll() {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	for _, one := range j.all {
+		j.end(one, jobStopped)
+	}
+}
+
+func (j *jobs) end(one *job, state string) {
+	if one.isOver {
+		return
+	}
+	now := time.Now().UTC()
+	one.State, one.EndedAt, one.current, one.isOver = state, &now, "", true
+	if one.cancel != nil {
+		one.cancel()
+	}
+	j.save(one)
+	j.note(one)
+}
+
+func (j *jobs) save(one *job) {
+	one.savedAt = time.Now()
+	if err := j.store.save(one.record); err != nil {
+		j.logger.Warn("the state of a job with files is not stored", "reason", err)
+	}
+}
+
+func (j *jobs) note(one *job) {
+	j.changed[one.ID] = struct{}{}
+	poke.Send(j.news)
+}
+
+func (j *jobs) isBusy() bool {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	for _, one := range j.all {
+		if !one.isOver {
+			return true
+		}
+	}
+	return false
+}
+
+func (j *jobs) run(ctx context.Context, work func(at *worker)) {
+	defer j.wait()
+	old := time.NewTicker(lookForOld)
+	defer old.Stop()
+	for {
+		j.forgetOld()
+		for next := j.next(ctx); next != nil; next = j.next(ctx) {
+			j.running.Go(func() {
+				defer poke.Send(j.hurry)
+				defer next.leave()
+				work(next)
+			})
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-j.hurry:
+		case <-old.C:
+		}
+	}
+}
+
+func (j *jobs) next(ctx context.Context) *worker {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	active := 0
+	var first *job
+	for _, one := range j.all {
+		if one.isActive {
+			active++
+		}
+		if !one.isOver && !one.isActive && (first == nil || one.StartedAt.Before(first.StartedAt)) {
+			first = one
+		}
+	}
+	if active >= jobsAtOnce || first == nil || ctx.Err() != nil {
+		return nil
+	}
+	ctx, first.cancel = context.WithCancel(ctx)
+	first.isActive = true
+	first.State = jobRunning
+	j.note(first)
+	again := first.Began
+	first.Began = true
+	j.save(first)
+	return &worker{ctx: ctx, jobs: j, job: first, isAgain: again}
+}
+
+func (j *jobs) forgetOld() {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	for id, one := range j.all {
+		if one.isOver && !one.isActive && clock.Since(*one.EndedAt) > keptJobs {
+			delete(j.all, id)
+			j.store.forget(id)
+		}
+	}
+}
+
+func (j *jobs) tell(ctx context.Context, hub node.Caller) error {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-j.news:
+		}
+		j.mutex.Lock()
+		changed := j.changed
+		j.changed = map[string]struct{}{}
+		j.mutex.Unlock()
+		for id := range changed {
+			calling, cancel := context.WithTimeout(ctx, tellPatience)
+			err := hub.Call(calling, nodelink.MethodExplorerJobChanged, nodelink.ExplorerJobID{ID: id}, nil)
+			cancel()
+			if err != nil {
+				j.logger.Debug("the hub did not hear of a job with files", "reason", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(tellEvery):
+		}
+	}
+}
+
+func (j *jobs) wait() {
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		j.running.Wait()
+	}()
+	select {
+	case <-ended:
+	case <-time.After(lastPatience):
+		j.logger.Warn("a job with files does not end, its disk hangs")
+	}
+}

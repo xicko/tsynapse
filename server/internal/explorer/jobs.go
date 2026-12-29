@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -10,8 +11,11 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
+
+const longestJobID = 64
 
 type ExplorerItem struct {
 	PlaceID string `json:"placeId" minLength:"1" maxLength:"200"`
@@ -97,6 +101,19 @@ func (s *Service) registerJobs(api huma.API) {
 	huma.Register(api, core.Operation("answer-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/answers", tag, "Say what happens with a name that is taken", http.StatusOK), s.answer)
 	huma.Register(api, core.Operation("undo-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/undo", tag, "Bring back what a job changed, as a new job", http.StatusAccepted), s.undo)
 	huma.Register(api, core.Operation("stop-explorer-job", http.MethodDelete, "/explorer/jobs/{jobId}", tag, "Stop a job. What is whole stays, a half file goes away", http.StatusNoContent), s.stop)
+}
+
+func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
+		nodelink.MethodExplorerJobChanged: func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			var changed nodelink.ExplorerJobID
+			if json.Unmarshal(body, &changed) != nil || changed.ID == "" || len(changed.ID) > longestJobID {
+				return nil, nodelink.Errorf(nodelink.CodeInvalid, "the job is not valid")
+			}
+			s.dependencies.Events.Publish(events.ExplorerJobUpdated, events.ExplorerJobData{DeviceID: nodeID, JobID: changed.ID})
+			return struct{}{}, nil
+		},
+	}
 }
 
 func (s *Service) start(ctx context.Context, input *ExplorerNewJobInput) (*core.Output[ExplorerJob], error) {

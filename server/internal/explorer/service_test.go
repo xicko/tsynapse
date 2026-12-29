@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/audit"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -221,6 +223,24 @@ func TestEachChangeHasATitleInTheAuditLog(t *testing.T) {
 	for _, action := range actions {
 		if audit.TitleOf(action).String() == action {
 			t.Errorf("%s has no title in internal/audit/titles.go", action)
+		}
+	}
+}
+
+func TestAJobThatChangedIsToldWithoutAName(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, nil)
+	tell := b.service.LinkHandlers(desk)[nodelink.MethodExplorerJobChanged]
+	if _, err := tell(t.Context(), json.RawMessage(`{"id":"j1","names":["Secret plans"]}`), nil); err != nil {
+		t.Fatal(err)
+	}
+	want := []any{events.ExplorerJobData{DeviceID: desk, JobID: "j1"}}
+	if got := b.fixture.Events.Data(); !reflect.DeepEqual(got, want) || b.fixture.Events.Published()[0] != events.ExplorerJobUpdated {
+		t.Errorf("the devices hear %+v, want %+v", got, want)
+	}
+	for _, body := range []string{`{}`, `x`, `{"id":"` + strings.Repeat("a", 65) + `"}`} {
+		if _, err := tell(t.Context(), json.RawMessage(body), nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+			t.Errorf("%s gives %v", body, err)
 		}
 	}
 }

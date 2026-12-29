@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -29,12 +30,12 @@ func keptFolders(home, own string) []string {
 	return kept
 }
 
-func (c computer) holdsKept(real string) bool {
+func holds(real string, folders []string) bool {
 	entry, err := os.Lstat(real)
 	if err != nil || !entry.IsDir() {
 		return false
 	}
-	return slices.ContainsFunc(c.kept, func(folder string) bool {
+	return slices.ContainsFunc(folders, func(folder string) bool {
 		at, err := filepath.EvalSymlinks(folder)
 		for ; err == nil; at = filepath.Dir(at) {
 			above, err := os.Lstat(at)
@@ -49,9 +50,9 @@ func (c computer) holdsKept(real string) bool {
 	})
 }
 
-func holdsSettings(folder string) bool {
+func holdsSettings(look func(name string) (fs.FileInfo, error)) bool {
 	return slices.ContainsFunc(settingsOfOurs, func(name string) bool {
-		_, err := os.Lstat(filepath.Join(folder, name))
+		_, err := look(name)
 		return err == nil
 	})
 }
@@ -63,7 +64,7 @@ func (c computer) refuseOwn(real string) error {
 		if entry, err := os.Lstat(at); err == nil && isThere && os.SameFile(entry, own) {
 			return errOwnFolder
 		}
-		if isOurs(filepath.Base(at)) || holdsSettings(at) {
+		if isOurs(filepath.Base(at)) || holdsSettings(func(name string) (fs.FileInfo, error) { return os.Lstat(filepath.Join(at, name)) }) {
 			return errOwnFolder
 		}
 		if at == filepath.Dir(at) {

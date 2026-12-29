@@ -15,6 +15,18 @@ func mayWrite(folder string) bool {
 	return unix.Access(folder, unix.W_OK) == nil
 }
 
+func diskOf(details fs.FileInfo) uint64 {
+	told, isKnown := details.Sys().(*syscall.Stat_t)
+	if !isKnown {
+		return 0
+	}
+	return asNumber(told.Dev)
+}
+
+func isNotEmpty(err error) bool {
+	return errors.Is(err, unix.ENOTEMPTY)
+}
+
 func isFull(err error) bool {
 	return errors.Is(err, unix.ENOSPC) || errors.Is(err, unix.EDQUOT)
 }

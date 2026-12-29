@@ -80,6 +80,7 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `rules.updated` | a rule is made, changed or deleted, or it ran or was skipped. It has no data, because a rule belongs to one person |
 | `backups.updated` | a backup starts or ends, a computer copied one, or when and how backups are made changes |
 | `folders.updated` | a synced folder is made, changed or removed, or a computer reports its state |
+| `explorer.job.updated` | a job with files on a device begins, moves on or ends, at most once a second. It names the device and the job, never a file |
 | `problem.updated` | the hub finds a problem, one changes or is over, or a kind is muted |
 | `security.updated` | a security event is recorded or happens again, or somebody chooses how to handle a kind |
 | `terminals.updated` | a terminal opens, ends or is closed, or its computer goes offline or online. It has no data, because a terminal belongs to one person |

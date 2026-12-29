@@ -29,6 +29,14 @@ func madeAt(_ string, details fs.FileInfo) time.Time {
 	return time.Unix(0, told.CreationTime.Nanoseconds())
 }
 
+func diskOf(fs.FileInfo) uint64 {
+	return 0
+}
+
+func isNotEmpty(err error) bool {
+	return errors.Is(err, windows.ERROR_DIR_NOT_EMPTY)
+}
+
 func isFull(err error) bool {
 	return errors.Is(err, windows.ERROR_DISK_FULL) || errors.Is(err, windows.ERROR_HANDLE_DISK_FULL)
 }

@@ -1,0 +1,142 @@
+package explorer
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	storeFolder = "explorer"
+	recordEnd   = ".json"
+	itemsEnd    = ".items"
+	newEnd      = ".new"
+	storeMode   = 0o700
+	recordMode  = 0o600
+)
+
+type record struct {
+	ID           string                     `json:"id"`
+	Key          string                     `json:"key"`
+	Kind         string                     `json:"kind"`
+	State        string                     `json:"state"`
+	Began        bool                       `json:"began,omitempty"`
+	Names        []string                   `json:"names"`
+	ItemCount    int                        `json:"itemCount"`
+	DoneFiles    int64                      `json:"doneFiles"`
+	DoneBytes    int64                      `json:"doneBytes"`
+	Files        *int64                     `json:"files,omitempty"`
+	Bytes        *int64                     `json:"bytes,omitempty"`
+	Problems     []nodelink.ExplorerProblem `json:"problems,omitempty"`
+	ProblemCount int                        `json:"problemCount,omitempty"`
+	StartedAt    time.Time                  `json:"startedAt"`
+	EndedAt      *time.Time                 `json:"endedAt,omitempty"`
+}
+
+func (j *job) told() nodelink.ExplorerJob {
+	return nodelink.ExplorerJob{
+		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
+		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
+	}
+}
+
+func firstNames(items []nodelink.ExplorerSpot) []string {
+	names := []string{}
+	for _, item := range items[:min(len(items), mostNames)] {
+		names = append(names, path.Base(item.Path))
+	}
+	return names
+}
+
+type store struct{ root *os.Root }
+
+func openStore(folder string) (*store, error) {
+	folder = filepath.Join(folder, storeFolder)
+	if err := os.MkdirAll(folder, storeMode); err != nil {
+		return nil, fmt.Errorf("make the folder for jobs with files: %w", err)
+	}
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		return nil, fmt.Errorf("open the folder for jobs with files: %w", err)
+	}
+	return &store{root: root}, nil
+}
+
+func (s *store) load() (map[string]*job, error) {
+	entries, err := fs.ReadDir(s.root.FS(), ".")
+	if err != nil {
+		return nil, fmt.Errorf("read the jobs with files: %w", err)
+	}
+	known := map[string]*job{}
+	for _, entry := range entries {
+		id, isRecord := strings.CutSuffix(entry.Name(), recordEnd)
+		if !isRecord {
+			continue
+		}
+		var read job
+		isWhole := s.read(entry.Name(), &read.record) && read.ID == id
+		read.isOver = read.EndedAt != nil
+		if isWhole && !read.isOver {
+			read.State = jobWaiting
+			isWhole = s.read(id+itemsEnd, &read.items)
+		}
+		if isWhole {
+			known[id] = &read
+		}
+	}
+	for _, entry := range entries {
+		id, _, _ := strings.Cut(entry.Name(), ".")
+		if known[id] == nil {
+			_ = s.root.RemoveAll(entry.Name())
+		}
+	}
+	return known, nil
+}
+
+func (s *store) read(name string, into any) bool {
+	content, err := s.root.ReadFile(name)
+	return err == nil && json.Unmarshal(content, into) == nil
+}
+
+func (s *store) keep(made *job) error {
+	return errors.Join(s.write(made.ID+itemsEnd, made.items), s.save(made.record))
+}
+
+func (s *store) save(told record) error {
+	return s.write(told.ID+recordEnd, told)
+}
+
+func (s *store) write(name string, told any) error {
+	content, err := json.Marshal(told)
+	if err != nil {
+		return err
+	}
+	file, err := s.root.OpenFile(name+newEnd, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, recordMode)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(content)
+	if err := errors.Join(err, file.Sync(), file.Close()); err != nil {
+		return err
+	}
+	return s.root.Rename(name+newEnd, name)
+}
+
+func (s *store) forget(id string) {
+	for _, end := range []string{recordEnd, itemsEnd} {
+		_ = s.root.Remove(id + end)
+	}
+}
+
+func (s *store) close() {
+	_ = s.root.Close()
+}

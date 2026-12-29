@@ -25,6 +25,7 @@ type bench struct {
 	*testing.T
 
 	home     string
+	state    string
 	disks    []string
 	executor *Executor
 }
@@ -35,7 +36,7 @@ func newBench(t *testing.T) *bench {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &bench{T: t, home: home, executor: New(config.Node{}, slog.New(slog.DiscardHandler))}
+	b := &bench{T: t, home: home, state: t.TempDir(), executor: New(config.Node{}, slog.New(slog.DiscardHandler))}
 	b.executor.computer = computer{
 		home: home,
 		usual: func() []place {

@@ -58,6 +58,7 @@ type EventPayloads = {
   'rules.updated': undefined;
   'backups.updated': undefined;
   'folders.updated': undefined;
+  'explorer.job.updated': { readonly deviceId: string; readonly jobId: string };
   'problem.updated': undefined;
   'security.updated': undefined;
   'terminals.updated': undefined;
@@ -116,6 +117,7 @@ const eventTypes: Record<HubEventType, true> = {
   'rules.updated': true,
   'backups.updated': true,
   'folders.updated': true,
+  'explorer.job.updated': true,
   'problem.updated': true,
   'security.updated': true,
   'terminals.updated': true,

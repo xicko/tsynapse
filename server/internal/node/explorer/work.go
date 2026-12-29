@@ -1,0 +1,134 @@
+package explorer
+
+import (
+	"context"
+	"io/fs"
+	"os"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error) {
+	if known, isKnown := e.jobs.known(asked.Key); isKnown {
+		return known, nil
+	}
+	if asked.Key == "" || (len(asked.Items) == 0) == (asked.AllIn == nil) || len(asked.Items) > nodelink.MostExplorerItems {
+		return nodelink.ExplorerJob{}, errInvalid
+	}
+	if asked.Kind != jobDelete && asked.Kind != jobMeasure {
+		return nodelink.ExplorerJob{}, errNoSuchWork
+	}
+	asked.Items = withoutInner(asked.Items)
+	if all := asked.AllIn; all != nil {
+		items, err := through(ctx, all.ExplorerSpot, diskPatience, func() ([]nodelink.ExplorerSpot, error) { return e.computer.allIn(ctx, *all) })
+		if err != nil {
+			return nodelink.ExplorerJob{}, err
+		}
+		asked.Items = items
+	}
+	for _, item := range asked.Items {
+		if item.Path == "" || !nodelink.IsExplorerPath(item.Path) {
+			return nodelink.ExplorerJob{}, errBadName
+		}
+	}
+	return e.jobs.add(asked)
+}
+
+func (c computer) allIn(ctx context.Context, whole nodelink.ExplorerWholeFolder) ([]nodelink.ExplorerSpot, error) {
+	found, err := c.list(ctx, nodelink.ExplorerList{ExplorerSpot: whole.ExplorerSpot, Hidden: whole.Hidden, Search: whole.Search})
+	if err != nil {
+		return nil, err
+	}
+	if found.mark != whole.Mark {
+		return nil, errStale
+	}
+	stays := map[string]bool{}
+	for _, name := range whole.Except {
+		stays[name] = true
+	}
+	items := make([]nodelink.ExplorerSpot, 0, len(found.entries))
+	for _, entry := range found.entries {
+		if stays[entry.Name] {
+			delete(stays, entry.Name)
+			continue
+		}
+		items = append(items, nodelink.ExplorerSpot{PlaceID: whole.PlaceID, Path: path.Join(whole.Path, entry.Name)})
+	}
+	if len(stays) > 0 || len(items) == 0 {
+		return nil, errStale
+	}
+	return items, nil
+}
+
+func withoutInner(items []nodelink.ExplorerSpot) []nodelink.ExplorerSpot {
+	chosen := make(map[nodelink.ExplorerSpot]bool, len(items))
+	return slices.DeleteFunc(slices.Clone(items), func(item nodelink.ExplorerSpot) bool {
+		if chosen[item] {
+			return true
+		}
+		chosen[item] = true
+		return slices.ContainsFunc(items, func(other nodelink.ExplorerSpot) bool {
+			return other.PlaceID == item.PlaceID && strings.HasPrefix(item.Path, other.Path+"/")
+		})
+	})
+}
+
+func (e *Executor) work(w *worker) {
+	w.begin(e.computer)
+	if w.job.Kind == jobMeasure {
+		w.measure()
+	} else {
+		w.delete()
+	}
+	w.finish()
+}
+
+func (w *worker) measure() {
+	w.change(func(told *job) { told.DoneFiles, told.DoneBytes, told.Problems, told.ProblemCount = 0, 0, nil, 0 })
+	w.all(errand{file: func(_ *os.Root, name string, details fs.FileInfo) error {
+		w.did(name, sizeOnDisk(details))
+		return nil
+	}})
+	if w.ctx.Err() == nil {
+		w.count(0, 0)
+	}
+}
+
+func (w *worker) countFirst() {
+	var files, bytes int64
+	w.isSilent = true
+	w.all(errand{file: func(_ *os.Root, _ string, details fs.FileInfo) error {
+		files++
+		bytes += sizeOnDisk(details)
+		return nil
+	}})
+	w.isSilent = false
+	if w.ctx.Err() == nil {
+		w.count(files, bytes)
+	}
+}
+
+func (w *worker) delete() {
+	w.countFirst()
+	w.all(errand{
+		staysOnADisk: true,
+		file: func(folder *os.Root, name string, details fs.FileInfo) error {
+			err := folder.Remove(name)
+			if err == nil {
+				w.did(name, sizeOnDisk(details))
+			}
+			return err
+		},
+		after: func(folder *os.Root, name string) error { return folder.Remove(name) },
+	})
+}
+
+func sizeOnDisk(details fs.FileInfo) int64 {
+	if !details.Mode().IsRegular() {
+		return 0
+	}
+	return details.Size()
+}

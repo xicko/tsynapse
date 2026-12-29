@@ -42,7 +42,7 @@ const (
 	RulesUpdated          Type = "rules.updated"
 	BackupsUpdated        Type = "backups.updated"
 	FoldersUpdated        Type = "folders.updated"
-	ConsentsUpdated       Type = "consents.updated"
+	ExplorerJobUpdated    Type = "explorer.job.updated"
 	ProblemUpdated        Type = "problem.updated"
 	SecurityUpdated       Type = "security.updated"
 	TerminalsUpdated      Type = "terminals.updated"
@@ -78,6 +78,11 @@ type NoteData struct {
 
 type JobData struct {
 	JobID string `json:"jobId"`
+}
+
+type ExplorerJobData struct {
+	DeviceID string `json:"deviceId"`
+	JobID    string `json:"jobId"`
 }
 
 type FileGroupData struct {

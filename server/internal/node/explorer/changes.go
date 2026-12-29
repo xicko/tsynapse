@@ -68,7 +68,7 @@ func (c computer) rename(ctx context.Context, asked nodelink.ExplorerNamed) (nod
 	if err != nil {
 		return nodelink.ExplorerEntry{}, err
 	}
-	if c.holdsKept(real) {
+	if holds(real, c.kept) {
 		return nodelink.ExplorerEntry{}, errHoldsOurs
 	}
 	folder, err := os.OpenRoot(filepath.Dir(real))

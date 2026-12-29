@@ -168,6 +168,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'rules.updated': ['happenings', 'happening', 'happeningRuns'],
   'backups.updated': ['backups'],
   'folders.updated': ['folders'],
+  'explorer.job.updated': [],
   'problem.updated': ['problems'],
   'security.updated': ['securityEvents', 'securityKinds', 'securityWatchers'],
   'terminals.updated': ['terminals'],

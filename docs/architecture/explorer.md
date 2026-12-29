@@ -35,6 +35,19 @@ If the node, the disk or the app breaks off, the other side ends, too, and the a
 
 **Small pictures** are made on the computer, two at a time, so a folder of photos does not send the photos.
 
+## Work that takes longer
+
+Deleting and counting can take minutes, so they are **jobs**. The computer does them, not the app, so they go on when the app closes.
+
+- **A job survives a restart.** It is a small file in the settings folder of the node with what it is about and how far it is. When the node starts again, it goes on. What is gone by then counts as done.
+- **Two at a time,** the others wait, at most 100. The computer stays awake meanwhile, and an update waits.
+- **One file that fails does not end it.** The first 20 are kept with their reason. A job is `failed` only when nothing came through.
+- **"Everything in this folder"** is compared with the mark of the list, and each name that shall stay has to be in it. Otherwise the job does not begin, and the app gets `explorer:stale`.
+- **The hub hears that a job changed,** at most once a second, and passes on `explorer.job.updated` without a name. The app then asks the computer.
+- **A job is forgotten a day after its end.** When the capability is turned off, every job stops.
+
+A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins.
+
 ## A disk that hangs
 
 A network drive whose server is gone blocks every program that touches it. So a question touches only the place that it names, ends after 15 seconds, and at most 8 wait for the same place and the same folder directly in it (`node/slowdisk`). The next one is refused immediately.

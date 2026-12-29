@@ -1,0 +1,250 @@
+package explorer
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/node/repositories"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const deepest = 200
+
+type worker struct {
+	computer
+
+	ctx      context.Context
+	jobs     *jobs
+	job      *job
+	isAgain  bool
+	isSilent bool
+	closed   []string
+	ours     fs.FileInfo
+}
+
+type errand struct {
+	file         func(folder *os.Root, name string, details fs.FileInfo) error
+	after        func(folder *os.Root, name string) error
+	staysOnADisk bool
+}
+
+type stop struct {
+	folder *os.Root
+	name   string
+	path   string
+	real   string
+	disk   uint64
+	depth  int
+}
+
+func (w *worker) leave() {
+	w.jobs.mutex.Lock()
+	defer w.jobs.mutex.Unlock()
+	w.job.isActive = false
+	w.job.cancel()
+	w.jobs.save(w.job)
+}
+
+func (w *worker) finish() {
+	w.jobs.mutex.Lock()
+	defer w.jobs.mutex.Unlock()
+	if w.ctx.Err() != nil {
+		return
+	}
+	state := jobDone
+	if w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
+		state = jobFailed
+	}
+	w.jobs.end(w.job, state)
+}
+
+func (w *worker) change(apply func(told *job)) {
+	w.jobs.mutex.Lock()
+	defer w.jobs.mutex.Unlock()
+	apply(w.job)
+	if w.job.isOver {
+		w.job.current = ""
+		return
+	}
+	w.jobs.note(w.job)
+	if clock.AwakeSince(w.job.savedAt) >= saveEvery {
+		w.jobs.save(w.job)
+	}
+}
+
+func (w *worker) count(files, bytes int64) {
+	w.change(func(told *job) {
+		files += told.DoneFiles
+		bytes += told.DoneBytes
+		told.Files, told.Bytes = &files, &bytes
+	})
+}
+
+func (w *worker) did(name string, bytes int64) {
+	w.change(func(told *job) {
+		told.DoneFiles++
+		told.DoneBytes += bytes
+		told.current = nodelink.ShownExplorerName(name)
+	})
+}
+
+func (w *worker) fail(at string, err error) {
+	if w.isSilent || w.ctx.Err() != nil {
+		return
+	}
+	var known *nodelink.Error
+	if !errors.As(explained(err), &known) {
+		return
+	}
+	w.change(func(told *job) {
+		told.ProblemCount++
+		if len(told.Problems) < mostProblems {
+			told.Problems = append(told.Problems, nodelink.ExplorerProblem{Path: at, Code: known.Code, Reason: known.Message})
+		}
+	})
+}
+
+func (w *worker) begin(here computer) {
+	w.computer = here
+	w.closed = here.guarded()
+	w.ours, _ = os.Stat(here.own)
+}
+
+func (w *worker) all(do errand) {
+	for _, item := range w.job.items {
+		if w.ctx.Err() != nil {
+			return
+		}
+		w.one(item, do)
+	}
+}
+
+func (w *worker) one(item nodelink.ExplorerSpot, do errand) {
+	at, full, err := w.locate(w.ctx, item)
+	if err != nil {
+		w.fail(item.Path, err)
+		return
+	}
+	real, err := w.reach(at, full)
+	if err != nil {
+		w.fail(item.Path, err)
+		return
+	}
+	if _, err := os.Lstat(real); w.isAgain && errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	if do.after != nil && holds(real, []string{w.home}) {
+		w.fail(item.Path, errHoldsHome)
+		return
+	}
+	folder, err := os.OpenRoot(filepath.Dir(real))
+	if err != nil {
+		w.fail(item.Path, err)
+		return
+	}
+	defer func() { _ = folder.Close() }()
+	around, err := folder.Stat(".")
+	if err != nil {
+		w.fail(item.Path, err)
+		return
+	}
+	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, disk: diskOf(around)}, do)
+}
+
+func (w *worker) visit(at stop, do errand) (isWhole bool) {
+	if w.ctx.Err() != nil {
+		return false
+	}
+	details, err := at.folder.Lstat(at.name)
+	if err == nil && isOurs(at.name) {
+		err = errOwnFolder
+	}
+	if err == nil && !details.IsDir() {
+		err = do.file(at.folder, at.name, details)
+	}
+	if err != nil {
+		w.fail(at.path, err)
+		return false
+	}
+	if !details.IsDir() {
+		return true
+	}
+	if do.staysOnADisk && diskOf(details) != at.disk {
+		w.fail(at.path, errOtherDisk)
+		return false
+	}
+	if !w.visitFolder(at, details, do) {
+		return false
+	}
+	if do.after == nil {
+		return true
+	}
+	if err := do.after(at.folder, at.name); err != nil {
+		w.fail(at.path, err)
+		return false
+	}
+	return true
+}
+
+func (w *worker) visitFolder(at stop, details fs.FileInfo, do errand) (isWhole bool) {
+	inside, err := w.enter(at, details)
+	if err != nil {
+		w.fail(at.path, err)
+		return false
+	}
+	defer func() { _ = inside.Close() }()
+	names, err := namesIn(inside)
+	if err != nil {
+		w.fail(at.path, err)
+		return false
+	}
+	isWhole = true
+	for _, name := range names {
+		next := stop{folder: inside, name: name, path: path.Join(at.path, nodelink.ShownExplorerName(name)), real: filepath.Join(at.real, name), disk: diskOf(details), depth: at.depth + 1}
+		if !w.visit(next, do) {
+			isWhole = false
+		}
+	}
+	return isWhole
+}
+
+func (w *worker) enter(at stop, details fs.FileInfo) (*os.Root, error) {
+	if at.depth >= deepest {
+		return nil, errTooDeep
+	}
+	if repositories.IsProtected(w.closed, at.real) {
+		return nil, errGuarded
+	}
+	if w.ours != nil && os.SameFile(details, w.ours) {
+		return nil, errOwnFolder
+	}
+	inside, err := at.folder.OpenRoot(at.name)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := inside.Stat(".")
+	switch {
+	case err == nil && !os.SameFile(opened, details):
+		err = errMoved
+	case err == nil && holdsSettings(inside.Lstat):
+		err = errOwnFolder
+	}
+	if err != nil {
+		return nil, errors.Join(err, inside.Close())
+	}
+	return inside, nil
+}
+
+func namesIn(folder *os.Root) ([]string, error) {
+	opened, err := folder.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	names, err := opened.Readdirnames(-1)
+	return names, errors.Join(err, opened.Close())
+}
