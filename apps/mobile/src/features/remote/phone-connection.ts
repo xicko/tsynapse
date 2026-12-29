@@ -79,7 +79,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   }
   if (!online) return { kind: 'missing', text: offlineSince(device, now), wayOut: retry };
   if (asking) {
-    const text = t`Allow ${{ computer: nameOf(asking.nodeId) }} on the screen of ${displayName}. Tick “Always allow from this computer” there, or it asks again the next time.`;
+    const text = t`Allow ${{ computer: nameOf(asking.nodeId) }} on the screen of ${displayName}. Tick “Always allow from this computer”, or it asks every time, not only after 7 days without use.`;
     return { kind: 'missing', text, wayOut: retry };
   }
   if (unread && !connections) {

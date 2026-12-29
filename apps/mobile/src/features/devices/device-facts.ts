@@ -1,6 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { Device, DeviceFacts, FoundAdbPort } from '@tsynapse/api';
 
+import { sinceTime } from '@/time/format-time';
+
 const phones = new Set(['android', 'ios', 'tvos']);
 
 const usualSpelling: Readonly<Record<string, string>> = {
@@ -75,6 +77,21 @@ export function adbAddress(device: WithAdb & Pick<Device, 'addresses'>): string 
   const adbPort = adbPortOf(device);
   if (address === undefined || adbPort === undefined) return undefined;
   return address.includes(':') ? `[${address}]:${adbPort}` : `${address}:${adbPort}`;
+}
+
+export function adbPortDetail(
+  device: WithAdb & Pick<Device, 'addresses'>,
+  now: number,
+): string | undefined {
+  const port = adbPortOf(device);
+  if (port === undefined || adbAddress(device) === undefined) return undefined;
+  const { config, foundAdbPort: found } = device;
+  if (config.adbPort !== undefined || !found) return t`${port}, typed by you`;
+  const since = sinceTime(found.foundAt, now);
+  if (found.source === 'hub') return t`${port}, found by the hub, open since ${since}`;
+  return found.wirelessDebugging
+    ? t`${port}, from Wireless debugging since ${since}`
+    : t`${port}, reported by the phone since ${since}`;
 }
 
 export function ownerOf({ ownerLogin, tags }: Pick<Device, 'ownerLogin' | 'tags'>): string {

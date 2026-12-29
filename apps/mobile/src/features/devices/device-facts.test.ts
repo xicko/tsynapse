@@ -2,6 +2,7 @@ import { createDevice } from '@/testing/device-fixture';
 
 import {
   adbAddress,
+  adbPortDetail,
   originOfFoundPort,
   isAndroid,
   isComputer,
@@ -90,4 +91,21 @@ test('the summary for a screen reader says what the colours show', () => {
   expect(summaryOf(createDevice({ inUseSince: '2026-01-10T12:00:00Z' }))).toBe(
     'phone, online, in use now',
   );
+});
+
+test('an ADB port says who told it and since when', () => {
+  const now = new Date(2026, 0, 15, 9, 0).getTime();
+  const foundAt = new Date(2026, 0, 14, 22, 14).toISOString();
+  const found = { port: 40_123, source: 'device' as const, wirelessDebugging: false, foundAt };
+  const told = (device: Parameters<typeof createDevice>[0]) =>
+    adbPortDetail(createDevice(device), now);
+  expect(told({ foundAdbPort: found })).toBe('40123, reported by the phone since yesterday 22:14');
+  expect(told({ foundAdbPort: { ...found, wirelessDebugging: true } })).toBe(
+    '40123, from Wireless debugging since yesterday 22:14',
+  );
+  expect(told({ foundAdbPort: { ...found, port: 5555, source: 'hub' } })).toBe(
+    '5555, found by the hub, open since yesterday 22:14',
+  );
+  expect(told({ foundAdbPort: found, config: { adbPort: 5555 } })).toBe('5555, typed by you');
+  expect(told({})).toBeUndefined();
 });

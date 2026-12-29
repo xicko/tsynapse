@@ -1821,6 +1821,22 @@ msgstr "{place} одоо хариулж чадахгүй байна."
 msgid "{place} has nothing left now."
 msgstr "{place} дээр одоо үлдэгдэл алга."
 
+#: apps/mobile/src/features/devices/device-facts.ts
+msgid "{port}, found by the hub, open since {since}"
+msgstr "{port}, хаб олсон, {since} үеэс хойш нээлттэй"
+
+#: apps/mobile/src/features/devices/device-facts.ts
+msgid "{port}, from Wireless debugging since {since}"
+msgstr "{port}, Wireless debugging-аас, {since} үеэс хойш"
+
+#: apps/mobile/src/features/devices/device-facts.ts
+msgid "{port}, reported by the phone since {since}"
+msgstr "{port}, утас мэдээлсэн, {since} үеэс хойш"
+
+#: apps/mobile/src/features/devices/device-facts.ts
+msgid "{port}, typed by you"
+msgstr "{port}, та бичсэн"
+
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "{problemAfterWhen}"
 msgstr "“{problemAfterWhen}” гэсэн асуудал гарахад"
@@ -2979,8 +2995,8 @@ msgid "Allow"
 msgstr "Зөвшөөрөх"
 
 #: apps/mobile/src/features/remote/phone-connection.ts
-msgid "Allow {computer} on the screen of {displayName}. Tick “Always allow from this computer” there, or it asks again the next time."
-msgstr "{displayName}-ийн дэлгэц дээр {computer}-г зөвшөөрнө үү. Тэнд “Энэ компьютерээс орохыг байнга зөвшөөрөх”-ийг тэмдэглээрэй, эс бөгөөс дараагийн удаа дахин асууна."
+msgid "Allow {computer} on the screen of {displayName}. Tick “Always allow from this computer”, or it asks every time, not only after 7 days without use."
+msgstr "{displayName}-ийн дэлгэц дээр {computer}-г зөвшөөрнө үү. “Энэ компьютерээс орохыг байнга зөвшөөрөх”-ийг тэмдэглээрэй, эс бөгөөс зөвхөн 7 хоног ашиглаагүй үед биш, удаа бүр асууна."
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 msgid "Allow {name} on {computer}"

@@ -217,7 +217,7 @@ describe('the ADB port', () => {
     expect(changes()).toEqual([{ adbPort: 5555 }]);
     await wantPhoneControl(true);
 
-    fireEvent.press(screen.getByRole('button', { name: 'ADB port, 5555' }));
+    fireEvent.press(screen.getByRole('button', { name: 'ADB port, 5555, typed by you' }));
     expect(await screen.findByDisplayValue('5555')).toBeOnTheScreen();
     hub.answer('patch', '/devices/{deviceId}/config', () => {
       phone = createDevice();
@@ -275,7 +275,7 @@ describe('the ADB port', () => {
       foundAt: '2026-01-02T03:04:05Z',
     };
     phone = createDevice({ foundAdbPort, config: { adbPort: 5555 } });
-    await openPort('ADB port, 5555');
+    await openPort('ADB port, 5555, typed by you');
     expect(screen.getByText(/Automatic: 40123. Reported by the phone./)).toBeOnTheScreen();
     hub.answer('patch', '/devices/{deviceId}/config', () => {
       phone = createDevice({ foundAdbPort });
@@ -283,7 +283,9 @@ describe('the ADB port', () => {
     });
     fireEvent.press(screen.getByRole('button', { name: 'Use automatic' }));
     expect(await screen.findByText('ADB port is automatic again')).toBeOnTheScreen();
-    expect(await screen.findByRole('button', { name: 'ADB port, 40123' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: /^ADB port, 40123, reported by the phone since / }),
+    ).toBeOnTheScreen();
     await wantPhoneControl(true);
   });
 

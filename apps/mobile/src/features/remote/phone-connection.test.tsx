@@ -97,7 +97,8 @@ describe('the connection', () => {
     hub.answer('get', connections, { items: [] });
     hub.answer('post', connectPath, { ...connected, state: 'unauthorized' });
     await openShellTab(hub, 'Actions');
-    const always = /^Allow desk on the screen of phone\. Tick “Always allow from this computer”/;
+    const always =
+      /^Allow desk on the screen of phone\. Tick “Always allow from this computer”, .*7 days/;
     expect(await screen.findByText(always)).toBeOnTheScreen();
     expect(await tryAgain()).toBeEnabled();
     hub.answer('get', connections, { items: [connected] });

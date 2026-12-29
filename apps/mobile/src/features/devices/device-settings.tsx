@@ -14,7 +14,7 @@ import { openCharacters } from './characters/character-sheet';
 import { ComputerSection } from './computer-section';
 import { ConfigChoice } from './config-choice';
 import { ConfigSwitches } from './config-switches';
-import { adbAddress, adbPortOf, isAndroid, isComputer } from './device-facts';
+import { adbPortDetail, isAndroid, isComputer } from './device-facts';
 import { macAddressOf } from './mac-address';
 import { NewSessionsChoice } from './new-sessions-choice';
 import { TurnOnPower } from './power/turn-on-power';
@@ -62,7 +62,7 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
         {isAndroid(device) ? (
           <Row
             title={t`ADB port`}
-            detail={adbAddress(device) ? String(adbPortOf(device)) : t`Not set`}
+            detail={adbPortDetail(device, now) ?? t`Not set`}
             icon="adb"
             onPress={() => void openSheet('adb-port-sheet', { deviceId })}
           />
