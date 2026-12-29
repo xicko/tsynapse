@@ -20,6 +20,10 @@ func (f Folder) Close() error {
 	return f.Root.Close()
 }
 
+func Replace(from Folder, name string, to Folder, as string) error {
+	return replace(from, name, to, as)
+}
+
 func Move(from Folder, name string, to Folder, as string) error {
 	if _, err := to.Root.Lstat(as); err == nil {
 		return fs.ErrExist

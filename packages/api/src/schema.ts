@@ -8799,7 +8799,7 @@ export interface components {
       /** Format: date-time */
       readonly startedAt: string;
       /**
-       * @description done: at least one file came through, see problems for the others
+       * @description done: at least one file came through, see problems for the others. failed: none did, or the disk was full and the job stopped there
        * @enum {string}
        */
       readonly state: 'waiting' | 'running' | 'asks' | 'done' | 'failed' | 'stopped';

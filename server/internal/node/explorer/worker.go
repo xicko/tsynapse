@@ -24,7 +24,10 @@ type worker struct {
 	isAgain  bool
 	isSilent bool
 	obstacle error
+	isFull   bool
 	steps    *os.File
+	done     map[string]step
+	apart    map[string]bool
 	closed   []string
 	ours     fs.FileInfo
 }
@@ -40,8 +43,13 @@ type stop struct {
 	name   string
 	path   string
 	real   string
+	place  string
 	disk   uint64
 	depth  int
+}
+
+func (s stop) key() string {
+	return s.place + "\n" + s.path
 }
 
 func (w *worker) leave() {
@@ -62,7 +70,7 @@ func (w *worker) finish() {
 		return
 	}
 	state := jobDone
-	if w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
+	if w.isFull || w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
 		state = jobFailed
 	}
 	w.jobs.end(w.job, state)
@@ -84,8 +92,10 @@ func (w *worker) change(apply func(told *job)) {
 
 func (w *worker) count(files, bytes int64) {
 	w.change(func(told *job) {
-		files += told.DoneFiles
-		bytes += told.DoneBytes
+		if len(w.done) == 0 || w.moves() {
+			files += told.DoneFiles
+			bytes += told.DoneBytes
+		}
 		told.Files, told.Bytes = &files, &bytes
 	})
 }
@@ -105,6 +115,7 @@ func (w *worker) fail(at string, err error) {
 	if w.isSilent || w.ctx.Err() != nil {
 		return
 	}
+	w.isFull = w.isFull || isFull(err)
 	var known *nodelink.Error
 	if !errors.As(explained(err), &known) {
 		return
@@ -148,7 +159,7 @@ func (w *worker) one(item nodelink.ExplorerSpot, do errand) {
 		w.fail(item.Path, err)
 		return
 	}
-	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, disk: diskOf(around)}, do)
+	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, place: item.PlaceID, disk: diskOf(around)}, do)
 }
 
 func (w *worker) find(item nodelink.ExplorerSpot, goesAway bool) (real string, isThere bool) {

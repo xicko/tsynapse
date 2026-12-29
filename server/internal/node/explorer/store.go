@@ -43,14 +43,18 @@ type record struct {
 	ProblemCount int                        `json:"problemCount,omitempty"`
 	StartedAt    time.Time                  `json:"startedAt"`
 	EndedAt      *time.Time                 `json:"endedAt,omitempty"`
+	To           *nodelink.ExplorerSpot     `json:"to,omitempty"`
+	WhenThere    string                     `json:"whenThere,omitempty"`
+	Part         string                     `json:"part,omitempty"`
 	Undoes       string                     `json:"undoes,omitempty"`
+	IsFinal      bool                       `json:"isFinal,omitempty"`
 	CanUndo      bool                       `json:"canUndo,omitempty"`
 }
 
 func (j *job) told() nodelink.ExplorerJob {
 	return nodelink.ExplorerJob{
 		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
-		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
+		Current: j.current, Question: j.question, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
 	}
 }
 

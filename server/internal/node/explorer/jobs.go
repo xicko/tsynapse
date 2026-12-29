@@ -18,6 +18,7 @@ import (
 const (
 	jobDelete  = "delete"
 	jobMeasure = "measure"
+	jobCopy    = "copy"
 	jobMove    = "move"
 	jobTrash   = "trash"
 
@@ -44,6 +45,8 @@ type job struct {
 
 	items    []nodelink.ExplorerSpot
 	current  string
+	question *nodelink.ExplorerQuestion
+	reply    chan nodelink.ExplorerAnswer
 	savedAt  time.Time
 	isActive bool
 	isOver   bool
@@ -90,7 +93,7 @@ func (j *jobs) add(wanted nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error)
 		return nodelink.ExplorerJob{}, errTooMuchWork
 	}
 	made := &job{
-		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(wanted.Items), ItemCount: len(wanted.Items), StartedAt: time.Now().UTC()},
+		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(wanted.Items), ItemCount: len(wanted.Items), To: wanted.To, WhenThere: wanted.WhenThere, StartedAt: time.Now().UTC()},
 		items:  wanted.Items,
 	}
 	if err := j.store.keep(made); err != nil {
@@ -185,7 +188,7 @@ func (j *jobs) end(one *job, state string) {
 		return
 	}
 	now := time.Now().UTC()
-	one.State, one.EndedAt, one.current, one.isOver = state, &now, "", true
+	one.State, one.EndedAt, one.current, one.question, one.reply, one.isOver = state, &now, "", nil, nil, true
 	if one.cancel != nil {
 		one.cancel()
 	}
@@ -209,7 +212,7 @@ func (j *jobs) isBusy() bool {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	for _, one := range j.all {
-		if !one.isOver {
+		if !one.isOver && one.question == nil {
 			return true
 		}
 	}
@@ -244,7 +247,7 @@ func (j *jobs) next(ctx context.Context) *worker {
 	active := 0
 	var first *job
 	for _, one := range j.all {
-		if one.isActive {
+		if one.isActive && one.question == nil {
 			active++
 		}
 		if !one.isOver && !one.isActive && (first == nil || one.StartedAt.Before(first.StartedAt)) {
@@ -261,7 +264,7 @@ func (j *jobs) next(ctx context.Context) *worker {
 	again := first.Began
 	first.Began = true
 	j.save(first)
-	return &worker{ctx: ctx, jobs: j, job: first, isAgain: again}
+	return &worker{ctx: ctx, jobs: j, job: first, isAgain: again, done: map[string]step{}, apart: map[string]bool{}}
 }
 
 func (j *jobs) forgetOld() {

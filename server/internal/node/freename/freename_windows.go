@@ -8,6 +8,14 @@ import (
 )
 
 func move(from Folder, name string, to Folder, as string) error {
+	return rename(from, name, to, as, 0)
+}
+
+func replace(from Folder, name string, to Folder, as string) error {
+	return rename(from, name, to, as, windows.MOVEFILE_REPLACE_EXISTING)
+}
+
+func rename(from Folder, name string, to Folder, as string, how uint32) error {
 	before, err := windows.UTF16PtrFromString(filepath.Join(from.Path, name))
 	if err != nil {
 		return err
@@ -16,7 +24,7 @@ func move(from Folder, name string, to Folder, as string) error {
 	if err != nil {
 		return err
 	}
-	return windows.MoveFileEx(before, after, 0)
+	return windows.MoveFileEx(before, after, how)
 }
 
 func IsOtherDisk(err error) bool {

@@ -8714,7 +8714,7 @@
             "type": "string"
           },
           "state": {
-            "description": "done: at least one file came through, see problems for the others",
+            "description": "done: at least one file came through, see problems for the others. failed: none did, or the disk was full and the job stopped there",
             "enum": [
               "waiting",
               "running",

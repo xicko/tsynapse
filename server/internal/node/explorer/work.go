@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"cmp"
 	"context"
 	"io/fs"
 	"os"
@@ -18,8 +19,13 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	if asked.Key == "" || (len(asked.Items) == 0) == (asked.AllIn == nil) || len(asked.Items) > nodelink.MostExplorerItems {
 		return nodelink.ExplorerJob{}, errInvalid
 	}
-	if asked.Kind != jobDelete && asked.Kind != jobMeasure && asked.Kind != jobTrash {
+	carries := asked.Kind == jobCopy || asked.Kind == jobMove
+	if !carries && asked.Kind != jobDelete && asked.Kind != jobMeasure && asked.Kind != jobTrash {
 		return nodelink.ExplorerJob{}, errNoSuchWork
+	}
+	asked.WhenThere = cmp.Or(asked.WhenThere, thereAsk)
+	if carries != (asked.To != nil) || !slices.Contains([]string{thereAsk, thereSkip, thereReplace, thereBoth}, asked.WhenThere) {
+		return nodelink.ExplorerJob{}, errInvalid
 	}
 	asked.Items = withoutInner(asked.Items)
 	if all := asked.AllIn; all != nil {
@@ -83,6 +89,8 @@ func (e *Executor) work(w *worker) {
 		w.undo()
 	case w.job.Kind == jobMeasure:
 		w.measure()
+	case w.job.Kind == jobCopy, w.job.Kind == jobMove:
+		w.carry()
 	case w.job.Kind == jobTrash:
 		w.throwAway()
 	default:

@@ -75,7 +75,7 @@ type ExplorerJob struct {
 	ID           string            `json:"id"`
 	DeviceID     string            `json:"deviceId"`
 	Kind         string            `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip"`
-	State        string            `json:"state" enum:"waiting,running,asks,done,failed,stopped" doc:"done: at least one file came through, see problems for the others"`
+	State        string            `json:"state" enum:"waiting,running,asks,done,failed,stopped" doc:"done: at least one file came through, see problems for the others. failed: none did, or the disk was full and the job stopped there"`
 	Names        []string          `json:"names" nullable:"false" doc:"The first three things that it is about"`
 	ItemCount    int               `json:"itemCount"`
 	DoneFiles    int64             `json:"doneFiles"`

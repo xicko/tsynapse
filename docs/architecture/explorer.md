@@ -37,11 +37,11 @@ If the node, the disk or the app breaks off, the other side ends, too, and the a
 
 ## Work that takes longer
 
-Deleting and counting can take minutes, so they are **jobs**. The computer does them, not the app, so they go on when the app closes.
+Deleting, copying, moving and counting can take minutes, so they are **jobs**. The computer does them, not the app, so they go on when the app closes.
 
 - **A job survives a restart.** It is a small file in the settings folder of the node with what it is about and how far it is. When the node starts again, it goes on. What is gone by then counts as done.
 - **Two at a time,** the others wait, at most 100. The computer stays awake meanwhile, and an update waits.
-- **One file that fails does not end it.** The first 20 are kept with their reason. A job is `failed` only when nothing came through.
+- **One file that fails does not end it.** The first 20 are kept with their reason. A job is `failed` when nothing came through, or when the disk was full: it stops there, and what came through stays.
 - **"Everything in this folder"** is compared with the mark of the list, and each name that shall stay has to be in it. Otherwise the job does not begin, and the app gets `explorer:stale`.
 - **The hub hears that a job changed,** at most once a second, and passes on `explorer.job.updated` without a name. The app then asks the computer.
 - **A job is forgotten a day after its end.** When the capability is turned off, every job stops.
@@ -52,6 +52,15 @@ Deleting and counting can take minutes, so they are **jobs**. The computer does 
 - **The job writes down each step,** in a file beside it. `POST /explorer/jobs/{jobId}/undo` makes a new job that goes through them backwards. It replaces nothing: when the name is taken by then, that file stays in the trash and is among the problems.
 - **A second press gives the same job,** and after a day the steps are forgotten. The files stay in the trash.
 - **A folder that holds one of tsynapse or another disk** stays as a whole, because it would go along.
+
+### Copying and moving
+
+- **A file gets its name when it is whole.** Until then it is `.tsynapse-<job>.part` beside its place. A stop, an error or a full disk takes that part away, and after a restart the job removes it first and begins this file again. The files before it stay. A source that changes while it is read is not taken.
+- **A taken name** is replaced, skipped or numbered. With `whenThere: ask` the job has the state `asks` and says what is on both sides. It then takes no turn, does not keep the computer awake, and waits for `POST /explorer/jobs/{jobId}/answers`, for one or for all. A copy beside its source always gets a number.
+- **Two folders of the same name are joined.** Replacing counts for each file in them, never for the folder. A file does not replace a folder, nor a folder a file.
+- **On the same disk a move is only a new name,** also for a large folder. When something closed is below, or on another disk, each file goes alone. There its source goes only after the copy is on the disk.
+- **Bringing back** takes away what was made and is still as it was. What somebody changed since stays and is among the problems. A job that replaced something, or that moved to another disk, cannot be undone (`canUndo`).
+- **A copy keeps** the time, the permissions and a link as a link. It does not keep the owner, extended attributes and tags of the Finder.
 
 A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins.
 

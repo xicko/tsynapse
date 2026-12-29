@@ -7,15 +7,34 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/trash"
 )
 
+const (
+	stepTrashed = "trashed"
+	stepMoved   = "moved"
+	stepCopied  = "copied"
+	stepMade    = "made"
+	stepEntered = "entered"
+	stepLeft    = "left"
+)
+
 type step struct {
-	Trashed *trash.Thrown `json:"trashed,omitempty"`
-	Path    string        `json:"path"`
-	Files   int64         `json:"files"`
-	Bytes   int64         `json:"bytes"`
+	Kind      string      `json:"kind"`
+	Key       string      `json:"key,omitempty"`
+	Path      string      `json:"path"`
+	From      string      `json:"from,omitempty"`
+	To        string      `json:"to,omitempty"`
+	Note      string      `json:"note,omitempty"`
+	Files     int64       `json:"files,omitempty"`
+	Bytes     int64       `json:"bytes,omitempty"`
+	ChangedAt time.Time   `json:"changedAt,omitzero"`
+	SourceAt  time.Time   `json:"sourceAt,omitzero"`
+	Mode      fs.FileMode `json:"mode,omitempty"`
+	IsFolder  bool        `json:"isFolder,omitempty"`
+	IsFinal   bool        `json:"isFinal,omitempty"`
 }
 
 func (w *worker) remember(done step) {
@@ -30,7 +49,10 @@ func (w *worker) remember(done step) {
 		w.jobs.logger.Warn("a step of a job with files is not stored, so it cannot be undone", "reason", err)
 		return
 	}
-	w.change(func(told *job) { told.CanUndo = true })
+	w.change(func(told *job) {
+		told.IsFinal = told.IsFinal || done.IsFinal
+		told.CanUndo = !told.IsFinal
+	})
 }
 
 func (w *worker) throwAway() {
@@ -47,21 +69,15 @@ func (w *worker) throwAway() {
 			continue
 		}
 		one := found{real: real, step: step{Path: item.Path}}
-		w.isSilent, w.obstacle = true, nil
-		w.one(item, errand{staysOnADisk: true, file: func(_ *os.Root, _ string, details fs.FileInfo) error {
-			one.Files++
-			one.Bytes += sizeOnDisk(details)
-			return nil
-		}})
-		w.isSilent = false
+		obstacle := w.scanItem(&one.step, real)
 		if w.ctx.Err() != nil {
 			return
 		}
-		if errors.Is(w.obstacle, errOwnFolder) {
-			w.obstacle = errHoldsOurs
+		if errors.Is(obstacle, errOwnFolder) {
+			obstacle = errHoldsOurs
 		}
-		if w.obstacle != nil {
-			w.fail(item.Path, w.obstacle)
+		if obstacle != nil {
+			w.fail(item.Path, obstacle)
 			continue
 		}
 		files, bytes = files+one.Files, bytes+one.Bytes
@@ -79,7 +95,7 @@ func (w *worker) throwAway() {
 			w.fail(one.Path, err)
 			return
 		}
-		one.Trashed = &thrown
+		one.Kind, one.From, one.To, one.Note = stepTrashed, thrown.From, thrown.Kept, thrown.Note
 		w.remember(one)
 		w.did(filepath.Base(path), one.Files, one.Bytes)
 	})
@@ -108,21 +124,66 @@ func (w *worker) undo() {
 	}
 }
 
-func (w *worker) bringBack(one step) error {
-	if one.Trashed == nil {
-		return errNoUndo
-	}
-	if w.isAgain && isGone(one.Trashed.Kept) && !isGone(one.Trashed.From) {
-		return nil
-	}
-	folder, err := filepath.EvalSymlinks(filepath.Dir(one.Trashed.From))
+func (w *worker) scanItem(about *step, real string) error {
+	folder, err := os.OpenRoot(filepath.Dir(real))
 	if err != nil {
 		return err
 	}
-	if err := w.refuseOwn(folder); err != nil {
+	defer func() { _ = folder.Close() }()
+	files, bytes, _ := w.scan(stop{folder: folder, name: filepath.Base(real), path: about.Path, real: real})
+	about.Files, about.Bytes = files, bytes
+	return w.obstacle
+}
+
+func (w *worker) bringBack(one step) error {
+	for _, path := range []string{one.From, one.To} {
+		if path == "" {
+			continue
+		}
+		folder, err := filepath.EvalSymlinks(filepath.Dir(path))
+		if err != nil {
+			return err
+		}
+		if err := w.refuseOwn(folder); err != nil {
+			return err
+		}
+	}
+	switch one.Kind {
+	case stepTrashed, stepMoved:
+		if w.isAgain && isGone(one.To) && !isGone(one.From) {
+			return nil
+		}
+		return trash.Back(trash.Thrown{From: one.From, Kept: one.To, Note: one.Note})
+	case stepLeft:
+		if err := os.Mkdir(one.From, one.Mode|storeMode); err != nil && (!w.isAgain || !errors.Is(err, fs.ErrExist)) {
+			return err
+		}
+		return nil
+	case stepCopied, stepMade:
+		return w.takeBack(one)
+	default:
+		return nil
+	}
+}
+
+func (w *worker) takeBack(one step) error {
+	folder, err := os.OpenRoot(filepath.Dir(one.To))
+	if err != nil {
 		return err
 	}
-	return trash.Back(*one.Trashed)
+	defer func() { _ = folder.Close() }()
+	name := filepath.Base(one.To)
+	details, err := folder.Lstat(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if one.Kind == stepCopied && (details.IsDir() || sizeOnDisk(details) != one.Bytes || !details.ModTime().Equal(one.ChangedAt)) || one.Kind == stepMade && !details.IsDir() {
+		return errChangedSince
+	}
+	return folder.Remove(name)
 }
 
 func isGone(path string) bool {
