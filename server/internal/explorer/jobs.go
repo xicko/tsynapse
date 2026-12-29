@@ -1,0 +1,170 @@
+package explorer
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type ExplorerItem struct {
+	PlaceID string `json:"placeId" minLength:"1" maxLength:"200"`
+	Path    string `json:"path" minLength:"1" maxLength:"4096"`
+}
+
+type NewJobInput struct {
+	IdempotencyKey string `header:"Idempotency-Key" required:"true" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client. The same request sent again with it answers with that job"`
+	Body           struct {
+		DeviceID  string         `json:"deviceId" minLength:"1" maxLength:"64" doc:"The device that has the files. It does the work"`
+		Kind      string         `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip" doc:"delete is forever, and measure only counts"`
+		Items     []ExplorerItem `json:"items" nullable:"false" minItems:"1" maxItems:"1000"`
+		To        *ExplorerSpot  `json:"to,omitempty" doc:"The folder for copy, move, zip and unzip"`
+		Name      string         `json:"name,omitempty" maxLength:"255" doc:"The name of the zip"`
+		WhenThere string         `json:"whenThere,omitempty" enum:"ask,skip,replace,both" default:"ask" doc:"What happens when the name is taken. both: it gets a number"`
+	}
+}
+
+type JobInput struct {
+	HostInput
+
+	JobID string `path:"jobId" minLength:"1" maxLength:"64"`
+}
+
+type JobAnswerInput struct {
+	JobInput
+
+	Body struct {
+		WhenThere string `json:"whenThere" enum:"skip,replace,both"`
+		ForAll    bool   `json:"forAll,omitempty" doc:"For every other name that is taken in this job, too"`
+	}
+}
+
+type ExplorerQuestion struct {
+	Name  string        `json:"name"`
+	Here  ExplorerEntry `json:"here" doc:"What would be put there"`
+	There ExplorerEntry `json:"there" doc:"What is there already"`
+}
+
+type ExplorerProblem struct {
+	Path   string `json:"path"`
+	Code   string `json:"code"`
+	Reason string `json:"reason" translate:"yes"`
+}
+
+type ExplorerJob struct {
+	ID           string            `json:"id"`
+	DeviceID     string            `json:"deviceId"`
+	Kind         string            `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip"`
+	State        string            `json:"state" enum:"waiting,running,asks,done,failed,stopped" doc:"done: at least one file came through, see problems for the others"`
+	Names        []string          `json:"names" nullable:"false" doc:"The first three things that it is about"`
+	ItemCount    int               `json:"itemCount"`
+	DoneFiles    int64             `json:"doneFiles"`
+	DoneBytes    int64             `json:"doneBytes"`
+	Files        *int64            `json:"files,omitempty" doc:"Missing until they are counted"`
+	Bytes        *int64            `json:"bytes,omitempty" doc:"Missing until they are counted"`
+	Current      string            `json:"current,omitempty" doc:"The name of the file that moves now"`
+	Question     *ExplorerQuestion `json:"question,omitempty" doc:"Only while state is asks"`
+	Problems     []ExplorerProblem `json:"problems" nullable:"false" doc:"The first 20"`
+	ProblemCount int               `json:"problemCount"`
+	CanUndo      bool              `json:"canUndo"`
+	StartedAt    time.Time         `json:"startedAt"`
+	EndedAt      *time.Time        `json:"endedAt,omitempty"`
+}
+
+type ExplorerJobList struct {
+	Items []ExplorerJob `json:"items" nullable:"false" doc:"The newest first: those that run, and those of the last day"`
+}
+
+func (s *Service) registerJobs(api huma.API) {
+	huma.Register(api, core.Operation("start-explorer-job", http.MethodPost, "/explorer/jobs", tag, "Copy, move, delete, count or pack files on a device", http.StatusAccepted), s.start)
+	huma.Register(api, core.Operation("list-explorer-jobs", http.MethodGet, "/explorer/jobs", tag, "List what a device does with its files", http.StatusOK), s.jobs)
+	huma.Register(api, core.Operation("answer-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/answers", tag, "Say what happens with a name that is taken", http.StatusOK), s.answer)
+	huma.Register(api, core.Operation("undo-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/undo", tag, "Bring back what a job changed, as a new job", http.StatusAccepted), s.undo)
+	huma.Register(api, core.Operation("stop-explorer-job", http.MethodDelete, "/explorer/jobs/{jobId}", tag, "Stop a job. What is whole stays, a half file goes away", http.StatusNoContent), s.stop)
+}
+
+func (s *Service) start(ctx context.Context, input *NewJobInput) (*core.Output[ExplorerJob], error) {
+	wanted := nodelink.ExplorerNewJob{Key: input.IdempotencyKey, Kind: input.Body.Kind, Name: input.Body.Name, WhenThere: input.Body.WhenThere}
+	for _, item := range input.Body.Items {
+		spot, err := spotOf(item.PlaceID, item.Path, "body.items")
+		if err != nil {
+			return nil, err
+		}
+		wanted.Items = append(wanted.Items, spot)
+	}
+	needsFolder := input.Body.Kind == "copy" || input.Body.Kind == "move" || input.Body.Kind == "zip" || input.Body.Kind == "unzip"
+	if needsFolder != (input.Body.To != nil) {
+		return nil, huma.Error422UnprocessableEntity("this work needs a folder, or takes none", &huma.ErrorDetail{Location: "body.to", Message: "expected only for copy, move, zip and unzip"})
+	}
+	if to := input.Body.To; to != nil {
+		if to.DeviceID != input.Body.DeviceID {
+			return nil, core.Problem(http.StatusUnprocessableEntity, kindOf(nodelink.CodeExplorerUnsupported), "Files cannot be copied between two devices this way")
+		}
+		spot, err := to.forNode("body.to.path")
+		if err != nil {
+			return nil, err
+		}
+		wanted.To = &spot
+	}
+	if input.Body.Kind == "zip" && !nodelink.IsExplorerName(input.Body.Name) {
+		return nil, badName("body.name", "expected a name without a slash")
+	}
+	return s.work(ctx, input.Body.DeviceID, nodelink.MethodExplorerStart+"."+input.Body.Kind, nodelink.MethodExplorerStart, wanted)
+}
+
+func (s *Service) work(ctx context.Context, deviceID, action, method string, parameters any) (*core.Output[ExplorerJob], error) {
+	var job nodelink.ExplorerJob
+	err := s.ask(ctx, deviceID, method, parameters, &job)
+	s.note(ctx, action, deviceID, err)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[ExplorerJob]{Body: jobFrom(deviceID, job)}, nil
+}
+
+func (s *Service) jobs(ctx context.Context, input *HostInput) (*core.Output[ExplorerJobList], error) {
+	var answer nodelink.ExplorerJobs
+	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerJobs, nil, &answer); err != nil {
+		return nil, err
+	}
+	list := ExplorerJobList{Items: make([]ExplorerJob, 0, len(answer.Items))}
+	for _, job := range answer.Items {
+		list.Items = append(list.Items, jobFrom(input.DeviceID, job))
+	}
+	return &core.Output[ExplorerJobList]{Body: list}, nil
+}
+
+func (s *Service) answer(ctx context.Context, input *JobAnswerInput) (*core.Output[ExplorerJob], error) {
+	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerAnswer, nodelink.ExplorerAnswer{ID: input.JobID, WhenThere: input.Body.WhenThere, ForAll: input.Body.ForAll})
+}
+
+func (s *Service) undo(ctx context.Context, input *JobInput) (*core.Output[ExplorerJob], error) {
+	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerUndo, nodelink.MethodExplorerUndo, nodelink.ExplorerJobID{ID: input.JobID})
+}
+
+func (s *Service) stop(ctx context.Context, input *JobInput) (*core.Empty, error) {
+	return nil, s.change(ctx, input.DeviceID, nodelink.MethodExplorerStop, nodelink.ExplorerJobID{ID: input.JobID}, nil)
+}
+
+func jobFrom(deviceID string, told nodelink.ExplorerJob) ExplorerJob {
+	job := ExplorerJob{
+		ID: told.ID, DeviceID: deviceID, Kind: told.Kind, State: told.State, Names: told.Names, ItemCount: told.ItemCount,
+		DoneFiles: told.DoneFiles, DoneBytes: told.DoneBytes, Files: told.Files, Bytes: told.Bytes, Current: told.Current,
+		Problems: make([]ExplorerProblem, 0, len(told.Problems)), ProblemCount: told.ProblemCount, CanUndo: told.CanUndo,
+		StartedAt: told.StartedAt, EndedAt: told.EndedAt,
+	}
+	if job.Names == nil {
+		job.Names = []string{}
+	}
+	if asked := told.Question; asked != nil {
+		job.Question = &ExplorerQuestion{Name: asked.Name, Here: ExplorerEntry(asked.Here), There: ExplorerEntry(asked.There)}
+	}
+	for _, problem := range told.Problems {
+		job.Problems = append(job.Problems, ExplorerProblem{Path: problem.Path, Code: shortCode(problem.Code), Reason: problem.Reason})
+	}
+	return job
+}

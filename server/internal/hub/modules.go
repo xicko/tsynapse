@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices"
 	"github.com/xicko/tsynapse/server/internal/devicetools"
+	"github.com/xicko/tsynapse/server/internal/explorer"
 	"github.com/xicko/tsynapse/server/internal/filerequests"
 	"github.com/xicko/tsynapse/server/internal/files"
 	"github.com/xicko/tsynapse/server/internal/filesearch"
@@ -59,6 +60,7 @@ type modules struct {
 	fileRequests  *filerequests.Service
 	files         *files.Service
 	fileSearch    *filesearch.Service
+	explorer      *explorer.Service
 	folders       *folders.Service
 	jobs          *jobs.Service
 	load          *load.Service
@@ -135,6 +137,7 @@ func (h *Hub) build() *modules {
 	m.deviceTools = devicetools.New(dependencies, m.devices, m.nodes, m.notifications, m.rules)
 	m.care = care.New(dependencies, m.checks())
 	m.fileSearch = filesearch.New(dependencies)
+	m.explorer = explorer.New(dependencies)
 	m.packages = packages.New(dependencies)
 	m.screens = screens.New(dependencies)
 	m.appTrials = apptrials.New(dependencies, m.programs, m.testPhones, m.devices)
@@ -224,6 +227,7 @@ func (m *modules) all() []core.Module {
 		m.rules,
 		m.files,
 		m.fileSearch,
+		m.explorer,
 		m.fileRequests,
 		m.packages,
 		m.folders,

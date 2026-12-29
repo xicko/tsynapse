@@ -64,6 +64,18 @@ var methods = map[string]method{
 	nodelink.MethodFoldersReport: call(nodelink.FoldersReport{}, nothing{}),
 	nodelink.MethodFoldersState:  call(nothing{}, nodelink.FolderStates{}),
 
+	nodelink.MethodExplorerPlaces:     call(nothing{}, nodelink.ExplorerPlaces{}),
+	nodelink.MethodExplorerList:       call(nodelink.ExplorerList{}, nodelink.ExplorerFolder{}),
+	nodelink.MethodExplorerLook:       call(nodelink.ExplorerSpot{}, nodelink.ExplorerDetails{}),
+	nodelink.MethodExplorerMakeFolder: call(nodelink.ExplorerNamed{}, nodelink.ExplorerEntry{}),
+	nodelink.MethodExplorerRename:     call(nodelink.ExplorerNamed{}, nodelink.ExplorerEntry{}),
+	nodelink.MethodExplorerStart:      call(nodelink.ExplorerNewJob{}, nodelink.ExplorerJob{}),
+	nodelink.MethodExplorerJobs:       call(nothing{}, nodelink.ExplorerJobs{}),
+	nodelink.MethodExplorerAnswer:     call(nodelink.ExplorerAnswer{}, nodelink.ExplorerJob{}),
+	nodelink.MethodExplorerUndo:       call(nodelink.ExplorerJobID{}, nodelink.ExplorerJob{}),
+	nodelink.MethodExplorerStop:       call(nodelink.ExplorerJobID{}, nothing{}),
+	nodelink.MethodExplorerJobChanged: call(nodelink.ExplorerJobID{}, nothing{}),
+
 	nodelink.MethodWakeCards:     call(nodelink.WakeCards{}, nothing{}),
 	nodelink.MethodWakeReadiness: call(nodelink.WakeReadiness{}, nothing{}),
 	nodelink.MethodWakeSend:      call(nodelink.WakeSend{}, nodelink.WakeSent{}),

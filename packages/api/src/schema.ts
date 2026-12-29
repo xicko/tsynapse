@@ -3188,6 +3188,160 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/explorer/entries': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what is in a folder of a device */
+    readonly get: operations['list-explorer-entries'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/entry': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read the details of one file or folder */
+    readonly get: operations['get-explorer-entry'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Make a new folder */
+    readonly post: operations['make-explorer-folder'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/jobs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what a device does with its files */
+    readonly get: operations['list-explorer-jobs'];
+    readonly put?: never;
+    /** Copy, move, delete, count or pack files on a device */
+    readonly post: operations['start-explorer-job'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/jobs/{jobId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Stop a job. What is whole stays, a half file goes away */
+    readonly delete: operations['stop-explorer-job'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/jobs/{jobId}/answers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Say what happens with a name that is taken */
+    readonly post: operations['answer-explorer-job'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/jobs/{jobId}/undo': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Bring back what a job changed, as a new job */
+    readonly post: operations['undo-explorer-job'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/places': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the places of a device whose files can be looked at */
+    readonly get: operations['list-explorer-places'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/renames': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Give a file or a folder another name in the same folder. It never replaces another one */
+    readonly post: operations['rename-explorer-entry'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/file-arrivals': {
     readonly parameters: {
       readonly query?: never;
@@ -8493,6 +8647,185 @@ export interface components {
        */
       readonly type: string;
     };
+    readonly ExplorerDetails: {
+      /** Format: date-time */
+      readonly changedAt?: string;
+      /** Format: date-time */
+      readonly createdAt?: string;
+      /** @description The whole path on the device of the folder that holds it */
+      readonly folder?: string;
+      readonly hasThumbnail?: boolean;
+      readonly isHidden?: boolean;
+      readonly isReadOnly?: boolean;
+      /**
+       * @description other: a pipe, a socket or a device
+       * @enum {string}
+       */
+      readonly kind: 'folder' | 'file' | 'link' | 'other';
+      /**
+       * @description Only for a link
+       * @enum {string}
+       */
+      readonly leadsTo?: 'folder' | 'file' | 'nothing';
+      /** @description As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits */
+      readonly name: string;
+      /**
+       * Format: int64
+       * @description Missing for a folder, and when nobody knows
+       */
+      readonly sizeBytes?: number;
+      /** @description Where a link leads, as it is written in the link */
+      readonly target?: string;
+    };
+    readonly ExplorerEntry: {
+      /** Format: date-time */
+      readonly changedAt?: string;
+      readonly hasThumbnail?: boolean;
+      readonly isHidden?: boolean;
+      readonly isReadOnly?: boolean;
+      /**
+       * @description other: a pipe, a socket or a device
+       * @enum {string}
+       */
+      readonly kind: 'folder' | 'file' | 'link' | 'other';
+      /**
+       * @description Only for a link
+       * @enum {string}
+       */
+      readonly leadsTo?: 'folder' | 'file' | 'nothing';
+      /** @description As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits */
+      readonly name: string;
+      /**
+       * Format: int64
+       * @description Missing for a folder, and when nobody knows
+       */
+      readonly sizeBytes?: number;
+    };
+    readonly ExplorerFolder: {
+      readonly canWrite: boolean;
+      /** @description Folders first */
+      readonly items: readonly components['schemas']['ExplorerEntry'][];
+      /** @description Good for 2 minutes */
+      readonly nextCursor?: string;
+      /**
+       * Format: int64
+       * @description How many entries the folder has with this choice of hidden
+       */
+      readonly total: number;
+    };
+    readonly ExplorerItem: {
+      readonly path: string;
+      readonly placeId: string;
+    };
+    readonly ExplorerJob: {
+      /**
+       * Format: int64
+       * @description Missing until they are counted
+       */
+      readonly bytes?: number;
+      readonly canUndo: boolean;
+      /** @description The name of the file that moves now */
+      readonly current?: string;
+      readonly deviceId: string;
+      /** Format: int64 */
+      readonly doneBytes: number;
+      /** Format: int64 */
+      readonly doneFiles: number;
+      /** Format: date-time */
+      readonly endedAt?: string;
+      /**
+       * Format: int64
+       * @description Missing until they are counted
+       */
+      readonly files?: number;
+      readonly id: string;
+      /** Format: int64 */
+      readonly itemCount: number;
+      /** @enum {string} */
+      readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'measure' | 'zip' | 'unzip';
+      /** @description The first three things that it is about */
+      readonly names: readonly string[];
+      /** Format: int64 */
+      readonly problemCount: number;
+      /** @description The first 20 */
+      readonly problems: readonly components['schemas']['ExplorerProblem'][];
+      /** @description Only while state is asks */
+      readonly question?: components['schemas']['ExplorerQuestion'];
+      /** Format: date-time */
+      readonly startedAt: string;
+      /**
+       * @description done: at least one file came through, see problems for the others
+       * @enum {string}
+       */
+      readonly state: 'waiting' | 'running' | 'asks' | 'done' | 'failed' | 'stopped';
+    };
+    readonly ExplorerJobList: {
+      /** @description The newest first: those that run, and those of the last day */
+      readonly items: readonly components['schemas']['ExplorerJob'][];
+    };
+    readonly ExplorerPlace: {
+      /** @description What works there at all */
+      readonly can: readonly (
+        'write' | 'trash' | 'thumbnails' | 'watch' | 'search' | 'links' | 'zip'
+      )[];
+      /** @description The whole path on the device, for a shell there. Missing where no shell can go */
+      readonly folder?: string;
+      /** Format: int64 */
+      readonly freeBytes?: number;
+      /** @description Stable over restarts, and only good for this device */
+      readonly id: string;
+      /**
+       * @description system: the root of the disk. storage: what a phone has inside
+       * @enum {string}
+       */
+      readonly kind:
+        | 'home'
+        | 'desktop'
+        | 'documents'
+        | 'downloads'
+        | 'pictures'
+        | 'music'
+        | 'videos'
+        | 'storage'
+        | 'card'
+        | 'disk'
+        | 'system'
+        | 'trash'
+        | 'server';
+      /** @description Only when it has one of its own, such as the label of a card */
+      readonly name?: string;
+      /** @description Why it is not ready */
+      readonly reason?: string;
+      /** @enum {string} */
+      readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
+      /**
+       * @description login: the server refuses the password. changed_key: it shows another key than before. needs_right: the system of the device wants a yes first
+       * @enum {string}
+       */
+      readonly state: 'ready' | 'asleep' | 'login' | 'changed_key' | 'unreachable' | 'needs_right';
+      /** Format: int64 */
+      readonly totalBytes?: number;
+    };
+    readonly ExplorerPlaceList: {
+      readonly items: readonly components['schemas']['ExplorerPlace'][];
+    };
+    readonly ExplorerProblem: {
+      readonly code: string;
+      readonly path: string;
+      readonly reason: string;
+    };
+    readonly ExplorerQuestion: {
+      /** @description What would be put there */
+      readonly here: components['schemas']['ExplorerEntry'];
+      readonly name: string;
+      /** @description What is there already */
+      readonly there: components['schemas']['ExplorerEntry'];
+    };
+    readonly ExplorerSpot: {
+      readonly deviceId: string;
+      readonly path: string;
+      readonly placeId: string;
+    };
     readonly File: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -9112,6 +9445,12 @@ export interface components {
       /** @description This command came from a device that may not allow it, so it does not run before a phone or tablet does */
       readonly waitsForYes?: boolean;
     };
+    readonly JobAnswerInputBody: {
+      /** @description For every other name that is taken in this job, too */
+      readonly forAll?: boolean;
+      /** @enum {string} */
+      readonly whenThere: 'skip' | 'replace' | 'both';
+    };
     readonly JobCommand: {
       /** @description Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask, but a run that waited for its computer does */
       readonly asksFirst?: boolean;
@@ -9472,6 +9811,10 @@ export interface components {
       /** @description Why this computer cannot do it */
       readonly reason: string;
     };
+    readonly NamedInputBody: {
+      readonly at: components['schemas']['ExplorerSpot'];
+      readonly name: string;
+    };
     readonly NetworkCard: {
       /** Format: date-time */
       readonly lastSeenAt: string;
@@ -9494,6 +9837,26 @@ export interface components {
       readonly receivedPerSecond: number;
       /** Format: int64 */
       readonly sentPerSecond: number;
+    };
+    readonly NewJobInputBody: {
+      /** @description The device that has the files. It does the work */
+      readonly deviceId: string;
+      readonly items: readonly components['schemas']['ExplorerItem'][];
+      /**
+       * @description delete is forever, and measure only counts
+       * @enum {string}
+       */
+      readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'measure' | 'zip' | 'unzip';
+      /** @description The name of the zip */
+      readonly name?: string;
+      /** @description The folder for copy, move, zip and unzip */
+      readonly to?: components['schemas']['ExplorerSpot'];
+      /**
+       * @description What happens when the name is taken. both: it gets a number
+       * @default ask
+       * @enum {string}
+       */
+      readonly whenThere: 'ask' | 'skip' | 'replace' | 'both';
     };
     readonly NewTag: {
       /** @description What is written on the sticker. The hub keeps only a hash of it and never answers it again */
@@ -11877,6 +12240,17 @@ export type EndAgentMcpLoginInputBody = components['schemas']['EndAgentMCPLoginI
 export type EndInputBody = components['schemas']['EndInputBody'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
+export type ExplorerDetails = components['schemas']['ExplorerDetails'];
+export type ExplorerEntry = components['schemas']['ExplorerEntry'];
+export type ExplorerFolder = components['schemas']['ExplorerFolder'];
+export type ExplorerItem = components['schemas']['ExplorerItem'];
+export type ExplorerJob = components['schemas']['ExplorerJob'];
+export type ExplorerJobList = components['schemas']['ExplorerJobList'];
+export type ExplorerPlace = components['schemas']['ExplorerPlace'];
+export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];
+export type ExplorerProblem = components['schemas']['ExplorerProblem'];
+export type ExplorerQuestion = components['schemas']['ExplorerQuestion'];
+export type ExplorerSpot = components['schemas']['ExplorerSpot'];
 export type File = components['schemas']['File'];
 export type FileArrival = components['schemas']['FileArrival'];
 export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody'];
@@ -11920,6 +12294,7 @@ export type InterruptBody = components['schemas']['InterruptBody'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
+export type JobAnswerInputBody = components['schemas']['JobAnswerInputBody'];
 export type JobCommand = components['schemas']['JobCommand'];
 export type JobLimits = components['schemas']['JobLimits'];
 export type JobOutput = components['schemas']['JobOutput'];
@@ -11945,8 +12320,10 @@ export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
 export type MirroredButton = components['schemas']['MirroredButton'];
 export type MissingPower = components['schemas']['MissingPower'];
+export type NamedInputBody = components['schemas']['NamedInputBody'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NetworkVitals = components['schemas']['NetworkVitals'];
+export type NewJobInputBody = components['schemas']['NewJobInputBody'];
 export type NewTag = components['schemas']['NewTag'];
 export type NextApp = components['schemas']['NextApp'];
 export type Node = components['schemas']['Node'];
@@ -19241,6 +19618,353 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-explorer-entries': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+        readonly placeId: string;
+        /** @description Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root */
+        readonly path?: string;
+        readonly sort?: 'name' | 'size' | 'changed' | 'kind';
+        readonly descending?: boolean;
+        /** @description Hidden entries, too */
+        readonly hidden?: boolean;
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerFolder'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-explorer-entry': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+        readonly placeId: string;
+        /** @description Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root */
+        readonly path?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerDetails'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'make-explorer-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['NamedInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerEntry'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-explorer-jobs': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerJobList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'start-explorer-job': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header: {
+        /** @description Made up by the client. The same request sent again with it answers with that job */
+        readonly 'Idempotency-Key': string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['NewJobInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerJob'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'stop-explorer-job': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'answer-explorer-job': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['JobAnswerInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerJob'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'undo-explorer-job': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerJob'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-explorer-places': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerPlaceList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'rename-explorer-entry': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['NamedInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerEntry'];
+        };
       };
       /** @description Error */
       readonly default: {

@@ -10,6 +10,7 @@ import { answersOfOneChat, chatsAnswers } from './chats.ts';
 import { conversationAnswers } from './conversations.ts';
 import { dayAnswers } from './days.ts';
 import { answersOfOneDevice, deviceAnswers } from './devices.ts';
+import { explorerAnswers } from './explorer.ts';
 import { fileAnswers } from './files.ts';
 import { answersOfGuards } from './guards.ts';
 import { hubAnswers } from './hub.ts';
@@ -48,6 +49,7 @@ export const everyAnswer: EveryAnswer = {
   ...conversationAnswers,
   ...dayAnswers,
   ...deviceAnswers,
+  ...explorerAnswers,
   ...fileAnswers,
   ...hubAnswers,
   ...leftoverAnswers,

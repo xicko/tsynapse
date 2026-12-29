@@ -8460,6 +8460,469 @@
         },
         "type": "object"
       },
+      "ExplorerDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "folder": {
+            "description": "The whole path on the device of the folder that holds it",
+            "type": "string"
+          },
+          "hasThumbnail": {
+            "type": "boolean"
+          },
+          "isHidden": {
+            "type": "boolean"
+          },
+          "isReadOnly": {
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "other: a pipe, a socket or a device",
+            "enum": [
+              "folder",
+              "file",
+              "link",
+              "other"
+            ],
+            "type": "string"
+          },
+          "leadsTo": {
+            "description": "Only for a link",
+            "enum": [
+              "folder",
+              "file",
+              "nothing"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "Missing for a folder, and when nobody knows",
+            "format": "int64",
+            "type": "integer"
+          },
+          "target": {
+            "description": "Where a link leads, as it is written in the link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hasThumbnail": {
+            "type": "boolean"
+          },
+          "isHidden": {
+            "type": "boolean"
+          },
+          "isReadOnly": {
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "other: a pipe, a socket or a device",
+            "enum": [
+              "folder",
+              "file",
+              "link",
+              "other"
+            ],
+            "type": "string"
+          },
+          "leadsTo": {
+            "description": "Only for a link",
+            "enum": [
+              "folder",
+              "file",
+              "nothing"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "Missing for a folder, and when nobody knows",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "canWrite": {
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Folders first",
+            "items": {
+              "$ref": "#/components/schemas/ExplorerEntry"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Good for 2 minutes",
+            "type": "string"
+          },
+          "total": {
+            "description": "How many entries the folder has with this choice of hidden",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "canWrite"
+        ],
+        "type": "object"
+      },
+      "ExplorerItem": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "placeId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "placeId",
+          "path"
+        ],
+        "type": "object"
+      },
+      "ExplorerJob": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "Missing until they are counted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "current": {
+            "description": "The name of the file that moves now",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "doneBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "doneFiles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "files": {
+            "description": "Missing until they are counted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "copy",
+              "move",
+              "trash",
+              "delete",
+              "measure",
+              "zip",
+              "unzip"
+            ],
+            "type": "string"
+          },
+          "names": {
+            "description": "The first three things that it is about",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "problemCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "problems": {
+            "description": "The first 20",
+            "items": {
+              "$ref": "#/components/schemas/ExplorerProblem"
+            },
+            "type": "array"
+          },
+          "question": {
+            "$ref": "#/components/schemas/ExplorerQuestion",
+            "description": "Only while state is asks"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "done: at least one file came through, see problems for the others",
+            "enum": [
+              "waiting",
+              "running",
+              "asks",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "kind",
+          "state",
+          "names",
+          "itemCount",
+          "doneFiles",
+          "doneBytes",
+          "problems",
+          "problemCount",
+          "canUndo",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "ExplorerJobList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The newest first: those that run, and those of the last day",
+            "items": {
+              "$ref": "#/components/schemas/ExplorerJob"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ExplorerPlace": {
+        "additionalProperties": false,
+        "properties": {
+          "can": {
+            "description": "What works there at all",
+            "items": {
+              "enum": [
+                "write",
+                "trash",
+                "thumbnails",
+                "watch",
+                "search",
+                "links",
+                "zip"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "folder": {
+            "description": "The whole path on the device, for a shell there. Missing where no shell can go",
+            "type": "string"
+          },
+          "freeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Stable over restarts, and only good for this device",
+            "type": "string"
+          },
+          "kind": {
+            "description": "system: the root of the disk. storage: what a phone has inside",
+            "enum": [
+              "home",
+              "desktop",
+              "documents",
+              "downloads",
+              "pictures",
+              "music",
+              "videos",
+              "storage",
+              "card",
+              "disk",
+              "system",
+              "trash",
+              "server"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Only when it has one of its own, such as the label of a card",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is not ready",
+            "type": "string"
+          },
+          "server": {
+            "enum": [
+              "smb",
+              "sftp",
+              "ftp",
+              "webdav"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "login: the server refuses the password. changed_key: it shows another key than before. needs_right: the system of the device wants a yes first",
+            "enum": [
+              "ready",
+              "asleep",
+              "login",
+              "changed_key",
+              "unreachable",
+              "needs_right"
+            ],
+            "type": "string"
+          },
+          "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "can"
+        ],
+        "type": "object"
+      },
+      "ExplorerPlaceList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExplorerPlace"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ExplorerProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "code",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ExplorerQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "here": {
+            "$ref": "#/components/schemas/ExplorerEntry",
+            "description": "What would be put there"
+          },
+          "name": {
+            "type": "string"
+          },
+          "there": {
+            "$ref": "#/components/schemas/ExplorerEntry",
+            "description": "What is there already"
+          }
+        },
+        "required": [
+          "name",
+          "here",
+          "there"
+        ],
+        "type": "object"
+      },
+      "ExplorerSpot": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "placeId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "placeId",
+          "path"
+        ],
+        "type": "object"
+      },
       "File": {
         "additionalProperties": false,
         "properties": {
@@ -9904,6 +10367,27 @@
         ],
         "type": "object"
       },
+      "JobAnswerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "forAll": {
+            "description": "For every other name that is taken in this job, too",
+            "type": "boolean"
+          },
+          "whenThere": {
+            "enum": [
+              "skip",
+              "replace",
+              "both"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "whenThere"
+        ],
+        "type": "object"
+      },
       "JobCommand": {
         "additionalProperties": false,
         "properties": {
@@ -10678,6 +11162,24 @@
         ],
         "type": "object"
       },
+      "NamedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/ExplorerSpot"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "type": "object"
+      },
       "NetworkCard": {
         "additionalProperties": false,
         "properties": {
@@ -10733,6 +11235,64 @@
         "required": [
           "receivedPerSecond",
           "sentPerSecond"
+        ],
+        "type": "object"
+      },
+      "NewJobInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "The device that has the files. It does the work",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExplorerItem"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "kind": {
+            "description": "delete is forever, and measure only counts",
+            "enum": [
+              "copy",
+              "move",
+              "trash",
+              "delete",
+              "measure",
+              "zip",
+              "unzip"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the zip",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ExplorerSpot",
+            "description": "The folder for copy, move, zip and unzip"
+          },
+          "whenThere": {
+            "default": "ask",
+            "description": "What happens when the name is taken. both: it gets a number",
+            "enum": [
+              "ask",
+              "skip",
+              "replace",
+              "both"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "kind",
+          "items"
         ],
         "type": "object"
       },
@@ -27218,6 +27778,595 @@
         "summary": "Send wake-on-LAN packets, then watch in lastWake whether the device comes online",
         "tags": [
           "devices"
+        ]
+      }
+    },
+    "/explorer/entries": {
+      "get": {
+        "operationId": "list-explorer-entries",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "name",
+              "enum": [
+                "name",
+                "size",
+                "changed",
+                "kind"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "descending",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Hidden entries, too",
+            "explode": false,
+            "in": "query",
+            "name": "hidden",
+            "schema": {
+              "description": "Hidden entries, too",
+              "type": "boolean"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerFolder"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what is in a folder of a device",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/entry": {
+      "get": {
+        "operationId": "get-explorer-entry",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the details of one file or folder",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/folders": {
+      "post": {
+        "operationId": "make-explorer-folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerEntry"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a new folder",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/jobs": {
+      "get": {
+        "operationId": "list-explorer-jobs",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJobList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what a device does with its files",
+        "tags": [
+          "explorer"
+        ]
+      },
+      "post": {
+        "operationId": "start-explorer-job",
+        "parameters": [
+          {
+            "description": "Made up by the client. The same request sent again with it answers with that job",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Made up by the client. The same request sent again with it answers with that job",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewJobInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJob"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Copy, move, delete, count or pack files on a device",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/jobs/{jobId}": {
+      "delete": {
+        "operationId": "stop-explorer-job",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop a job. What is whole stays, a half file goes away",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/jobs/{jobId}/answers": {
+      "post": {
+        "operationId": "answer-explorer-job",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobAnswerInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJob"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say what happens with a name that is taken",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/jobs/{jobId}/undo": {
+      "post": {
+        "operationId": "undo-explorer-job",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJob"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Bring back what a job changed, as a new job",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/places": {
+      "get": {
+        "operationId": "list-explorer-places",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerPlaceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the places of a device whose files can be looked at",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/renames": {
+      "post": {
+        "operationId": "rename-explorer-entry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Give a file or a folder another name in the same folder. It never replaces another one",
+        "tags": [
+          "explorer"
         ]
       }
     },

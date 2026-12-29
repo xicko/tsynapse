@@ -1,0 +1,167 @@
+package explorer
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const desk = "n7"
+
+type asked struct {
+	deviceID, method string
+	parameters       any
+}
+
+type bench struct {
+	*testing.T
+
+	fixture *coretest.Fixture
+	service *Service
+	asked   []asked
+}
+
+func newBench(t *testing.T, answers map[string]any) *bench {
+	t.Helper()
+	b := &bench{T: t, fixture: coretest.New(nil)}
+	b.fixture.Nodes.Handlers = map[string]coretest.NodeHandler{}
+	for method, answer := range answers {
+		b.fixture.Nodes.Handlers[method] = func(nodeID string, parameters any) (any, error) {
+			b.asked = append(b.asked, asked{nodeID, method, parameters})
+			if refusal, isRefusal := answer.(error); isRefusal {
+				return nil, refusal
+			}
+			return answer, nil
+		}
+	}
+	b.service = New(b.fixture.Dependencies)
+	return b
+}
+
+func (b *bench) post(path, body string) *httptest.ResponseRecorder {
+	b.Helper()
+	return coretest.Serve(b.T, b.service, coretest.Caller).Post(path, "Content-Type: application/json", "Idempotency-Key: made-up-key", strings.NewReader(body))
+}
+
+func (b *bench) onlyAsked(want asked) {
+	b.Helper()
+	if len(b.asked) != 1 || !reflect.DeepEqual(b.asked[0], want) {
+		b.Errorf("the device was asked %+v, want %+v", b.asked, want)
+	}
+}
+
+func TestAFolderIsAskedFromItsDevice(t *testing.T) {
+	t.Parallel()
+	size := int64(12)
+	b := newBench(t, map[string]any{nodelink.MethodExplorerList: nodelink.ExplorerFolder{
+		Items: []nodelink.ExplorerEntry{{Name: "deep", Kind: "folder"}, {Name: "a & b.txt", Kind: "file", SizeBytes: &size}}, Total: 7, NextCursor: "next", CanWrite: true,
+	}})
+	query := "?deviceId=" + desk + "&placeId=home&path=" + url.QueryEscape("Holiday/2026") + "&sort=size&descending=true&hidden=true&limit=2&cursor=now"
+	response := coretest.Serve(t, b.service, coretest.Caller).Get("/explorer/entries" + query)
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	folder := coretest.Decode[ExplorerFolder](t, response.Body.Bytes())
+	if len(folder.Items) != 2 || *folder.Items[1].SizeBytes != size || folder.Total != 7 || folder.NextCursor != "next" || !folder.CanWrite {
+		t.Errorf("the folder is %s", response.Body)
+	}
+	b.onlyAsked(asked{desk, nodelink.MethodExplorerList, nodelink.ExplorerList{
+		ExplorerSpot: nodelink.ExplorerSpot{PlaceID: "home", Path: "Holiday/2026"}, Sort: "size", Descending: true, Hidden: true, Limit: 2, Cursor: "now",
+	}})
+	if entries := b.fixture.Audit.Entries(); len(entries) != 0 {
+		t.Errorf("a look left %+v", entries)
+	}
+}
+
+func TestAPathNeverLeavesItsPlace(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, map[string]any{nodelink.MethodExplorerList: nodelink.ExplorerFolder{}, nodelink.MethodExplorerRename: nodelink.ExplorerEntry{}})
+	served := coretest.Serve(t, b.service, coretest.Caller)
+	for _, path := range []string{"/etc", "..", "a/../../b", "a//b", "a/"} {
+		response := served.Get("/explorer/entries?deviceId=" + desk + "&placeId=home&path=" + url.QueryEscape(path))
+		if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), "urn:tsynapse:explorer-bad_name") {
+			t.Errorf("%q = %d %s", path, response.Code, response.Body)
+		}
+	}
+	for _, name := range []string{"..", "a/b"} {
+		response := b.post("/explorer/renames", `{"at":{"deviceId":"n7","placeId":"home","path":"a"},"name":"`+name+`"}`)
+		coretest.WantStatus(t, response.Code, http.StatusUnprocessableEntity)
+	}
+	if len(b.asked) != 0 {
+		t.Errorf("the device was asked %+v", b.asked)
+	}
+}
+
+func TestOnlyAPersonLooksAtFiles(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, map[string]any{nodelink.MethodExplorerPlaces: nodelink.ExplorerPlaces{}})
+	machine := identity.Caller{DeviceID: "n9", Tags: []string{"tag:server"}}
+	response := coretest.Serve(t, b.service, machine).Get("/explorer/places?deviceId=" + desk)
+	coretest.WantStatus(t, response.Code, http.StatusForbidden)
+	if len(b.asked) != 0 {
+		t.Errorf("the device was asked %+v", b.asked)
+	}
+}
+
+func TestARefusalKeepsItsCode(t *testing.T) {
+	t.Parallel()
+	for code, status := range statuses {
+		b := newBench(t, map[string]any{nodelink.MethodExplorerLook: nodelink.Errorf(code, "because of that")})
+		response := coretest.Serve(t, b.service, coretest.Caller).Get("/explorer/entry?deviceId=" + desk + "&placeId=home&path=a")
+		if want := `"type":"urn:tsynapse:` + kindOf(code) + `"`; response.Code != status || !strings.Contains(response.Body.String(), want) {
+			t.Errorf("%s = %d %s", code, response.Code, response.Body)
+		}
+	}
+}
+
+func TestAChangeIsInTheAuditLogWithoutANameOfAFile(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, map[string]any{
+		nodelink.MethodExplorerMakeFolder: nodelink.ExplorerEntry{Name: "Secret plans", Kind: "folder"},
+		nodelink.MethodExplorerRename:     nodelink.Errorf(nodelink.CodeExplorerExists, "the name is taken"),
+		nodelink.MethodExplorerStart:      nodelink.ExplorerJob{ID: "j1", Kind: "trash", State: "running"},
+	})
+	at := `{"deviceId":"n7","placeId":"home","path":"Secret plans"}`
+	coretest.WantStatus(t, b.post("/explorer/folders", `{"at":`+at+`,"name":"Secret plans"}`).Code, http.StatusCreated)
+	coretest.WantStatus(t, b.post("/explorer/renames", `{"at":`+at+`,"name":"b"}`).Code, http.StatusConflict)
+	started := b.post("/explorer/jobs", `{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":"Secret plans"}]}`)
+	coretest.WantStatus(t, started.Code, http.StatusAccepted)
+	var got []string
+	for _, entry := range b.fixture.Audit.Entries() {
+		got = append(got, entry.Action+" "+entry.Target+" "+string(entry.Outcome))
+	}
+	want := []string{"explorer.makeFolder n7 " + string(core.Succeeded), "explorer.rename n7 " + string(core.Failed), "explorer.start.trash n7 " + string(core.Succeeded)}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the audit log has %q, want %q", got, want)
+	}
+}
+
+func TestAJobNamesAFolderOnlyWhenItNeedsOne(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, map[string]any{nodelink.MethodExplorerStart: nodelink.ExplorerJob{ID: "j1", Kind: "copy", State: "waiting"}})
+	const items, to = `"items":[{"placeId":"home","path":"a"}]`, `"to":{"deviceId":"n7","placeId":"home","path":""}`
+	for body, status := range map[string]int{
+		`{"deviceId":"n7","kind":"copy",` + items + `,` + to + `}`:                                        http.StatusAccepted,
+		`{"deviceId":"n7","kind":"zip","name":"a.zip",` + items + `,` + to + `}`:                          http.StatusAccepted,
+		`{"deviceId":"n7","kind":"zip",` + items + `,` + to + `}`:                                         http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"copy",` + items + `}`:                                                   http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"delete",` + items + `,` + to + `}`:                                      http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"copy",` + items + `,"to":{"deviceId":"n8","placeId":"home","path":""}}`: http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","items":[]}`:                                                     http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":""}]}`:                         http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":"../b"}]}`:                     http.StatusUnprocessableEntity,
+	} {
+		if response := b.post("/explorer/jobs", body); response.Code != status {
+			t.Errorf("%s = %d %s, want %d", body, response.Code, response.Body, status)
+		}
+	}
+	if len(b.asked) != 2 {
+		t.Errorf("the device was asked %d times, want 2", len(b.asked))
+	}
+}

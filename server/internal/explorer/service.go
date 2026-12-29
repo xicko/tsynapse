@@ -1,0 +1,135 @@
+package explorer
+
+import (
+	"context"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type Service struct {
+	dependencies core.Dependencies
+}
+
+func New(dependencies core.Dependencies) *Service {
+	return &Service{dependencies: dependencies}
+}
+
+func (s *Service) Run(context.Context) error { return nil }
+
+func (s *Service) ask(ctx context.Context, deviceID, method string, parameters, result any) error {
+	caller, found := identity.FromContext(ctx)
+	if !found {
+		return huma.Error401Unauthorized("the caller is unknown")
+	}
+	if caller.Login == "" {
+		return huma.Error403Forbidden("the files of a device belong to a person, and this device has no login")
+	}
+	ctx, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
+	return problemOf(s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result))
+}
+
+func (s *Service) change(ctx context.Context, deviceID, method string, parameters, result any) error {
+	err := s.ask(ctx, deviceID, method, parameters, result)
+	s.note(ctx, method, deviceID, err)
+	return err
+}
+
+func (s *Service) note(ctx context.Context, action, deviceID string, err error) {
+	outcome := core.Succeeded
+	if err != nil {
+		outcome = core.Failed
+	}
+	if auditErr := s.dependencies.Audit.Record(context.WithoutCancel(ctx), action, deviceID, outcome); auditErr != nil {
+		s.dependencies.Logger.Error("record a change of files", "device", deviceID, "action", action, "error", auditErr)
+	}
+}
+
+func (i SpotInput) spot() (nodelink.ExplorerSpot, error) {
+	return spotOf(i.PlaceID, i.Path, "query.path")
+}
+
+func (s ExplorerSpot) forNode(location string) (nodelink.ExplorerSpot, error) {
+	return spotOf(s.PlaceID, s.Path, location)
+}
+
+func spotOf(placeID, path, location string) (nodelink.ExplorerSpot, error) {
+	if !nodelink.IsExplorerPath(path) {
+		return nodelink.ExplorerSpot{}, badName(location, "expected names with single slashes between them, without . and ..")
+	}
+	return nodelink.ExplorerSpot{PlaceID: placeID, Path: path}, nil
+}
+
+func (s *Service) places(ctx context.Context, input *HostInput) (*core.Output[ExplorerPlaceList], error) {
+	var answer nodelink.ExplorerPlaces
+	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerPlaces, nil, &answer); err != nil {
+		return nil, err
+	}
+	list := ExplorerPlaceList{Items: make([]ExplorerPlace, 0, len(answer.Items))}
+	for _, one := range answer.Items {
+		place := ExplorerPlace(one)
+		if place.Can == nil {
+			place.Can = []string{}
+		}
+		list.Items = append(list.Items, place)
+	}
+	return &core.Output[ExplorerPlaceList]{Body: list}, nil
+}
+
+func (s *Service) entries(ctx context.Context, input *EntriesInput) (*core.Output[ExplorerFolder], error) {
+	spot, err := input.spot()
+	if err != nil {
+		return nil, err
+	}
+	var answer nodelink.ExplorerFolder
+	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerList, nodelink.ExplorerList{
+		ExplorerSpot: spot, Sort: input.Sort, Descending: input.Descending, Hidden: input.Hidden, Limit: input.Limit, Cursor: input.Cursor,
+	}, &answer); err != nil {
+		return nil, err
+	}
+	page := ExplorerFolder{Items: make([]ExplorerEntry, 0, len(answer.Items)), Total: answer.Total, NextCursor: answer.NextCursor, CanWrite: answer.CanWrite}
+	for _, one := range answer.Items {
+		page.Items = append(page.Items, ExplorerEntry(one))
+	}
+	return &core.Output[ExplorerFolder]{Body: page}, nil
+}
+
+func (s *Service) entry(ctx context.Context, input *SpotInput) (*core.Output[ExplorerDetails], error) {
+	spot, err := input.spot()
+	if err != nil {
+		return nil, err
+	}
+	var answer nodelink.ExplorerDetails
+	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerLook, spot, &answer); err != nil {
+		return nil, err
+	}
+	details := ExplorerDetails{ExplorerEntry: ExplorerEntry(answer.ExplorerEntry), Folder: answer.Folder, Target: answer.Target, CreatedAt: answer.CreatedAt}
+	return &core.Output[ExplorerDetails]{Body: details}, nil
+}
+
+func (s *Service) makeFolder(ctx context.Context, input *NamedInput) (*core.Output[ExplorerEntry], error) {
+	return s.name(ctx, nodelink.MethodExplorerMakeFolder, input)
+}
+
+func (s *Service) rename(ctx context.Context, input *NamedInput) (*core.Output[ExplorerEntry], error) {
+	return s.name(ctx, nodelink.MethodExplorerRename, input)
+}
+
+func (s *Service) name(ctx context.Context, method string, input *NamedInput) (*core.Output[ExplorerEntry], error) {
+	spot, err := input.Body.At.forNode("body.at.path")
+	if err != nil {
+		return nil, err
+	}
+	if !nodelink.IsExplorerName(input.Body.Name) {
+		return nil, badName("body.name", "expected a name without a slash")
+	}
+	var made nodelink.ExplorerEntry
+	if err := s.change(ctx, input.Body.At.DeviceID, method, nodelink.ExplorerNamed{ExplorerSpot: spot, Name: input.Body.Name}, &made); err != nil {
+		return nil, err
+	}
+	return &core.Output[ExplorerEntry]{Body: ExplorerEntry(made)}, nil
+}

@@ -1,0 +1,186 @@
+package nodelink
+
+import (
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+const CapabilityExplorer Capability = "explorer"
+
+const (
+	MethodExplorerPlaces     = "explorer.places"
+	MethodExplorerList       = "explorer.list"
+	MethodExplorerLook       = "explorer.look"
+	MethodExplorerMakeFolder = "explorer.makeFolder"
+	MethodExplorerRename     = "explorer.rename"
+	MethodExplorerStart      = "explorer.start"
+	MethodExplorerJobs       = "explorer.jobs"
+	MethodExplorerAnswer     = "explorer.answer"
+	MethodExplorerUndo       = "explorer.undo"
+	MethodExplorerStop       = "explorer.stop"
+	MethodExplorerJobChanged = "explorer.jobChanged"
+)
+
+const (
+	CodeExplorerMissing     Code = "explorer.missing"
+	CodeExplorerExists      Code = "explorer.exists"
+	CodeExplorerStale       Code = "explorer.stale"
+	CodeExplorerDenied      Code = "explorer.denied"
+	CodeExplorerFull        Code = "explorer.full"
+	CodeExplorerNotEmpty    Code = "explorer.not_empty"
+	CodeExplorerBadName     Code = "explorer.bad_name"
+	CodeExplorerTooLarge    Code = "explorer.too_large"
+	CodeExplorerGone        Code = "explorer.gone"
+	CodeExplorerBusy        Code = "explorer.busy"
+	CodeExplorerLogin       Code = "explorer.login"
+	CodeExplorerChangedKey  Code = "explorer.changed_key"
+	CodeExplorerUnreachable Code = "explorer.unreachable"
+	CodeExplorerUnsupported Code = "explorer.unsupported"
+	CodeExplorerFailed      Code = "explorer.failed"
+)
+
+const (
+	LongestExplorerPath  = 4096
+	LongestExplorerName  = 255
+	LongestExplorerPlace = 200
+	MostExplorerEntries  = 1000
+	MostExplorerItems    = 1000
+)
+
+type ExplorerSpot struct {
+	PlaceID string `json:"placeId"`
+	Path    string `json:"path"`
+}
+
+type ExplorerPlace struct {
+	ID         string   `json:"id"`
+	Kind       string   `json:"kind"`
+	Name       string   `json:"name,omitempty"`
+	Folder     string   `json:"folder,omitempty"`
+	Server     string   `json:"server,omitempty"`
+	State      string   `json:"state"`
+	Reason     string   `json:"reason,omitempty"`
+	Can        []string `json:"can"`
+	FreeBytes  *int64   `json:"freeBytes,omitempty"`
+	TotalBytes *int64   `json:"totalBytes,omitempty"`
+}
+
+type ExplorerPlaces struct {
+	Items []ExplorerPlace `json:"items"`
+}
+
+type ExplorerList struct {
+	ExplorerSpot
+
+	Sort       string `json:"sort,omitempty"`
+	Descending bool   `json:"descending,omitempty"`
+	Hidden     bool   `json:"hidden,omitempty"`
+	Limit      int    `json:"limit"`
+	Cursor     string `json:"cursor,omitempty"`
+}
+
+type ExplorerEntry struct {
+	Name         string     `json:"name"`
+	Kind         string     `json:"kind"`
+	LeadsTo      string     `json:"leadsTo,omitempty"`
+	SizeBytes    *int64     `json:"sizeBytes,omitempty"`
+	ChangedAt    *time.Time `json:"changedAt,omitempty"`
+	IsHidden     bool       `json:"isHidden,omitempty"`
+	IsReadOnly   bool       `json:"isReadOnly,omitempty"`
+	HasThumbnail bool       `json:"hasThumbnail,omitempty"`
+}
+
+type ExplorerFolder struct {
+	Items      []ExplorerEntry `json:"items"`
+	Total      int             `json:"total"`
+	NextCursor string          `json:"nextCursor,omitempty"`
+	CanWrite   bool            `json:"canWrite"`
+}
+
+type ExplorerDetails struct {
+	ExplorerEntry
+
+	Folder    string     `json:"folder,omitempty"`
+	Target    string     `json:"target,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+}
+
+type ExplorerNamed struct {
+	ExplorerSpot
+
+	Name string `json:"name"`
+}
+
+type ExplorerNewJob struct {
+	Key       string         `json:"key"`
+	Kind      string         `json:"kind"`
+	Items     []ExplorerSpot `json:"items"`
+	To        *ExplorerSpot  `json:"to,omitempty"`
+	Name      string         `json:"name,omitempty"`
+	WhenThere string         `json:"whenThere,omitempty"`
+}
+
+type ExplorerQuestion struct {
+	Name  string        `json:"name"`
+	Here  ExplorerEntry `json:"here"`
+	There ExplorerEntry `json:"there"`
+}
+
+type ExplorerProblem struct {
+	Path   string `json:"path"`
+	Code   Code   `json:"code"`
+	Reason string `json:"reason"`
+}
+
+type ExplorerJob struct {
+	ID           string            `json:"id"`
+	Kind         string            `json:"kind"`
+	State        string            `json:"state"`
+	Names        []string          `json:"names"`
+	ItemCount    int               `json:"itemCount"`
+	DoneFiles    int64             `json:"doneFiles"`
+	DoneBytes    int64             `json:"doneBytes"`
+	Files        *int64            `json:"files,omitempty"`
+	Bytes        *int64            `json:"bytes,omitempty"`
+	Current      string            `json:"current,omitempty"`
+	Question     *ExplorerQuestion `json:"question,omitempty"`
+	Problems     []ExplorerProblem `json:"problems"`
+	ProblemCount int               `json:"problemCount"`
+	CanUndo      bool              `json:"canUndo"`
+	StartedAt    time.Time         `json:"startedAt"`
+	EndedAt      *time.Time        `json:"endedAt,omitempty"`
+}
+
+type ExplorerJobs struct {
+	Items []ExplorerJob `json:"items"`
+}
+
+type ExplorerJobID struct {
+	ID string `json:"id"`
+}
+
+type ExplorerAnswer struct {
+	ID        string `json:"id"`
+	WhenThere string `json:"whenThere"`
+	ForAll    bool   `json:"forAll,omitempty"`
+}
+
+func IsExplorerPath(path string) bool {
+	if path == "" {
+		return true
+	}
+	if len(path) > LongestExplorerPath || !utf8.ValidString(path) || strings.Contains(path, "\x00") {
+		return false
+	}
+	for part := range strings.SplitSeq(path, "/") {
+		if part == "" || part == "." || part == ".." {
+			return false
+		}
+	}
+	return true
+}
+
+func IsExplorerName(name string) bool {
+	return name != "" && len([]rune(name)) <= LongestExplorerName && !strings.Contains(name, "/") && IsExplorerPath(name)
+}
