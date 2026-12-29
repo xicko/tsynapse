@@ -272,8 +272,6 @@ export const deviceAnswers = {
     because: 'phone',
     items: [{ deviceId: 'phone', name: 'phone' }],
   },
-  '/consents': { items: [consent] },
-  '/consents/{consentId}': consent,
   '/nodes': { items: nodes },
   '/nodes/{nodeId}/disk-history': {
     from: at(-10_080),

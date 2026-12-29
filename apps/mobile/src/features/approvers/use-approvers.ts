@@ -2,10 +2,11 @@ import { ApiError } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
-import { needsPhone } from '@/hub/phone-consent';
 import { unwrap } from '@/hub/unwrap';
 
 import { approverKeys } from './keys';
+
+const needsPhone = 'urn:tsynapse:needs-phone';
 
 export function useApprovers() {
   const { api } = useHub();

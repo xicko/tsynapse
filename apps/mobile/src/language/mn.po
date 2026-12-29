@@ -3869,17 +3869,8 @@ msgid "Ask the other agent for a second opinion"
 msgstr "Нөгөөгөөс нь хоёр дахь санал асуух"
 
 #: apps/mobile/src/features/approvers/ask-phone-button.tsx
-#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "Ask the phone"
 msgstr "Утаснаас асуух"
-
-#: apps/mobile/src/features/consents/consent-screen.tsx
-msgid "Asked by"
-msgstr "Хүсэлт илгээсэн"
-
-#: apps/mobile/src/features/security/who-approves.tsx
-msgid "Asked by {deviceName}"
-msgstr "Хүсэлт илгээсэн: {deviceName}"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Asked by the agent to do"
@@ -22013,10 +22004,6 @@ msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер �
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"
 msgstr "Таны өөрийн өөрчлөлт ч буцаж магадгүй"
-
-#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
-msgid "Your phone has to approve this terminal"
-msgstr "Энэ терминалыг утсан дээрээ зөвшөөрөх шаардлагатай"
 
 #: apps/mobile/src/features/approvers/phone-note.tsx
 msgid "Your phone has to approve this: {phones}."
