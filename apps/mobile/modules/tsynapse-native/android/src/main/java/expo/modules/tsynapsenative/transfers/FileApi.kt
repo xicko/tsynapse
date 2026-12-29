@@ -4,6 +4,7 @@ import expo.modules.tsynapsenative.hub.PROBLEM
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.hub.addressOnHub
 import expo.modules.tsynapsenative.hub.answerWith
+import expo.modules.tsynapsenative.hub.clientOfHub
 import expo.modules.tsynapsenative.hub.mediaType
 import expo.modules.tsynapsenative.hub.timestamp
 import okhttp3.Call
@@ -16,7 +17,6 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
-import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 private const val LONGEST_ANSWER = 64L * 1024
@@ -63,14 +63,11 @@ internal data class Offer(
 internal data class Shelf(val kind: String, val takenAt: Long)
 
 internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
-  private val client = OkHttpClient.Builder()
-    .followRedirects(false)
-    .proxy(Proxy.NO_PROXY)
+  private val client = clientOfHub(tailnetGuard)
     .connectTimeout(limits.connect, TimeUnit.MILLISECONDS)
     .readTimeout(limits.answer, TimeUnit.MILLISECONDS)
     .writeTimeout(limits.silence, TimeUnit.MILLISECONDS)
     .callTimeout(limits.answer, TimeUnit.MILLISECONDS)
-    .addNetworkInterceptor(tailnetGuard)
     .build()
   private val sending = client.newBuilder()
     .callTimeout(0, TimeUnit.MILLISECONDS)

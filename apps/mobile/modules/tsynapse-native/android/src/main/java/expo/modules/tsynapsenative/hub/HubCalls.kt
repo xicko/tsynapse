@@ -9,7 +9,6 @@ import okhttp3.Response
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
-import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 private const val LONGEST_ANSWER = 1024L * 1024
@@ -23,12 +22,9 @@ private val jsonType = JSON.toMediaType()
 
 internal class HubCalls private constructor(private val client: OkHttpClient, private val hubUrl: () -> String?) {
   constructor(tailnetGuard: TailnetGuard, hubUrl: () -> String?, limitMillis: Long) : this(
-    OkHttpClient.Builder()
+    clientOfHub(tailnetGuard)
       .callTimeout(limitMillis, TimeUnit.MILLISECONDS)
       .readTimeout(limitMillis, TimeUnit.MILLISECONDS)
-      .followRedirects(false)
-      .proxy(Proxy.NO_PROXY)
-      .addNetworkInterceptor(tailnetGuard)
       .build(),
     hubUrl,
   )

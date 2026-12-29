@@ -20,16 +20,12 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.io.Reader
-import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
-  private val client = OkHttpClient.Builder()
+  private val client = clientOfHub(tailnetGuard)
     .callTimeout(limitMillis, TimeUnit.MILLISECONDS)
-    .followRedirects(false)
-    .proxy(Proxy.NO_PROXY)
-    .addNetworkInterceptor(tailnetGuard)
     .build()
   private val patientClient = client.newBuilder()
     .callTimeout(limitMillis * 3, TimeUnit.MILLISECONDS)

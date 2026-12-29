@@ -17,7 +17,7 @@ import java.io.File
 private const val MESSAGE = "see you at eight"
 
 @RunWith(RobolectricTestRunner::class)
-class NoHttpCacheTest {
+class HttpOfTheAppTest {
   private val application = ApplicationProvider.getApplicationContext<Application>()
   private val hub = MockWebServer()
 
