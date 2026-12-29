@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.explorer
 
+import android.icu.text.CollationKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -28,7 +29,7 @@ internal data class FolderWish(
 
 internal class Explorer(
   private val places: Places,
-  private val names: () -> Comparator<String>,
+  private val names: () -> (String) -> CollationKey,
   private val typeOf: (String) -> String?,
   scope: CoroutineScope,
 ) {
@@ -40,8 +41,8 @@ internal class Explorer(
     val limit = wish.limit.coerceIn(1, LARGEST_PAGE)
     val folder = locate(wish.placeId, wish.path)
     if (wish.cursor != null) return@reading kept.nextPage(folder, wish.cursor, limit)
-    val order = folderOrder(wish.sort, wish.isDescending, names())
-    kept.firstPage(folder, entriesOf(folder, choiceOf(wish)).sortedWith(order), Files.isWritable(folder), limit)
+    val sorted = inOrder(entriesOf(folder, choiceOf(wish)), wish.sort, wish.isDescending, names())
+    kept.firstPage(folder, sorted, Files.isWritable(folder), limit)
   }
 
   suspend fun look(placeId: String, path: String): Details = reading {

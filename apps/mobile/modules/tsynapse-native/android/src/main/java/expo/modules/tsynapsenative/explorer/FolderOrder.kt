@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.explorer
 
+import android.icu.text.CollationKey
 import android.icu.text.Collator
 import android.icu.text.RuleBasedCollator
 
@@ -15,22 +16,24 @@ internal enum class SortBy(val word: String) {
   }
 }
 
-internal fun asPeopleCount(): Comparator<String> {
+internal fun asPeopleCount(): (String) -> CollationKey {
   val order = Collator.getInstance()
   order.strength = Collator.SECONDARY
   if (order is RuleBasedCollator) order.numericCollation = true
-  val frozen = order.freeze()
-  return Comparator { one, other -> frozen.compare(one, other) }
+  return order::getCollationKey
 }
 
-internal fun folderOrder(sort: SortBy, isDescending: Boolean, names: Comparator<String>): Comparator<Entry> {
-  val byName = compareBy(names, Entry::name).thenBy(Entry::name)
+private class Named(val entry: Entry, val name: CollationKey)
+
+internal fun inOrder(entries: List<Entry>, sort: SortBy, isDescending: Boolean, keyOf: (String) -> CollationKey): List<Entry> {
+  val byName = compareBy(Named::name).thenBy { it.entry.name }
   val byWish = when (sort) {
     SortBy.NAME -> byName
-    SortBy.SIZE -> compareBy<Entry> { it.sizeBytes ?: 0 }
-    SortBy.CHANGED -> compareBy { it.changedAt ?: 0 }
-    SortBy.KIND -> compareBy { if (it.isFolder) "" else it.name.substringAfterLast('.', "").lowercase() }
+    SortBy.SIZE -> compareBy { it.entry.sizeBytes ?: 0 }
+    SortBy.CHANGED -> compareBy { it.entry.changedAt ?: 0 }
+    SortBy.KIND -> compareBy { if (it.entry.isFolder) "" else it.entry.name.substringAfterLast('.', "").lowercase() }
   }
-  val foldersFirst = compareByDescending(Entry::isFolder)
-  return foldersFirst.then(if (isDescending) byWish.reversed() else byWish).then(byName)
+  val foldersFirst = compareByDescending<Named> { it.entry.isFolder }
+  val order = foldersFirst.then(if (isDescending) byWish.reversed() else byWish).then(byName)
+  return entries.map { Named(it, keyOf(it.name)) }.sortedWith(order).map(Named::entry)
 }
