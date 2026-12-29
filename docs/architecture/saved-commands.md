@@ -1,6 +1,6 @@
 # Saved commands
 
-A saved command is a job of the kind `command`: a shell command or a short script for one computer. The code is in `server/internal/jobs` (`command*.go`), and the permissions are described in [security.md](../security.md#saved-commands).
+A saved command is a job of the kind `command`: a shell command or a short script for one computer. The code is in `server/internal/jobs` (`command*.go`), the reasons are in [schedules.md](../decisions/schedules.md) of the decisions, and the permissions are described in [security.md](../security.md#saved-commands).
 
 ## When its computer is offline
 

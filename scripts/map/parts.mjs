@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
+import { findDecisions } from './decisions.mjs';
 import { openPromises } from './promises.mjs';
 
 const hubFolder = 'server/internal';
@@ -135,6 +136,9 @@ export function findParts(files, root) {
     const link = new Set(hub.flatMap((folder) => [...(messages.get(folder) ?? [])]));
     const app = mostFirst(calls.get(name) ?? []);
     const words = [name, ...hub.map((folder) => posix.basename(folder))].map(oneWord);
+    const reading = documents
+      .filter((one) => words.some((word) => one.words.has(word)))
+      .map(({ file }) => file);
     const node = new Map();
     for (const folder of nodeFolders) {
       const shared = [...(messages.get(folder) ?? [])].filter((message) => link.has(message));
@@ -149,10 +153,9 @@ export function findParts(files, root) {
       node: mostFirst(node),
       app,
       pages: app.length > 0 ? findPages(features, app[0]) : [],
-      read: documents
-        .filter((one) => words.some((word) => one.words.has(word)))
-        .map(({ file }) => file),
+      read: reading,
       keep: promisesIn(name, [...hub, ...mostFirst(node)]),
+      why: findDecisions(reading, read),
     };
   });
 }

@@ -28,9 +28,9 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 | [words.md](words.md) | which word the app uses for each thing, and which one the code uses |
 | [places.md](architecture/places.md) | which page a part of the app belongs to, and whether it is a sheet, a menu or a screen |
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
-| [devices.md](architecture/devices.md) | devices, places, waking and turning off |
+| [devices.md](architecture/devices.md) | devices, places, NFC tags, waking and turning off |
 | [rules.md](architecture/rules.md) | actions that the hub runs when something happens |
-| [saved-commands.md](architecture/saved-commands.md) | what a saved command does while its computer is away |
+| [saved-commands.md](architecture/saved-commands.md) | jobs, and what a saved command does while its computer is away |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
@@ -44,7 +44,7 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
 | [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |
 | [projects.md](architecture/projects.md) | projects, and agents that lead others |
-| [operation.md](architecture/operation.md) | installation, backups and how the hub monitors itself |
+| [operation.md](architecture/operation.md) | installation, updates of the programs, backups, problems, security events and how the hub monitors itself |
 
 ## How a request travels
 

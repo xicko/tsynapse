@@ -6,7 +6,7 @@ You start none of them by hand. `package.json` gives each one a name, and `pnpm 
 | --- | --- | --- |
 | `pnpm verify` | runs the checks that a change needs, or all of them with `--all` | `verify` |
 | `pnpm merge` | checks a pull request together with the newest `main` and merges it. For maintainers | `merge` |
-| `pnpm map` | shows the folders, routes and documents of a part | `map` |
+| `pnpm map` | shows the folders, routes, documents and decisions of a part | `map` |
 | `pnpm reason` | shows the commit and the pull request behind a line | `reason` |
 | `pnpm check:private` | looks for real addresses, devices and keys in a text | `private` |
 | `pnpm check:contract` | compares the API, the link and the tables with the last release | `contract` |

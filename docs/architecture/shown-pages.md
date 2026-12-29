@@ -1,6 +1,6 @@
 # Pages, pictures and web pages that an agent shows
 
-An agent can show an HTML page or a Markdown document instead of a long text, a picture, or a web page that it runs. The restrictions of each are described in [security-of-agents.md](../security-of-agents.md#pages-of-an-agent).
+An agent can show an HTML page or a Markdown document instead of a long text, a picture, or a web page that it runs. The restrictions of each are described in [security-of-agents.md](../security-of-agents.md#pages-of-an-agent), and the reasons in [agents.md](../decisions/agents.md#pages-and-pictures-of-an-agent) of the decisions.
 
 ## Pages
 

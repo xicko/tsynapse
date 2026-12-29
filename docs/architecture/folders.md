@@ -1,6 +1,6 @@
 # Synced folders
 
-The owner chooses a few small folders and the computers that share them. A change on one computer appears on the others within seconds, or as soon as they are online again. **This is not a backup:** deletions are synced, too.
+The owner chooses a few small folders and the computers that share them. A change on one computer appears on the others within seconds, or as soon as they are online again. **This is not a backup:** deletions are synced, too. The reasons are in [files.md](../decisions/files.md#synced-folders) of the decisions.
 
 [Syncthing](https://github.com/syncthing/syncthing) syncs the files directly between the computers. The hub only stores the configuration: folder, computers and paths. It never sees a file or a file name. `node/folders` checks the path, downloads Syncthing, runs it and configures it.
 

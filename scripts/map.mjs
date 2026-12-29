@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import { trackedFiles } from './files.mjs';
+import { decisionsOfNoPart } from './map/decisions.mjs';
 import { findParts } from './map/parts.mjs';
 import { promisesOfNoPart } from './map/promises.mjs';
 
@@ -16,7 +17,7 @@ function shorten(lines) {
 
 function tellPart(part, word) {
   const isWhole = has(part.name, word);
-  const lines = [...searched, 'read', 'keep'].flatMap((row) => {
+  const lines = [...searched, 'read', 'keep', 'why'].flatMap((row) => {
     const matching = isWhole ? [] : part[row].filter((line) => has(line, word));
     return shorten(matching.length > 0 ? matching : part[row]).map(
       (line, index) => `  ${(index === 0 ? row : '').padEnd(7)}${line}`,
@@ -45,7 +46,7 @@ function tellAll(parts) {
       .join('  ')
       .trimEnd(),
   );
-  return [...lines, '', 'pnpm map <word> shows the routes, folders, pages and documents'].join(
+  return [...lines, '', 'pnpm map <word> shows the routes, folders, documents and decisions'].join(
     '\n',
   );
 }
@@ -69,15 +70,19 @@ export function tellMap(files, root, word = '') {
   return (answer.length > 0 ? answer : tellPaths('files', named)).join('\n\n');
 }
 
-export function tellOtherPromises(files, root) {
+export function tellTheRest(files, root) {
   const read = (file) => readFileSync(join(root, file), 'utf8');
-  const places = promisesOfNoPart(findParts(files, root), read);
+  const parts = findParts(files, root);
+  const places = promisesOfNoPart(parts, read);
   const pages = Map.groupBy(places, (place) => place.split('#')[0]);
   return [
     'promises of no part above, read the ones that your change touches',
     ...[...pages].map(
       ([page, those]) => `  ${page}  ${those.map((place) => place.slice(page.length)).join(' ')}`,
     ),
+    '',
+    'decisions of no part above, read them before you undo a choice',
+    ...decisionsOfNoPart(parts, read).map((line) => `  ${line}`),
   ].join('\n');
 }
 
@@ -85,7 +90,7 @@ if (import.meta.main) {
   const [word] = process.argv.slice(2);
   const [files, root] = [trackedFiles(), process.cwd()];
   const answer = tellMap(files, root, word);
-  if (answer) console.log(word ? `${answer}\n\n${tellOtherPromises(files, root)}` : answer);
+  if (answer) console.log(word ? `${answer}\n\n${tellTheRest(files, root)}` : answer);
   else {
     console.error(`Nothing here is named "${word}". pnpm map without a word shows all parts.`);
     process.exitCode = 1;

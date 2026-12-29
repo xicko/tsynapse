@@ -1,15 +1,11 @@
 import { posix } from 'node:path';
 
+import { anchorOf } from './anchors.mjs';
+
 const pages = ['docs/security.md', 'docs/security-of-agents.md'];
 const heading = /^#{2,3} (.+)$/;
 const testName = /`(Test\w+)`/g;
 const ownWord = (word) => word.toLowerCase().replace(/s$/, '');
-
-const anchorOf = (title) =>
-  title
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s/g, '-');
 
 export function readSections(read) {
   return pages.flatMap((page) => {
