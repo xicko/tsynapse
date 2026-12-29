@@ -69,10 +69,11 @@ func asNewName(err error) error {
 }
 
 func saidThere(err error) error {
-	switch explained(err) {
-	case errDenied:
+	known := explained(err)
+	switch {
+	case errors.Is(known, errDenied):
 		return errors.Join(errDeniedThere, err)
-	case errNotRead:
+	case errors.Is(known, errNotRead):
 		return errors.Join(errFailedThere, err)
 	default:
 		return err
