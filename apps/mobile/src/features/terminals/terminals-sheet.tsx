@@ -7,7 +7,7 @@ import { useStillShown } from '@/components/use-still-shown';
 import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 
-import type { OnThisPhone } from './here/shells-here';
+import { useTerminalsHere, type OnThisPhone } from './here/shells-here';
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
 import { useAllTerminals } from './terminals-queries';
 import { useTmuxSessions } from './tmux/tmux-queries';
@@ -38,6 +38,7 @@ export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoic
 
 export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
   const query = useAllTerminals(true);
+  const here = useTerminalsHere();
   useTellMissing(query, t`open terminals`);
   const tmuxSessions = useTmuxSessions(true);
   const shown = useStillShown();
@@ -46,7 +47,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
     <BottomSheet id={sheetId} title={t`Terminals`}>
       <TerminalChoices
         here
-        terminals={query.data ?? []}
+        terminals={query.data ?? here}
         tmuxSessions={tmuxSessions}
         titles={payload?.titles ?? {}}
         activeId={payload?.activeId}

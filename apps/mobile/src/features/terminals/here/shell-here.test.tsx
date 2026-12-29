@@ -76,6 +76,16 @@ test('is offered at once without a tailnet, and stays while the hub is looked fo
   expect(written()).toEqual(['$ ', 'hello']);
 });
 
+test('stands in the sheet while the hub is looked for', async () => {
+  phone.tailnet = 'off';
+  hub.silentAddresses.add(hub.url);
+  await openOne();
+  act(() => changeTailnet('ok'));
+  fireEvent.press(screen.getByRole('button', { name: 'Terminal: This phone' }));
+  expect(await screen.findByText('Looking for your computers…')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /^This phone, since/ })).toBeOnTheScreen();
+});
+
 test('opening and closing do not wait for a hub that is away', async () => {
   phone.tailnet = 'off';
   hub.silentAddresses.add(hub.url);
