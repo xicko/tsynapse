@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.TextView
 import androidx.core.view.children
+import androidx.work.WorkInfo
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.testing.TestHub
@@ -102,6 +103,9 @@ class DevicesOfWidgetTest {
       page.isFinishing
     }
     assertEquals(Activity.RESULT_OK, shadowOf(page).resultCode)
+    waitUntil("the widgets were asked to refresh") {
+      test.active("widgets").all { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
+    }
   }
 
   @Test

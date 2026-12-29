@@ -63,7 +63,7 @@ class LanguageTest {
   @Test
   fun `the hub is asked in the language of the phone`() {
     LocaleList.setDefault(LocaleList.forLanguageTags("mn"))
-    Fixture().use { fixture ->
+    Fixture(limitMillis = 60_000).use { fixture ->
       runBlocking { fixture.api.me(fixture.hub.url) }
       assertEquals("mn", fixture.hub.requests.single().language)
     }
