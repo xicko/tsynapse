@@ -82,10 +82,18 @@ func TestStoredNotificationsSurviveTheMoveToSources(t *testing.T) {
 		up, down, _ = strings.Cut(string(content), "-- +goose Down")
 		return up, down
 	}
-	up, down := read("20261226000007_notifications_sources.sql")
-	copiesUp, copiesDown := read("20261226000032_notifications_copies.sql")
-	answersUp, answersDown := read("20261226000059_notifications_answers.sql")
-	laterUp, laterDown := copiesUp+answersUp, answersDown+copiesDown
+	const moved = "20261226000007_notifications_sources.sql"
+	up, down := read(moved)
+	names, err := fs.Glob(migrations, "*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var laterUp, laterDown string
+	for _, name := range names {
+		if forward, back := read(name); name > moved && strings.Contains(forward, "ALTER TABLE notifications") {
+			laterUp, laterDown = laterUp+forward, back+laterDown
+		}
+	}
 
 	h.apply(t, laterDown)
 	h.apply(t, down)
