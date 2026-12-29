@@ -8,35 +8,35 @@ import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useHasDetails } from '@/navigation/layout-store';
 import { WaitingState } from '@/queries/waiting-state';
 
-import { FolderPane } from './folder-pane';
+import { FolderSides, showFolders } from './folder-sides';
 import type { Hosts } from './hosts';
 import { PlaceList } from './place-list';
-import { addressOf, folderPage, keyOf, spotIn, spotOfKey, type Spot } from './spot';
+import { folderPage, keyOf, type Spot } from './spot';
+import { foldersIn, goneTo } from './two-folders';
 
 const noPlace = {
   title: t`Choose a place`,
   message: t`Its folders and files appear here.`,
 };
 
-const show = (spot: Spot) => router.setParams(addressOf(spot));
-const showNoPlace = () => router.setParams({ on: undefined, place: undefined, path: undefined });
+const showNoPlace = () => showFolders({ first: undefined, second: undefined, active: 'first' });
 
 type BrowseTabProps = { readonly hosts: Hosts; readonly areAsked: boolean };
 
 export function BrowseTab({ hosts, areAsked }: BrowseTabProps) {
   const isWide = useHasDetails();
-  const asked = spotIn(useLocalSearchParams());
-  const spot = isWide ? asked : undefined;
-  const open = (target: Spot) => (isWide ? show(target) : router.push(folderPage(target)));
+  const folders = foldersIn(useLocalSearchParams());
+  const spot = isWide ? folders[folders.active] : undefined;
+  const open = (target: Spot) =>
+    isWide ? showFolders(goneTo(folders, target)) : router.push(folderPage(target));
   return (
     <ListAndDetails
       shown={spot && keyOf(spot)}
       nothing={noPlace}
       onLeave={showNoPlace}
-      details={(key) => {
-        const shown = spotOfKey(key);
-        return shown ? <FolderPane spot={shown} onOpen={show} onUp={show} /> : null;
-      }}
+      stays
+      sides={folders.first && folders.second ? 2 : 1}
+      details={() => <FolderSides hosts={hosts} />}
     >
       <ScrollView flex={1}>
         <PageColumn kind="text" pt={pageEdge} pb={spaceBelow}>

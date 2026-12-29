@@ -6,6 +6,7 @@ import { View, YStack } from 'tamagui';
 import { QueryView } from '@/queries/query-view';
 
 import { usePlaces } from './explorer-queries';
+import { nameOfHost } from './host-name';
 import type { Host, Hosts } from './hosts';
 import { factsOfPlace, hasFault, nameOfPlace, placeIcons, usedOf } from './place-words';
 import type { Place } from './provider';
@@ -47,8 +48,6 @@ type PlacesProps = {
   readonly at: Spot | undefined;
   readonly onOpen: (spot: Spot) => void;
 };
-
-export const nameOfHost = ({ name }: Pick<Host, 'name'>) => name ?? t`This phone`;
 
 function PlacesOf({ host, at, onOpen }: PlacesProps & { readonly host: Host }) {
   const { deviceId } = host;

@@ -22,6 +22,7 @@ type WaysProps = {
   readonly onOpen: (spot: Spot) => void;
   readonly onUp: (spot: Spot) => void;
   readonly onPlaces?: (() => void) | undefined;
+  readonly onBeside?: (() => void) | undefined;
 };
 
 type AllowProps = { readonly place: Place; readonly isHere: boolean };
@@ -43,7 +44,7 @@ function useFolderHere(spot: Spot, place: Place) {
 
 type OpenPlaceProps = WaysProps & { readonly place: Place; readonly onRetry: () => void };
 
-function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onRetry }: OpenPlaceProps) {
+function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: OpenPlaceProps) {
   const { rows, total, typed, setTyped, search } = useFolderHere(spot, place);
   const view = useFolderLookStore((state) => state.view);
   const ofPlace = troubleOfPlace(place);
@@ -53,7 +54,9 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onRetry }: OpenPlacePr
     <YStack flex={1} minW={0}>
       <PageColumn kind="list" pt="$1" {...(view === 'grid' ? { maxW: '100%' } : {})}>
         <FolderPath place={place} spot={spot} onUp={onUp} onPlaces={onPlaces} />
-        {trouble ? null : <FolderBar total={total} typed={typed} onType={setTyped} />}
+        {trouble ? null : (
+          <FolderBar total={total} typed={typed} onType={setTyped} onBeside={onBeside} />
+        )}
       </PageColumn>
       {trouble ? (
         <TroubleState trouble={trouble} onRetry={ofPlace ? onRetry : () => void rows.refetch()}>

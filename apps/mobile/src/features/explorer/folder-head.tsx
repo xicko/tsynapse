@@ -1,5 +1,5 @@
 import { plural, t } from '@lingui/core/macro';
-import { ArrowDownUp, EyeOff, LayoutGrid, List, Search } from '@tamagui/lucide-icons';
+import { ArrowDownUp, Columns2, EyeOff, LayoutGrid, List, Search } from '@tamagui/lucide-icons';
 import { Button, IconButton, Reveal, SearchField, showMenu, type MenuItem } from '@tsynapse/ui';
 import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
 import { XStack, YStack } from 'tamagui';
@@ -40,9 +40,10 @@ type FolderBarProps = {
   readonly total: number | undefined;
   readonly typed: string | undefined;
   readonly onType: (typed: string | undefined) => void;
+  readonly onBeside: (() => void) | undefined;
 };
 
-export function FolderBar({ total, typed, onType }: FolderBarProps) {
+export function FolderBar({ total, typed, onType, onBeside }: FolderBarProps) {
   const sort = useFolderLookStore((state) => state.sort);
   const view = useFolderLookStore((state) => state.view);
   const hidden = useFolderLookStore((state) => state.hidden);
@@ -93,6 +94,9 @@ export function FolderBar({ total, typed, onType }: FolderBarProps) {
             icon={view === 'list' ? LayoutGrid : List}
             onPress={() => change({ view: view === 'list' ? 'grid' : 'list' })}
           />
+          {onBeside ? (
+            <IconButton label={t`Show a second folder`} icon={Columns2} onPress={onBeside} />
+          ) : null}
         </XStack>
       </XStack>
       <Reveal open={searches}>

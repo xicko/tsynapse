@@ -70,6 +70,37 @@ test('in a wide window the folder stands beside the places', async () => {
   expect(app.getSearchParams()).toMatchObject({ tab: 'browse', path: '100% sure' });
 });
 
+test('two folders stand side by side, and each goes its own way', async () => {
+  resizeWindow(1440);
+  offerFolders({ '': [folder('Trips'), folder('Bills')], Bills: [file('may.pdf')] });
+  const app = await openApp(hub, `/storage?tab=browse&on=laptop&place=home&path=`);
+  await press('Show a second folder');
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Bills' })).toHaveLength(2));
+  expect(screen.queryByRole('button', { name: 'Show a second folder' })).toBeNull();
+
+  const [, inSecond] = screen.getAllByRole('button', { name: 'Bills' });
+  if (inSecond) fireEvent.press(inSecond);
+  expect(await row(/^may\.pdf/)).toBeOnTheScreen();
+  expect(await row('Trips')).toBeOnTheScreen();
+  expect(app.getSearchParams()).toMatchObject({ place: 'home', path2: 'Bills', side: '2' });
+});
+
+test('on a phone the last folder of another place is one menu away', async () => {
+  const disk: ExplorerPlace = { ...home, id: 'disk:backup', kind: 'disk', name: 'Backup' };
+  hub.answer('get', '/explorer/places', { items: [home, disk] });
+  offerFolders({ Trips: [file('lake.jpg')] });
+  const app = await openApp(hub, pageOf('Trips'));
+  await row(/^lake\.jpg/);
+  await press('Other places');
+  await press(/^Backup/);
+  await waitFor(() => expect(app.getSearchParams()['place']).toBe('disk:backup'));
+  await press('Other places');
+  await press(/^Trips/);
+  await waitFor(() =>
+    expect(app.getSearchParams()).toMatchObject({ place: 'home', path: 'Trips' }),
+  );
+});
+
 test('the order, hidden files and the search go to the computer', async () => {
   offerFolders({ '': [file('a.txt')] });
   await openApp(hub, pageOf());

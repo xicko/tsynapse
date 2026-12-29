@@ -7846,6 +7846,7 @@ msgstr "Файлыг байршууллаа"
 #: apps/mobile/src/features/agents/artifacts/artifact-choice.ts
 #: apps/mobile/src/features/agents/attachments/attach-button.tsx
 #: apps/mobile/src/features/agents/suggestions/use-suggestions.ts
+#: apps/mobile/src/features/explorer/folder-sides.tsx
 #: apps/mobile/src/features/files/files-screen.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts
 #: apps/mobile/src/features/share/share-sheet.tsx
@@ -8545,6 +8546,7 @@ msgid "Hide"
 msgstr "Нуух"
 
 #: apps/mobile/src/features/agents/sides/agent-sides.tsx
+#: apps/mobile/src/features/explorer/folder-sides.tsx
 msgid "Hide {name}"
 msgstr "{name}-г нуух"
 
@@ -10062,6 +10064,11 @@ msgstr "Сүүлийн өдөр"
 #: apps/mobile/src/features/notifications/time-range.ts
 msgid "Last hour"
 msgstr "Сүүлийн нэг цаг"
+
+#: apps/mobile/src/features/explorer/use-other-places.ts
+#, fuzzy
+msgid "Last opened"
+msgstr "Сүүлд нээсэн"
 
 #: apps/mobile/src/features/devices/network-section.tsx
 msgid "Last place"
@@ -13932,6 +13939,11 @@ msgstr "Бусад төхөөрөмж таны өмнөөс хариулж, то
 msgid "Other people"
 msgstr "Бусад хүн"
 
+#: apps/mobile/src/features/explorer/folder-page.tsx
+#, fuzzy
+msgid "Other places"
+msgstr "Бусад байршил"
+
 #: apps/mobile/src/features/services/setup/first-steps.ts
 msgid "Otherwise Android delays everything until you pick up the phone."
 msgstr "Үгүй бол таныг утсаа авах хүртэл Android бүх мэдэгдлийг хүлээлгэнэ."
@@ -14375,6 +14387,11 @@ msgstr "{displayName} дээрх байрлал"
 #: apps/mobile/src/features/devices/place-sheet.tsx
 msgid "Place saved"
 msgstr "Байршлыг хадгаллаа"
+
+#: apps/mobile/src/features/explorer/use-other-places.ts
+#, fuzzy
+msgid "places"
+msgstr "байршлууд"
 
 #: apps/mobile/src/features/explorer/folder-head.tsx
 #, fuzzy
@@ -16296,6 +16313,11 @@ msgstr "Хуучин {hidden}-г харуулах"
 #: apps/mobile/src/features/files/view/file-view.tsx
 msgid "Show {name} large"
 msgstr "{name}-г томоор харуулах"
+
+#: apps/mobile/src/features/explorer/folder-head.tsx
+#, fuzzy
+msgid "Show a second folder"
+msgstr "Хоёр дахь фолдер харуулах"
 
 #: apps/mobile/src/features/agents/conversations/on-computers.tsx
 msgid "Show all {count}"
@@ -19678,7 +19700,7 @@ msgstr "Энэ хуудас хабаас хуучин байна. Үргэлжл
 msgid "This page stopped working"
 msgstr "Энэ хуудас ажиллахаа больсон"
 
-#: apps/mobile/src/features/explorer/place-list.tsx
+#: apps/mobile/src/features/explorer/host-name.ts
 #: apps/mobile/src/features/settings/this-device/this-device.ts
 #: apps/mobile/src/features/terminals/places.ts
 msgid "This phone"
@@ -22276,6 +22298,11 @@ msgstr "Wi-Fi"
 #: apps/mobile/src/features/agents/sides/agent-sides.tsx
 msgid "Width of the left agent"
 msgstr "Зүүн талын агентын цонхны өргөн"
+
+#: apps/mobile/src/features/explorer/folder-sides.tsx
+#, fuzzy
+msgid "Width of the left folder"
+msgstr "Зүүн фолдерын өргөн"
 
 #: apps/mobile/src/features/terminals/terminal-screen.tsx
 msgid "Width of the left terminals"
