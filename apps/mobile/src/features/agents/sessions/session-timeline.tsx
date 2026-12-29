@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
+import { Line } from '@tsynapse/ui/show/line';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { View } from 'tamagui';
@@ -21,6 +22,10 @@ import { useFillView } from '../shown/use-fill-view';
 import { useKeepPlace } from '../shown/use-keep-place';
 import { useShownKey } from '../shown/use-shown-key';
 import { useFoldingHead, useHoldsHead } from '../room/room-to-read';
+import type { FoldedRow } from '../rewind/forgotten';
+import { ForgottenRow } from '../rewind/forgotten-row';
+import { RewindsOf } from '../rewind/rewinds';
+import { useForgotten } from '../rewind/use-forgotten';
 
 import { createArrivals } from './arrivals';
 import { ArrivingRow } from './arriving-row';
@@ -32,7 +37,7 @@ import { useTimeline, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
 import { gap } from './timeline-list-props';
 import { TimelineRowView } from './timeline-row-view';
-import { timelineRows, type TimelineRow } from './timeline-rows';
+import { timelineRows } from './timeline-rows';
 import { eventsOfSession } from './timeline-sources';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
@@ -53,7 +58,7 @@ type OutputProps = SessionTimelineProps & {
   readonly end: ReturnType<typeof useFollowEnd>;
 };
 
-const keyOf = ({ key }: TimelineRow) => key;
+const keyOf = ({ key }: FoldedRow) => key;
 
 const arrivalsForEach = () => ({
   answers: createArrivals(),
@@ -61,7 +66,7 @@ const arrivalsForEach = () => ({
   everything: createArrivals(),
 });
 
-const countNewer = (rows: readonly TimelineRow[], looked: number) =>
+const countNewer = (rows: readonly FoldedRow[], looked: number) =>
   rows.reduce(
     (count, { events }) => count + events.filter(({ sequence }) => sequence > looked).length,
     0,
@@ -92,7 +97,8 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
 
   const shown = useShownWorkStore((state) => state.shown);
   const all = timelineRows(events, { newsAfter, pageStarts, live });
-  const rows = shownRows(all, shown, from);
+  const flat = shownRows(all, shown, from);
+  const { rows, toggle } = useForgotten(session, flat, from);
   const unseen = countNewer(rows, looked);
   useKeepPlace(rows, end);
   useShownKey(focused && isShown);
@@ -104,21 +110,29 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
   const sawRows = useEffectEvent(() => arrivals.saw(keys));
   useEffect(() => sawRows(), [lastKey]);
 
-  const renderRow = (row: TimelineRow) =>
+  const renderStored = (row: Exclude<FoldedRow, { kind: 'live' }>) => {
+    if (row.kind === 'forgotten') {
+      return <ForgottenRow isOpen={row.isOpen} onToggle={() => toggle(row.part)} />;
+    }
+    if (row.kind === 'forgottenEnd') return <Line label={t`The session continues here`} />;
+    return (
+      <TimelineRowView
+        id={session.id}
+        sessionId={session.id}
+        row={row}
+        helpers={helpers}
+        isGoingOn={goingOn.includes(session.state)}
+        now={today}
+      />
+    );
+  };
+
+  const renderRow = (row: FoldedRow) =>
     row.kind === 'live' ? (
       <LiveMessage live={live.blocks} id={row.id} block={row.block} event={row.event} />
     ) : (
       <ArrivingRow key={shown} id={row.key} arrivals={arrivals} isNew={newKeys.includes(row.key)}>
-        <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
-          <TimelineRowView
-            id={session.id}
-            sessionId={session.id}
-            row={row}
-            helpers={helpers}
-            isGoingOn={goingOn.includes(session.state)}
-            now={today}
-          />
-        </View>
+        <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>{renderStored(row)}</View>
       </ArrivingRow>
     );
 
@@ -131,7 +145,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
 
   return (
     <View flex={1}>
-      <TimelineList<TimelineRow>
+      <TimelineList<FoldedRow>
         ref={list}
         rows={rows}
         opensAt={from === undefined ? 'end' : 'start'}
@@ -189,14 +203,16 @@ export function SessionTimeline({ session, standsStill, from, isShown }: Session
         <StepsFrom value={source}>
           <AnswerForksOf session={session} events={timeline.events}>
             <AnswerOpinionsOf session={session}>
-              <Output
-                session={session}
-                standsStill={standsStill}
-                from={from}
-                isShown={isShown}
-                timeline={timeline}
-                end={end}
-              />
+              <RewindsOf session={session}>
+                <Output
+                  session={session}
+                  standsStill={standsStill}
+                  from={from}
+                  isShown={isShown}
+                  timeline={timeline}
+                  end={end}
+                />
+              </RewindsOf>
             </AnswerOpinionsOf>
           </AnswerForksOf>
         </StepsFrom>

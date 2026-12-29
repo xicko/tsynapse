@@ -173,6 +173,13 @@ export const agentKeys = {
   sendLater: ['agents', 'send-later'],
   takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],
   takeTurnBack: (sessionId: string) => ['agents', 'take-turn-back', sessionId],
+  rewind: (sessionId: string) => ['agents', 'rewind', sessionId],
+  rewindLook: (sessionId: string, sequence: number) => [
+    'agents',
+    'rewind-look',
+    sessionId,
+    sequence,
+  ],
   takeTurnBackLook: (sessionId: string) => ['agents', 'take-turn-back-look', sessionId],
   sendNow: (sessionId: string) => ['agents', 'send-now', sessionId],
   editMessage: (messageId: string) => ['agents', 'edit-message', messageId],

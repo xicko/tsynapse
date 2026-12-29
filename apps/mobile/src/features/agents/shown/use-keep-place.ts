@@ -1,15 +1,14 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 
-import type { TimelineRow } from '../sessions/timeline-rows';
 import type { useFollowEnd } from '../sessions/use-follow-end';
 
-import { placeAfter, type Seen } from './shown-rows';
+import { placeAfter, type PlacedRow, type Seen } from './shown-rows';
 import { useShownWorkStore } from './shown-work';
 
-type Before = { readonly seen: readonly Seen[]; readonly rows: readonly TimelineRow[] };
+type Before = { readonly seen: readonly Seen[]; readonly rows: readonly PlacedRow[] };
 
 export function useKeepPlace(
-  rows: readonly TimelineRow[],
+  rows: readonly PlacedRow[],
   { list, isFollowing, jumpToEnd }: ReturnType<typeof useFollowEnd>,
 ) {
   const shown = useShownWorkStore((state) => state.shown);

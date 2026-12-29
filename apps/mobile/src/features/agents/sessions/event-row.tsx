@@ -11,6 +11,7 @@ import { AskedRow } from '../approvals/asked-row';
 import { AttachmentsShown } from '../attachments/attachments-shown';
 import { PageCard } from '../pages/page-card';
 import { PictureCard } from '../pictures/picture-card';
+import { RewindButton } from '../rewind/rewind-button';
 import { FoldableText } from '../text/foldable-text';
 
 import { isFolded, letterOf } from './letters/letter';
@@ -56,9 +57,12 @@ function Prompt({ id, event, now }: EventProps) {
         ? { borderWidth: '$line.hairline', borderColor: '$borderColor' }
         : { bg: '$field' })}
     >
-      <Text fontSize="$1" color="$textMuted">
-        {`${sender}, ${clockTime(event.at, now)}`}
-      </Text>
+      <XStack items="center" justify="space-between" gap="$2">
+        <Text shrink={1} fontSize="$1" color="$textMuted">
+          {`${sender}, ${clockTime(event.at, now)}`}
+        </Text>
+        <RewindButton event={event} />
+      </XStack>
       <AttachmentsShown attachments={event.attachments} />
       {shown ? (
         <FoldableText id={id} kind="prose">

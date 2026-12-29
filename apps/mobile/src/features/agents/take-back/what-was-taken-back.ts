@@ -6,8 +6,12 @@ import { nameOfTurn } from '../changes/ranges';
 export type Root = { readonly name: string; readonly isGone: boolean };
 
 export function rootOf(turn: AgentTurn, turns: readonly AgentTurn[]): Root {
-  const { number, takesBack } = turn;
+  const { number, takesBack, takesBackLast = 0 } = turn;
   if (!takesBack) return { name: nameOfTurn(turn).toLowerCase(), isGone: false };
+  if (takesBackLast > takesBack) {
+    const all = nameOfTurn({ number: takesBack, last: takesBackLast });
+    return { name: all.toLowerCase(), isGone: true };
+  }
   const before = turns.find((other) => other.number === takesBack && other.number < number);
   const root = before ? rootOf(before, turns) : { name: t`turn ${takesBack}`, isGone: false };
   return { ...root, isGone: !root.isGone };

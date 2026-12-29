@@ -130,11 +130,8 @@ function stayingCommits(commits: number, pushed: number): string {
   });
 }
 
-export function countsAsTheAgents(
-  { isGone }: NextStep,
-  { files, obstacle }: AgentTakeBack,
-): string | undefined {
-  if (isGone || obstacle || files.length === 0) return undefined;
+export function countsAsTheAgents(look: AgentTakeBack): string | undefined {
+  if (look.takesBack || look.obstacle || look.files.length === 0) return undefined;
   return t`What you changed by hand while the agent worked counts as the agent's.`;
 }
 

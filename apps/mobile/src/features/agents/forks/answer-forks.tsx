@@ -2,6 +2,7 @@ import type { AgentEvent, AgentForkLink, AgentSession } from '@tsynapse/api';
 import { createContext, use, type ReactNode } from 'react';
 
 import { isRunning } from '../overview/arrange-sessions';
+import { partOf } from '../rewind/forgotten';
 import { isOffered, useSessionProvider } from '../use-providers';
 
 import { finishedAnswers } from './fork-points';
@@ -25,7 +26,9 @@ function useForkPoints(
   events: readonly AgentEvent[],
 ): Pick<AnswerForks, 'points' | 'newest'> {
   const provider = useSessionProvider(session);
-  const { newest, placed } = finishedAnswers(events);
+  const { newest, placed } = finishedAnswers(
+    events.filter(({ sequence }) => !partOf(session.rewound ?? [], sequence)),
+  );
   const isOver = !isRunning(session) && (events.at(-1)?.sequence ?? 0) >= session.lastSequence;
   if (session.worktree?.removed) return { points: new Set(), newest: undefined };
   const points = new Set([

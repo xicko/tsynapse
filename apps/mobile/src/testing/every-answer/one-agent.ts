@@ -37,7 +37,13 @@ const eventsOf = (turn: number): readonly AgentEvent[] => {
   const call = { tool: 'Bash', call: `call-${turn}`, action: 'run' } as const;
   const edit = { tool: 'Edit', call: `edit-${turn}`, action: 'edit' } as const;
   return [
-    { sequence: from + 1, at: minute, kind: 'prompt', text: 'Why is the total wrong?' },
+    {
+      sequence: from + 1,
+      at: minute,
+      kind: 'prompt',
+      text: 'Why is the total wrong?',
+      rewindable: true,
+    },
     { sequence: from + 2, at: minute, kind: 'message', text: words.repeat(2) },
     { sequence: from + 3, at: minute, kind: 'tool', ...call, detail: 'pnpm test cart' },
     { sequence: from + 4, at: minute, kind: 'result', ...call, text: 'ok  4 passed\n' },
@@ -84,7 +90,7 @@ export const oneAgentAnswers = {
       .flat()
       .map((event) =>
         event.kind === 'prompt' && event.sequence === 9
-          ? { ...event, detail: 'crew', text: news }
+          ? { ...event, detail: 'crew', text: news, rewindable: false }
           : event,
       ),
   },

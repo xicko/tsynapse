@@ -11,7 +11,15 @@ import { agentKeys } from './keys';
 const offersLastFor = 5 * 60_000;
 
 type Offer =
-  'settings' | 'room' | 'commands' | 'files' | 'queue' | 'auto' | 'fork' | 'fork_earlier';
+  | 'settings'
+  | 'room'
+  | 'commands'
+  | 'files'
+  | 'queue'
+  | 'auto'
+  | 'fork'
+  | 'fork_earlier'
+  | 'rewind';
 
 export function useProviders(freshFor = 0) {
   const { api } = useHub();

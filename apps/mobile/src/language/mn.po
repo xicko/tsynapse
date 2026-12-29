@@ -593,7 +593,7 @@ msgstr "{count, plural, one {# файл хаб дээр байна. {name} тэ�
 msgid "{count, plural, one {# file is sent.} other {# files are sent.}}"
 msgstr "{count, plural, one {# файл илгээсэн.} other {# файл илгээсэн.}}"
 
-#: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
+#: apps/mobile/src/features/agents/take-back/what-changes.tsx
 msgid "{count, plural, one {# file more} other {# files more}}"
 msgstr "{count, plural, one {Дахиад # файл} other {Дахиад # файл}}"
 
@@ -1525,6 +1525,7 @@ msgid "{name} is no longer on your tailnet."
 msgstr "{name} таны tailnet-д байхаа больсон."
 
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/session-screen.tsx
 msgid "{name} is not connected"
 msgstr "{name} холбогдоогүй байна"
@@ -4956,6 +4957,10 @@ msgstr "Хаах их хаалт"
 msgid "Close bracket"
 msgstr "Хаах дөрвөлжин хаалт"
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "Close it on the computer, for example in a terminal, and try again."
+msgstr "Компьютер дээрээ, жишээ нь терминал дээр хаагаад дахин оролдоно уу."
+
 #: apps/mobile/src/features/terminals/key-bar/key-bar.tsx
 msgid "Close parenthesis"
 msgstr "Хаах хаалт"
@@ -5696,6 +5701,7 @@ msgid "Could not add the widget from here"
 msgstr "Виджетийг эндээс нэмж чадсангүй"
 
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 msgid "Could not ask {name}"
 msgstr "Асууж чадсангүй: {name}"
 
@@ -9026,6 +9032,10 @@ msgstr "Хэзээ ч ажиллаагүй"
 msgid "It no longer knows this address. Paste the new one below."
 msgstr "Энэ хаягийг танихаа больсон. Шинийг нь доор буулгана уу."
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "It only knows a summary of this message. Choose a later one."
+msgstr "Агент энэ мессежийн зөвхөн товчийг мэднэ. Үүнээс хойшхыг сонгоно уу."
+
 #: apps/mobile/src/components/open-link.ts
 msgid "It opens {shown}."
 msgstr "{shown} руу хөтөлнө."
@@ -9041,6 +9051,10 @@ msgstr "Энд, ярианых нь хажууд нээгдэнэ."
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 msgid "It opens in a terminal and asks for your password. Come back here afterwards."
 msgstr "Терминалд нээгдэж, нууц үгийг тань асууна. Дараа нь энд буцаж ирнэ үү."
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "It or something that it started still runs. Wait until that has ended, or stop it."
+msgstr "Агент эсвэл түүний эхлүүлсэн зүйл ажилласаар байна. Дуустал нь хүлээх эсвэл зогсооно уу."
 
 #: apps/mobile/src/features/jobs/run-output.tsx
 msgid "It printed nothing yet"
@@ -9220,6 +9234,10 @@ msgstr "Компьютер нь файлыг өгөөгүй. Дараа нээв
 msgid "Its computer was removed"
 msgstr "Компьютер нь алга болсон"
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "Its conversation on the computer was deleted or began again."
+msgstr "Компьютер дээрх яриа нь устсан эсвэл шинээр эхэлсэн."
+
 #: apps/mobile/src/features/devices/devices-screen.tsx
 msgid "Its details and controls appear here."
 msgstr "Мэдээлэл, удирдлага нь энд гарна."
@@ -9304,6 +9322,10 @@ msgstr "Өөрийн нэр"
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 msgid "Its page appears as soon as it runs."
 msgstr "Ажиллаж эхэлмэгц хуудас нь гарч ирнэ."
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "Its place in the conversation of the agent is not known."
+msgstr "Агентын ярианы хаана байгаа нь тодорхойгүй."
 
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "Its program is missing"
@@ -10322,6 +10344,10 @@ msgstr "Хабыг хайж байна…"
 #: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 msgid "Looking for the key…"
 msgstr "Түлхүүрийг хайж байна…"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Looking for the message…"
+msgstr "Мессежийг хайж байна…"
 
 #: apps/mobile/src/features/agents/beside/terminal-beside.tsx
 msgid "Looking for the terminal…"
@@ -12696,6 +12722,10 @@ msgstr "Зөвхөн дүрэм эхлүүлэх"
 msgid "Only the beginning arrived"
 msgstr "Зөвхөн эхний хэсэг ирлээ"
 
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Only the conversation"
+msgstr "Зөвхөн яриа"
+
 #: apps/mobile/src/features/agents/text/quote/quote-sheet.tsx
 msgid "Only the first {mostParts} parts are listed. Copy the answer to take a later one."
 msgstr "Зөвхөн эхний {mostParts} хэсгийг жагсаасан. Дараагийнхыг авахын тулд хариуг хуулна уу."
@@ -12733,6 +12763,10 @@ msgstr "Зөвхөн сүүлд үзсэнээс хойших шинэ зүйл"
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Only what is still open"
 msgstr "Зөвхөн нээлттэй байгаа нь"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Only what the agent changed since then. Commits stay."
+msgstr "Түүнээс хойш агентын өөрчилсөн зүйл л буцна. Commit-ууд үлдэнэ."
 
 #: packages/ui/src/dates/parts/writings.ts
 msgid "Only whole hours, such as 07:00"
@@ -14509,6 +14543,28 @@ msgstr "Өөрчлөлтийг хянах"
 msgid "Review the request for {title}, {place}"
 msgstr "Хүсэлтийг хянах: {title}, {place}"
 
+#: apps/mobile/src/features/agents/opinions/review-button.tsx
+#, fuzzy
+msgid "Review…"
+msgstr "Хянуулах…"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Rewind"
+msgstr "Буцаах"
+
+#: apps/mobile/src/features/agents/rewind/rewind-button.tsx
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Rewind to here"
+msgstr "Энд хүртэл буцаах"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Rewound, but the files stay"
+msgstr "Яриа буцсан ч файлууд хэвээрээ"
+
+#: apps/mobile/src/features/agents/rewind/forgotten-row.tsx
+msgid "Rewound. The agent forgot this part."
+msgstr "Буцаасан. Агент энэ хэсгийг мартсан."
+
 #: apps/mobile/src/features/remote/quick-actions.ts
 #: packages/ui/src/show/keys.tsx
 msgid "Right"
@@ -16211,7 +16267,7 @@ msgstr "Төлөв"
 msgid "Stay connected"
 msgstr "Холболтыг барих"
 
-#: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
+#: apps/mobile/src/features/agents/take-back/what-changes.tsx
 msgid "Stays as it is"
 msgstr "Хэвээрээ үлдэнэ"
 
@@ -16832,6 +16888,10 @@ msgstr "Агент үүнийг ажиллуулахад юу гүйцэтгэх
 msgid "The agent continues with it when you send a message."
 msgstr "Та мессеж илгээхэд агент үүнийг үргэлжлүүлнэ."
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "The agent did not get all the way back"
+msgstr "Агент бүрэн буцаж чадсангүй"
+
 #: apps/mobile/src/features/agents/start/start-form.tsx
 msgid "The agent did not start"
 msgstr "Агент эхэлсэнгүй"
@@ -16839,6 +16899,10 @@ msgstr "Агент эхэлсэнгүй"
 #: apps/mobile/src/features/agents/sessions/use-ending-agent.ts
 msgid "The agent does not continue by itself. A message can start it again later."
 msgstr "Агент өөрөө ажлаа үргэлжлүүлэхгүй. Дараа нь мессеж илгээж дахин эхлүүлж болно."
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "The agent forgets this message and everything after it. Its text returns to the message field."
+msgstr "Агент энэ мессеж болон түүнээс хойших бүхнийг мартана. Текст нь мессежийн талбарт буцаж орно."
 
 #: apps/mobile/src/features/test-phones/test-phone-queries.ts
 msgid "The agent gets no phone until you write to it."
@@ -16852,6 +16916,10 @@ msgstr "Агент тодорхой шалтгаан хэлсэнгүй. Энэ 
 msgid "The agent has changed nothing here."
 msgstr "Агент энд юу ч өөрчлөөгүй."
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "The agent has shortened its conversation"
+msgstr "Агент яриагаа товчилсон"
+
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
 msgid "The agent has to finish its turn first."
 msgstr "Агент ээлжээ дуусгахад боломжтой."
@@ -16863,6 +16931,14 @@ msgstr "Агент аль хэдийн авсан байж магадгүй"
 #: apps/mobile/src/features/agents/sessions/session-screen.tsx
 msgid "The agent may still work there. What it does shows up when the computer is back."
 msgstr "Агент тэнд ажилласаар байж магадгүй. Юу хийсэн нь компьютер дахин холбогдоход харагдана."
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "The agent needs an update"
+msgstr "Агентыг шинэчлэх хэрэгтэй"
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "The agent no longer has this message"
+msgstr "Агентад энэ мессеж байхгүй болсон"
 
 #: apps/mobile/src/features/agents/approvals/decision-bar.tsx
 msgid "The agent reads it and can try something else."
@@ -16896,6 +16972,7 @@ msgstr "Та сонгох хүртэл агент үндсэн тохиргоо�
 msgid "The agent was not asked"
 msgstr "Агентад хүсэлт илгээж чадсангүй"
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "The agent works"
 msgstr "Агент ажиллаж байна"
@@ -17044,6 +17121,10 @@ msgstr "Компьютер өөр зүйл хүссэн тул юунд ч га�
 msgid "The computer did not answer in time."
 msgstr "Компьютер хугацаандаа хариулсангүй."
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "The computer did not compare them."
+msgstr "Компьютер файлуудыг харьцуулаагүй."
+
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "The computer is back. Press to run it"
 msgstr "Компьютер дахин холбогдлоо. Ажиллуулахын тулд дарна уу"
@@ -17071,6 +17152,14 @@ msgstr "Холбогдмогцоо тасарч байна."
 #: apps/mobile/src/features/remote/screen/screen-connection.ts
 msgid "The connection to the phone was lost."
 msgstr "Утастай холболт тасарлаа."
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "The conversation and the files"
+msgstr "Яриа ба файлууд"
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "The conversation is open elsewhere"
+msgstr "Яриа өөр газар нээлттэй байна"
 
 #: apps/mobile/src/features/agents/forks/fork-words.ts
 msgid "The conversation of this session is no longer on {computer}."
@@ -17116,6 +17205,7 @@ msgstr "Үлдэх файлуудаас бусад нь энэ ээлжийн ө
 msgid "The files change all the time"
 msgstr "Файлууд байнга өөрчлөгдөж байна"
 
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 #: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
 msgid "The files have changed since you opened this. Look again."
 msgstr "Таны нээснээс хойш файлууд өөрчлөгдсөн. Дахин харна уу."
@@ -17131,6 +17221,10 @@ msgstr "Дараа нь фолдерын файлууд ижил хэвээр б
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 msgid "The files stay as they are"
 msgstr "Файлууд хэвээр үлдэнэ"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "The files stay as they are now."
+msgstr "Файлууд одоогийн хэвээрээ үлдэнэ."
 
 #: apps/mobile/src/features/folders/folder-card.tsx
 msgid "The files stay on every computer. From then on a change stays on the computer where it is made."
@@ -17843,9 +17937,21 @@ msgstr "Сервер хариу өгч байгаа ч энэ зам дээр б
 msgid "The server did not accept the key or the login in its settings."
 msgstr "Сервер тохиргоон дахь түлхүүр эсвэл нэвтрэлтийг хүлээж авсангүй."
 
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "The session can be rewound when the computer is back."
+msgstr "Компьютер эргэж холбогдоход session-ийг буцааж болно."
+
+#: apps/mobile/src/features/agents/sessions/session-timeline.tsx
+msgid "The session continues here"
+msgstr "Session эндээс үргэлжилнэ"
+
 #: apps/mobile/src/features/agents/sessions/removal-queries.ts
 msgid "The session was not deleted"
 msgstr "Session-ийг устгаж чадсангүй"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "The session was not rewound"
+msgstr "Session буцсангүй"
 
 #: apps/mobile/src/features/devices/new-sessions-choice.tsx
 #: apps/mobile/src/features/hub-status/wake-switch.tsx
@@ -18029,6 +18135,7 @@ msgstr "Энэ session-ийн worktree устсан тул үргэлжлүүл�
 msgid "The worktree was not removed"
 msgstr "Worktree-г устгаж чадсангүй"
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
 msgid "The worktree was removed"
 msgstr "Worktree-г устгасан"
@@ -18125,6 +18232,10 @@ msgstr "Дараа нь шинэ session эхлэх боломжтой."
 #: apps/mobile/src/features/agents/pulls/pulls-obstacle.tsx
 msgid "Then the pull requests show up here."
 msgstr "Дараа нь pull request-үүд энд гарна."
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "Then the session can be rewound."
+msgstr "Дараа нь session-ийг буцааж болно."
 
 #: apps/mobile/src/features/terminals/start-row.tsx
 msgid "Then the terminal opens by itself."
@@ -18587,6 +18698,10 @@ msgstr "Энэ шууд харагдац алга болсон"
 #: apps/mobile/src/features/clipboard/use-share-text.ts
 msgid "This looks like {secret}"
 msgstr "Энэ нь {secret} шиг харагдаж байна"
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "This message cannot be found"
+msgstr "Энэ мессеж олдсонгүй"
 
 #: apps/mobile/src/features/notes/note-composer.tsx
 msgid "This message has {written} characters. The limit is {limit}."
@@ -19715,6 +19830,10 @@ msgstr "Шинэчлэлт амжилтгүй боллоо"
 msgid "Update failed: {reason}"
 msgstr "Шинэчлэлт амжилтгүй боллоо: {reason}"
 
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "Update it on the computer and try again."
+msgstr "Компьютер дээр нь шинэчлээд дахин оролдоно уу."
+
 #: apps/mobile/src/releases/update-sheet.tsx
 msgid "Update now"
 msgstr "Одоо шинэчлэх"
@@ -20774,6 +20893,10 @@ msgstr "Юу эзэлж байна"
 msgid "What Go compiled"
 msgstr "Go-гийн compile хийсэн зүйл"
 
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "What goes back"
+msgstr "Юуг буцаах вэ"
+
 #: apps/mobile/src/features/agents/sessions/session-timeline.tsx
 msgid "What happened before was removed because of its age"
 msgstr "Өмнөх түүхийг хадгалах хугацаа дууссан тул устсан"
@@ -20843,6 +20966,10 @@ msgstr "{computer} дээр хийж буй зүйл нь шууд дуусна.
 #: apps/mobile/src/features/rules/rule-screen.tsx
 msgid "What it does, and why not, appears here."
 msgstr "Юу хийдэг, ямар үед яагаад ажилладаггүй нь энд гарна."
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "What it forgot is folded away. Close this and try again."
+msgstr "Мартсан хэсгийг нь хураасан. Үүнийг хаагаад дахин оролдоно уу."
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What it may do"
@@ -20922,6 +21049,10 @@ msgstr "Хэрэгслүүдийн буцаасан үр дүн"
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 msgid "What uses the space"
 msgstr "Юу зай эзэлж байна"
+
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "What was said since then stays readable."
+msgstr "Дараах яриаг уншиж болно."
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
@@ -21263,6 +21394,10 @@ msgstr "Firebase-гүй тул энэ апп хабаас мэдэгдэл ав�
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 msgid "Without Git nobody knows what changed. The steps still show the edits."
 msgstr "Git байхгүй тул юу өөрчлөгдсөнийг тодорхойлох боломжгүй. Засваруудыг алхам бүрээс харж болно."
+
+#: apps/mobile/src/features/agents/rewind/rewind-words.ts
+msgid "Without it the session cannot continue."
+msgstr "Түүнгүйгээр session үргэлжлэх боломжгүй."
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 msgid "Without root"

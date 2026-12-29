@@ -47,6 +47,7 @@ import { LetterSheet } from '@/features/agents/sessions/letters/letter-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { EverythingSheet } from '@/features/agents/everything/everything-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
+import { RewindSheet } from '@/features/agents/rewind/rewind-sheet';
 import { TakeBackSheet } from '@/features/agents/take-back/take-back-sheet';
 import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
 import { GallerySheet } from '@/features/gallery/gallery-sheet';
@@ -118,6 +119,7 @@ export const sheets = {
   'share-sheet': ShareSheet,
   'shortcuts-sheet': ShortcutsSheet,
   'tab-order-sheet': TabOrderSheet,
+  'rewind-sheet': RewindSheet,
   'take-back-sheet': TakeBackSheet,
   'tag-sheet': TagSheet,
   'terminal-folder-sheet': TerminalFolderSheet,

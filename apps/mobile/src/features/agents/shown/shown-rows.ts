@@ -71,11 +71,12 @@ export function newestRunning(rows: readonly TimelineRow[]): Step | undefined {
   return last.entries.filter(isStep).findLast((step) => statusOf(step) === 'running');
 }
 
+export type PlacedRow = Pick<TimelineRow, 'key' | 'events'>;
 export type Seen = { readonly key: string; readonly offset: number };
 
-const firstOf = ({ events }: TimelineRow) => events[0]?.sequence;
+const firstOf = ({ events }: PlacedRow) => events[0]?.sequence;
 
-function standsFor(row: TimelineRow, after: readonly TimelineRow[]): TimelineRow | undefined {
+function standsFor(row: PlacedRow, after: readonly PlacedRow[]): PlacedRow | undefined {
   const sequence = firstOf(row);
   return (
     after.find(({ key }) => key === row.key) ??
@@ -85,8 +86,8 @@ function standsFor(row: TimelineRow, after: readonly TimelineRow[]): TimelineRow
 
 export function placeAfter(
   seen: readonly Seen[],
-  before: readonly TimelineRow[],
-  after: readonly TimelineRow[],
+  before: readonly PlacedRow[],
+  after: readonly PlacedRow[],
 ): Seen | undefined {
   const inView = [...seen].sort((one, other) => Number(one.offset < 0) - Number(other.offset < 0));
   for (const { key, offset } of inView) {

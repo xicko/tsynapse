@@ -31,6 +31,6 @@ export function turnOfView(view: string | undefined): string | undefined {
   return /^turn-(\d+)$/.exec(view ?? '')?.[1];
 }
 
-export function nameOfTurn({ number, last }: AgentTurn): string {
+export function nameOfTurn({ number, last }: Pick<AgentTurn, 'number' | 'last'>): string {
   return last > number ? t`Turns ${number} to ${last}` : t`Turn ${number}`;
 }
