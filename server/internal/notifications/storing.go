@@ -25,6 +25,7 @@ type appearance struct {
 	distinct  bool
 	dismissed bool
 	silent    bool
+	collected bool
 	isUpdate  bool
 	offer     NotificationOffer
 	category  string
@@ -35,6 +36,10 @@ type incoming struct {
 	id       *uuid.UUID
 	content  NotificationContent
 	postedAt time.Time
+}
+
+func (a appearance) isLoud() bool {
+	return !a.dismissed && !a.silent && !a.isUpdate && !a.collected
 }
 
 func (a appearance) dismissedAt(now time.Time) *time.Time {

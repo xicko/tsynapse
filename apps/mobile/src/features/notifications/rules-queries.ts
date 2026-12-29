@@ -16,7 +16,7 @@ const pageSize = 100;
 
 export type NewRule = Pick<
   CreateNotificationRuleInputBody,
-  'kind' | 'pattern' | 'channelId' | 'channelName' | 'deviceId'
+  'kind' | 'pattern' | 'channelId' | 'channelName' | 'deviceId' | 'onlyCollects'
 >;
 
 export function useRules() {

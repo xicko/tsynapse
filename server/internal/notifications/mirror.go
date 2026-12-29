@@ -63,7 +63,8 @@ func (s *Service) accept(ctx context.Context, sender identity.Caller, content No
 	now := s.now()
 	var id uuid.UUID
 	var problem error
-	sent := []incoming{{id: idOfLate(content.PostedAt, now), content: content, postedAt: content.PostedAt}}
+	collected := appearance{collected: s.isOnlyCollected(rules, content)}
+	sent := []incoming{{appearance: collected, id: idOfLate(content.PostedAt, now), content: content, postedAt: content.PostedAt}}
 	s.insert(ctx, s.queries, sender.DeviceID, now, sent, func(_ int, stored uuid.UUID, err error) { id, problem = stored, err })
 	if errors.Is(problem, pgx.ErrNoRows) {
 		return MirrorResult{Outcome: outcomeDuplicate}, nil
@@ -71,7 +72,7 @@ func (s *Service) accept(ctx context.Context, sender identity.Caller, content No
 	if problem != nil {
 		return MirrorResult{}, fmt.Errorf("store a notification: %w", problem)
 	}
-	s.announce(ctx, arrivals{sender: sender, sentAt: now, items: []arrival{{id: id, content: content}}})
+	s.announce(ctx, arrivals{sender: sender, sentAt: now, items: []arrival{{appearance: collected, id: id, content: content}}})
 	return MirrorResult{Outcome: outcomeStored, NotificationID: id.String()}, nil
 }
 

@@ -425,13 +425,16 @@ ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListRulesForDevice :many
-SELECT kind, pattern, channel_id FROM notification_rules
+SELECT kind, pattern, channel_id, only_collects FROM notification_rules
 WHERE device_id IS NULL OR device_id = sqlc.arg('device_id')::text;
 
 -- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id)
-VALUES (sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'), sqlc.narg('device_id'))
-ON CONFLICT DO NOTHING
+INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects)
+VALUES (
+    sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'), sqlc.narg('device_id'), sqlc.arg('only_collects')
+)
+ON CONFLICT (kind, lower(pattern), channel_id, device_id) DO UPDATE SET only_collects = excluded.only_collects
+WHERE notification_rules.only_collects <> excluded.only_collects
 RETURNING *;
 
 -- name: DeleteNotificationRule :execrows

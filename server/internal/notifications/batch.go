@@ -124,10 +124,11 @@ func (s *Service) settle(ctx context.Context, sender identity.Caller, batch sent
 	}
 	slices.SortStableFunc(batch.items, func(one, other sentItem) int { return cmp.Compare(one.sequence, other.sequence) })
 	judged := make([]MirrorBatchOutcome, 0, len(batch.items))
-	for _, item := range batch.items {
+	for position, item := range batch.items {
 		outcome := MirrorBatchOutcome{Sequence: item.sequence, Outcome: outcomeRefused}
 		if item.problem == nil {
 			outcome.Outcome = s.judge(rules, item.content)
+			batch.items[position].collected = s.isOnlyCollected(rules, item.content)
 		} else {
 			outcome.Reason = item.problem.Error()
 		}

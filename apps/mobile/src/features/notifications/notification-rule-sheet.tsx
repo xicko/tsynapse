@@ -36,6 +36,16 @@ const kinds = [
   { value: 'app', label: t`App` },
 ] as const;
 
+const effects = [
+  { value: 'block', label: t`Block` },
+  { value: 'collect', label: t`Only collect` },
+] as const;
+
+const hintOf = {
+  block: t`It is not kept, and no other device shows it.`,
+  collect: t`It stays in the list, and no other device shows a message for it.`,
+} as const;
+
 const kindsWithChannel = [{ value: 'channel', label: t`Kind` }, ...kinds] as const;
 
 const patternField = {
@@ -72,6 +82,7 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
   const [kind, setKind] = useState(() => firstKindOf(payload));
   const [pattern, setPattern] = useState(payload?.pattern ?? '');
   const [deviceId, setDeviceId] = useState(everyDevice);
+  const [effect, setEffect] = useState<keyof typeof hintOf>('block');
   const { devices } = useTailnetDevices();
   const { mutateAsync } = useCreateRule();
   const form = useSheetForm({
@@ -94,7 +105,11 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
       return;
     }
     void form.save(async () => {
-      await mutateAsync({ ...chosen, ...(deviceId ? { deviceId } : {}) });
+      await mutateAsync({
+        ...chosen,
+        ...(deviceId ? { deviceId } : {}),
+        ...(effect === 'collect' ? { onlyCollects: true } : {}),
+      });
       return { title: t`Rule added`, message: t`It applies to new notifications.` };
     });
   };
@@ -144,6 +159,14 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
           setDeviceId(value);
           form.forget('deviceId');
         }}
+      />
+      <ChoiceGroup
+        label={t`What happens to it`}
+        hint={hintOf[effect]}
+        choices={effects}
+        selected={effect}
+        disabled={form.busy}
+        onSelect={setEffect}
       />
       <FormButtons
         submitLabel={t`Add`}

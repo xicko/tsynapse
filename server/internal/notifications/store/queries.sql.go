@@ -67,18 +67,22 @@ func (q *Queries) CountSummaries(ctx context.Context, since time.Time) (int64, e
 }
 
 const createNotificationRule = `-- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT DO NOTHING
-RETURNING id, kind, pattern, device_id, created_at, channel_id, channel_name
+INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects)
+VALUES (
+    $1, $2, $3, $4, $5, $6
+)
+ON CONFLICT (kind, lower(pattern), channel_id, device_id) DO UPDATE SET only_collects = excluded.only_collects
+WHERE notification_rules.only_collects <> excluded.only_collects
+RETURNING id, kind, pattern, device_id, created_at, channel_id, channel_name, only_collects
 `
 
 type CreateNotificationRuleParams struct {
-	Kind        string
-	Pattern     string
-	ChannelID   string
-	ChannelName string
-	DeviceID    *string
+	Kind         string
+	Pattern      string
+	ChannelID    string
+	ChannelName  string
+	DeviceID     *string
+	OnlyCollects bool
 }
 
 func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotificationRuleParams) (NotificationRule, error) {
@@ -88,6 +92,7 @@ func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotifica
 		arg.ChannelID,
 		arg.ChannelName,
 		arg.DeviceID,
+		arg.OnlyCollects,
 	)
 	var i NotificationRule
 	err := row.Scan(
@@ -98,6 +103,7 @@ func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotifica
 		&i.CreatedAt,
 		&i.ChannelID,
 		&i.ChannelName,
+		&i.OnlyCollects,
 	)
 	return i, err
 }
@@ -643,7 +649,7 @@ func (q *Queries) ListChatLines(ctx context.Context, arg ListChatLinesParams) ([
 }
 
 const listNotificationRules = `-- name: ListNotificationRules :many
-SELECT id, kind, pattern, device_id, created_at, channel_id, channel_name FROM notification_rules
+SELECT id, kind, pattern, device_id, created_at, channel_id, channel_name, only_collects FROM notification_rules
 WHERE id < $1
 ORDER BY id DESC
 LIMIT $2::bigint
@@ -671,6 +677,7 @@ func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificatio
 			&i.CreatedAt,
 			&i.ChannelID,
 			&i.ChannelName,
+			&i.OnlyCollects,
 		); err != nil {
 			return nil, err
 		}
@@ -1056,14 +1063,15 @@ func (q *Queries) ListRecentSightings(ctx context.Context, arg ListRecentSightin
 }
 
 const listRulesForDevice = `-- name: ListRulesForDevice :many
-SELECT kind, pattern, channel_id FROM notification_rules
+SELECT kind, pattern, channel_id, only_collects FROM notification_rules
 WHERE device_id IS NULL OR device_id = $1::text
 `
 
 type ListRulesForDeviceRow struct {
-	Kind      string
-	Pattern   string
-	ChannelID string
+	Kind         string
+	Pattern      string
+	ChannelID    string
+	OnlyCollects bool
 }
 
 func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]ListRulesForDeviceRow, error) {
@@ -1075,7 +1083,12 @@ func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]Li
 	items := []ListRulesForDeviceRow{}
 	for rows.Next() {
 		var i ListRulesForDeviceRow
-		if err := rows.Scan(&i.Kind, &i.Pattern, &i.ChannelID); err != nil {
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Pattern,
+			&i.ChannelID,
+			&i.OnlyCollects,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

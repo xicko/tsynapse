@@ -162,23 +162,25 @@ type NotificationDeletionInput struct {
 }
 
 type NotificationRule struct {
-	ID          string    `json:"id" format:"uuid"`
-	Kind        string    `json:"kind" enum:"app,text,channel"`
-	Pattern     string    `json:"pattern" doc:"The id of the app, also for a channel, or the text"`
-	ChannelID   string    `json:"channelId,omitempty" doc:"The channel of the app that a rule of the kind channel blocks"`
-	ChannelName string    `json:"channelName,omitempty"`
-	AppName     string    `json:"appName,omitempty" doc:"The name of the app of the rule, when the hub knows it"`
-	DeviceID    string    `json:"deviceId,omitempty" doc:"Absent when the rule covers every device"`
-	CreatedAt   time.Time `json:"createdAt"`
+	ID           string    `json:"id" format:"uuid"`
+	Kind         string    `json:"kind" enum:"app,text,channel"`
+	Pattern      string    `json:"pattern" doc:"The id of the app, also for a channel, or the text"`
+	ChannelID    string    `json:"channelId,omitempty" doc:"The channel of the app that a rule of the kind channel blocks"`
+	ChannelName  string    `json:"channelName,omitempty"`
+	AppName      string    `json:"appName,omitempty" doc:"The name of the app of the rule, when the hub knows it"`
+	DeviceID     string    `json:"deviceId,omitempty" doc:"Absent when the rule covers every device"`
+	OnlyCollects bool      `json:"onlyCollects,omitempty" doc:"True when the hub still keeps such a notification, and only shows no message for it on other devices"`
+	CreatedAt    time.Time `json:"createdAt"`
 }
 
 type CreateNotificationRuleInput struct {
 	Body struct {
-		Kind        string `json:"kind" enum:"app,text,channel"`
-		Pattern     string `json:"pattern" minLength:"1" maxLength:"200" doc:"The id of the app, also for a channel, or the text"`
-		ChannelID   string `json:"channelId,omitempty" maxLength:"255" doc:"Only for the kind channel, and needed there: the channelId of a notification"`
-		ChannelName string `json:"channelName,omitempty" maxLength:"255" doc:"The name of the channel, to show it with the rule"`
-		DeviceID    string `json:"deviceId,omitempty" maxLength:"64"`
+		Kind         string `json:"kind" enum:"app,text,channel"`
+		Pattern      string `json:"pattern" minLength:"1" maxLength:"200" doc:"The id of the app, also for a channel, or the text"`
+		ChannelID    string `json:"channelId,omitempty" maxLength:"255" doc:"Only for the kind channel, and needed there: the channelId of a notification"`
+		ChannelName  string `json:"channelName,omitempty" maxLength:"255" doc:"The name of the channel, to show it with the rule"`
+		DeviceID     string `json:"deviceId,omitempty" maxLength:"64"`
+		OnlyCollects bool   `json:"onlyCollects,omitempty" doc:"True when the hub still keeps such a notification, and only shows no message for it on other devices. The same rule again with another value changes it"`
 	}
 }
 

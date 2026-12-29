@@ -7541,6 +7541,10 @@
             ],
             "type": "string"
           },
+          "onlyCollects": {
+            "description": "True when the hub still keeps such a notification, and only shows no message for it on other devices. The same rule again with another value changes it",
+            "type": "boolean"
+          },
           "pattern": {
             "description": "The id of the app, also for a channel, or the text",
             "maxLength": 200,
@@ -12196,6 +12200,10 @@
               "channel"
             ],
             "type": "string"
+          },
+          "onlyCollects": {
+            "description": "True when the hub still keeps such a notification, and only shows no message for it on other devices",
+            "type": "boolean"
           },
           "pattern": {
             "description": "The id of the app, also for a channel, or the text",

@@ -41,7 +41,7 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
       <YStack flex={1} minW={0}>
         <Text>{title}</Text>
         <Text fontSize="$2" color="$textMuted">
-          {[...about, scope].filter(Boolean).join(' · ')}
+          {[...about, scope, rule.onlyCollects && t`Only collected`].filter(Boolean).join(' · ')}
         </Text>
       </YStack>
       <IconButton label={t`Delete the rule for ${title}`} icon={Trash2} onPress={onRemove} />

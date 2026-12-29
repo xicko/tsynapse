@@ -4538,6 +4538,10 @@ msgstr "Хар морь"
 msgid "Blink without a sound"
 msgstr "Дуугүй анивчуулах"
 
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "Block"
+msgstr "Блоклох"
+
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Block this app"
 msgstr "Энэ аппыг блоклох"
@@ -9611,6 +9615,10 @@ msgstr "Энэ нь фолдер биш."
 msgid "It is not clear where {phone} is. It may be offline, or the internet at home failed."
 msgstr "{phone} хаана байгаа нь тодорхойгүй. Холболтгүй эсвэл гэрийн интернэт тасарсан байж магадгүй."
 
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "It is not kept, and no other device shows it."
+msgstr "Хадгалагдахгүй, өөр төхөөрөмж дээр ч гарахгүй."
+
 #: apps/mobile/src/features/agents/approvals/asker-notices.tsx
 msgid "It is not known which computer asks"
 msgstr "Аль компьютер асууж байгаа нь мэдэгдэхгүй"
@@ -9844,6 +9852,10 @@ msgstr "Танд төлөвлөгөө харуулсан, юу ч өөрчлөө
 #: apps/mobile/src/features/jobs/command-fields.tsx
 msgid "It sleeps"
 msgstr "Sleep-хийсэн байна"
+
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "It stays in the list, and no other device shows a message for it."
+msgstr "Жагсаалтад үлдэнэ, харин өөр төхөөрөмж дээр мэдэгдэл гарахгүй."
 
 #: apps/mobile/src/features/services/tailscale-section.tsx
 msgid "It stays off until you connect it again."
@@ -13601,6 +13613,14 @@ msgstr "Зөвхөн home фолдерын нэг хэсгээс хайсан."
 #: apps/mobile/src/features/rules/action-fields.tsx
 msgid "Only a phone with Android and the tsynapse app can ring."
 msgstr "Зөвхөн tsynapse апптай Android утас дуугарч чадна."
+
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "Only collect"
+msgstr "Зөвхөн цуглуулах"
+
+#: apps/mobile/src/features/notifications/blocked-screen.tsx
+msgid "Only collected"
+msgstr "Зөвхөн цуглуулна"
 
 #: apps/mobile/src/features/rules/rule-targets.ts
 msgid "Only computers with a known network card."
@@ -22430,6 +22450,10 @@ msgstr "хязгаарт хүрэхэд юу болох"
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "what happens on battery"
 msgstr "батарейгаар ажиллах үед юу үйлчилдэг"
+
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "What happens to it"
+msgstr "Түүнийг яах вэ"
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "What has a star in it is deleted, too."

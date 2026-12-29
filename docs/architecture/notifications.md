@@ -11,16 +11,16 @@ A device queues its notifications and sends them in batches, a phone over REST a
 - **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, the queue, unsent answers, transfers and everything that the owner enabled for this hub are kept. For a different hub all of that is turned off, the queue and the answers are deleted, and the transfers stay with the old address.
 - **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
 - **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, ongoing ones such as music, and transient notifications. The hub also recognizes its own push messages when they come back.
-- **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked.
+- **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked. A rule can also only collect: the hub keeps the notification, and no other device shows a message for it.
 - **Notifications that are opened or dismissed on the phone** are removed from the other devices. The hub keeps how each one ended: opened, swiped away, removed by its app, or answered from another device. Only Android says it.
 - **One-time codes** are hidden from the app by Android 15 and newer, unless it has permission to see them. A phone with a SIM card that hides them says so on Notifications and in its setup. On a rooted phone one press allows it, on others one ADB command.
 
-| System | How notifications are read |
-| --- | --- |
-| Android | A notification listener that the owner enables once. Android can disconnect it, so the app reconnects it |
-| Linux | The node monitors the session bus |
-| Windows | Only a program in the user session can read them. So the desktop app does it, also next to an installed node, and sends them itself. At its start it also sends notifications that Windows still shows from the time while it was closed, with their original time |
-| macOS, iPhone | Not possible. No app may read the notifications of other apps |
+| System        | How notifications are read                                                                                                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Android       | A notification listener that the owner enables once. Android can disconnect it, so the app reconnects it                                                                                                                                                           |
+| Linux         | The node monitors the session bus                                                                                                                                                                                                                                  |
+| Windows       | Only a program in the user session can read them. So the desktop app does it, also next to an installed node, and sends them itself. At its start it also sends notifications that Windows still shows from the time while it was closed, with their original time |
+| macOS, iPhone | Not possible. No app may read the notifications of other apps                                                                                                                                                                                                      |
 
 ## What is pushed to other devices
 

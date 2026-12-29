@@ -8401,6 +8401,8 @@ export interface components {
       readonly deviceId?: string;
       /** @enum {string} */
       readonly kind: 'app' | 'text' | 'channel';
+      /** @description True when the hub still keeps such a notification, and only shows no message for it on other devices. The same rule again with another value changes it */
+      readonly onlyCollects?: boolean;
       /** @description The id of the app, also for a channel, or the text */
       readonly pattern: string;
     };
@@ -10311,6 +10313,8 @@ export interface components {
       readonly id: string;
       /** @enum {string} */
       readonly kind: 'app' | 'text' | 'channel';
+      /** @description True when the hub still keeps such a notification, and only shows no message for it on other devices */
+      readonly onlyCollects?: boolean;
       /** @description The id of the app, also for a channel, or the text */
       readonly pattern: string;
     };

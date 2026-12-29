@@ -92,6 +92,7 @@ export const messageAnswers = {
         appName: 'App 0',
         channelId: 'weather_daily',
         channelName: 'Daily forecast',
+        onlyCollects: true,
         createdAt: at(-700),
       },
     ],

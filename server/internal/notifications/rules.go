@@ -33,9 +33,20 @@ func (s *Service) rulesFor(ctx context.Context, deviceID string) (blockRules, er
 }
 
 func (s *Service) isBlocked(rules blockRules, content NotificationContent) bool {
+	return s.isCovered(rules, content, false)
+}
+
+func (s *Service) isOnlyCollected(rules blockRules, content NotificationContent) bool {
+	return s.isCovered(rules, content, true)
+}
+
+func (s *Service) isCovered(rules blockRules, content NotificationContent, onlyCollects bool) bool {
 	texts := []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
 	appID := s.aliases.appOf(content.Platform, content.AppID)
 	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
+		if rule.OnlyCollects != onlyCollects {
+			return false
+		}
 		if rule.Kind != textRule {
 			isOfApp := strings.EqualFold(s.aliases.appOf(content.Platform, rule.Pattern), appID)
 			return isOfApp && (rule.Kind == appRule || rule.ChannelID == content.ChannelID)
@@ -82,11 +93,12 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 		return nil, err
 	}
 	row, err := s.queries.CreateNotificationRule(ctx, store.CreateNotificationRuleParams{
-		Kind:        input.Body.Kind,
-		Pattern:     pattern,
-		ChannelID:   channelID,
-		ChannelName: strings.TrimSpace(storable(input.Body.ChannelName)),
-		DeviceID:    deviceID,
+		Kind:         input.Body.Kind,
+		Pattern:      pattern,
+		ChannelID:    channelID,
+		ChannelName:  strings.TrimSpace(storable(input.Body.ChannelName)),
+		DeviceID:     deviceID,
+		OnlyCollects: input.Body.OnlyCollects,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, huma.Error409Conflict("this rule already exists")
@@ -148,7 +160,7 @@ func (s *Service) appsOfRules(ctx context.Context, rules ...store.NotificationRu
 }
 
 func toRule(row store.NotificationRule, names map[string]string) NotificationRule {
-	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, ChannelID: row.ChannelID, ChannelName: row.ChannelName, CreatedAt: row.CreatedAt}
+	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, ChannelID: row.ChannelID, ChannelName: row.ChannelName, OnlyCollects: row.OnlyCollects, CreatedAt: row.CreatedAt}
 	if row.Kind != textRule {
 		rule.AppName = names[row.Pattern]
 	}

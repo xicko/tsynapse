@@ -51,11 +51,13 @@ test('blocks only the kind of a notification, and offers its whole app, too', as
   choose('App');
   expect(screen.getByDisplayValue('com.example.weather')).toBeOnTheScreen();
   choose('Kind');
+  choose('Only collect');
   press('Add');
   expect(await screen.findByText('Rule added')).toBeOnTheScreen();
   expect(hub.requests.find(({ method }) => method === 'POST')?.body).toEqual({
     kind: 'channel',
     pattern: 'com.example.weather',
+    onlyCollects: true,
     ...channel,
   });
 });
