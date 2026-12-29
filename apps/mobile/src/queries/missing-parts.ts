@@ -65,10 +65,11 @@ export function useIsFirstOfPage(): boolean {
 
 type Part = Pick<UseQueryResult, 'data' | 'error' | 'isLoading'> & {
   readonly refetch: () => unknown;
+  readonly holdsPage?: boolean;
 };
 
 export function useTellMissing(
-  { data, error, refetch, isLoading }: Part,
+  { data, error, refetch, isLoading, holdsPage = true }: Part,
   what: string,
   isExpected = true,
 ): boolean {
@@ -78,7 +79,7 @@ export function useTellMissing(
   const isHubMissing = useHubMissing();
   const isAway = isHubMissing && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
-  useAwaited(isLoading && isExpected);
+  useAwaited(isLoading && isExpected && holdsPage);
   const isLate = useTakesLong(isLoading && isExpected && !isHubMissing);
   const tells = isLate || (misses && isExpected && !isAway && !isRefused(lasting));
 

@@ -28,8 +28,8 @@ export function useProviders(freshFor = 0) {
     queryFn: ({ signal }) => unwrap(api.GET('/agent-providers', { signal })),
     staleTime: freshFor,
   });
-  const { data, error, refetch } = query;
-  useTellMissing({ data, error, refetch, isLoading: false }, t`what agents can do`);
+  const { data, error, refetch, isLoading } = query;
+  useTellMissing({ data, error, refetch, isLoading, holdsPage: false }, t`what agents can do`);
   return query;
 }
 

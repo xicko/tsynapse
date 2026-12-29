@@ -17,8 +17,8 @@ type UsageLines = { readonly inShort: readonly string[]; readonly inFull: readon
 const isTold = (line: string): boolean => line !== '';
 
 export function useProjectUsage({ id, computers }: AgentProject): UsageLines {
-  const { data, error, refetch } = useAgentLoad({ every: listLookInterval });
-  useTellMissing({ data, error, refetch, isLoading: false }, t`what agents take`);
+  const { data, error, refetch, isLoading } = useAgentLoad({ every: listLookInterval });
+  useTellMissing({ data, error, refetch, isLoading, holdsPage: false }, t`what agents take`);
   const { nameOf } = useComputers();
   const used = useTokenUse(id);
   const now = useNow();

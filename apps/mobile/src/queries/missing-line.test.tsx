@@ -3,6 +3,7 @@ import { Button, ErrorState, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Text } from 'tamagui';
 
+import { useProviders } from '@/features/agents/use-providers';
 import { useDevices } from '@/features/devices/devices-queries';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useFolders } from '@/features/folders/folder-queries';
@@ -10,6 +11,7 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
+import { ArrivesTogether } from './arrives-together';
 import { HearsPage } from './hears-page';
 import { MissingLine } from './missing-line';
 import { PartsOfPage, usePageParts, useTellMissing } from './missing-parts';
@@ -65,6 +67,11 @@ function PageOfComputer() {
   );
 }
 
+function RowOfAgent() {
+  useProviders();
+  return <Text>Fix the checkout</Text>;
+}
+
 const line = () => screen.queryByText(/^Did not load/);
 const stillLoads = () => screen.queryByText('Still loading: computers');
 
@@ -107,6 +114,28 @@ test('says after eight seconds what still loads, and asks again with one press',
   await act(() => jest.advanceTimersByTimeAsync(1_000));
   expect(stillLoads()).not.toBeOnTheScreen();
   expect(line()).not.toBeOnTheScreen();
+  jest.useRealTimers();
+});
+
+test('a detail of a row does not hold the page, and is named when it takes long', async () => {
+  hub.answer('get', '/agent-providers', async () => {
+    await createGate().pass();
+    return { items: [], problems: [] };
+  });
+  jest.useFakeTimers();
+  renderWithHub(
+    hub,
+    <Page>
+      <ArrivesTogether loading="Loading agents…">
+        <RowOfAgent />
+      </ArrivesTogether>
+    </Page>,
+  );
+  await act(() => jest.advanceTimersByTimeAsync(50));
+  expect(screen.queryByText('Loading agents…')).not.toBeOnTheScreen();
+  await act(() => jest.advanceTimersByTimeAsync(8_500));
+  expect(screen.getByText('Still loading: what agents can do')).toBeOnTheScreen();
+  expect(screen.getByText('Fix the checkout')).toBeOnTheScreen();
   jest.useRealTimers();
 });
 
