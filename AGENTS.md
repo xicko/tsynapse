@@ -1,6 +1,6 @@
 # tsynapse
 
-A self-hosted hub, mobile app and desktop app for every device on one person's tailnet. These rules are for people and coding agents. What a tool checks is not here, its message says it.
+A self-hosted hub, mobile app and desktop app for every device on one person's tailnet. These rules are for people and coding agents. A rule that a tool checks is not listed here, because its message explains it.
 
 ```bash
 pnpm map <word>            # where a part is, what to read and keep
@@ -12,7 +12,7 @@ pnpm verify --quick        # what your change touches. Stacked: --base origin/<b
 pnpm merge <number>        # the only way into main
 ```
 
-Before a change reaches a device or an agent, read what the map names under `keep` and at its end, in [security](docs/security.md) and [agents](docs/security-of-agents.md). Before it can be seen, [places](docs/architecture/places.md) and [components](docs/components.md). To turn something around, [decisions](docs/decisions.md).
+Before a change reaches a device or an agent, read what the map names under `keep` and at its end, in [security](docs/security.md) and [agents](docs/security-of-agents.md). Before it can be seen, [places](docs/architecture/places.md) and [components](docs/components.md). To reverse a decision, [decisions](docs/decisions.md).
 
 ## Code
 

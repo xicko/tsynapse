@@ -21,7 +21,7 @@ body:
     id: steps
     attributes:
       label: Steps
-      description: From a known start to the mistake. Say so if it happens only sometimes.
+      description: From a fresh start to the bug. Say so if it happens only sometimes.
     validations:
       required: true
   - type: input
@@ -50,5 +50,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: From `hub.sh logs` or from `node.log` of the computer. Look through them first.
+      description: From `hub.sh logs` or from `node.log` of the computer. Remove names, addresses and keys first.
       render: text

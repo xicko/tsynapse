@@ -44,10 +44,10 @@ git push -u origin fix/battery
 
 ## What fits
 
-- **The code has no comments.** That is a choice of this project and no judgement of yours. The reason stands in the body of the commit, and `pnpm reason <file>:<line>` finds it. [decisions.md](docs/decisions.md) has the larger ones.
-- **No check is switched off,** such as with `eslint-disable`, `nolint` or `@ts-ignore`.
+- **The code has no comments.** That is a choice of this project, not a judgement of your code. The reason is in the body of the commit, and `pnpm reason <file>:<line>` finds it. [decisions.md](docs/decisions.md) has the larger ones.
+- **Do not switch off a check,** for example with `eslint-disable`, `nolint` or `@ts-ignore`.
 - **A text that people read** is in English and Mongolian. You need no Mongolian: write the English twice, and say so in the pull request. The app has its texts in `apps/mobile/src/language/mn.po`, the hub its answers in `server/internal/wording/mongolian-answers.json`.
 - **Nothing real in code, tests, pictures and issues:** no devices, logins or keys. Use `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. `pnpm check:private <file>` scans a text.
 - **You may use a coding agent.** You are responsible for the result, so review it first. [AGENTS.md](AGENTS.md) has all rules, for people too.
 
-[docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md) explain the whole. Contributions are licensed under the [MIT license](LICENSE).
+[docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md) explain how it all works. Contributions are licensed under the [MIT license](LICENSE).
