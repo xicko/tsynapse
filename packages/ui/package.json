@@ -58,7 +58,7 @@
     "react-stately": "3.52.0"
   },
   "devDependencies": {
-    "@babel/plugin-transform-dynamic-import": "7.29.17",
+    "@babel/plugin-transform-dynamic-import": "8.1.5",
     "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "catalog:",

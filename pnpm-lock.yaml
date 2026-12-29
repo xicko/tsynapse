@@ -589,8 +589,8 @@ importers:
         version: 1.127.1(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
     devDependencies:
       '@babel/plugin-transform-dynamic-import':
-        specifier: 7.29.17
-        version: 7.29.17(@babel/core@7.29.21(supports-color@10.2.2))
+        specifier: 8.1.5
+        version: 8.1.5(@babel/core@7.29.21(supports-color@10.2.2))
       '@lingui/babel-plugin-lingui-macro':
         specifier: 'catalog:'
         version: 6.13.0(@babel/core@7.29.21(supports-color@10.2.2))
@@ -708,6 +708,12 @@ packages:
   '@babel/helper-plugin-utils@7.29.17':
     resolution: {integrity: sha512-pdztM6tDPJu52CYy07frAD1XpDAvndtxPhPyehcarNv5Pyq5hutWmTVXd0XIPaI749vUIJ+vxG6KYWoVExn+lg==}
     engines: {node: '>=6.9.0'}
+
+  '@babel/helper-plugin-utils@8.1.5':
+    resolution: {integrity: sha512-X3E0eEi4cxf7qho5pHWZcfbLOdbky490crz+HUzEKZAIJUrd6ug/4L/5GuFljOEPF46dojslJ6/pdhmrzTfDEw==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+    peerDependencies:
+      '@babel/core': ^8.0.0
 
   '@babel/helper-remap-async-to-generator@7.29.17':
     resolution: {integrity: sha512-F9ozmdIK2VONOv/sGnx7hVvA/bEUHMxSnoeaBN/E3FjZ7PnrUqJx7jnRH8qtqvw4mj37qpex00Fc0Bcu1C4RiQ==}
@@ -937,11 +943,11 @@ packages:
     peerDependencies:
       '@babel/core': ^7.0.0-0
 
-  '@babel/plugin-transform-dynamic-import@7.29.17':
-    resolution: {integrity: sha512-eFBofeV+TMF2mLxkyGWL3yTYqwjX43v5BP5i7lGEVbKZPupLOrQuHrz6KpAYq0JA5oMRYfgkdAQ/PtdZFa984w==}
-    engines: {node: '>=6.9.0'}
+  '@babel/plugin-transform-dynamic-import@8.1.5':
+    resolution: {integrity: sha512-nNuwhvp44ynTGdvn3jfOHsexGL7bZ50NsVgecnrB8njlrFZTgQkG1ynwZ0vTl1iToGV9hrsgtYXNzwTZD8jHdA==}
+    engines: {node: ^22.18.0 || >=24.11.0}
     peerDependencies:
-      '@babel/core': ^7.0.0-0
+      '@babel/core': ^8.0.0
 
   '@babel/plugin-transform-export-namespace-from@7.29.17':
     resolution: {integrity: sha512-lVj1+lRiOm2RC9SVOFJ8gslt5XWJaJofEFdqzDakbEw6ImtmuJqPVcPnJwofPq16o0zTXaRKNdvWmkIy/ASblg==}
@@ -7020,6 +7026,10 @@ snapshots:
 
   '@babel/helper-plugin-utils@7.29.17': {}
 
+  '@babel/helper-plugin-utils@8.1.5(@babel/core@7.29.21(supports-color@10.2.2))':
+    dependencies:
+      '@babel/core': 7.29.21(supports-color@10.2.2)
+
   '@babel/helper-remap-async-to-generator@7.29.17(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
       '@babel/core': 7.29.21(supports-color@10.2.2)
@@ -7259,10 +7269,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@babel/plugin-transform-dynamic-import@7.29.17(@babel/core@7.29.21(supports-color@10.2.2))':
+  '@babel/plugin-transform-dynamic-import@8.1.5(@babel/core@7.29.21(supports-color@10.2.2))':
     dependencies:
       '@babel/core': 7.29.21(supports-color@10.2.2)
-      '@babel/helper-plugin-utils': 7.29.17
+      '@babel/helper-plugin-utils': 8.1.5(@babel/core@7.29.21(supports-color@10.2.2))
 
   '@babel/plugin-transform-export-namespace-from@7.29.17(@babel/core@7.29.21(supports-color@10.2.2))':
     dependencies:
