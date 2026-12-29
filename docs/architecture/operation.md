@@ -99,6 +99,23 @@ Some things on a computer are large, and tsynapse does not delete them, or not a
 
 The caches of Go, Gradle, Docker and Cargo belong to the whole computer and not only to the agents. Deleting one loses no work, but the next build takes longer and downloads again. The page *Left by agents* shows the size of those of Go and Gradle and of the crates of Cargo, but not of the cache of Docker and the `target` folders.
 
+## What it needs
+
+Measured in December 2026 with a hub and one computer in containers on Linux. The database held 100,000 notifications, 5,000 sessions of agents with 600,000 events and 100,000 entries of the audit log, far more than a year of normal use leaves. At rest means that nobody uses anything for ten minutes.
+
+| What | Measured |
+| --- | --- |
+| Hub at rest | 0.12 % of one core, 40 to 65 MB of memory |
+| Its database at rest | 0.26 % of one core, 162 queries a minute, about 85 MB of memory and 130 MB of shared cache |
+| Database with all these rows | 330 MB on the disk |
+| A request that reads | 4 ms in the middle, the list of projects 38 ms |
+| The list of notifications, 8 requests at a time | about 1,000 answers a second |
+| 50 new notifications of a phone | 25 to 40 ms |
+| A computer at rest with all capabilities | 0.01 % of one core, 35 MB of memory, 0.4 MB an hour through the tailnet |
+| Programs that this computer starts at rest | none |
+| The first page in a browser | 1.2 MB, shown after 1 s with a processor slowed down four times and no delay in the network. The whole web app has 3.3 MB |
+| The page of devices, open and at rest | no request, less than 0.5 % of one core |
+
 ## Problems
 
 The hub checks itself every minute. Problems are shown under **Settings > Hub** and in a push message with instructions. A feature implements a `core.Check` that only reports its findings, and `care` decides about messages.
