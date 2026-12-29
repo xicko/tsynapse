@@ -312,7 +312,7 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx', 'apps/mobile/src/components/copy-text.ts'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx', 'apps/mobile/src/components/put-text.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',

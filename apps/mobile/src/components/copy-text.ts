@@ -1,20 +1,11 @@
 import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
-import { setStringAsync, type SetStringOptions } from 'expo-clipboard';
 
-type Secrecy = { readonly isSecret?: boolean | undefined; readonly until?: string };
+import { putText, type Secrecy } from './put-text';
 
-function hiddenOptions(until: string | undefined): SetStringOptions {
-  const ending = until === undefined ? {} : { expiresAt: new Date(until) };
-  return { android: { isSensitive: true }, ios: { localOnly: true, ...ending } };
-}
-
-export async function putInClipboard(
-  text: string,
-  { isSecret = false, until }: Secrecy = {},
-): Promise<boolean> {
+export async function putInClipboard(text: string, secrecy: Secrecy = {}): Promise<boolean> {
   try {
-    return await (isSecret ? setStringAsync(text, hiddenOptions(until)) : setStringAsync(text));
+    return await putText(text, secrecy);
   } catch {
     return false;
   }
