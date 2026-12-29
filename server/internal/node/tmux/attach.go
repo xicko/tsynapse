@@ -64,10 +64,6 @@ func (s Server) SpareSize(ctx context.Context, client Client, spares bool) error
 	return nil
 }
 
-func (c Client) SparesSize() bool {
-	return c.ignoresSize
-}
-
 func (s Server) End(ctx context.Context, id string) error {
 	ending, err := s.Find(ctx, id)
 	if err != nil {

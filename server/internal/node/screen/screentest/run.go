@@ -192,12 +192,3 @@ func (r *Run) LastWord() string {
 		return ""
 	}
 }
-
-func (r *Run) IsShown() bool {
-	select {
-	case <-r.ended:
-		return false
-	default:
-		return true
-	}
-}

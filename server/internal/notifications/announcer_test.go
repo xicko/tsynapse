@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -42,6 +43,11 @@ func arrivedOften(app string, count int, age time.Duration) []arrival {
 		made = append(made, arrived(app, age))
 	}
 	return made
+}
+
+func (a announced) announce(ctx context.Context, arrived arrivals) {
+	news, _ := a.recognise(ctx, arrived)
+	a.tell(ctx, arrived, news)
 }
 
 func (a announced) arrive(t *testing.T, remaining int, items ...arrival) {
@@ -276,8 +282,8 @@ func TestTheHubSendsTheSummaryBeforeItStops(t *testing.T) {
 
 func TestAFailedSummaryIsLoggedWithoutItsText(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		logs := &printedtest.Buffer{}
-		a := newAnnouncer(refusingPush{}, &coretest.Devices{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)
+		logs := &logBuffer{}
+		a := announced{announcer: newAnnouncer(refusingPush{}, &coretest.Devices{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)}
 		a.announce(t.Context(), arrivals{sender: phone, items: arrivedOften("Chat", 4, time.Hour)})
 		a.end()
 		if logged := logs.String(); !strings.Contains(logged, "the queue is full") || strings.Contains(logged, "Chat") {

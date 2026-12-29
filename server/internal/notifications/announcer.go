@@ -78,11 +78,6 @@ func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echo
 	return made
 }
 
-func (a *announcer) announce(ctx context.Context, arrived arrivals) {
-	news, _ := a.recognise(ctx, arrived)
-	a.tell(ctx, arrived, news)
-}
-
 func (a *announcer) tell(ctx context.Context, arrived arrivals, news []arrival) {
 	sentAt := arrived.sentAt
 	if sentAt.IsZero() {

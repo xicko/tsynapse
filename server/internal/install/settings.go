@@ -27,9 +27,8 @@ const (
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
-	agentCapability   = "agent"
-	filesCapability   = "files"
-	foldersCapability = "folders"
+	agentCapability = "agent"
+	filesCapability = "files"
 
 	firstCapabilities   = "battery,wake,adb,power"
 	unnamedCapabilities = "battery,wake,adb"

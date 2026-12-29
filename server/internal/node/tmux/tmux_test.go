@@ -174,7 +174,7 @@ func TestAnotherScreenKeepsItsSize(t *testing.T) {
 	hasWidth := func(want string) func() bool {
 		return func() bool { return computer.Show("work:", "#{window_width}") == want }
 	}
-	if !hasWidth("150")() || !held.SparesSize() {
+	if !hasWidth("150")() || !held.ignoresSize {
 		t.Fatalf("the window is %s columns wide after a phone came, and the phone is %+v", computer.Show("work:", "#{window_width}"), held)
 	}
 	if _, err := phone.keys.WriteString("typed on the phone"); err != nil {
