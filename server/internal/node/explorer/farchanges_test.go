@@ -3,10 +3,16 @@
 package explorer
 
 import (
+	"io/fs"
+	"maps"
 	"os"
+	"path"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/node/servers/serverstest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -59,6 +65,53 @@ func TestAServerGetsFoldersAndNames(t *testing.T) {
 			}
 			if b.content("far/taken.txt") != "far/taken.txt" || b.content("far/dir/x") != "far/dir/x" {
 				t.Error("a file was replaced")
+			}
+		})
+	}
+}
+
+type sameInAnyCase struct {
+	servers.Session
+
+	names   []string
+	refuses string
+}
+
+func (s *sameInAnyCase) find(full string) int {
+	return slices.IndexFunc(s.names, func(name string) bool { return strings.EqualFold(name, path.Base(full)) })
+}
+
+func (s *sameInAnyCase) Look(full string) (fs.FileInfo, error) {
+	if s.find(full) < 0 {
+		return nil, fs.ErrNotExist
+	}
+	return nil, nil
+}
+
+func (s *sameInAnyCase) Rename(from, to string) error {
+	if s.find(to) >= 0 || path.Base(to) == s.refuses {
+		return fs.ErrExist
+	}
+	s.names[s.find(from)] = path.Base(to)
+	return nil
+}
+
+func TestAServerThatSeesNoCapitalsGetsThem(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		to, refuses string
+		want        []string
+	}{
+		"other letters":         {"Plain.txt", "", []string{"Plain.txt", "plain (2).txt"}},
+		"the second step fails": {"Plain.txt", "Plain.txt", []string{"plain.txt", "plain (2).txt"}},
+		"a taken name":          {"plain (2).txt", "", []string{"plain.txt", "plain (2).txt"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			server := &sameInAnyCase{names: []string{"plain.txt", "plain (2).txt"}, refuses: test.refuses}
+			err := remote{Session: server, ctx: t.Context()}.renameIn("/far", "plain.txt", test.to)
+			if isDone := test.want[0] == test.to; isDone != (err == nil) || !slices.Equal(server.names, test.want) {
+				t.Errorf("the names are %q, %v", server.names, err)
 			}
 		})
 	}

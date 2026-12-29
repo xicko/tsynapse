@@ -8,9 +8,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
+
+const mostNamesTried = 50
 
 func (r remote) newName(asked string) (string, error) {
 	return newNameWhere(asked, r.canSay)
@@ -106,10 +109,38 @@ func (r remote) rename(asked nodelink.ExplorerNamed, kept []string) (nodelink.Ex
 	if err := r.wantFree(folder, name, path.Base(real)); err != nil {
 		return nodelink.ExplorerEntry{}, err
 	}
-	if err := r.Rename(real, path.Join(folder, name)); err != nil {
+	if err := r.renameIn(folder, path.Base(real), name); err != nil {
 		return nodelink.ExplorerEntry{}, err
 	}
 	return r.told(path.Join(folder, name))
+}
+
+func (r remote) renameIn(folder, from, to string) error {
+	before, after := path.Join(folder, from), path.Join(folder, to)
+	err := r.Rename(before, after)
+	if err == nil || !strings.EqualFold(from, to) || errors.Is(err, servers.ErrUnreachable) {
+		return err
+	}
+	between, notFree := r.freeNameFor(folder, to)
+	if notFree != nil || r.Rename(before, between) != nil {
+		return err
+	}
+	if err := r.Rename(between, after); err != nil {
+		return errors.Join(err, r.Rename(between, before))
+	}
+	return nil
+}
+
+func (r remote) freeNameFor(folder, name string) (string, error) {
+	for number := 2; number <= mostNamesTried; number++ {
+		full := path.Join(folder, filename.Numbered(name, number))
+		if _, err := r.Look(full); errors.Is(err, fs.ErrNotExist) {
+			return full, nil
+		} else if err != nil {
+			return "", err
+		}
+	}
+	return "", errExists
 }
 
 func (r remote) mayHold(real string, kept []string) bool {
