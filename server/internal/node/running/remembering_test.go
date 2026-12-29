@@ -8,6 +8,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"os/signal"
 	"strconv"
 	"strings"
 	"syscall"
@@ -92,8 +94,16 @@ func TestACommandInATerminalHasATerminal(t *testing.T) {
 	}
 }
 
+func takesCtrlC(t *testing.T) {
+	t.Helper()
+	pressed := make(chan os.Signal, 1)
+	signal.Notify(pressed, os.Interrupt)
+	t.Cleanup(func() { signal.Stop(pressed) })
+}
+
 func TestCtrlCEndsTheCommandInATerminal(t *testing.T) {
 	t.Parallel()
+	takesCtrlC(t)
 	screen, seen := openScreen(t)
 	type outcome struct {
 		last string
