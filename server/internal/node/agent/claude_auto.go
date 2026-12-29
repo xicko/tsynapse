@@ -22,6 +22,7 @@ var claudeOwnDenials = []string{"hook", "permissionPromptTool"}
 type claudeActing struct {
 	isKnown    bool
 	isChanging bool
+	isPaused   bool
 	because    string
 }
 
@@ -45,7 +46,7 @@ func (r run) claudeModeOf(policy string) string {
 func (c *claudeConversation) isMeantToBeAuto() bool {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	return !c.run.isPlanning() && c.chosen.policy == policyAuto && !c.acting.isChanging
+	return !c.run.isPlanning() && c.chosen.policy == policyAuto && !c.acting.isChanging && !c.acting.isPaused
 }
 
 func (c *claudeConversation) isActingKnown() bool {
@@ -153,6 +154,32 @@ func (c *claudeConversation) entersAuto(ctx context.Context) error {
 	c.choose(func(chosen *choices) { chosen.policy = policyAuto })
 	c.acts(policyAsk, because)
 	return nil
+}
+
+func (c *claudeConversation) pauseAuto(ctx context.Context, isPaused bool) error {
+	c.mutex.Lock()
+	c.acting.isPaused = isPaused
+	isAuto := c.chosen.policy == policyAuto
+	c.mutex.Unlock()
+	switch {
+	case !isAuto:
+		return nil
+	case !isPaused:
+		return c.entersAuto(ctx)
+	}
+	err := c.demand(ctx, claudeModeRequest(claudeModes[policyAsk]))
+	if err != nil {
+		c.mutex.Lock()
+		c.acting.isPaused = false
+		c.mutex.Unlock()
+	}
+	return err
+}
+
+func (c *claudeConversation) isAutoPaused() bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.acting.isPaused
 }
 
 func (c *claudeConversation) wasDenied(line []byte) {

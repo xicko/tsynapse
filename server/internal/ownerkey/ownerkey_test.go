@@ -21,6 +21,8 @@ import (
 
 const action, subject = "test.action", "01a2b3"
 
+var question = ownerkey.Statement{Action: action, Subject: subject, About: "a session", Computer: "nDESK1CNTRL", ComputerName: "desk"}
+
 func encodedKey(t *testing.T, key any) []byte {
 	t.Helper()
 	encoded, err := x509.MarshalPKIXPublicKey(key)
@@ -46,16 +48,16 @@ func TestASignatureCountsOnceAndOnlyForWhatWasAsked(t *testing.T) {
 			s.Action, s.Subject = s.Action+s.Subject[:1], s.Subject[1:]
 		},
 	} {
-		asker := ownerkey.NewAsker("nDESK1CNTRL", "desk")
-		changed := asker.Ask(action, subject, "a session")
+		asker := &ownerkey.Asker{}
+		changed := asker.Ask(question)
 		change(&changed)
 		if err := asker.Agreed(action, subject, owner.Sign(t, changed), keys); !errors.Is(err, ownerkey.ErrNotSigned) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 
-	asker := ownerkey.NewAsker("nDESK1CNTRL", "desk")
-	asked := asker.Ask(action, subject, "a session")
+	asker := &ownerkey.Asker{}
+	asked := asker.Ask(question)
 	if err := asker.Agreed("test.other", subject, owner.Sign(t, asked), keys); !errors.Is(err, ownerkey.ErrNotAsked) {
 		t.Errorf("used for another action: %v", err)
 	}
@@ -66,7 +68,7 @@ func TestASignatureCountsOnceAndOnlyForWhatWasAsked(t *testing.T) {
 		t.Errorf("a second time: %v", err)
 	}
 	for name, allowed := range map[string][]ownerkey.PublicKey{"no key": nil, "an empty key": {{}}, "another key": {stranger.Key}} {
-		asked := asker.Ask(action, subject, "a session")
+		asked := asker.Ask(question)
 		if err := asker.Agreed(action, subject, owner.Sign(t, asked), allowed); !errors.Is(err, ownerkey.ErrNotSigned) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -78,13 +80,13 @@ func TestOnlyTheNewestQuestionCountsAndNotForLong(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		owner := ownerkeytest.NewPhone(t)
 		keys := []ownerkey.PublicKey{owner.Key}
-		asker := ownerkey.NewAsker("nDESK1CNTRL", "desk")
-		first := asker.Ask(action, subject, "a session")
-		asker.Ask(action, subject, "a session")
+		asker := &ownerkey.Asker{}
+		first := asker.Ask(question)
+		asker.Ask(question)
 		if err := asker.Agreed(action, subject, owner.Sign(t, first), keys); !errors.Is(err, ownerkey.ErrNotSigned) {
 			t.Errorf("the question before: %v", err)
 		}
-		late := asker.Ask(action, subject, "a session")
+		late := asker.Ask(question)
 		<-time.After(ownerkey.Lifetime)
 		if err := asker.Agreed(action, subject, owner.Sign(t, late), keys); !errors.Is(err, ownerkey.ErrNotAsked) {
 			t.Errorf("too late: %v", err)

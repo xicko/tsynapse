@@ -16,6 +16,8 @@ const (
 	policyAuto     = "auto"
 )
 
+var titles = map[string]string{claudeName: claudeTitle, codexName: codexTitle}
+
 type provider interface {
 	name() string
 	models(ctx context.Context, program, version string) (offered, error)
@@ -36,6 +38,7 @@ type conversation interface {
 	send(said prompt) error
 	interrupt() error
 	adjust(ctx context.Context, wanted choices) error
+	pauseAuto(ctx context.Context, isPaused bool) error
 	choices() choices
 	receive(line []byte)
 	leave()

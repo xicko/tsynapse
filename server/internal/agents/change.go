@@ -103,8 +103,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
-		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage ||
-		!bytes.Equal(c.session.Loops, before.Loops)
+		!sameMoment(c.session.WithoutChecksSince, before.WithoutChecksSince) || c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
@@ -152,7 +151,9 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		HelpersRevision:   c.session.HelpersRevision,
 		Directory:         c.session.Directory,
 		SuggestedMessage:  c.session.SuggestedMessage,
-		Loops:             c.session.Loops,
+
+		WithoutChecksSince: c.session.WithoutChecksSince,
+		ChecksEvent:        c.session.ChecksEvent,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -195,6 +196,7 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	if err := c.loseHelpers(ctx, detail); err != nil {
 		return err
 	}
+	c.loseWithoutChecks()
 	c.note(state, "", detail)
 	c.session.EndedAt = &c.now
 	c.session.Failure, c.session.Unanswered, c.session.Background, c.session.SuggestedMessage = "", "", 0, ""

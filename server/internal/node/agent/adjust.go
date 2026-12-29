@@ -81,6 +81,9 @@ func (s *session) adjust(ctx context.Context, wanted choices) (event int64, err 
 	defer cancel()
 	defer context.AfterFunc(s.context, cancel)()
 	before := talk.choices()
+	if wanted.policy != before.policy {
+		s.checkAgain(whileRunning, checksAgainDetail)
+	}
 	err = talk.adjust(whileRunning, wanted)
 	event = s.tellChange(before, talk.choices())
 	if errors.Is(err, errNeedsRestart) {
@@ -237,7 +240,7 @@ func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
 		}
 		c.choose(func(chosen *choices) { chosen.effort = wanted.effort })
 	}
-	if wanted.policy == policyAuto && (isPolicyChange || wanted.model != now.model) {
+	if wanted.policy == policyAuto && !c.isAutoPaused() && (isPolicyChange || wanted.model != now.model) {
 		return c.entersAuto(ctx)
 	}
 	if isPolicyChange && !c.keepsForThePlan(wanted.policy) {

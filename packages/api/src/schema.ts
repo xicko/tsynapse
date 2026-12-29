@@ -1534,6 +1534,41 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/without-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Let the agent of a session work without checks until its program ends */
+    readonly post: operations['let-agent-skip-checks'];
+    /** Turn the checks of a session on again */
+    readonly delete: operations['let-agent-check-again'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/without-checks/question': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask the computer of a session what the owner has to sign, so that the agent works without checks */
+    readonly post: operations['ask-owner-for-agent-without-checks'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-skills': {
     readonly parameters: {
       readonly query?: never;
@@ -6243,6 +6278,8 @@ export interface components {
        * @enum {string}
        */
       readonly withoutAuto?: 'model' | 'program' | 'refused' | 'computer';
+      /** @description Set while the agent runs every command and changes every file without asking, because the owner allowed it with a fingerprint. Gone with the program of the agent, at a usage limit and with another approval policy */
+      readonly withoutChecks?: components['schemas']['AgentWithoutChecks'];
       /** @description The Git worktree of its own in which the agent works, instead of in the folder */
       readonly worktree?: components['schemas']['AgentWorktree'];
     };
@@ -6689,6 +6726,10 @@ export interface components {
       readonly title: string;
       readonly url: string;
     };
+    readonly AgentWithoutChecks: {
+      /** Format: date-time */
+      readonly since: string;
+    };
     readonly AgentWorkerNews: {
       readonly branch?: string;
       readonly computer: string;
@@ -6905,6 +6946,10 @@ export interface components {
        * @description The message of the agent to look at
        */
       readonly sequence?: number;
+    };
+    readonly AskOwnerInputBody: {
+      /** @description The key of the owner on this phone, in the form that its keystore gives */
+      readonly publicKey: string;
     };
     readonly AuditEntry: {
       readonly action: string;
@@ -9027,6 +9072,12 @@ export interface components {
        */
       readonly readAt: string;
     };
+    readonly OwnerQuestion: {
+      /** @description The program on the computer with which an administrator allows the key. Missing when the key is allowed */
+      readonly program?: string;
+      /** @description What the phone shows and signs. Missing while the computer does not allow this key */
+      readonly statement?: components['schemas']['Statement'];
+    };
     readonly Package: {
       /**
        * @description What it is for Homebrew, or store for a program that winget takes from the Microsoft Store
@@ -10007,6 +10058,10 @@ export interface components {
        */
       readonly takenAt: string;
     };
+    readonly SkipChecksInputBody: {
+      /** @description The statement, signed with the key of the owner */
+      readonly signature: string;
+    };
     readonly SoughtComputer: {
       /** @description Its address on the tailnet */
       readonly address: string;
@@ -10034,6 +10089,24 @@ export interface components {
       /** @description One session starts for each target */
       readonly targets: readonly components['schemas']['AgentTarget'][] | null;
       readonly title?: string;
+    };
+    readonly Statement: {
+      /** @description The same in words that the phone shows */
+      readonly about: string;
+      /** @description What the owner agrees to, such as a policy for a session */
+      readonly action: string;
+      /** @description The Tailscale id of the computer that asks */
+      readonly computer: string;
+      readonly computerName: string;
+      /** @description Counts once */
+      readonly number: string;
+      /** @description The id of what it happens to */
+      readonly subject: string;
+      /**
+       * Format: int64
+       * @description Seconds since 1970 by the clock of the computer that asks
+       */
+      readonly until: number;
     };
     readonly StoppedAgents: {
       /**
@@ -10821,6 +10894,7 @@ export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWatch = components['schemas']['AgentWatch'];
 export type AgentWholePullRequest = components['schemas']['AgentWholePullRequest'];
+export type AgentWithoutChecks = components['schemas']['AgentWithoutChecks'];
 export type AgentWorkerNews = components['schemas']['AgentWorkerNews'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
@@ -10835,6 +10909,7 @@ export type AppTrial = components['schemas']['AppTrial'];
 export type AppTurn = components['schemas']['AppTurn'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AskOpinionInputBody = components['schemas']['AskOpinionInputBody'];
+export type AskOwnerInputBody = components['schemas']['AskOwnerInputBody'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
 export type BackupKeeper = components['schemas']['BackupKeeper'];
@@ -11001,6 +11076,7 @@ export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type OtherPrograms = components['schemas']['OtherPrograms'];
+export type OwnerQuestion = components['schemas']['OwnerQuestion'];
 export type Package = components['schemas']['Package'];
 export type PackageFile = components['schemas']['PackageFile'];
 export type PackageList = components['schemas']['PackageList'];
@@ -11099,9 +11175,11 @@ export type Settings = components['schemas']['Settings'];
 export type SettleAnswerInputBody = components['schemas']['SettleAnswerInputBody'];
 export type ShareInputBody = components['schemas']['ShareInputBody'];
 export type ShelfPlace = components['schemas']['ShelfPlace'];
+export type SkipChecksInputBody = components['schemas']['SkipChecksInputBody'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
+export type Statement = components['schemas']['Statement'];
 export type StoppedAgents = components['schemas']['StoppedAgents'];
 export type SummaryApp = components['schemas']['SummaryApp'];
 export type SummaryAppList = components['schemas']['SummaryAppList'];
@@ -14583,6 +14661,107 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentTurnList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'let-agent-skip-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['SkipChecksInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'let-agent-check-again': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ask-owner-for-agent-without-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AskOwnerInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['OwnerQuestion'];
         };
       };
       /** @description Error */

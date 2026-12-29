@@ -46,8 +46,9 @@ var (
 )
 
 type session struct {
-	id  string
-	run int64
+	id    string
+	run   int64
+	title string
 
 	directory     string
 	copy          workingCopy
@@ -109,6 +110,8 @@ type session struct {
 	running      nodelink.AgentRunning
 	acting       nodelink.AgentActing
 	repeats      map[string]string
+	planning     *atomic.Bool
+	skipsChecks  bool
 	halted       string
 	haltTimer    *pausable
 	stopping     chan struct{}
@@ -151,12 +154,14 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 		turn:     turn,
 		withdraw: withdraw,
 		skills:   noSkills(),
+		planning: &atomic.Bool{},
 		begunAt:  time.Now(),
 	}
 }
 
 func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string, attached []attached) error {
 	s.remember(request.MessageID)
+	s.title = titles[provider.name()]
 	settings := s.runOf(program, request, directory)
 	launched, err := provider.launch(settings)
 	if err != nil {
@@ -196,6 +201,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 func (s *session) runOf(program string, request nodelink.AgentStart, directory string) run {
 	planning := &atomic.Bool{}
 	planning.Store(request.Plans)
+	s.planning = planning
 	settings := run{
 		sessionID:   s.id,
 		attachments: s.attachments.folderOf(s.id),
@@ -267,6 +273,7 @@ func (s *session) conclude(process *process) {
 	if s.missing.Load() {
 		s.add(nodelink.AgentEvent{Kind: "error", Text: missingReason}, true)
 	}
+	s.stopSkipping(endOfSkipping)
 	s.tellOfLostWork()
 	s.tellOfLostHelpers()
 	s.noteTurn(false)
@@ -398,6 +405,7 @@ func (s *session) enter(state string) {
 	if state == stateIdle && !s.isHalting() && !s.limited.IsZero() {
 		until := s.limited
 		event.Detail, event.WaitsUntil = limitDetail, &until
+		s.stopSkippingAtLimit()
 	}
 	s.limited = time.Time{}
 	if state == stateIdle {
@@ -488,6 +496,9 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
 	}
 	if s.mayRepeat(asked) {
+		return nodelink.AgentDecision{Allowed: true}
+	}
+	if s.maySkip(asked) {
 		return nodelink.AgentDecision{Allowed: true}
 	}
 	select {

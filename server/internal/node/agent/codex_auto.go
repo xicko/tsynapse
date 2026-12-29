@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -19,15 +20,24 @@ const (
 var codexReviewers = []string{codexReviews, "guardian_subagent"}
 
 type codexReview struct {
-	missing string
-	told    string
+	missing  string
+	told     string
+	isPaused bool
 }
 
 func (c *codexConversation) reviewer(policy string) string {
-	if policy != policyAuto || c.review.missing != "" || c.run.isPlanning() {
+	if policy != policyAuto || c.review.isPaused || c.review.missing != "" || c.run.isPlanning() {
 		return codexReviewer
 	}
 	return codexReviews
+}
+
+func (c *codexConversation) pauseAuto(_ context.Context, isPaused bool) error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.review.isPaused = isPaused
+	c.hasNewPolicy = c.hasNewPolicy || c.chosen.policy == policyAuto
+	return nil
 }
 
 func (c *codexConversation) losesReviewer(asked string, failure error) bool {
@@ -89,7 +99,7 @@ func (c *codexConversation) isReviewedNow(params json.RawMessage) {
 
 func (c *codexConversation) tellsReviewer() {
 	switch {
-	case c.chosen.policy != policyAuto || c.run.isPlanning():
+	case c.chosen.policy != policyAuto || c.review.isPaused || c.run.isPlanning():
 	case slices.Contains(codexReviewers, c.review.told):
 		c.run.report.acts(policyAuto, "")
 	case c.review.missing != "":

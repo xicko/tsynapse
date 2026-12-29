@@ -16,7 +16,7 @@ const (
 
 func mayReadNotifications(session store.AgentSession) bool {
 	policy := mostOf(session)
-	return policy != readOnlyPolicy && policy != autoPolicy
+	return policy != readOnlyPolicy && policy != autoPolicy && !skipsChecks(session)
 }
 
 func (s *Service) areNotificationsReadable(ctx context.Context) (bool, error) {

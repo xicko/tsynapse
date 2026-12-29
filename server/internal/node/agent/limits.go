@@ -40,6 +40,7 @@ func (s *session) holds(until time.Time) {
 		return
 	}
 	s.limited = until
+	s.stopSkippingAtLimit()
 	isLong := clock.Until(until) > longestHold
 	if isLong {
 		s.enter(stateIdle)

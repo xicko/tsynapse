@@ -412,7 +412,8 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 			return err
 		}
 		made.session.Run++
-		made.session.SettingsEvent = made.session.NodeEvent
+		made.session.SettingsEvent, made.session.ChecksEvent = made.session.NodeEvent, made.session.NodeEvent
+		made.loseWithoutChecks()
 		made.session.AgentIdle = false
 		made.session.State = stateStarting
 		made.session.NodeInstance = ""

@@ -41,22 +41,15 @@ func (s Statement) SignedBytes() []byte {
 }
 
 type Asker struct {
-	computer string
-	name     string
-	mu       sync.Mutex
-	open     []Statement
+	mu   sync.Mutex
+	open []Statement
 }
 
-func NewAsker(computer, name string) *Asker { return &Asker{computer: computer, name: name} }
-
-func (a *Asker) Ask(action, subject, about string) Statement {
-	number := make([]byte, numberSize)
-	_, _ = rand.Read(number)
-	asked := Statement{
-		Action: action, Subject: subject, About: about, Computer: a.computer, ComputerName: a.name,
-		Number: number, Until: clock.Now().Add(Lifetime).Unix(),
-	}
-	a.take(action, subject)
+func (a *Asker) Ask(asked Statement) Statement {
+	asked.Number = make([]byte, numberSize)
+	_, _ = rand.Read(asked.Number)
+	asked.Until = clock.Now().Add(Lifetime).Unix()
+	a.take(asked.Action, asked.Subject)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.open = append(a.open, asked)

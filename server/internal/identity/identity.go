@@ -1,6 +1,7 @@
 package identity
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -129,4 +130,16 @@ func (p Policy) Allows(caller Caller) bool {
 	return caller.Login != "" && slices.ContainsFunc(p.Logins, func(login string) bool {
 		return strings.EqualFold(login, caller.Login)
 	})
+}
+
+func (t Tailscale) Self(ctx context.Context) (id, name string, err error) {
+	status, err := t.client.StatusWithoutPeers(ctx)
+	if err != nil {
+		return "", "", fmt.Errorf("ask tailscale for this device: %w", err)
+	}
+	if status.Self == nil {
+		return "", "", errors.New("tailscale does not know this device")
+	}
+	name, _, _ = strings.Cut(status.Self.DNSName, ".")
+	return string(status.Self.ID), cmp.Or(name, status.Self.HostName), nil
 }

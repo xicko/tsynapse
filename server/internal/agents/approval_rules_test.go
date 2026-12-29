@@ -242,7 +242,7 @@ func TestInAutoNothingIsAllowedAlways(t *testing.T) {
 	coretest.WantStatus(t, b.allowAlways(approvalID, workshop), http.StatusUnprocessableEntity)
 }
 
-func (b *rulesBench) exec(statement string) {
+func (b *bench) exec(statement string) {
 	b.t.Helper()
 	if _, err := b.fixture.Dependencies.Database.Exec(b.t.Context(), statement); err != nil {
 		b.t.Fatal(err)

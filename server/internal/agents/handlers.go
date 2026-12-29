@@ -437,7 +437,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Question:       row.IsQuestion,
 
 		SuggestedMessage: row.SuggestedMessage,
-		Rewound:          rewoundParts(row),
+		WithoutChecks:    withoutChecksOf(row),
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

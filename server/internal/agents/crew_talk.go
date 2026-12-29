@@ -169,6 +169,8 @@ func (s *Service) mayWriteTo(ctx context.Context, asking seat, worker store.Agen
 		return crewRefusalError(name + " has not started yet, because its computer is not ready.")
 	case !s.isLinked(worker.NodeID):
 		return crewRefusalError("The computer of " + name + " is not connected now, so the message cannot reach it.")
+	case skipsChecks(worker):
+		return crewRefusalError(name + " may do everything without asking now, so only the owner can write to it. Wait until it asks again.")
 	case reachOf(worker.ApprovalPolicy) > reachOf(mostOf(asking.session)):
 		return crewRefusalError(name + " " + policyWords[worker.ApprovalPolicy] + ", which is more than you may do. Only the owner can write to it, or change that.")
 	}

@@ -3998,6 +3998,10 @@
             ],
             "type": "string"
           },
+          "withoutChecks": {
+            "$ref": "#/components/schemas/AgentWithoutChecks",
+            "description": "Set while the agent runs every command and changes every file without asking, because the owner allowed it with a fingerprint. Gone with the program of the agent, at a usage limit and with another approval policy"
+          },
           "worktree": {
             "$ref": "#/components/schemas/AgentWorktree",
             "description": "The Git worktree of its own in which the agent works, instead of in the folder"
@@ -4990,6 +4994,19 @@
         ],
         "type": "object"
       },
+      "AgentWithoutChecks": {
+        "additionalProperties": false,
+        "properties": {
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since"
+        ],
+        "type": "object"
+      },
       "AgentWorkerNews": {
         "additionalProperties": false,
         "properties": {
@@ -5452,6 +5469,21 @@
         },
         "required": [
           "provider"
+        ],
+        "type": "object"
+      },
+      "AskOwnerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "publicKey": {
+            "contentEncoding": "base64",
+            "description": "The key of the owner on this phone, in the form that its keystore gives",
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey"
         ],
         "type": "object"
       },
@@ -10763,6 +10795,20 @@
         ],
         "type": "object"
       },
+      "OwnerQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "program": {
+            "description": "The program on the computer with which an administrator allows the key. Missing when the key is allowed",
+            "type": "string"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/Statement",
+            "description": "What the phone shows and signs. Missing while the computer does not allow this key"
+          }
+        },
+        "type": "object"
+      },
       "Package": {
         "additionalProperties": false,
         "properties": {
@@ -13355,6 +13401,21 @@
         ],
         "type": "object"
       },
+      "SkipChecksInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "signature": {
+            "contentEncoding": "base64",
+            "description": "The statement, signed with the key of the owner",
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
+        "required": [
+          "signature"
+        ],
+        "type": "object"
+      },
       "SoughtComputer": {
         "additionalProperties": false,
         "properties": {
@@ -13450,6 +13511,50 @@
         "required": [
           "prompt",
           "targets"
+        ],
+        "type": "object"
+      },
+      "Statement": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "The same in words that the phone shows",
+            "type": "string"
+          },
+          "action": {
+            "description": "What the owner agrees to, such as a policy for a session",
+            "type": "string"
+          },
+          "computer": {
+            "description": "The Tailscale id of the computer that asks",
+            "type": "string"
+          },
+          "computerName": {
+            "type": "string"
+          },
+          "number": {
+            "contentEncoding": "base64",
+            "description": "Counts once",
+            "type": "string"
+          },
+          "subject": {
+            "description": "The id of what it happens to",
+            "type": "string"
+          },
+          "until": {
+            "description": "Seconds since 1970 by the clock of the computer that asks",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "subject",
+          "about",
+          "computer",
+          "computerName",
+          "number",
+          "until"
         ],
         "type": "object"
       },
@@ -20716,6 +20821,150 @@
           }
         },
         "summary": "List the turns of an agent session whose changes can be shown",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/without-checks": {
+      "delete": {
+        "operationId": "let-agent-check-again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Turn the checks of a session on again",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "let-agent-skip-checks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkipChecksInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let the agent of a session work without checks until its program ends",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/without-checks/question": {
+      "post": {
+        "operationId": "ask-owner-for-agent-without-checks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskOwnerInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerQuestion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask the computer of a session what the owner has to sign, so that the agent works without checks",
         "tags": [
           "agents"
         ]

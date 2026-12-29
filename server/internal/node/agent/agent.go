@@ -29,6 +29,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/node/unfinished"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/ownerkey"
 	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
@@ -99,6 +100,7 @@ type Executor struct {
 	queue          *heavy.Queue
 	queueProgram   string
 	requests       *filerequests.Requests
+	consent        *ownerConsent
 	news           chan struct{}
 	answering      sync.Mutex
 
@@ -137,6 +139,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		skillPlaces:  skills.UsualPlaces,
 		cachePlaces:  leftovers.UsualCaches,
 		pageShelves:  skillPages,
+		consent:      &ownerConsent{place: ownerkey.ThisComputer, self: node.NewTailnet(settings).Self},
 		sites:        sites.NewKeeper(node.NewTailnet(settings), logger),
 		skillSearch:  newSkillSearch(),
 		skillAbility: newSkillAbility(),

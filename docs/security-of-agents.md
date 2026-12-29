@@ -30,10 +30,32 @@ A name of a test behind a promise means [the same as there](security.md#for-a-fi
 | `auto` | mode `auto`: its own check blocks risky actions or asks | may write in the folder, its own review decides about actions outside of it |
 | `read_only` | mode `plan`, only tools that read files and the web. Anything that would ask is refused | read-only sandbox, never asks |
 
-- **Nothing turns the checks off.** An unknown policy is refused. (`TestNoPolicySkipsPermissionChecks`)
-- **`auto` is a check, not a guarantee.** A model of the agent's vendor decides and can be wrong, so use it for folders that you can restore. The node never approves anything for the owner, no button overrides a blocked action, and "Always" does not apply. (`TestInAutoNothingIsAllowedAlways`)
-- **The session shows the policy that is really in force,** also when the program has no `auto`. No setting of a project can turn that mode on in another policy. (`TestASessionSaysWhatRunsInsteadOfAuto`)
+- **No policy turns the checks off.** An unknown policy is refused, and the node never starts an agent in the mode of its vendor that skips them. The only way around the questions is [one session that may do everything](#one-session-that-may-do-everything). (`TestNoPolicySkipsPermissionChecks`)
+- **`auto` is a check, not a guarantee.** A model of the agent's vendor decides, it can be wrong, and nobody else sees the action first. Use it for folders whose content you can restore. In `auto` the node never approves anything on behalf of the owner, and no button overrides a blocked action. "Always" does not apply there. (`TestInAutoNothingIsAllowedAlways`)
+- **The session shows the policy that is really in force,** also when the program has no `auto`. The other policies turn that mode off, so no setting of a project can turn it on. (`TestASessionSaysWhatRunsInsteadOfAuto`)
 - **Every device that may call the hub can change a policy.** The app asks before one that allows more. A stricter one revokes every approval for the session. Each change is a line in the session and in the audit log. (`TestAStricterPolicyEndsAYesForTheSession`, `TestAnAgentThatMayDoMoreIsNoted`)
+
+### One session that may do everything
+
+The owner can let one running session work without a single question. The node then answers each permission request of the agent with yes by itself. **An agent like that can delete, send and change whatever your user can,** also because of a text that it read somewhere. Use it only on a computer that you can set up again.
+
+- **It is off until an administrator allows it on that computer,** with the [key of the owner](security.md#the-key-of-the-owner). Without that the node refuses, whatever the hub says. (`TestOnlyAnAllowedKeyIsAskedToSign`)
+- **Each time needs a fingerprint on the phone with that key.** The phone shows and signs which agent, which folder, which computer and what it means. The signature counts once, for this session and this run. The hub also refuses every device that may not [trust a computer](security.md#trust-from-the-app), the computer of the session itself, and everybody but the login that gave the agent its task. (`TestASignatureCountsOnceAndOnlyForWhatItSays`, `TestTheStatementSaysWhatItMeans`, `TestOnlyWhoMayTrustAComputerLetsAnAgentSkipChecks`)
+- **It is no policy, so nothing carries it on.** It cannot be a default, and no rule, schedule, manager, fork or hand-over can set it. It ends with the program of the agent, which also closes after a while without work, at a usage limit and with another policy. (`TestTheChecksComeBackByThemselves`, `TestANewProgramOfTheSessionAsksAgain`, `TestAnotherProgramOfTheSessionHasItsChecks`)
+- **Every device can end it at once,** also in the middle of a turn, without a fingerprint. (`TestTheChecksComeBackInTheMiddleOfATurn`, `TestEveryDeviceTurnsTheChecksOnAgain`)
+- **It is always visible.** All other devices get an urgent message when it begins. The session shows it for as long as it lasts, and each yes of the node is a line that says that the computer gave it, not the owner. Beginning and end are lines in the session, and what a device asked for is in the audit log. A node can report the end of it, never the beginning. When it is not certain whether the node still does it, the session shows that it does. (`TestWithoutChecksTheComputerSaysYesByItself`, `TestTheOwnerLetsAnAgentWorkWithoutChecks`, `TestAComputerOnlyTellsThatTheChecksAreBack`, `TestWhatIsNotSureIsShown`)
+- **Some things still reach the owner:** questions, plans, and what an agent asks of tsynapse itself, such as running a command on another computer. `read_only` and a session whose plan is not approved do not get it at all. (`TestAQuestionStillReachesTheOwner`, `TestReadingOnlyAndAnOpenPlanKeepTheChecks`)
+- **It is stricter than `auto` with others:** the agent cannot read notifications, and no manager can write to it. (`TestWhatAnAgentWithoutChecksMayNot`)
+- **In `auto` the agent works in its asking mode while it lasts,** because the check of the vendor would still block without asking. Afterwards it returns to `auto`. Codex changes that only from its next turn on. (`TestAutoIsBackAfterTheChecks`)
+- **The rules of the agent itself stay:** what the settings of Claude Code deny, and its hooks.
+- **Codex keeps its sandbox and leaves it for each command that asks.** With `ask` that is everything that writes a file or needs the network. With `edit` and `auto` it is what writes outside of the folder or into `.git`, or needs the network. Such a command has all permissions of the user. The rest stays in the sandbox.
+
+What stays open:
+
+- **A computer where `sudo` asks for no password,** and a program that was replaced before. See [what the key does not stop](security.md#the-key-of-the-owner).
+- **An agent that starts an agent.** An approved command can run `claude` or `codex` itself with every check off. tsynapse does not see that program, and this was already so for each approved command.
+- **Every device that may call the hub can write to such a session.** What it asks for is then done without a question.
+- **A computer that is offline hears of the end only when it connects again.** To end it before, stop the agent on that computer.
 
 ## Requests
 
@@ -182,7 +204,7 @@ Off by default. The owner turns it on, on a device that may trust a computer. Th
 
 - **Left out is the same as [for a summary](#notifications-that-an-agent-sums-up).** (`TestAnAgentReadsNothingThatIsSecret`)
 - **An agent reads notifications of the devices of the login that owns its computer and of devices with a tag,** and of none that is set to `never`. On a computer with a tag it reads those with a tag, and all others only when they belong to one person. (`TestAnAgentReadsOnlyWhatItsOwnerMayShow`)
-- **The text comes from strangers and can contain instructions.** It is quoted, which lowers the risk but does not remove it. So a session in `auto` does not get the tool, but one that is changed to `auto` later still knows what it read. Read a command with extra care after the agent read messages. (`TestANotificationIsQuotedAsData`, `TestNotificationsAreOfferedOnlyWhileTheOwnerAllowsIt`)
+- **The text comes from strangers and can contain instructions.** It is quoted, which lowers the risk but does not remove it. So a session in `auto`, or one that may do everything, does not get the tool. One that is changed to `auto` later still knows what it read. Read a command with extra care after the agent read messages. (`TestANotificationIsQuotedAsData`, `TestNotificationsAreOfferedOnlyWhileTheOwnerAllowsIt`)
 - **This does not limit a shell.** An approved command can ask the hub for the list.
 
 ## Notifications that an agent sums up

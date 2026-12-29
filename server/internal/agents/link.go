@@ -138,7 +138,8 @@ func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error
 	c.takeRunning(event.Running)
 	c.takeSuggestion(event.SuggestedMessage)
 	c.takeActing(event.Acting, at)
-	if err := errors.Join(c.takeTasks(event.Tasks), c.takeLoops(event.Loops)); err != nil {
+	c.heedChecks(event)
+	if err := c.takeTasks(event.Tasks); err != nil {
 		return err
 	}
 	if told, isKnown := toldSettings(event.Settings); isKnown {
@@ -440,6 +441,7 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 		if !isActive(session.State) || session.NodeInstance == instance || session.Run == run || isUnlaunched(*session) {
 			return nil
 		}
+		made.loseWithoutChecks()
 		if session.State == stateIdle && session.ResumeToken != "" {
 			made.loseBackground(lostBackground, made.now)
 			return made.loseHelpers(ctx, lostHelpers)

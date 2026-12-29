@@ -33,7 +33,7 @@ SELECT * FROM agent_sessions WHERE id = $1 FOR UPDATE;
 -- name: ListRunningAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE node_id = sqlc.arg('node_id')
-    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND (resume_token = '' OR background > 0 OR helpers > 0)))
+    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND (resume_token = '' OR background > 0 OR helpers > 0 OR without_checks_since IS NOT NULL)))
     AND node_instance <> sqlc.arg('node_instance')
 ORDER BY id;
 
@@ -125,7 +125,8 @@ SET state = $2,
     helpers_revision = $36,
     directory = $37,
     suggested_message = $38,
-    loops = $39,
+    without_checks_since = $39,
+    checks_event = $40,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1

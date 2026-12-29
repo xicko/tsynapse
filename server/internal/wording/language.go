@@ -34,6 +34,10 @@ func Nearest(wanted string) Language {
 	return Language(index)
 }
 
+func (l Language) Tag() string {
+	return tags[l].String()
+}
+
 func joined(said, answered map[string]string) map[string]string {
 	all := maps.Clone(said)
 	maps.Copy(all, answered)
