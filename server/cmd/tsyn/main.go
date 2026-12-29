@@ -28,38 +28,6 @@ import (
 
 const deliveryPatience = 15 * time.Second
 
-const usage = `tsyn connects the computers and phones on a tailnet.
-
-Usage:
-  tsyn hub            run the hub
-  tsyn node           run a node that links this computer to the hub
-  tsyn news           print what is new from other devices, for the desktop app
-  tsyn deliver        send and download files for the desktop app
-  tsyn send           send files to a device, or to all of them
-  tsyn copy           share a text with the clipboards of all your devices
-  tsyn paste          print what was copied last on any of them
-  tsyn find-hub       list the hubs on the devices of this tailnet, as JSON
-  tsyn install        run the node whenever this computer is on
-  tsyn uninstall      remove the node and everything that belongs to it
-  tsyn migrate        prepare the database for this version, as the hub does at its start
-  tsyn backup         write the data of the hub to standard output
-  tsyn backups        list the backups that the hub keeps
-  tsyn copies         list the copies of backups on this computer, or write one to a file
-  tsyn restore        read a backup from standard input
-  tsyn health         ask the hub on this computer if it is ready
-  tsyn status         print how the hub on this computer is doing
-  tsyn tell           run a command and tell your devices when it has ended
-  tsyn watch-agents   let agents in terminals tell your devices when they wait or are done
-  tsyn owner-key      let the key of your phone allow what an agent may never allow itself
-  tsyn heavy          run a heavy command when it is its turn on this computer
-  tsyn try-limit      start a load, limit it like an agent and print what it took
-  tsyn openapi        print the API description
-  tsyn licenses       print the licenses of the programs inside
-  tsyn version        print the version
-
-"tsyn install --help" lists the options of a command.
-`
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := run(ctx, os.Args[1:], os.Stdin, os.Stdout)
@@ -89,6 +57,9 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 	switch {
 	case !isKnown:
 		return fmt.Errorf("there is no command %q. \"tsyn --help\" lists all of them", command)
+	case len(arguments) == 2 && isHelp(arguments[1]):
+		explain(output, command, "")
+		return nil
 	case len(arguments) > 1:
 		return fmt.Errorf("%s takes no options", command)
 	default:
@@ -97,10 +68,10 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 }
 
 var withoutOptions = map[string]func(ctx context.Context, input io.Reader, output io.Writer) error{
-	"":         printText(usage),
-	"help":     printText(usage),
-	"--help":   printText(usage),
-	"-h":       printText(usage),
+	"":         printText(usage()),
+	"help":     printText(usage()),
+	"--help":   printText(usage()),
+	"-h":       printText(usage()),
 	"licenses": printText(licenses.Text()),
 	"version": func(_ context.Context, _ io.Reader, output io.Writer) error {
 		_, err := fmt.Fprintln(output, thisProgram.release)

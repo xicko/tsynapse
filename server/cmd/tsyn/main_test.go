@@ -3,13 +3,18 @@ package main
 import (
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agenthooks"
 	"github.com/xicko/tsynapse/server/internal/node/find"
+	"github.com/xicko/tsynapse/server/internal/node/throttle/trial"
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 )
 
 func useOwnFolders(t *testing.T) {
@@ -147,6 +152,33 @@ func TestACommandThatDoesNotExistIsNamed(t *testing.T) {
 			continue
 		}
 		if err == nil || !strings.Contains(err.Error(), test.problem) || output.Len() > 0 {
+			t.Errorf("%s: %v, %q", name, err, output.String())
+		}
+	}
+}
+
+func TestEveryCommandSaysWhatItDoes(t *testing.T) {
+	t.Parallel()
+	hidden := []string{agenthooks.Command, tmux.LauncherCommand, trial.LoadCommand, "", "help", "--help", "-h"}
+	known := slices.Concat(slices.Collect(maps.Keys(commands)), slices.Collect(maps.Keys(withoutOptions)))
+	var listed []string
+	for _, group := range describedGroups {
+		for _, command := range group.commands {
+			listed = append(listed, command.name)
+			if !slices.Contains(known, command.name) {
+				t.Errorf("%s is listed and does not exist", command.name)
+			}
+		}
+	}
+	for _, name := range known {
+		if !slices.Contains(hidden, name) && !slices.Contains(listed, name) {
+			t.Errorf("%s is not listed", name)
+		}
+	}
+	for _, name := range []string{"install", "find-hub", "health", "version", "hub"} {
+		var output strings.Builder
+		err := run(t.Context(), []string{name, "--help"}, strings.NewReader(""), &output)
+		if err != nil || !strings.HasPrefix(output.String(), "Usage: tsyn "+name) || !strings.Contains(output.String(), ".\n") {
 			t.Errorf("%s: %v, %q", name, err, output.String())
 		}
 	}

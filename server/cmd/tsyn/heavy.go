@@ -18,9 +18,25 @@ import (
 
 const tryLater = 75
 
+const heavyDescription = `Usage: tsyn heavy [--alone] -- command...
+
+Runs a command that keeps many processors busy, such as a build or a whole test
+suite, when it is its turn. Such commands run one after the other on this
+computer, so that it stays usable. It prints what the command prints and ends with
+its exit code. It needs neither the hub nor the node.
+
+  tsyn heavy -- make test
+  tsyn heavy --alone -- ./measure.sh
+
+`
+
 func runHeavy(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	var work heavy.Work
-	options := newOptions("heavy [--alone] -- command", os.Stderr)
+	options := newOptions("heavy", os.Stderr)
+	options.Usage = func() {
+		_, _ = io.WriteString(os.Stderr, heavyDescription)
+		options.PrintDefaults()
+	}
 	options.BoolVar(&work.Alone, "alone", false, "run no other heavy command beside this one, for a measurement")
 	if err := options.Parse(arguments); err != nil {
 		return err

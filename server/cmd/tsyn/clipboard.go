@@ -42,7 +42,7 @@ var errOtherLetters = errors.New("only a text in UTF-8 can be shared, and this o
 func runCopy(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	options := newOptions("copy", output)
 	hub := options.String("hub", "", hubOption)
-	isSecret := options.Bool("secret", false, "send it although it is a password, a key or a one-time code")
+	isSecret := options.Bool("secret", false, "send it even if it is a password, a key or a one-time code")
 	options.Usage = func() {
 		_, _ = io.WriteString(output, copyDescription)
 		options.PrintDefaults()

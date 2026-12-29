@@ -56,6 +56,7 @@ var errStrayArgument = errors.New("does not belong here, see --help")
 func newOptions(name string, output io.Writer) *flag.FlagSet {
 	options := flag.NewFlagSet("tsyn "+name, flag.ContinueOnError)
 	options.SetOutput(output)
+	options.Usage = func() { explainOptions(options, name) }
 	return options
 }
 
@@ -73,14 +74,14 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 	var chosen install.Options
 	options := newOptions("install", output)
 	options.StringVar(&chosen.Hub, "hub", "", "the `address` of the hub, such as http://hub.example.ts.net:7420")
-	options.StringVar(&chosen.HubDevice, "hub-device", "", "refuse every other device than the one with this `id`")
-	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use here, a `list` of battery, wake, adb, power, terminal, agent, notifications, files and folders (default battery,wake,adb,power for a new installation)")
+	options.StringVar(&chosen.HubDevice, "hub-device", "", "the `id` of the hub in Tailscale. The node then refuses every other device")
+	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use on this computer, a `list` of battery, wake, adb, power, terminal, agent, notifications, files and folders (default battery,wake,adb,power for a new installation)")
 	options.StringVar(&chosen.AgentRoots, "agent-roots", "", "the `folders` where coding agents may work, separated by commas")
 	options.StringVar(&chosen.ReceiveDir, "receive-dir", "", "the `folder` for files that are sent to this computer")
-	options.StringVar(&chosen.KeepBackups, "keep-backups", "", "`true` or false: let a phone that belongs to you choose this computer to keep copies of the backups of the hub (default true)")
+	options.StringVar(&chosen.KeepBackups, "keep-backups", "", "`true` or false: let your phone choose this computer to keep copies of the backups of the hub (default true)")
 	options.StringVar(&chosen.StayAwake, "stay-awake", "", "`true` or false: keep this computer awake while an agent works, a terminal is in use or a file arrives (default true)")
-	options.StringVar(&chosen.Update, "update", "", "`true` or false: follow the hub to its version when nothing runs here (default true)")
-	options.StringVar(&chosen.ReleaseKey, "release-key", "", "the public `keys` that may sign a later update, separated by commas. The script of the hub names them")
+	options.StringVar(&chosen.Update, "update", "", "`true` or false: update to the version of the hub when nothing runs here (default true)")
+	options.StringVar(&chosen.ReleaseKey, "release-key", "", "the public `keys` that may sign a later update, separated by commas. The install command of the hub fills them in")
 	options.StringVar(&chosen.WhenBusy, "when-busy", "", "`what` to do when an agent, a terminal or a transfer would end: wait until it is done, end it now, or stop without a change (default: ask, and stop with exit code 75 where nobody can be asked)")
 	if err := parse(options, arguments); err != nil {
 		return err

@@ -111,7 +111,7 @@ show_room() {
       $1 == "volume" && index($2, volumes) == 1 { data += bytes($4) }
       END {
         if (NR == 0) exit 1
-        printf "tsynapse: Docker holds %s for it: %s of releases, %s of Postgres and %s of data\n", \
+        printf "tsynapse: the hub takes %s of disk space: %s for releases, %s for Postgres and %s for data\n", \
           shown(releases + postgres + data), shown(releases), shown(postgres), shown(data)
-      }' || say 'Docker does not say how much room the hub takes'
+      }' || say 'Docker does not say how much disk space the hub takes'
 }

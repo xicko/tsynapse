@@ -195,14 +195,14 @@ func readSendOptions(arguments []string, output io.Writer) (sendOptions, error) 
 		_, _ = io.WriteString(output, sendDescription)
 		options.PrintDefaults()
 	}
-	options.StringVar(&chosen.to, "to", "", "the `name` of the device that shall get the files, or its first letters")
-	options.BoolVar(&chosen.asks, "ask", false, "list the devices and ask which one shall get the files. The entry in \"Send to\" of the Explorer uses it")
+	options.StringVar(&chosen.to, "to", "", "the `name` of the device that gets the files, or its first letters")
+	options.BoolVar(&chosen.asks, "ask", false, "list the devices and ask which one gets the files, as \"Send to\" in the Windows Explorer does")
 	options.StringVar(&chosen.name, "name", "", "the `name` that the file or the folder gets there")
 	options.Func("keep", "delete it from the hub after this `time`, such as 12h or 7d (default: keep it)", func(text string) (err error) {
 		chosen.keep, err = readKeep(text)
 		return err
 	})
-	options.BoolVar(&chosen.again, "again", false, "send it although the same file was sent before")
+	options.BoolVar(&chosen.again, "again", false, "send it even if the same file was sent before")
 	options.DurationVar(&chosen.patience, "patience", usualPatience, "how `long` to try again while nothing moves")
 	options.StringVar(&chosen.hub, "hub", "", "the `address` of the hub (default: the one of the node on this computer)")
 	for rest := arguments; ; {

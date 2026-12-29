@@ -19,14 +19,30 @@ const (
 	limitsOfALoad    = "100,75,50,25,0,50"
 	limitOfACommand  = "50"
 	shortestTryLimit = time.Second
+
+	tryLimitDescription = `Usage: tsyn try-limit [options] [-- command...]
+
+Shows how well the limit for agents works on this computer. It keeps all
+processors busy for about half a minute, limits that load to one share after the
+other and prints what it really took. With a command it limits that command until
+it ends.
+
+  tsyn try-limit
+  tsyn try-limit --limits 25 -- make test
+
+`
 )
 
 var errLimits = errors.New("the limits are numbers from 0 to 100 with commas between them, for example 75,50,25")
 
 func runTryLimit(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	options := newOptions("try-limit [options] [-- command]", output)
-	limits := options.String("limits", "", "limits in percent, one after the other (default "+limitsOfALoad+", for a command "+limitOfACommand+")")
-	length := options.Duration("each", 5*time.Second, "how long each limit is measured")
+	options := newOptions("try-limit", output)
+	options.Usage = func() {
+		_, _ = io.WriteString(output, tryLimitDescription)
+		options.PrintDefaults()
+	}
+	limits := options.String("limits", "", "the limits in `percent`, one after the other (default "+limitsOfALoad+", for a command "+limitOfACommand+")")
+	length := options.Duration("each", 5*time.Second, "how `long` each limit is measured")
 	inTurns := options.Bool("turns", false, "stop and continue the load in short turns, as on a Mac, also where the system has something better")
 	if err := options.Parse(arguments); err != nil {
 		return err

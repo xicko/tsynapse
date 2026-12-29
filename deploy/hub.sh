@@ -5,12 +5,13 @@ umask 077
 usage='The tsynapse hub of this computer.
 
   hub.sh install [<login>]     install this release, or update to it. Without a
-                               login it belongs to the owner of this computer.
-                               In the folder of an app for Macs, add that app
+                               login it belongs to the login that this computer
+                               has in Tailscale. In the folder of an app for
+                               Macs, add that app
   hub.sh start                 start the hub, also after a change in hub.env
   hub.sh stop                  stop the hub
   hub.sh status                show what runs, how the hub is doing and how much
-                               room it takes in Docker
+                               disk space it takes
   hub.sh logs                  follow the log of the hub
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer,
@@ -19,7 +20,7 @@ usage='The tsynapse hub of this computer.
   hub.sh backup                save the database and the files in one file that
                                can go to another computer. The hub also saves
                                its data by itself, see Settings in the app
-  hub.sh keep <number>         keep this many of these files, 7 without a choice
+  hub.sh keep <number>         keep this many of these files, 7 at first
   hub.sh backups               list both kinds of backups
   hub.sh restore <backup>      put a backup in the place of what the hub holds,
                                and save that first. --without-backup loses it,

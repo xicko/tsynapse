@@ -66,7 +66,7 @@ test('a Postgres that somebody else fetched by its name stays', async (t) => {
   assert.deepEqual(computer.postgres, [first, second]);
 });
 
-test('the status says how much room Docker takes for this hub alone', async (t) => {
+test('the status says how much disk space this hub alone takes', async (t) => {
   const computer = await computerWith(t, 'v1');
   const usedPostgres = computer.postgres[0].split('sha256:')[1].slice(0, 12);
   computer.change({
@@ -83,11 +83,11 @@ test('the status says how much room Docker takes for this hub alone', async (t) 
   });
   assert.match(
     succeeded(computer.hub('status')),
-    /^tsynapse: Docker holds 2\.9 GB for it: 1\.0 GB of releases, 449 MB of Postgres and 1\.5 GB of data$/m,
+    /^tsynapse: the hub takes 2\.9 GB of disk space: 1\.0 GB for releases, 449 MB for Postgres and 1\.5 GB for data$/m,
   );
 });
 
-test('the status of a hub does not need the answer about the room', async (t) => {
+test('the status of a hub does not need the answer about the disk space', async (t) => {
   const computer = await computerWith(t, 'v1');
-  assert.match(succeeded(computer.hub('status')), /Docker does not say how much room/);
+  assert.match(succeeded(computer.hub('status')), /Docker does not say how much disk space/);
 });

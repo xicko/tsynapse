@@ -22,7 +22,7 @@ keep_mac_app() {
   fi
   rm -rf "$home/macos.old"
   if ! docker create --name "$opened" "tsynapse-hub:$1" >/dev/null; then
-    say "the app for Macs of $1 could not be kept. Macs stay as they are until a Mac adds one"
+    say "the app for Macs of $1 could not be kept. Macs get no update of it until you add an app for Macs, see hub.sh --help"
     return
   fi
   docker cp "$opened:/usr/share/tsynapse/programs" "$home/macos.old" >/dev/null || rm -rf "$home/macos.old"
