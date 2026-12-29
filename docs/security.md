@@ -363,6 +363,7 @@ A computer accepts files only with `files`, which is off at first.
 - **A file is downloaded as `application/octet-stream` with `nosniff`.** To look at one, its type comes from its content, out of a fixed list, and the answer runs nothing. HTML has a locked page. A PDF comes without that policy, because Chrome does not show one with it. (`TestDownloadHeaders`, `TestTheTypeComesFromTheContent`)
 - **A PDF on a phone is read in a web view of its own,** because a PDF can be made to break its reader. The page has no address of the hub and gets only parts of this one file. Scripts inside a PDF do not run. A link has no address in the page: the app opens it, after a question that shows the address.
 - **That page locks itself,** because the web view of Expo cannot keep it from files of the app or from other pages. A content security policy lets it load only its own scripts and styles, and the Navigation API refuses every other page, both before it reads the PDF. An iPhone before iOS 26.2 lacks the second lock. Neither holds against a PDF that breaks out of the web engine itself.
+- **A small picture costs little, whoever made the large one.** Before a picture is drawn, on the hub or on a computer, its size is read. It has at most 65,535 pixels on a side and 160 MB in memory, and a JPEG has at most 100 scans. A larger one is shown without a small picture. (`TestAPictureThatCostsTooMuchIsNotDrawn`)
 
 ### Synced folders
 

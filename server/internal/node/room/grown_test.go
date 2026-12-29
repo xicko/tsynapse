@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -90,21 +91,23 @@ func TestASearchThatWasCutOffNamesNothing(t *testing.T) {
 
 func TestOnlyALowDiskIsSearchedAndOnceADay(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		var free, searches, grown int64 = 400, 0, 72 * gigabyte
+		var free, searches, grown atomic.Int64
+		free.Store(400)
+		grown.Store(72 * gigabyte)
 		watcher := New()
 		watcher.places = func(context.Context, string) []place { return []place{{folder: "/home/me", role: nodelink.DiskHome}} }
 		watcher.measure = func(string) (diskspace.Space, error) {
-			return diskspace.Space{Free: free * gigabyte, Total: 500 * gigabyte}, nil
+			return diskspace.Space{Free: free.Load() * gigabyte, Total: 500 * gigabyte}, nil
 		}
 		watcher.freeable = func(context.Context, string) (int64, bool) { return 0, false }
 		watcher.growth.search = func(_ context.Context, since time.Time) (Grown, error) {
-			searches++
-			return Grown{Folder: "/home/me/reports", Bytes: grown, Since: since}, nil
+			searches.Add(1)
+			return Grown{Folder: "/home/me/reports", Bytes: grown.Load(), Since: since}, nil
 		}
-		isAsked := false
+		var isAsked atomic.Bool
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		go watcher.FindWhatGrew(ctx, func() bool { return isAsked })
+		go watcher.FindWhatGrew(ctx, isAsked.Load)
 		for _, step := range []struct {
 			name     string
 			change   func()
@@ -112,12 +115,12 @@ func TestOnlyALowDiskIsSearchedAndOnceADay(t *testing.T) {
 			searches int64
 			hasGrown bool
 		}{
-			{name: "enough space", change: func() { isAsked = true }, passes: 48 * time.Hour},
-			{name: "low, but nobody may ask", change: func() { free, isAsked = 11, false }, passes: time.Hour},
-			{name: "low", change: func() { isAsked = true }, passes: 20 * time.Hour, searches: 1, hasGrown: true},
+			{name: "enough space", change: func() { isAsked.Store(true) }, passes: 48 * time.Hour},
+			{name: "low, but nobody may ask", change: func() { free.Store(11); isAsked.Store(false) }, passes: time.Hour},
+			{name: "low", change: func() { isAsked.Store(true) }, passes: 20 * time.Hour, searches: 1, hasGrown: true},
 			{name: "still low the next day", change: func() {}, passes: 10 * time.Hour, searches: 2, hasGrown: true},
-			{name: "only a little is new", change: func() { grown = gigabyte }, passes: 24 * time.Hour, searches: 3},
-			{name: "enough space again", change: func() { free, grown = 300, 72*gigabyte }, passes: 48 * time.Hour, searches: 3},
+			{name: "only a little is new", change: func() { grown.Store(gigabyte) }, passes: 24 * time.Hour, searches: 3},
+			{name: "enough space again", change: func() { free.Store(300); grown.Store(72 * gigabyte) }, passes: 48 * time.Hour, searches: 3},
 		} {
 			step.change()
 			var disks []nodelink.Disk
@@ -128,8 +131,8 @@ func TestOnlyALowDiskIsSearchedAndOnceADay(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if _, isKnown := watcher.Grown(); searches != step.searches || isKnown != step.hasGrown || disks[0].HasGrown != step.hasGrown {
-				t.Errorf("%s: %d searches, want %d, and the report is %+v", step.name, searches, step.searches, disks[0])
+			if _, isKnown := watcher.Grown(); searches.Load() != step.searches || isKnown != step.hasGrown || disks[0].HasGrown != step.hasGrown {
+				t.Errorf("%s: %d searches, want %d, and the report is %+v", step.name, searches.Load(), step.searches, disks[0])
 			}
 		}
 	})

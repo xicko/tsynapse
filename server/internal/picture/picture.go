@@ -20,6 +20,7 @@ import (
 
 const (
 	thumbnailSide    = 320
+	longestSide      = 1<<16 - 1
 	thumbnailQuality = 80
 	decodedLimit     = 160 << 20
 	exifReach        = 128 << 10
@@ -62,6 +63,9 @@ func Shrink(content io.ReaderAt, size int64, mediaType string) ([]byte, error) {
 	whole := func() io.Reader { return io.NewSectionReader(content, 0, size) }
 	if _, err := Measure(whole(), mediaType); err != nil {
 		return nil, err
+	}
+	if mediaType == "image/jpeg" && !isJPEGAffordable(whole()) {
+		return nil, ErrTooDetailed
 	}
 	picture, err := formats[mediaType].decode(whole())
 	if err != nil {
@@ -110,7 +114,7 @@ func distance(first, second uint32) uint32 {
 }
 
 func affordable(measured image.Config) bool {
-	if measured.Width < 1 || measured.Height < 1 {
+	if min(measured.Width, measured.Height) < 1 || max(measured.Width, measured.Height) > longestSide {
 		return false
 	}
 	perPixel := int64(4)
