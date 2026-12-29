@@ -355,6 +355,7 @@ type AgentSession struct {
 	OpinionChanges     bool
 	Goal               []byte
 	StoppedLoops       []byte
+	WasWorker          bool
 }
 
 type AgentTemplate struct {

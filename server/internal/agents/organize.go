@@ -45,6 +45,7 @@ type wishes struct {
 	role     *string
 
 	newProject string
+	mayLead    bool
 }
 
 func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
@@ -66,6 +67,11 @@ func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) 
 	}
 	if wanted.leads() {
 		if err := s.needPhoneToTakeOver(ctx, sessionID); err != nil {
+			return nil, problem(err)
+		}
+	}
+	if wanted.project != nil || wanted.role != nil {
+		if wanted.mayLead, err = s.mayChooseManagers(ctx); err != nil {
 			return nil, problem(err)
 		}
 	}

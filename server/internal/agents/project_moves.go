@@ -90,12 +90,12 @@ func (a *arrangement) move(ctx context.Context, session store.AgentSession, want
 		return store.AgentSession{}, errQuestionApart
 	}
 	if wanted.project != nil {
-		if err := a.moveTo(ctx, session, *wanted.project); err != nil {
+		if err := a.moveTo(ctx, session, *wanted.project, wanted.mayLead); err != nil {
 			return store.AgentSession{}, err
 		}
 	}
 	if wanted.newProject != "" {
-		if err := a.makeFor(ctx, session, wanted.newProject); err != nil {
+		if err := a.makeFor(ctx, session, wanted); err != nil {
 			return store.AgentSession{}, err
 		}
 	}
@@ -104,7 +104,7 @@ func (a *arrangement) move(ctx context.Context, session store.AgentSession, want
 		return store.AgentSession{}, fmt.Errorf("read a moved agent session: %w", err)
 	}
 	if wanted.role != nil {
-		if err := a.give(ctx, moved, *wanted.role); err != nil {
+		if err := a.give(ctx, moved, *wanted.role, wanted.mayLead || wanted.leads()); err != nil {
 			return store.AgentSession{}, err
 		}
 		moved.IsWorker = *wanted.role == roleWorker
@@ -117,9 +117,9 @@ func (a *arrangement) move(ctx context.Context, session store.AgentSession, want
 	return moved, nil
 }
 
-func (a *arrangement) moveTo(ctx context.Context, session store.AgentSession, wanted string) error {
+func (a *arrangement) moveTo(ctx context.Context, session store.AgentSession, wanted string, mayLead bool) error {
 	if wanted == "" {
-		if err := a.queries.LetGoOfAgentSession(ctx, session.ID); err != nil {
+		if err := a.queries.LetGoOfAgentSession(ctx, store.LetGoOfAgentSessionParams{ID: session.ID, MayLead: mayLead}); err != nil {
 			return fmt.Errorf("give a session back to its folder: %w", err)
 		}
 		return a.settle(ctx, site{nodeID: session.NodeID, directory: session.Directory})
@@ -138,10 +138,10 @@ func (a *arrangement) moveTo(ctx context.Context, session store.AgentSession, wa
 	if project.Kind == projectOfSession {
 		return errOneSession
 	}
-	return wrapped(a.queries.PlaceAgentSession(ctx, store.PlaceAgentSessionParams{ID: session.ID, ProjectID: id, ProjectChosen: true}), "move a session")
+	return wrapped(a.queries.PlaceAgentSession(ctx, store.PlaceAgentSessionParams{ID: session.ID, ProjectID: id, ProjectChosen: true, MayLead: mayLead}), "move a session")
 }
 
-func (a *arrangement) give(ctx context.Context, session store.AgentSession, role string) error {
+func (a *arrangement) give(ctx context.Context, session store.AgentSession, role string, mayLead bool) error {
 	if session.ProjectID == nil {
 		return errNoProjectYet
 	}
@@ -154,7 +154,7 @@ func (a *arrangement) give(ctx context.Context, session store.AgentSession, role
 		return errStaysManager
 	}
 	err = a.queries.PlaceAgentSession(ctx, store.PlaceAgentSessionParams{
-		ID: session.ID, ProjectID: project.ID, ProjectChosen: session.ProjectChosen, IsWorker: role == roleWorker,
+		ID: session.ID, ProjectID: project.ID, ProjectChosen: session.ProjectChosen, IsWorker: role == roleWorker, MayLead: mayLead,
 	})
 	if err != nil {
 		return fmt.Errorf("give a session its role: %w", err)
@@ -225,7 +225,7 @@ func (a *arrangement) appoint(ctx context.Context, project store.AgentProject, s
 	if _, err := a.queries.OrganizeAgentSession(ctx, wishes{role: new(roleManager)}.in(session)); err != nil {
 		return fmt.Errorf("take a manager from the archive: %w", err)
 	}
-	return a.give(ctx, session, roleManager)
+	return a.give(ctx, session, roleManager, true)
 }
 
 func (a *arrangement) pin(ctx context.Context, project store.AgentProject, pinned bool) error {

@@ -11,7 +11,7 @@ A project groups the sessions that work on the same thing, on any computer. The 
   - From a session, with "New project" under "Move to a project". The project has only its name, and the session belongs to it because the owner moved it there. It goes when its last session leaves, so Undo leaves nothing behind.
   - In a folder, with "New project" where an agent starts. The folder identifies the project from the first moment, and later its Git remote as well, so every session there lands in it. It is in the list as soon as it has a session. A folder that belongs to a project already is refused, and so is one with several repositories.
 - **Changes by the owner win.** A name, a move, a merge and the choice of a manager are kept, whatever a computer reports later.
-- **The `role` of a session** is `manager`, `worker` or empty. Only the hub sets it, never a text of an agent. A project never has two managers. If nobody chose one, the hub prefers a session that a person started over a scheduled one, and a running one over one that ended (`queries.sql`). After a hand-over the next agent is the manager.
+- **The `role` of a session** is `manager`, `worker` or empty. Only the hub sets it, never a text of an agent. A project never has two managers. If nobody chose one, the hub prefers a session that a person started over a scheduled one, and a running one over one that ended (`queries.sql`). After a hand-over the next agent is the manager. The hub never chooses a session by itself that was a worker (`was_worker`), unless a device that [may approve](../security-of-agents.md#what-a-computer-needs-the-phone-for) took it out of the project.
 
 ## The tools of a manager
 

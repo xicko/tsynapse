@@ -210,7 +210,7 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 		Title: titleFor(title, next.rule.Target, folder), Prompt: shortHandOver(c.session.Provider),
 		Model: next.rule.Model, Effort: next.rule.Effort, ApprovalPolicy: next.policy, Plan: plan,
 		CreatedBy: c.session.CreatedBy, Now: c.now, Attachments: next.attachments, BegunBy: begunByHandOver,
-		ProjectID: c.session.ProjectID, ProjectChosen: c.session.ProjectChosen, IsWorker: c.session.IsWorker,
+		ProjectID: c.session.ProjectID, ProjectChosen: c.session.ProjectChosen, IsWorker: c.session.IsWorker, WasWorker: c.session.WasWorker,
 		IsQuestion: c.session.IsQuestion, AskedLogin: c.session.AskedLogin, AskedTags: c.session.AskedTags,
 		TitleBy: writerOfTitle(title, c.session.TitleBy),
 	})

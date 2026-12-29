@@ -73,7 +73,7 @@ INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
     project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags, opinion_of, opinion_at, opinion_on, opinion_changes,
-    conversation_from, title_by
+    conversation_from, title_by, was_worker
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
@@ -82,7 +82,7 @@ INSERT INTO agent_sessions (
     sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at'),
     sqlc.arg('is_question'), sqlc.arg('asked_login'), sqlc.arg('asked_tags'),
     sqlc.narg('opinion_of'), sqlc.arg('opinion_at'), sqlc.narg('opinion_on'), sqlc.arg('opinion_changes'),
-    sqlc.arg('conversation_from'), sqlc.arg('title_by')
+    sqlc.arg('conversation_from'), sqlc.arg('title_by'), sqlc.arg('was_worker')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -1164,10 +1164,13 @@ WHERE session.node_id = $1 AND session.directory = $2 AND NOT session.project_ch
 ORDER BY session.id;
 
 -- name: PlaceAgentSession :exec
-UPDATE agent_sessions SET project_id = sqlc.arg('project_id')::uuid, project_chosen = $2, is_worker = $3 WHERE id = $1;
+UPDATE agent_sessions SET project_id = sqlc.arg('project_id')::uuid, project_chosen = $2, is_worker = $3,
+    was_worker = (was_worker OR is_worker) AND NOT sqlc.arg('may_lead')::boolean
+WHERE id = $1;
 
 -- name: LetGoOfAgentSession :exec
-UPDATE agent_sessions SET project_chosen = false, is_worker = false WHERE id = $1;
+UPDATE agent_sessions SET project_chosen = false, is_worker = false, was_worker = (was_worker OR is_worker) AND NOT sqlc.arg('may_lead')::boolean
+WHERE id = $1;
 
 -- name: MoveAgentSessions :exec
 UPDATE agent_sessions SET project_id = sqlc.arg('into')::uuid, project_chosen = project_chosen OR sqlc.arg('chosen')::boolean
@@ -1198,7 +1201,7 @@ RETURNING project.id;
 
 -- name: ElectAgentManagers :many
 WITH vacant AS (
-    SELECT project.id FROM agent_projects AS project
+    SELECT project.id, project.kind FROM agent_projects AS project
     WHERE NOT EXISTS (
         SELECT 1 FROM agent_sessions AS manager
         WHERE manager.id = project.manager_id AND manager.project_id = project.id AND NOT manager.archived AND NOT manager.is_worker
@@ -1208,7 +1211,7 @@ WITH vacant AS (
     FROM agent_sessions AS session
     JOIN vacant ON vacant.id = session.project_id
     LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
-    WHERE NOT session.archived AND NOT session.is_worker AND session.opinion_of IS NULL
+    WHERE NOT session.archived AND NOT session.is_worker AND session.opinion_of IS NULL AND (NOT session.was_worker OR vacant.kind = 'session')
     ORDER BY session.project_id,
         session.begun_by NOT IN ('schedule', 'repair') DESC,
         session.forked_from IS NULL DESC,

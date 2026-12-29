@@ -172,12 +172,12 @@ func isFree(ctx context.Context, queries *store.Queries, found site) error {
 	return nil
 }
 
-func (a *arrangement) makeFor(ctx context.Context, session store.AgentSession, name string) error {
-	project, err := a.create(ctx, projectOfFolder, name, "")
+func (a *arrangement) makeFor(ctx context.Context, session store.AgentSession, wanted wishes) error {
+	project, err := a.create(ctx, projectOfFolder, wanted.newProject, "")
 	if err != nil {
 		return err
 	}
-	return a.moveTo(ctx, session, project.ID.String())
+	return a.moveTo(ctx, session, project.ID.String(), wanted.mayLead)
 }
 
 func (s *Service) wishForProject(wanted *wishes, name string) error {

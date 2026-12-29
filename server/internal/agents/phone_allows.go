@@ -107,14 +107,26 @@ func (s *Service) needPhoneToLead(ctx context.Context, sessionID uuid.UUID) erro
 }
 
 func (s *Service) needPhoneToTakeOver(ctx context.Context, sessionID uuid.UUID) error {
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return err
+	}
 	managers, err := s.queries.ListAgentManagers(ctx, []uuid.UUID{sessionID})
 	if err != nil {
 		return fmt.Errorf("look for the manager of a project: %w", err)
 	}
-	if len(managers) > 0 {
+	if len(managers) > 0 && !session.WasWorker {
 		return nil
 	}
 	return s.needPhoneToLead(ctx, sessionID)
+}
+
+func (s *Service) mayChooseManagers(ctx context.Context) (bool, error) {
+	err := s.consents.Need(ctx, core.Consent{Kind: managerConsent, Quiet: true})
+	if core.HasProblem(err, core.NeedsPhone) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (s *Service) needPhoneToInstruct(ctx context.Context, wanted *SaveAgentInstructionsInput) error {
