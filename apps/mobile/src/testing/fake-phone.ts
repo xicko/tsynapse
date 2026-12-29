@@ -21,6 +21,8 @@ import type {
   WirelessAdbState,
 } from 'tsynapse-native';
 
+import { changesOfFiles, resetFileJobs } from './fake-file-jobs.ts';
+
 const settled: ServiceState = {
   notificationsAllowed: true,
   approvalsPassDoNotDisturb: false,
@@ -172,6 +174,7 @@ export function resetPhone() {
   phone.bubbleLock = undefined;
   phone.unsentAnswers = [];
   phone.places = [];
+  resetFileJobs();
   phone.folders = {};
   phone.nfc = 'missing';
   phone.sticker = [];
@@ -487,6 +490,7 @@ export const tsynapseNative: TsynapseNative = {
     },
     addressOf: (placeId, path) => Promise.resolve(`file:///${placeId}/${path}`),
     thumbnail: () => Promise.resolve(null),
+    ...changesOfFiles,
     openAllFilesAccess: () => open('all files'),
   },
   updates: {
