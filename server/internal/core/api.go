@@ -65,9 +65,12 @@ func Problem(status int, kind, detail string) error {
 	return &huma.ErrorModel{Type: ProblemType(kind), Status: status, Title: http.StatusText(status), Detail: detail}
 }
 
-const NeedsPhone = "needs-phone"
+const (
+	ThisComputer = "this computer"
 
-const ThisComputer = "this computer"
+	NoAccess    = "no-access"
+	AccessTaken = "the access of this device was taken away. Another device can give it back"
+)
 
 func TooOld(computer, doWhat string) string {
 	return fmt.Sprintf("tsynapse on %s is too old to %s. Update it under Devices.", computer, doWhat)

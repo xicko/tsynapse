@@ -150,6 +150,7 @@ type Device struct {
 	Language        wording.Language
 
 	BelongsToOther bool
+	HasNoAccess    bool
 }
 
 type Devices interface {

@@ -2367,6 +2367,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/access': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Let a phone use the hub again */
+    readonly put: operations['give-device-access'];
+    readonly post?: never;
+    /** Refuse everything that a lost phone asks the hub, end what it has open, and send it no messages. Only its owner can do it, from another device */
+    readonly delete: operations['take-device-access'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/activity': {
     readonly parameters: {
       readonly query?: never;
@@ -8060,6 +8078,8 @@ export interface components {
       readonly version: string;
     };
     readonly Device: {
+      /** @description The hub refuses this phone and sends it no messages, until another device gives the access back. Missing while it has access */
+      readonly accessTaken?: components['schemas']['TakenAccess'];
       readonly addresses: readonly string[];
       readonly battery?: components['schemas']['Battery'];
       /** @description True when its owner may not use this hub. The hub does nothing to such a device by itself */
@@ -10824,6 +10844,12 @@ export interface components {
       /** @description The state from the look */
       readonly state: string;
     };
+    readonly TakenAccess: {
+      /** Format: date-time */
+      readonly at: string;
+      /** @description The name of the device on which somebody took it away */
+      readonly by: string;
+    };
     readonly TapInputBody: {
       /** @description What the sticker holds */
       readonly code: string;
@@ -11881,6 +11907,7 @@ export type SummaryAppList = components['schemas']['SummaryAppList'];
 export type Tag = components['schemas']['Tag'];
 export type TagTap = components['schemas']['TagTap'];
 export type TakeBackInputBody = components['schemas']['TakeBackInputBody'];
+export type TakenAccess = components['schemas']['TakenAccess'];
 export type TapInputBody = components['schemas']['TapInputBody'];
 export type TemperatureVitals = components['schemas']['TemperatureVitals'];
 export type Terminal = components['schemas']['Terminal'];
@@ -17188,6 +17215,64 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Device'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'give-device-access': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'take-device-access': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

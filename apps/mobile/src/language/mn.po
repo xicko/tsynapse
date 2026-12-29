@@ -1636,6 +1636,16 @@ msgstr "{name}-г хадгаллаа"
 msgid "{name} started"
 msgstr "{name} эхэллээ"
 
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "{name} still has access"
+msgstr "{name} хаб ашиглах эрхтэй хэвээр байна"
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "{name} still has no access"
+msgstr "{name} хаб ашиглах эрхгүй хэвээр байна"
+
 #: apps/mobile/src/features/files/file-facts.ts
 msgid "{name} takes it as soon as it is connected, unless the file expires first."
 msgstr "{name} холбогдмогцоо үүнийг авна, харин файлын хугацаа түрүүлж дуусвал авахгүй."
@@ -8129,9 +8139,24 @@ msgstr "GitHub-ийн хариу: {0}"
 msgid "GitHub still checks whether it can be merged. Try again in a moment."
 msgstr "GitHub merge хийж болох эсэхийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу."
 
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Give {name} its access back"
+msgstr "{name} утсанд эрхийг нь буцааж өгөх"
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Give {name} its access back?"
+msgstr "{name} утсанд эрхийг нь буцааж өгөх үү?"
+
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
 msgid "Give a star to what you want to keep. Without one it is deleted with the output of its session."
 msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол session-ийнхоо гаралттай хамт устана."
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Give back"
+msgstr "Буцааж өгөх"
 
 #: apps/mobile/src/features/hub-status/app-trial.tsx
 msgid "Give it to all"
@@ -8144,6 +8169,11 @@ msgstr "Одоо бүгдэд өгөх"
 #: apps/mobile/src/features/hub-status/app-trial.tsx
 msgid "Give it to all phones anyway?"
 msgstr "Гэсэн ч бүх утсанд өгөх үү?"
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Give its access back"
+msgstr "Эрхийг нь буцааж өгөх"
 
 #: apps/mobile/src/features/remote/quick-actions.ts
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
@@ -9010,9 +9040,19 @@ msgstr "шалтгаанаа хэлээгүй"
 msgid "It gets everything on the hub, not encrypted. Whoever can read its disk can read it all."
 msgstr "Хаб дээрх бүх зүйлийг шифрлээгүй хэлбэрээр авна. Дискийг нь уншиж чадах хүн бүгдийг уншиж чадна."
 
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "It gets no messages and approves nothing, even if it is off now. The phone, its files and your tailnet stay open."
+msgstr "Унтраалттай байсан ч мессеж авахгүй, юу ч зөвшөөрч чадахгүй болно. Харин утас өөрөө, доторх файл болон таны tailnet нээлттэй үлдэнэ."
+
 #: apps/mobile/src/features/pages/offer-page.ts
 msgid "It gets the message when it is on again within a day."
 msgstr "Нэг өдрийн дотор асвал мессежийг хүлээж авна."
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "It gets your messages again and can approve what agents ask for. Do this when you have it in your hand."
+msgstr "Утас таны мессежийг дахин авч, агентуудын хүсэлтийг зөвшөөрч чаддаг болно. Утас таны гарт байгаа үед л үүнийг хийгээрэй."
 
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 msgid "It goes into the pull request that is open."
@@ -10621,6 +10661,11 @@ msgstr "Хайж байна…"
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 msgid "looks like a secret"
 msgstr "нууц мэдээлэл шиг харагдаж байна"
+
+#: apps/mobile/src/features/devices/lost-phone.tsx
+#, fuzzy
+msgid "Lost phone"
+msgstr "Алдсан утас"
 
 #: apps/mobile/src/features/agents/efforts.ts
 msgid "Low"
@@ -12681,6 +12726,11 @@ msgstr "холболтгүй"
 #: apps/mobile/src/palette/device-entries.ts
 msgid "Offline"
 msgstr "Холболтгүй"
+
+#: apps/mobile/src/features/devices/ring-rows.tsx
+#, fuzzy
+msgid "Offline now, so it may not ring"
+msgstr "Холбогдоогүй тул дуугарахгүй байж магадгүй"
 
 #: apps/mobile/src/features/remote/obstacles.ts
 msgid "Offline since {since}."
@@ -16989,6 +17039,11 @@ msgstr "Утас унтаж байхад Tailscale"
 msgid "Take another"
 msgstr "Өөр наалт авах"
 
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Take away"
+msgstr "Хасах"
+
 #: apps/mobile/src/features/agents/sessions/waiting-list.tsx
 #: apps/mobile/src/features/agents/voice/dictation.ts
 #: apps/mobile/src/features/nodes/trust.tsx
@@ -17005,9 +17060,29 @@ msgstr "Буцааж авах: {message}"
 msgid "Take it back"
 msgstr "Буцааж авах"
 
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Take its access away"
+msgstr "Эрхийг нь хасах"
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Take the access of {name} away"
+msgstr "{name} утасны эрхийг хасах"
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Take the access of {name} away?"
+msgstr "{name} утасны эрхийг хасах уу?"
+
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Take the message that is suggested"
 msgstr "Санал болгосон мессежийг авах"
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "Taken away on {by}, {ago}"
+msgstr "{by} төхөөрөмжөөс {ago} хассан"
 
 #: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "Taken back from the agents"
@@ -18151,6 +18226,11 @@ msgstr "Утас бичлэгийг дуусгасан. Тэр хүртэл та
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "The phone has no apps to show."
 msgstr "Утсанд харуулах апп алга."
+
+#: apps/mobile/src/features/devices/access-row.tsx
+#, fuzzy
+msgid "The phone itself stays usable"
+msgstr "Утас өөрөө ашиглагдсаар байна"
 
 #: apps/mobile/src/explained/facts.ts
 msgid "The phone looks for the hub about every 15 minutes, and sooner when its network changes."

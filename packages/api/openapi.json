@@ -7532,6 +7532,10 @@
       "Device": {
         "additionalProperties": false,
         "properties": {
+          "accessTaken": {
+            "$ref": "#/components/schemas/TakenAccess",
+            "description": "The hub refuses this phone and sends it no messages, until another device gives the access back. Missing while it has access"
+          },
           "addresses": {
             "items": {
               "type": "string"
@@ -14473,6 +14477,24 @@
         },
         "required": [
           "state"
+        ],
+        "type": "object"
+      },
+      "TakenAccess": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "The name of the device on which somebody took it away",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by"
         ],
         "type": "object"
       },
@@ -24310,6 +24332,74 @@
           }
         },
         "summary": "Read a device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/access": {
+      "delete": {
+        "operationId": "take-device-access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Refuse everything that a lost phone asks the hub, end what it has open, and send it no messages. Only its owner can do it, from another device",
+        "tags": [
+          "devices"
+        ]
+      },
+      "put": {
+        "operationId": "give-device-access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a phone use the hub again",
         "tags": [
           "devices"
         ]

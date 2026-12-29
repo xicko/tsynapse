@@ -59,11 +59,14 @@ export function RingRows({ device }: { readonly device: Device }) {
   const asked = start.isPending ? start.variables : undefined;
   const rings = way === 'sound';
   const blinks = way === 'light';
+  const loudness = device.online
+    ? t`At alarm volume, also when silent`
+    : t`Offline now, so it may not ring`;
   return (
     <>
       <Row
         title={rings ? t`Stop ringing` : t`Ring to find it`}
-        detail={rings ? t`It ends by itself after 2 minutes` : t`At alarm volume, also when silent`}
+        detail={rings ? t`It ends by itself after 2 minutes` : loudness}
         icon={rings ? 'quiet' : 'ring'}
         busy={asked === 'sound' || (rings && stop.isPending)}
         disabled={asked === 'light' || blinks}

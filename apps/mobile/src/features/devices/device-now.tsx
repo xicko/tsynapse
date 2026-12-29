@@ -23,6 +23,7 @@ import { DiskSection } from './disk-section';
 import { FactFold, FactRow, FactSection } from './fact-section';
 import { useIsOwn } from './history/use-is-own';
 import { LostLineNote } from './lost-line-note';
+import { LostPhone } from './lost-phone';
 import { NotBackSection } from './not-back/not-back-section';
 import { macAddressOf } from './mac-address';
 import { PhoneStorage } from './phone-storage';
@@ -30,7 +31,6 @@ import { MoreWithProgram, NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { offersPower } from './power/power-view';
 import { RemoteDesktopRow } from './remote-desktop-row';
-import { RingRows } from './ring-rows';
 import { VitalSection } from './vitals/vital-section';
 import { WakeButton } from './wake-button';
 
@@ -58,7 +58,6 @@ function PhoneRows({ device }: DeviceProps) {
   const isOnCable = phones?.has(device.id) ?? false;
   return (
     <>
-      {device.current ? null : <RingRows device={device} />}
       {address || isOnCable ? (
         <>
           <Row title={t`Phone control`} icon="phone" onPress={() => openShell(device.id)} />
@@ -154,6 +153,7 @@ export function DeviceNow({ device, now }: NowProps) {
         ) : null}
         {address ? <CopyRow label={t`Copy IP`} text={address} /> : null}
       </Group>
+      <LostPhone device={device} now={now} />
       <ComputerCommands deviceId={device.id} now={now} onlyIf="in time" />
       <VitalSection device={device} onlyIf="in time" />
       {device.battery || !isComputer(device) ? <BatterySection device={device} now={now} /> : null}

@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/wording"
@@ -110,6 +111,27 @@ func authenticate(resolver identity.Resolver, policy identity.Policy, logger *sl
 				return
 			}
 			next.ServeHTTP(response, request.WithContext(identity.WithCaller(request.Context(), caller)))
+		})
+	}
+}
+
+func letIn(enter func(ctx context.Context, deviceID string) (context.Context, func(), bool)) handlerFunc {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+			caller, found := identity.FromContext(request.Context())
+			if !found || enter == nil {
+				next.ServeHTTP(response, request)
+				return
+			}
+			visiting, leave, isOpen := enter(request.Context(), caller.DeviceID)
+			if !isOpen {
+				reader := wording.Nearest(request.Header.Get("Accept-Language"))
+				detail := httperror.BeginLarge(wording.Known(core.AccessTaken).In(reader))
+				httperror.WriteAs(response, core.ProblemType(core.NoAccess), http.StatusForbidden, detail)
+				return
+			}
+			defer leave()
+			next.ServeHTTP(response, request.WithContext(visiting))
 		})
 	}
 }

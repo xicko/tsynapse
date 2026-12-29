@@ -58,7 +58,7 @@ func (s *Service) askToRing(ctx context.Context, deviceID string, title wording.
 }
 
 func (s *Service) Ringable(ctx context.Context, deviceID string) error {
-	phones, err := s.queries.ListPushTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID})
+	phones, err := s.queries.ListPushTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID, AlsoWithoutAccess: true})
 	if err != nil {
 		return fmt.Errorf("find the app on a device: %w", err)
 	}

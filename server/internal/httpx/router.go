@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -32,6 +33,7 @@ type Options struct {
 	Web            http.Handler
 	Modules        []core.Module
 	Heard          func(deviceID string)
+	Enter          func(ctx context.Context, deviceID string) (visiting context.Context, leave func(), isOpen bool)
 }
 
 func NewRouter(options Options) (http.Handler, huma.API) {
@@ -47,6 +49,7 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 			checkHost(options.AllowedHosts),
 			checkOrigin(options.AllowedOrigins),
 			authenticate(options.Resolver, options.Policy, options.Logger),
+			letIn(options.Enter),
 			noteCallers(options.Heard),
 		)
 		guarded.Route(BasePath, func(versioned chi.Router) {

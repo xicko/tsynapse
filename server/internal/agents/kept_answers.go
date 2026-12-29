@@ -110,12 +110,27 @@ func (s *Service) passKept(ctx context.Context, made *change, current store.Agen
 		return current, errOtherQuestion
 	}
 	given := kept.given()
-	if !s.mayUse(given.sender) {
+	counts, err := s.stillCounts(ctx, given)
+	if err != nil {
+		return current, err
+	}
+	if !counts {
 		asksAgain, err := made.replaceKept(ctx, current.ID, nil)
 		made.asked = &asksAgain
 		return asksAgain, err
 	}
 	return made.decide(ctx, current, given)
+}
+
+func (s *Service) stillCounts(ctx context.Context, given answer) (bool, error) {
+	if !s.mayUse(given.sender) {
+		return false, nil
+	}
+	device, err := s.devices.Find(ctx, given.deviceID)
+	if err != nil && !errors.Is(err, core.ErrNotFound) {
+		return false, fmt.Errorf("find the device of a kept answer: %w", err)
+	}
+	return !given.allow || !device.HasNoAccess, nil
 }
 
 func (s *Service) takeBackAnswer(ctx context.Context, approvalID uuid.UUID) (store.AgentApproval, error) {

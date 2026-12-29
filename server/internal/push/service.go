@@ -53,6 +53,10 @@ func (m message) isShown() bool {
 	return !slices.Contains([]core.Category{core.CategoryWithdrawal, core.CategoryNudge, core.CategoryAgentsAtWork, core.CategoryBeforeUnlock}, m.Category)
 }
 
+func (m message) isForLostPhones() bool {
+	return m.Category == core.CategoryRing || m.Category == core.CategoryWithdrawal
+}
+
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
@@ -71,6 +75,7 @@ type Service struct {
 	waiting      line
 	withdrawn    []string
 	needless     []needlessCopy
+	cleared      []string
 	nudged       []nudge
 	stopped      bool
 }
@@ -165,6 +170,7 @@ func (s *Service) Run(ctx context.Context) error {
 	for accepting.Err() == nil {
 		courier.withdraw(work, s.takeWithdrawn())
 		courier.withdrawFrom(s.takeNeedless())
+		courier.clear(s.takeCleared())
 		courier.nudge(s.takeNudged())
 		next, found := s.next()
 		if !found {
@@ -187,6 +193,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.stop()
 	courier.withdraw(work, s.takeWithdrawn())
 	courier.withdrawFrom(s.takeNeedless())
+	courier.clear(s.takeCleared())
 	courier.nudge(s.takeNudged())
 	for next, found := s.next(); found; next, found = s.next() {
 		if err := s.dispatchInTime(work, courier, next); err != nil {

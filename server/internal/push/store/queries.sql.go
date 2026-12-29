@@ -202,7 +202,8 @@ WHERE provider = ANY ($1::text[])
     AND (shows_work OR NOT $4::boolean)
     AND NOT EXISTS (
         SELECT 1 FROM devices
-        WHERE devices.id = push_tokens.device_id AND devices.removed_at IS NOT NULL
+        WHERE devices.id = push_tokens.device_id
+            AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL AND NOT $5::boolean)
     )
 ORDER BY device_id, provider
 `
@@ -212,6 +213,7 @@ type ListPushTokensParams struct {
 	ExcludedDeviceIds []string
 	OnlyDeviceID      string
 	OnlyShowingWork   bool
+	AlsoWithoutAccess bool
 }
 
 type ListPushTokensRow struct {
@@ -230,6 +232,7 @@ func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) 
 		arg.ExcludedDeviceIds,
 		arg.OnlyDeviceID,
 		arg.OnlyShowingWork,
+		arg.AlsoWithoutAccess,
 	)
 	if err != nil {
 		return nil, err

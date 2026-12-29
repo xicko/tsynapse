@@ -264,3 +264,19 @@ func TestAKeptAnswerOfALoginThatIsGoneDoesNotCount(t *testing.T) {
 		t.Fatal("the yes of a login that is gone counted")
 	}
 }
+
+func TestAKeptYesOfALostPhoneDoesNotCount(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	approvalID := b.askThenLeave(id)
+	b.keep(b.phone, approvalID, "allow")
+	b.fixture.Devices.Items = append(b.fixture.Devices.Items, core.Device{ID: phone.DeviceID, HasNoAccess: true})
+	again := b.askAgain(id, approvalID)
+	until.True(t, "the kept yes is forgotten", func() bool { return b.approval(approvalID).KeptAnswer == nil })
+	b.waitUntilHeard(approvalID)
+	b.decide(b.laptop, approvalID, "deny", "")
+	if again.wait(t).Allowed {
+		t.Fatal("the yes of a phone without access counted")
+	}
+}

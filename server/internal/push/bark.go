@@ -178,7 +178,7 @@ func (b *barkSender) send(ctx context.Context, server string, made barkMessage) 
 }
 
 func (c *courier) sendToBark(ctx context.Context, deviceID string, outgoing message) error {
-	current, err := c.listTokens(ctx, store.ListPushTokensParams{Providers: []string{providerBark}, OnlyDeviceID: deviceID})
+	current, err := c.listTokens(ctx, store.ListPushTokensParams{Providers: []string{providerBark}, OnlyDeviceID: deviceID, AlsoWithoutAccess: outgoing.isForLostPhones()})
 	if err != nil {
 		return &failure{provider: providerStore, cause: err}
 	}

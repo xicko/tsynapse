@@ -76,6 +76,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 		OnlyDeviceID:      outgoing.OnlyDeviceID,
 		ExcludedDeviceIds: append([]string{outgoing.ExcludeDeviceID}, outgoing.AlreadyShownOn...),
 		OnlyShowingWork:   outgoing.Category == core.CategoryAgentsAtWork,
+		AlsoWithoutAccess: outgoing.isForLostPhones(),
 	}
 	registered, err := c.listTokens(ctx, wanted)
 	if err != nil {
@@ -234,7 +235,7 @@ func languageOf(ctx context.Context, devices core.Devices, deviceID string) word
 }
 
 func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing message) error {
-	current, err := c.listTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID})
+	current, err := c.listTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID, AlsoWithoutAccess: outgoing.isForLostPhones()})
 	if err != nil {
 		return &failure{provider: providerStore, cause: err}
 	}

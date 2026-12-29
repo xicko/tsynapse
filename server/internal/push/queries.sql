@@ -6,7 +6,8 @@ WHERE provider = ANY (@providers::text[])
     AND (shows_work OR NOT @only_showing_work::boolean)
     AND NOT EXISTS (
         SELECT 1 FROM devices
-        WHERE devices.id = push_tokens.device_id AND devices.removed_at IS NOT NULL
+        WHERE devices.id = push_tokens.device_id
+            AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL AND NOT @also_without_access::boolean)
     )
 ORDER BY device_id, provider;
 

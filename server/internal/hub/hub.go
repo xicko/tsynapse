@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/database"
+	"github.com/xicko/tsynapse/server/internal/devices"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/health"
 	"github.com/xicko/tsynapse/server/internal/httpx"
@@ -36,7 +37,7 @@ type Hub struct {
 	events   *events.Hub
 	modules  []core.Module
 	care     *care.Service
-	heard    func(deviceID string)
+	devices  *devices.Service
 	framed   func(origins []string)
 	answers  atomic.Pointer[[]string]
 	logger   *slog.Logger
@@ -46,7 +47,7 @@ func New(settings config.Hub, pool *pgxpool.Pool, logger *slog.Logger) *Hub {
 	tailnet := tailnetClient(settings)
 	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewHub(version.Current(), logger), logger: logger}
 	built := hub.build()
-	hub.modules, hub.care, hub.heard = built.all(), built.care, built.devices.Heard
+	hub.modules, hub.care, hub.devices = built.all(), built.care, built.devices
 	hub.framed = func(origins []string) {
 		built.agents.ShowPagesIn(origins)
 		built.files.ShowPagesIn(origins)
@@ -59,6 +60,9 @@ func tailnetClient(settings config.Hub) *local.Client {
 }
 
 func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
+	if err := h.devices.LoadAccess(ctx); err != nil {
+		return nil, nil, err
+	}
 	options := httpx.Options{
 		Version:        version.Current(),
 		Logger:         h.logger,
@@ -67,7 +71,8 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 		Events:         h.events,
 		Health:         health.Routes(func(ctx context.Context) error { return h.database.Ping(ctx) }, h.logger),
 		Modules:        h.modules,
-		Heard:          h.heard,
+		Heard:          h.devices.Heard,
+		Enter:          h.devices.Enter,
 	}
 	if h.config.WebDir != "" {
 		options.Web = web.Handler(os.DirFS(h.config.WebDir))

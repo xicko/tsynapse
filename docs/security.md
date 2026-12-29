@@ -18,7 +18,7 @@ tsynapse has no accounts, passwords or tokens. Tailscale says who calls, and the
 
 What this does not protect from:
 
-- **somebody who takes over your login at Tailscale,** or holds one of your devices unlocked. The app lock guards the app and not the hub,
+- **somebody who takes over your login at Tailscale,** or holds one of your devices unlocked. The app lock guards the app and not the hub. See [a lost phone](#a-lost-phone),
 - **what an allowed command or agent does.** The folders for agents limit where one starts, not what a command can reach,
 - **any other program on your devices.** Tailscale names the device and not the account, so every account, service and container that reaches the tailnet through it is you,
 - **somebody with root** on the computer of the hub or on a computer with `tsyn`.
@@ -93,6 +93,24 @@ Two sides have to agree: the computer offers the capability in its own settings,
 - **A computer asks once** and never again, also not after a no. (`TestAComputerAsksOnceForWhatItMayNotDoYet`)
 
 What it does not stop: the hub cannot check the lock of a phone, so whoever holds it unlocked, or runs commands on it over ADB, can allow what a computer offers. And a device tells Tailscale its own system, so a computer that somebody controls completely can claim to be a phone and allow another computer, never itself. Whoever does not accept this uses a list of ids, or `none` and `hub.sh trust`.
+
+### A lost phone
+
+The page of a phone under **Devices** has a place for it, on every other device.
+
+- **Ringing** works also when the phone is silent, but only while it is on and has internet.
+- **Taking its access away** counts at once, also while the phone is off. The hub refuses every request of it, ends what it has open, also a node on it, and sends it no texts any more. Messages that it still shows are taken back. A yes that waits for an offline computer does not count. (`TestALostPhoneLosesItsAccessAndGetsItBack`, `TestTheOpenSocketsOfALostPhoneEnd`, `TestAPhoneWithoutAccessIsRefusedEverywhere`, `TestALostPhoneGetsNoTextsAndStillRings`, `TestAKeptYesOfALostPhoneDoesNotCount`)
+- **Only the owner of the phone can do it,** from another device, never from a tagged machine or [a phone for tests](security-of-agents.md#phones-for-tests). All other devices get an urgent message, and the audit log has it, also when it was refused. (`TestWhoMayTakeTheAccessOfAPhone`)
+- **One device always stays that can give it back.** No device takes its own access away, two phones cannot do it to each other at the same moment, and a computer never loses its access. (`TestTwoPhonesNeverTakeTheAccessOfEachOther`)
+
+What it does not do:
+
+- **The phone itself stays usable,** with the files that it received. Find Hub of Google and Find My of Apple can lock and erase it.
+- **It stays in your tailnet.** It still reaches your other devices without the hub, so remove it in the Tailscale console, too. Whoever can log in to Tailscale on it again gets a new device there, and that one has access. So end its session at the service behind your login.
+- **What was allowed on it before stays,** such as rules, saved commands and a trusted computer. The audit log shows what it did. A [key of the owner](#the-key-of-the-owner) on it still needs the finger, and `sudo tsyn owner-key --forget` ends it.
+- **A phone that was off** can show messages for a moment that Google already holds for it, until it hears that they were taken back.
+- **ntfy is not tied to a phone.** Whoever reads the topic still gets its messages, so change the topic.
+- **Whoever holds a phone unlocked** can take the access of your other phones away first. A computer gives it back.
 
 ### The key of the owner
 

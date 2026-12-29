@@ -43,6 +43,9 @@ type Service struct {
 	reconnectedAt  atomic.Pointer[time.Time]
 	startedAt      time.Time
 	heard          heard
+	doors          *doors
+	shades         Shades
+	testPhones     core.MarkedPhones
 	online         core.Lasting
 	givers         core.Givers
 	lostLines      lostLines
@@ -64,6 +67,7 @@ func New(dependencies core.Dependencies) *Service {
 		hubAddresses:  func() []string { return []string{} },
 		startedAt:     dependencies.Now(),
 		tell:          func(core.Moment) {},
+		doors:         newDoors(),
 		internet:      internet{looked: make(chan struct{})},
 	}
 	service.dependencies.Devices = service
@@ -180,6 +184,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		Charging:      battery.Charging,
 		OwnerLogin:    row.Device.OwnerLogin,
 		Language:      wording.Nearest(row.Language),
+		HasNoAccess:   row.Device.AccessTakenAt != nil,
 	}
 }
 

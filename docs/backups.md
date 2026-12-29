@@ -28,7 +28,7 @@ The first command lists the backups with their names, the second one restores on
 
 A restore takes about one minute per gigabyte, and longer on a slow disk. If the power fails during a restore, the data from before is still there, but the hub stays stopped. Restore again, or continue with that data: `~/tsynapse/hub.sh start`. If the hub does not start with the restored data, the command prints how to go back. Uploads that were not finished when the backup was created start again from the beginning.
 
-**Check afterwards what is allowed.** The backup also brings back approvals that you had revoked since then. The command and the app list them. Saved commands wait for a new approval, and commands that agents could always run ask again.
+**Check afterwards what is allowed.** The backup also brings back approvals that you had revoked since then. The command and the app list them. A lost phone whose access you took away since then has it again, so take it away once more. Saved commands wait for a new approval, and commands that agents could always run ask again.
 
 ### A copy on another computer
 

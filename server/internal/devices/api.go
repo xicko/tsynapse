@@ -50,6 +50,7 @@ type Device struct {
 	Tags         []string     `json:"tags" nullable:"false"`
 	Online       bool         `json:"online" doc:"True when Tailscale sees it or its node is connected to the hub, unless it said that it goes to sleep or shuts down"`
 	Current      bool         `json:"current" doc:"True for the device making the request"`
+	AccessTaken  *TakenAccess `json:"accessTaken,omitempty" doc:"The hub refuses this phone and sends it no messages, until another device gives the access back. Missing while it has access"`
 	LostLine     bool         `json:"lostLine,omitempty" doc:"True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, or while it answers the hub as a phone, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back"`
 	LastSeenAt   *time.Time   `json:"lastSeenAt,omitempty"`
 	KeyExpiresAt *time.Time   `json:"keyExpiresAt,omitempty"`
@@ -149,6 +150,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-sought-computers", http.MethodGet, "/devices/{deviceId}/neighbours", tag, "List the computers whose network card the calling phone can look for", http.StatusOK), s.getNeighbours)
 	huma.Register(api, core.Operation("report-neighbours", http.MethodPut, "/devices/{deviceId}/neighbours", tag, "Report the network cards that the calling phone found beside it", http.StatusNoContent), s.putNeighbours)
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send wake-on-LAN packets, then watch in lastWake whether the device comes online", http.StatusAccepted), s.postWake)
+	huma.Register(api, core.Operation("take-device-access", http.MethodDelete, "/devices/{deviceId}/access", tag, "Refuse everything that a lost phone asks the hub, end what it has open, and send it no messages. Only its owner can do it, from another device", http.StatusNoContent), s.deleteAccess)
+	huma.Register(api, core.Operation("give-device-access", http.MethodPut, "/devices/{deviceId}/access", tag, "Let a phone use the hub again", http.StatusNoContent), s.putAccess)
 	huma.Register(api, core.Operation("change-device-power", http.MethodPost, "/devices/{deviceId}/power", tag, "Put a computer to sleep, shut it down, restart it or lock it, then watch in powerChange whether it leaves", http.StatusAccepted), s.postPower)
 }
 

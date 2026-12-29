@@ -158,6 +158,8 @@ func (h *Hub) introduce(m *modules) {
 	m.agents.UsePhones(m.testPhones)
 	m.agents.UseDeviceTools(m.deviceTools)
 	m.nodes.UseTestPhones(m.testPhones)
+	m.devices.UseTestPhones(m.testPhones)
+	m.devices.UseShades(m.push)
 	m.rules.UseTags(m.tags)
 	m.rules.UseJobs(m.jobs)
 	m.rules.KnowProblems(m.care.Labels())

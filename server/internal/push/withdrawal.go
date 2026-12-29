@@ -141,13 +141,17 @@ func (c *courier) withdraw(ctx context.Context, keys []string) {
 		}
 	}
 	for holder, held := range holders {
-		switch holder.provider {
-		case providerFCM:
-			c.withdrawals.from(holder.deviceID, held)
-			c.beforeUnlock.tookBack(holder.deviceID)
-		case providerBark:
-			c.takeOffBark(holder, held)
-		}
+		c.takeOff(holder, held)
+	}
+}
+
+func (c *courier) takeOff(holder target, held []string) {
+	switch holder.provider {
+	case providerFCM:
+		c.withdrawals.from(holder.deviceID, held)
+		c.beforeUnlock.tookBack(holder.deviceID)
+	case providerBark:
+		c.takeOffBark(holder, held)
 	}
 }
 
