@@ -18,7 +18,7 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	if asked.Key == "" || (len(asked.Items) == 0) == (asked.AllIn == nil) || len(asked.Items) > nodelink.MostExplorerItems {
 		return nodelink.ExplorerJob{}, errInvalid
 	}
-	needsFolder := asked.Kind == jobCopy || asked.Kind == jobMove || asked.Kind == jobZip
+	needsFolder := asked.Kind == jobCopy || asked.Kind == jobMove || asked.Kind == jobZip || asked.Kind == jobUnzip
 	if !needsFolder && asked.Kind != jobDelete && asked.Kind != jobMeasure && asked.Kind != jobTrash {
 		return nodelink.ExplorerJob{}, errNoSuchWork
 	}
@@ -26,10 +26,8 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	if needsFolder != (asked.To != nil) || !slices.Contains([]string{thereAsk, thereSkip, thereReplace, thereBoth}, asked.WhenThere) {
 		return nodelink.ExplorerJob{}, errInvalid
 	}
-	if asked.Kind == jobZip {
-		if err := mayPack(asked); err != nil {
-			return nodelink.ExplorerJob{}, err
-		}
+	if err := mayPack(asked); err != nil {
+		return nodelink.ExplorerJob{}, err
 	}
 	asked.Items = withoutInner(asked.Items)
 	if err := hasATrash(asked); err != nil {
@@ -55,20 +53,25 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 }
 
 func mayPack(asked nodelink.ExplorerNewJob) error {
-	switch {
-	case isServer(asked.To.PlaceID):
-		return errNoSuchWork
-	case !nodelink.IsExplorerName(asked.Name) || !isPossibleHere(asked.Name):
-		return errBadName
-	case isNameOfOurs(asked.Name):
-		return errOurName
+	if asked.Kind != jobZip && asked.Kind != jobUnzip {
+		return nil
 	}
-	return nil
+	if isServer(asked.To.PlaceID) || asked.Kind == jobUnzip && isAnyOnServer(asked) {
+		return errNoSuchWork
+	}
+	if asked.Kind == jobUnzip {
+		return nil
+	}
+	_, err := newName(asked.Name)
+	return err
+}
+
+func isAnyOnServer(asked nodelink.ExplorerNewJob) bool {
+	return asked.AllIn != nil && isServer(asked.AllIn.PlaceID) || slices.ContainsFunc(asked.Items, func(item nodelink.ExplorerSpot) bool { return isServer(item.PlaceID) })
 }
 
 func hasATrash(asked nodelink.ExplorerNewJob) error {
-	isThere := asked.AllIn != nil && isServer(asked.AllIn.PlaceID) || slices.ContainsFunc(asked.Items, func(item nodelink.ExplorerSpot) bool { return isServer(item.PlaceID) })
-	if isThere && asked.Kind == jobTrash {
+	if asked.Kind == jobTrash && isAnyOnServer(asked) {
 		return errNoTrash
 	}
 	return nil
@@ -124,6 +127,8 @@ func (e *Executor) work(w *worker) {
 		w.carry()
 	case w.job.Kind == jobZip:
 		w.pack()
+	case w.job.Kind == jobUnzip:
+		w.unpack()
 	case w.job.Kind == jobTrash:
 		w.throwAway()
 	default:

@@ -22,6 +22,7 @@ const (
 	jobMove    = "move"
 	jobTrash   = "trash"
 	jobZip     = "zip"
+	jobUnzip   = "unzip"
 
 	jobWaiting = "waiting"
 	jobRunning = "running"

@@ -77,6 +77,15 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **A file that cannot be opened** is left out and named. When reading breaks off inside a file, the whole job ends, because a zip cannot take back what it has begun.
 - **What goes in:** the content, the time, the permissions and links as links. A name that is not UTF-8 stays as it is on the disk. Pictures, videos and archives are not compressed again.
 
+### Unpacking a zip
+
+- **Each zip gets a new folder** with its name, or with a number when that is taken. So nothing that is there is changed, and a zip with a thousand files at its top makes one folder.
+- **A name that leads out of that folder is left out,** and so are links, because one can lead anywhere, and the names that tsynapse needs for itself. All are named among the problems, and the rest comes out.
+- **It does not begin when there is too little room** for what the zip says it holds. A file that turns out longer than it said ends there and is not kept.
+- **After a restart it goes on** with the next file. A damaged file is not kept.
+- **It can be undone,** which takes away what came out and is still as it was.
+- **Only a zip on a disk of the computer** is unpacked, and only there. One with a password is not.
+
 ### Files that are sent into a folder
 
 `POST /explorer/expected-files` tells a computer the keys of the next uploads of the caller, and a folder. The uploads then go the usual way, straight or through the hub, and need nothing new: they can break off, go on and wait for the computer.

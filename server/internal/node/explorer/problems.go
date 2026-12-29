@@ -59,6 +59,13 @@ var (
 	errNotWhole     = nodelink.Errorf(nodelink.CodeExplorerFailed, "it did not arrive whole, so it was not kept")
 	errDeniedThere  = nodelink.Errorf(nodelink.CodeExplorerDenied, "the server does not allow it")
 	errFailedThere  = nodelink.Errorf(nodelink.CodeExplorerFailed, "the server could not do it")
+	errNoZip        = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a zip, or it is damaged")
+	errLargeZip     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this zip has more than %d entries", mostInFolder)
+	errOtherZip     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is packed in a way that this computer does not know")
+	errLocks        = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is locked with a password")
+	errDamagedZip   = nodelink.Errorf(nodelink.CodeExplorerFailed, "it is damaged in the zip, so it was not kept")
+	errLeadsOut     = nodelink.Errorf(nodelink.CodeExplorerDenied, "its name leads out of the folder")
+	errLinkInside   = nodelink.Errorf(nodelink.CodeExplorerDenied, "a link in a zip can lead anywhere, so it was left out")
 	errNotRead      = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
 )
 
