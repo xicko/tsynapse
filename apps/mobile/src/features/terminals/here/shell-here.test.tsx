@@ -79,7 +79,7 @@ test('is offered at once without a tailnet, and stays while the hub is looked fo
 test('opening and closing do not wait for a hub that is away', async () => {
   phone.tailnet = 'off';
   hub.silentAddresses.add(hub.url);
-  await shells.native.open(80, 24);
+  await shells.native.open('app', 80, 24);
   await openTerminalTab(hub);
   fireEvent.press(await screen.findByRole('button', { name: /^Close the terminal on This phone/ }));
   fireEvent.press(await screen.findByRole('button', { name: 'Close terminal' }));
