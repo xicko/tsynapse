@@ -41,9 +41,9 @@ class KeptOutputTest {
 
   @Test
   fun `a mode is not cut in two`() {
-    print("x".repeat(97) + "\u001b[?2004h" + "y".repeat(94))
+    print("x".repeat(97) + "\u001b[?2004h" + "y".repeat(95))
     val replay = kept.replay()
-    assertEquals("", replay.modes)
-    assertTrue(replay.text.startsWith("\u001b[?2004h"))
+    assertEquals("\u001b[?2004h", replay.modes)
+    assertEquals("y".repeat(95), replay.text)
   }
 }

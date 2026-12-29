@@ -1,9 +1,11 @@
 package expo.modules.tsynapsenative.shell
 
 import okio.Buffer
+import okio.ByteString.Companion.encodeUtf8
 
 private const val ESCAPE = 0x1b.toByte()
 private const val NEWLINE = '\n'.code.toByte()
+private val letters = (('A'..'Z') + ('a'..'z')).joinToString("").encodeUtf8()
 
 internal class Replay(
   val output: ByteArray,
@@ -39,8 +41,10 @@ internal class KeptOutput(private val most: Int) {
   private fun trim() {
     val surplus = kept.size - most
     val starts = listOf(kept.indexOf(ESCAPE, surplus), kept.indexOf(NEWLINE, surplus)).filter { it >= 0 }
-    val cut = starts.minOrNull() ?: surplus
+    val cut = starts.minOrNull() ?: endOfASequence(surplus) ?: surplus
     before.follow(kept.readString(cut, Charsets.ISO_8859_1))
     dropped += cut
   }
+
+  private fun endOfASequence(from: Long): Long? = kept.indexOfElement(letters, from).takeIf { it >= 0 }?.plus(1)
 }
