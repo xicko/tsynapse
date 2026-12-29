@@ -16,7 +16,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 | `make -C server monterey-tidy` | `go.mod` changed and `monterey/go.mod` did not, or a new module needs a newer Go |
 | `make -C server monterey-vet` | the code or a test uses something that only the newer Go supports, for example an embedded field that is set by its short name |
 | `make -C server monterey-build` | the code does not build with Go 1.26, or the built `tsyn` requires a system newer than 12.0, for Intel or Apple silicon |
-| `make -C server monterey-test` | a test fails with the older versions. On a Mac with Apple silicon the tests of the node also run as an Intel program, which needs Rosetta |
+| `make -C server monterey-test` | a test of the node fails with the older versions, because the node is what runs on such a Mac. On a Mac with Apple silicon they also run as an Intel program, which needs Rosetta |
 | `make -C server monterey-vuln` | the built `tsyn` contains a known vulnerability |
 | `pnpm --filter @tsynapse/desktop app` | the built app or its `tsyn` requires a newer system than `minimumSystemVersion` in `tauri.conf.json` |
 | `pnpm --filter @tsynapse/mobile build` | the web export uses syntax, an API or a style that Safari 15.6 lacks, without a check for support |

@@ -139,7 +139,7 @@ monterey-vuln: monterey-build
 	@for program in $(MONTEREY_PROGRAMS); do $(VULN) -mode=binary $$program || exit 1; done
 
 monterey-test:
-	$(call test-and-repeat,GOTOOLCHAIN=go$(MONTEREY_GO) $(TEST),bin/monterey/failed-by-chance.txt,./...,-modfile=monterey/go.mod)
+	$(call test-and-repeat,GOTOOLCHAIN=go$(MONTEREY_GO) $(TEST),bin/monterey/failed-by-chance.txt,$(NODE_PACKAGES),-modfile=monterey/go.mod)
 ifeq ($(shell uname -sm),Darwin arm64)
 	$(call test-and-repeat,GOARCH=amd64 CGO_ENABLED=1 GOTOOLCHAIN=go$(MONTEREY_GO) $(TEST),bin/monterey/failed-by-chance-intel.txt,$(NODE_PACKAGES),-modfile=monterey/go.mod)
 endif
