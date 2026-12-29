@@ -1,0 +1,349 @@
+package explorer
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/xicko/tsynapse/server/internal/node/servers"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	mostLinks       = 40
+	mostLinksShown  = 500
+	questionsAtOnce = 16
+	linksPatience   = 2 * time.Second
+	readAhead       = 1 << 20
+)
+
+type remote struct{ servers.Session }
+
+func onServer[Answer any](ctx context.Context, known *book, spot nodelink.ExplorerSpot, ask func(far remote) (Answer, error)) (Answer, error) {
+	var none Answer
+	server, err := known.find(spot.PlaceID)
+	if err != nil {
+		return none, err
+	}
+	answer, err := through(ctx, spot, diskPatience, func() (Answer, error) {
+		session, done, err := known.pool.Use(ctx, server)
+		if err != nil {
+			return none, err
+		}
+		defer done()
+		return ask(remote{session})
+	})
+	if errors.Is(err, errSlow) {
+		known.pool.Drop(server.ID)
+		err = servers.ErrUnreachable
+	}
+	known.note(server, err)
+	return answer, err
+}
+
+func (r remote) locate(spot nodelink.ExplorerSpot) (string, error) {
+	inside, isPath := nodelink.ExplorerPathOnDisk(spot.Path)
+	if !isPath {
+		return "", errBadName
+	}
+	return path.Join(r.Root(), inside), nil
+}
+
+func above(full string) []string {
+	all := []string{full}
+	for full != "/" && full != "." {
+		full = path.Dir(full)
+		all = append(all, full)
+	}
+	slices.Reverse(all)
+	return all
+}
+
+func (r remote) follow(full string) (string, error) {
+	for range mostLinks {
+		link, err := r.firstLink(full)
+		if err != nil || link == "" {
+			return full, err
+		}
+		target, err := r.Target(link)
+		if err != nil {
+			return "", err
+		}
+		if !path.IsAbs(target) {
+			target = path.Join(path.Dir(link), target)
+		}
+		full = path.Join(target, strings.TrimPrefix(full, link))
+	}
+	return "", errMissing
+}
+
+func (r remote) firstLink(full string) (string, error) {
+	folders := above(full)
+	links := make([]bool, len(folders))
+	closed := make([]bool, len(folders))
+	problems := make([]error, len(folders))
+	var asked errgroup.Group
+	asked.SetLimit(questionsAtOnce)
+	for index, folder := range folders {
+		if isOurs(path.Base(folder)) {
+			closed[index] = true
+			continue
+		}
+		asked.Go(func() error {
+			details, err := r.Look(folder)
+			problems[index] = err
+			links[index] = err == nil && details.Mode()&fs.ModeSymlink != 0
+			return nil
+		})
+		asked.Go(func() error {
+			closed[index] = holdsSettings(func(name string) (fs.FileInfo, error) { return r.Look(path.Join(folder, name)) })
+			return nil
+		})
+	}
+	_ = asked.Wait()
+	for index, folder := range folders {
+		switch {
+		case links[index]:
+			return folder, nil
+		case closed[index]:
+			return "", errOwnFolder
+		case problems[index] != nil && (index == len(folders)-1 || !errors.Is(problems[index], fs.ErrPermission)):
+			return "", problems[index]
+		}
+	}
+	return "", nil
+}
+
+func (r remote) reach(full string) (string, error) {
+	if full == r.Root() {
+		return r.follow(full)
+	}
+	folder, err := r.follow(path.Dir(full))
+	if err != nil {
+		return "", err
+	}
+	if isOurs(path.Base(full)) {
+		return "", errOwnFolder
+	}
+	return path.Join(folder, path.Base(full)), nil
+}
+
+func (r remote) list(ctx context.Context, asked nodelink.ExplorerList) (*list, error) {
+	full, err := r.locate(asked.ExplorerSpot)
+	if err != nil {
+		return nil, err
+	}
+	real, err := r.follow(full)
+	if err != nil {
+		return nil, err
+	}
+	if details, err := r.Follow(real); err != nil {
+		return nil, err
+	} else if !details.IsDir() {
+		return nil, errNoFolder
+	}
+	found, err := r.List(ctx, real)
+	if err != nil {
+		return nil, err
+	}
+	if len(found) > mostInFolder {
+		return nil, errTooMany
+	}
+	found = slices.DeleteFunc(found, func(one fs.FileInfo) bool { return isOurs(one.Name()) })
+	return listOf(asked, r.entries(real, found), false), nil
+}
+
+func (r remote) entries(folder string, found []fs.FileInfo) []nodelink.ExplorerEntry {
+	entries := make([]nodelink.ExplorerEntry, len(found))
+	var links []int
+	for index, one := range found {
+		entries[index] = remoteEntry(one)
+		if entries[index].Kind == kindLink && len(links) < mostLinksShown {
+			links = append(links, index)
+		}
+	}
+	for index, leadsTo := range r.lead(folder, found, links) {
+		entries[index].LeadsTo = leadsTo
+	}
+	return entries
+}
+
+func (r remote) lead(folder string, found []fs.FileInfo, links []int) map[int]string {
+	var mutex sync.Mutex
+	known, isLate := map[int]string{}, false
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		var asked errgroup.Group
+		asked.SetLimit(questionsAtOnce)
+		for _, index := range links {
+			asked.Go(func() error {
+				details, err := r.Follow(path.Join(folder, found[index].Name()))
+				mutex.Lock()
+				defer mutex.Unlock()
+				if !isLate {
+					known[index] = leadsTo(details, err)
+				}
+				return nil
+			})
+		}
+		_ = asked.Wait()
+	}()
+	select {
+	case <-done:
+	case <-time.After(linksPatience):
+	}
+	mutex.Lock()
+	defer mutex.Unlock()
+	isLate = true
+	return known
+}
+
+func leadsTo(details fs.FileInfo, err error) string {
+	switch {
+	case nodelink.HasCode(err, nodelink.CodeExplorerUnreachable):
+		return ""
+	case err != nil:
+		return toNothing
+	case details.IsDir():
+		return kindFolder
+	case details.Mode().IsRegular():
+		return kindFile
+	default:
+		return toNothing
+	}
+}
+
+func remoteEntry(details fs.FileInfo) nodelink.ExplorerEntry {
+	entry := nodelink.ExplorerEntry{
+		Name:       nodelink.ShownExplorerName(details.Name()),
+		Kind:       kindOf(details.Mode()),
+		IsHidden:   strings.HasPrefix(details.Name(), "."),
+		IsReadOnly: details.Mode().Type()&fs.ModeSymlink == 0 && details.Mode().Perm()&anyWrite == 0,
+	}
+	if changed := details.ModTime().UTC(); changed.Unix() > 0 {
+		entry.ChangedAt = &changed
+	}
+	if entry.Kind == kindFile {
+		size := details.Size()
+		entry.SizeBytes = &size
+	}
+	return entry
+}
+
+func (r remote) look(_ context.Context, spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, error) {
+	full, err := r.locate(spot)
+	if err != nil {
+		return nodelink.ExplorerDetails{}, err
+	}
+	real, err := r.reach(full)
+	if err != nil {
+		return nodelink.ExplorerDetails{}, err
+	}
+	details, err := r.Look(real)
+	if err != nil {
+		return nodelink.ExplorerDetails{}, err
+	}
+	told := nodelink.ExplorerDetails{ExplorerEntry: remoteEntry(details), Folder: nodelink.ShownExplorerName(path.Dir(full))}
+	if told.Kind == kindLink {
+		if target, err := r.Target(real); err == nil {
+			told.Target = nodelink.ShownExplorerName(target)
+		}
+		told.LeadsTo = leadsTo(r.Follow(real))
+	}
+	return told, nil
+}
+
+func (r remote) openFile(spot nodelink.ExplorerSpot) (servers.File, fs.FileInfo, error) {
+	full, err := r.locate(spot)
+	if err != nil {
+		return nil, nil, err
+	}
+	real, err := r.follow(full)
+	if err != nil {
+		return nil, nil, err
+	}
+	if details, err := r.Look(real); err != nil {
+		return nil, nil, err
+	} else if !details.Mode().IsRegular() {
+		return nil, nil, errNoFile
+	}
+	opened, err := r.Open(real)
+	if err != nil {
+		return nil, nil, err
+	}
+	details, err := opened.Stat()
+	if err != nil {
+		return nil, nil, errors.Join(err, opened.Close())
+	}
+	return opened, details, nil
+}
+
+func remoteVersion(details fs.FileInfo) string {
+	sum := sha256.Sum256(fmt.Appendf(nil, "%d %d", details.Size(), details.ModTime().UnixNano()))
+	return base64.RawURLEncoding.EncodeToString(sum[:16])
+}
+
+func (r remote) describeFile(spot nodelink.ExplorerSpot) (nodelink.ExplorerOpened, error) {
+	opened, details, err := r.openFile(spot)
+	if err != nil {
+		return nodelink.ExplorerOpened{}, err
+	}
+	defer func() { _ = opened.Close() }()
+	start := make([]byte, startBytes)
+	read, err := opened.ReadAt(start, 0)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nodelink.ExplorerOpened{}, err
+	}
+	return nodelink.ExplorerOpened{Name: nodelink.ShownExplorerName(path.Base(spot.Path)), SizeBytes: details.Size(), Version: remoteVersion(details), Start: start[:read]}, nil
+}
+
+type lent struct {
+	servers.File
+
+	done func()
+}
+
+func (l lent) Close() error {
+	defer l.done()
+	return l.File.Close()
+}
+
+func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) error {
+	server, err := e.book.find(asked.PlaceID)
+	if err != nil {
+		return err
+	}
+	content, err := onServer(ctx, e.book, asked.ExplorerSpot, func(remote) (lent, error) {
+		session, done, err := e.book.pool.Use(ctx, server)
+		if err != nil {
+			return lent{}, err
+		}
+		opened, details, err := remote{session}.openFile(asked.ExplorerSpot)
+		if err != nil {
+			done()
+			return lent{}, err
+		}
+		if remoteVersion(details) != asked.Version || details.Size()-asked.Offset < asked.Length {
+			done()
+			return lent{}, errors.Join(errChanged, opened.Close())
+		}
+		return lent{File: opened, done: done}, nil
+	})
+	if err != nil {
+		return err
+	}
+	return e.sender.send(content, bufio.NewReaderSize(io.NewSectionReader(content, asked.Offset, asked.Length), readAhead), asked)
+}

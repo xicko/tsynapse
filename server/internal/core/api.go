@@ -51,6 +51,17 @@ func Operation(id, method, path, tag, summary string, status int) huma.Operation
 	}
 }
 
+const holdsSecrets = "secrets"
+
+func WithSecrets(operation huma.Operation) huma.Operation {
+	operation.Metadata = map[string]any{holdsSecrets: true}
+	return operation
+}
+
+func HoldsSecrets(operation *huma.Operation) bool {
+	return operation != nil && operation.Metadata[holdsSecrets] == true
+}
+
 func ServedUntil(day string, operation huma.Operation) huma.Operation {
 	operation.Deprecated = true
 	operation.Extensions = map[string]any{"x-sunset": day}

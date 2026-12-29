@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -20,6 +21,7 @@ type Executor struct {
 	lists    *lists
 	sender   *sender
 	jobs     *jobs
+	book     *book
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -43,7 +45,11 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return err
 	}
-	e.jobs = work
+	known, err := openBook(e.settings.StateDir, servers.NewPool(servers.Connect))
+	if err != nil {
+		return err
+	}
+	e.jobs, e.book = work, known
 	e.computer, e.sender = here, newSender(hub.Do, e.logger)
 	return nil
 }
@@ -57,6 +63,7 @@ func (e *Executor) Watch(ctx context.Context) {
 }
 
 func (e *Executor) TurnOff() {
+	e.book.pool.DropAll()
 	e.jobs.stopAll()
 }
 
@@ -67,6 +74,9 @@ func (e *Executor) Close() {
 	}
 	if e.jobs != nil {
 		e.jobs.store.close()
+	}
+	if e.book != nil {
+		e.book.close()
 	}
 }
 
@@ -95,15 +105,21 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodExplorerPlaces: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return through(ctx, nodelink.ExplorerSpot{}, diskPatience, func() (nodelink.ExplorerPlaces, error) {
-				return nodelink.ExplorerPlaces{Items: e.computer.describe(ctx)}, nil
+				return nodelink.ExplorerPlaces{Items: append(e.computer.describe(ctx), e.book.places()...)}, nil
 			})
 		},
 		nodelink.MethodExplorerList: answering(e.list),
 		nodelink.MethodExplorerOpen: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			if isServer(spot.PlaceID) {
+				return onServer(ctx, e.book, spot, func(far remote) (nodelink.ExplorerOpened, error) { return far.describeFile(spot) })
+			}
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerOpened, error) { return e.computer.describeFile(ctx, spot) })
 		}),
 		nodelink.MethodExplorerRead: answering(e.read),
 		nodelink.MethodExplorerThumbnail: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			if isServer(spot.PlaceID) {
+				return nil, errNoDrawing
+			}
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
 		}),
 		nodelink.MethodExplorerMakeFolder: answering(func(ctx context.Context, asked nodelink.ExplorerNamed) (any, error) {
@@ -126,7 +142,15 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			return struct{}{}, e.jobs.stop(asked.ID)
 		}),
 		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			if isServer(spot.PlaceID) {
+				return onServer(ctx, e.book, spot, func(far remote) (nodelink.ExplorerDetails, error) { return far.look(ctx, spot) })
+			}
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
+		}),
+		nodelink.MethodExplorerCheckServer: answering(func(ctx context.Context, asked nodelink.ExplorerServer) (any, error) { return e.book.check(ctx, asked) }),
+		nodelink.MethodExplorerKeepServer:  answering(func(ctx context.Context, asked nodelink.ExplorerServer) (any, error) { return e.book.keep(ctx, asked) }),
+		nodelink.MethodExplorerForgetServer: answering(func(_ context.Context, asked nodelink.ExplorerPlaceID) (any, error) {
+			return struct{}{}, e.book.forget(asked.PlaceID)
 		}),
 	}
 }
@@ -154,7 +178,7 @@ func (e *Executor) list(ctx context.Context, asked nodelink.ExplorerList) (any, 
 		page.NextCursor = cursorAt(id, next, page.Total)
 		return page, nil
 	}
-	made, err := through(ctx, asked.ExplorerSpot, diskPatience, func() (*list, error) { return e.computer.list(ctx, asked) })
+	made, err := e.readFolder(ctx, asked)
 	if err != nil {
 		return nil, err
 	}
@@ -163,6 +187,13 @@ func (e *Executor) list(ctx context.Context, asked nodelink.ExplorerList) (any, 
 		page.NextCursor = cursorAt(e.lists.keep(made), next, page.Total)
 	}
 	return page, nil
+}
+
+func (e *Executor) readFolder(ctx context.Context, asked nodelink.ExplorerList) (*list, error) {
+	if isServer(asked.PlaceID) {
+		return onServer(ctx, e.book, asked.ExplorerSpot, func(far remote) (*list, error) { return far.list(ctx, asked) })
+	}
+	return through(ctx, asked.ExplorerSpot, diskPatience, func() (*list, error) { return e.computer.list(ctx, asked) })
 }
 
 func cursorAt(id string, next, total int) string {

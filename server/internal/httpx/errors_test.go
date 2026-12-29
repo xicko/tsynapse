@@ -32,6 +32,35 @@ func (taking) Register(api huma.API, _ chi.Router) {
 		})
 }
 
+type hiding struct{ probe }
+
+func (hiding) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.WithSecrets(core.Operation("hide", http.MethodPost, "/hide", "test", "Hide", http.StatusOK)),
+		func(context.Context, *takenInput) (*core.Output[string], error) { return nil, nil })
+}
+
+func TestARefusalDoesNotRepeatASecret(t *testing.T) {
+	t.Parallel()
+	handler, _ := NewRouter(Options{
+		Version:      "test",
+		Logger:       slog.New(slog.DiscardHandler),
+		Resolver:     identity.Fixed{Caller: identity.Caller{Login: "me@example.com"}},
+		Policy:       identity.Policy{Logins: []string{"me@example.com"}},
+		AllowedHosts: []string{"hub"},
+		Modules:      []core.Module{hiding{}},
+	})
+	for _, body := range []string{`{"name":"made-up-secret"}`, `{"name":"a","later":"made-up-secret"}`, `{"name":"made-up-secret"`} {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/hide", strings.NewReader(body))
+		request.Host = "hub"
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		if recorder.Code < http.StatusBadRequest || strings.Contains(recorder.Body.String(), "made-up-secret") {
+			t.Errorf("%s is answered with %d %s", body, recorder.Code, recorder.Body)
+		}
+	}
+}
+
 func TestWhatTheHubDoesNotKnowHasACode(t *testing.T) {
 	t.Parallel()
 	handler, _ := NewRouter(Options{

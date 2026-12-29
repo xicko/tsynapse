@@ -19,6 +19,10 @@ const (
 	MethodExplorerUndo       = "explorer.undo"
 	MethodExplorerStop       = "explorer.stop"
 	MethodExplorerJobChanged = "explorer.jobChanged"
+
+	MethodExplorerCheckServer  = "explorer.checkServer"
+	MethodExplorerKeepServer   = "explorer.keepServer"
+	MethodExplorerForgetServer = "explorer.forgetServer"
 )
 
 const (
@@ -63,6 +67,29 @@ type ExplorerPlace struct {
 	Can        []string `json:"can"`
 	FreeBytes  *int64   `json:"freeBytes,omitempty"`
 	TotalBytes *int64   `json:"totalBytes,omitempty"`
+}
+
+type ExplorerServer struct {
+	PlaceID          string  `json:"placeId,omitempty"`
+	Server           *string `json:"server,omitempty"`
+	Name             *string `json:"name,omitempty"`
+	Host             *string `json:"host,omitempty"`
+	Port             *int    `json:"port,omitempty"`
+	Login            *string `json:"login,omitempty"`
+	Password         *string `json:"password,omitempty"`
+	Folder           *string `json:"folder,omitempty"`
+	IsEncrypted      *bool   `json:"isEncrypted,omitempty"`
+	TrustFingerprint string  `json:"trustFingerprint,omitempty"`
+}
+
+type ExplorerServerCheck struct {
+	State       string `json:"state"`
+	Reason      string `json:"reason,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
+}
+
+type ExplorerPlaceID struct {
+	PlaceID string `json:"placeId"`
 }
 
 type ExplorerPlaces struct {

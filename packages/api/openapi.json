@@ -9009,6 +9009,91 @@
         ],
         "type": "object"
       },
+      "ExplorerServer": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Where the place begins. Without one it is the folder where the server lets one in",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "host": {
+            "description": "A name or an address that the computer can reach. Needed for a new one",
+            "maxLength": 253,
+            "type": "string"
+          },
+          "isEncrypted": {
+            "type": "boolean"
+          },
+          "login": {
+            "description": "Without one it is the account that tsynapse runs as",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "name": {
+            "description": "How it is called in the list of places. Without one it is the host",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "password": {
+            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind",
+            "maxLength": 1024,
+            "type": "string",
+            "writeOnly": true
+          },
+          "port": {
+            "description": "0 for the usual one",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "server": {
+            "description": "Needed for a new one",
+            "enum": [
+              "smb",
+              "sftp",
+              "ftp",
+              "webdav"
+            ],
+            "type": "string"
+          },
+          "trustFingerprint": {
+            "description": "The fingerprint of a check that the owner compared. From then on only this key is taken",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExplorerServerCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "fingerprint": {
+            "description": "The key that the server shows, as ssh-keygen -l writes it, when the owner has to compare it",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is not ready",
+            "type": "string"
+          },
+          "state": {
+            "description": "login: the server refuses the name or the password. unknown_key: nobody trusted its key yet. changed_key: it shows another one than before. No password was sent for either of these two",
+            "enum": [
+              "ready",
+              "login",
+              "unknown_key",
+              "changed_key",
+              "unreachable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "ExplorerSpot": {
         "additionalProperties": false,
         "properties": {
@@ -14889,6 +14974,143 @@
         },
         "required": [
           "queued"
+        ],
+        "type": "object"
+      },
+      "ServerCheckInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "The computer that connects",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "folder": {
+            "description": "Where the place begins. Without one it is the folder where the server lets one in",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "host": {
+            "description": "A name or an address that the computer can reach. Needed for a new one",
+            "maxLength": 253,
+            "type": "string"
+          },
+          "isEncrypted": {
+            "type": "boolean"
+          },
+          "login": {
+            "description": "Without one it is the account that tsynapse runs as",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "name": {
+            "description": "How it is called in the list of places. Without one it is the host",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "password": {
+            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind",
+            "maxLength": 1024,
+            "type": "string",
+            "writeOnly": true
+          },
+          "placeId": {
+            "description": "A server that the computer has. What is missing in the body is taken from it",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "port": {
+            "description": "0 for the usual one",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "server": {
+            "description": "Needed for a new one",
+            "enum": [
+              "smb",
+              "sftp",
+              "ftp",
+              "webdav"
+            ],
+            "type": "string"
+          },
+          "trustFingerprint": {
+            "description": "The fingerprint of a check that the owner compared. From then on only this key is taken",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId"
+        ],
+        "type": "object"
+      },
+      "ServerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "The computer that connects",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "folder": {
+            "description": "Where the place begins. Without one it is the folder where the server lets one in",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "host": {
+            "description": "A name or an address that the computer can reach. Needed for a new one",
+            "maxLength": 253,
+            "type": "string"
+          },
+          "isEncrypted": {
+            "type": "boolean"
+          },
+          "login": {
+            "description": "Without one it is the account that tsynapse runs as",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "name": {
+            "description": "How it is called in the list of places. Without one it is the host",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "password": {
+            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind",
+            "maxLength": 1024,
+            "type": "string",
+            "writeOnly": true
+          },
+          "port": {
+            "description": "0 for the usual one",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "server": {
+            "description": "Needed for a new one",
+            "enum": [
+              "smb",
+              "sftp",
+              "ftp",
+              "webdav"
+            ],
+            "type": "string"
+          },
+          "trustFingerprint": {
+            "description": "The fingerprint of a check that the owner compared. From then on only this key is taken",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId"
         ],
         "type": "object"
       },
@@ -28540,6 +28762,201 @@
           }
         },
         "summary": "Give a file or a folder another name in the same folder. It never replaces another one",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/server-checks": {
+      "post": {
+        "operationId": "check-explorer-server",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerCheckInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerServerCheck"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a computer connect to a server once. Nothing is stored",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/servers": {
+      "post": {
+        "operationId": "add-explorer-server",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerPlace"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a server to the places of a computer, after it connected to it",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/servers/{placeId}": {
+      "delete": {
+        "operationId": "remove-explorer-server",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a server from the places of a computer, with its password",
+        "tags": [
+          "explorer"
+        ]
+      },
+      "patch": {
+        "operationId": "change-explorer-server",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerServer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerPlace"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a server of a computer, after it connected with what is new",
         "tags": [
           "explorer"
         ]

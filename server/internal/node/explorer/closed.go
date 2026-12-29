@@ -9,7 +9,7 @@ import (
 )
 
 var (
-	settingsOfOurs = []string{"hub.env", "node.env"}
+	settingsOfOurs = []string{"hub.env", "node.env", passwordsFile}
 	foldersOfOurs  = []string{".tsynapse-release", "com.xicko.tsynapse.desktop"}
 )
 

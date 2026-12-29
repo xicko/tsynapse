@@ -6275,6 +6275,18 @@
         ],
         "type": "object"
       },
+      "ExplorerPlaceID": {
+        "additionalProperties": true,
+        "properties": {
+          "placeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "placeId"
+        ],
+        "type": "object"
+      },
       "ExplorerPlaces": {
         "additionalProperties": true,
         "properties": {
@@ -6364,6 +6376,61 @@
           "ticket",
           "placeId",
           "path"
+        ],
+        "type": "object"
+      },
+      "ExplorerServer": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "isEncrypted": {
+            "type": "boolean"
+          },
+          "login": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "server": {
+            "type": "string"
+          },
+          "trustFingerprint": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExplorerServerCheck": {
+        "additionalProperties": true,
+        "properties": {
+          "fingerprint": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
         ],
         "type": "object"
       },
@@ -13056,6 +13123,58 @@
         }
       }
     },
+    "/explorer.checkServer": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerServer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerServerCheck"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.forgetServer": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerPlaceID"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/explorer.jobChanged": {
       "post": {
         "requestBody": {
@@ -13100,6 +13219,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerJobs"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.keepServer": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerServer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerPlace"
                 }
               }
             },

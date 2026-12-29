@@ -93,6 +93,9 @@ func (e *Executor) read(ctx context.Context, asked nodelink.ExplorerRead) (any, 
 	if asked.Offset < 0 || asked.Length < 1 || asked.Ticket == "" || strings.Contains(asked.Ticket, "/") {
 		return nil, errInvalid
 	}
+	if isServer(asked.PlaceID) {
+		return struct{}{}, e.readServer(ctx, asked)
+	}
 	opened, err := through(ctx, asked.ExplorerSpot, diskPatience, func() (*os.File, error) {
 		opened, details, err := e.computer.openFile(ctx, asked.ExplorerSpot)
 		if err == nil && (versionOf(details) != asked.Version || details.Size()-asked.Offset < asked.Length) {
@@ -103,7 +106,7 @@ func (e *Executor) read(ctx context.Context, asked nodelink.ExplorerRead) (any, 
 	if err != nil {
 		return nil, err
 	}
-	return struct{}{}, e.sender.send(opened, asked)
+	return struct{}{}, e.sender.send(opened, io.NewSectionReader(opened, asked.Offset, asked.Length), asked)
 }
 
 type sender struct {
@@ -138,7 +141,7 @@ func (s *sender) enter(change int) bool {
 	return true
 }
 
-func (s *sender) send(content *os.File, asked nodelink.ExplorerRead) error {
+func (s *sender) send(content io.Closer, body io.Reader, asked nodelink.ExplorerRead) error {
 	if !s.enter(1) {
 		return errors.Join(errBusy, content.Close())
 	}
@@ -149,7 +152,7 @@ func (s *sender) send(content *os.File, asked nodelink.ExplorerRead) error {
 			Method: http.MethodPost,
 			Path:   ticketsPath + asked.Ticket,
 			Header: http.Header{"Content-Type": {contentOfAFile}},
-			Body:   io.NewSectionReader(content, asked.Offset, asked.Length),
+			Body:   body,
 			Length: asked.Length,
 		})
 		if err == nil {

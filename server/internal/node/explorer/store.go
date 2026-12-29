@@ -125,11 +125,15 @@ func (s *store) save(told record) error {
 }
 
 func (s *store) write(name string, told any) error {
+	return writeWhole(s.root, name, told)
+}
+
+func writeWhole(folder *os.Root, name string, told any) error {
 	content, err := json.Marshal(told)
 	if err != nil {
 		return err
 	}
-	file, err := s.root.OpenFile(name+newEnd, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, recordMode)
+	file, err := folder.OpenFile(name+newEnd, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, recordMode)
 	if err != nil {
 		return err
 	}
@@ -137,7 +141,7 @@ func (s *store) write(name string, told any) error {
 	if err := errors.Join(err, file.Sync(), file.Close()); err != nil {
 		return err
 	}
-	return s.root.Rename(name+newEnd, name)
+	return folder.Rename(name+newEnd, name)
 }
 
 func (s *store) follow(id string) (*os.File, error) {

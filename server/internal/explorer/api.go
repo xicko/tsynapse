@@ -105,6 +105,7 @@ func (s *Service) Register(api huma.API, raw chi.Router) {
 	huma.Register(api, contentOperation(), s.content)
 	huma.Register(api, thumbnailOperation(), s.thumbnail)
 	s.registerJobs(api)
+	s.registerServers(api)
 }
 
 func contentOperation() huma.Operation {

@@ -77,7 +77,7 @@ func apiConfig(version string, logger *slog.Logger) huma.Config {
 	config.Servers = []*huma.Server{{URL: BasePath}}
 	config.CreateHooks = nil
 	config.Transformers = []huma.Transformer{
-		concealCauses(logger), nameWhatIsUnknown, inTheLanguageOfTheReader, ourWordsInTheLanguageOfTheReader, beginLarge,
+		concealCauses(logger), concealSecrets, nameWhatIsUnknown, inTheLanguageOfTheReader, ourWordsInTheLanguageOfTheReader, beginLarge,
 	}
 	config.RejectUnknownQueryParameters = true
 	return config

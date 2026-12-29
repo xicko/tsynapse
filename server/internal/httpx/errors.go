@@ -57,6 +57,19 @@ func concealCauses(logger *slog.Logger) huma.Transformer {
 	}
 }
 
+func concealSecrets(ctx huma.Context, _ string, value any) (any, error) {
+	problem, isProblem := value.(*huma.ErrorModel)
+	if !isProblem || !core.HoldsSecrets(ctx.Operation()) {
+		return value, nil
+	}
+	told := *problem
+	told.Errors = make([]*huma.ErrorDetail, 0, len(problem.Errors))
+	for _, wrong := range problem.Errors {
+		told.Errors = append(told.Errors, &huma.ErrorDetail{Message: wrong.Message, Location: wrong.Location})
+	}
+	return &told, nil
+}
+
 func inTheLanguageOfTheReader(ctx huma.Context, _ string, value any) (any, error) {
 	problem, isProblem := value.(*huma.ErrorModel)
 	reader := wording.OfReader(ctx.Context())

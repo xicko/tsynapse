@@ -79,6 +79,10 @@ var methods = map[string]method{
 	nodelink.MethodExplorerStop:       call(nodelink.ExplorerJobID{}, nothing{}),
 	nodelink.MethodExplorerJobChanged: call(nodelink.ExplorerJobID{}, nothing{}),
 
+	nodelink.MethodExplorerCheckServer:  call(nodelink.ExplorerServer{}, nodelink.ExplorerServerCheck{}),
+	nodelink.MethodExplorerKeepServer:   call(nodelink.ExplorerServer{}, nodelink.ExplorerPlace{}),
+	nodelink.MethodExplorerForgetServer: call(nodelink.ExplorerPlaceID{}, nothing{}),
+
 	nodelink.MethodWakeCards:     call(nodelink.WakeCards{}, nothing{}),
 	nodelink.MethodWakeReadiness: call(nodelink.WakeReadiness{}, nothing{}),
 	nodelink.MethodWakeSend:      call(nodelink.WakeSend{}, nodelink.WakeSent{}),

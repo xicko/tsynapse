@@ -3359,6 +3359,58 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/explorer/server-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Let a computer connect to a server once. Nothing is stored */
+    readonly post: operations['check-explorer-server'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/servers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Add a server to the places of a computer, after it connected to it */
+    readonly post: operations['add-explorer-server'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/servers/{placeId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Remove a server from the places of a computer, with its password */
+    readonly delete: operations['remove-explorer-server'];
+    readonly options?: never;
+    readonly head?: never;
+    /** Change a server of a computer, after it connected with what is new */
+    readonly patch: operations['change-explorer-server'];
+    readonly trace?: never;
+  };
   readonly '/explorer/thumbnail': {
     readonly parameters: {
       readonly query?: never;
@@ -8900,6 +8952,42 @@ export interface components {
       /** @description What is there already */
       readonly there: components['schemas']['ExplorerEntry'];
     };
+    readonly ExplorerServer: {
+      /** @description Where the place begins. Without one it is the folder where the server lets one in */
+      readonly folder?: string;
+      /** @description A name or an address that the computer can reach. Needed for a new one */
+      readonly host?: string;
+      readonly isEncrypted?: boolean;
+      /** @description Without one it is the account that tsynapse runs as */
+      readonly login?: string;
+      /** @description How it is called in the list of places. Without one it is the host */
+      readonly name?: string;
+      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind */
+      readonly password?: string;
+      /**
+       * Format: int64
+       * @description 0 for the usual one
+       */
+      readonly port?: number;
+      /**
+       * @description Needed for a new one
+       * @enum {string}
+       */
+      readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
+      /** @description The fingerprint of a check that the owner compared. From then on only this key is taken */
+      readonly trustFingerprint?: string;
+    };
+    readonly ExplorerServerCheck: {
+      /** @description The key that the server shows, as ssh-keygen -l writes it, when the owner has to compare it */
+      readonly fingerprint?: string;
+      /** @description Why it is not ready */
+      readonly reason?: string;
+      /**
+       * @description login: the server refuses the name or the password. unknown_key: nobody trusted its key yet. changed_key: it shows another one than before. No password was sent for either of these two
+       * @enum {string}
+       */
+      readonly state: 'ready' | 'login' | 'unknown_key' | 'changed_key' | 'unreachable';
+    };
     readonly ExplorerSpot: {
       readonly deviceId: string;
       readonly path: string;
@@ -11248,6 +11336,62 @@ export interface components {
       /** @description The message waits in the hub, until the computer is back or the turn has ended */
       readonly queued: boolean;
     };
+    readonly ServerCheckInputBody: {
+      /** @description The computer that connects */
+      readonly deviceId: string;
+      /** @description Where the place begins. Without one it is the folder where the server lets one in */
+      readonly folder?: string;
+      /** @description A name or an address that the computer can reach. Needed for a new one */
+      readonly host?: string;
+      readonly isEncrypted?: boolean;
+      /** @description Without one it is the account that tsynapse runs as */
+      readonly login?: string;
+      /** @description How it is called in the list of places. Without one it is the host */
+      readonly name?: string;
+      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind */
+      readonly password?: string;
+      /** @description A server that the computer has. What is missing in the body is taken from it */
+      readonly placeId?: string;
+      /**
+       * Format: int64
+       * @description 0 for the usual one
+       */
+      readonly port?: number;
+      /**
+       * @description Needed for a new one
+       * @enum {string}
+       */
+      readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
+      /** @description The fingerprint of a check that the owner compared. From then on only this key is taken */
+      readonly trustFingerprint?: string;
+    };
+    readonly ServerInputBody: {
+      /** @description The computer that connects */
+      readonly deviceId: string;
+      /** @description Where the place begins. Without one it is the folder where the server lets one in */
+      readonly folder?: string;
+      /** @description A name or an address that the computer can reach. Needed for a new one */
+      readonly host?: string;
+      readonly isEncrypted?: boolean;
+      /** @description Without one it is the account that tsynapse runs as */
+      readonly login?: string;
+      /** @description How it is called in the list of places. Without one it is the host */
+      readonly name?: string;
+      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind */
+      readonly password?: string;
+      /**
+       * Format: int64
+       * @description 0 for the usual one
+       */
+      readonly port?: number;
+      /**
+       * @description Needed for a new one
+       * @enum {string}
+       */
+      readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
+      /** @description The fingerprint of a check that the owner compared. From then on only this key is taken */
+      readonly trustFingerprint?: string;
+    };
     readonly SessionLoad: {
       /**
        * Format: int64
@@ -12314,6 +12458,8 @@ export type ExplorerPlace = components['schemas']['ExplorerPlace'];
 export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];
 export type ExplorerProblem = components['schemas']['ExplorerProblem'];
 export type ExplorerQuestion = components['schemas']['ExplorerQuestion'];
+export type ExplorerServer = components['schemas']['ExplorerServer'];
+export type ExplorerServerCheck = components['schemas']['ExplorerServerCheck'];
 export type ExplorerSpot = components['schemas']['ExplorerSpot'];
 export type ExplorerWholeFolder = components['schemas']['ExplorerWholeFolder'];
 export type File = components['schemas']['File'];
@@ -12513,6 +12659,8 @@ export type SecurityWatcher = components['schemas']['SecurityWatcher'];
 export type SecurityWatcherList = components['schemas']['SecurityWatcherList'];
 export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
+export type ServerCheckInputBody = components['schemas']['ServerCheckInputBody'];
+export type ServerInputBody = components['schemas']['ServerInputBody'];
 export type SessionLoad = components['schemas']['SessionLoad'];
 export type Settings = components['schemas']['Settings'];
 export type SettleAnswerInputBody = components['schemas']['SettleAnswerInputBody'];
@@ -20076,6 +20224,142 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['ExplorerEntry'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'check-explorer-server': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ServerCheckInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerServerCheck'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'add-explorer-server': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ServerInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerPlace'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-explorer-server': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly placeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-explorer-server': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly placeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ExplorerServer'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerPlace'];
         };
       };
       /** @description Error */

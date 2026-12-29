@@ -52,7 +52,7 @@ func (s *Service) change(ctx context.Context, deviceID, action, method string, p
 	}
 	err := s.call(ctx, deviceID, method, parameters, result)
 	outcome := core.OutcomeOf(err)
-	if nodelink.HasCode(err, nodelink.CodeExplorerUnreachable) {
+	if nodelink.HasCode(err, nodelink.CodeExplorerUnreachable) && method != nodelink.MethodExplorerKeepServer {
 		outcome = core.Unanswered
 	}
 	s.note(ctx, action, deviceID, outcome)
@@ -87,13 +87,17 @@ func (s *Service) places(ctx context.Context, input *HostInput) (*core.Output[Ex
 	}
 	list := ExplorerPlaceList{Items: make([]ExplorerPlace, 0, len(answer.Items))}
 	for _, one := range answer.Items {
-		place := ExplorerPlace(one)
-		if place.Can == nil {
-			place.Can = []string{}
-		}
-		list.Items = append(list.Items, place)
+		list.Items = append(list.Items, placeOf(one))
 	}
 	return &core.Output[ExplorerPlaceList]{Body: list}, nil
+}
+
+func placeOf(told nodelink.ExplorerPlace) ExplorerPlace {
+	place := ExplorerPlace(told)
+	if place.Can == nil {
+		place.Can = []string{}
+	}
+	return place
 }
 
 func (s *Service) entries(ctx context.Context, input *EntriesInput) (*core.Output[ExplorerFolder], error) {

@@ -183,6 +183,45 @@ func TestTheAuditLogTellsWhoRefusedAndWhoOnlyDidNotAnswer(t *testing.T) {
 	}
 }
 
+func TestAPasswordOfAServerGoesOnlyToItsComputer(t *testing.T) {
+	t.Parallel()
+	const secret = "made-up-secret"
+	b := newBench(t, map[string]any{
+		nodelink.MethodExplorerCheckServer: nodelink.ExplorerServerCheck{State: "unknown_key", Reason: "compare it", Fingerprint: "SHA256:abc"},
+		nodelink.MethodExplorerKeepServer:  nodelink.ExplorerPlace{ID: "server:one", Kind: "server", Server: "sftp", Name: "Attic", State: "ready", Can: []string{"links"}},
+	})
+	const body = `{"deviceId":"n7","server":"sftp","host":"attic","login":"ada","password":"` + secret + `"`
+	checked := b.post("/explorer/server-checks", body+`}`)
+	coretest.WantStatus(t, checked.Code, http.StatusOK)
+	if told := coretest.Decode[ExplorerServerCheck](t, checked.Body.Bytes()); told.State != "unknown_key" || told.Fingerprint != "SHA256:abc" {
+		t.Errorf("the check is %s", checked.Body)
+	}
+	added := b.post("/explorer/servers", body+`,"trustFingerprint":"SHA256:abc"}`)
+	coretest.WantStatus(t, added.Code, http.StatusCreated)
+	server, isServer := b.asked[1].parameters.(nodelink.ExplorerServer)
+	if !isServer || *server.Password != secret || server.TrustFingerprint != "SHA256:abc" || server.Port != nil || server.PlaceID != "" {
+		t.Errorf("the computer was asked for %+v", b.asked[1].parameters)
+	}
+	entries := b.fixture.Audit.Entries()
+	if want := []coretest.AuditEntry{{Action: nodelink.MethodExplorerKeepServer, Target: desk, Outcome: core.Succeeded}}; !reflect.DeepEqual(entries, want) {
+		t.Errorf("the audit log has %+v", entries)
+	}
+	refused := b.post("/explorer/servers", body+`,"port":"`+secret+`","later":1}`)
+	coretest.WantStatus(t, refused.Code, http.StatusUnprocessableEntity)
+	if strings.Contains(checked.Body.String()+added.Body.String(), secret) {
+		t.Error("an answer has the password")
+	}
+}
+
+func TestAServerThatIsAwayWasNotAdded(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, map[string]any{nodelink.MethodExplorerKeepServer: nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the server does not answer")})
+	coretest.WantStatus(t, b.post("/explorer/servers", `{"deviceId":"n7","server":"sftp","host":"attic"}`).Code, http.StatusGatewayTimeout)
+	if entries := b.fixture.Audit.Entries(); len(entries) != 1 || entries[0].Outcome != core.Failed {
+		t.Errorf("the audit log has %+v", entries)
+	}
+}
+
 func TestAJobNamesAFolderOnlyWhenItNeedsOne(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, map[string]any{nodelink.MethodExplorerStart: nodelink.ExplorerJob{ID: "j1", Kind: "copy", State: "waiting"}})

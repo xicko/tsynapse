@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -48,8 +49,21 @@ func newBench(t *testing.T) *bench {
 		own:     filepath.Join(home, ".config", "tsynapse"),
 		facts:   facts{stat: os.Stat, lstat: os.Lstat},
 	}
-	t.Cleanup(b.executor.Close)
+	b.reopen()
+	t.Cleanup(func() { b.executor.Close() })
 	return b
+}
+
+func (b *bench) reopen() {
+	b.Helper()
+	known, err := openBook(b.state, servers.NewPool(servers.Connect))
+	if err != nil {
+		b.Fatal(err)
+	}
+	if b.executor.book != nil {
+		b.executor.book.close()
+	}
+	b.executor.book = known
 }
 
 func (b *bench) write(paths ...string) {

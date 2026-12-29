@@ -107,6 +107,8 @@ func (c computer) isFolder(path string) bool {
 func (c computer) find(ctx context.Context, id string) (place, error) {
 	folder, isDisk := strings.CutPrefix(id, diskPrefix)
 	switch {
+	case isServer(id):
+		return place{}, errNoSuchWork
 	case id == kindHome:
 		return place{id: id, kind: kindHome, root: c.home}, nil
 	case id == kindSystem && runtime.GOOS != "windows":

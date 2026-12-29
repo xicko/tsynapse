@@ -95,6 +95,10 @@ func (c computer) list(ctx context.Context, asked nodelink.ExplorerList) (*list,
 	if err != nil {
 		return nil, err
 	}
+	return listOf(asked, entries, mayWrite(real)), nil
+}
+
+func listOf(asked nodelink.ExplorerList, entries []nodelink.ExplorerEntry, canWrite bool) *list {
 	words := strings.Fields(strings.ToLower(asked.Search))
 	chosen := entries[:0]
 	for _, entry := range entries {
@@ -102,7 +106,7 @@ func (c computer) list(ctx context.Context, asked nodelink.ExplorerList) (*list,
 			chosen = append(chosen, entry)
 		}
 	}
-	return &list{spot: asked.ExplorerSpot, entries: sorted(chosen, asked.Sort, asked.Descending), canWrite: mayWrite(real), mark: markOf(chosen)}, nil
+	return &list{spot: asked.ExplorerSpot, entries: sorted(chosen, asked.Sort, asked.Descending), canWrite: canWrite, mark: markOf(chosen)}
 }
 
 func (c computer) look(ctx context.Context, spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, error) {
