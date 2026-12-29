@@ -80,7 +80,7 @@ type AgentSession struct {
 	RunningModel  string `json:"runningModel,omitempty" doc:"The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen"`
 	RunningEffort string `json:"runningEffort,omitempty" doc:"How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it"`
 	RunningPolicy string `json:"runningPolicy,omitempty" enum:"ask,read_only,edit" doc:"What holds instead, when the approval policy is auto and the program has no such mode. Missing while the approval policy holds"`
-	WithoutAuto   string `json:"withoutAuto,omitempty" enum:"model,program,refused,computer" doc:"Why auto does not hold: the model has no such mode, the program or the node is too old for it, or the program refuses it, for example because of the account"`
+	WithoutAuto   string `json:"withoutAuto,omitempty" enum:"model,program,refused,computer,steps" doc:"Why auto does not hold: the model has no such mode, the program or the node is too old for it, the program refuses it, for example because of the account, or the computer asks for a fingerprint before dangerous steps, which this program does not support in auto"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
 	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
@@ -258,6 +258,8 @@ type AgentApproval struct {
 	Command *AgentApprovalCommand `json:"command,omitempty" doc:"The plain command that waits for a yes. Missing for everything else, and from a node that is older"`
 	RuleID  string                `json:"ruleId,omitempty" format:"uuid" doc:"The approval rule that allowed it, or that the yes made"`
 
+	Dangers []string `json:"dangers,omitempty" nullable:"false" doc:"Why the computer calls the command dangerous, such as becomes_root or deletes_elsewhere. A yes needs the signature of the owner then. Missing for everything else"`
+
 	ProjectID string `json:"projectId,omitempty" format:"uuid" doc:"The project of the session that asks"`
 	Role      string `json:"role,omitempty" enum:"manager,worker" doc:"What that session is in its project"`
 }
@@ -279,6 +281,8 @@ type DecideApprovalInput struct {
 		Reason     string `json:"reason,omitempty" maxLength:"1000"`
 		Keep       bool   `json:"keep,omitempty" doc:"When the computer does not listen now, keep the answer and hand it over once it asks the same again, at the latest at expiresAt. Without it a yes is refused with 503 then"`
 		ForSession bool   `json:"forSession,omitempty" doc:"Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request"`
+
+		Signature []byte `json:"signature,omitempty" maxLength:"400" doc:"The statement of the question of this request, signed with the key of the owner. Only a yes to a request with dangers needs it"`
 
 		Always *AlwaysAllow `json:"always,omitempty" doc:"Also allow exactly this command from now on. Only with allow, only for a request with a command that may, and only from a device that may trust computers"`
 
@@ -308,6 +312,7 @@ func (s *Service) Register(parent huma.API, sockets chi.Router) {
 	s.registerExport(api)
 	s.registerSteering(api)
 	s.registerChecks(api)
+	s.registerSignedSteps(api)
 	s.registerApprovalRules(api)
 	s.registerSearch(api)
 	s.registerConversations(api)

@@ -31,6 +31,7 @@ var (
 		nodelink.AgentModelHasNoAuto:   "%s, because this model has no Auto",
 		nodelink.AgentProgramHasNoAuto: "%s, because the agent on this computer needs an update for Auto",
 		nodelink.AgentRefusesAuto:      "%s, because the agent offers no Auto here at the moment",
+		nodelink.AgentGuardsSteps:      "%s, because this computer asks for a fingerprint before dangerous steps",
 		computerHasNoAuto:              "%s, because tsynapse on this computer needs an update for Auto",
 	}
 )

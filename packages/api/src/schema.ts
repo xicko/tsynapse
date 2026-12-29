@@ -201,6 +201,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-approvals/{approvalId}/question': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask the computer of a request what the owner has to sign to allow a dangerous step */
+    readonly post: operations['ask-owner-for-dangerous-step'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-artifacts': {
     readonly parameters: {
       readonly query?: never;
@@ -1707,6 +1724,23 @@ export interface paths {
     readonly head?: never;
     /** Choose which skills of a node its next Codex sessions get */
     readonly patch: operations['choose-agent-skills'];
+    readonly trace?: never;
+  };
+  readonly '/agent-step-guards/{nodeId}/question': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask a computer whether dangerous steps of its agents need a fingerprint */
+    readonly post: operations['ask-agent-step-guard'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
     readonly trace?: never;
   };
   readonly '/agent-todos': {
@@ -4959,6 +4993,8 @@ export interface components {
       readonly command?: components['schemas']['AgentApprovalCommand'];
       /** Format: date-time */
       readonly createdAt: string;
+      /** @description Why the computer calls the command dangerous, such as becomes_root or deletes_elsewhere. A yes needs the signature of the owner then. Missing for everything else */
+      readonly dangers?: readonly string[];
       /** Format: date-time */
       readonly decidedAt?: string;
       readonly decidedBy?: string;
@@ -6712,10 +6748,10 @@ export interface components {
       /** Format: date-time */
       readonly updatedAt: string;
       /**
-       * @description Why auto does not hold: the model has no such mode, the program or the node is too old for it, or the program refuses it, for example because of the account
+       * @description Why auto does not hold: the model has no such mode, the program or the node is too old for it, the program refuses it, for example because of the account, or the computer asks for a fingerprint before dangerous steps, which this program does not support in auto
        * @enum {string}
        */
-      readonly withoutAuto?: 'model' | 'program' | 'refused' | 'computer';
+      readonly withoutAuto?: 'model' | 'program' | 'refused' | 'computer' | 'steps';
       /** @description Set while the agent runs every command and changes every file without asking, because the owner allowed it with a fingerprint. Gone with the program of the agent, at a usage limit and with another approval policy */
       readonly withoutChecks?: components['schemas']['AgentWithoutChecks'];
       /** @description The Git worktree of its own in which the agent works, instead of in the folder */
@@ -6838,6 +6874,14 @@ export interface components {
        * @enum {string}
        */
       readonly reason: 'large' | 'nested' | 'changed_later' | 'in_the_way';
+    };
+    readonly AgentStepGuard: {
+      /** @description True when each dangerous step of an agent on this computer needs a fingerprint */
+      readonly isOn: boolean;
+      /** @description True when the key of this phone counts there */
+      readonly knowsKey: boolean;
+      /** @description The program on the computer with which an administrator allows the key, or ends the protection */
+      readonly program: string;
     };
     readonly AgentTakeBack: {
       /** Format: int64 */
@@ -7413,9 +7457,17 @@ export interface components {
        */
       readonly sequence?: number;
     };
+    readonly AskOwnerForStepInputBody: {
+      /** @description The key of the owner on this phone, in the form that its keystore gives */
+      readonly publicKey: string;
+    };
     readonly AskOwnerInputBody: {
       /** @description The key of the owner on this phone, in the form that its keystore gives */
       readonly publicKey: string;
+    };
+    readonly AskStepGuardInputBody: {
+      /** @description The key of the owner on this phone. Missing when it has none */
+      readonly publicKey?: string;
     };
     readonly AuditEntry: {
       readonly action: string;
@@ -7944,6 +7996,8 @@ export interface components {
       /** @description When the computer does not listen now, keep the answer and hand it over once it asks the same again, at the latest at expiresAt. Without it a yes is refused with 503 then */
       readonly keep?: boolean;
       readonly reason?: string;
+      /** @description The statement of the question of this request, signed with the key of the owner. Only a yes to a request with dangers needs it */
+      readonly signature?: string;
     };
     readonly DecideConsentInputBody: {
       /** @enum {string} */
@@ -11474,6 +11528,7 @@ export type AgentSkill = components['schemas']['AgentSkill'];
 export type AgentSkillList = components['schemas']['AgentSkillList'];
 export type AgentStateInputBody = components['schemas']['AgentStateInputBody'];
 export type AgentStayingFile = components['schemas']['AgentStayingFile'];
+export type AgentStepGuard = components['schemas']['AgentStepGuard'];
 export type AgentTakeBack = components['schemas']['AgentTakeBack'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
@@ -11504,7 +11559,9 @@ export type Approver = components['schemas']['Approver'];
 export type Approvers = components['schemas']['Approvers'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AskOpinionInputBody = components['schemas']['AskOpinionInputBody'];
+export type AskOwnerForStepInputBody = components['schemas']['AskOwnerForStepInputBody'];
 export type AskOwnerInputBody = components['schemas']['AskOwnerInputBody'];
+export type AskStepGuardInputBody = components['schemas']['AskStepGuardInputBody'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
 export type BackupKeeper = components['schemas']['BackupKeeper'];
@@ -12200,6 +12257,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentApproval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ask-owner-for-dangerous-step': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly approvalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AskOwnerForStepInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['OwnerQuestion'];
         };
       };
       /** @description Error */
@@ -15753,6 +15845,41 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ask-agent-step-guard': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AskStepGuardInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentStepGuard'];
+        };
       };
       /** @description Error */
       readonly default: {

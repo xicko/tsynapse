@@ -23,6 +23,7 @@ var titles = map[string]wording.Text{
 	"agent.allow":                        wording.Say("Allow a request of an agent"),
 	"agent.allow_always":                 wording.Say("Always allow a command of agents"),
 	"agent.allow_by_rule":                wording.Say("Allow a command that is always allowed"),
+	"agent.allow_dangerous":              wording.Say("Allow a dangerous step with a fingerprint"),
 	"agent.allow_for_session":            wording.Say("Allow a command for the whole session"),
 	"agent.allowance":                    wording.Say("Set the allowance of a session"),
 	"agent.allowance.remove":             wording.Say("Remove the allowance of a session"),

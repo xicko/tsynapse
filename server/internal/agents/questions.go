@@ -136,7 +136,7 @@ func (a answer) fits(asked store.AgentApproval) error {
 	if a.forSession && (!a.allow || !asked.Repeatable) {
 		return errNotRepeatable
 	}
-	if len(a.always) > 0 && (!a.allow || a.forSession || asked.Kind != kindPermission) {
+	if len(a.always) > 0 && (!a.allow || a.forSession || asked.Kind != kindPermission || len(asked.Dangers) > 0) {
 		return errNeverAlways
 	}
 	if asked.Kind != kindQuestion || !a.allow {

@@ -471,8 +471,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_approvals WHERE id = $1;
 
 -- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper, command)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper, command, dangers)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 RETURNING *;
 
 -- name: DecideAgentApproval :one

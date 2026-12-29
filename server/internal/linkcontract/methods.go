@@ -156,6 +156,9 @@ var methods = map[string]method{
 	nodelink.MethodAgentAskOwner:         call(nodelink.AgentOwnerAsk{}, nodelink.AgentOwnerAsked{}),
 	nodelink.MethodAgentSkipChecks:       call(nodelink.AgentSkipChecks{}, nodelink.AgentChecksChanged{}),
 	nodelink.MethodAgentCheckAgain:       call(nodelink.AgentCheckAgain{}, nodelink.AgentChecksChanged{}),
+	nodelink.MethodAgentAskStep:          call(nodelink.AgentStepAsk{}, nodelink.AgentOwnerAsked{}),
+	nodelink.MethodAgentSignStep:         call(nodelink.AgentSignStep{}, nothing{}),
+	nodelink.MethodAgentStepGuard:        call(nodelink.AgentStepGuardAsk{}, nodelink.AgentStepGuard{}),
 	nodelink.MethodAgentAside:            call(nodelink.AgentAside{}, nodelink.AgentAsideAnswer{}),
 
 	nodelink.MethodAgentConversations:    call(nodelink.AgentConversationSearch{}, nodelink.AgentFoundConversations{}),

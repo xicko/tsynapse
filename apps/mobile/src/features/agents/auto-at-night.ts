@@ -8,6 +8,7 @@ const lacks = {
   computer: t`This computer has no Auto.`,
   program: t`This computer has no Auto.`,
   model: t`This model has no Auto.`,
+  steps: t`This computer protects dangerous steps.`,
   refused: t`Auto was not possible there last time.`,
 } as const;
 

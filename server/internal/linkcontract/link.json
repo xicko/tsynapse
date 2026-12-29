@@ -414,6 +414,15 @@
           "command": {
             "$ref": "#/components/schemas/AgentShellCommand"
           },
+          "dangers": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "helper": {
             "$ref": "#/components/schemas/AgentHelperName"
           },
@@ -3865,6 +3874,32 @@
         ],
         "type": "object"
       },
+      "AgentSignStep": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalId": {
+            "type": "string"
+          },
+          "run": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "signature": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "run",
+          "approvalId",
+          "signature"
+        ],
+        "type": "object"
+      },
       "AgentSimulated": {
         "additionalProperties": true,
         "properties": {
@@ -4459,6 +4494,65 @@
           "path",
           "reason"
         ],
+        "type": "object"
+      },
+      "AgentStepAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalId": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "publicKey": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "run": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "run",
+          "approvalId",
+          "publicKey"
+        ],
+        "type": "object"
+      },
+      "AgentStepGuard": {
+        "additionalProperties": true,
+        "properties": {
+          "isOn": {
+            "type": "boolean"
+          },
+          "knowsKey": {
+            "type": "boolean"
+          },
+          "program": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isOn",
+          "knowsKey",
+          "program"
+        ],
+        "type": "object"
+      },
+      "AgentStepGuardAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "publicKey": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AgentStop": {
@@ -9183,6 +9277,32 @@
         }
       }
     },
+    "/agent.askOwnerForStep": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStepAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOwnerAsked"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.branch": {
       "post": {
         "requestBody": {
@@ -11497,6 +11617,32 @@
         }
       }
     },
+    "/agent.signStep": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSignStep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.simulates": {
       "post": {
         "requestBody": {
@@ -11749,6 +11895,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentStarted"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.stepGuard": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStepGuardAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStepGuard"
                 }
               }
             },
@@ -13849,6 +14021,7 @@
                   "start_worker",
                   "starting",
                   "state_gone",
+                  "steps",
                   "stop_worker",
                   "stopped",
                   "store",

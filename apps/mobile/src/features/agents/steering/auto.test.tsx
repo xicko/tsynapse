@@ -102,6 +102,12 @@ test.each([
     'Asks: tsynapse needs an update',
   ],
   [
+    'steps',
+    'edit',
+    'Asks outside of its folder, because this computer protects dangerous steps',
+    'Changes files: dangerous steps are protected',
+  ],
+  [
     'refused',
     'edit',
     'Asks outside of its folder, because Codex offers no Auto here',

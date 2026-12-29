@@ -6433,6 +6433,10 @@ msgstr "Cron {expression}"
 msgid "Cron expression"
 msgstr "Cron илэрхийлэл"
 
+#: apps/mobile/src/features/agents/names.ts
+msgid "dangerous steps are protected"
+msgstr "аюултай алхам хамгаалалттай"
+
 #: apps/mobile/src/features/settings/this-device/look-settings.tsx
 msgid "Dark"
 msgstr "Бараан"
@@ -18652,6 +18656,14 @@ msgstr "Энэ компьютер бүртгэлд байхгүй болсон."
 #: apps/mobile/src/features/settings/node-status.tsx
 msgid "This computer offers nothing to the hub."
 msgstr "Энэ компьютер дээр хабын ашиглах зүйл асаагаагүй байна."
+
+#: apps/mobile/src/features/agents/names.ts
+msgid "this computer protects dangerous steps"
+msgstr "энэ компьютер аюултай алхмыг хамгаалдаг"
+
+#: apps/mobile/src/features/agents/auto-at-night.ts
+msgid "This computer protects dangerous steps."
+msgstr "Энэ компьютер аюултай алхмыг хамгаалдаг."
 
 #: apps/mobile/src/releases/update-texts.ts
 msgid "This copy cannot update itself. {howToMove}"

@@ -37,6 +37,9 @@ func (s *Service) checkApprover(ctx context.Context, caller identity.Caller, ask
 	if err != nil {
 		return fmt.Errorf("find out who may approve: %w", err)
 	}
+	if refusal == "" && needsSignature(asked, given) {
+		refusal = needsFingerprint
+	}
 	if refusal == "" {
 		return nil
 	}

@@ -59,6 +59,27 @@ What stays open:
 - **What waited before it began.** A message that another device had put behind the turn, and a loop of the agent itself, still run.
 - **A computer that is offline hears of the end only when it connects again.** To end it before, stop the agent on that computer.
 
+### Dangerous steps with a fingerprint
+
+The owner can turn on, for each computer, that every dangerous step of an agent there needs a fingerprint on the phone. **It guards against mistakes. It does not stop an agent that wants to get around it.**
+
+- **It is off until an administrator turns it on there,** with `sudo tsyn owner-key --allow <key> --for steps` and the [key of the owner](security.md#the-key-of-the-owner). `sudo tsyn owner-key --forget --for steps` ends it. The hub can do neither. When the file with the keys cannot be read, it counts as on. (`TestWithoutTheProtectionNothingChanges`, `TestAnActionIsOnUntilItsLastKeyIsForgotten`, `TestAKeyForStepsSaysWhatItGuardsAndEndsAlone`)
+- **Dangerous is** what becomes root, deletes outside of the folder, drops work or data, rewrites a remote branch, writes to a disk, or turns off the computer or its protection. A parser for shell reads the command, not the agent and not the hub.
+- **The node checks the signature before the command runs,** over the folder and the whole command. It counts once and only for this request. A yes of the hub without it runs nothing. No session, no rule and no stored approval covers such a step. (`TestADangerousStepRunsOnlyWithASignature`, `TestASignatureCountsForOneStep`, `TestADangerousStepNeedsTheSignatureOfTheOwner`)
+- **It holds in every policy, also in `auto` and in a [session that may do everything](#one-session-that-may-do-everything).** The words that the owner signs for such a session name this exception. A session that was allowed without them asks again as soon as the protection is on. (`TestWithoutChecksADangerousStepStillAsks`, `TestAnOldYesToEverythingEndsWithTheProtection`)
+- **A command that cannot be read is refused,** such as one whose program is in a variable, and so is every command in PowerShell. The agent is told to write it out. (`TestACommandThatCannotBeReadIsRefusedWithAdvice`)
+- **Claude Code asks the node before each command,** through its hook `PreToolUse`. When the node does not answer, the command does not run.
+- **Codex works in `edit` there instead of `auto`,** and the session says why. It ignores hooks that nobody reviewed in Codex itself, and `auto` asks only its own review. (`TestCodexWorksInEditOnAProtectedComputer`)
+- **Every device can refuse such a step.** Only the yes needs the fingerprint. (`TestASignatureThatTheComputerRefusesAllowsNothing`)
+
+What it does not catch:
+
+- **A program that does it.** `make clean`, a test or a Python file is not looked into, only a shell script that the command names.
+- **What Codex runs inside of its sandbox.** It asks only for what leaves the sandbox.
+- **A session of Claude Code that ran before.** It asks in `auto` only from its next start on. Stop it to end it at once.
+- **A command that a skill of Claude Code runs while it is loaded,** and what an agent starts through an MCP server.
+- **A command on another computer.** That computer does not ask for a signature, only the owner is asked, as for each one.
+
 ## Requests
 
 - **No answer means denied:** after a timeout, a stopped session, a request that cannot be parsed and a node that exited. After a timeout the agent stops its turn, so it does not try another way. (`TestSilenceIsANo`, `TestAnAgentThatNobodyAnswersStops`, `TestStoppingDeniesWhatStillWaits`)

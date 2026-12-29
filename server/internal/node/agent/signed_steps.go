@@ -74,7 +74,7 @@ func (s *session) dangersOf(asked asking) []danger.Kind {
 	})
 }
 
-func (s *session) whyNoStep(asked asking, dangers []danger.Kind) string {
+func (s *session) adviceInstead(asked asking, dangers []danger.Kind) string {
 	switch {
 	case slices.Contains(dangers, danger.Unreadable):
 		s.mutex.Lock()

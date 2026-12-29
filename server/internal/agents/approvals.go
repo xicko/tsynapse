@@ -124,7 +124,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		request := store.CreateAgentApprovalParams{
-			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper,
+			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper, Dangers: dangersIn(asked.Dangers),
 		}
 		if kind == kindPermission {
 			command := commandAsked(made.session, asked.Command)
@@ -192,8 +192,15 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	}
 	ctx = context.WithoutCancel(ctx)
 	given.deviceID, given.by, given.sender = caller.DeviceID, core.CallerName(ctx, s.devices, caller), caller
+	given.isSigned = len(approval.Dangers) > 0 && given.allow
 	if len(given.always) > 0 {
 		err = s.checkAlways(ctx, caller, approval, given.always)
+	}
+	if err == nil {
+		err = given.fits(approval)
+	}
+	if err == nil {
+		err = s.handSignature(ctx, approval, given)
 	}
 	if err == nil {
 		approval, err = s.answer(ctx, approval, given)
@@ -209,7 +216,7 @@ func outcomeOf(err error) core.Outcome {
 		return core.Succeeded
 	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable),
 		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errCutRequest),
-		errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errManyRules), errors.As(err, new(notGiverError)):
+		errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errManyRules), errors.As(err, new(notGiverError)), isRefusal(err):
 		return core.Refused
 	default:
 		return core.Failed
@@ -222,6 +229,8 @@ type answer struct {
 	forSession bool
 	expired    bool
 	reason     string
+	signature  []byte
+	isSigned   bool
 	deviceID   string
 	by         string
 	sender     identity.Caller
@@ -234,6 +243,8 @@ func (a answer) action(kind string) string {
 	switch {
 	case !a.allow:
 		return denyAction
+	case a.isSigned:
+		return allowDangerousAction
 	case kind == kindQuestion:
 		return answerAction
 	case kind == kindPlan:
@@ -264,6 +275,9 @@ func (a answer) detail() string {
 	}
 	if len(a.always) > 0 {
 		return fmt.Sprintf("allowed from %s, and the same command always from now on", a.by)
+	}
+	if a.isSigned {
+		return fmt.Sprintf("allowed from %s with a fingerprint", a.by)
 	}
 	if a.allow {
 		return fmt.Sprintf("allowed from %s", a.by)
@@ -310,7 +324,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 				refusal = errDecided
 			}
 			return nil
-		case given.allow && !isHeard && (!given.keep || len(given.always) > 0):
+		case given.allow && !isHeard && (!given.keep || len(given.always) > 0 || given.isSigned):
 			refusal = errNotAsking
 			return nil
 		}

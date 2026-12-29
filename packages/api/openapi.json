@@ -534,6 +534,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "dangers": {
+            "description": "Why the computer calls the command dangerous, such as becomes_root or deletes_elsewhere. A yes needs the signature of the owner then. Missing for everything else",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "decidedAt": {
             "format": "date-time",
             "type": "string"
@@ -4315,12 +4322,13 @@
             "type": "string"
           },
           "withoutAuto": {
-            "description": "Why auto does not hold: the model has no such mode, the program or the node is too old for it, or the program refuses it, for example because of the account",
+            "description": "Why auto does not hold: the model has no such mode, the program or the node is too old for it, the program refuses it, for example because of the account, or the computer asks for a fingerprint before dangerous steps, which this program does not support in auto",
             "enum": [
               "model",
               "program",
               "refused",
-              "computer"
+              "computer",
+              "steps"
             ],
             "type": "string"
           },
@@ -4627,6 +4635,29 @@
         "required": [
           "path",
           "reason"
+        ],
+        "type": "object"
+      },
+      "AgentStepGuard": {
+        "additionalProperties": false,
+        "properties": {
+          "isOn": {
+            "description": "True when each dangerous step of an agent on this computer needs a fingerprint",
+            "type": "boolean"
+          },
+          "knowsKey": {
+            "description": "True when the key of this phone counts there",
+            "type": "boolean"
+          },
+          "program": {
+            "description": "The program on the computer with which an administrator allows the key, or ends the protection",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isOn",
+          "knowsKey",
+          "program"
         ],
         "type": "object"
       },
@@ -5856,6 +5887,21 @@
         ],
         "type": "object"
       },
+      "AskOwnerForStepInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "publicKey": {
+            "contentEncoding": "base64",
+            "description": "The key of the owner on this phone, in the form that its keystore gives",
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey"
+        ],
+        "type": "object"
+      },
       "AskOwnerInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5869,6 +5915,18 @@
         "required": [
           "publicKey"
         ],
+        "type": "object"
+      },
+      "AskStepGuardInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "publicKey": {
+            "contentEncoding": "base64",
+            "description": "The key of the owner on this phone. Missing when it has none",
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AuditEntry": {
@@ -7353,6 +7411,12 @@
           },
           "reason": {
             "maxLength": 1000,
+            "type": "string"
+          },
+          "signature": {
+            "contentEncoding": "base64",
+            "description": "The statement of the question of this request, signed with the key of the owner. Only a yes to a request with dangers needs it",
+            "maxLength": 400,
             "type": "string"
           }
         },
@@ -16402,6 +16466,58 @@
         ]
       }
     },
+    "/agent-approvals/{approvalId}/question": {
+      "post": {
+        "operationId": "ask-owner-for-dangerous-step",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "approvalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskOwnerForStepInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerQuestion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask the computer of a request what the owner has to sign to allow a dangerous step",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-artifacts": {
       "get": {
         "operationId": "list-all-agent-artifacts",
@@ -22196,6 +22312,58 @@
           }
         },
         "summary": "Choose which skills of a node its next Codex sessions get",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-step-guards/{nodeId}/question": {
+      "post": {
+        "operationId": "ask-agent-step-guard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskStepGuardInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStepGuard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a computer whether dangerous steps of its agents need a fingerprint",
         "tags": [
           "agents"
         ]

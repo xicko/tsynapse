@@ -311,6 +311,7 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 		keep:       input.Body.Keep,
 		forSession: input.Body.ForSession,
 		reason:     strings.TrimSpace(storable(input.Body.Reason)),
+		signature:  input.Body.Signature,
 		answers:    answers,
 		always:     alwaysOn(input.Body.Always),
 	})
@@ -321,7 +322,7 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 		return nil, needsPhone(refusal)
 	}
 	if err != nil {
-		return nil, problem(err)
+		return nil, problem(whyNotSigned(err))
 	}
 	return s.answerWithApproval(ctx, approval)
 }
@@ -490,6 +491,7 @@ func toApproval(row store.AgentApproval) (AgentApproval, error) {
 		ExpiresAt:  row.ExpiresAt,
 		DecidedAt:  row.DecidedAt,
 		Kind:       row.Kind,
+		Dangers:    row.Dangers,
 	}
 	var err error
 	if approval.Questions, err = read[AgentQuestion](row.Questions); err != nil {

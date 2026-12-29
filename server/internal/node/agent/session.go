@@ -492,7 +492,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
 	}
 	dangers := s.dangersOf(asked)
-	if because := s.whyNoStep(asked, dangers); because != "" {
+	if because := s.adviceInstead(asked, dangers); because != "" {
 		return nodelink.AgentDecision{Reason: because}
 	}
 	if len(dangers) == 0 && (s.mayRepeat(asked) || s.maySkip(asked)) {

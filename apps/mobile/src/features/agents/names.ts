@@ -72,6 +72,8 @@ function whyNotAuto({ provider, withoutAuto }: Running): string {
       return t`${{ providerName: providerName(provider) }} on this computer needs an update for Auto`;
     case 'computer':
       return t`tsynapse on this computer needs an update for Auto`;
+    case 'steps':
+      return t`this computer protects dangerous steps`;
     case 'refused':
     case undefined:
       return t`${{ providerName: providerName(provider) }} offers no Auto here`;
@@ -94,6 +96,7 @@ const shortReasons = {
   program: ({ provider }: Running) =>
     t`${{ providerName: providerName(provider) }} needs an update`,
   computer: () => t`tsynapse needs an update`,
+  steps: () => t`dangerous steps are protected`,
   refused: () => t`no Auto here`,
 } as const;
 

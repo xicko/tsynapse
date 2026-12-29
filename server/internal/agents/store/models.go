@@ -32,6 +32,7 @@ type AgentApproval struct {
 	KeptAnswer []byte
 	Command    []byte
 	RuleID     *uuid.UUID
+	Dangers    []string
 }
 
 type AgentApprovalRule struct {
