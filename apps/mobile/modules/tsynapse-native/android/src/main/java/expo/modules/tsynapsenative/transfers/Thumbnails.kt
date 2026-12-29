@@ -31,14 +31,17 @@ internal fun needsArtist(mediaType: String?): Boolean {
 }
 
 internal class PhoneArtist(private val resolver: ContentResolver) : Artist {
-  override suspend fun draw(source: Source, mediaType: String): ByteArray? = withContext(Dispatchers.IO) {
+  override suspend fun draw(source: Source, mediaType: String): ByteArray? =
+    draw(Uri.parse(source.uri), mediaType, LONGEST_SIDE)
+
+  suspend fun draw(uri: Uri, mediaType: String, longestSide: Int): ByteArray? = withContext(Dispatchers.IO) {
     val signal = CancellationSignal()
     val patience = launch {
       delay(PATIENCE)
       signal.cancel()
     }
     try {
-      picture(Uri.parse(source.uri), mediaType, signal)?.let(::encoded)
+      picture(uri, mediaType, longestSide, signal)?.let { encoded(it, longestSide) }
     } catch (_: IOException) {
       null
     } catch (_: RuntimeException) {
@@ -48,9 +51,9 @@ internal class PhoneArtist(private val resolver: ContentResolver) : Artist {
     }
   }
 
-  private fun picture(uri: Uri, mediaType: String, signal: CancellationSignal): Bitmap? {
+  private fun picture(uri: Uri, mediaType: String, longestSide: Int, signal: CancellationSignal): Bitmap? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-    val size = Size(LONGEST_SIDE, LONGEST_SIDE)
+    val size = Size(longestSide, longestSide)
     if (uri.scheme == ContentResolver.SCHEME_CONTENT) return resolver.loadThumbnail(uri, size, signal)
     val file = File(uri.path.orEmpty())
     return if (mediaType.startsWith("video/", ignoreCase = true)) {
@@ -60,17 +63,17 @@ internal class PhoneArtist(private val resolver: ContentResolver) : Artist {
     }
   }
 
-  private fun encoded(picture: Bitmap): ByteArray {
+  private fun encoded(picture: Bitmap, longestSide: Int): ByteArray {
     val bytes = ByteArrayOutputStream()
-    fitted(picture).compress(Bitmap.CompressFormat.JPEG, QUALITY, bytes)
+    fitted(picture, longestSide).compress(Bitmap.CompressFormat.JPEG, QUALITY, bytes)
     return bytes.toByteArray()
   }
 
-  private fun fitted(picture: Bitmap): Bitmap {
+  private fun fitted(picture: Bitmap, longestSide: Int): Bitmap {
     val longest = maxOf(picture.width, picture.height)
-    if (longest <= LONGEST_SIDE) return picture
-    val width = maxOf(picture.width * LONGEST_SIDE / longest, 1)
-    val height = maxOf(picture.height * LONGEST_SIDE / longest, 1)
+    if (longest <= longestSide) return picture
+    val width = maxOf(picture.width * longestSide / longest, 1)
+    val height = maxOf(picture.height * longestSide / longest, 1)
     return Bitmap.createScaledBitmap(picture, width, height, true)
   }
 }

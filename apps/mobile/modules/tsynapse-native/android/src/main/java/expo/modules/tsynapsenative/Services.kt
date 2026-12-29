@@ -22,6 +22,10 @@ import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.device.PhoneState
 import expo.modules.tsynapsenative.device.PhoneStateReporter
 import expo.modules.tsynapsenative.documents.Documents
+import expo.modules.tsynapsenative.explorer.Explorer
+import expo.modules.tsynapsenative.explorer.PhoneStorage
+import expo.modules.tsynapsenative.explorer.asPeopleCount
+import expo.modules.tsynapsenative.explorer.typeByEnding
 import expo.modules.tsynapsenative.failures.AppFailures
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubCalls
@@ -306,8 +310,8 @@ internal class Services(
   )
   val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
-  val shells = Shells(context, scope, rootShell::program, noteRoot = { rootMemory.note(RootDeed.SHELL_OPENED) })
-  val rest = Rest({ transfers.engine.isMoving || shells.isAnyOpen })
+  val rest = Rest(transfers.engine::isMoving)
+  val explorer = Explorer(PhoneStorage(context), ::asPeopleCount, ::typeByEnding, scope)
   val failures = AppFailures(context, database)
   val updates = Updates(
     context = context,

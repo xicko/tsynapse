@@ -6,7 +6,7 @@
       "expo.modules.tsynapsenative.bubble.BubbleModule",
       "expo.modules.tsynapsenative.clipboard.ClipboardModule",
       "expo.modules.tsynapsenative.documents.DocumentsModule",
-      "expo.modules.tsynapsenative.ownerkey.OwnerKeyModule",
+      "expo.modules.tsynapsenative.explorer.ExplorerModule",
       "expo.modules.tsynapsenative.screenshots.ScreenshotsModule",
       "expo.modules.tsynapsenative.share.ShareModule",
       "expo.modules.tsynapsenative.shell.ShellModule",

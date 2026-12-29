@@ -72,6 +72,15 @@ internal class SystemScreens(private val context: Context) {
   fun openInstallPermission(): Boolean =
     openFirst(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, thisApp), appInfo())
 
+  fun openAllFilesAccess(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+    return openFirst(
+      Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, thisApp),
+      Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+      appInfo(),
+    )
+  }
+
   private fun notificationSettings() =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
