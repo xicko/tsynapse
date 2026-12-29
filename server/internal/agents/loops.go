@@ -233,6 +233,9 @@ func (s *Service) runLoop(ctx context.Context, sessionID uuid.UUID) error {
 	if !s.isStillWanted(session) {
 		return s.loopsEnd(ctx, sessionID, notAllowedReason, func(keptLoop) bool { return true })
 	}
+	if wasHandedFor(session, now) {
+		return nil
+	}
 	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
 	if err != nil {
 		return fmt.Errorf("list waiting agent messages: %w", err)

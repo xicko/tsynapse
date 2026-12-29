@@ -421,3 +421,27 @@ func TestTheRulesOfAHandOver(t *testing.T) {
 	response := b.phone.Put("/agent-hand-overs/claude", map[string]any{"target": "claude", "enabled": true})
 	coretest.WantStatus(t, response.Code, http.StatusUnprocessableEntity)
 }
+
+func TestALoopWaitsForTheResetAlsoWhenTheOtherAgentIsDone(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.handsOver("claude", nil)
+	first := b.atLimit()
+	b.deliver(first, looping(6, 1, b.hourly("a", 10*time.Minute)))
+	b.handOver()
+	b.turnEnds(b.session(first).HandOver.ToID, state(0, 1, stateIdle))
+	b.goOn()
+	if rests := b.session(first); rests.Continues != "" {
+		t.Fatalf("the first session still waits: %+v", rests)
+	}
+	b.clock.advance(time.Hour)
+	b.runLoops()
+	if early := b.sends(); len(early) != 0 {
+		t.Fatalf("at its limit the first agent got %+v", early)
+	}
+	b.clock.advance(2*time.Hour + loopGrace)
+	b.runLoops()
+	if rounds := b.sends(); len(rounds) != 1 || rounds[0].SessionID != first || rounds[0].Text != "look at the build" {
+		t.Fatalf("after the reset the agents got %+v", rounds)
+	}
+}

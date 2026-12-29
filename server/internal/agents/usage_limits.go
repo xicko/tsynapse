@@ -66,6 +66,10 @@ func isHeld(session store.AgentSession, now time.Time) bool {
 	return session.Continues == continuesLimit && session.ContinueAt != nil && now.Before(*session.ContinueAt)
 }
 
+func wasHandedFor(session store.AgentSession, now time.Time) bool {
+	return session.HandedFor != nil && now.Before(*session.HandedFor)
+}
+
 func dueAt(session store.AgentSession) time.Time {
 	if session.Continues != continuesLimit {
 		return *session.ContinueAt
