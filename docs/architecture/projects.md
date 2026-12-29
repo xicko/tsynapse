@@ -14,6 +14,7 @@ A project groups the sessions that work on the same thing, on any computer. The 
 
 The node provides them as an MCP server on loopback (`node/agent/crew`), because Claude Code and Codex both support MCP. It only checks that the caller is its own agent and not a browser, and forwards the call to the hub. The hub knows from the node link which computer is calling, and authorizes the call.
 
+- **One agent alone is the normal case.** The main session of a project has these tools from its start, so that the owner can ask for workers at any time. Its instructions say to work alone until the owner asks for several agents, or while the project already has workers. This is an instruction to a model and not a barrier: a worker that starts without a wish is visible in the list, and can be stopped there.
 - **Only its own project,** and only where the owner allowed agents. A worker of another project does not exist for the manager.
 - **A computer cannot draw all the work to itself** (`agents/crew_failing.go`). A computer where a worker failed within its first minute is passed over for 10 minutes, as long as another one can take the worker. What a computer says about itself counts for at most 256 processors and 4 TB of memory, so impossible numbers draw no work.
 - **Permissions never increase.** A worker gets the most restrictive of the policy of its manager, the requested one and the one in the settings. A worker asks the owner for permission, not the manager.

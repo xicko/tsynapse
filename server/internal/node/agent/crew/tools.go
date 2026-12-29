@@ -9,7 +9,8 @@ import (
 )
 
 const (
-	managerWords = "You are the manager of a project in tsynapse. The owner talks only to you about it. " +
+	managerWords = "You are the agent of the owner for a project in tsynapse. Work alone, and start no worker by yourself. " +
+		"Only when the owner asks for several agents or wants you to manage, or when this project has workers already, you are its manager, and all of this counts: " +
 		"Do small things yourself. Give work that is large, or that can go on beside yours, to workers. " +
 		"A worker is another agent with its own Git worktree, on this or another computer of the owner. It knows nothing of this conversation, so its task has to say everything. " +
 		"Start it without a computer, and the hub takes the one with the most room. When no computer has room, the start is refused. Then start it when another worker ended its turn. Name a computer only when the task needs that one, for example its system or files that are only there. " +
@@ -39,7 +40,7 @@ var tools = map[string][]tool{
 	nodelink.CrewManager: {
 		looking[nothing](nodelink.CrewListComputers, "List computers", "Lists the computers of the owner on which a worker of this project can start, which agents they have, and how much room each one has now: processor, memory, agents at work and the queue for heavy work."),
 		looking[nothing](nodelink.CrewListWorkers, "List workers", "Lists the workers of this project: what they are called, where they work and what they do now."),
-		acting[nodelink.CrewStart](nodelink.CrewStartWorker, "Start a worker", "Starts another agent on a task of this project. It works in a new Git worktree on the computer with the most room, or on the one that you name, and never has more permissions than you. The news about it come to you by themselves."),
+		acting[nodelink.CrewStart](nodelink.CrewStartWorker, "Start a worker", "Starts another agent on a task of this project, when the owner wants several. It works in a new Git worktree on the computer with the most room, or on the one that you name, and never has more permissions than you. The news about it come to you by themselves."),
 		acting[nodelink.CrewMessage](nodelink.CrewMessageWorker, "Write to a worker", "Sends a message to a worker. A worker that ended its turn goes on with it, one that works gets it at once. When the computer of a worker has no room now, the message waits in the hub and arrives by itself."),
 		looking[nodelink.CrewRead](nodelink.CrewReadWorker, "Read a worker", "Shows what a worker does, its branch, its list of tasks and its last messages."),
 		looking[nodelink.CrewWait](nodelink.CrewWaitForWorkers, "Wait for workers", "Waits until there is news of a worker, for up to 4 minutes. For work that takes longer, end your turn: the news then come to you by themselves."),
