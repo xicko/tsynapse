@@ -81,6 +81,7 @@ A server is a place of the **computer** that connects to it (`node/servers`). So
 - **SMB:** the first part of a path is the share, and a place without a folder shows the shares that the server names. Without a login it is a guest. With a password every message is signed, and a server that answers with a guest instead is refused.
 - **One connection for each server** serves everything, and ends after 2 minutes without a question. When the server does not answer for 15 seconds it is cut, and the next question makes a new one.
 - **The list of places connects to nothing.** The state of a server is that of its last question. `address` has what was typed for it, so that a form can change it, and never the password.
+- **A new folder and a new name** work there, too, and never replace anything. Only WebDAV and OpenSSH look for a taken name themselves. With SMB and FTP the computer looks just before, so a file that somebody makes in that moment under the same name would be replaced.
 - **Links are resolved one by one,** from the root on, because not every server resolves a path itself.
 - **There are no small pictures,** because the whole picture would have to come over the network first.
 

@@ -15,8 +15,12 @@ import (
 const newFolderMode = 0o777
 
 func newName(asked string) (string, error) {
+	return newNameWhere(asked, isPossibleHere)
+}
+
+func newNameWhere(asked string, isPossible func(name string) bool) (string, error) {
 	name, isName := nodelink.ExplorerPathOnDisk(asked)
-	if !isName || name == "" || strings.Contains(name, "/") || !isPossibleHere(name) {
+	if !isName || name == "" || strings.Contains(name, "/") || !isPossible(name) {
 		return "", errBadName
 	}
 	if isNameOfOurs(name) {

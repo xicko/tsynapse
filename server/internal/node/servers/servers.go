@@ -98,6 +98,8 @@ type Session interface {
 	Follow(path string) (fs.FileInfo, error)
 	Target(link string) (string, error)
 	Open(path string) (File, error)
+	MakeFolder(path string) error
+	Rename(from, to string) error
 	Wait()
 	Close() error
 }

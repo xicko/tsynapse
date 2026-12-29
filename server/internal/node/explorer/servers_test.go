@@ -97,26 +97,26 @@ func TestTheFilesOfAServerLookLikeAllOthers(t *testing.T) {
 	b.wantRefused("a folder that is not there", err, nodelink.CodeExplorerMissing)
 	_, err = b.listAt(place.ID, "../far")
 	b.wantRefused("a path out of the place", err, nodelink.CodeExplorerBadName)
-	_, err = ask[nodelink.ExplorerEntry](b, nodelink.MethodExplorerRename, nodelink.ExplorerNamed{ExplorerSpot: nodelink.ExplorerSpot{PlaceID: place.ID, Path: "a.txt"}, Name: "b.txt"})
-	b.wantRefused("a new name", err, nodelink.CodeExplorerUnsupported)
+}
+
+var otherServers = map[string]func(b *bench, folder string) nodelink.ExplorerServer{
+	"webdav": func(b *bench, folder string) nodelink.ExplorerServer {
+		shown := serverstest.ServeWebDAV(b.T, folder, true)
+		return b.other(servers.WebDAV, shown.Host, shown.Port, serverstest.WebFolder, shown.Fingerprint)
+	},
+	"ftp": func(b *bench, folder string) nodelink.ExplorerServer {
+		shown := serverstest.ServeFTP(b.T, folder, true, false)
+		return b.other(servers.FTP, shown.Host, shown.Port, "", shown.Fingerprint)
+	},
+	"old ftp": func(b *bench, folder string) nodelink.ExplorerServer {
+		shown := serverstest.ServeFTP(b.T, folder, false, true)
+		return b.other(servers.FTP, shown.Host, shown.Port, "/", "")
+	},
 }
 
 func TestAServerThatNamesNoSystemLooksLikeAllOthers(t *testing.T) {
 	t.Parallel()
-	for name, serve := range map[string]func(b *bench, folder string) nodelink.ExplorerServer{
-		"webdav": func(b *bench, folder string) nodelink.ExplorerServer {
-			shown := serverstest.ServeWebDAV(b.T, folder, true)
-			return b.other(servers.WebDAV, shown.Host, shown.Port, serverstest.WebFolder, shown.Fingerprint)
-		},
-		"ftp": func(b *bench, folder string) nodelink.ExplorerServer {
-			shown := serverstest.ServeFTP(b.T, folder, true, false)
-			return b.other(servers.FTP, shown.Host, shown.Port, "", shown.Fingerprint)
-		},
-		"old ftp": func(b *bench, folder string) nodelink.ExplorerServer {
-			shown := serverstest.ServeFTP(b.T, folder, false, true)
-			return b.other(servers.FTP, shown.Host, shown.Port, "/", "")
-		},
-	} {
+	for name, serve := range otherServers {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			looksLikeAllOthers(newBench(t), serve)

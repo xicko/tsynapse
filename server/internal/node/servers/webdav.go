@@ -55,7 +55,11 @@ func (o onlyThere) RoundTrip(request *http.Request) (*http.Response, error) {
 	if asked.Method == askForDetails {
 		asked.Header[mayBeRepeated] = nil
 	}
-	return o.RoundTripper.RoundTrip(asked)
+	answer, err := o.RoundTripper.RoundTrip(asked)
+	if err == nil && asked.Method == moveToName {
+		asOneAnswer(answer)
+	}
+	return answer, err
 }
 
 func connectWebDAV(ctx context.Context, server Server) (Session, error) {
@@ -92,8 +96,10 @@ func webdavProblem(err error) error {
 		switch told.Status {
 		case http.StatusUnauthorized:
 			return ErrLogin
-		case http.StatusForbidden:
+		case http.StatusForbidden, http.StatusLocked, http.StatusFailedDependency:
 			return fs.ErrPermission
+		case http.StatusPreconditionFailed:
+			return fs.ErrExist
 		case http.StatusNotFound, http.StatusGone, http.StatusConflict:
 			return fs.ErrNotExist
 		case http.StatusMethodNotAllowed, http.StatusNotImplemented, http.StatusOK:

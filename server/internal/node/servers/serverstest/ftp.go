@@ -47,7 +47,7 @@ func (f *FTP) AuthUser(_ ftpserver.ClientContext, login, password string) (ftpse
 	if login != Login || subtle.ConstantTimeCompare([]byte(password), []byte(Password)) != 1 {
 		return nil, errors.New("another password")
 	}
-	return afero.NewReadOnlyFs(afero.NewBasePathFs(afero.NewOsFs(), f.folder)), nil
+	return afero.NewBasePathFs(afero.NewOsFs(), f.folder), nil
 }
 
 func (f *FTP) GetTLSConfig() (*tls.Config, error) {

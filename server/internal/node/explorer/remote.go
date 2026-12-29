@@ -73,10 +73,21 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 
 func (r remote) locate(spot nodelink.ExplorerSpot) (string, error) {
 	inside, isPath := nodelink.ExplorerPathOnDisk(spot.Path)
-	if !isPath || r.System() == servers.Windows && !isPossibleOn(windows, inside) || r.System() == servers.AnySystem && strings.Contains(inside, `\`) {
+	if !isPath || !r.isPossible(inside) {
 		return "", errBadName
 	}
 	return path.Join(r.Root(), inside), nil
+}
+
+func (r remote) isPossible(inside string) bool {
+	switch r.System() {
+	case servers.Windows:
+		return isPossibleOnWindows(inside)
+	case servers.AnySystem:
+		return !strings.Contains(inside, `\`)
+	default:
+		return true
+	}
 }
 
 func above(full string) []string {

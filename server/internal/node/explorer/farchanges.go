@@ -1,0 +1,121 @@
+package explorer
+
+import (
+	"errors"
+	"io/fs"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/node/servers"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func (r remote) newName(asked string) (string, error) {
+	return newNameWhere(asked, func(name string) bool { return r.isPossible(name) && servers.IsSpeakable(name) })
+}
+
+func (r remote) wantFree(folder, name, before string) error {
+	if !strings.EqualFold(name, before) {
+		_, err := r.Look(path.Join(folder, name))
+		if err == nil {
+			return errExists
+		}
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	found, err := r.List(r.ctx, folder)
+	if err == nil && slices.ContainsFunc(found, func(one fs.FileInfo) bool { return one.Name() == name }) {
+		return errExists
+	}
+	return err
+}
+
+func (r remote) told(full string) (nodelink.ExplorerEntry, error) {
+	details, err := r.Look(full)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	entry := remoteEntry(details)
+	if entry.Kind == kindLink {
+		entry.LeadsTo = leadsTo(r.Follow(full))
+	}
+	return entry, nil
+}
+
+func (r remote) makeFolder(asked nodelink.ExplorerNamed) (nodelink.ExplorerEntry, error) {
+	name, err := r.newName(asked.Name)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	full, err := r.locate(asked.ExplorerSpot)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	folder, err := r.follow(full)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	if details, err := r.Follow(folder); err != nil {
+		return nodelink.ExplorerEntry{}, err
+	} else if !details.IsDir() {
+		return nodelink.ExplorerEntry{}, errNoFolder
+	}
+	if err := r.wantFree(folder, name, ""); err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	if err := r.MakeFolder(path.Join(folder, name)); err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	return r.told(path.Join(folder, name))
+}
+
+func (r remote) rename(asked nodelink.ExplorerNamed, kept []string) (nodelink.ExplorerEntry, error) {
+	name, err := r.newName(asked.Name)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	if asked.Path == "" {
+		return nodelink.ExplorerEntry{}, errBadName
+	}
+	full, err := r.locate(asked.ExplorerSpot)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	real, err := r.reach(full)
+	if err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	if _, err := r.Look(real); err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	if holdsSettings(func(name string) (fs.FileInfo, error) { return r.Look(path.Join(real, name)) }) {
+		return nodelink.ExplorerEntry{}, errOwnFolder
+	}
+	if r.mayHold(real, kept) {
+		return nodelink.ExplorerEntry{}, errHoldsOurs
+	}
+	folder := path.Dir(real)
+	if err := r.wantFree(folder, name, path.Base(real)); err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	if err := r.Rename(real, path.Join(folder, name)); err != nil {
+		return nodelink.ExplorerEntry{}, err
+	}
+	return r.told(path.Join(folder, name))
+}
+
+func (r remote) mayHold(real string, kept []string) bool {
+	above := strings.TrimSuffix(real, "/") + "/"
+	return slices.ContainsFunc(kept, func(folder string) bool {
+		folder = path.Join("/", filepath.ToSlash(folder))
+		if length := len(above); len(folder)+1 < length || !strings.EqualFold((folder + "/")[:length], above) {
+			return false
+		}
+		_, err := r.Look(folder)
+		return err == nil
+	})
+}

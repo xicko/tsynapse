@@ -123,9 +123,15 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
 		}),
 		nodelink.MethodExplorerMakeFolder: answering(func(ctx context.Context, asked nodelink.ExplorerNamed) (any, error) {
+			if isServer(asked.PlaceID) {
+				return onServer(ctx, e.book, asked.ExplorerSpot, func(far remote) (nodelink.ExplorerEntry, error) { return far.makeFolder(asked) })
+			}
 			return through(ctx, asked.ExplorerSpot, diskPatience, func() (nodelink.ExplorerEntry, error) { return e.computer.makeFolder(ctx, asked) })
 		}),
 		nodelink.MethodExplorerRename: answering(func(ctx context.Context, asked nodelink.ExplorerNamed) (any, error) {
+			if isServer(asked.PlaceID) {
+				return onServer(ctx, e.book, asked.ExplorerSpot, func(far remote) (nodelink.ExplorerEntry, error) { return far.rename(asked, e.computer.kept) })
+			}
 			return through(ctx, asked.ExplorerSpot, diskPatience, func() (nodelink.ExplorerEntry, error) { return e.computer.rename(ctx, asked) })
 		}),
 		nodelink.MethodExplorerStart: answering(func(ctx context.Context, asked nodelink.ExplorerNewJob) (any, error) { return e.start(ctx, asked) }),
