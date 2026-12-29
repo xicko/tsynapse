@@ -16,7 +16,7 @@ var asksThePhone = []string{
 
 var onlyFromThePhone = []string{
 	"allow-github-changes", "allow-job", "allow-node", "allow-test-phone", "change-lookout", "decide-consent", "let-agent-skip-checks",
-	"ask-owner-for-agent-without-checks", "turn-on-agent-approval-rule", "update-device-config",
+	"ask-agent-step-guard", "ask-owner-for-agent-without-checks", "ask-owner-for-dangerous-step", "turn-on-agent-approval-rule", "update-device-config",
 }
 
 var openToComputers = map[string][]string{
@@ -32,10 +32,11 @@ var openToComputers = map[string][]string{
 	},
 	"a message to an agent, which keeps its policy": {
 		"answer-agent-todo", "ask-agent-opinion", "edit-agent-message", "fork-agent-session", "resume-all-agents", "rewind-agent-session",
-		"send-agent-message", "send-agent-message-now", "take-back-agent-turn", "upload-agent-attachment",
+		"send-agent-message", "send-agent-message-now", "take-back-agent-session", "take-back-agent-turn", "upload-agent-attachment",
 	},
 	"it chooses among what the owner set up on that computer": {
-		"bring-back-agent-worktree", "change-agent-hand-over", "change-agent-watch", "choose-agent-mcp-servers", "choose-agent-skills", "follow-node",
+		"begin-agent-mcp-login", "bring-back-agent-worktree", "change-agent-hand-over", "change-agent-watch", "choose-agent-mcp-servers",
+		"choose-agent-skills", "end-agent-mcp-login", "follow-node",
 		"remove-agent-allowance", "run-job", "set-agent-allowance", "set-agent-load-limit", "start-again", "tap-tag", "try-rule",
 	},
 	"the phone allowed GitHub changes of that computer before": {

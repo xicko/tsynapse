@@ -34,6 +34,7 @@
 /agent-token-use
 /approvers
 /chats
+/consents
 /devices
 /devices/{deviceId}/adb/pair
 /devices/{deviceId}/apps

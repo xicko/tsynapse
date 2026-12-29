@@ -163,7 +163,7 @@ func TestASignatureCountsForOneStep(t *testing.T) {
 	}
 	statement := ask(first)
 	if statement.Action != ownerkey.DangerousStep || statement.Subject != first.ID || statement.Computer != "nDESK1CNTRL" ||
-		!strings.Contains(statement.About, "In the folder app: ") || !strings.Contains(statement.About, "sudo make install") {
+		!strings.Contains(statement.About, "In the folder “app”: ") || !strings.Contains(statement.About, "sudo make install") {
 		t.Fatalf("the statement is %+v", statement)
 	}
 	statement.About = "Read one file."
@@ -220,7 +220,7 @@ func TestWithoutChecksADangerousStepStillAsks(t *testing.T) {
 				id, folder := g.startWith(provider, policy, "say hi")
 				g.waitForRests(id, 1)
 				asked, err := g.askOwner(id, g.phone)
-				if err != nil || asked.Statement == nil || !strings.HasSuffix(asked.Statement.About, "Only dangerous steps still ask for your fingerprint.") {
+				if err != nil || asked.Statement == nil || !strings.Contains(asked.Statement.About, "only dangerous steps still ask for your fingerprint") {
 					t.Fatalf("the owner was asked %+v: %v", asked, err)
 				}
 				if err := g.skipChecks(id, g.phone.Sign(t, *asked.Statement)); err != nil {

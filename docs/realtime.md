@@ -84,6 +84,7 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `security.updated` | a security event is recorded or happens again, or somebody chooses how to handle a kind |
 | `terminals.updated` | a terminal opens, ends or is closed, or its computer goes offline or online. It has no data, because a terminal belongs to one person |
 | `clipboard.updated` | text or a picture is added to the shared clipboard, deleted, pinned or expired. It has no data, because a clipboard belongs to one person |
+| `consents.updated` | a computer asks a phone for its yes, or the phone answers. It has no data, because a request belongs to one person |
 | `message.announced` | a message was sent that only phones would get, such as a device alert or a problem. `tsyn news` reads it and shows it on its computer |
 | `message.withdrawn` | a message was read, answered or deleted somewhere. `tsyn news` removes it from the screen of its computer |
 

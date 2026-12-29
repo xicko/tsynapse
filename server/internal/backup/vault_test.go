@@ -183,14 +183,14 @@ func TestABackupOfTheFirstFormatIsRestored(t *testing.T) {
 		markerName:          "0197c0de-0000-4000-8000-0000000000ff",
 	})
 	for query, want := range map[string]string{
-		"SELECT body FROM notes":                          "from format 1",
-		"SELECT body FROM agent_events":                   "one\ntwo",
-		"SELECT title FROM notifications":                 "Ünïcode ☕ 日本",
-		"SELECT hostname FROM devices WHERE online":       "tab\there \\ and \\N",
-		"SELECT token FROM push_tokens":                   "invented-token",
-		"SELECT host(addresses[2]) FROM devices LIMIT 1":  "fd7a:115c:a1e0::7",
-		"SELECT wake_enabled::text FROM settings":         "false",
-		"SELECT encode(sha256, 'hex') FROM files LIMIT 1": strings.Repeat("ab", 32),
+		"SELECT body FROM notes":                              "from format 1",
+		"SELECT body FROM agent_events":                       "one\ntwo",
+		"SELECT title FROM notifications":                     "Ünïcode ☕ 日本",
+		"SELECT hostname FROM devices WHERE online":           "tab\there \\ and \\N",
+		"SELECT token FROM push_tokens":                       "invented-token",
+		"SELECT host(addresses[2]) FROM devices WHERE online": "fd7a:115c:a1e0::7",
+		"SELECT wake_enabled::text FROM settings":             "false",
+		"SELECT encode(sha256, 'hex') FROM files LIMIT 1":     strings.Repeat("ab", 32),
 	} {
 		if got := target.list(t, query); !slices.Equal(got, []string{want}) {
 			t.Errorf("%s = %q, want %q", query, got, want)
