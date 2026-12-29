@@ -344,40 +344,25 @@ export const agentAnswers = {
       tokens: 120 + index * 15,
     })),
   },
-  '/agent-notes': {
+  '/agent-mcp-servers': {
     complete: true,
-    items: listOf(7, (index) => ({
-      name: `note-${index}.md`,
-      title: `What was learned ${index}`,
-      about: words.trim(),
-      changedAt: at(-60 * index),
-    })),
-  },
-  '/agent-notes/{name}': { text: words.trim(), version: 'one' },
-  '/agent-instructions': {
     items: [
       {
-        name: 'CLAUDE.md',
-        personal: false,
-        path: '/projects/shop/CLAUDE.md',
-        text: `# How we work\n\n- ${words.trim()}\n- Run \`pnpm test\` before a commit.\n`,
-        version: 'one',
+        name: 'browser',
+        title: 'Browser',
+        version: '1.4.0',
+        state: 'ready',
+        tools: listOf(3, (index) => ({
+          name: `example_tool_${index}`,
+          title: `Example tool ${index}`,
+          about: words.trim(),
+          readOnly: index === 0,
+          destructive: index === 2,
+        })),
+        moreTools: 0,
       },
-      { name: 'AGENTS.md', personal: false, path: '/projects/shop/AGENTS.md', text: '' },
-      {
-        name: 'CLAUDE.md',
-        personal: true,
-        path: '/home/me/.claude/CLAUDE.md',
-        text: words.trim(),
-        version: 'two',
-      },
-      {
-        name: 'AGENTS.md',
-        personal: true,
-        path: '/home/me/.codex/AGENTS.md',
-        text: '',
-        obstacle: 'large',
-      },
+      { name: 'notes', state: 'failed', reason: 'no_program', tools: [], moreTools: 0 },
+      { name: 'tickets', state: 'login', host: 'mcp.example.com', tools: [], moreTools: 0 },
     ],
   },
   '/agent-folders': {

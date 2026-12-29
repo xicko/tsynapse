@@ -170,6 +170,8 @@ Both update themselves. `node/agent/kinds.go` lists every message type that the 
 
 **Skills:** Claude Code finds `~/.claude/skills` automatically, Codex uses another location. The node passes it one folder of symbolic links with `skills/extraRoots/set` and writes nothing into the folders of Codex.
 
+**MCP servers:** the node asks Claude Code with the control request `mcp_status` until none is pending any more, and Codex with `config/read` for the names and `mcpServerStatus/list` for each server alone. One question for all of them would wait for the slowest. After 12 seconds a server counts as too slow.
+
 **Accounts and their limits** are read from the CLI, which the node starts for a moment without a prompt. An unknown limit is never shown as 0 %.
 
 The daily usage of a limit is the increase between two readings, which are kept for 35 days in intervals of 15 minutes. After a reset the whole new value counts. Usage right before the reset that was never read is missing.

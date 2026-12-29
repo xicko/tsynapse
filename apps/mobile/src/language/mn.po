@@ -678,6 +678,10 @@ msgstr "{count, plural, one {Дараалан # удаа, сүүлд {when}} oth
 msgid "{count, plural, one {# time, the last at {last}} other {# times, the last at {last}}}"
 msgstr "{count, plural, one {# удаа, сүүлд {last}} other {# удаа, сүүлд {last}}}"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "{count, plural, one {# tool} other {# tools}}"
+msgstr "{count, plural, one {# хэрэгсэл} other {# хэрэгсэл}}"
+
 #: apps/mobile/src/features/services/queue-text.ts
 msgid "{count, plural, one {# was left out, because too much waited for too long ({apps}).} other {# were left out, because too much waited for too long ({apps}).}}"
 msgstr "{count, plural, one {Олон мэдэгдэл удаан хүлээсэн тул # мэдэгдлийг алгаслаа ({apps}).} other {Олон мэдэгдэл удаан хүлээсэн тул # мэдэгдлийг алгаслаа ({apps}).}}"
@@ -1868,6 +1872,10 @@ msgstr "Дараа нь {program} энэ session-ийн prompt, хавсралт
 #: apps/mobile/src/features/files/entry-text.ts
 msgid "{projectName}, on {deviceName}"
 msgstr "{projectName}, {deviceName} дээр"
+
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
+msgid "{providerName} has no MCP servers here. One that you add to its settings on this computer appears here."
+msgstr "{providerName}-д энд MCP сервер алга. Энэ компьютер дээрх тохиргоонд нь нэмбэл энд харагдана."
 
 #: apps/mobile/src/features/agents/names.ts
 msgid "{providerName} needs an update"
@@ -3286,6 +3294,11 @@ msgstr "Энэ асуултад зориулж үүсгэсэн хоосон ф�
 msgid "An NFC tag is tapped"
 msgstr "NFC таг уншуулахад"
 
+#. placeholder {0}: server.moreTools
+#: apps/mobile/src/features/agents/servers/server-part.tsx
+msgid "And {0} more tools."
+msgstr "Өөр {0} хэрэгсэл бий."
+
 #: apps/mobile/src/features/services/phone-trouble.tsx
 msgid "And {more} more under Background services."
 msgstr "Background үйлчилгээ дотор бас {more} зүйл байна."
@@ -4286,6 +4299,10 @@ msgstr "Алаг муур"
 msgid "Camera"
 msgstr "Камер"
 
+#: apps/mobile/src/features/agents/servers/server-part.tsx
+msgid "Can delete"
+msgstr "Устгаж болно"
+
 #: apps/mobile/src/features/settings/backups/copy-keepers.tsx
 msgid "Can keep copies"
 msgstr "Хуулбар хадгалах боломжтой"
@@ -4521,6 +4538,10 @@ msgstr "Чатууд"
 #: apps/mobile/src/features/notes/chat-places.ts
 msgid "chats with one device"
 msgstr "нэг төхөөрөмжтэй чатууд"
+
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
+msgid "Check again"
+msgstr "Дахин шалгах"
 
 #: apps/mobile/src/features/settings/hub-address-sheet.tsx
 msgid "Check and use"
@@ -5780,6 +5801,10 @@ msgstr "{name}-г унтраалттай үлдээж чадсангүй"
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "Could not list the apps"
 msgstr "Аппуудыг жагсааж чадсангүй"
+
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
+msgid "Could not list the servers of {name}"
+msgstr "{name}-ийн серверүүдийг жагсааж чадсангүй"
 
 #: apps/mobile/src/features/agents/accounts/accounts-screen.tsx
 msgid "Could not load accounts"
@@ -7724,6 +7749,10 @@ msgstr "{least} – {most}"
 msgid "From {tap}, not from Homebrew. It will be trusted."
 msgstr "Homebrew биш, {tap} эх сурвалжаас авна. Энэ эх сурвалжийг итгэмжилнэ."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "From a plugin."
+msgstr "Plugin-оос ирсэн."
+
 #: apps/mobile/src/features/jobs/from-project.tsx
 msgid "From a project"
 msgstr "Төслөөс"
@@ -7735,6 +7764,14 @@ msgstr "Эндээс"
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
 msgid "From the manager, another agent"
 msgstr "Өөр агент болох менежерээс"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "From your account at the maker of the agent."
+msgstr "Агент үйлдвэрлэгч дэх таны бүртгэлээс ирсэн."
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "From your organization."
+msgstr "Танай байгууллагаас ирсэн."
 
 #: apps/mobile/src/features/devices/disk-section.tsx
 msgid "Full at this speed"
@@ -8443,6 +8480,7 @@ msgstr "Гараар суулгах · {count}"
 msgid "Install by hand, because the number in the App Store is not known: {names}."
 msgstr "App Store дахь дугаар нь мэдэгдэхгүй тул гараар авна уу: {names}."
 
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
 #: apps/mobile/src/features/agents/start/start-options.ts
 msgid "Install Claude Code or Codex there and log in once."
 msgstr "Тэнд Claude Code эсвэл Codex суулгаад нэг удаа нэвтэрнэ үү."
@@ -8623,6 +8661,10 @@ msgstr "3 мин хүртэл хүлээгдэж болно."
 msgid "It cannot be ended from here."
 msgstr "Эндээс дуусгах боломжгүй."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "It cannot be reached"
+msgstr "Холбогдож чадахгүй байна"
+
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "It changed since the agent sent it, so this is the newer version."
 msgstr "Агент илгээснээс хойш өөрчлөгдсөн тул энэ нь шинэ хувилбар."
@@ -8675,6 +8717,10 @@ msgstr "{until} хүртэл, дараа нь энэ session-д үйлчилнэ
 msgid "It counts until {until}."
 msgstr "{until} хүртэл үйлчилнэ."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "It did not answer in time"
+msgstr "Хугацаандаа хариу өгсөнгүй"
+
 #: apps/mobile/src/features/files/view/document/document-pages.tsx
 msgid "It did not open in time. Another app may be able to show it."
 msgstr "Хугацаандаа нээгдсэнгүй. Өөр апп харуулж чадаж магадгүй."
@@ -8682,6 +8728,10 @@ msgstr "Хугацаандаа нээгдсэнгүй. Өөр апп харуу�
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "It did not say when it starts again"
 msgstr "Хэзээ дахин эхлэхээ хэлээгүй"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "It did not start"
+msgstr "Эхэлсэнгүй"
 
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 msgid "It does not run when the computer is back."
@@ -8964,6 +9014,10 @@ msgstr "Терминалд нээгдэж, нууц үгийг тань асуу
 msgid "It printed nothing yet"
 msgstr "Одоогоор гаралт алга"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "It refused the login"
+msgstr "Нэвтрэлтээс татгалзсан"
+
 #: apps/mobile/src/features/devices/power/power-view.ts
 #: apps/mobile/src/features/devices/use-device-menu.ts
 msgid "It restarts now"
@@ -9021,6 +9075,10 @@ msgstr "Sleep-хийсэн байна"
 #: apps/mobile/src/features/services/tailscale-section.tsx
 msgid "It stays off until you connect it again."
 msgstr "Та дахин холбох хүртэл унтраалттай байна."
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "It stopped at its start"
+msgstr "Эхлээд шууд зогссон"
 
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 msgid "It takes a moment until the computers found each other."
@@ -9166,6 +9224,10 @@ msgstr "Дахин асахад заавар нь энд гарна."
 msgid "Its job was deleted"
 msgstr "Ажил нь алга болсон"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Its key is missing"
+msgstr "Түлхүүр нь алга"
+
 #: apps/mobile/src/events/hub-away.tsx
 msgid "Its last answer came at {time}."
 msgstr "Хамгийн сүүлд {time}-д хариулсан."
@@ -9187,6 +9249,10 @@ msgstr "Мөрүүд нь ижил байна."
 msgid "its maker"
 msgstr "бүтээгч нь"
 
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+msgid "Its MCP servers appear here when it is on again."
+msgstr "Дахин асахад MCP серверүүд нь энд харагдана."
+
 #: apps/mobile/src/features/notes/notes-screen.tsx
 msgid "Its messages appear here."
 msgstr "Мессежүүд нь энд гарна."
@@ -9207,9 +9273,21 @@ msgstr "Өөрийн нэр"
 msgid "Its page appears as soon as it runs."
 msgstr "Ажиллаж эхэлмэгц хуудас нь гарч ирнэ."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Its program is missing"
+msgstr "Програм нь алга"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Its program may not run"
+msgstr "Програмыг нь ажиллуулах эрхгүй"
+
 #: apps/mobile/src/features/jobs/jobs-screen.tsx
 msgid "Its schedule and history appear here."
 msgstr "Хуваарь ба түүх нь энд гарна."
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Its settings take a key from a variable that is not set on this computer."
+msgstr "Тохиргоонд нь заасан түлхүүрийн хувьсагч энэ компьютер дээр тохируулагдаагүй байна."
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "Its SKILL.md cannot be read."
@@ -10378,6 +10456,10 @@ msgstr "Код бичдэг агент ажиллуулж болно"
 msgid "May sync folders"
 msgstr "Фолдер синк хийж болно"
 
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+msgid "MCP servers"
+msgstr "MCP сервер"
+
 #: apps/mobile/src/features/devices/disk-section.tsx
 #: apps/mobile/src/features/devices/phone-storage.tsx
 msgid "Measured"
@@ -10958,6 +11040,7 @@ msgstr "Агент олдсонгүй"
 msgid "No agent gets it for 10 minutes."
 msgstr "10 минутын турш ямар ч агент үүнийг авч чадахгүй."
 
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
 #: apps/mobile/src/features/agents/start/start-options.ts
 msgid "No agent installed"
 msgstr "Агент суугаагүй"
@@ -11967,6 +12050,10 @@ msgstr "Одоогоор энд юу ч алга"
 msgid "Nothing is archived"
 msgstr "Архивласан зүйл алга"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Nothing is at its address"
+msgstr "Хаяг дээр нь юу ч алга"
+
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 msgid "Nothing is blocked"
 msgstr "Юу ч блоклоогүй"
@@ -12519,6 +12606,7 @@ msgid "only reads"
 msgstr "зөвхөн уншина"
 
 #: apps/mobile/src/features/agents/names.ts
+#: apps/mobile/src/features/agents/servers/server-part.tsx
 msgid "Only reads"
 msgstr "Зөвхөн уншина"
 
@@ -14468,6 +14556,10 @@ msgstr "Одоо ажиллуулах"
 msgid "Run this command there. The port stays open until the phone restarts."
 msgstr "Тэнд энэ command-ыг ажиллуулна уу. Утсыг унтрааж асаах хүртэл порт нээлттэй байна."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Run this on the computer and log in there. New sessions can use it then."
+msgstr "Үүнийг компьютер дээр ажиллуулаад, тэндээ нэвтэрнэ үү. Дараа нь шинэ session-ууд ашиглаж чадна."
+
 #: apps/mobile/src/features/services/one-time-codes.tsx
 msgid "Run this once on a computer that is connected over ADB:"
 msgstr "ADB-гээр холбогдсон компьютер дээр үүнийг нэг удаа ажиллуулна уу:"
@@ -14527,6 +14619,10 @@ msgstr "Ажиллаж байна"
 msgid "Runs {target}"
 msgstr "{target}-г эхлүүлнэ"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Runs at {host}."
+msgstr "Байршил: {host}."
+
 #: apps/mobile/src/features/agents/names.ts
 msgid "Runs commands without asking. Its safety check can be wrong."
 msgstr "Command-ыг асуухгүйгээр ажиллуулна. Аюулгүй байдлын шалгалтын дүн буруу байж магадгүй."
@@ -14542,6 +14638,10 @@ msgstr "{computer} дээр ажиллаж байна"
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
 msgid "Runs on {computer}, open for this device"
 msgstr "{computer} дээр, энд нээлттэй"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Runs on {computer}."
+msgstr "{computer} дээр ажилладаг."
 
 #: apps/mobile/src/features/agents/load/heavy-queue.tsx
 msgid "Runs since"
@@ -15592,10 +15692,15 @@ msgstr "Дан хашилт"
 msgid "Size of the tmux window"
 msgstr "tmux цонхны хэмжээ"
 
-#: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/agent-settings-screen.tsx
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Skills"
 msgstr "Ур чадвар"
+
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+#: apps/mobile/src/features/settings/agent-settings-screen.tsx
+msgid "Skills and MCP servers"
+msgstr "Ур чадвар ба MCP сервер"
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Skills in the folder .claude/skills of this computer appear here."
@@ -15975,6 +16080,10 @@ msgstr "Эхэлж байна"
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Starting a worker"
 msgstr "Ажилтан эхлүүлж байна"
+
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
+msgid "Starting the servers of {name} for a moment…"
+msgstr "{name}-ийн серверүүдийг түр эхлүүлж байна…"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Starting the worker {worker}"
@@ -16638,6 +16747,10 @@ msgstr "Агент өөрөө ажлаа үргэлжлүүлэхгүй. Дар�
 msgid "The agent gets no phone until you write to it."
 msgstr "Та агент руу мессеж илгээх хүртэл агент ямар ч утас ашиглах боломжгүй."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The agent gives no reason that is known here. Its own list of servers on this computer says more."
+msgstr "Агент тодорхой шалтгаан хэлсэнгүй. Энэ компьютер дээрх өөрийнх нь серверийн жагсаалтаас дэлгэрэнгүйг харна уу."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "The agent has changed nothing here."
 msgstr "Агент энд юу ч өөрчлөөгүй."
@@ -16894,6 +17007,10 @@ msgstr "Файл компьютер дээр өөрчлөгдсөн. Энэ бо
 msgid "The file is no longer on this phone."
 msgstr "Файл энэ утсанд байхгүй болсон."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The file is there, but this account may not run it. Check its permissions."
+msgstr "Файл байгаа ч энэ хэрэглэгч ажиллуулах эрхгүй. Файлын эрхийг шалгана уу."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "The files are as they were before this turn, apart from those that stay."
 msgstr "Үлдэх файлуудаас бусад нь энэ ээлжийн өмнөх шигээ байна."
@@ -16941,6 +17058,10 @@ msgstr "Эхнийх нь {time}-ийнх."
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 msgid "The first one is made {soon}"
 msgstr "Эхнийх нь {soon} хийгдэнэ"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The first start can take longer, for example while it downloads something. Check again."
+msgstr "Анх удаа, жишээ нь ямар нэг зүйл татаж байвал удаж болно. Дахин шалгана уу."
 
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 msgid "The folder and its branch stay as they are."
@@ -17322,6 +17443,10 @@ msgstr "Өмнөх нь төсөлдөө үлдэнэ"
 msgid "The manager before stays on the page of the project."
 msgstr "Өмнөх нь төслийн хуудсан дээр үлдэнэ."
 
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+msgid "The MCP servers of Claude Code and Codex on your computers appear here."
+msgstr "Компьютерууд дээрх тань Claude Code болон Codex-ийн MCP серверүүд энд харагдана."
+
 #: apps/mobile/src/palette/errands.tsx
 msgid "The menu does not reach this window. Open the app again."
 msgstr "Цэс энэ цонхтой холбогдохгүй байна. Аппыг дахин нээнэ үү."
@@ -17532,6 +17657,14 @@ msgstr "Порт зөвхөн таны tailnet дэх энэ утасны хая
 msgid "The port under Wireless debugging on the device, or 5555 after adb tcpip 5555."
 msgstr "Төхөөрөмж дээрх Wireless debugging доторх порт, эсвэл adb tcpip 5555-ын дараа 5555."
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The program started and stopped again before it answered. Run it in a terminal to see why."
+msgstr "Програм эхэлсэн ч хариу өгөхөөс өмнө зогссон. Шалтгааныг мэдэхийн тулд терминал дээр ажиллуулна уу."
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The program that its settings name is not on this computer. Install it, or correct the path."
+msgstr "Тохиргоонд нь заасан програм энэ компьютер дээр алга. Програмыг суулгах эсвэл замыг засна уу."
+
 #: apps/mobile/src/features/later/later-sheet.tsx
 msgid "The prompt was not changed"
 msgstr "Prompt-ыг өөрчилж чадсангүй"
@@ -17597,6 +17730,14 @@ msgstr "Яг энэ фолдер, {0}, одоогийн файлуудтайга
 msgid "The screen of {phone}"
 msgstr "{phone}-ийн дэлгэц"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The server answers, but not at this path. Check the address in its settings."
+msgstr "Сервер хариу өгч байгаа ч энэ зам дээр биш. Тохиргоон дахь хаягийг шалгана уу."
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The server did not accept the key or the login in its settings."
+msgstr "Сервер тохиргоон дахь түлхүүр эсвэл нэвтрэлтийг хүлээж авсангүй."
+
 #: apps/mobile/src/features/agents/sessions/removal-queries.ts
 msgid "The session was not deleted"
 msgstr "Session-ийг устгаж чадсангүй"
@@ -17605,6 +17746,10 @@ msgstr "Session-ийг устгаж чадсангүй"
 #: apps/mobile/src/features/hub-status/wake-switch.tsx
 msgid "the settings"
 msgstr "тохиргоо"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "The settings of {providerName} on this computer turn it off, so no session gets it."
+msgstr "Энэ компьютер дээрх {providerName}-ийн тохиргоонд унтраасан тул ямар ч session ашиглахгүй."
 
 #: apps/mobile/src/features/terminals/watch/agent-watch-switch.tsx
 msgid "The settings of an agent there hold a mistake"
@@ -17827,9 +17972,9 @@ msgstr "Тэгэхэд таны хариу хүрнэ."
 msgid "Then it is searched."
 msgstr "Дараа нь түүнээс хайна."
 
-#: apps/mobile/src/features/agents/instructions/instructions-screen.tsx
-msgid "Then its instructions show up here."
-msgstr "Дараа нь заавар нь энд гарна."
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+msgid "Then its MCP servers show up here."
+msgstr "Дараа нь MCP серверүүд нь энд харагдана."
 
 #: apps/mobile/src/features/devices/remote-desktop-row.tsx
 msgid "Then its screen opens by itself."
@@ -18077,6 +18222,14 @@ msgstr "Энэ компьютер"
 #: apps/mobile/src/features/clipboard/kept-here.tsx
 msgid "This computer · {since}"
 msgstr "Энэ компьютер · {since}"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "This computer does not reach its address. Check the address and the network."
+msgstr "Энэ компьютер хаягт нь холбогдож чадахгүй байна. Хаяг болон сүлжээг шалгана уу."
+
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
+msgid "This computer has more servers than are listed here."
+msgstr "Энэ компьютерт энд харагдаж байгаагаас олон сервер бий."
 
 #: apps/mobile/src/features/agents/auto-at-night.ts
 msgid "This computer has no Auto."
@@ -18659,6 +18812,10 @@ msgstr "Тэнд хуулахын тулд тэр компьютер дээр {h
 msgid "To do"
 msgstr "Хийх"
 
+#: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
+msgid "To look at them, each server is started once and ended again. Those of a project are never loaded."
+msgstr "Харахын тулд сервер бүрийг нэг удаа эхлүүлээд буцааж хаадаг. Төслийн серверүүдийг хэзээ ч ачаалдаггүй."
+
 #: apps/mobile/src/releases/update-texts.ts
 msgid "To move once: save what you need, uninstall this app, and get the new one in your browser under Settings, This browser."
 msgstr "Шинэ апп руу нэг удаа шилжихийн тулд хэрэгтэй зүйлээ хадгалаад энэ аппыг устгана уу. Дараа нь хөтчөөрөө Тохиргоо, Энэ хөтөч дотроос шинэ аппыг авна уу."
@@ -19226,6 +19383,10 @@ msgstr "Wi-Fi эсвэл мобайл датаг асаана уу. Мэдээл
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 msgid "Turn the screen"
 msgstr "Дэлгэцийг эргүүлэх"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Turned off in its settings"
+msgstr "Тохиргоонд нь унтраасан"
 
 #: apps/mobile/src/features/folders/folder-state.ts
 msgid "Turned on"
@@ -19909,6 +20070,10 @@ msgstr "хүлээж буй мессежүүд"
 #: apps/mobile/src/features/jobs/delivery-text.ts
 msgid "Waits for {awaited}"
 msgstr "{awaited}-г хүлээж байна"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Waits for a login"
+msgstr "Нэвтрэхийг хүлээж байна"
 
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "waits for a review"

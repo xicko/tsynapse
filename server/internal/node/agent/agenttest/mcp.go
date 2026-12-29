@@ -3,6 +3,7 @@
 package agenttest
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -12,8 +13,9 @@ import (
 )
 
 const (
-	mcpFolder = "mcp-servers"
-	SecretKey = "a-secret-key"
+	mcpFolder     = "mcp-servers"
+	startedSuffix = ".started"
+	SecretKey     = "a-secret-key"
 
 	MCPGood    = "good"
 	MCPMissing = "missing"
@@ -27,13 +29,17 @@ func (c *Computer) MCPServer(name, kind string) {
 	Write(c.t, filepath.Join(c.Programs, mcpFolder, name), kind)
 }
 
-func startedBy(program string) string {
-	return program + ".started"
+func noteStarted(id int) {
+	folder, name := filepath.Split(os.Args[0])
+	root, err := os.OpenRoot(folder)
+	must(err)
+	defer func() { must(root.Close()) }()
+	must(root.WriteFile(name+startedSuffix, []byte(strconv.Itoa(id)), 0o600))
 }
 
 func (c *Computer) ServerOfCodex() int {
 	c.t.Helper()
-	told, err := os.ReadFile(startedBy(filepath.Join(c.Programs, "codex")))
+	told, err := os.ReadFile(filepath.Join(c.Programs, "codex"+startedSuffix))
 	if err != nil {
 		c.t.Fatal(err)
 	}
@@ -107,9 +113,9 @@ func (c *fakeCodex) listMCP(frame codexFrame, name string) {
 		server["authStatus"], server["toolsError"] = "notLoggedIn", "Auth required"
 		server["httpOrigin"], server["httpUrl"] = "https://mcp.example.com", "https://mcp.example.com/mcp?key="+SecretKey
 	case MCPSilent:
-		stuck := exec.Command("sleep", "3600")
+		stuck := exec.CommandContext(context.Background(), "sleep", "3600")
 		must(stuck.Start())
-		must(os.WriteFile(startedBy(os.Args[0]), []byte(strconv.Itoa(stuck.Process.Pid)), 0o600))
+		noteStarted(stuck.Process.Pid)
 		return
 	}
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"data": []any{server}, "nextCursor": nil}})

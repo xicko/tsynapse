@@ -17368,10 +17368,8 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": [
-                "claude",
-                "codex"
-              ],
+              "maxLength": 32,
+              "minLength": 1,
               "type": "string"
             }
           }

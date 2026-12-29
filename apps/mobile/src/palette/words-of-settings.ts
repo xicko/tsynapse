@@ -27,7 +27,7 @@ export const wordsOfHub = [
 export const wordsOfAgents = 'agents accounts and limits what agents take load';
 
 export const wordsOfAgentSettings = [
-  'skills allowed commands rights permissions policy',
+  'skills mcp servers tools allowed commands rights permissions policy',
   'another choice choose for one a computer without an answer stop history output',
   'suggest the next message sum up late notifications ones let read them apps',
   'agents continue go on after a restart or a limit remove finished old tidy worktrees',

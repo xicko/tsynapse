@@ -103,11 +103,10 @@ export function AgentSettingsScreen() {
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <Group>
           <Row
-            title={t`Instructions`}
-            icon="instructions"
-            onPress={() => router.push('/settings/instructions')}
+            title={t`Skills and MCP servers`}
+            icon="skills"
+            onPress={() => router.push('/settings/skills')}
           />
-          <Row title={t`Skills`} icon="skills" onPress={() => router.push('/settings/skills')} />
           <Row
             title={allowedCommands}
             icon="allowed"

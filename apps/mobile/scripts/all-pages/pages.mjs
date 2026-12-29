@@ -79,6 +79,7 @@ export const pages = [
     shows: 'How we work',
   },
   { name: 'skills', path: '/settings/skills', shows: 'example-skill-0' },
+  { name: 'mcp-servers', path: '/settings/skills?tab=servers', shows: 'browser' },
   { name: 'tags', path: '/settings/tags', shows: 'Desk' },
   { name: 'shell', path: '/shell', shows: 'phone' },
   { name: 'files', path: '/storage', shows: 'roses.jpg' },

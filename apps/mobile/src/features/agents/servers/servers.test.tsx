@@ -1,0 +1,93 @@
+import type { AgentMcpServer } from '@tsynapse/api';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { computer, installFakeAgents } from '../testing/fake-agents';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+
+const server = (name: string, fields: Partial<AgentMcpServer> = {}): AgentMcpServer => ({
+  name,
+  state: 'ready',
+  tools: [],
+  moreTools: 0,
+  ...fields,
+});
+
+const good = server('weather', {
+  tools: [
+    {
+      name: 'forecast',
+      title: 'Forecast',
+      about: 'Of tomorrow',
+      readOnly: true,
+      destructive: false,
+    },
+    { name: 'erase', readOnly: false, destructive: true },
+  ],
+  moreTools: 2,
+});
+
+let known: readonly AgentMcpServer[];
+const open = () => agents.open('/settings/skills?tab=servers&computer=desk');
+const unfold = async (name: string) =>
+  fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name}, `) }));
+const asked = () => hub.requests.filter(({ path }) => path === '/agent-mcp-servers');
+
+beforeEach(() => {
+  known = [good];
+  hub.answer('get', '/agent-mcp-servers', () => ({ items: [...known], complete: true }));
+});
+
+test('the page of the skills leads to the servers and shows the tools of each', async () => {
+  await agents.open('/settings/agents');
+  fireEvent.press(await screen.findByRole('button', { name: 'Skills and MCP servers' }));
+  fireEvent.press(await screen.findByRole('tab', { name: 'MCP servers' }));
+  expect(await screen.findByRole('button', { name: 'weather, 4 tools' })).toBeOnTheScreen();
+  await unfold('weather');
+  expect(screen.getByText('Forecast')).toBeOnTheScreen();
+  expect(screen.getByText('Of tomorrow')).toBeOnTheScreen();
+  expect(screen.getByText('Only reads')).toBeOnTheScreen();
+  expect(screen.getByText('Can delete')).toBeOnTheScreen();
+  expect(screen.getByText('And 2 more tools.')).toBeOnTheScreen();
+});
+
+test('a server that failed says why and what helps', async () => {
+  known = [server('notes', { state: 'failed', reason: 'no_program' })];
+  await open();
+  await unfold('notes');
+  expect(screen.getByText(/^The program that its settings name is not on/)).toBeOnTheScreen();
+  expect(screen.getByText('Runs on desk.')).toBeOnTheScreen();
+});
+
+test.each([
+  ['tickets', 'claude mcp login tickets'],
+  ['claude.ai Tickets', 'claude mcp login "claude.ai Tickets"'],
+  ['a; rm -rf ~', undefined],
+  ['--help', undefined],
+])('the login of %s is the command %s', async (name, command) => {
+  known = [server(name, { state: 'login', host: 'mcp.example.com' })];
+  await open();
+  fireEvent.press(await screen.findByRole('button', { name: `${name}, Waits for a login` }));
+  expect(screen.getByText(/mcp\.example\.com/)).toBeOnTheScreen();
+  if (command) expect(screen.getByText(command)).toBeOnTheScreen();
+  else expect(screen.queryByRole('button', { name: 'Copy the command' })).toBeNull();
+});
+
+test('only the agents of this computer are asked, and again only when pressed', async () => {
+  await open();
+  expect(await screen.findByRole('button', { name: 'weather, 4 tools' })).toBeOnTheScreen();
+  expect(asked().map(({ query }) => query)).toEqual([{ nodeId: 'desk', provider: 'claude' }]);
+  known = [];
+  fireEvent.press(screen.getByRole('button', { name: 'Check again' }));
+  expect(await screen.findByText(/^Claude Code has no MCP servers here/)).toBeOnTheScreen();
+  await waitFor(() => expect(asked()).toHaveLength(2));
+});
+
+test('a computer without an agent says what to install', async () => {
+  agents.known.nodes = [computer('desk')];
+  agents.known.providers = { items: [], problems: [] };
+  await open();
+  expect(await screen.findByText('No agent installed')).toBeOnTheScreen();
+  expect(asked()).toHaveLength(0);
+});

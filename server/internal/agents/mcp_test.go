@@ -10,8 +10,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func mcpServersOf(nodeID, provider string) string {
-	return "/agent-mcp-servers?nodeId=" + url.QueryEscape(nodeID) + "&provider=" + url.QueryEscape(provider)
+func mcpServersOf(provider string) string {
+	return "/agent-mcp-servers?nodeId=" + workshop + "&provider=" + url.QueryEscape(provider)
 }
 
 func (b *bench) holdsMCPServers(told nodelink.AgentMCPServers, failure error) *[]string {
@@ -28,18 +28,18 @@ func TestTheMCPServersOfANode(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	asked := b.holdsMCPServers(nodelink.AgentMCPServers{Complete: true, Servers: []nodelink.AgentMCPServer{
-		{Name: "weather", Title: "Wea\nther", Version: "1", State: "ready", Reason: "other", Tools: []nodelink.AgentMCPTool{{Name: "look", About: "a\u202eb", ReadOnly: true}}, MoreTools: 3},
+		{Name: "weather", Title: "The\nweather", Version: "1", State: "ready", Reason: "other", Tools: []nodelink.AgentMCPTool{{Name: "look", About: "a\u202eb", ReadOnly: true}}, MoreTools: 3},
 		{Name: "tickets", State: "login", Host: "mcp.example.com", From: "account"},
 		{Name: "gone", State: "failed", Reason: "a reason of tomorrow", From: "a place of tomorrow"},
 		{Name: "strange", State: "a state of tomorrow"},
 	}}, nil)
-	response := b.phone.Get(mcpServersOf(workshop, "codex"))
+	response := b.phone.Get(mcpServersOf("codex"))
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	if kept := response.Header().Get("Cache-Control"); kept != privateAnswer {
 		t.Fatalf("the answer may be kept: %q", kept)
 	}
 	want := AgentMCPServerList{Complete: true, Items: []AgentMCPServer{
-		{Name: "weather", Title: "Wea ther", Version: "1", State: "ready", Tools: []AgentMCPTool{{Name: "look", About: "ab", ReadOnly: true}}, MoreTools: 3},
+		{Name: "weather", Title: "The weather", Version: "1", State: "ready", Tools: []AgentMCPTool{{Name: "look", About: "ab", ReadOnly: true}}, MoreTools: 3},
 		{Name: "tickets", State: "login", Host: "mcp.example.com", From: "account", Tools: []AgentMCPTool{}},
 		{Name: "gone", State: "failed", Reason: "other", From: "plugin", Tools: []AgentMCPTool{}},
 		{Name: "strange", State: "failed", Reason: "other", Tools: []AgentMCPTool{}},
@@ -55,9 +55,9 @@ func TestTheMCPServersOfANode(t *testing.T) {
 func TestMCPServersThatCannotBeListed(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
-	coretest.WantStatus(t, b.phone.Get(mcpServersOf(workshop, "other")).Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, b.phone.Get(mcpServersOf("")).Code, http.StatusUnprocessableEntity)
 	b.holdsMCPServers(nodelink.AgentMCPServers{}, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown"))
-	coretest.WantStatus(t, b.phone.Get(mcpServersOf(workshop, "claude")).Code, http.StatusConflict)
+	coretest.WantStatus(t, b.phone.Get(mcpServersOf("claude")).Code, http.StatusConflict)
 	b.holdsMCPServers(nodelink.AgentMCPServers{}, nodelink.Errorf(nodelink.CodeUnavailable, "codex does not list its MCP servers"))
-	coretest.WantStatus(t, b.phone.Get(mcpServersOf(workshop, "codex")).Code, http.StatusServiceUnavailable)
+	coretest.WantStatus(t, b.phone.Get(mcpServersOf("codex")).Code, http.StatusServiceUnavailable)
 }

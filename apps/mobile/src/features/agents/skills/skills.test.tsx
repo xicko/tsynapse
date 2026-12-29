@@ -58,7 +58,7 @@ beforeEach(() => {
 
 test('the owner finds the page in the settings and turns a skill off', async () => {
   await agents.open('/settings/agents');
-  fireEvent.press(await screen.findByRole('button', { name: 'Skills' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Skills and MCP servers' }));
   expect(await screen.findByRole('switch', { name: 'tidy' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'laptop' })).toBeChecked();
   expect(screen.getByText('2 of 2 skills are on')).toBeOnTheScreen();

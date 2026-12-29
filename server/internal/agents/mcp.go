@@ -27,7 +27,7 @@ var (
 
 type AgentMCPServersInput struct {
 	NodeID   string `query:"nodeId" required:"true" minLength:"1" maxLength:"64"`
-	Provider string `query:"provider" required:"true" enum:"claude,codex"`
+	Provider string `query:"provider" required:"true" minLength:"1" maxLength:"32"`
 }
 
 type AgentMCPTool struct {

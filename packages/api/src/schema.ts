@@ -12615,7 +12615,7 @@ export interface operations {
     readonly parameters: {
       readonly query: {
         readonly nodeId: string;
-        readonly provider: 'claude' | 'codex';
+        readonly provider: string;
       };
       readonly header?: never;
       readonly path?: never;
