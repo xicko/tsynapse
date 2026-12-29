@@ -22,6 +22,9 @@ SET device_id = excluded.device_id,
     awaits_end = excluded.awaits_end,
     texts = excluded.texts;
 
+-- name: CloseProblems :execrows
+UPDATE problems SET solved_at = @now::timestamptz, awaits_end = false WHERE kind = @kind AND solved_at IS NULL;
+
 -- name: ListMutedKinds :many
 SELECT kind FROM muted_problem_kinds;
 

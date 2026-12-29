@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { Api } from '@tsynapse/api';
+import type { AgentApprovalRule, Api } from '@tsynapse/api';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -35,6 +35,19 @@ export function useAskAgain(ruleId: string) {
       queryClient.setQueryData(queryKey, (rules) => rules?.filter(({ id }) => id !== ruleId));
     },
     onError: (error) => showFailure(t`Still allowed`, error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+}
+
+export function useTurnOn({ id: ruleId, line }: AgentApprovalRule) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  const { queryKey } = allowedOptions(api);
+  return useSingleMutation({
+    mutationKey: agentKeys.turnOnRule(ruleId),
+    mutationFn: () =>
+      unwrap(api.PUT('/agent-approval-rules/{ruleId}/yes', { params: { path: { ruleId } } })),
+    onError: (error) => showFailure(t`${line} still asks`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

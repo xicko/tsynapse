@@ -663,6 +663,10 @@
             "description": "The one computer where it is allowed",
             "type": "string"
           },
+          "off": {
+            "description": "True after a restore of the hub from a backup. The command asks until somebody turns this on again",
+            "type": "boolean"
+          },
           "place": {
             "description": "The name of the repository, or of the folder when it has no address",
             "type": "string"
@@ -11911,6 +11915,10 @@
             "description": "The device that has the problem",
             "type": "string"
           },
+          "endsByHand": {
+            "description": "It is over when a person says so, not by itself",
+            "type": "boolean"
+          },
           "kind": {
             "type": "string"
           },
@@ -15785,6 +15793,48 @@
           }
         },
         "summary": "Let a command ask again",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-approval-rules/{ruleId}/yes": {
+      "put": {
+        "operationId": "turn-on-agent-approval-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentApprovalRule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a command run without a question again that is off since a restore of the hub",
         "tags": [
           "agents"
         ]
@@ -28935,6 +28985,41 @@
           }
         },
         "summary": "Choose whether the hub sends messages about a kind of problem",
+        "tags": [
+          "problems"
+        ]
+      }
+    },
+    "/problem-kinds/{kind}/settled": {
+      "put": {
+        "operationId": "settle-problem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that you looked at a problem that ends by hand",
         "tags": [
           "problems"
         ]

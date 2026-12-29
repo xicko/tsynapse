@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -144,6 +146,7 @@ func runRestore(ctx context.Context, arguments []string, input io.Reader, _ io.W
 		return err
 	}
 	tellRestored(restored)
+	tellAllowed(restored.Allowed, settings.TrustedNodes)
 	return nil
 }
 
@@ -157,6 +160,28 @@ func openKept(settings config.Hub, name string) (*os.File, error) {
 		return nil, errors.Join(fmt.Errorf("%s: %w", name, err), vault.Close())
 	}
 	return file, vault.Close()
+}
+
+func tellAllowed(allowed backup.Allowed, trusted config.TrustedNodes) {
+	for _, computer := range allowed.Computers {
+		say("%s is trusted with: %s", computer.Name, strings.Join(computer.Capabilities, ", "))
+	}
+	for _, capability := range slices.Sorted(maps.Keys(trusted)) {
+		named := slices.Concat(trusted[capability].IDs, trusted[capability].Names)
+		say("TSYN_TRUSTED_NODES in hub.env trusts with %s: %s", capability, strings.Join(named, ", "))
+	}
+	if len(allowed.Phones) > 0 {
+		say("agents may use for tests: %s", strings.Join(allowed.Phones, ", "))
+	}
+	if len(allowed.Computers)+len(allowed.Phones) > 0 {
+		say("this may be more than before the restore. Take back in the app, under Devices, what you no longer want")
+	}
+	if allowed.Commands > 0 {
+		say("%d saved commands wait for a new yes in the app", allowed.Commands)
+	}
+	if allowed.Rules > 0 {
+		say("%d commands that agents could always run ask again, until you turn them on in the app", allowed.Rules)
+	}
 }
 
 func tellRestored(restored backup.Summary) {

@@ -47,6 +47,7 @@ type AgentApprovalRule struct {
 	MadeAt     time.Time
 	UsedAt     *time.Time
 	Uses       int64
+	OffSince   *time.Time
 }
 
 type AgentArtifact struct {

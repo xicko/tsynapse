@@ -33,9 +33,10 @@ type Service struct {
 	place        backup.Place
 	news         chan struct{}
 
-	trust    core.Trust
-	stopping context.Context
-	stop     context.CancelFunc
+	trust      core.Trust
+	allowances []core.Allowances
+	stopping   context.Context
+	stop       context.CancelFunc
 
 	mutex    sync.Mutex
 	running  bool

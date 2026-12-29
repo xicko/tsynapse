@@ -15,6 +15,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func useSettings(t *testing.T, settings config.Hub) {
@@ -66,6 +68,7 @@ func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
 	file := upload(t, address, letter)
 	call(t, http.MethodPost, address+"/api/v1/notes", `{"body":"a note"}`, map[string]string{"Content-Type": "application/json"})
 
+	allowMuch(t, old)
 	var saved bytes.Buffer
 	useSettings(t, old)
 	if err := run(t.Context(), []string{"backup"}, strings.NewReader(""), &saved); err != nil {
@@ -83,12 +86,40 @@ func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
 		t.Errorf("a second restore without --replace = %v", err)
 	}
 
+	replacement.TrustedNodes = config.TrustedNodes{nodelink.CapabilityADB: {IDs: []string{"nDESK2CNTRL"}}}
 	address, _ = startHub(t, replacement)
 	if content := call(t, http.MethodGet, address+"/api/v1/files/"+file+"/content", "", nil); string(content) != letter {
 		t.Errorf("the file has %q", content)
 	}
 	if notes := call(t, http.MethodGet, address+"/api/v1/notes", "", nil); !strings.Contains(string(notes), "a note") {
 		t.Errorf("notes = %s", notes)
+	}
+	until.True(t, "the hub says what is allowed since the restore", func() bool {
+		problems := string(call(t, http.MethodGet, address+"/api/v1/problems", "", nil))
+		return strings.Contains(problems, "attic may run coding agents and offer a shell.") && strings.Contains(problems, `"endsByHand":true`)
+	})
+	if jobs := call(t, http.MethodGet, address+"/api/v1/jobs", "", nil); !strings.Contains(string(jobs), `"waitsForYes":true`) {
+		t.Errorf("the saved command runs without a new yes: %s", jobs)
+	}
+}
+
+func allowMuch(t *testing.T, settings config.Hub) {
+	t.Helper()
+	connection, err := pgx.Connect(t.Context(), settings.DatabaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close(t.Context())
+	for _, statement := range []string{
+		"INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at) VALUES ('nATTIC3CNTRL', 'attic.example.ts.net', '1', 'linux', 'amd64', '{agent,terminal}', now())",
+		`INSERT INTO node_grants (node_id, capability, granted_by_login, granted_by_device, granted_by_name, granted_at)
+			SELECT id, unnest(capabilities), 'me@example.com', 'nPHONE1CNTRL', 'phone', now() FROM nodes`,
+		`INSERT INTO jobs (name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, allowed_at, allowed_by)
+			VALUES ('restart', 'command', '', 'UTC', '{"command":{"nodeId":"nATTIC3CNTRL","line":"true","icon":"restart"}}', true, now(), now(), now(), 'phone')`,
+	} {
+		if _, err := connection.Exec(t.Context(), statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
 	}
 }
 

@@ -98,6 +98,30 @@ test('a muted kind stays in the list and leaves the dot', async () => {
   ).toBeOnTheScreen();
 });
 
+test('what a person has to check leaves the list after they say so', async () => {
+  resizeWindow(1280);
+  const restored = {
+    ...full,
+    kind: 'restored',
+    title: 'The hub was restored',
+    endsByHand: true,
+  };
+  list = { ...list, items: [full, restored] };
+  hub.answer('put', '/problem-kinds/{kind}/settled', () => {
+    list = { ...list, items: [full] };
+    return undefined;
+  });
+  await openApp(hub, '/hub');
+  expect(await cards()).toHaveLength(2);
+  const [checked, ...others] = screen.getAllByRole('button', { name: /^I have checked this: / });
+  if (!checked) throw new Error('nothing can be checked');
+  expect(others).toHaveLength(0);
+  fireEvent.press(checked);
+  await waitFor(() => expect(screen.getAllByTestId('problem')).toHaveLength(1));
+  expect(screen.getByText(full.title)).toBeOnTheScreen();
+  expect(hub.countOf('put', '/problem-kinds/restored/settled')).toBe(1);
+});
+
 test('makes a rule of a problem, for the whole kind', async () => {
   resizeWindow(1280);
   await openApp(hub, '/hub');

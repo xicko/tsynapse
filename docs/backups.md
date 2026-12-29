@@ -28,6 +28,8 @@ The first command lists the backups with their names, the second one restores on
 
 A restore takes about one minute per gigabyte, and longer on a slow disk. If the power fails during a restore, the data from before is still there, but the hub stays stopped. Restore again, or continue with that data: `~/tsynapse/hub.sh start`. If the hub does not start with the restored data, the command prints how to go back. Uploads that were not finished when the backup was created start again from the beginning.
 
+**Check afterwards what is allowed.** The backup also brings back approvals that you had revoked since then. The command and the app list them. Saved commands wait for a new approval, and commands that agents could always run ask again.
+
 ### A copy on another computer
 
 **These backups are on the same disk as the hub,** so a disk failure destroys them, too. Let one of your computers keep copies:
@@ -90,7 +92,7 @@ This moves the hub with all its devices, also when the old server is lost. Nothi
 
 5. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. The hub there detects it within a minute and restarts. Every phone, browser and computer then finds the hub where it was. If you skip this step, enter the new address on every device, and confirm when it asks whether this is your hub.
 
-6. **Wait a minute.** Phones, browsers and nodes reconnect automatically, and all approvals from your phone are still valid. A node verifies that the new server has the key of your hub, which is in the backup, and logs `the hub moved to another computer`. A computer that is off now does this later. The computer that keeps copies continues in the same folder and only downloads new data.
+6. **Wait a minute.** Phones, browsers and nodes reconnect automatically. Your computers stay approved. The app lists what is approved, and saved commands wait for a new approval. A node verifies that the new server has the key of your hub, which is in the backup, and logs `the hub moved to another computer`. A computer that is off now does this later. The computer that keeps copies continues in the same folder and only downloads new data.
 
 If a node logs `another computer answers at the address of the hub` instead, it never received the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](setup.md#3-a-computer) of the setup there again, with the same `--capabilities` and folders. In the desktop app, disable the capabilities and enable them again.
 

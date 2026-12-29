@@ -59,6 +59,13 @@ func Restore(ctx context.Context, into Place, input io.Reader, options Options) 
 	if err := target.migrate(ctx); err != nil {
 		return summary, err
 	}
+	err = target.load(ctx, func(ctx context.Context, transaction pgx.Tx) error {
+		summary.Allowed, err = takeBack(ctx, transaction, described.CreatedAt)
+		return err
+	})
+	if err != nil {
+		return summary, err
+	}
 	if err := target.checkUnused(ctx); err != nil {
 		return summary, err
 	}

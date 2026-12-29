@@ -28,6 +28,23 @@ func (q *Queries) AddStart(ctx context.Context, arg AddStartParams) error {
 	return err
 }
 
+const closeProblems = `-- name: CloseProblems :execrows
+UPDATE problems SET solved_at = $1::timestamptz, awaits_end = false WHERE kind = $2 AND solved_at IS NULL
+`
+
+type CloseProblemsParams struct {
+	Now  time.Time
+	Kind string
+}
+
+func (q *Queries) CloseProblems(ctx context.Context, arg CloseProblemsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, closeProblems, arg.Now, arg.Kind)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const endStart = `-- name: EndStart :exec
 UPDATE hub_starts SET ended_at = $1::timestamptz, reason = $2 WHERE id = $3
 `

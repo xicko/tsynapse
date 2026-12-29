@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -317,5 +318,38 @@ func TestAlwaysIsNeverKeptForAComputerThatIsAway(t *testing.T) {
 	}
 	if _, isAllowed := b.runs(workshop, b.session, commandIn(shop, "web", "pnpm test")); isAllowed {
 		t.Fatal("the next one was allowed without a question")
+	}
+}
+
+func TestARuleThatARestoreTurnedOffAsksUntilItsPersonTurnsItOn(t *testing.T) {
+	t.Parallel()
+	b := newRulesBench(t)
+	command := commandIn(shop, "web", "pnpm test")
+	b.alwaysRuns(command, workshop)
+	rule := b.rules()[0]
+	if _, err := b.fixture.Dependencies.Database.Exec(t.Context(), "UPDATE agent_approval_rules SET off_since = now()"); err != nil {
+		t.Fatal(err)
+	}
+	if _, isAllowed := b.runs(workshop, b.session, command); isAllowed {
+		t.Fatal("a rule that is off allowed the command")
+	}
+	if kept := b.rules(); len(kept) != 1 || !kept[0].Off {
+		t.Fatalf("the rules are %+v", kept)
+	}
+
+	turnOn := func(caller identity.Caller) int {
+		return coretest.Serve(t, b.service, caller).Put("/agent-approval-rules/" + rule.ID + "/yes").Code
+	}
+	coretest.WantStatus(t, turnOn(guest), http.StatusForbidden)
+	coretest.WantStatus(t, turnOn(identity.Caller{Login: phone.Login, DeviceID: workshop}), http.StatusForbidden)
+	*b.givers = "only a phone or tablet can allow this"
+	coretest.WantStatus(t, turnOn(phone), http.StatusForbidden)
+	if _, isAllowed := b.runs(workshop, b.session, command); isAllowed {
+		t.Fatal("somebody who may not turned the rule on")
+	}
+	*b.givers = ""
+	coretest.WantStatus(t, turnOn(phone), http.StatusOK)
+	if _, isAllowed := b.runs(workshop, b.session, command); !isAllowed {
+		t.Fatal("the rule is on and the command still asks")
 	}
 }

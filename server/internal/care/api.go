@@ -28,6 +28,8 @@ type Problem struct {
 	Muted    bool       `json:"muted" doc:"Problems of this kind are listed, and no message is sent about them"`
 	Since    time.Time  `json:"since"`
 	ToldAt   *time.Time `json:"toldAt,omitempty" doc:"When the last push message about it was sent"`
+
+	EndsByHand bool `json:"endsByHand,omitempty" doc:"It is over when a person says so, not by itself"`
 }
 
 type ProblemKind struct {
@@ -52,6 +54,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	api := core.ChangedByAPerson(parent, "only a person can change the alerts, and this device has no owner")
 	huma.Register(api, core.Operation("list-problems", http.MethodGet, "/problems", tag, "List what the hub found that needs attention", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("update-problem-kind", http.MethodPatch, "/problem-kinds/{kind}", tag, "Choose whether the hub sends messages about a kind of problem", http.StatusOK), s.update)
+	huma.Register(api, core.Operation("settle-problem", http.MethodPut, "/problem-kinds/{kind}/settled", tag, "Say that you looked at a problem that ends by hand", http.StatusNoContent), s.settle)
 }
 
 func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[ProblemList], error) {
@@ -68,8 +71,10 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[Problem
 		listed.Kinds = append(listed.Kinds, ProblemKind{Kind: check.Kind, Label: check.Label.In(wording.OfReader(ctx)), Muted: slices.Contains(muted, check.Kind)})
 	}
 	for _, problem := range open {
-		if _, isKnown := s.find(problem.Kind); isKnown {
-			listed.Items = append(listed.Items, toProblem(problem, wording.OfReader(ctx), slices.Contains(muted, problem.Kind)))
+		if check, isKnown := s.find(problem.Kind); isKnown {
+			shown := toProblem(problem, wording.OfReader(ctx), slices.Contains(muted, problem.Kind))
+			shown.EndsByHand = check.Settle != nil
+			listed.Items = append(listed.Items, shown)
 		}
 	}
 	return &core.Output[ProblemList]{Body: listed}, nil

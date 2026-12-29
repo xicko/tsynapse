@@ -139,6 +139,7 @@ export const agentKeys = {
   takeBackAnswer: (approvalId: string) => ['agents', 'approval', approvalId, 'take back'],
   approval: (approvalId: string) => ['agents', 'approvals', 'one', approvalId],
   allowedCommands: ['agents', 'allowed-commands'],
+  turnOnRule: (ruleId: string) => ['agents', 'turn-on-rule', ruleId],
   askAgainAbout: (ruleId: string) => ['agents', 'ask-again-about', ruleId],
   providers: ['agents', 'providers'],
   accounts: ['agents', 'accounts'],

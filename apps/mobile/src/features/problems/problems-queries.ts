@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { ProblemList } from '@tsynapse/api';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
@@ -9,6 +9,7 @@ import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useTellMissing } from '@/queries/missing-parts';
+import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { problemKeys } from './keys';
 
@@ -63,4 +64,16 @@ export function muteChange(session: HubSession) {
 
 export function useMute() {
   return useMutation(muteChange(useHub())).mutate;
+}
+
+export function useSettle(kind: string) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useSingleMutation({
+    mutationKey: problemKeys.settle(kind),
+    mutationFn: () =>
+      unwrap(api.PUT('/problem-kinds/{kind}/settled', { params: { path: { kind } } })),
+    onError: (error) => showFailure(t`Not saved`, error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: problemKeys.list }),
+  });
 }

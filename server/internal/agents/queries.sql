@@ -489,7 +489,7 @@ RETURNING *;
 
 -- name: UseAgentApprovalRule :one
 UPDATE agent_approval_rules SET used_at = sqlc.arg('now')::timestamptz, uses = uses + 1
-WHERE key = sqlc.arg('key') AND policy = ANY(sqlc.arg('policies')::text[]) AND made_at > sqlc.arg('made_after')
+WHERE key = sqlc.arg('key') AND policy = ANY(sqlc.arg('policies')::text[]) AND made_at > sqlc.arg('made_after') AND off_since IS NULL
 RETURNING *;
 
 -- name: CountAgentApprovalRules :one
@@ -498,13 +498,19 @@ SELECT count(*) FROM agent_approval_rules;
 -- name: KeepAgentApprovalRule :one
 INSERT INTO agent_approval_rules (id, key, node_id, line, repository, main, folder, policy, made_by, made_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-ON CONFLICT (key) DO UPDATE SET policy = excluded.policy, made_by = excluded.made_by, made_at = excluded.made_at
+ON CONFLICT (key) DO UPDATE SET policy = excluded.policy, made_by = excluded.made_by, made_at = excluded.made_at, off_since = NULL
 RETURNING id;
 
 -- name: ListAgentApprovalRules :many
 SELECT * FROM agent_approval_rules
 WHERE made_at > sqlc.arg('made_after')
 ORDER BY made_at DESC, id;
+
+-- name: GetAgentApprovalRule :one
+SELECT * FROM agent_approval_rules WHERE id = $1;
+
+-- name: TurnOnAgentApprovalRule :one
+UPDATE agent_approval_rules SET off_since = NULL WHERE id = $1 RETURNING *;
 
 -- name: RemoveAgentApprovalRule :execrows
 DELETE FROM agent_approval_rules WHERE id = $1;

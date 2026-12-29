@@ -59,3 +59,25 @@ SELECT pg_catalog.pg_get_indexdef(index.indexrelid)::text
 FROM pg_catalog.pg_index index
 WHERE index.indexrelid = to_regclass(sqlc.arg('name')::text)
     AND NOT EXISTS (SELECT FROM pg_catalog.pg_constraint rule WHERE rule.conindid = index.indexrelid AND rule.contype IN ('p', 'u', 'x'));
+
+-- name: NoteRestore :exec
+UPDATE backup_settings SET restored_at = sqlc.arg('now')::timestamptz, restored_from = sqlc.arg('saved_at')::timestamptz;
+
+-- name: TakeBackCommands :execrows
+UPDATE jobs SET allowed_at = NULL, allowed_by = '' WHERE kind = 'command' AND allowed_at IS NOT NULL;
+
+-- name: TurnOffApprovalRules :execrows
+UPDATE agent_approval_rules SET off_since = sqlc.arg('now')::timestamptz WHERE off_since IS NULL;
+
+-- name: ForgetKeptApprovals :exec
+UPDATE agent_approvals SET kept_answer = NULL WHERE kept_answer ->> 'decision' = 'allow';
+
+-- name: ListTrusted :many
+SELECT nodes.name, array_agg(node_grants.capability ORDER BY node_grants.capability)::text[] AS capabilities
+FROM node_grants JOIN nodes ON nodes.id = node_grants.node_id
+WHERE nodes.removed_at IS NULL
+GROUP BY nodes.id, nodes.name
+ORDER BY nodes.name;
+
+-- name: ListPhonesOfAgents :many
+SELECT devices.name FROM test_phones JOIN devices ON devices.id = test_phones.device_id ORDER BY devices.name;

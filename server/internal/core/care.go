@@ -36,4 +36,5 @@ type Check struct {
 	AgainEachTime bool
 	OnlyElsewhere bool
 	Look          func(ctx context.Context) ([]Finding, error)
+	Settle        func(ctx context.Context) error
 }

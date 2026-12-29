@@ -2,9 +2,20 @@ import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { hubNeedsUpdate } from '@/hub/needs-update';
+import { ownerAgrees } from '@/lock/authenticate';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
 
+jest.mock('@/lock/authenticate', () => ({
+  ...jest.requireActual<object>('@/lock/authenticate'),
+  ownerAgrees: jest.fn(() => Promise.resolve(true)),
+}));
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(() => Promise.resolve(true)),
+}));
+
+const mockAgrees = jest.mocked(ownerAgrees);
 const agents = installFakeAgents();
 const { hub } = agents;
 const doubleTap = 1_000;
@@ -192,6 +203,22 @@ describe('the list', () => {
     fireEvent.press(button('Ask again about pnpm test'));
     await waitFor(() => expect(screen.queryByText('shop · desk')).not.toBeOnTheScreen());
     expect(kept.map(({ line }) => line)).toEqual(['make']);
+  });
+
+  test('one that a restore turned off is turned on by its owner', async () => {
+    let kept = rule({ off: true, uses: 48 });
+    hub.answer('get', '/agent-approval-rules', () => ({ items: [kept] }));
+    hub.answer('put', '/agent-approval-rules/{ruleId}/yes', () => (kept = rule({ uses: 48 })));
+    const asked = () => hub.countOf('put', `/agent-approval-rules/${kept.id}/yes`);
+    await agents.open('/settings/allowed-commands');
+    expect(await screen.findByText(/^Off since the hub was restored/)).toBeOnTheScreen();
+    mockAgrees.mockResolvedValueOnce(false);
+    fireEvent.press(button('Turn on pnpm test'));
+    await waitFor(() => expect(mockAgrees).toHaveBeenCalledTimes(1));
+    expect(asked()).toBe(0);
+    fireEvent.press(button('Turn on pnpm test'));
+    await waitFor(() => expect(screen.queryByText(/^Off since/)).not.toBeOnTheScreen());
+    expect(asked()).toBe(1);
   });
 
   test('a command stays in it when the hub did not hear it', async () => {

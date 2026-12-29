@@ -163,6 +163,7 @@ func (h *Hub) introduce(m *modules) {
 
 	m.agents.UseTrust(m.nodes)
 	m.backups.UseTrust(m.nodes)
+	m.backups.UseAllowances(m.nodes, m.testPhones)
 	m.folders.UseTrust(m.nodes)
 
 	m.agents.UseGivers(m.nodes)

@@ -178,7 +178,7 @@ func (p hubPlace) contents(t *testing.T) map[string]string {
 	}
 	for name := range strings.SplitSeq(contents["tables"], "\n") {
 		if name != "goose_db_version" {
-			contents[name] = strings.Join(p.list(t, "SELECT row::text FROM "+pgx.Identifier{name}.Sanitize()+" row ORDER BY 1"), "\n")
+			contents[name] = strings.Join(p.list(t, "SELECT (to_jsonb(row) - '{restored_at,restored_from}'::text[])::text FROM "+pgx.Identifier{name}.Sanitize()+" row ORDER BY 1"), "\n")
 		}
 	}
 	return contents

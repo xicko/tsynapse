@@ -1976,6 +1976,31 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 	return i, err
 }
 
+const getAgentApprovalRule = `-- name: GetAgentApprovalRule :one
+SELECT id, key, node_id, line, repository, main, folder, policy, made_by, made_at, used_at, uses, off_since FROM agent_approval_rules WHERE id = $1
+`
+
+func (q *Queries) GetAgentApprovalRule(ctx context.Context, id uuid.UUID) (AgentApprovalRule, error) {
+	row := q.db.QueryRow(ctx, getAgentApprovalRule, id)
+	var i AgentApprovalRule
+	err := row.Scan(
+		&i.ID,
+		&i.Key,
+		&i.NodeID,
+		&i.Line,
+		&i.Repository,
+		&i.Main,
+		&i.Folder,
+		&i.Policy,
+		&i.MadeBy,
+		&i.MadeAt,
+		&i.UsedAt,
+		&i.Uses,
+		&i.OffSince,
+	)
+	return i, err
+}
+
 const getAgentArtifact = `-- name: GetAgentArtifact :one
 SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at, size_bytes FROM agent_artifacts WHERE id = $1
 `
@@ -2665,7 +2690,7 @@ func (q *Queries) KeepAgentAnswer(ctx context.Context, arg KeepAgentAnswerParams
 const keepAgentApprovalRule = `-- name: KeepAgentApprovalRule :one
 INSERT INTO agent_approval_rules (id, key, node_id, line, repository, main, folder, policy, made_by, made_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-ON CONFLICT (key) DO UPDATE SET policy = excluded.policy, made_by = excluded.made_by, made_at = excluded.made_at
+ON CONFLICT (key) DO UPDATE SET policy = excluded.policy, made_by = excluded.made_by, made_at = excluded.made_at, off_since = NULL
 RETURNING id
 `
 
@@ -3074,7 +3099,7 @@ func (q *Queries) LinkAgentHeir(ctx context.Context, arg LinkAgentHeirParams) (A
 }
 
 const listAgentApprovalRules = `-- name: ListAgentApprovalRules :many
-SELECT id, key, node_id, line, repository, main, folder, policy, made_by, made_at, used_at, uses FROM agent_approval_rules
+SELECT id, key, node_id, line, repository, main, folder, policy, made_by, made_at, used_at, uses, off_since FROM agent_approval_rules
 WHERE made_at > $1
 ORDER BY made_at DESC, id
 `
@@ -3101,6 +3126,7 @@ func (q *Queries) ListAgentApprovalRules(ctx context.Context, madeAfter time.Tim
 			&i.MadeAt,
 			&i.UsedAt,
 			&i.Uses,
+			&i.OffSince,
 		); err != nil {
 			return nil, err
 		}
@@ -9701,6 +9727,31 @@ func (q *Queries) TurnAgentSkillsOn(ctx context.Context, arg TurnAgentSkillsOnPa
 	return err
 }
 
+const turnOnAgentApprovalRule = `-- name: TurnOnAgentApprovalRule :one
+UPDATE agent_approval_rules SET off_since = NULL WHERE id = $1 RETURNING id, key, node_id, line, repository, main, folder, policy, made_by, made_at, used_at, uses, off_since
+`
+
+func (q *Queries) TurnOnAgentApprovalRule(ctx context.Context, id uuid.UUID) (AgentApprovalRule, error) {
+	row := q.db.QueryRow(ctx, turnOnAgentApprovalRule, id)
+	var i AgentApprovalRule
+	err := row.Scan(
+		&i.ID,
+		&i.Key,
+		&i.NodeID,
+		&i.Line,
+		&i.Repository,
+		&i.Main,
+		&i.Folder,
+		&i.Policy,
+		&i.MadeBy,
+		&i.MadeAt,
+		&i.UsedAt,
+		&i.Uses,
+		&i.OffSince,
+	)
+	return i, err
+}
+
 const unlinkAgentAttachments = `-- name: UnlinkAgentAttachments :many
 DELETE FROM agent_session_attachments AS link
 WHERE link.session_id = $1
@@ -9798,8 +9849,8 @@ func (q *Queries) UnpinAgentProject(ctx context.Context, projectID uuid.UUID) er
 
 const useAgentApprovalRule = `-- name: UseAgentApprovalRule :one
 UPDATE agent_approval_rules SET used_at = $1::timestamptz, uses = uses + 1
-WHERE key = $2 AND policy = ANY($3::text[]) AND made_at > $4
-RETURNING id, key, node_id, line, repository, main, folder, policy, made_by, made_at, used_at, uses
+WHERE key = $2 AND policy = ANY($3::text[]) AND made_at > $4 AND off_since IS NULL
+RETURNING id, key, node_id, line, repository, main, folder, policy, made_by, made_at, used_at, uses, off_since
 `
 
 type UseAgentApprovalRuleParams struct {
@@ -9830,6 +9881,7 @@ func (q *Queries) UseAgentApprovalRule(ctx context.Context, arg UseAgentApproval
 		&i.MadeAt,
 		&i.UsedAt,
 		&i.Uses,
+		&i.OffSince,
 	)
 	return i, err
 }

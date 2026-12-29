@@ -31,6 +31,13 @@ const vet: AgentApprovalRule = {
   uses: 0,
 };
 
+const off: AgentApprovalRule = {
+  ...tests,
+  id: idOf(722),
+  line: 'pnpm lint',
+  off: true,
+};
+
 export const alwaysAnswers = {
-  '/agent-approval-rules': { items: [tests, vet] },
+  '/agent-approval-rules': { items: [tests, vet, off] },
 } satisfies Partial<EveryAnswer>;

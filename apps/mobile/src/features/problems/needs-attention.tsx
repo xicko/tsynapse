@@ -12,9 +12,23 @@ import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { LargestLeft } from './largest-left';
-import { useMute, useTellProblems } from './problems-queries';
+import { useMute, useSettle, useTellProblems } from './problems-queries';
 
 const computerDisk = 'computer-disk';
+
+function LookedAt({ kind, title }: Pick<Problem, 'kind' | 'title'>) {
+  const { mutate, isPending } = useSettle(kind);
+  return (
+    <Button
+      look="primary"
+      busy={isPending}
+      aria-label={t`I have checked this: ${title}`}
+      onPress={() => mutate()}
+    >
+      {t`I have checked this`}
+    </Button>
+  );
+}
 
 type ProblemCardProps = { readonly problem: Problem; readonly label: string; readonly now: number };
 
@@ -37,6 +51,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
       </YStack>
       {kind === computerDisk && deviceId ? <LargestLeft deviceId={deviceId} /> : null}
       <XStack gap="$2" flexWrap="wrap">
+        {problem.endsByHand ? <LookedAt kind={kind} title={title} /> : null}
         {deviceId ? (
           <Button
             aria-label={t`Show the device: ${title}`}

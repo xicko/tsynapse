@@ -44,6 +44,7 @@ type AgentApprovalRule struct {
 	EndsAt     time.Time  `json:"endsAt" doc:"When the command asks again, also when it is used until then"`
 	UsedAt     *time.Time `json:"usedAt,omitempty" doc:"When it was used last. Missing when it never was"`
 	Uses       int64      `json:"uses"`
+	Off        bool       `json:"off,omitempty" doc:"True after a restore of the hub from a backup. The command asks until somebody turns this on again"`
 }
 
 type AgentApprovalRuleList struct {
@@ -57,6 +58,7 @@ type ApprovalRulePathInput struct {
 func (s *Service) registerApprovalRules(api huma.API) {
 	huma.Register(api, core.Operation("list-agent-approval-rules", http.MethodGet, "/agent-approval-rules", tag, "List the commands that agents may always run, newest first", http.StatusOK), s.listApprovalRules)
 	huma.Register(api, core.Operation("remove-agent-approval-rule", http.MethodDelete, "/agent-approval-rules/{ruleId}", tag, "Let a command ask again", http.StatusNoContent), s.removeApprovalRule)
+	huma.Register(api, core.Operation("turn-on-agent-approval-rule", http.MethodPut, "/agent-approval-rules/{ruleId}/yes", tag, "Let a command run without a question again that is off since a restore of the hub", http.StatusOK), s.turnOnApprovalRule)
 }
 
 func (s *Service) listApprovalRules(ctx context.Context, _ *struct{}) (*core.Output[AgentApprovalRuleList], error) {
@@ -104,6 +106,7 @@ func toApprovalRule(kept store.AgentApprovalRule) AgentApprovalRule {
 		EndsAt:     kept.MadeAt.Add(approvalRuleLasts),
 		UsedAt:     kept.UsedAt,
 		Uses:       kept.Uses,
+		Off:        kept.OffSince != nil,
 	}
 }
 

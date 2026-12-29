@@ -20,6 +20,7 @@ const topics: Readonly<Record<string, Topic>> = {
   'phone-storage': { title: t`Storage of a phone`, icon: 'disk' },
   'place-offline': { title: t`Places offline`, icon: 'place' },
   push: { title: t`Push messages`, icon: 'push' },
+  restored: { title: t`After a restore`, icon: 'backup' },
   restarts: { title: t`Stops of the hub`, icon: 'stop' },
   'silent-phone': { title: t`Stopped phone apps`, icon: 'phone' },
   tailnet: { title: t`Tailnet`, icon: 'notConnected' },

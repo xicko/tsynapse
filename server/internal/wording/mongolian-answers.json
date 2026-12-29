@@ -791,6 +791,7 @@
   "the hub answered the question for its programs with %d": "хабаас програмуудыг нь асуухад %d гэж хариулсан",
   "the hub cannot read the notifications: %s": "хаб мэдэгдлийг уншиж чадахгүй байна: %s",
   "the hub cannot store notifications now, try again later": "хаб одоогоор мэдэгдэл хадгалж чадахгүй байна, дараа дахин оролдоно уу",
+  "the hub closes this kind of problem by itself": "ийм асуудлыг хаб өөрөө хаадаг",
   "the hub did not continue at the asked offset": "хаб хүссэн газраас үргэлжлүүлсэнгүй",
   "the hub did not send the file": "хаб файлыг илгээсэнгүй",
   "the hub did not take this, try again in a moment": "хаб үүнийг авсангүй, хэсэг хугацааны дараа дахин оролдоно уу",

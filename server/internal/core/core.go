@@ -108,6 +108,10 @@ type Trust interface {
 	TrustedWith(ctx context.Context, capability nodelink.Capability) ([]TrustedNode, error)
 }
 
+type Allowances interface {
+	Allowances(ctx context.Context) ([]wording.Text, error)
+}
+
 type Device struct {
 	ID            string
 	Name          string

@@ -112,6 +112,23 @@ func (q *Queries) GetMostDamaged(ctx context.Context, after time.Time) (int64, e
 	return column_1, err
 }
 
+const getRestored = `-- name: GetRestored :one
+SELECT restored_at, restored_from, time_zone FROM backup_settings
+`
+
+type GetRestoredRow struct {
+	RestoredAt   *time.Time
+	RestoredFrom *time.Time
+	TimeZone     string
+}
+
+func (q *Queries) GetRestored(ctx context.Context) (GetRestoredRow, error) {
+	row := q.db.QueryRow(ctx, getRestored)
+	var i GetRestoredRow
+	err := row.Scan(&i.RestoredAt, &i.RestoredFrom, &i.TimeZone)
+	return i, err
+}
+
 const getSettings = `-- name: GetSettings :one
 SELECT enabled, hour, time_zone, kept, enabled_at, tried_at, copies_asked, copies_since FROM backup_settings
 `
@@ -190,6 +207,15 @@ UPDATE backup_settings SET tried_at = $1::timestamptz
 
 func (q *Queries) SetTried(ctx context.Context, triedAt time.Time) error {
 	_, err := q.db.Exec(ctx, setTried, triedAt)
+	return err
+}
+
+const settleRestored = `-- name: SettleRestored :exec
+UPDATE backup_settings SET restored_at = NULL
+`
+
+func (q *Queries) SettleRestored(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, settleRestored)
 	return err
 }
 

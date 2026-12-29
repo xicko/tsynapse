@@ -132,6 +132,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-approval-rules/{ruleId}/yes': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Let a command run without a question again that is off since a restore of the hub */
+    readonly put: operations['turn-on-agent-approval-rule'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-approvals': {
     readonly parameters: {
       readonly query?: never;
@@ -3900,6 +3917,23 @@ export interface paths {
     readonly patch: operations['update-problem-kind'];
     readonly trace?: never;
   };
+  readonly '/problem-kinds/{kind}/settled': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Say that you looked at a problem that ends by hand */
+    readonly put: operations['settle-problem'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/problems': {
     readonly parameters: {
       readonly query?: never;
@@ -4810,6 +4844,8 @@ export interface components {
       readonly madeBy: string;
       /** @description The one computer where it is allowed */
       readonly nodeId: string;
+      /** @description True after a restore of the hub from a backup. The command asks until somebody turns this on again */
+      readonly off?: boolean;
       /** @description The name of the repository, or of the folder when it has no address */
       readonly place: string;
       /**
@@ -9504,6 +9540,8 @@ export interface components {
       readonly detail: string;
       /** @description The device that has the problem */
       readonly deviceId?: string;
+      /** @description It is over when a person says so, not by itself */
+      readonly endsByHand?: boolean;
       readonly kind: string;
       /** @description Problems of this kind are listed, and no message is sent about them */
       readonly muted: boolean;
@@ -11625,6 +11663,37 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'turn-on-agent-approval-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentApprovalRule'];
+        };
       };
       /** @description Error */
       readonly default: {
@@ -20273,6 +20342,35 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['ProblemKind'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'settle-problem': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly kind: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

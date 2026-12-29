@@ -1,6 +1,12 @@
 -- name: GetSettings :one
 SELECT enabled, hour, time_zone, kept, enabled_at, tried_at, copies_asked, copies_since FROM backup_settings;
 
+-- name: GetRestored :one
+SELECT restored_at, restored_from, time_zone FROM backup_settings;
+
+-- name: SettleRestored :exec
+UPDATE backup_settings SET restored_at = NULL;
+
 -- name: UpdateSettings :one
 UPDATE backup_settings
 SET enabled_at = CASE WHEN sqlc.narg('enabled')::boolean AND NOT enabled THEN sqlc.arg('now')::timestamptz ELSE enabled_at END,

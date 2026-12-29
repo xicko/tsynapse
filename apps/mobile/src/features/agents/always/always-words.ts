@@ -50,7 +50,8 @@ export function placeOf({ place, folder, policy }: AgentApprovalRule, computer: 
   ].join(' · ');
 }
 
-export function usesOf({ uses, usedAt, endsAt }: AgentApprovalRule, now: number): string {
+export function usesOf({ uses, usedAt, endsAt, off }: AgentApprovalRule, now: number): string {
+  if (off) return t`Off since the hub was restored from a backup, so it asks`;
   const last = usedAt && timeAgo(usedAt, now);
   const used = last
     ? plural(uses, { one: `Used once, last ${last}`, other: `Used # times, last ${last}` })

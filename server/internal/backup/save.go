@@ -39,6 +39,7 @@ type Summary struct {
 	Lost      []uuid.UUID
 	Unsaved   []string
 	LeftOut   []string
+	Allowed   Allowed
 }
 
 type snapshot struct {

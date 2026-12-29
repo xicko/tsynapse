@@ -7,6 +7,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -24,6 +25,15 @@ func (q *Queries) CountOtherClients(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const forgetKeptApprovals = `-- name: ForgetKeptApprovals :exec
+UPDATE agent_approvals SET kept_answer = NULL WHERE kept_answer ->> 'decision' = 'allow'
+`
+
+func (q *Queries) ForgetKeptApprovals(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, forgetKeptApprovals)
+	return err
 }
 
 const getFileStoreID = `-- name: GetFileStoreID :one
@@ -227,6 +237,30 @@ func (q *Queries) ListNames(ctx context.Context, ids []uuid.UUID) ([]string, err
 	return items, nil
 }
 
+const listPhonesOfAgents = `-- name: ListPhonesOfAgents :many
+SELECT devices.name FROM test_phones JOIN devices ON devices.id = test_phones.device_id ORDER BY devices.name
+`
+
+func (q *Queries) ListPhonesOfAgents(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listPhonesOfAgents)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPreviews = `-- name: ListPreviews :many
 SELECT preview_id::uuid AS id, preview_bytes::bigint AS received_bytes, preview_sha256 AS sha256, true::boolean AS completed, true::boolean AS is_preview
 FROM files WHERE preview_id IS NOT NULL ORDER BY preview_id
@@ -300,6 +334,39 @@ func (q *Queries) ListReferences(ctx context.Context) ([]ListReferencesRow, erro
 	return items, nil
 }
 
+const listTrusted = `-- name: ListTrusted :many
+SELECT nodes.name, array_agg(node_grants.capability ORDER BY node_grants.capability)::text[] AS capabilities
+FROM node_grants JOIN nodes ON nodes.id = node_grants.node_id
+WHERE nodes.removed_at IS NULL
+GROUP BY nodes.id, nodes.name
+ORDER BY nodes.name
+`
+
+type ListTrustedRow struct {
+	Name         string
+	Capabilities []string
+}
+
+func (q *Queries) ListTrusted(ctx context.Context) ([]ListTrustedRow, error) {
+	rows, err := q.db.Query(ctx, listTrusted)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrustedRow{}
+	for rows.Next() {
+		var i ListTrustedRow
+		if err := rows.Scan(&i.Name, &i.Capabilities); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUnfinished = `-- name: ListUnfinished :many
 SELECT id FROM files WHERE completed_at IS NULL ORDER BY id
 `
@@ -344,4 +411,42 @@ func (q *Queries) MeasureDatabaseNamed(ctx context.Context, name string) (int64,
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const noteRestore = `-- name: NoteRestore :exec
+UPDATE backup_settings SET restored_at = $1::timestamptz, restored_from = $2::timestamptz
+`
+
+type NoteRestoreParams struct {
+	Now     time.Time
+	SavedAt time.Time
+}
+
+func (q *Queries) NoteRestore(ctx context.Context, arg NoteRestoreParams) error {
+	_, err := q.db.Exec(ctx, noteRestore, arg.Now, arg.SavedAt)
+	return err
+}
+
+const takeBackCommands = `-- name: TakeBackCommands :execrows
+UPDATE jobs SET allowed_at = NULL, allowed_by = '' WHERE kind = 'command' AND allowed_at IS NOT NULL
+`
+
+func (q *Queries) TakeBackCommands(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, takeBackCommands)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const turnOffApprovalRules = `-- name: TurnOffApprovalRules :execrows
+UPDATE agent_approval_rules SET off_since = $1::timestamptz WHERE off_since IS NULL
+`
+
+func (q *Queries) TurnOffApprovalRules(ctx context.Context, now time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, turnOffApprovalRules, now)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

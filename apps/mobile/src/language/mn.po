@@ -1328,6 +1328,10 @@ msgstr "{length}, дараагийн өдөр хүртэл"
 msgid "{line} in turn {turn}"
 msgstr "{turn}-р ээлжийн {line}"
 
+#: apps/mobile/src/features/agents/always/always-queries.ts
+msgid "{line} still asks"
+msgstr "{line} асуусаар байна"
+
 #: apps/mobile/src/features/agents/sessions/steps/diff-view.tsx
 msgid "{lines, plural, one {# line added} other {# lines added}}"
 msgstr "{lines, plural, one {# мөр нэмсэн} other {# мөр нэмсэн}}"
@@ -2831,6 +2835,10 @@ msgstr "Унтрааж асаасны эсвэл хязгаарт хүрсний
 msgid "After a restart the port opens again by itself, on some phones only after you unlock them."
 msgstr "Унтрааж асаасны дараа порт өөрөө нээгдэнэ, зарим утсанд түгжээг нь тайлсны дараа л нээгдэнэ."
 
+#: apps/mobile/src/features/problems/problem-topics.ts
+msgid "After a restore"
+msgstr "Нөөцлөлтөөс сэргээсний дараа"
+
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "After sleep this terminal continues."
 msgstr "Компьютер sleep-хийгээд дахин асахад энэ терминал үргэлжлүүлэн ажиллана."
@@ -3006,6 +3014,7 @@ msgstr "Энэ төхөөрөмжийн бүх урсгал таны tailnet-и�
 msgid "All work in it is merged, nothing changed for a day, and no session uses it."
 msgstr "Доторх бүх ажлыг merge хийсэн, сүүлийн нэг хоногт өөрчлөлт ороогүй, идэвхтэй session байхгүй."
 
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 #: apps/mobile/src/features/agents/approvals/decision-bar.tsx
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
 #: apps/mobile/src/features/devices/agent-use.ts
@@ -3222,6 +3231,14 @@ msgstr "Alt ба сум"
 #: apps/mobile/src/features/agents/always/always-sheet.tsx
 msgid "Always allow"
 msgstr "Үргэлж зөвшөөрөх"
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Always allow {line} on {computer}"
+msgstr "{line}-г {computer} дээр үргэлж зөвшөөрөх"
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Always allow this on {computer} again?"
+msgstr "Үүнийг {computer} дээр дахин үргэлж зөвшөөрөх үү?"
 
 #: apps/mobile/src/features/agents/always/always-sheet.tsx
 msgid "Always allow this?"
@@ -8311,6 +8328,14 @@ msgstr "Хаски"
 msgid "Hyphen"
 msgstr "Дундуур зураас"
 
+#: apps/mobile/src/features/problems/needs-attention.tsx
+msgid "I have checked this"
+msgstr "Шалгасан"
+
+#: apps/mobile/src/features/problems/needs-attention.tsx
+msgid "I have checked this: {title}"
+msgstr "Шалгасан: {title}"
+
 #: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 msgid "I ran it"
 msgstr "Ажиллуулсан"
@@ -11952,6 +11977,7 @@ msgstr "{time} ажиллаагүй: {reason}"
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/devices/device-config.ts
 #: apps/mobile/src/features/notifications/summary-apps-queries.ts
+#: apps/mobile/src/features/problems/problems-queries.ts
 #: apps/mobile/src/features/settings/backups/backup-queries.ts
 #: apps/mobile/src/features/settings/messages/lookout-queries.ts
 #: apps/mobile/src/features/settings/settings-queries.ts
@@ -12393,6 +12419,10 @@ msgstr "Одоо унтраалттай. Дахин асахад өөрчлөл�
 #: apps/mobile/src/features/devices/power/power-view.ts
 msgid "Off since {time}"
 msgstr "{time} үеэс хойш унтраалттай"
+
+#: apps/mobile/src/features/agents/always/always-words.ts
+msgid "Off since the hub was restored from a backup, so it asks"
+msgstr "Хабыг нөөцлөлтөөс сэргээснээс хойш унтраалттай тул асууна"
 
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 msgid "Off until its kind is known"
@@ -14255,6 +14285,11 @@ msgstr "Зайнаас түгжээ тайлах"
 #: apps/mobile/src/features/settings/agent-folders.tsx
 msgid "Remove"
 msgstr "Хасах"
+
+#. placeholder {0}: rule.line
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Remove {0}"
+msgstr "{0}-г хасах"
 
 #: apps/mobile/src/features/nodes/remove-computer.tsx
 msgid "Remove {displayName}"
@@ -19532,6 +19567,7 @@ msgstr "Энэ компьютерийн агентуудыг унтраах уу
 msgid "Turn off the shell on this computer?"
 msgstr "Энэ компьютерийн shell-ийг унтраах уу?"
 
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
 #: apps/mobile/src/features/agents/pulls/pull-repair.ts
 #: apps/mobile/src/features/jobs/use-job-menu.ts
@@ -19567,6 +19603,10 @@ msgstr "{displayName} дээрх аппаас “Sleep-хийх ба унтра�
 #: apps/mobile/src/features/folders/folder-text.ts
 msgid "Turn on \"Sync folders\" in the app there, or install again and add folders to its --capabilities."
 msgstr "Тэндхийн апп дотор “Фолдер синк хийх”-г асаана уу. Аппгүй бол --capabilities дотор folders нэмээд дахин суулгана уу."
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Turn on {line}"
+msgstr "{line}-г асаах"
 
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 msgid "Turn on {name}."

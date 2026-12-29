@@ -1,20 +1,21 @@
 import { t } from '@lingui/core/macro';
 import type { AgentApprovalRule } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
-import { IconButton, Text } from '@tsynapse/ui';
+import { Button, confirm, IconButton, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PlainText } from '@/components/plain-text-view';
+import { ownerAgrees } from '@/lock/authenticate';
 import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
 
 import { whoIsOlder } from '../changes/change-queries';
 import { useComputers } from '../use-computers';
 
-import { useAllowedCommands, useAskAgain } from './always-queries';
+import { useAllowedCommands, useAskAgain, useTurnOn } from './always-queries';
 import { placeOf, usesOf } from './always-words';
 
 type RowProps = {
@@ -22,6 +23,31 @@ type RowProps = {
   readonly computer: string;
   readonly now: number;
 };
+
+function TurnOn({ rule, computer }: Omit<RowProps, 'now'>) {
+  const { mutate, isPending } = useTurnOn(rule);
+  const { line } = rule;
+  const turnOn = async () => {
+    const agreed = await confirm({
+      title: t`Always allow this on ${computer} again?`,
+      message: [line, placeOf(rule, computer)].join('\n\n'),
+      confirmLabel: t`Allow`,
+      icon: 'agree',
+      because: 'access',
+    });
+    if (agreed && (await ownerAgrees(t`Always allow ${line} on ${computer}`))) mutate();
+  };
+  return (
+    <Button
+      self="flex-start"
+      busy={isPending}
+      aria-label={t`Turn on ${{ line }}`}
+      onPress={() => void turnOn()}
+    >
+      {t`Turn on`}
+    </Button>
+  );
+}
 
 function AllowedCommand({ rule, computer, now }: RowProps) {
   const { mutate, isPending } = useAskAgain(rule.id);
@@ -37,9 +63,10 @@ function AllowedCommand({ rule, computer, now }: RowProps) {
         <Text fontSize="$2" color="$textMuted">
           {usesOf(rule, now)}
         </Text>
+        {rule.off ? <TurnOn rule={rule} computer={computer} /> : null}
       </YStack>
       <IconButton
-        label={t`Ask again about ${{ line: rule.line }}`}
+        label={rule.off ? t`Remove ${rule.line}` : t`Ask again about ${{ line: rule.line }}`}
         icon={Trash2}
         busy={isPending}
         disabled={isPending}

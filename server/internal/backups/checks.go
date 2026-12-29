@@ -21,6 +21,7 @@ func (s *Service) Checks() []core.Check {
 	return []core.Check{
 		{Kind: backupKind, Label: wording.Say("Backups are late or cannot be restored"), Look: s.lookAtBackups},
 		{Kind: copiesKind, Label: wording.Say("No computer gets copies of the backups"), Look: s.lookAtCopies},
+		{Kind: restoredKind, Label: wording.Say("The hub was restored from a backup"), AgainEachTime: true, Look: s.lookAtRestored, Settle: s.settleRestored},
 	}
 }
 
