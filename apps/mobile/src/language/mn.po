@@ -33,6 +33,10 @@ msgstr "“{name}” хабаас устана. Аль ч төхөөрөмжөө
 msgid "“{name}” is there already"
 msgstr "“{name}” аль хэдийн байна"
 
+#: apps/mobile/src/features/notifications/notification-text.ts
+msgid "“{text}” in {name}"
+msgstr "{name}: “{text}”"
+
 #: apps/mobile/src/features/notifications/answer-area.tsx
 msgid "“{title}” pressed on {place}"
 msgstr "{place} дээр “{title}”-г дарсан"

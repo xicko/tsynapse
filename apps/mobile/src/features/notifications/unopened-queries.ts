@@ -9,24 +9,34 @@ import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 
 import { notificationKeys } from './keys';
+import { withTextIn } from './notification-text';
 
-type Named = Pick<UnopenedKind, 'platform' | 'appId' | 'appName' | 'channelId' | 'channelName'>;
+type Named = Pick<
+  UnopenedKind,
+  'platform' | 'appId' | 'appName' | 'channelId' | 'channelName' | 'withText'
+>;
 type Choice = keyof typeof notificationKeys.unopenedChoices;
 
-export const nameOfKind = ({ appId, appName, channelId, channelName }: Named): string =>
-  channelName || channelId || appName || appId;
+export const nameOfKind = ({ appId, appName, channelId, channelName, withText }: Named): string =>
+  withTextIn(channelName || channelId || appName || appId, withText);
 
-export const keyOfKind = ({ platform, appId, channelId = '', channelName = '' }: Named): string =>
-  JSON.stringify([platform, appId, channelId, channelName]);
+export const keyOfKind = ({
+  platform,
+  appId,
+  channelId = '',
+  channelName = '',
+  withText = '',
+}: Named): string => JSON.stringify([platform, appId, channelId, channelName, withText]);
 
 function partsOf(key: string) {
-  const [platform, appId, channelId, channelName] = JSON.parse(key) as [
+  const [platform, appId, channelId, channelName, withText] = JSON.parse(key) as [
     UnopenedKind['platform'],
     string,
     string,
     string,
+    string,
   ];
-  return { platform, appId, channelId, channelName };
+  return { platform, appId, channelId, channelName, text: withText ? { withText } : {} };
 }
 
 export function useUnopened() {
@@ -43,9 +53,9 @@ export function unopenedChoice(session: HubSession, choice: Choice) {
   return waitForHub(session, {
     mutationKey: notificationKeys.unopenedChoices[choice],
     mutationFn: async (key: string) => {
-      const { platform, appId, channelId, channelName } = partsOf(key);
+      const { platform, appId, channelId, channelName, text } = partsOf(key);
       if (choice === 'keep') {
-        const body = { platform, appId, ...(channelId ? { channelId } : {}) };
+        const body = { platform, appId, ...(channelId ? { channelId } : {}), ...text };
         await unwrap(api.PUT('/unopened-notification-kinds/kept', { body }));
         return;
       }
@@ -56,6 +66,7 @@ export function unopenedChoice(session: HubSession, choice: Choice) {
         api.POST('/notification-rules', {
           body: {
             ...what,
+            ...text,
             pattern: appId,
             ...(choice === 'collect' ? { onlyCollects: true } : {}),
           },

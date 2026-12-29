@@ -78,11 +78,13 @@ test('names the kind and the app of a rule for one kind of notification', async 
   rules = [
     rule('1', { kind: 'channel', pattern: 'com.example.weather', appName: 'Weather', ...channel }),
     rule('2', { onlyCollects: true }),
+    rule('3', { kind: 'app', pattern: 'com.example.player', withText: 'Sale' }),
   ];
   openRules();
   expect(await screen.findByText('Daily forecast')).toBeOnTheScreen();
   expect(screen.getByText('Kind · Weather · Every device')).toBeOnTheScreen();
   expect(screen.getByText('Text · Every device · Only collected')).toBeOnTheScreen();
+  expect(screen.getByText('“Sale” in com.example.player')).toBeOnTheScreen();
 });
 
 test('explains rules when there are none', async () => {

@@ -74,7 +74,7 @@ function KindRow({ kind, days, where, choices }: KindRowProps) {
         <YStack {...text} flexBasis={text.flexBasis * timesTheLeastText} gap="$0.5">
           <Text fontWeight="600">{name}</Text>
           <Text fontSize="$2" color="$textMuted">
-            {[name === app ? undefined : app, where].filter(Boolean).join(' · ')}
+            {[name === app || !kind.channelId ? undefined : app, where].filter(Boolean).join(' · ')}
           </Text>
           <Text fontSize="$2">{countsOf(kind)}</Text>
           {kind.example ? (

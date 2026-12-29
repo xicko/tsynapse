@@ -13,13 +13,15 @@ import { GroupedList } from '@/queries/grouped-list';
 import { withRows } from '@/queries/with-data';
 import { openSheet } from '@/sheets/open-sheet';
 
+import { withTextIn } from './notification-text';
 import { useRemovals, useRules } from './rules-queries';
 
 const kinds = { app: t`App`, text: t`Text`, channel: t`Kind` } as const;
 
-function wordsOf({ kind, pattern, appName, channelId, channelName }: NotificationRule) {
-  if (kind !== 'channel') return { title: pattern, about: [kinds[kind]] };
-  return { title: channelName || channelId || pattern, about: [kinds.channel, appName || pattern] };
+function wordsOf({ kind, pattern, appName, channelId, channelName, withText }: NotificationRule) {
+  if (kind !== 'channel') return { title: withTextIn(pattern, withText), about: [kinds[kind]] };
+  const title = withTextIn(channelName || channelId || pattern, withText);
+  return { title, about: [kinds.channel, appName || pattern] };
 }
 
 const newRule = {

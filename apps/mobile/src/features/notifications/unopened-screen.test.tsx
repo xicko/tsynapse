@@ -135,6 +135,30 @@ test.each([
   await waitFor(() => expect(sent()).toEqual([[method, body]]));
 });
 
+test.each([
+  [
+    /^Block/,
+    'POST',
+    { kind: 'channel', pattern: 'com.example.weather', channelName: 'Every morning' },
+  ],
+  [/^I want these/, 'PUT', { platform: 'android', appId: 'com.example.weather' }],
+])('for a word, %s names the text', async (choice, method, body) => {
+  kinds = [{ ...forecast, withText: 'Sampletown' }, forecast];
+  await openPage();
+  const name = '“Sampletown” in Every morning';
+  if (method === 'PUT') {
+    fireEvent.press(button(`More for ${name}`));
+    fireEvent.press(await screen.findByRole('button', { name: choice }));
+    await untilRemoved();
+  } else {
+    fireEvent.press(button(`Block ${name}`));
+  }
+  await untilRemoved();
+  await waitFor(() =>
+    expect(sent()).toEqual([[method, { ...body, channelId: 'daily', withText: 'Sampletown' }]]),
+  );
+});
+
 test('a refused rule brings the kind back', async () => {
   hub.respond('post', '/notification-rules', () => json(422, { detail: 'the rule is not valid' }));
   await openPage();
