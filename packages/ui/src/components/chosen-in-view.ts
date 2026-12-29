@@ -3,6 +3,7 @@ import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 const nextOnePeeks = 40;
+const sameSpot = 1;
 
 export type PlaceInRow = { readonly left: number; readonly width: number };
 
@@ -28,6 +29,7 @@ export function useChosenInView(names: readonly string[], chosen: string | undef
   const isCalm = useReducedMotion();
   const row = useRef<ScrollViewInstance>(null);
   const passed = useRef(0);
+  const put = useRef(0);
   const [widths, setWidths] = useState<Widths>({});
   const [seenWidth, setSeenWidth] = useState(0);
   const [first] = useState(chosen);
@@ -42,11 +44,22 @@ export function useChosenInView(names: readonly string[], chosen: string | undef
     const wanted = Math.min(Math.max(passed.current, end), start);
     const x = Math.max(0, Math.min(wanted, wholeWidth - seenWidth));
     if (x !== passed.current) row.current?.scrollTo({ x, animated: chosen !== first && !isCalm });
+    passed.current = x;
+    put.current = x;
+  });
+
+  const showAgain = useEffectEvent(() => {
+    const isMovedByHand = Math.abs(passed.current - put.current) > sameSpot;
+    if (!isMovedByHand) show();
   });
 
   useEffect(() => {
     if (isPlaced) show();
   }, [isPlaced, chosen]);
+
+  useEffect(() => {
+    if (isPlaced) showAgain();
+  }, [isPlaced, place?.left, place?.width, wholeWidth, seenWidth]);
 
   return {
     place,

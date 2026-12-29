@@ -64,6 +64,23 @@ test('the line stands below the chosen one', () => {
   expect(lineTransform()).toContain('"translateX":194');
 });
 
+test('the chosen one stays in view when a count makes the row longer, unless somebody moved it', () => {
+  const scrollTo = jest.spyOn(
+    ScrollView.prototype as unknown as { scrollTo: (place: object) => void },
+    'scrollTo',
+  );
+  renderThemed(pageOf('sent'));
+  measure([80, 110, 70], 200);
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 68, animated: false });
+  measure([80, 130, 70], 200);
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 88, animated: false });
+  const row = screen.UNSAFE_getByType(ScrollView);
+  fireEvent.scroll(row, { nativeEvent: { contentOffset: { x: 10, y: 0 } } });
+  scrollTo.mockClear();
+  measure([80, 150, 70], 200);
+  expect(scrollTo).not.toHaveBeenCalled();
+});
+
 test('something else can stand in the place of the tabs', () => {
   renderThemed(
     <PageTabs
