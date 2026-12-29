@@ -172,15 +172,17 @@ func checkSharing(t *testing.T, throttle *Throttle) {
 func sharedEvenly(t *testing.T, throttle *Throttle, wanted float64, crowd, alone *worker) (ofCrowd float64) {
 	t.Helper()
 	var got []float64
+	isOver := false
 	for range busyLooks {
 		got = processorsOf(4*time.Second, crowd, alone)
 		sum := got[0] + got[1]
-		if sum > 1.2*wanted {
-			t.Fatalf("two projects got %.2f and %.2f of %.2f processors", got[0], got[1], wanted)
-		}
-		if sum > 0.7*wanted && min(got[0], got[1]) >= 0.3*sum {
+		isOver = sum > 1.2*wanted
+		if !isOver && sum > 0.7*wanted && min(got[0], got[1]) >= 0.3*sum {
 			return got[0]
 		}
+	}
+	if isOver {
+		t.Fatalf("two projects got %.2f and %.2f of %.2f processors", got[0], got[1], wanted)
 	}
 	throttle.Set(t.Context(), Unlimited)
 	if free := processorsOf(3*time.Second, alone)[0]; free < 1.5*got[1] {

@@ -146,7 +146,11 @@ func TestFiveHundredFilesAreOneEntry(t *testing.T) {
 	in := membership("trip-0001", "Trip", count, "photos")
 	first := h.storeIn(in, "0", []byte("0"))
 	var senders sync.WaitGroup
-	numbers := make(chan int)
+	numbers := make(chan int, count)
+	for number := 1; number < count; number++ {
+		numbers <- number
+	}
+	close(numbers)
 	for range together {
 		senders.Go(func() {
 			for number := range numbers {
@@ -154,10 +158,6 @@ func TestFiveHundredFilesAreOneEntry(t *testing.T) {
 			}
 		})
 	}
-	for number := 1; number < count; number++ {
-		numbers <- number
-	}
-	close(numbers)
 	senders.Wait()
 
 	h.wantEntries("", "Trip/")
