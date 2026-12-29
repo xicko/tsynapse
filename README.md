@@ -46,14 +46,17 @@ self-hosted, made for one person.
 ## what it's good for
 
 - **leave your desk, not your work.** start [claude code](https://code.claude.com) or [codex](https://openai.com/codex/) on your own computer and walk away. your phone shows what it's doing and asks when it needs you.
+- **get to any desktop in one tap.** tap a windows pc or a mac, and its screen opens in your rdp or vnc app. no address to look up, and if it's asleep, it gets woken up first. tsynapse doesn't do the remote desktop itself, it gets you there.
 - **put every computer to work.** give one agent a big job, and it can split it between agents on all your computers. you only talk to one.
 - **stop hunting for the phone with the sim.** login codes and notifications from your android phones show up on the device in your hand. copy the code, dismiss it once, and it's gone everywhere.
 - **fix it from the couch.** open a real terminal on any computer from your phone. close the app, come back later, and it's still running.
 - **get a file across in seconds.** no cable, no cloud, no messaging yourself. big ones pick up where they stopped.
+- **copy here, paste there.** copy a text or a screenshot on one device and paste it on another. pin the texts you use all the time. things that look like a password are held back.
+- **have the same folder everywhere.** pick a folder on two computers and they keep each other up to date, straight between them. a deleted or replaced file stays around for 30 days, so a mistake isn't final.
 - **use the phone in the drawer.** see and control an android phone from any screen, or let an agent test your app on it.
 - **let things happen by themselves.** wake the pc when you get home, run a prompt at night, get told when a server goes quiet.
 
-also in there: a shared clipboard, folder sync, device chat, reminders, nightly backups and signed updates.
+also in there: reminders, health checks, nightly backups and signed updates.
 
 ---
 
