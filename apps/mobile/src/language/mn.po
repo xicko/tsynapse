@@ -16287,6 +16287,10 @@ msgstr "Наалт"
 msgid "Still allowed"
 msgstr "Зөвшөөрөлтэй хэвээр"
 
+#: apps/mobile/src/queries/missing-line.tsx
+msgid "Still loading: {names}"
+msgstr "Ачаалсаар байна: {names}"
+
 #: apps/mobile/src/features/notifications/notification-filter.ts
 msgid "Still open"
 msgstr "Нээлттэй байгаа"

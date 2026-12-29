@@ -5,8 +5,8 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { View } from 'react-native';
 
 import { useAskAgain } from './ask-again';
+import { long } from './takes-long';
 
-const long = 8_000;
 const place = { flex: 1, minHeight: 0, overflow: 'hidden' } as const;
 
 type WaitingStateProps = { readonly message: string; readonly shape?: ReactElement | undefined };

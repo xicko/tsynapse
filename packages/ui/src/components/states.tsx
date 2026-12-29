@@ -62,6 +62,11 @@ function RetryButton({ onRetry }: RetryProps) {
   return <Button shrink={0} onPress={onRetry}>{t`Retry`}</Button>;
 }
 
+function SaidThatItTakesLong() {
+  useSaidFailure();
+  return null;
+}
+
 type LoadingStateProps = RetryProps & {
   readonly message: string;
   readonly note?: string | undefined;
@@ -75,6 +80,7 @@ export function LoadingState({ message, note, onRetry }: LoadingStateProps) {
         <Text mt="$3" px="$5" text="center" color="$textMuted">
           {message}
         </Text>
+        {note === undefined ? null : <SaidThatItTakesLong />}
         <Reveal open={note !== undefined}>
           <Text mt="$2" px="$5" text="center" color="$textMuted">
             {note}

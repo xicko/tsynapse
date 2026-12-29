@@ -7,9 +7,14 @@ import { isRefused, isUnreachable } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
 
 import { useAwaited } from './awaited-parts';
+import { useTakesLong } from './takes-long';
 import { useLastingError } from './use-lasting-error';
 
-type Told = { readonly what: string; readonly retry: () => unknown };
+type Told = {
+  readonly what: string;
+  readonly retry: () => unknown;
+  readonly isLate: boolean;
+};
 type ToldParts = {
   readonly missing: Readonly<Record<string, Told>>;
   readonly said: readonly string[];
@@ -70,16 +75,20 @@ export function useTellMissing(
   const parts = use(PartsOfPage);
   const id = useId();
   const lasting = useLastingError({ data, error });
-  const isAway = useHubMissing() && isUnreachable(lasting);
+  const isHubMissing = useHubMissing();
+  const isAway = isHubMissing && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
   useAwaited(isLoading && isExpected);
-  const tells = misses && isExpected && !isAway && !isRefused(lasting);
+  const isLate = useTakesLong(isLoading && isExpected && !isHubMissing);
+  const tells = isLate || (misses && isExpected && !isAway && !isRefused(lasting));
 
   useEffect(() => {
     if (!parts || !tells) return undefined;
-    parts.setState(({ missing }) => ({ missing: { ...missing, [id]: { what, retry: refetch } } }));
+    parts.setState(({ missing }) => ({
+      missing: { ...missing, [id]: { what, retry: refetch, isLate } },
+    }));
     return () => parts.setState(({ missing: { [id]: _, ...others } }) => ({ missing: others }));
-  }, [parts, id, tells, what, refetch]);
+  }, [parts, id, tells, isLate, what, refetch]);
   return misses;
 }
 

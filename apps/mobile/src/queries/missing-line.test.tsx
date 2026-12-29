@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Button, ErrorState, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Text } from 'tamagui';
@@ -7,6 +7,7 @@ import { useDevices } from '@/features/devices/devices-queries';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useFolders } from '@/features/folders/folder-queries';
 import { installFakeHub } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { HearsPage } from './hears-page';
@@ -65,6 +66,7 @@ function PageOfComputer() {
 }
 
 const line = () => screen.queryByText(/^Did not load/);
+const stillLoads = () => screen.queryByText('Still loading: computers');
 
 beforeEach(() => {
   hub.answer('get', '/folders', { items: [] });
@@ -87,6 +89,40 @@ test('names each part once, and asks again for all of them with one press', asyn
   expect([hub.countOf('get', '/nodes'), hub.countOf('get', '/devices')]).toEqual(
     before.map((count) => count + 1),
   );
+});
+
+test('says after eight seconds what still loads, and asks again with one press', async () => {
+  hub.answer('get', '/nodes', async () => {
+    await createGate().pass();
+    return { items: [] };
+  });
+  jest.useFakeTimers();
+  renderWithHub(hub, <Page />);
+  await act(() => jest.advanceTimersByTimeAsync(7_000));
+  expect(stillLoads()).not.toBeOnTheScreen();
+  await act(() => jest.advanceTimersByTimeAsync(1_500));
+  expect(stillLoads()).toBeOnTheScreen();
+  hub.answer('get', '/nodes', { items: [] });
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
+  expect(stillLoads()).not.toBeOnTheScreen();
+  expect(line()).not.toBeOnTheScreen();
+  jest.useRealTimers();
+});
+
+test('leaves the word to a page that says itself that it takes long', async () => {
+  const waits = async () => {
+    await createGate().pass();
+    return { items: [] };
+  };
+  hub.answer('get', '/nodes', waits);
+  hub.answer('get', '/folders', waits);
+  jest.useFakeTimers();
+  renderWithHub(hub, <Page />);
+  await act(() => jest.advanceTimersByTimeAsync(9_000));
+  expect(screen.getByText('This takes longer than usual.')).toBeOnTheScreen();
+  expect(stillLoads()).not.toBeOnTheScreen();
+  jest.useRealTimers();
 });
 
 test('says nothing while what came before is still shown', async () => {
