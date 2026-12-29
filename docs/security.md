@@ -35,22 +35,24 @@ Worth doing: a second factor for the login of your tailnet, the app lock on phon
 
 The rest of this page lists the promises, for whoever changes the code or wants to know them exactly. Those about coding agents are in [security-of-agents.md](security-of-agents.md).
 
+A name such as `TestGuards` behind a promise is a test in `server` that fails when the main part of the promise no longer holds. A promise without a name has no such test there: another one holds it, such as a test of an app, or nothing but care.
+
 ## Who may call
 
-- **The hub listens on its Tailscale addresses only,** or on loopback in development. Never on `0.0.0.0`.
-- **Tailscale `WhoIs` names the caller** of every request and socket, by the address of the connection. Forwarding headers are ignored.
-- **The login must be in `TSYN_ALLOWED_LOGINS`,** and a tagged machine in `TSYN_ALLOWED_TAGS`.
-- **What a device says about itself** (battery, notifications, push tokens, its files) is accepted only from that device. The hub takes it from Tailscale, never from the request.
+- **The hub listens on its Tailscale addresses only,** or on loopback in development. Never on `0.0.0.0`. (`TestTheHubListensOnItsOwnTailnetAddress`)
+- **Tailscale `WhoIs` names the caller** of every request and socket, by the address of the connection. Forwarding headers are ignored. (`TestTailscaleResolve`)
+- **The login must be in `TSYN_ALLOWED_LOGINS`,** and a tagged machine in `TSYN_ALLOWED_TAGS`. (`TestPolicyAllows`)
+- **What a device says about itself** (battery, notifications, push tokens, its files) is accepted only from that device. The hub takes it from Tailscale, never from the request. (`TestMirrorAcceptsOnlyTheDeviceItself`, `TestOnlyTheDeviceItselfSetsAndDeletesItsToken`, `TestOnlyTheDeviceItselfReportsItsBattery`)
 - **A device of somebody else is left alone.** The hub tries no port there and looks for no address.
-- **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it. Only uploads set their own pace. A download ends when nothing of it was taken for 30 seconds.
+- **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it. Only uploads set their own pace. A download ends when nothing of it was taken for 30 seconds. (`TestABodyThatNeverArrivesIsCutOff`, `TestAnUploadSetsItsOwnPace`, `TestAnUnreadDownloadEnds`)
 - **A link can only suggest a hub.** `tsynapse://connect` carries an address, and the app changes nothing before a press.
 - **The id of a hub is only a claim,** because every device in the tailnet can read it. What was written and turned on goes along by itself only to an address that the hub named, its numbers and its name in the tailnet. At any other address the app asks once and shows it.
 
 ### Browsers
 
-- **A request with another `Origin` is refused,** also for sockets, so a page that is open in a browser of the tailnet cannot drive the hub. The names and addresses of the hub itself count as its own, and `TSYN_ALLOWED_ORIGINS` adds others.
-- **The `Host` header must be one of the hub,** which stops DNS rebinding.
-- **A browser keeps no answer of the hub on its disk,** so a message that was deleted is not left in its cache. Pictures and attachments are the exception: they stay for up to a week. A file that is opened may stay, too, and the browser asks the hub before it shows it again.
+- **A request with another `Origin` is refused,** also for sockets, so a page that is open in a browser of the tailnet cannot drive the hub. The names and addresses of the hub itself count as its own, and `TSYN_ALLOWED_ORIGINS` adds others. (`TestGuards`)
+- **The `Host` header must be one of the hub,** which stops DNS rebinding. (`TestGuards`)
+- **A browser keeps no answer of the hub on its disk,** so a message that was deleted is not left in its cache. Pictures and attachments are the exception: they stay for up to a week. A file that is opened may stay, too, and the browser asks the hub before it shows it again. (`TestABrowserKeepsOnlyWhatItIsToldToKeep`)
 - **The Android app has no such cache for answers.** It keeps pictures of files, and what [is listed below](#what-is-stored).
 - **The app changes only to an address that the hub named itself,** in the range of Tailscale, after the hub there answered with the same id, and never from https to http.
 
@@ -67,28 +69,28 @@ What needs trust, and what does not:
 | `terminal`, `agent`, `folders` | no | yes |
 | `backup` | offered by every node | yes |
 
-- **Without trust a node gets no work,** and the hub refuses what it sends about it.
-- **Prefer the id of a device in `TSYN_TRUSTED_NODES`.** A computer picks its own name, and a name is free again after its device is gone. The hub ties a listed name to the first device that links under it, so do not list one before its computer is on the tailnet.
+- **Without trust a node gets no work,** and the hub refuses what it sends about it. (`TestTheHubDoesNotListenToWhatItDoesNotUse`, `TestAFreshSetupTrustsNobody`)
+- **Prefer the id of a device in `TSYN_TRUSTED_NODES`.** A computer picks its own name, and a name is free again after its device is gone. The hub ties a listed name to the first device that links under it, so do not list one before its computer is on the tailnet. (`TestAReusedNameIsNotTrusted`)
 - **A computer can lie only about itself.** The hub never replaces what a computer said about itself, or what somebody typed, by what another one says.
 - **A node trusted with `adb` can receive a PIN,** because the hub believes it about which phones it reaches.
-- **The state of a computer is private.** It has numbers only and no name of a program or a file. Only the owner of the computer reads it, because it shows when somebody works there. The same holds for `inUseSince`. The names of its largest programs need a computer that allows terminals. They are asked for while the owner looks, without what a program was started with, and the hub keeps and logs none of them. But everybody on the hub hears when a computer is too hot or gone, like any other problem.
-- **Another hub starts with nothing.** When the hub of the desktop app changes, everything that the one before could do at this computer is off, also sleep, waking others and the control of phones, and the app says what. Its owner turns it on again in the settings of the app. `tsyn install` for another hub does the same: only the battery is still told, and what else it may use has to be named with `--capabilities`.
-- **Ending a program needs what a terminal needs,** and only the owner of the computer can do it. The node ends only programs of its own account. It refuses itself, every program that it runs under, Tailscale, SSH, what draws the desktop and what runs a Linux inside of Windows, because a computer would be cut off or its account signed out. The audit log has the computer and whether it was by force, never the name of the program.
-- **What did not come back after a restart** is noted only on that computer. The hub hears a number. The names and the button to start one need a computer that allows terminals and its owner. The node starts only what it noted itself, never a command line. The audit log has no name.
-- **The computer of the hub always stays on.** The hub refuses to sleep, shut down, restart or lock it, because nothing could wake it again.
-- **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale to a device of the tailnet, or when the hub is on the same computer. `TSYN_HUB_DEVICE` ties it to one device. It follows no redirects and uses no proxy.
-- **A hub that moved proves its key.** To pose as the hub, somebody needs a backup or its disk, and also its address in the tailnet. When a node uses the name of the hub instead of its address, the name of a removed device is enough. After a backup got into wrong hands, `UPDATE hub_identity SET signing_seed = NULL` in the database makes a new key.
+- **The state of a computer is private.** It has numbers only and no name of a program or a file. Only the owner of the computer reads it, because it shows when somebody works there. The same holds for `inUseSince`. The names of its largest programs need a computer that allows terminals. They are asked for while the owner looks, without what a program was started with, and the hub keeps and logs none of them. But everybody on the hub hears when a computer is too hot or gone, like any other problem. (`TestOnlyTheOwnerSeesWhenAComputerIsBusy`, `TestTheLargestProgramsAreToldOnlyToTheOwner`)
+- **Another hub starts with nothing.** When the hub of the desktop app changes, everything that the one before could do at this computer is off, also sleep, waking others and the control of phones, and the app says what. Its owner turns it on again in the settings of the app. `tsyn install` for another hub does the same: only the battery is still told, and what else it may use has to be named with `--capabilities`. (`TestAnotherHubStartsWithNothingAllowed`)
+- **Ending a program needs what a terminal needs,** and only the owner of the computer can do it. The node ends only programs of its own account. It refuses itself, every program that it runs under, Tailscale, SSH, what draws the desktop and what runs a Linux inside of Windows, because a computer would be cut off or its account signed out. The audit log has the computer and whether it was by force, never the name of the program. (`TestOnlyTheOwnerEndsAProgramAndTheAuditHasNoName`, `TestWhatThisProgramNeedsCannotBeEnded`)
+- **What did not come back after a restart** is noted only on that computer. The hub hears a number. The names and the button to start one need a computer that allows terminals and its owner. The node starts only what it noted itself, never a command line. The audit log has no name. (`TestTheHubHearsHowMuchIsMissingAndNoNames`, `TestOnlyTheOwnerSeesAndStartsWhatIsMissing`)
+- **The computer of the hub always stays on.** The hub refuses to sleep, shut down, restart or lock it, because nothing could wake it again. (`TestTheComputerOfTheHubAlwaysStaysOn`)
+- **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale to a device of the tailnet, or when the hub is on the same computer. `TSYN_HUB_DEVICE` ties it to one device. It follows no redirects and uses no proxy. (`TestTheHubMustBeOnTheTailnet`, `TestAnotherHubDeviceGetsNoAnswerBeforeTheLinkEnds`, `TestTheHubCannotSendTheNodeElsewhere`)
+- **A hub that moved proves its key.** To pose as the hub, somebody needs a backup or its disk, and also its address in the tailnet. When a node uses the name of the hub instead of its address, the name of a removed device is enough. After a backup got into wrong hands, `UPDATE hub_identity SET signing_seed = NULL` in the database makes a new key. (`TestNobodyElseTakesThePlaceOfTheHub`)
 
 ### Trust from the app
 
 Two sides have to agree: the computer offers the capability in its own settings, and another device allows it.
 
-- **Never the computer itself, and never a tagged machine.** Without a setting it takes a phone or tablet that never ran a node and is not [for tests by agents](security-of-agents.md#phones-for-tests), and only while one login at most is allowed. With several people, one could send the PIN of another one's phone to a computer of their own.
-- **`TSYN_TRUST_FROM` changes this:** `phones` also with several logins, `any` for every other device with a login, `none` for nobody, or a list of ids. With `none`, what was allowed in the app no longer counts.
-- **Anybody with a login may take trust back.** That ends the terminals and agents of the computer at once, or with its next link when it is away.
-- **It counts for the id, and only for what the computer offers now.** Nothing is allowed in advance.
-- **It is never silent.** All other devices get an urgent message, and the audit log has it, also when it was refused.
-- **A computer asks once** and never again, also not after a no.
+- **Never the computer itself, and never a tagged machine.** Without a setting it takes a phone or tablet that never ran a node and is not [for tests by agents](security-of-agents.md#phones-for-tests), and only while one login at most is allowed. With several people, one could send the PIN of another one's phone to a computer of their own. (`TestWhoMayAllow`, `TestAPhoneForTestsMayNotAllow`, `TestAPhoneThatRunsANodeMayNotAllow`)
+- **`TSYN_TRUST_FROM` changes this:** `phones` also with several logins, `any` for every other device with a login, `none` for nobody, or a list of ids. With `none`, what was allowed in the app no longer counts. (`TestWhoMayAllow`)
+- **Anybody with a login may take trust back.** That ends the terminals and agents of the computer at once, or with its next link when it is away. (`TestTerminalsEndWithTheRightToUseThem`, `TestAPhoneAllowsAComputerWithoutANewLink`)
+- **It counts for the id, and only for what the computer offers now.** Nothing is allowed in advance. (`TestOnlyWhatIsOfferedCanBeAllowed`)
+- **It is never silent.** All other devices get an urgent message, and the audit log has it, also when it was refused. (`TestAPhoneAllowsAComputerWithoutANewLink`, `TestWhoMayAllow`)
+- **A computer asks once** and never again, also not after a no. (`TestAComputerAsksOnceForWhatItMayNotDoYet`)
 
 What it does not stop: the hub cannot check the lock of a phone, so whoever holds the unlocked phone, or runs commands on it over ADB, can allow what a computer offers. And Tailscale takes the system of a device from the device, so a computer that somebody controls completely can claim to be a phone. It can then allow another computer, never itself. Whoever does not accept this uses a list of ids, or `none` and `hub.sh trust`.
 
@@ -96,70 +98,70 @@ What it does not stop: the hub cannot check the lock of a phone, so whoever hold
 
 After the owner turned it on, one computer may [tell the phones that the hub is away](architecture/operation.md#when-the-hub-itself-is-away). It gets access to Google and the push addresses of the Android phones.
 
-- **Only this one computer gets it,** over the link through the tailnet. It keeps it in memory, never in a file, a log or a backup. The access can only send messages. The key of Firebase stays on the hub.
-- **It lasts an hour at most.** The hub hands over a new one every 25 minutes. Turning it off or choosing another computer ends that at once, and the computer forgets what it has. When it is away then, it forgets it at the end of the hour.
+- **Only this one computer gets it,** over the link through the tailnet. It keeps it in memory, never in a file, a log or a backup. The access can only send messages. The key of Firebase stays on the hub. (`TestNobodyGetsAccessUntilTheOwnerTurnsItOn`)
+- **It lasts an hour at most.** The hub hands over a new one every 25 minutes. Turning it off or choosing another computer ends that at once, and the computer forgets what it has. When it is away then, it forgets it at the end of the hour. (`TestTurningItOffOrChoosingAnotherTakesTheAccessBackAtOnce`, `TestTheAccessIsForgottenAfterItsHourAlsoWhenTheWatcherSlept`)
 - **Whoever steals it can send messages to your phones for up to an hour,** from anywhere, also after you turned it off. The app shows no word of theirs. It only looks for the hub, and shows its own fixed sentence when the hub is really away. What is left to a thief is noise: a phone that wakes again and again, and so many messages that Google throws away what waits. The app then reads that from the hub. Nothing can be read with it, neither messages nor anything on the hub.
 - **To end a stolen one before,** disable the service account in the Google Cloud console and enable it again after an hour. A deleted key does [not end it](https://docs.cloud.google.com/iam/docs/keys-create-delete). Until then no phone gets a push message.
-- **That computer cannot say more.** The hub takes only from it how long it was away, and writes the message itself.
+- **That computer cannot say more.** The hub takes only from it how long it was away, and writes the message itself. (`TestOnlyTheComputerThatWatchesReportsThatTheHubWasAway`)
 
 ### Copies of the backups
 
 A computer that keeps copies has everything that is on the hub.
 
-- **It is allowed like a terminal.** Development mode does not include it.
-- **Taking it back stops the next request.** What is already on the computer stays there, and only its owner can delete it.
-- **The hub never sends a path,** so it cannot make a node write outside of its folder.
+- **It is allowed like a terminal.** Development mode does not include it. (`TestDevelopmentModeAsksBeforeItGivesCopiesAway`)
+- **Taking it back stops the next request.** What is already on the computer stays there, and only its owner can delete it. (`TestAComputerKeepsCopiesOnlyWhenItIsAllowed`)
+- **The hub never sends a path,** so it cannot make a node write outside of its folder. (`TestAnIdFromTheHubIsNoPath`)
 - **The copies are not encrypted.** Other accounts cannot read them, but whoever starts the computer from another system can when its disk is not encrypted.
 - **Somebody who controls the hub** can fill the copies with useless ones, and the good ones are gone after 14 of them.
 
 ## Commands
 
-- **Commands are lists of arguments.** Nothing is joined into a line for a shell, and nothing from outside can become an option.
-- **A PIN, a password or typed text** goes through standard input. It is never logged, stored, published or repeated in an error, and never sent to a port that the hub only found by trying it.
+- **Commands are lists of arguments.** Nothing is joined into a line for a shell, and nothing from outside can become an option. (`TestRunNeverStartsAShellOnTheNode`, `TestANameIsNeverACommand`)
+- **A PIN, a password or typed text** goes through standard input. It is never logged, stored, published or repeated in an error, and never sent to a port that the hub only found by trying it. (`TestUnlockTypesThePINWithoutShowingIt`, `TestSecretsAreNotSentToAPortThatWasOnlyTried`)
 
 ### Saved commands
 
 A command that somebody saved runs with one press or at its time (`jobs`, kind `command`).
 
-- **It needs what a terminal needs:** a login, and a computer that is trusted with `terminal` now. The login of whoever allowed it is checked again before each run.
+- **It needs what a terminal needs:** a login, and a computer that is trusted with `terminal` now. The login of whoever allowed it is checked again before each run. (`TestACommandOfALoginThatIsNoLongerAllowedDoesNotRun`, `TestACommandBelongsToAPersonAndToAKnownComputer`)
 - **It is a text of the owner for `sh` or PowerShell.** The hub puts nothing into it, and hidden characters are refused.
-- **What the projects of a computer name is only offered.** `terminal.projects` reads four kinds of files in repositories below the home folder and runs nothing of them. A choice fills the form, where the line can be read before it is saved. Later the line runs whatever the project holds then, as in a terminal.
-- **A device that may not [trust a computer](#trust-from-the-app) cannot make one that runs.** What it saves or changes waits for a yes from one that may, and that yes counts only for the command as it was read. Only a pause and a deletion need none. So an agent, which reaches the hub as its computer, cannot give itself a button. It can press one that is allowed.
-- **"Ask first" guards against a slip,** not against an agent. The hub refuses a press without that yes, also from an NFC tag.
-- **It wakes its computer first** when that was chosen, once for each run. Only a computer of the one who allowed it, and only while waking is on in the settings.
-- **It can wait for its computer,** up to 7 days when that was chosen for the command or for one press, and then runs once. The trust of the computer and the login of whoever allowed it are checked again at that moment. One that asks first asks again, a changed one waits no more, and [nothing repeats it](architecture/saved-commands.md#when-its-computer-is-offline).
+- **What the projects of a computer name is only offered.** `terminal.projects` reads four kinds of files in repositories below the home folder and runs nothing of them. A choice fills the form, where the line can be read before it is saved. Later the line runs whatever the project holds then, as in a terminal. (`TestAProjectNamesItsCommands`)
+- **A device that may not [trust a computer](#trust-from-the-app) cannot make one that runs.** What it saves or changes waits for a yes from one that may, and that yes counts only for the command as it was read. Only a pause and a deletion need none. So an agent, which reaches the hub as its computer, cannot give itself a button. It can press one that is allowed. (`TestACommandFromAComputerRestsUntilAPhoneAllowsExactlyThisOne`, `TestEveryChangeFromAComputerNeedsANewYesExceptAPause`)
+- **"Ask first" guards against a slip,** not against an agent. The hub refuses a press without that yes, also from an NFC tag. (`TestACommandThatAsksFirstNeedsTheYesOfThePress`)
+- **It wakes its computer first** when that was chosen, once for each run. Only a computer of the one who allowed it, and only while waking is on in the settings. (`TestACommandWakesItsComputerFirst`, `TestNothingIsWokenThatShouldNotBe`)
+- **It can wait for its computer,** up to 7 days when that was chosen for the command or for one press, and then runs once. The trust of the computer and the login of whoever allowed it are checked again at that moment. One that asks first asks again, a changed one waits no more, and [nothing repeats it](architecture/saved-commands.md#when-its-computer-is-offline). (`TestACommandWaitsForItsComputerAndRunsOnce`, `TestACommandThatAsksFirstAsksAgainBeforeItRunsLate`, `TestAChangeTakesAWaitingCommandOff`)
 - **It ends** by itself, with a stop by a person, with the connection of its computer, when `terminal` is taken back, or after 6 hours. Then everything ends that it started.
-- **The command and the end of what it printed are stored** on the hub, for the last 10 runs and at most 64 KiB each, and so they are in the backups. Neither is logged or in a push message. The last line, at most 500 characters, stays with each of the last 200 runs. The audit log names the job, and who allowed, changed or pressed it.
+- **The command and the end of what it printed are stored** on the hub, for the last 10 runs and at most 64 KiB each, and so they are in the backups. Neither is logged or in a push message. The last line, at most 500 characters, stays with each of the last 200 runs. The audit log names the job, and who allowed, changed or pressed it. (`TestOnlyTheOutputOfTheNewestRunsIsKept`)
 
 ### Terminals
 
-- **A terminal belongs to the login that opened it.** Another login gets 404, a tagged machine 403. Every return checks the login and the trust of the computer again.
-- **It goes on without a screen, so it is a shell that waits.** It ends an hour after somebody last looked when the shell is at its prompt, and after 24 hours when a program runs. When `terminal` is taken back it ends at once, or with the next link or at these limits when the computer is away. One that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) goes on without its node, and ends after 24 hours if none comes back.
-- **A shell never sees the settings of the node** (`TSYN_…`).
+- **A terminal belongs to the login that opened it.** Another login gets 404, a tagged machine 403. Every return checks the login and the trust of the computer again. (`TestATerminalBelongsToItsLogin`)
+- **It goes on without a screen, so it is a shell that waits.** It ends an hour after somebody last looked when the shell is at its prompt, and after 24 hours when a program runs. When `terminal` is taken back it ends at once, or with the next link or at these limits when the computer is away. One that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) goes on without its node, and ends after 24 hours if none comes back. (`TestHowLongATerminalStaysAlone`, `TestAServerEndsAfterTheLastNode`)
+- **A shell never sees the settings of the node** (`TSYN_…`). (`TestAShellInTmuxHasTheSameEnvironment`, `TestLoginShellStartsInTheHomeDirectory`)
 - **What was typed or shown is never logged or stored.** It is in the memory of the node and the hub, at most 256 KiB each, and in the tmux of the node.
-- **Closing one ends everything in its session,** also what was started with `nohup`. A program with a session of its own, such as the owner's tmux, goes on.
-- **The tmux of the owner is not changed,** and what its panes show is never read. Sessions are chosen by id, never by name.
-- **Folders, names of files, the search for files and the programs of a computer** need the same login and the same trust as a terminal, and so does asking a computer for a file. No log has one of them. The last list of programs stays on the hub, so that a new computer can get the same ones, and there each allowed login can read it.
+- **Closing one ends everything in its session,** also what was started with `nohup`. A program with a session of its own, such as the owner's tmux, goes on. (`TestClosingEndsEveryProcess`, `TestAProcessThatLeftTheSessionDoesNotHoldTheTerminalOpen`)
+- **The tmux of the owner is not changed,** and what its panes show is never read. Sessions are chosen by id, never by name. (`TestOnlyIdsReachTmux`)
+- **Folders, names of files, the search for files and the programs of a computer** need the same login and the same trust as a terminal, and so does asking a computer for a file. No log has one of them. The last list of programs stays on the hub, so that a new computer can get the same ones, and there each allowed login can read it. (`TestOnlyAPersonSeesThePrograms`)
 - **Folders and files for agents** need trust in `agent` and no login, so an allowed tagged machine gets them too.
-- **A list of programs that is set up on another computer has only names,** checked by the hub and the node, because a Brewfile is a program. Nothing is installed: the command waits in a terminal without Enter.
+- **A list of programs that is set up on another computer has only names,** checked by the hub and the node, because a Brewfile is a program. Nothing is installed: the command waits in a terminal without Enter. (`TestOnlyNamesReachAComputer`, `TestNothingIsWrittenForAListThatIsNotRight`)
 - **The app does not trust what a terminal prints.** A link opens after a question with its real host. No escape sequence reaches the clipboard or types anything, and output cannot fill the memory of the app.
-- **Pasted text loses its control characters,** and several lines are shown before they go in. A pasted picture gets its name from the node.
+- **Pasted text loses its control characters,** and several lines are shown before they go in. A pasted picture gets its name from the node. (`TestAPastedPictureIsKeptForADayAndNamed`)
 
 ### Phones over ADB
 
-- **Only listed subcommands run,** checked by the hub and the node, because others would reach the node itself.
-- **The node reaches a phone through an ADB server of its own,** on a socket that only its account can open. The usual one on port 5037 asks nobody, so every account and every program on the computer could use the phone. The node never starts that one. Its own sees no cables, because a USB device chooses its serial and could take the address of a phone. Cables have a separate one.
-- **A phone on a cable is used only after it proved over Tailscale which device it is.** Before that only the question itself goes over the cable. The proof ends with the plug, with the ADB server or after an hour. It shows that the phone of the owner helped: an app on that phone could answer for another one on the cable.
-- **A usual server of another account is not used** for a phone on a cable, because that account would read along.
+- **Only listed subcommands run,** checked by the hub and the node, because others would reach the node itself. (`TestCommandsThatTouchTheNodeAreRefused`, `TestRunRefusesRequestsThatReachTheNode`)
+- **The node reaches a phone through an ADB server of its own,** on a socket that only its account can open. The usual one on port 5037 asks nobody, so every account and every program on the computer could use the phone. The node never starts that one. Its own sees no cables, because a USB device chooses its serial and could take the address of a phone. Cables have a separate one. (`TestTheSocketLiesWhereNoOtherAccountGets`, `TestNothingGoesToTheUsualServer`)
+- **A phone on a cable is used only after it proved over Tailscale which device it is.** Before that only the question itself goes over the cable. The proof ends with the plug, with the ADB server or after an hour. It shows that the phone of the owner helped: an app on that phone could answer for another one on the cable. (`TestACableCountsOnlyForThePhoneThatTailscaleNames`, `TestAWordCountsOnceAndNotAfterItsTime`, `TestANodeThatLinksAgainHasToProveItsCables`)
+- **A usual server of another account is not used** for a phone on a cable, because that account would read along. (`TestTheServerOfAnotherAccountIsLeftAlone`)
 - **While a usual server runs, every account on that computer can make it connect to the phone,** because it has the key that the phone allowed. Android Studio and `adb` in a terminal start one, and `adb kill-server` ends it.
-- **The usual server that an older `tsyn` started** is ended after the update, as soon as nobody uses it. Until then it keeps the phones that it had. With a phone always on the cable that never happens, and it stays until a restart of the computer or `adb kill-server`. One of another account is left alone.
+- **The usual server that an older `tsyn` started** is ended after the update, as soon as nobody uses it. Until then it keeps the phones that it had. With a phone always on the cable that never happens, and it stays until a restart of the computer or `adb kill-server`. One of another account is left alone. (`TestTheServerOfTheOldNodeEndsWhenNobodyUsesIt`)
 - **On Windows the servers of the node are open to the whole computer,** because `adb` can listen only on a port there. While one runs, every account can use the phone. Another account could also take the port first, pose as the server and read a PIN.
-- **An `adb` before 29.0.1** cannot leave cables out, so the node sends no phone anything through it. A computer with an older `tsyn` still uses the usual server.
-- **A live view or the screen of a phone** has the rules of a terminal, with trust in `adb`. Neither opens on a port that the hub only found by trying it. Pictures, touches and keys are never stored or logged. The audit log names the kind of command, never what was in it.
+- **An `adb` before 29.0.1** cannot leave cables out, so the node sends no phone anything through it. A computer with an older `tsyn` still uses the usual server. (`TestAnAdbThatCannotLeaveOutCablesGetsNoPhone`)
+- **A live view or the screen of a phone** has the rules of a terminal, with trust in `adb`. Neither opens on a port that the hub only found by trying it. Pictures, touches and keys are never stored or logged. The audit log names the kind of command, never what was in it. (`TestAScreenIsNotShownOverAPortThatWasOnlyTried`, `TestAPhoneIsShownLiveAsLongAsADBMayBeUsed`)
 - **The phone does not show that somebody looks at its screen.** The app says so before the first view.
 - **The clipboard of the phone does not leave it.** It is used to type some letters and gets its text back, but a picture in it is lost.
-- **Unlocking checks that the lock screen is in front** before each step, so the PIN does not end up in an app.
-- **The code for pairing** is treated like a PIN and works once. On the phone itself Android asks for the unlocked screen before the notification takes it, but only from Android 12 on. The app keeps it nowhere.
+- **Unlocking checks that the lock screen is in front** before each step, so the PIN does not end up in an app. (`TestUnlockStopsOnceTheLockScreenIsNotInFront`)
+- **The code for pairing** is treated like a PIN and works once. On the phone itself Android asks for the unlocked screen before the notification takes it, but only from Android 12 on. The app keeps it nowhere. (`TestAPhoneIsPairedWithACodeThatIsInNoArgument`, `TestARefusedPairingNeverRepeatsWhatWasTyped`)
 - **A paired computer has a shell on the phone,** over the network and by cable. Every program of that account can use it with plain `adb`. Android keeps the computer as long as it connects once in 7 days. **Taking trust in `adb` back does not take the pairing back:** the owner removes it on the phone.
 - **Wireless debugging stays on after the pairing,** until the owner turns it off.
 - **The app remembers the last 50 commands,** on that device only and without those that look like a secret.
@@ -168,10 +170,10 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 
 A new computer runs a script that it got from the hub over plain HTTP. What makes that safe:
 
-- **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub and first asks Tailscale whether it belongs to that device. It uses no proxy.
-- **The script has the SHA-256 of every program.** This finds a broken download. Whoever controls the hub at that time chooses the program.
-- **It does nothing before its last line has arrived,** refuses root, and runs the node as the user who installed it.
-- **`node.env` and the log can only be read by that user.** `tsyn node` refuses a settings file that others can read. On Windows the installation sets the rights, and nothing looks later.
+- **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub and first asks Tailscale whether it belongs to that device. It uses no proxy. (`TestTheCommandRunsNothingOfAnotherDevice`)
+- **The script has the SHA-256 of every program.** This finds a broken download. Whoever controls the hub at that time chooses the program. (`TestAProgramThatChangedOnTheHubIsNotRun`)
+- **It does nothing before its last line has arrived,** refuses root, and runs the node as the user who installed it. (`TestAScriptThatWasCutOffDoesNothing`, `TestOnlyTheRightAccountInstalls`)
+- **`node.env` and the log can only be read by that user.** `tsyn node` refuses a settings file that others can read. On Windows the installation sets the rights, and nothing looks later. (`TestAFileThatOthersCanReadIsRefused`, `TestAWrittenFileIsPrivateAlsoWhenItReplacesAnother`)
 - **An installation asks the running node on loopback what it does,** with a token that only that user can read. No browser gets an answer.
 
 ### The command from GitHub
@@ -201,9 +203,9 @@ The keys make sure that nobody changes a release later. What the build itself ta
 
 A node installs a new version of itself. **The hub must not get the power to run code of its choice that way.**
 
-- **Every release is signed** with an Ed25519 key that stays on the computer that builds it. The hub has only the public half. The node checks the signature before the download and the content after it.
-- **A node learns its first keys once,** when it is installed. A new key counts only in a list that a known key signed. Every release carries all lists, and a key that a list left out does not come back.
-- **A node only goes forward,** by the time of the build in the signature. The one way back is the program that it ran before and kept itself.
+- **Every release is signed** with an Ed25519 key that stays on the computer that builds it. The hub has only the public half. The node checks the signature before the download and the content after it. (`TestAComputerTakesNothingItCannotTrust`, `TestOnlyTheKnownKeyOpensARelease`)
+- **A node learns its first keys once,** when it is installed. A new key counts only in a list that a known key signed. Every release carries all lists, and a key that a list left out does not come back. (`TestAKnownKeyNamesTheNextOnes`, `TestADroppedKeyStaysDropped`)
+- **A node only goes forward,** by the time of the build in the signature. The one way back is the program that it ran before and kept itself. (`TestAComputerGoesBackWithItsHub`, `TestAChangedOldProgramDoesNotComeBack`)
 - **An update never turns a capability on.**
 - **What a hub in wrong hands can still do:** keep updates away, cause that one step back, and give its own program to a computer that is installed anew.
 
@@ -234,9 +236,9 @@ What to do about keys:
 
 For health checks and the address of a Bark server, which a person types:
 
-- **The address is checked when it is dialled,** after its name is resolved and again for each redirect. Loopback, link-local, multicast, cloud metadata and the service addresses of Tailscale are refused, also inside an IPv6 address.
-- **Text from the other side is never stored or pushed.** A check says the status or a phrase of the hub.
-- **Only http and https,** at most three redirects, no proxy, 10 seconds and 20 checks at once. For Bark no redirect is followed.
+- **The address is checked when it is dialled,** after its name is resolved and again for each redirect. Loopback, link-local, multicast, cloud metadata and the service addresses of Tailscale are refused, also inside an IPv6 address. (`TestRefusedAddresses`, `TestTheServiceRefusesTheAddressItWouldDial`)
+- **Text from the other side is never stored or pushed.** A check says the status or a phrase of the hub. (`TestCheckNeverRepeatsWhatTheOtherSideSent`)
+- **Only http and https,** at most three redirects, no proxy, 10 seconds and 20 checks at once. For Bark no redirect is followed. (`TestCheckFollowsAtMostThreeRedirects`, `TestCheckNeverUsesAProxy`)
 
 ## Root on Android
 
@@ -290,42 +292,42 @@ What the limit does not do:
 
 A computer accepts files only with `files`, which is off at first.
 
-- **It listens only while a file is expected,** on a Tailscale address of its own.
-- **A sender passes three checks:** Tailscale names the device that the hub introduced, the request has the key of that one file, and the `Host` header fits. Everybody else is refused. The computer proves itself with a second key before any content is sent.
-- **A computer that sends a file to an Android phone listens, too,** only while it sends, also without `files`. The same three checks hold, for that one phone and that one file, and it hands out nothing else. The hub makes the two keys, gives them only to these two devices and deletes them when the offer ends.
+- **It listens only while a file is expected,** on a Tailscale address of its own. (`TestTheListenerIsOpenOnlyWhileAFileIsExpected`)
+- **A sender passes three checks:** Tailscale names the device that the hub introduced, the request has the key of that one file, and the `Host` header fits. Everybody else is refused. The computer proves itself with a second key before any content is sent. (`TestOnlyTheIntroducedSenderIsServed`)
+- **A computer that sends a file to an Android phone listens, too,** only while it sends, also without `files`. The same three checks hold, for that one phone and that one file, and it hands out nothing else. The hub makes the two keys, gives them only to these two devices and deletes them when the offer ends. (`TestOnlyThePhoneGetsTheFile`)
 - **An Android phone that sends a file to another one would listen the same way,** only while that transfer runs. This is switched off until two real phones have tried it, so no phone opens a port for it today. It cannot ask Tailscale who calls, so the hub tells it the address of the one phone that may. It hangs up on every other address before it reads a word, and on this one too when the hub has not confirmed the offer for 5 minutes. It looks before each request and every second whether the file is still the one that was chosen.
-- **A name is a label.** Paths, hidden characters and reserved names are removed, nothing is replaced, and nothing leaves the folder, also not through a link. The same holds for paths in a zip.
-- **A file gets its name after its hash fits** and is never executable. It is not marked as downloaded, so macOS and Windows do not warn before it is opened.
-- **The hub never sees the content of a file that went straight.** A phone that does not come for its file within 10 seconds gets it through the hub, which then has a copy. Every device that may call the hub can read the list of what was sent.
+- **A name is a label.** Paths, hidden characters and reserved names are removed, nothing is replaced, and nothing leaves the folder, also not through a link. The same holds for paths in a zip. (`TestANameIsSafeOnEverySystem`, `TestAFolderStaysBelowTheOneItIsIn`)
+- **A file gets its name after its hash fits** and is never executable. It is not marked as downloaded, so macOS and Windows do not warn before it is opened. (`TestADamagedFileIsNotKept`)
+- **The hub never sees the content of a file that went straight.** A phone that does not come for its file within 10 seconds gets it through the hub, which then has a copy. Every device that may call the hub can read the list of what was sent. (`TestTheHubTakesWhatThePhoneDoesNotFetch`)
 - **On an Android phone** a file arrives without a question, unless the owner turns that off. It lands where other apps with that permission can read it and where a backup of photos takes it, and is never opened by itself.
 - **Screenshots go by themselves only after a switch,** only new ones, only from the folder that the owner picked, and never over the disk of the hub.
 - **What other apps share** needs a press in tsynapse, after unlocking. Only `content://` addresses of other apps are taken, so nobody can make it send a file of its own. A device in the top row of the share sheet is that press, and has a random token instead of its id. Names of up to 8 devices are visible there while the app is locked.
-- **A file is downloaded as `application/octet-stream` with `nosniff`.** To look at one, its type comes from its content, out of a fixed list, and the answer runs nothing. HTML has a locked page. A PDF comes without that policy, because Chrome does not show one with it.
+- **A file is downloaded as `application/octet-stream` with `nosniff`.** To look at one, its type comes from its content, out of a fixed list, and the answer runs nothing. HTML has a locked page. A PDF comes without that policy, because Chrome does not show one with it. (`TestDownloadHeaders`, `TestTheTypeComesFromTheContent`)
 - **A PDF on a phone is read in a web view of its own,** because a PDF can be made to break its reader. The page has no address of the hub and gets only parts of this one file. Scripts inside a PDF do not run. A link has no address in the page: the app opens it, after a question that shows the address.
 - **That page locks itself,** because the web view of Expo has no setting that keeps it from files of the app or from other pages. Before it reads the PDF, a content security policy forbids it to load anything but its own scripts and styles, and the Navigation API refuses every other page. An iPhone before iOS 26.2 lacks the second lock. Neither holds against a PDF that breaks out of the web engine itself.
 
 ### Synced folders
 
-- **The node decides which folder is allowed.** It lies in the home folder, and is no hidden folder, no folder of settings, of programs, of a cloud service, with a Git repository or of a hub. Links are followed before the check.
-- **Folders such as `.ssh` and `.config`, known files of browsers and the PowerShell folders** inside a chosen folder neither leave nor arrive. The node writes this into the `.stignore` of the folder at each start, above the lines of the owner. Another computer cannot send a `.stignore`.
+- **The node decides which folder is allowed.** It lies in the home folder, and is no hidden folder, no folder of settings, of programs, of a cloud service, with a Git repository or of a hub. Links are followed before the check. (`TestOnlyHarmlessFoldersOfTheHomeFolder`)
+- **Folders such as `.ssh` and `.config`, known files of browsers and the PowerShell folders** inside a chosen folder neither leave nor arrive. The node writes this into the `.stignore` of the folder at each start, above the lines of the owner. Another computer cannot send a `.stignore`. (`TestOurLinesComeFirstAndLeaveTheOthersAlone`, `TestAFolderWithoutTheLinesRestsAndSaysWhy`)
 - **Both are lists of known names and not a wall.** A key or a password elsewhere in the folder, such as `.env` or `id_ed25519`, goes along. Whoever may choose a synced folder, which is every allowed login, can read and change every other file in it, also a script that the owner starts later.
-- **Only a person sees and changes them,** never a device with a tag. Files of two computers come together only after a yes.
-- **The hub learns the names and places of folders** how many files there are, and how many files and how much data are still missing, never a file or its name.
-- **Syncthing comes from one fixed address,** with its SHA-256 in our code, checked at each start. Discovery, relays, NAT, reports and its own updates are off. It accepts only computers that the node named, and its page is on loopback with a new key at each start. On macOS 12 it is an old version without fixes to come. It opens no port there.
+- **Only a person sees and changes them,** never a device with a tag. Files of two computers come together only after a yes. (`TestOnlyAPersonSeesAndChangesFolders`, `TestFilesOfSeveralComputersComeTogetherOnlyAfterAYes`)
+- **The hub learns the names and places of folders** how many files there are, and how many files and how much data are still missing, never a file or its name. (`TestTheStateIsWhatTheEngineSaysAndNamesNoFile`)
+- **Syncthing comes from one fixed address,** with its SHA-256 in our code, checked at each start. Discovery, relays, NAT, reports and its own updates are off. It accepts only computers that the node named, and its page is on loopback with a new key at each start. On macOS 12 it is an old version without fixes to come. It opens no port there. (`TestOnlyTheKnownProgramIsKept`, `TestAFolderIsSetUpWithoutTellingAnybodyElse`, `TestAPeerOutsideOfTheTailnetIsNeverCalled`)
 - **A bad file travels, too, and so does a deletion.** It is not a backup.
 
 ## NFC tags
 
-- **The code on a sticker is no key.** Only a device that may call the hub can use it. The hub keeps its hash.
-- **A tap does only what a person can do in the app,** and nothing that could lose work, except through a saved command: that runs the line that the owner allowed, unless it asks first. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it.
+- **The code on a sticker is no key.** Only a device that may call the hub can use it. The hub keeps its hash. (`TestTheCodeIsAnsweredOnceAndNeverStored`)
+- **A tap does only what a person can do in the app,** and nothing that could lose work, except through a saved command: that runs the line that the owner allowed, unless it asks first. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it. (`TestOnlyAPromptAsksForTheAppLock`)
 - **A sticker stays writable.** Somebody who can touch it can break it, but cannot make the hub do anything new.
 
 ## Rules
 
 - **A rule does only what a person can do in the app,** from a fixed list, and nothing that could lose work, except through a saved command that does not ask first. No text from outside goes into what it does.
-- **It acts with the rights of who made it,** checked again at each run. One about home works only for the owner of the phone.
-- **A message can start a rule, so a stranger can.** The rule does only what its owner chose, at most as often as it may, and stores nothing of the text.
-- **Only that person sees and changes it,** never a device with a tag. Its messages and the runs that it starts name it to every device of the hub. The audit log has an entry for each run, with the id of the rule.
+- **It acts with the rights of who made it,** checked again at each run. One about home works only for the owner of the phone. (`TestARuleBelongsToOnePerson`)
+- **A message can start a rule, so a stranger can.** The rule does only what its owner chose, at most as often as it may, and stores nothing of the text. (`TestARuleHasALimitForAnHour`, `TestAnAgentIsToldWhatHappenedButNoText`)
+- **Only that person sees and changes it,** never a device with a tag. Its messages and the runs that it starts name it to every device of the hub. The audit log has an entry for each run, with the id of the rule. (`TestARuleBelongsToOnePerson`)
 
 ## What is stored
 
@@ -350,18 +352,18 @@ A computer accepts files only with `files`, which is off at first.
 | Drafts, and changes that wait for the hub | the app | 30 days, also for a message in the chat that waits. 24 hours for one to an agent, 7 days for other changes | only the app |
 | Recording of a spoken message | the app on the phone | until its text is in the field, at most 30 days | only the app |
 
-- **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. The names in the journal stay there.
-- **Of SSH keys** a computer sends the fingerprints of its own ones and that of the key of a login, never a key, a file name or a comment. They are in the database and its backups until the computer no longer has the key, or was away for 180 days. Nobody can read them over the API.
-- **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error.
-- **A chat between two devices is kept apart, but it is no secret.** The hub gives it only to these two. Its text lies readable in the database and in every backup, and other devices can see who writes to whom and when, without the text.
+- **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. The names in the journal stay there. (`TestOnlyManyFailuresOfOneAddressNearbyNameIt`, `TestThousandsOfAddressesFromTheInternetAreOneNumber`)
+- **Of SSH keys** a computer sends the fingerprints of its own ones and that of the key of a login, never a key, a file name or a comment. They are in the database and its backups until the computer no longer has the key, or was away for 180 days. Nobody can read them over the API. (`TestOnlyKeysWithTheirPrivateHalfAreOwn`)
+- **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error. (`TestNotificationTextIsNeverLogged`, `TestSecretsAndMessagesNeverReachTheLog`, `TestTheTextOfAnAnswerIsWrittenNowhere`)
+- **A chat between two devices is kept apart, but it is no secret.** The hub gives it only to these two. Its text lies readable in the database and in every backup, and other devices can see who writes to whom and when, without the text. (`TestAMessageForOneDeviceIsSeenByTheTwoAlone`)
 - **A device with a tag has no owner.** What only the owner of a device reads, every allowed login reads about such a one.
 - **Public addresses** say roughly where somebody is. Those of your devices are compared in memory and never stored or logged. The address of a login over SSH is stored: 7 days for each login, and 180 days with the [event](architecture/operation.md#security-events) when it belongs to none of your devices.
 - **A backup holds everything in the database and every file,** and is not encrypted. An encrypted disk or `age` is the way to carry one elsewhere. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.
-- **A copied text that looks like a secret** is held back on a computer. A phone and a browser do not know the rule: there the text reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. A device that somebody took over can put a text into the clipboard, so each text names where it came from.
-- **Nothing looks into a copied picture.** A password in a screenshot goes along like everything else, so pictures have their own switch. That computers send each screenshot without a press is a second one, also off at first.
+- **A copied text that looks like a secret** is held back on a computer. A phone and a browser do not know the rule: there the text reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. A device that somebody took over can put a text into the clipboard, so each text names where it came from. (`TestSecretsStayUntilSomebodySendsThem`, `TestWhatLooksLikeASecretIsNotRead`)
+- **Nothing looks into a copied picture.** A password in a screenshot goes along like everything else, so pictures have their own switch. That computers send each screenshot without a press is a second one, also off at first. (`TestPicturesHaveTheirOwnSwitch`)
 - **Any app on the phone can open the window behind the menu of a marked text,** with a text of its own, such as a command that would then be in the clipboard of every computer. So the window names the app, shows the beginning of the text and waits for a press. No press counts in the first 0.7 seconds, without the focus, or while the window of another app covers any part of it. An app that the owner chose not to ask about again can send any text unseen.
 - **An Android phone takes what is copied elsewhere by itself,** also while it is locked, unless its switch is off. The app in front and the keyboard can read it then, and some keyboards keep a history. A sensitive text never arrives this way.
-- **Notifications of a phone are answered from elsewhere only after its owner turned that on, on the phone.** From then on every allowed login can write into the chats that it shows, in the name of its owner. The phone looks at its own switch again before it sends anything. A device with a tag cannot answer.
+- **Notifications of a phone are answered from elsewhere only after its owner turned that on, on the phone.** From then on every allowed login can write into the chats that it shows, in the name of its owner. The phone looks at its own switch again before it sends anything. A device with a tag cannot answer. (`TestOnlyThePhoneItselfTakesAndSettles`)
 - **On Linux the node sees every notification** that a program sends to the desktop, also hidden ones. On Windows unsent ones are encrypted for the user.
 - **A phone that the hub no longer lets in** forgets the messages that it showed. One that was taken out of the tailnet cannot ask, so there they stay until the 7 days are over. When all are forgotten, the log of the database is emptied, too. The text of a single deleted one can stay in that log until the app empties it, about every hour.
 - **Before the first unlock of a phone** no text of a message lies where it can be read without the PIN. Only two numbers about them do: until when something waits, which also tells about when the last message came, and in which start of the phone the line about it rang. Whoever holds the locked phone sees that something waits, and nothing else.
@@ -369,13 +371,13 @@ A computer accepts files only with `files`, which is off at first.
 - **A press on a saved command** in the widget or on its tile runs it only when the phone is unlocked, the app has no lock and the command does not ask first. Otherwise the app opens at its page. The widget keeps the name of a command and how it ended, never the command itself.
 - **Photos for an agent lose their place** and other EXIF data before they leave the phone. A photo that is sent from Files goes as it is.
 - **The app lock** asks again after the time that the owner chose. The list of recent apps shows no picture of the app. Transfers, terminals and the connection go on behind it.
-- **Nobody can flood the others.** Notifications of one app, one computer or one device have limits, and cannot push out a request of an agent or an alarm. Every allowed device can let an Android phone ring at alarm volume for up to 2 minutes. The channel `ring` in Android turns that off.
+- **Nobody can flood the others.** Notifications of one app, one computer or one device have limits, and cannot push out a request of an agent or an alarm. Every allowed device can let an Android phone ring at alarm volume for up to 2 minutes. The channel `ring` in Android turns that off. (`TestAComputerCannotFloodTheOtherDevices`, `TestAlarmsAlwaysHaveRoomAndGoFirst`)
 
 ## What leaves the tailnet
 
-- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A message of the chat has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
-- **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. Two things need no seal, and both have fixed words. Before the first unlock the app cannot read its key, and says only that something waits. And another computer can make it look [whether the hub is away](#the-computer-that-watches-over-the-hub). The key of the seal is in the database of the hub, so it is in its backups. An iPhone and ntfy have no seal.
-- **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back.
+- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A message of the chat has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read. (`TestPushShowsAtMost200Characters`)
+- **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. Two things need no seal, and both have fixed words. Before the first unlock the app cannot read its key, and says only that something waits. And another computer can make it look [whether the hub is away](#the-computer-that-watches-over-the-hub). The key of the seal is in the database of the hub, so it is in its backups. An iPhone and ntfy have no seal. (`TestEachMessageForAnAppWithAKeyIsSealed`)
+- **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back. (`TestOnlyTheIPhoneItselfConnectsBark`)
 - **What an agent reads** goes to Anthropic or OpenAI, with [notifications](security-of-agents.md#notifications-that-an-agent-reads) only after the owner turned that on.
 - **The sound of a spoken message never leaves the phone.** The app uses only the recognizer that Android offers as "on device", from Android 13 on, and never another one. It records only while the page with the recording is in front. The app cannot check what the maker of a phone does there.
 - **The Android services send nothing outside of the tailnet** once they know that the hub is on it. The libraries that load pictures, videos and sounds in the open app do not know this rule. Such an address holds a random id.

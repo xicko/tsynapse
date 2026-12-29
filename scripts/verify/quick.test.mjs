@@ -36,9 +36,10 @@ function chosenWith(options, ...changed) {
 const namesFor = (...changed) => Object.keys(chosenFor(...changed)).sort();
 const layout = 'src/app/(hub)/_layout.tsx';
 
-test('a document needs only the rules of the repository, for what changed', () => {
+test('a document needs only the rules of the repository and what it names', () => {
   const chosen = chosenFor('docs/setup.md', 'docs/gone.md');
-  assert.deepEqual(Object.keys(chosen).sort(), rules);
+  assert.deepEqual(Object.keys(chosen).sort(), [...rules, 'scripts'].sort());
+  assert.deepEqual(chosen.scripts, ['node --test scripts/documents.test.mjs']);
   assert.deepEqual(chosen.format, ['pnpm exec prettier --check --ignore-unknown docs/setup.md']);
   assert.match(chosen.secrets[0], / --log-opts=origin\/main\.\.HEAD /);
 });
@@ -192,6 +193,9 @@ test('native code, scripts and the deployment start their own tests', () => {
   assert.ok(namesFor('apps/mobile/modules/lint.gradle').includes('android'));
   const scripts = chosenFor('scripts/verify/quick.mjs').scripts;
   assert.deepEqual(scripts, ['node --test scripts/**/*.test.mjs']);
+  for (const file of ['docs/security.md', 'server/internal/httpx/router_test.go']) {
+    assert.deepEqual(chosenFor(file).scripts, ['node --test scripts/documents.test.mjs']);
+  }
   const hub = chosenFor('deploy/hub.sh');
   assert.deepEqual(hub['server-test'], ['make -C server test PACKAGES=./internal/programs']);
   assert.deepEqual(hub.scripts, ['node --test deploy/**/*.test.mjs']);

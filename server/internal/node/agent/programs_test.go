@@ -234,3 +234,27 @@ func TestAnOldClaudeIsNotAskedForItsLogin(t *testing.T) {
 		_ = os.Remove(record)
 	}
 }
+
+func TestAnAgentSeesNoSecretOfTheNode(t *testing.T) {
+	secrets := []string{"TSYN_HUB_URL", "tsyn_lower", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GITHUB_TOKEN", "SOMETHING_NEW"}
+	for _, name := range secrets {
+		t.Setenv(name, "a secret")
+	}
+	b := startBench(t, nil)
+	for _, name := range names {
+		id := b.start(b.request(name, b.computer.Folder("app"), "variables"))
+		said := messagesOf(b.waitForState(id, stateIdle))
+		if len(said) != 1 {
+			t.Fatalf("%s said %q", name, said)
+		}
+		seen := strings.Fields(said[0])
+		if !slices.Contains(seen, "HOME") {
+			t.Fatalf("%s sees only %q", name, seen)
+		}
+		for _, secret := range secrets {
+			if slices.Contains(seen, secret) {
+				t.Errorf("%s sees %s", name, secret)
+			}
+		}
+	}
+}

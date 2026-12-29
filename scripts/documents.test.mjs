@@ -12,6 +12,7 @@ const read = (file) => readFileSync(`${root}${file}`, 'utf8');
 
 const fileInText = /`(\w[\w@./-]*\.(?:go|json|kt|md|mjs|rs|sh|sql|toml|tsx?|ya?ml))`/g;
 const hookInText = /`(use[A-Z]\w+)`/g;
+const testInText = /`(Test[A-Z]\w+)`/g;
 
 const notOurs = {
   'SKILL.md': 'an agent brings it',
@@ -53,6 +54,19 @@ test('a document names only hooks that are there', () => {
   const known = new Set(code.flatMap((text) => text.match(/\buse[A-Z]\w+/g) ?? []));
   assert.deepEqual(
     lostOf(named(hookInText), (name) => known.has(name)),
+    [],
+  );
+});
+
+test('a document names only tests of Go that are there', () => {
+  const names = named(testInText);
+  assert.ok(names.length > 200);
+  const code = files.filter((file) => /^server\/.*_test\.go$/.test(file)).map(read);
+  const known = new Set(
+    code.flatMap((text) => Array.from(text.matchAll(/^func (Test\w+)\(/gm), ([, name]) => name)),
+  );
+  assert.deepEqual(
+    lostOf(names, (name) => known.has(name)),
     [],
   );
 });
