@@ -123,8 +123,10 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 	}
 	ask[jobs.Job](t, joined.tailnet, owner, http.MethodPatch, "/jobs/"+saved.ID, string(slow), http.StatusOK)
 	long := ask[jobs.JobRun](t, joined.tailnet, owner, http.MethodPost, runs, "", http.StatusAccepted)
+	output := runs + "/" + long.ID + "/output"
 	until.True(t, "it shows what it prints while it runs", func() bool {
-		return ask[jobs.JobOutput](t, joined.tailnet, owner, http.MethodGet, runs+"/"+long.ID+"/output", "", http.StatusOK).Text == "begun"
+		return joined.send(t, owner, http.MethodGet, output, "") == http.StatusOK &&
+			ask[jobs.JobOutput](t, joined.tailnet, owner, http.MethodGet, output, "", http.StatusOK).Text == "begun"
 	})
 	written, err := os.ReadFile(filepath.Join(folder, "process"))
 	if err != nil {
