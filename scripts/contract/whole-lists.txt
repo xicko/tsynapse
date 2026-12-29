@@ -13,6 +13,7 @@
 /agent-limit-days
 /agent-load
 /agent-load-limits
+/agent-mcp-servers
 /agent-morning
 /agent-notes
 /agent-projects/{projectId}/pull-requests/{number}/files
