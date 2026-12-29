@@ -9,9 +9,9 @@ import (
 )
 
 var asksThePhone = []string{
-	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-job", "create-rule", "decide-agent-approval",
-	"join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "run-adb", "save-agent-instructions", "start-agent-sessions",
-	"update-job", "update-rule", "update-settings",
+	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
+	"decide-agent-approval", "join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "run-adb", "save-agent-instructions", "start-agent-sessions",
+	"update-folder", "update-job", "update-rule", "update-settings",
 }
 
 var onlyFromThePhone = []string{
@@ -46,7 +46,7 @@ var openToComputers = map[string][]string{
 	"a phone allowed ADB on the computer that reaches the phone": {
 		"act-on-device-app", "check-adb-cables", "connect-adb", "open-screen", "pair-adb", "prove-adb-cable", "send-device-input", "unlock-device",
 	},
-	"a phone allowed synced folders on both computers": {"check-folder", "create-folder", "update-folder"},
+	"it only looks at a place for a synced folder": {"check-folder"},
 	"it sends or shows something": {
 		"answer-notification", "broadcast", "change-device-power", "create-note", "export-agent-session", "mirror-notification", "mirror-notifications",
 		"offer-file", "open-agent-page", "open-agent-site", "open-page", "paste-terminal-picture", "pin-clip", "read-device-packages", "read-messages",

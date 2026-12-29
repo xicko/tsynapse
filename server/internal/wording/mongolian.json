@@ -334,6 +334,7 @@
   "Join a terminal": "Терминалд холбогдох",
   "Join the screen of a phone": "Утасны дэлгэцэд холбогдох",
   "Join two projects": "Хоёр төслийг нэгтгэх",
+  "Keep the files of the synced folder %s the same on these computers": "Дараах компьютерууд дээр ижил файлтай байлгах фолдер: %s",
   "Keep the older backups and look at the log of the hub. It tries the next backup, too.": "Хуучин нөөцлөлтүүдээ үлдээж, хабын логийг шалгана уу. Хаб дараагийн нөөцлөлтийг мөн туршина.",
   "Kept on this computer": "Энэ компьютер дээр үлдээлээ",
   "Leave only one key file there, or name it in TSYN_FCM_CREDENTIALS_FILE, and start the hub again.": "Тэнд нэг л түлхүүрийн файл үлдээх эсвэл TSYN_FCM_CREDENTIALS_FILE-д зааж, хабыг дахин эхлүүлнэ үү.",

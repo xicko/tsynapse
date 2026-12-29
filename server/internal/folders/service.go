@@ -155,6 +155,9 @@ func (s *Service) create(ctx context.Context, input *createFolderInput) (*core.C
 	if err != nil {
 		return nil, err
 	}
+	if err := s.needPhoneToPlace(ctx, name, nil, places); err != nil {
+		return nil, err
+	}
 	var row store.Folder
 	now := s.dependencies.Now()
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
@@ -194,6 +197,9 @@ func (s *Service) update(ctx context.Context, input *updateFolderInput) (*core.O
 	stay, joining, leaving := compare(held, input.Body.Computers)
 	places, err := s.places(ctx, row.ID.String(), row.Name, joining, stay > 0, input.Body.Join)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.needPhoneToPlace(ctx, row.Name, held, places); err != nil {
 		return nil, err
 	}
 	now := s.dependencies.Now()

@@ -397,3 +397,33 @@ func TestTheStateOfAFolderComesFromTheComputers(t *testing.T) {
 	b.tells(laptop, laptopEngine, 22000, "the folder is gone")
 	want("the other one has a problem", 1, map[string]Verdict{tower: Alone})
 }
+
+func TestASyncedFolderNeedsThePhone(t *testing.T) {
+	b := newBench(t)
+	consents := b.fixture.Consents
+	wantAsked := func(count int, detail string) {
+		t.Helper()
+		asked := consents.Asked()
+		if len(asked) != count || asked[count-1].Detail != detail {
+			t.Fatalf("the phone was asked for %+v", asked)
+		}
+	}
+	letters := b.create(map[string]any{"name": "Letters", "computers": on(tower, laptop)})
+	consents.Phones = []string{"nPHONE1CNTRL"}
+
+	coretest.WantStatus(t, b.api.Post("/folders", map[string]any{"name": "Work", "computers": on(tower, laptop)}).Code, http.StatusForbidden)
+	wantAsked(1, "ntower1cntrl: ~/Synced/Work\nnlaptop1cntrl: ~/Synced/Work")
+	coretest.WantStatus(t, b.api.Patch("/folders/"+letters.ID, map[string]any{"computers": on(tower, laptop, attic)}).Code, http.StatusForbidden)
+	wantAsked(2, "nattic1cntrl: ~/Synced/Letters")
+	moved := []map[string]any{{"nodeId": tower}, {"nodeId": laptop, "path": "~/Pictures"}}
+	coretest.WantStatus(t, b.api.Patch("/folders/"+letters.ID, map[string]any{"computers": moved}).Code, http.StatusForbidden)
+	wantAsked(3, "nlaptop1cntrl: ~/Pictures")
+	if held := b.only(); len(held.Computers) != 2 {
+		t.Fatalf("the folder changed without the phone: %+v", held)
+	}
+
+	b.change(letters, map[string]any{"name": "Post"})
+	b.change(letters, map[string]any{"computers": []map[string]any{{"nodeId": tower}, {"nodeId": laptop, "path": "~/Synced/Letters", "again": true}}})
+	b.change(letters, map[string]any{"computers": on(tower)})
+	wantAsked(3, "nlaptop1cntrl: ~/Pictures")
+}
