@@ -56,7 +56,7 @@ func (o onlyThere) RoundTrip(request *http.Request) (*http.Response, error) {
 		asked.Header[mayBeRepeated] = nil
 	}
 	answer, err := o.RoundTripper.RoundTrip(asked)
-	if err == nil && asked.Method == moveToName {
+	if err == nil && (asked.Method == moveToName || asked.Method == http.MethodDelete) {
 		asOneAnswer(answer)
 	}
 	return answer, err

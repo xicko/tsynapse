@@ -246,12 +246,13 @@ func TestAFolderThatBecomesALinkMeanwhileIsNotEntered(t *testing.T) {
 	}
 	b.write("old/precious/keep.txt")
 	b.link("precious", "old/deep")
-	folder, err := os.OpenRoot(filepath.Join(b.home, "old"))
+	var nobody worker
+	folder, err := nobody.openDisk(filepath.Join(b.home, "old"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = folder.Close() }()
-	entered, err := (&worker{computer: b.executor.computer}).enter(stop{folder: folder, name: "deep", real: filepath.Join(b.home, "old", "deep")}, seen)
+	entered, err := nobody.enter(stop{folder: folder, name: "deep", real: filepath.Join(b.home, "old", "deep")}, seen)
 	if entered != nil {
 		t.Error("the link was entered")
 	}

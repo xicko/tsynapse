@@ -41,7 +41,7 @@ func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 	if replaces {
 		err = one.into.Root.Rename(part, as)
 	} else {
-		err = freename.Move(one.into, part, one.into, as)
+		err = freename.Move(one.into.Folder, part, one.into.Folder, as)
 	}
 	if err != nil {
 		w.moved(-sizeOnDisk(one.details))
@@ -71,21 +71,21 @@ func leaveOnlyTheCopy(one load) error {
 	if err := syncFolder(one.into.Root); err != nil {
 		return err
 	}
-	now, err := one.folder.Lstat(one.name)
+	now, err := one.from.Root.Lstat(one.name)
 	if err != nil {
 		return err
 	}
 	if !os.SameFile(now, one.details) || !isSameContent(now, one.details) {
 		return errChanged
 	}
-	return one.folder.Remove(one.name)
+	return one.from.Root.Remove(one.name)
 }
 
 func (w *worker) leaveSource(one load, known step) (isWhole bool) {
 	if !w.moves() || known.Kind != stepCopied {
 		return true
 	}
-	details, err := one.folder.Lstat(one.name)
+	details, err := one.from.Root.Lstat(one.name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return true
 	}
@@ -119,7 +119,7 @@ func removed(folder *os.Root, name string) error {
 }
 
 func copyLink(one load, part string) error {
-	target, err := one.folder.Readlink(one.name)
+	target, err := one.from.Root.Readlink(one.name)
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func copyLink(one load, part string) error {
 }
 
 func (w *worker) copyContent(one load, part string) (err error) {
-	from, err := one.folder.Open(one.name)
+	from, err := one.from.Root.Open(one.name)
 	if err != nil {
 		return err
 	}

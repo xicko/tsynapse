@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
-	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -18,6 +17,7 @@ const deepest = 200
 type worker struct {
 	computer
 
+	book     *book
 	ctx      context.Context
 	jobs     *jobs
 	job      *job
@@ -26,6 +26,7 @@ type worker struct {
 	isSilent bool
 	obstacle error
 	isFull   bool
+	isCut    bool
 	steps    *os.File
 	done     map[string]step
 	brought  map[string]string
@@ -35,13 +36,13 @@ type worker struct {
 }
 
 type errand struct {
-	file         func(folder *os.Root, name string, details fs.FileInfo) error
-	after        func(folder *os.Root, name string) error
+	file         func(folder shelf, name string, details fs.FileInfo) error
+	after        func(folder shelf, name string) error
 	staysOnADisk bool
 }
 
 type stop struct {
-	folder *os.Root
+	folder shelf
 	name   string
 	path   string
 	real   string
@@ -73,7 +74,7 @@ func (w *worker) finish() {
 		return
 	}
 	state := jobDone
-	if w.isFull || w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
+	if w.isFull || w.isCut || w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
 		state = jobFailed
 	}
 	w.jobs.end(w.job, state)
@@ -115,7 +116,9 @@ func (w *worker) fail(at string, err error) {
 	if w.isSilent && (errors.Is(err, errOwnFolder) || errors.Is(err, errOtherDisk)) {
 		w.obstacle = err
 	}
-	if w.isSilent || w.ctx.Err() != nil {
+	isFirstCut := isCut(err) && !w.isCut
+	w.isCut = w.isCut || isFirstCut
+	if w.isSilent && !isFirstCut || w.ctx.Err() != nil {
 		return
 	}
 	w.isFull = w.isFull || isFull(err)
@@ -131,8 +134,8 @@ func (w *worker) fail(at string, err error) {
 	})
 }
 
-func (w *worker) begin(here computer) {
-	w.computer = here
+func (w *worker) begin(here computer, known *book) {
+	w.computer, w.book = here, known
 	w.closed = here.guarded()
 	w.ours, _ = os.Stat(here.own)
 	w.items = w.withoutTwinItems()
@@ -140,34 +143,57 @@ func (w *worker) begin(here computer) {
 
 func (w *worker) all(do errand) {
 	for _, item := range w.items {
-		if w.ctx.Err() != nil {
+		if w.mustStop() {
 			return
 		}
-		w.one(item, do)
+		if at, isThere := w.open(item, do.after != nil); isThere {
+			w.visit(at, do)
+			_ = at.folder.Close()
+		}
 	}
 }
 
-func (w *worker) one(item chosen, do errand) {
-	real, found, isThere := w.find(item, do.after != nil)
+func (w *worker) mustStop() bool {
+	return w.ctx.Err() != nil || w.isCut
+}
+
+func (w *worker) open(item chosen, goesAway bool) (at stop, isThere bool) {
+	if isServer(item.PlaceID) {
+		folder, name, err := w.openFar(item, goesAway)
+		if err != nil {
+			w.fail(item.Path, err)
+			return stop{}, false
+		}
+		if _, err := folder.Lstat(name); err != nil {
+			if !w.isAgain || !errors.Is(err, fs.ErrNotExist) {
+				w.fail(item.Path, err)
+			}
+			return stop{}, false
+		}
+		return stop{folder: folder, name: name, path: item.Path, real: folder.At(name), place: item.PlaceID}, true
+	}
+	real, found, isThere := w.find(item, goesAway)
 	if !isThere {
-		return
+		return stop{}, false
 	}
-	folder, err := os.OpenRoot(filepath.Dir(real))
+	folder, err := w.openDisk(filepath.Dir(real))
 	if err != nil {
 		w.fail(item.Path, err)
-		return
+		return stop{}, false
 	}
-	defer func() { _ = folder.Close() }()
-	around, err := folder.Stat(".")
+	around, err := folder.Root.Stat(".")
+	if err == nil {
+		var now fs.FileInfo
+		if now, err = folder.Lstat(filepath.Base(real)); err != nil || !os.SameFile(now, found) {
+			err = errMoved
+		}
+	}
 	if err != nil {
 		w.fail(item.Path, err)
-		return
+		_ = folder.Close()
+		return stop{}, false
 	}
-	if now, err := folder.Lstat(filepath.Base(real)); err != nil || !os.SameFile(now, found) {
-		w.fail(item.Path, errMoved)
-		return
-	}
-	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, disk: diskOf(around)}, do)
+	return stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, place: item.PlaceID, disk: diskOf(around)}, true
 }
 
 func (w *worker) find(item chosen, goesAway bool) (real string, details fs.FileInfo, isThere bool) {
@@ -202,7 +228,7 @@ func (w *worker) meet(item chosen, goesAway bool) (real string, details fs.FileI
 }
 
 func (w *worker) visit(at stop, do errand) (isWhole bool) {
-	if w.ctx.Err() != nil {
+	if w.mustStop() {
 		return false
 	}
 	details, err := at.folder.Lstat(at.name)
@@ -243,18 +269,18 @@ func (w *worker) visitFolder(at stop, details fs.FileInfo, do errand) (isWhole b
 		return false
 	}
 	defer func() { _ = inside.Close() }()
-	if do.staysOnADisk && isMounted(inside) {
+	if do.staysOnADisk && inside.IsMounted() {
 		w.fail(at.path, errOtherDisk)
 		return false
 	}
-	names, err := namesIn(inside)
+	names, err := inside.Names()
 	if err != nil {
 		w.fail(at.path, err)
 		return false
 	}
 	isWhole = true
 	for _, name := range names {
-		next := stop{folder: inside, name: name, path: path.Join(at.path, nodelink.ShownExplorerName(name)), real: filepath.Join(at.real, name), disk: diskOf(details), depth: at.depth + 1}
+		next := stop{folder: inside, name: name, path: path.Join(at.path, nodelink.ShownExplorerName(name)), real: inside.At(name), disk: diskOf(details), depth: at.depth + 1}
 		if !w.visit(next, do) {
 			isWhole = false
 		}
@@ -262,41 +288,9 @@ func (w *worker) visitFolder(at stop, details fs.FileInfo, do errand) (isWhole b
 	return isWhole
 }
 
-func (w *worker) enter(at stop, details fs.FileInfo) (*os.Root, error) {
+func (w *worker) enter(at stop, details fs.FileInfo) (shelf, error) {
 	if at.depth >= deepest {
 		return nil, errTooDeep
 	}
-	if repositories.IsProtected(w.closed, at.real) {
-		return nil, errGuarded
-	}
-	if w.ours != nil && os.SameFile(details, w.ours) {
-		return nil, errOwnFolder
-	}
-	inside, err := at.folder.OpenRoot(at.name)
-	if err != nil {
-		return nil, err
-	}
-	opened, err := inside.Stat(".")
-	switch {
-	case err == nil && !os.SameFile(opened, details):
-		err = errMoved
-	case err == nil && holdsSettings(inside.Lstat):
-		err = errOwnFolder
-	}
-	if err != nil {
-		return nil, errors.Join(err, inside.Close())
-	}
-	return inside, nil
-}
-
-func namesIn(folder *os.Root) ([]string, error) {
-	opened, err := folder.Open(".")
-	if err != nil {
-		return nil, err
-	}
-	names, err := opened.Readdirnames(-1)
-	if err == nil {
-		names = withoutTwins(folder, opened, names)
-	}
-	return names, errors.Join(err, opened.Close())
+	return at.folder.Enter(at.name, details)
 }

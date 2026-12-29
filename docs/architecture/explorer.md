@@ -82,6 +82,8 @@ A server is a place of the **computer** that connects to it (`node/servers`). So
 - **One connection for each server** serves everything, and ends after 2 minutes without a question. When the server does not answer for 15 seconds it is cut, and the next question makes a new one.
 - **The list of places connects to nothing.** The state of a server is that of its last question. `address` has what was typed for it, so that a form can change it, and never the password.
 - **A new folder and a new name** work there, too, and never replace anything. Only WebDAV and OpenSSH look for a taken name themselves. With SMB and FTP the computer looks just before, so a file that somebody makes in that moment under the same name would be replaced.
+- **Deleting and measuring** are jobs, as on a computer. A folder is emptied file by file and then removed itself, because WebDAV would take a whole folder at once, with a closed one inside. When the server does not answer, the computer asks twice more. Then the job ends and says so, and another one deletes the rest. A server has no trash, so nothing comes back.
+- **A link that the server does not show as one** is emptied like a folder. A Samba server does that with its links, for every program that connects to it: deleting a folder with such a link deletes the files where it leads. SFTP and FTP show links, and there only the link goes.
 - **Links are resolved one by one,** from the root on, because not every server resolves a path itself.
 - **There are no small pictures,** because the whole picture would have to come over the network first.
 

@@ -29,7 +29,7 @@ func (w *worker) tellLost(path string, lost error) {
 }
 
 func (w *worker) finishFile(one load, part, as string, replaces bool) (lost, err error) {
-	from, to, err := openBoth(one.folder, one.name, one.into.Root, as)
+	from, to, err := openBoth(one.from.Root, one.name, one.into.Root, as)
 	if err != nil {
 		return nil, err
 	}

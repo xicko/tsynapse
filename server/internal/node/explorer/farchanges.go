@@ -13,7 +13,11 @@ import (
 )
 
 func (r remote) newName(asked string) (string, error) {
-	return newNameWhere(asked, func(name string) bool { return r.isPossible(name) && servers.IsSpeakable(name) })
+	return newNameWhere(asked, r.canSay)
+}
+
+func (r remote) canSay(name string) bool {
+	return r.isPossible(name) && servers.IsSpeakable(name)
 }
 
 func (r remote) wantFree(folder, name, before string) error {

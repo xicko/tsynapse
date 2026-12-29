@@ -37,8 +37,12 @@ func (b *bench) other(kind, host string, port int, folder, fingerprint string) n
 	return nodelink.ExplorerServer{Folder: &folder, Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, IsEncrypted: &isEncrypted, TrustFingerprint: fingerprint}
 }
 
+var tries = make(chan struct{}, slowdisk.MostAtOnce/2)
+
 func (b *bench) keep(asked nodelink.ExplorerServer) nodelink.ExplorerPlace {
 	b.Helper()
+	tries <- struct{}{}
+	defer func() { <-tries }()
 	told, err := ask[nodelink.ExplorerPlace](b, nodelink.MethodExplorerKeepServer, asked)
 	if err != nil {
 		b.Fatal(err)

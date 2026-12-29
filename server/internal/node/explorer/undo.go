@@ -146,17 +146,8 @@ func (w *worker) undo() {
 	}
 }
 
-func (w *worker) bringBack(one step) error {
-	if one.Trashed == nil {
-		return errNoUndo
-	}
-	if w.isAgain && isGone(one.Trashed.Kept) && !isGone(one.Trashed.From) {
-		return nil
-	}
-	if (chosen{Made: one.Made}).isAnother(bornAt(one.Trashed.Kept)) {
-		return errNoUndo
-	}
-	folder, err := filepath.EvalSymlinks(filepath.Dir(one.Trashed.From))
+func (w *worker) scanItem(about *step, real string) error {
+	folder, err := w.openDisk(filepath.Dir(real))
 	if err != nil {
 		return err
 	}

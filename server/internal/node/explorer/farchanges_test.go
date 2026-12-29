@@ -3,7 +3,6 @@
 package explorer
 
 import (
-	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -19,13 +18,7 @@ func (b *bench) named(method, placeID, path, name string) (nodelink.ExplorerEntr
 
 func TestAServerGetsFoldersAndNames(t *testing.T) {
 	t.Parallel()
-	all := map[string]func(b *bench, folder string) nodelink.ExplorerServer{
-		"sftp": func(b *bench, folder string) nodelink.ExplorerServer {
-			return b.attic(serverstest.ServeSFTP(b.T, folder))
-		},
-	}
-	maps.Copy(all, otherServers)
-	for name, serve := range all {
+	for name, serve := range everyServer() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			b := newBench(t)

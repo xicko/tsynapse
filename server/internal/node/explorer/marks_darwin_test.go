@@ -133,12 +133,13 @@ func (b *bench) send(kind string, target nodelink.ExplorerSpot, items ...nodelin
 
 func namesOn(b *bench, disk string) []string {
 	b.Helper()
-	folder, err := os.OpenRoot(disk)
+	var nobody worker
+	folder, err := nobody.openDisk(disk)
 	if err != nil {
 		b.Fatal(err)
 	}
 	defer func() { _ = folder.Close() }()
-	names, err := namesIn(folder)
+	names, err := folder.Names()
 	if err != nil {
 		b.Fatal(err)
 	}

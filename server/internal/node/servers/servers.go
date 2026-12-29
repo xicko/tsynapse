@@ -100,6 +100,7 @@ type Session interface {
 	Open(path string) (File, error)
 	MakeFolder(path string) error
 	Rename(from, to string) error
+	Remove(path string, isFolder bool) error
 	Wait()
 	Close() error
 }

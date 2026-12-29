@@ -27,8 +27,9 @@ const (
 type load struct {
 	stop
 
+	from    onDisk
 	details fs.FileInfo
-	into    freename.Folder
+	into    onDisk
 	inside  string
 }
 
@@ -52,42 +53,36 @@ func (w *worker) carry() {
 	}
 }
 
-func (w *worker) openTarget() (freename.Folder, error) {
+func (w *worker) openTarget() (onDisk, error) {
 	at, full, err := w.locate(w.ctx, *w.job.To)
 	if err != nil {
-		return freename.Folder{}, err
+		return onDisk{}, err
 	}
 	real, err := w.follow(at, full)
 	if err != nil {
-		return freename.Folder{}, err
+		return onDisk{}, err
 	}
 	if !w.isFolder(real) {
-		return freename.Folder{}, errNoFolder
+		return onDisk{}, errNoFolder
 	}
-	return freename.Open(real)
+	return w.openDisk(real)
 }
 
-func (w *worker) carryItem(item nodelink.ExplorerSpot, into freename.Folder) {
-	real, isThere := w.find(item, w.moves())
+func (w *worker) carryItem(item chosen, into onDisk) {
+	at, isThere := w.open(item, w.moves())
 	if !isThere {
 		return
 	}
-	if holds(real, []string{into.Path}) {
+	defer func() { _ = at.folder.Close() }()
+	from, isHere := at.folder.(onDisk)
+	switch {
+	case !isHere:
+		w.fail(item.Path, errNoSuchWork)
+	case holds(at.real, []string{into.Path}):
 		w.fail(item.Path, errIntoItself)
-		return
+	default:
+		w.bring(load{stop: at, from: from, into: into})
 	}
-	folder, err := os.OpenRoot(filepath.Dir(real))
-	if err != nil {
-		w.fail(item.Path, err)
-		return
-	}
-	defer func() { _ = folder.Close() }()
-	around, err := folder.Stat(".")
-	if err != nil {
-		w.fail(item.Path, err)
-		return
-	}
-	w.bring(load{stop: stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, place: item.PlaceID, disk: diskOf(around)}, into: into})
 }
 
 func (w *worker) moves() bool {
@@ -210,7 +205,7 @@ func (w *worker) noteBrought(done step) {
 	}
 }
 
-func (w *worker) hasBrought(into freename.Folder, name string, there fs.FileInfo) bool {
+func (w *worker) hasBrought(into onDisk, name string, there fs.FileInfo) bool {
 	brought, isKnown := w.brought[strings.ToLower(filepath.Join(into.Path, name))]
 	if !isKnown {
 		return false
@@ -253,10 +248,10 @@ func (w *worker) scan(at stop) (files, bytes int64, isFree bool) {
 	before := w.isSilent
 	w.isSilent, w.obstacle = true, nil
 	at.disk = 0
-	if details, err := at.folder.Stat("."); err == nil {
+	if details, err := at.folder.Lstat("."); err == nil {
 		at.disk = diskOf(details)
 	}
-	w.visit(at, errand{staysOnADisk: true, file: func(_ *os.Root, _ string, details fs.FileInfo) error {
+	w.visit(at, errand{staysOnADisk: true, file: func(_ shelf, _ string, details fs.FileInfo) error {
 		files++
 		bytes += sizeOnDisk(details)
 		return nil
@@ -274,7 +269,7 @@ func (w *worker) moveWhole(one load, as string, replaces bool) (isMoved bool, er
 	if replaces {
 		rename = freename.Replace
 	}
-	err = rename(freename.Folder{Root: one.folder, Path: filepath.Dir(one.real)}, one.name, one.into, as)
+	err = rename(one.from.Folder, one.name, one.into.Folder, as)
 	if freename.IsOtherDisk(err) {
 		w.apart[one.shelf()] = true
 		return false, nil
@@ -292,12 +287,12 @@ func (w *worker) bringFolder(one load, as string, isNew bool) (isWhole bool) {
 		w.fail(one.path, errOtherDisk)
 		return false
 	}
-	inside, err := w.enter(one.stop, one.details)
+	inside, err := w.enterDisk(one.from, one.name, one.depth, one.details)
 	if err != nil {
 		w.fail(one.path, err)
 		return false
 	}
-	if w.moves() && isMounted(inside) {
+	if w.moves() && inside.IsMounted() {
 		err = errOtherDisk
 	} else {
 		isWhole, err = w.bringInside(one, inside, as, isNew)
@@ -309,7 +304,7 @@ func (w *worker) bringFolder(one load, as string, isNew bool) (isWhole bool) {
 	if !isWhole || !w.moves() {
 		return isWhole
 	}
-	if err := one.folder.Remove(one.name); err != nil {
+	if err := one.from.Root.Remove(one.name); err != nil {
 		w.fail(one.path, err)
 		return false
 	}
@@ -321,18 +316,25 @@ func (s stop) shelf() string {
 	return s.place + strconv.FormatUint(s.disk, 10)
 }
 
-func (w *worker) enterTarget(folder *os.Root, name, real string) (*os.Root, error) {
-	details, err := folder.Lstat(name)
-	if err != nil {
-		return nil, err
+func (w *worker) enterDisk(folder onDisk, name string, depth int, details fs.FileInfo) (onDisk, error) {
+	if depth >= deepest {
+		return onDisk{}, errTooDeep
 	}
-	if !details.IsDir() {
-		return nil, errMoved
-	}
-	return w.enter(stop{folder: folder, name: name, real: real}, details)
+	return folder.enter(name, details)
 }
 
-func (w *worker) bringInside(one load, inside *os.Root, as string, isNew bool) (isWhole bool, err error) {
+func enterTarget(folder onDisk, name string) (onDisk, error) {
+	details, err := folder.Lstat(name)
+	if err != nil {
+		return onDisk{}, err
+	}
+	if !details.IsDir() {
+		return onDisk{}, errMoved
+	}
+	return folder.enter(name, details)
+}
+
+func (w *worker) bringInside(one load, inside onDisk, as string, isNew bool) (isWhole bool, err error) {
 	real := filepath.Join(one.into.Path, as)
 	if isNew {
 		if err := one.into.Root.Mkdir(as, storeMode); err != nil {
@@ -351,32 +353,31 @@ func (w *worker) bringInside(one load, inside *os.Root, as string, isNew bool) (
 		}
 		w.remember(step{Kind: kind, Key: one.key(), Path: one.path, To: real, IsFolder: true})
 	}
-	root, err := w.enterTarget(one.into.Root, as, real)
+	into, err := enterTarget(one.into, as)
 	if err != nil {
 		return false, err
 	}
-	into := freename.Folder{Root: root, Path: real}
 	defer func() { _ = into.Close() }()
 	if isNew {
-		if err := passRulesOn(inside, root); err != nil {
+		if err := passRulesOn(inside.Root, into.Root); err != nil {
 			return false, err
 		}
 	}
-	names, err := namesIn(inside)
+	names, err := inside.Names()
 	if err != nil {
 		return false, err
 	}
 	isWhole = true
 	for _, name := range names {
-		next := load{into: into, inside: one.inside, stop: stop{
-			folder: inside, name: name, path: path.Join(one.path, nodelink.ShownExplorerName(name)), real: filepath.Join(one.real, name), place: one.place, disk: diskOf(one.details), depth: one.depth + 1,
+		next := load{into: into, inside: one.inside, from: inside, stop: stop{
+			folder: inside, name: name, path: path.Join(one.path, nodelink.ShownExplorerName(name)), real: inside.At(name), place: one.place, disk: diskOf(one.details), depth: one.depth + 1,
 		}}
 		if !w.bring(next) {
 			isWhole = false
 		}
 	}
 	if made := w.done[one.key()]; isNew || made.Kind == stepMade {
-		err = w.finishFolder(one, inside, root, as)
+		err = w.finishFolder(one, inside.Root, into.Root, as)
 	}
 	return isWhole, err
 }

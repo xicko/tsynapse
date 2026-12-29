@@ -15,7 +15,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/node/freename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -256,12 +255,8 @@ func TestACopyGoesOnAfterARestartAndLeavesNoHalfFile(t *testing.T) {
 	b.works()()
 	told := b.carry(jobCopy, "to", thereAsk, "one")
 	first := b.executor.jobs.next(t.Context())
-	first.begin(b.executor.computer)
+	first.begin(b.executor.computer, nil)
 	into, err := first.openTarget()
-	if err != nil {
-		t.Fatal(err)
-	}
-	folder, err := os.OpenRoot(b.home)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -273,7 +268,7 @@ func TestACopyGoesOnAfterARestartAndLeavesNoHalfFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := folder.OpenRoot("one")
+	source, err := first.openDisk(filepath.Join(b.home, "one"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +276,7 @@ func TestACopyGoesOnAfterARestartAndLeavesNoHalfFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	one := load{details: details, stop: stop{folder: source, name: "a.txt", path: "one/a.txt", real: filepath.Join(b.home, "one", "a.txt"), place: "home"}}
+	one := load{details: details, from: source, stop: stop{folder: source, name: "a.txt", path: "one/a.txt", real: filepath.Join(b.home, "one", "a.txt"), place: "home"}}
 	one.into.Root, one.into.Path = inside, filepath.Join(into.Path, "one")
 	if err := first.bringFile(one, "a.txt", false); err != nil {
 		t.Fatal(err)
@@ -336,7 +331,7 @@ func TestAMoveThatDiedBeforeItTookTheSourceTakesItLater(t *testing.T) {
 	b.works()()
 	told := b.carry(jobMove, "to", thereAsk, "one")
 	first := b.executor.jobs.next(t.Context())
-	first.begin(b.executor.computer)
+	first.begin(b.executor.computer, nil)
 	first.remember(step{Kind: stepEntered, Key: stop{place: "home", path: "one"}.key(), Path: "one", To: filepath.Join(b.home, "to", "one"), IsFolder: true})
 	for _, name := range []string{"a.txt", "b.txt"} {
 		details, err := os.Lstat(filepath.Join(b.home, "one", name))
@@ -411,12 +406,13 @@ func TestAMoveLeavesASourceThatWasSavedMeanwhile(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	b.write("one/a.txt", "to/")
-	folder, err := os.OpenRoot(filepath.Join(b.home, "one"))
+	var nobody worker
+	folder, err := nobody.openDisk(filepath.Join(b.home, "one"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = folder.Close() }()
-	into, err := freename.Open(filepath.Join(b.home, "to"))
+	into, err := nobody.openDisk(filepath.Join(b.home, "to"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -427,7 +423,7 @@ func TestAMoveLeavesASourceThatWasSavedMeanwhile(t *testing.T) {
 	}
 	b.write("one/new.txt")
 	b.rename("one/new.txt", "one/a.txt")
-	copied := load{stop: stop{folder: folder, name: "a.txt"}, details: details, into: into}
+	copied := load{from: folder, stop: stop{folder: folder, name: "a.txt"}, details: details, into: into}
 	if err := leaveOnlyTheCopy(copied); !errors.Is(err, errChanged) || b.content("one/a.txt") != "one/new.txt" {
 		t.Errorf("a source that was saved meanwhile gives %v", err)
 	}

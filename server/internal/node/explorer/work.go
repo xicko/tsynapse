@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"io/fs"
-	"os"
 	"path"
 	"slices"
 	"strings"
@@ -28,8 +27,11 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 		return nodelink.ExplorerJob{}, errInvalid
 	}
 	asked.Items = withoutInner(asked.Items)
+	if err := mayDoOnServers(asked); err != nil {
+		return nodelink.ExplorerJob{}, err
+	}
 	if all := asked.AllIn; all != nil {
-		items, err := through(ctx, all.ExplorerSpot, diskPatience, func() ([]nodelink.ExplorerSpot, error) { return e.computer.allIn(ctx, *all) })
+		items, err := e.allIn(ctx, *all)
 		if err != nil {
 			return nodelink.ExplorerJob{}, err
 		}
@@ -47,8 +49,21 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	return e.jobs.add(asked, items)
 }
 
-func (c computer) allIn(ctx context.Context, whole nodelink.ExplorerWholeFolder) ([]nodelink.ExplorerSpot, error) {
-	found, err := c.list(ctx, nodelink.ExplorerList{ExplorerSpot: whole.ExplorerSpot, Hidden: whole.Hidden, Search: whole.Search})
+func mayDoOnServers(asked nodelink.ExplorerNewJob) error {
+	isThere := asked.To != nil && isServer(asked.To.PlaceID) || asked.AllIn != nil && isServer(asked.AllIn.PlaceID) ||
+		slices.ContainsFunc(asked.Items, func(item nodelink.ExplorerSpot) bool { return isServer(item.PlaceID) })
+	switch {
+	case !isThere || asked.Kind == jobDelete || asked.Kind == jobMeasure:
+		return nil
+	case asked.Kind == jobTrash:
+		return errNoTrash
+	default:
+		return errNoSuchWork
+	}
+}
+
+func (e *Executor) allIn(ctx context.Context, whole nodelink.ExplorerWholeFolder) ([]nodelink.ExplorerSpot, error) {
+	found, err := e.readFolder(ctx, nodelink.ExplorerList{ExplorerSpot: whole.ExplorerSpot, Hidden: whole.Hidden, Search: whole.Search})
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +102,7 @@ func withoutInner(items []nodelink.ExplorerSpot) []nodelink.ExplorerSpot {
 }
 
 func (e *Executor) work(w *worker) {
-	w.begin(e.computer)
+	w.begin(e.computer, e.book)
 	switch {
 	case w.job.Undoes != "":
 		w.undo()
@@ -105,7 +120,7 @@ func (e *Executor) work(w *worker) {
 
 func (w *worker) measure() {
 	w.change(func(told *job) { told.DoneFiles, told.DoneBytes, told.Problems, told.ProblemCount = 0, 0, nil, 0 })
-	w.all(errand{file: func(_ *os.Root, name string, details fs.FileInfo) error {
+	w.all(errand{file: func(_ shelf, name string, details fs.FileInfo) error {
 		w.did(name, 1, sizeOnDisk(details))
 		return nil
 	}})
@@ -117,7 +132,7 @@ func (w *worker) measure() {
 func (w *worker) countFirst() {
 	var files, bytes int64
 	w.isSilent = true
-	w.all(errand{file: func(_ *os.Root, _ string, details fs.FileInfo) error {
+	w.all(errand{file: func(_ shelf, _ string, details fs.FileInfo) error {
 		files++
 		bytes += sizeOnDisk(details)
 		return nil
@@ -132,14 +147,14 @@ func (w *worker) delete() {
 	w.countFirst()
 	w.all(errand{
 		staysOnADisk: true,
-		file: func(folder *os.Root, name string, details fs.FileInfo) error {
-			err := folder.Remove(name)
+		file: func(folder shelf, name string, details fs.FileInfo) error {
+			err := folder.Remove(name, false)
 			if err == nil {
 				w.did(name, 1, sizeOnDisk(details))
 			}
 			return err
 		},
-		after: func(folder *os.Root, name string) error { return folder.Remove(name) },
+		after: func(folder shelf, name string) error { return folder.Remove(name, true) },
 	})
 }
 
