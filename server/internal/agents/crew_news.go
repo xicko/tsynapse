@@ -106,6 +106,8 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 		return name + newsWrote + "\n\n" + quoted(shorten.Counted(note.Body, limit)), nil
 	case noteFailed:
 		name += newsFailed + shorten.Line(note.Body, detailLimit) + "."
+	case noteUndelivered:
+		return name + newsMissed + shorten.Line(note.Body, detailLimit) + ".", nil
 	case noteStopped:
 		return name + newsStopped, nil
 	case noteAllowance:

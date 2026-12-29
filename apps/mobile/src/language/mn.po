@@ -6775,6 +6775,11 @@ msgstr "Төхөөрөмж холбогдох, салах"
 msgid "Did not answer"
 msgstr "Хариулсангүй"
 
+#: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
+#, fuzzy
+msgid "Did not get a message of the manager"
+msgstr "Менежерийн мессежийг аваагүй"
+
 #: apps/mobile/src/queries/missing-line.tsx
 msgid "Did not load: {names}"
 msgstr "Ачаалагдсангүй: {names}"

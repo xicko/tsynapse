@@ -23,6 +23,8 @@ type fakeLoads struct {
 	mutex sync.Mutex
 	loads map[string]nodelink.AgentLoad
 	late  string
+
+	isRoomy bool
 }
 
 func (f *fakeLoads) LoadOf(ctx context.Context, nodeID string) (nodelink.AgentLoad, error) {
@@ -35,6 +37,9 @@ func (f *fakeLoads) LoadOf(ctx context.Context, nodeID string) (nodelink.AgentLo
 	load, isMeasured := f.loads[nodeID]
 	if !isMeasured {
 		return load, nodelink.Errorf(nodelink.CodeUnknownMethod, "agent.load is not supported here")
+	}
+	if f.isRoomy {
+		load.Memory = 1 << 50
 	}
 	return load, nil
 }
@@ -84,7 +89,7 @@ func TestAWorkerGoesWhereTheMostRoomIs(t *testing.T) {
 	}{
 		"the least busy one":               {map[string]nodelink.AgentLoad{workshop: loaded(60, 20), attic: loaded(70, 20), cellar: loaded(15, 20)}, cellar, "Its news come to you by themselves. The hub chose cellar. It has the most room of the 3 computers that can take this worker now: processor 15% busy, 20 GB of 32 GB memory free, 0 agents at work, no heavy work."},
 		"not the one short on memory":      {map[string]nodelink.AgentLoad{workshop: loaded(90, 20), attic: loaded(1, 1), cellar: loaded(2, 2)}, workshop, "most room"},
-		"the most memory when all lack it": {map[string]nodelink.AgentLoad{workshop: loaded(1, 1), attic: loaded(90, 3), cellar: loaded(2, 2)}, attic, "All computers that can take this worker are short on memory, and this one has the most left: processor 90% busy, 3 GB"},
+		"the most memory when all lack it": {map[string]nodelink.AgentLoad{workshop: loaded(1, 1), attic: loaded(90, 3), cellar: loaded(2, 2)}, attic, "All computers that can take this worker are short on memory or full. On this one no other agent is at work, and it has the most memory left: processor 90% busy, 3 GB"},
 		"not one without a measurement":    {map[string]nodelink.AgentLoad{attic: loaded(80, 20)}, attic, "most room"},
 		"only ones without a measurement":  {nil, attic, "the fewest agents at work: 0 agents at work, it does not say how busy it is"},
 		"not a paused one":                 {map[string]nodelink.AgentLoad{workshop: loaded(80, 20), attic: paused, cellar: loaded(95, 20)}, workshop, "of the 2 computers"},

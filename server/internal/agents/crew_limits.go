@@ -16,7 +16,7 @@ import (
 const crewLimitAction = "agent.crew.limit"
 
 const (
-	errCrewFull     = crewRefusalError("12 workers of this project are at work, and more may not be at the same time. Wait for one of them, or stop one.")
+	errCrewFull     = crewRefusalError("40 workers of this project are at work, the most that a project may have at the same time. Wait for one of them, or stop one.")
 	errCrewStarts   = crewRefusalError("This project started 30 workers within an hour, and may not start more now. End your turn and tell the owner. A message of the owner to you lifts this.")
 	errCrewMessages = crewRefusalError("The agents of this project sent each other 60 messages within an hour, and may not send more now. End your turn and say what is open. A message of the owner to the manager lifts this.")
 )
@@ -41,7 +41,7 @@ type toldRole struct {
 }
 
 func newCrewBoard() *crewBoard {
-	return &crewBoard{places: crewPlaces{taken: map[string]int{}, patience: choosingPatience}, bells: map[uuid.UUID]chan struct{}{}, roles: map[uuid.UUID]toldRole{}, full: map[uuid.UUID]time.Time{}}
+	return &crewBoard{places: crewPlaces{taken: map[string]int{}, patience: choosingPatience, settling: turnSettles}, bells: map[uuid.UUID]chan struct{}{}, roles: map[uuid.UUID]toldRole{}, full: map[uuid.UUID]time.Time{}}
 }
 
 func (b *crewBoard) bell(projectID uuid.UUID) <-chan struct{} {
@@ -102,7 +102,7 @@ func (s *Service) crewCount(ctx context.Context, projectID, managerID uuid.UUID)
 	return count, nil
 }
 
-func (s *Service) crewHasRoom(ctx context.Context, project store.AgentProject, managerID uuid.UUID, startsTurn bool) error {
+func (s *Service) crewMayContinue(ctx context.Context, project store.AgentProject, managerID uuid.UUID, startsTurn bool) error {
 	count, err := s.crewCount(ctx, project.ID, managerID)
 	switch {
 	case err != nil:

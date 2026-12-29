@@ -53,6 +53,9 @@ func (s *Service) stopAll(ctx context.Context, _ *struct{}) (*core.Output[Stoppe
 func (s *Service) endAll(ctx context.Context, wanted halt) (stopped int, running []store.AgentSession, err error) {
 	var failures []error
 	for range stopAllLooks {
+		if err := s.queries.DropAllQueuedAgentCrewNotes(ctx, s.now()); err != nil {
+			return stopped, running, fmt.Errorf("drop the messages of managers that wait: %w", err)
+		}
 		sessionIDs, err := s.queries.ListAgentSessionsToStop(ctx)
 		if err != nil {
 			return stopped, running, fmt.Errorf("list the agents that run: %w", err)

@@ -318,9 +318,10 @@ WITH since AS (
 ), counted AS (
     SELECT
         count(*) FILTER (WHERE worker.begun_by = 'manager' AND worker.created_at >= since.moment AND worker.id <> $4::uuid) AS starts,
-        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working', 'waiting') OR worker.continues <> '')) AS at_work,
-        count(*) FILTER (WHERE worker.is_worker AND worker.state IN ('starting', 'working')) AS busy
-    FROM agent_sessions AS worker, since
+        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working', 'waiting') OR worker.continues <> '' OR queue.is_there)) AS at_work,
+        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working') OR queue.is_there)) AS busy
+    FROM since, agent_sessions AS worker
+    CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM agent_crew_notes AS note WHERE note.worker_id = worker.id AND note.kind = 'queued' AND note.told_at IS NULL) AS is_there) AS queue
     WHERE worker.project_id = $1::uuid
 )
 SELECT
@@ -331,7 +332,7 @@ SELECT
     (
         SELECT count(*) FROM agent_crew_notes AS note
         JOIN agent_sessions AS worker ON worker.id = note.worker_id
-        WHERE worker.project_id = $1::uuid AND note.kind IN ('message', 'sent') AND note.at >= since.moment
+        WHERE worker.project_id = $1::uuid AND note.kind IN ('message', 'sent', 'queued', 'undelivered') AND note.at >= since.moment
     ) AS messages
 FROM since, counted
 `
@@ -1158,6 +1159,33 @@ DELETE FROM agent_sessions WHERE id = $1 OR opinion_of = $1
 func (q *Queries) DeleteAgentSession(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteAgentSession, id)
 	return err
+}
+
+const dropAllQueuedAgentCrewNotes = `-- name: DropAllQueuedAgentCrewNotes :exec
+UPDATE agent_crew_notes SET kind = 'sent', body = '', told_at = $1::timestamptz WHERE kind = 'queued' AND told_at IS NULL
+`
+
+func (q *Queries) DropAllQueuedAgentCrewNotes(ctx context.Context, at time.Time) error {
+	_, err := q.db.Exec(ctx, dropAllQueuedAgentCrewNotes, at)
+	return err
+}
+
+const dropQueuedAgentCrewNotes = `-- name: DropQueuedAgentCrewNotes :execrows
+UPDATE agent_crew_notes SET kind = 'sent', body = '', told_at = $1::timestamptz
+WHERE worker_id = $2 AND kind = 'queued'
+`
+
+type DropQueuedAgentCrewNotesParams struct {
+	At       time.Time
+	WorkerID uuid.UUID
+}
+
+func (q *Queries) DropQueuedAgentCrewNotes(ctx context.Context, arg DropQueuedAgentCrewNotesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dropQueuedAgentCrewNotes, arg.At, arg.WorkerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const dropWaitingAgentMessages = `-- name: DropWaitingAgentMessages :exec
@@ -2443,7 +2471,7 @@ func (q *Queries) GetFirstAgentPrompt(ctx context.Context, sessionID uuid.UUID) 
 
 const getLastAgentCrewNote = `-- name: GetLastAgentCrewNote :one
 SELECT kind FROM agent_crew_notes
-WHERE worker_id = $1 AND kind NOT IN ('message', 'sent')
+WHERE worker_id = $1 AND kind NOT IN ('message', 'sent', 'queued', 'undelivered')
 ORDER BY at DESC, id DESC
 LIMIT 1
 `
@@ -3610,7 +3638,7 @@ const listAgentCrewNews = `-- name: ListAgentCrewNews :many
 SELECT note.id, note.worker_id, note.kind, note.body, note.at, note.told_at, worker.id, worker.group_id, worker.node_id, worker.provider, worker.directory, worker.title, worker.prompt, worker.model, worker.approval_policy, worker.state, worker.resume_token, worker.failure, worker.created_by, worker.created_at, worker.updated_at, worker.ended_at, worker.run, worker.node_instance, worker.node_event, worker.last_sequence, worker.agent_idle, worker.unanswered, worker.last_tool, worker.quiet_since, worker.told_quiet, worker.told_away, worker.request_key, worker.position, worker.pinned, worker.removed_through, worker.continues, worker.continue_at, worker.continue_told, worker.background, worker.is_question, worker.attachments, worker.plan, worker.worktree_from, worker.worktree_directory, worker.worktree_branch, worker.worktree_removed, worker.effort, worker.begun_model, worker.begun_effort, worker.begun_policy, worker.settings_event, worker.room_used, worker.room_size, worker.running_model, worker.running_effort, worker.queue_held, worker.archived, worker.tasks, worker.seen_through, worker.running_policy, worker.without_auto, worker.begun_by, worker.hands_over, worker.handed_from, worker.handed_for, worker.chain_id, worker.helpers, worker.helpers_revision, worker.project_id, worker.project_chosen, worker.is_worker, worker.forked_from, worker.forked_at, worker.tokens_counted_at, worker.asked_login, worker.asked_tags, worker.opinion_of, worker.opinion_at, worker.opinion_on, worker.conversation_from, worker.title_by, worker.suggested_message, worker.shortened_through, worker.rewound, worker.loops, worker.stopped_loops
 FROM agent_crew_notes AS note
 JOIN agent_sessions AS worker ON worker.id = note.worker_id
-WHERE worker.project_id = $1::uuid AND worker.is_worker AND note.told_at IS NULL
+WHERE worker.project_id = $1::uuid AND worker.is_worker AND note.told_at IS NULL AND note.kind <> 'queued'
 ORDER BY note.id
 LIMIT $2::bigint
 `
@@ -3723,6 +3751,40 @@ func (q *Queries) ListAgentCrewNews(ctx context.Context, arg ListAgentCrewNewsPa
 			&i.AgentSession.Loops,
 			&i.AgentSession.StoppedLoops,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentCrewQueues = `-- name: ListAgentCrewQueues :many
+SELECT worker.id, worker.node_id
+FROM agent_crew_notes AS note
+JOIN agent_sessions AS worker ON worker.id = note.worker_id
+WHERE note.kind = 'queued' AND note.told_at IS NULL
+GROUP BY worker.id, worker.node_id
+ORDER BY min(note.id::text)
+`
+
+type ListAgentCrewQueuesRow struct {
+	ID     uuid.UUID
+	NodeID string
+}
+
+func (q *Queries) ListAgentCrewQueues(ctx context.Context) ([]ListAgentCrewQueuesRow, error) {
+	rows, err := q.db.Query(ctx, listAgentCrewQueues)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentCrewQueuesRow{}
+	for rows.Next() {
+		var i ListAgentCrewQueuesRow
+		if err := rows.Scan(&i.ID, &i.NodeID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -4161,7 +4223,7 @@ FROM agent_crew_notes AS note
 JOIN agent_sessions AS worker ON worker.id = note.worker_id
 JOIN agent_projects AS project ON project.id = worker.project_id
 JOIN agent_sessions AS manager ON manager.id = project.manager_id
-WHERE note.told_at IS NULL AND worker.is_worker
+WHERE note.told_at IS NULL AND note.kind <> 'queued' AND worker.is_worker
     AND manager.state = 'idle' AND manager.queue_held = '' AND manager.continues = '' AND manager.approval_policy <> 'read_only'
 ORDER BY manager.id
 `
@@ -6819,6 +6881,37 @@ func (q *Queries) ListProjectsOfAgentSessions(ctx context.Context, ids []uuid.UU
 	return items, nil
 }
 
+const listQueuedAgentCrewNotes = `-- name: ListQueuedAgentCrewNotes :many
+SELECT id, worker_id, kind, body, at, told_at FROM agent_crew_notes WHERE worker_id = $1 AND kind = 'queued' AND told_at IS NULL ORDER BY id
+`
+
+func (q *Queries) ListQueuedAgentCrewNotes(ctx context.Context, workerID uuid.UUID) ([]AgentCrewNote, error) {
+	rows, err := q.db.Query(ctx, listQueuedAgentCrewNotes, workerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentCrewNote{}
+	for rows.Next() {
+		var i AgentCrewNote
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkerID,
+			&i.Kind,
+			&i.Body,
+			&i.At,
+			&i.ToldAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listQueuedAgentMessages = `-- name: ListQueuedAgentMessages :many
 SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments, after_turn, revision, edited_until FROM agent_messages
 WHERE session_id = ANY($1::uuid[]) AND status = 'waiting' AND after_turn
@@ -8342,7 +8435,7 @@ func (q *Queries) OrganizeAgentSession(ctx context.Context, arg OrganizeAgentSes
 
 const overtakeAgentCrewNotes = `-- name: OvertakeAgentCrewNotes :exec
 UPDATE agent_crew_notes SET told_at = $1::timestamptz, body = ''
-WHERE worker_id = $2 AND told_at IS NULL AND kind <> 'message'
+WHERE worker_id = $2 AND told_at IS NULL AND kind NOT IN ('message', 'queued', 'undelivered')
 `
 
 type OvertakeAgentCrewNotesParams struct {
@@ -9486,6 +9579,28 @@ func (q *Queries) SettleAgentTodo(ctx context.Context, arg SettleAgentTodoParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const settleQueuedAgentCrewNote = `-- name: SettleQueuedAgentCrewNote :exec
+UPDATE agent_crew_notes SET kind = $1, body = $2, told_at = $3
+WHERE id = $4 AND kind = 'queued'
+`
+
+type SettleQueuedAgentCrewNoteParams struct {
+	Kind   string
+	Body   string
+	ToldAt *time.Time
+	ID     uuid.UUID
+}
+
+func (q *Queries) SettleQueuedAgentCrewNote(ctx context.Context, arg SettleQueuedAgentCrewNoteParams) error {
+	_, err := q.db.Exec(ctx, settleQueuedAgentCrewNote,
+		arg.Kind,
+		arg.Body,
+		arg.ToldAt,
+		arg.ID,
+	)
+	return err
 }
 
 const settleScheduledAgentWork = `-- name: SettleScheduledAgentWork :exec

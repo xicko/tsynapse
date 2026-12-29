@@ -1322,9 +1322,10 @@ WITH since AS (
 ), counted AS (
     SELECT
         count(*) FILTER (WHERE worker.begun_by = 'manager' AND worker.created_at >= since.moment AND worker.id <> sqlc.arg('starting')::uuid) AS starts,
-        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working', 'waiting') OR worker.continues <> '')) AS at_work,
-        count(*) FILTER (WHERE worker.is_worker AND worker.state IN ('starting', 'working')) AS busy
-    FROM agent_sessions AS worker, since
+        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working', 'waiting') OR worker.continues <> '' OR queue.is_there)) AS at_work,
+        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working') OR queue.is_there)) AS busy
+    FROM since, agent_sessions AS worker
+    CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM agent_crew_notes AS note WHERE note.worker_id = worker.id AND note.kind = 'queued' AND note.told_at IS NULL) AS is_there) AS queue
     WHERE worker.project_id = sqlc.arg('project_id')::uuid
 )
 SELECT
@@ -1335,7 +1336,7 @@ SELECT
     (
         SELECT count(*) FROM agent_crew_notes AS note
         JOIN agent_sessions AS worker ON worker.id = note.worker_id
-        WHERE worker.project_id = sqlc.arg('project_id')::uuid AND note.kind IN ('message', 'sent') AND note.at >= since.moment
+        WHERE worker.project_id = sqlc.arg('project_id')::uuid AND note.kind IN ('message', 'sent', 'queued', 'undelivered') AND note.at >= since.moment
     ) AS messages
 FROM since, counted;
 
@@ -1344,15 +1345,37 @@ INSERT INTO agent_crew_notes (id, worker_id, kind, body, at, told_at) VALUES ($1
 
 -- name: OvertakeAgentCrewNotes :exec
 UPDATE agent_crew_notes SET told_at = sqlc.arg('at')::timestamptz, body = ''
-WHERE worker_id = sqlc.arg('worker_id') AND told_at IS NULL AND kind <> 'message';
+WHERE worker_id = sqlc.arg('worker_id') AND told_at IS NULL AND kind NOT IN ('message', 'queued', 'undelivered');
 
 -- name: ListAgentCrewNews :many
 SELECT sqlc.embed(note), sqlc.embed(worker)
 FROM agent_crew_notes AS note
 JOIN agent_sessions AS worker ON worker.id = note.worker_id
-WHERE worker.project_id = sqlc.arg('project_id')::uuid AND worker.is_worker AND note.told_at IS NULL
+WHERE worker.project_id = sqlc.arg('project_id')::uuid AND worker.is_worker AND note.told_at IS NULL AND note.kind <> 'queued'
 ORDER BY note.id
 LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListQueuedAgentCrewNotes :many
+SELECT * FROM agent_crew_notes WHERE worker_id = $1 AND kind = 'queued' AND told_at IS NULL ORDER BY id;
+
+-- name: ListAgentCrewQueues :many
+SELECT worker.id, worker.node_id
+FROM agent_crew_notes AS note
+JOIN agent_sessions AS worker ON worker.id = note.worker_id
+WHERE note.kind = 'queued' AND note.told_at IS NULL
+GROUP BY worker.id, worker.node_id
+ORDER BY min(note.id::text);
+
+-- name: SettleQueuedAgentCrewNote :exec
+UPDATE agent_crew_notes SET kind = sqlc.arg('kind'), body = sqlc.arg('body'), told_at = sqlc.narg('told_at')
+WHERE id = sqlc.arg('id') AND kind = 'queued';
+
+-- name: DropQueuedAgentCrewNotes :execrows
+UPDATE agent_crew_notes SET kind = 'sent', body = '', told_at = sqlc.arg('at')::timestamptz
+WHERE worker_id = sqlc.arg('worker_id') AND kind = 'queued';
+
+-- name: DropAllQueuedAgentCrewNotes :exec
+UPDATE agent_crew_notes SET kind = 'sent', body = '', told_at = sqlc.arg('at')::timestamptz WHERE kind = 'queued' AND told_at IS NULL;
 
 -- name: NoteToldAgentCrewNews :exec
 UPDATE agent_crew_notes SET told_at = sqlc.arg('at')::timestamptz, body = '' WHERE id = ANY(sqlc.arg('ids')::uuid[]);
@@ -1362,7 +1385,7 @@ DELETE FROM agent_crew_notes WHERE worker_id = $1 AND at < sqlc.arg('before')::t
 
 -- name: GetLastAgentCrewNote :one
 SELECT kind FROM agent_crew_notes
-WHERE worker_id = $1 AND kind NOT IN ('message', 'sent')
+WHERE worker_id = $1 AND kind NOT IN ('message', 'sent', 'queued', 'undelivered')
 ORDER BY at DESC, id DESC
 LIMIT 1;
 
@@ -1372,7 +1395,7 @@ FROM agent_crew_notes AS note
 JOIN agent_sessions AS worker ON worker.id = note.worker_id
 JOIN agent_projects AS project ON project.id = worker.project_id
 JOIN agent_sessions AS manager ON manager.id = project.manager_id
-WHERE note.told_at IS NULL AND worker.is_worker
+WHERE note.told_at IS NULL AND note.kind <> 'queued' AND worker.is_worker
     AND manager.state = 'idle' AND manager.queue_held = '' AND manager.continues = '' AND manager.approval_policy <> 'read_only'
 ORDER BY manager.id;
 

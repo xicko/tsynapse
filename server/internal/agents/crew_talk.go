@@ -27,6 +27,9 @@ const (
 	noteEnded      = "ended"
 	noteAllowance  = "allowance"
 
+	noteQueued      = "queued"
+	noteUndelivered = "undelivered"
+
 	mostMessagesRead = 20
 	stoppedByManager = "stopped by the manager"
 )
@@ -52,7 +55,18 @@ func (s *Service) listCrew(ctx context.Context, asking seat, _ struct{}) (string
 
 func (s *Service) describeWorker(ctx context.Context, worker store.AgentSession) (string, error) {
 	ending, err := s.endingOf(ctx, worker)
-	return s.workerLine(worker, s.computer(ctx, worker.NodeID), ending), err
+	if err != nil {
+		return "", err
+	}
+	queued, err := s.queuedFor(ctx, worker.ID)
+	if err != nil {
+		return "", err
+	}
+	line := s.workerLine(worker, s.computer(ctx, worker.NodeID), ending)
+	if len(queued) > 0 {
+		line += "; your message to it waits until its computer has room"
+	}
+	return line, nil
 }
 
 func (s *Service) endingOf(ctx context.Context, worker store.AgentSession) (string, error) {
@@ -142,7 +156,15 @@ func (s *Service) messageWorker(ctx context.Context, asking seat, wanted nodelin
 	if err != nil {
 		return "", err
 	}
+	settles, lacks, err := s.roomToContinue(ctx, asking.session.ID, worker)
+	if err != nil {
+		return "", err
+	}
+	if lacks != "" {
+		return s.queueForWorker(ctx, id, worker, text, wanted.Name, lacks)
+	}
 	err = s.pass(ctx, worker, request{text: fromManager(messageOpening, text), messageID: id.String()})
+	settles(err == nil)
 	s.recordOutcome(ctx, messageAction, worker.ID, err)
 	if err != nil {
 		return "", err
@@ -158,6 +180,13 @@ func (s *Service) messageWorker(ctx context.Context, asking seat, wanted nodelin
 }
 
 func (s *Service) mayWriteTo(ctx context.Context, asking seat, worker store.AgentSession) error {
+	if err := s.mayReach(ctx, asking, worker); err != nil {
+		return err
+	}
+	return s.crewMayContinue(ctx, asking.project, asking.session.ID, isResting(worker.State))
+}
+
+func (s *Service) mayReach(ctx context.Context, asking seat, worker store.AgentSession) error {
 	name := calledIn(worker)
 	switch {
 	case !worker.IsWorker || worker.ProjectID == nil || *worker.ProjectID != asking.project.ID:
@@ -189,7 +218,7 @@ func (s *Service) mayWriteTo(ctx context.Context, asking seat, worker store.Agen
 	if worker.State == stateStopped && ending != noteEnded && ending != noteAllowance {
 		return crewRefusalError("The owner stopped " + name + ", so only the owner can let it go on.")
 	}
-	return s.crewHasRoom(ctx, asking.project, *asking.project.ManagerID, isResting(worker.State))
+	return nil
 }
 
 func (s *Service) stopWorker(ctx context.Context, asking seat, wanted nodelink.CrewStop) (string, error) {
@@ -199,7 +228,11 @@ func (s *Service) stopWorker(ctx context.Context, asking seat, wanted nodelink.C
 	}
 	name := s.named(worker, s.computer(ctx, worker.NodeID))
 	if !goesOnByItself(worker) {
-		return name + " does not run any more.", nil
+		dropped, err := s.dropQueued(ctx, worker.ID)
+		if dropped {
+			return name + " does not run any more, and your message that waited for it is dropped.", err
+		}
+		return name + " does not run any more.", err
 	}
 	err = s.endSession(ctx, worker.ID, halt{detail: stoppedByManager, byManager: true})
 	s.recordOutcome(ctx, stopAction, worker.ID, err)
@@ -218,7 +251,7 @@ func (s *Service) messageManager(ctx context.Context, asking seat, wanted nodeli
 	if err != nil {
 		return "", err
 	}
-	if err := s.crewHasRoom(ctx, asking.project, *asking.project.ManagerID, false); err != nil {
+	if err := s.crewMayContinue(ctx, asking.project, *asking.project.ManagerID, false); err != nil {
 		return "", err
 	}
 	id, err := newNoteID()

@@ -49,6 +49,9 @@ func (s *Service) markEnded(ctx context.Context, sessionID uuid.UUID, wanted hal
 			if err := made.queries.DropWaitingAgentMessages(ctx, sessionID); err != nil {
 				return fmt.Errorf("drop waiting agent messages: %w", err)
 			}
+			if _, err := made.queries.DropQueuedAgentCrewNotes(ctx, store.DropQueuedAgentCrewNotesParams{WorkerID: sessionID, At: made.now}); err != nil {
+				return fmt.Errorf("drop the messages of a manager that wait: %w", err)
+			}
 		}
 		err := made.end(ctx, stateStopped, wanted.detail)
 		made.outcome.deviceID, made.byManager, made.byAllowance = wanted.deviceID, wanted.byManager, wanted.byAllowance

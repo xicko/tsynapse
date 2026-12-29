@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -157,24 +158,21 @@ func TestAProjectStopsItsAgentsAtALimit(t *testing.T) {
 func TestAProjectHasOnlySoManyWorkersAtOnce(t *testing.T) {
 	t.Parallel()
 	b := newCrewBench(t)
-	var workers []AgentSession
-	for number := range mostWorkersAtWork {
-		workers = append(workers, b.hired("attic", "worker "+string(rune('a'+number))))
-	}
-	next := nodelink.CrewStart{Computer: "attic", Name: "next", Task: "x"}
-	b.refused(nodelink.CrewStartWorker, next, "12 workers of this project are at work")
-	if total := b.onlyProject().Workers.Total; total != mostWorkersAtWork {
-		t.Fatalf("the project has %d workers", total)
-	}
-	b.finishes(workers[0], "Done.")
-	for number := range mostWorkerStarts - mostWorkersAtWork {
-		b.clock.advance(time.Second)
-		next.Name = "later " + string(rune('a'+number))
-		b.manage(nodelink.CrewStartWorker, next)
-		b.finishes(b.worker(next.Name), "Done.")
+	large := loaded(1, 30)
+	large.Processors = 64
+	b.service.UseLoads(&fakeLoads{loads: map[string]nodelink.AgentLoad{attic: large}, isRoomy: true})
+	next := nodelink.CrewStart{Computer: "attic", Task: "x"}
+	first := b.hired("attic", "first")
+	for number := range mostWorkerStarts - 1 {
+		b.hired("attic", fmt.Sprintf("worker %d", number))
 	}
 	b.refused(nodelink.CrewStartWorker, next, "started 30 workers within an hour")
 	b.clock.advance(crewWindow + time.Minute)
+	for number := range mostWorkersAtWork - mostWorkerStarts {
+		b.hired("attic", fmt.Sprintf("later %d", number))
+	}
+	b.refused(nodelink.CrewStartWorker, next, "40 workers of this project are at work")
+	b.finishes(first, "Done.")
 	b.manage(nodelink.CrewStartWorker, next)
 }
 

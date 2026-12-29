@@ -35,6 +35,7 @@ func TestNewsAreTakenApartByWorker(t *testing.T) {
 				"docs (aa11bb) on attic was stopped by the owner.",
 				"docs (aa11bb) on attic was stopped, because the allowance that the owner gave it is used up.",
 				"tests (cc22dd) on desk stopped its turn, because the owner did not answer its request. Its branch is agent-2.",
+				"tests (cc22dd) on desk did not get your message: its computer was too busy for 24 hours.",
 				"tests (cc22dd) on desk reached its usage limit and waits for its usage limit, and continues by itself in about 3 hours.",
 			},
 			[]AgentWorkerNews{
@@ -43,6 +44,7 @@ func TestNewsAreTakenApartByWorker(t *testing.T) {
 				{Kind: noteStopped, Worker: "docs", Handle: "aa11bb", Computer: "attic"},
 				{Kind: noteAllowance, Worker: "docs", Handle: "aa11bb", Computer: "attic"},
 				{Kind: noteUnanswered, Worker: "tests", Handle: "cc22dd", Computer: "desk", Branch: "agent-2"},
+				{Kind: noteUndelivered, Worker: "tests", Handle: "cc22dd", Computer: "desk", Reason: "its computer was too busy for 24 hours"},
 				{Kind: noteLimit, Worker: "tests", Handle: "cc22dd", Computer: "desk", Reason: "waits for its usage limit, and continues by itself in about 3 hours"},
 			},
 		},

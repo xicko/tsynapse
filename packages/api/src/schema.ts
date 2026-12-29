@@ -7219,7 +7219,7 @@ export interface components {
       /** @description The last characters of the id of its session */
       readonly handle: string;
       /**
-       * @description What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event
+       * @description What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. A new kind can come, show the text of the event
        * @enum {string}
        */
       readonly kind:
@@ -7230,13 +7230,14 @@ export interface components {
         | 'limit'
         | 'unanswered'
         | 'ended'
-        | 'allowance';
+        | 'allowance'
+        | 'undelivered';
       /**
        * Format: int64
        * @description How many entries for the owner were open
        */
       readonly left?: number;
-      /** @description Why it failed, or what it does after it reached its usage limit */
+      /** @description Why it failed or did not get the message, or what it does after it reached its usage limit */
       readonly reason?: string;
       /** @description The message, or the last answer of the worker */
       readonly said?: string;

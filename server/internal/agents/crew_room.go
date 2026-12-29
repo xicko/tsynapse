@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -16,17 +18,22 @@ import (
 const (
 	leastFreeMemory = 4 << 30
 	memoryOfWorker  = 2 << 30
+
+	agentsPerProcessor = 2
+	agentsUnmeasured   = 12
 )
 
 const (
 	hasRoom = iota
-	shortOnMemory
 	notMeasured
+	isAlone
+	isFull
 )
 
 type crewRoom struct {
 	load      *nodelink.AgentLoad
 	agents    int
+	others    int
 	newcomers int
 	isPaused  bool
 }
@@ -46,19 +53,22 @@ func (s *Service) loadOf(ctx context.Context, nodeID string) *nodelink.AgentLoad
 	return &load
 }
 
-func (s *Service) countAgents(ctx context.Context, computers []crewComputer) error {
+func (s *Service) countAgents(ctx context.Context, computers []crewComputer, managerID uuid.UUID) error {
 	sessions, err := s.queries.ListAgentSessionsAtWork(ctx)
 	if err != nil {
 		return fmt.Errorf("count the agents of the computers: %w", err)
 	}
 	for index := range computers {
 		computer := &computers[index]
-		computer.agents, computer.newcomers = 0, 0
+		computer.agents, computer.others, computer.newcomers = 0, 0, 0
 		for _, session := range sessions {
 			if session.NodeID != computer.nodeID {
 				continue
 			}
 			computer.agents++
+			if session.ID != managerID {
+				computer.others++
+			}
 			if !computer.measured(session.ID.String()) {
 				computer.newcomers++
 			}
@@ -76,18 +86,60 @@ func (r crewRoom) freeMemory() int64 {
 }
 
 func (r crewRoom) memoryLeft() int64 {
+	if r.load == nil {
+		return 0
+	}
 	return r.freeMemory() - int64(r.newcomers)*memoryOfWorker
+}
+
+func (r crewRoom) isShortOnMemory() bool {
+	return r.load != nil && r.memoryLeft() < leastFreeMemory
+}
+
+func (r crewRoom) mostAgents() int {
+	if r.load == nil {
+		return agentsUnmeasured
+	}
+	most := agentsPerProcessor * r.load.Processors
+	if r.load.Limit != nil {
+		most = most * r.load.Limit.Percent / 100
+	}
+	return max(1, most)
+}
+
+func (r crewRoom) lacks() string {
+	switch {
+	case r.isPaused:
+		return "the owner paused all agents there"
+	case r.others == 0:
+		return ""
+	case r.isShortOnMemory():
+		return fmt.Sprintf("it is short on memory, with %s of %s free and %s", gigabytes(r.freeMemory()), gigabytes(r.load.Memory), r.agentsSay())
+	case r.others >= r.mostAgents():
+		return r.agentsSay() + " there, as many as it can take"
+	default:
+		return ""
+	}
 }
 
 func (r crewRoom) standing() int {
 	switch {
+	case r.lacks() != "":
+		return isFull
+	case r.isShortOnMemory():
+		return isAlone
 	case r.load == nil:
 		return notMeasured
-	case r.memoryLeft() < leastFreeMemory:
-		return shortOnMemory
 	default:
 		return hasRoom
 	}
+}
+
+func (r crewRoom) expecting(coming int) crewRoom {
+	r.agents += coming
+	r.others += coming
+	r.newcomers += coming
+	return r
 }
 
 func (r crewRoom) freeProcessors() float64 {
@@ -113,18 +165,22 @@ func byRoom(left, right crewComputer) int {
 	switch left.standing() {
 	case hasRoom:
 		return cmp.Or(cmp.Compare(right.shareOfWorker(), left.shareOfWorker()), cmp.Compare(left.agents, right.agents), cmp.Compare(right.memoryLeft(), left.memoryLeft()))
-	case shortOnMemory:
-		return cmp.Compare(right.memoryLeft(), left.memoryLeft())
-	default:
+	case notMeasured:
 		return cmp.Compare(left.agents, right.agents)
+	default:
+		return cmp.Or(cmp.Compare(right.memoryLeft(), left.memoryLeft()), cmp.Compare(left.agents, right.agents))
 	}
 }
 
-func (r crewRoom) says() string {
-	agents := fmt.Sprintf("%d agents at work", r.agents)
+func (r crewRoom) agentsSay() string {
 	if r.agents == 1 {
-		agents = "1 agent at work"
+		return "1 agent at work"
 	}
+	return fmt.Sprintf("%d agents at work", r.agents)
+}
+
+func (r crewRoom) says() string {
+	agents := r.agentsSay()
 	parts := []string{agents}
 	if r.load == nil {
 		parts = append(parts, "it does not say how busy it is")

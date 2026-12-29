@@ -13,6 +13,7 @@ const (
 	newsFailed     = " failed: "
 	newsStopped    = " was stopped by the owner."
 	newsAllowance  = " was stopped, because the allowance that the owner gave it is used up."
+	newsMissed     = " did not get your message: "
 	newsPaused     = "The owner stopped the turn of "
 	newsRests      = ". It rests."
 	newsLimit      = " reached its usage limit and "
@@ -24,11 +25,11 @@ const (
 )
 
 type AgentWorkerNews struct {
-	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance" doc:"What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event"`
+	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance,undelivered" doc:"What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. A new kind can come, show the text of the event"`
 	Worker   string `json:"worker" doc:"What the worker is called"`
 	Handle   string `json:"handle" doc:"The last characters of the id of its session"`
 	Computer string `json:"computer"`
-	Reason   string `json:"reason,omitempty" translate:"yes" doc:"Why it failed, or what it does after it reached its usage limit"`
+	Reason   string `json:"reason,omitempty" translate:"yes" doc:"Why it failed or did not get the message, or what it does after it reached its usage limit"`
 	Branch   string `json:"branch,omitempty"`
 	Left     int    `json:"left,omitempty" doc:"How many entries for the owner were open"`
 	Said     string `json:"said,omitempty" doc:"The message, or the last answer of the worker"`
@@ -42,6 +43,7 @@ var (
 		newsFailed:     noteFailed,
 		newsStopped:    noteStopped,
 		newsAllowance:  noteAllowance,
+		newsMissed:     noteUndelivered,
 		newsLimit:      noteLimit,
 		newsUnanswered: noteUnanswered,
 		newsEnded:      noteEnded,
@@ -96,7 +98,7 @@ func newsOfWorker(line string) (AgentWorkerNews, bool) {
 	kind := newsKinds[head[4]]
 	left, _ := strconv.Atoi(rest[3])
 	told := AgentWorkerNews{Kind: kind, Worker: head[1], Handle: head[2], Computer: head[3], Reason: rest[1], Branch: rest[2], Left: left}
-	return told, told.Reason == "" || kind == noteFailed || kind == noteLimit
+	return told, told.Reason == "" || kind == noteFailed || kind == noteLimit || kind == noteUndelivered
 }
 
 func unquoted(text string) (string, bool) {

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	mostWorkersAtWork = 12
+	mostWorkersAtWork = 40
 	mostWorkerStarts  = 30
 	mostCrewMessages  = 60
 	crewWindow        = time.Hour

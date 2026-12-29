@@ -8,15 +8,23 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const choosingPatience = 5 * time.Second
+const (
+	choosingPatience = 5 * time.Second
+	turnSettles      = 15 * time.Second
+)
+
+const errNoComputer = crewRefusalError("No computer can take this worker now.")
 
 type crewPlaces struct {
 	mutex    sync.Mutex
 	taken    map[string]int
 	patience time.Duration
+	settling time.Duration
 }
 
 type workerPlace struct {
@@ -52,13 +60,53 @@ func (s *Service) placeFor(ctx context.Context, asking seat, wanted nodelink.Cre
 	if err != nil {
 		return workerPlace{}, err
 	}
-	if slices.Contains(s.pausedNodes(ctx), computer.nodeID) {
-		place.why = " The owner paused all agents on " + computer.name + ", so it does nothing until the owner lets them continue."
+	taken, release, err := s.takeRoom(ctx, asking.session.ID, computer)
+	if err != nil {
+		return workerPlace{}, err
 	}
-	s.crew.places.mutex.Lock()
-	defer s.crew.places.mutex.Unlock()
-	place.release = s.crew.places.take(computer.nodeID)
+	place.release = release
+	lacks := taken.lacks()
+	switch {
+	case lacks == "":
+		return place, nil
+	case taken.isPaused:
+		place.why = " The owner paused all agents on " + computer.name + ", so it does nothing until the owner lets them continue."
+		return place, nil
+	}
+	place.why = " " + computer.name + " has no room for another worker, because " + lacks + "."
+	if err := s.mayGoWithoutRoom(ctx, asking, provider); err != nil {
+		release()
+		return workerPlace{}, err
+	}
 	return place, nil
+}
+
+func (s *Service) takeRoom(ctx context.Context, managerID uuid.UUID, computer crewComputer) (crewComputer, func(), error) {
+	places := &s.crew.places
+	places.mutex.Lock()
+	defer places.mutex.Unlock()
+	one := []crewComputer{computer}
+	if err := s.countAgents(ctx, one, managerID); err != nil {
+		return computer, nil, err
+	}
+	one[0].crewRoom = one[0].expecting(places.taken[computer.nodeID])
+	return one[0], places.take(computer.nodeID), nil
+}
+
+func (s *Service) mayGoWithoutRoom(ctx context.Context, asking seat, provider string) error {
+	count, err := s.crewCount(ctx, asking.project.ID, asking.session.ID)
+	if err != nil || count.AtWork == 0 {
+		return err
+	}
+	able, _, err := s.ableComputers(ctx, asking, provider)
+	if err != nil {
+		return err
+	}
+	_, release, err := s.takeRoomiest(ctx, asking.session.ID, able, count.AtWork)
+	if err == nil {
+		release()
+	}
+	return err
 }
 
 func (s *Service) prepare(ctx context.Context, asking seat, wanted nodelink.CrewStart, provider string, computer crewComputer) (workerPlace, error) {
@@ -72,8 +120,12 @@ func (s *Service) roomiestPlace(ctx context.Context, asking seat, wanted nodelin
 	if err != nil {
 		return workerPlace{}, err
 	}
+	count, err := s.crewCount(ctx, asking.project.ID, asking.session.ID)
+	if err != nil {
+		return workerPlace{}, err
+	}
 	for len(able) > 0 {
-		chosen, release, err := s.takeRoomiest(ctx, able)
+		chosen, release, err := s.takeRoomiest(ctx, asking.session.ID, able, count.AtWork)
 		if err != nil {
 			return workerPlace{}, err
 		}
@@ -167,31 +219,48 @@ func (s *Service) whyUnfit(computer crewComputer, provider string) error {
 	}
 }
 
-func (s *Service) takeRoomiest(ctx context.Context, able []crewComputer) (crewComputer, func(), error) {
+func (s *Service) takeRoomiest(ctx context.Context, managerID uuid.UUID, able []crewComputer, atWork int64) (crewComputer, func(), error) {
 	places := &s.crew.places
 	places.mutex.Lock()
 	defer places.mutex.Unlock()
-	if err := s.countAgents(ctx, able); err != nil {
+	if err := s.countAgents(ctx, able, managerID); err != nil {
 		return crewComputer{}, nil, err
 	}
 	for index := range able {
-		coming := places.taken[able[index].nodeID]
-		able[index].agents += coming
-		able[index].newcomers += coming
+		able[index].crewRoom = able[index].expecting(places.taken[able[index].nodeID])
+	}
+	if len(able) == 0 {
+		return crewComputer{}, nil, errNoComputer
 	}
 	chosen := slices.MinFunc(able, byRoom)
+	if chosen.lacks() != "" && atWork > 0 {
+		return crewComputer{}, nil, crewRefusalError(noRoomFor(able))
+	}
 	return chosen, places.take(chosen.nodeID), nil
+}
+
+func noRoomFor(able []crewComputer) string {
+	said := []string{"No computer has room for another worker now."}
+	for _, computer := range able {
+		said = append(said, computer.name+": "+computer.lacks()+".")
+	}
+	said = append(said, "End your turn if you have nothing else to do. When a worker ends its turn, the news come to you, and you can start the next one then.")
+	return strings.Join(said, " ")
 }
 
 func whyTaken(chosen crewComputer, able int) string {
 	var why string
 	switch standing := chosen.standing(); {
-	case able == 1 && standing == shortOnMemory:
+	case able == 1 && chosen.isShortOnMemory():
 		why = "No other computer can take this worker now, although this one is short on memory"
+	case able == 1 && standing == isFull:
+		why = "No other computer can take this worker now, although this one is full"
 	case able == 1:
 		why = "No other computer can take this worker now"
-	case standing == shortOnMemory:
-		why = "All computers that can take this worker are short on memory, and this one has the most left"
+	case standing == isAlone:
+		why = "All computers that can take this worker are short on memory or full. On this one no other agent is at work, and it has the most memory left"
+	case standing == isFull:
+		why = "All computers that can take this worker are short on memory or full, and this one has the most memory left"
 	case standing == notMeasured:
 		why = "No computer that can take this worker says how busy it is, and this one has the fewest agents at work"
 	default:

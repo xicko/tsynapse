@@ -374,6 +374,9 @@ func (s *Service) deliver(ctx context.Context) {
 		if err := s.deliverAll(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("deliver waiting agent messages", "error", err)
 		}
+		if err := s.deliverQueuedToCrew(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("deliver the messages of managers that wait for room", "error", err)
+		}
 		if err := s.launchLate(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("start the agents that wait for their computer", "error", err)
 		}

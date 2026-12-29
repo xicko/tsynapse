@@ -170,7 +170,7 @@ func (s *Service) listCrewComputers(ctx context.Context, asking seat, _ struct{}
 	if err := errors.Join(failures...); err != nil {
 		return "", err
 	}
-	if err := s.countAgents(ctx, computers); err != nil {
+	if err := s.countAgents(ctx, computers, asking.session.ID); err != nil {
 		return "", err
 	}
 	lines := []string{"Computers for the project " + projectName(asking.project) + ":"}
@@ -245,7 +245,8 @@ func (s *Service) computerNamed(ctx context.Context, asking seat, name string) (
 	case !found[0].isLinked:
 		return crewComputer{}, crewRefusalError(found[0].name + " is not connected now.")
 	}
-	if err := s.lookAt(ctx, asking, &found[0]); err != nil {
+	found[0].isPaused = slices.Contains(s.pausedNodes(ctx), found[0].nodeID)
+	if err := s.study(ctx, asking, &found[0]); err != nil {
 		return crewComputer{}, err
 	}
 	if found[0].isSilent || found[0].folder == "" {
