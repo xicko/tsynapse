@@ -2,10 +2,13 @@ import type {
   AppUpdateState,
   BubbleOutcome,
   OpenedMessage,
+  OwnerKeyState,
+  OwnerStatement,
   RootResult,
   RootState,
   ScreenshotState,
   ServiceState,
+  SignedStatement,
   StickerResult,
   DirectTarget,
   SharedContent,
@@ -78,6 +81,8 @@ const upToDate: AppUpdateState = {
   tookMillis: null,
 };
 
+const noKey: OwnerKeyState = { state: 'missing', publicKey: null, code: null };
+
 const magiskAlone: Partial<WirelessAdbState> = { afterRestart: 'off' };
 
 export const phone = {
@@ -110,6 +115,9 @@ export const phone = {
   nfc: 'missing' as 'missing' | 'off' | 'on',
   sticker: [] as StickerResult[],
   stickerCalls: [] as string[],
+  ownerKey: noKey,
+  fingerprint: 'signed' as SignedStatement['outcome'],
+  signed: [] as OwnerStatement[],
   tile: null as string | null,
   commandTile: null as string | null,
   tileOutcome: 'there' as TileOutcome,
@@ -161,6 +169,9 @@ export function resetPhone() {
   phone.nfc = 'missing';
   phone.sticker = [];
   phone.stickerCalls = [];
+  phone.ownerKey = noKey;
+  phone.fingerprint = 'signed';
+  phone.signed = [];
   phone.tile = null;
   phone.commandTile = null;
   phone.tileOutcome = 'there';
@@ -418,6 +429,18 @@ export const tsynapseNative: TsynapseNative = {
     addTile: () => {
       phone.hasSendTile = phone.tileOutcome === 'there';
       return Promise.resolve(phone.tileOutcome);
+    },
+  },
+  ownerKey: {
+    read: () => Promise.resolve(phone.ownerKey),
+    create: () => {
+      phone.ownerKey = { state: 'there', publicKey: 'a2V5', code: 'e404 bcda b955 e94e aff3' };
+      return Promise.resolve(phone.ownerKey);
+    },
+    sign: (statement) => {
+      phone.signed.push(statement);
+      const signature = phone.fingerprint === 'signed' ? 'c2lnbmVk' : null;
+      return Promise.resolve({ outcome: phone.fingerprint, signature });
     },
   },
   tags: {

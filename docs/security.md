@@ -94,6 +94,17 @@ Two sides have to agree: the computer offers the capability in its own settings,
 
 What it does not stop: the hub cannot check the lock of a phone, so whoever holds the unlocked phone, or runs commands on it over ADB, can allow what a computer offers. And Tailscale takes the system of a device from the device, so a computer that somebody controls completely can claim to be a phone. It can then allow another computer, never itself. Whoever does not accept this uses a list of ids, or `none` and `hub.sh trust`.
 
+### The key of the owner
+
+For an action that must never come from an agent, "a device of the owner" is not enough. The Android app keeps a key for it, and the computer that carries the action out checks the signature by itself, without believing the hub.
+
+- **The private part never leaves the hardware of the phone.** A phone without such hardware, or older than Android 12, gets no key.
+- **Each signature needs a fingerprint or face of the strongest class.** The PIN of the phone does not count. When a fingerprint is added, the key stops working. (`each use needs a fingerprint, no PIN is enough, and a new fingerprint ends the key`)
+- **It counts for one thing:** this action, for this session or whatever it is about, with the words that the phone shows, on this computer, within two minutes, once. (`TestASignatureCountsOnceAndOnlyForWhatWasAsked`, `TestOnlyTheNewestQuestionCountsAndNotForLong`)
+- **The algorithms are the usual ones:** ECDSA on P-256 with SHA-256, from Android and from the standard library of Go. (`TestThePhoneSignsWhatTheComputerChecks`)
+
+What it does not stop: somebody who confirms without reading. And on a rooted phone, another program can change what the app shows before the finger is asked for.
+
 ### The computer that watches over the hub
 
 After the owner turned it on, one computer may [tell the phones that the hub is away](architecture/operation.md#when-the-hub-itself-is-away). It gets access to Google and the push addresses of the Android phones.

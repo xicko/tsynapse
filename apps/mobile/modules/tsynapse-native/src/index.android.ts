@@ -1,5 +1,6 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
+import type { OwnerKey } from './owner-key';
 import type {
   CommandTile,
   AppUpdates,
@@ -25,6 +26,7 @@ import type {
   WakeTiles,
 } from './types';
 
+export type * from './owner-key';
 export type * from './types';
 
 type AndroidEvents = { onMessageOpened: () => void; onTailnetChanged: () => void };
@@ -141,6 +143,12 @@ declare class TagsModule extends NativeModule {
   openSettings: NfcTags['openSettings'];
 }
 
+declare class OwnerKeyModule extends NativeModule {
+  read: OwnerKey['read'];
+  create: OwnerKey['create'];
+  sign: OwnerKey['sign'];
+}
+
 declare class TilesModule extends NativeModule {
   chosen: WakeTiles['chosen'];
   choose: WakeTiles['choose'];
@@ -178,6 +186,7 @@ const screenshots = requireNativeModule<ScreenshotsModule>('TsynapseScreenshots'
 const root = requireNativeModule<RootModule>('TsynapseRoot');
 const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
 const tags = requireNativeModule<TagsModule>('TsynapseTags');
+const ownerKey = requireNativeModule<OwnerKeyModule>('TsynapseOwnerKey');
 const tiles = requireNativeModule<TilesModule>('TsynapseTiles');
 const clipboard = requireNativeModule<ClipboardModule>('TsynapseClipboard');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
@@ -326,6 +335,11 @@ export const tsynapseNative: TsynapseNative = {
     write: (code, overwrite) => tags.write(code, overwrite),
     stop: () => tags.stop(),
     openSettings: () => tags.openSettings(),
+  },
+  ownerKey: {
+    read: () => ownerKey.read(),
+    create: () => ownerKey.create(),
+    sign: (statement, words) => ownerKey.sign(statement, words),
   },
   tiles: {
     chosen: () => tiles.chosen(),

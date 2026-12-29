@@ -67,6 +67,8 @@ jest.mock('expo', () => {
     useLock: jest.fn(),
     unsentAnswers: jest.fn(() => Promise.resolve([])),
     takeAnswer: jest.fn(() => true),
+    create: jest.fn(() => Promise.resolve({ state: 'there' })),
+    sign: jest.fn(() => Promise.resolve({ outcome: 'cancelled' })),
   };
   return { requireNativeModule: () => android };
 });
@@ -274,4 +276,18 @@ test('the update of the app is asked, watched and pressed on the phone', async (
   expect(called('installNow')).toHaveBeenCalledTimes(1);
   expect(called('setByItself')?.mock.calls).toEqual([[false]]);
   expect(called('setUnfinishedWork')?.mock.calls).toEqual([[true]]);
+});
+
+test('the key of the owner signs the statement that the page shows', async () => {
+  const { ownerKey } = tsynapseNative;
+  const statement = {
+    ...{ action: 'test.action', subject: 'session-1', about: 'Fix the tests' },
+    ...{ computer: 'nDESK1CNTRL', computerName: 'desk', number: 'AAgQ', until: 1_767_323_045 },
+  };
+  const words = { title: 'desk', description: 'Fix the tests', cancel: 'Cancel' };
+  await ownerKey?.read();
+  expect(called('read')).toHaveBeenCalledTimes(1);
+  expect(await ownerKey?.create()).toEqual({ state: 'there' });
+  expect(await ownerKey?.sign(statement, words)).toEqual({ outcome: 'cancelled' });
+  expect(called('sign')?.mock.calls).toEqual([[statement, words]]);
 });

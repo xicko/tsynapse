@@ -1,3 +1,5 @@
+import type { OwnerKey } from './owner-key';
+
 export type HubAddressStore = {
   readonly get: () => string | null;
   readonly set: (hubUrl: string, before?: string) => void;
@@ -529,6 +531,7 @@ export type TsynapseNative = {
   readonly widgets: HomeWidgets | null;
   readonly bubbles: SessionBubbles | null;
   readonly tags: NfcTags | null;
+  readonly ownerKey: OwnerKey | null;
   readonly tiles: WakeTiles | null;
   readonly commandTile: CommandTile | null;
   readonly clipboard: PhoneClipboard | null;

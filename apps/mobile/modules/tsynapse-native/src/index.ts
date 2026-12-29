@@ -1,5 +1,6 @@
 import type { TsynapseNative } from './types';
 
+export type * from './owner-key';
 export type * from './types';
 
 export const tsynapseNative: TsynapseNative = {
@@ -21,6 +22,7 @@ export const tsynapseNative: TsynapseNative = {
   widgets: null,
   bubbles: null,
   tags: null,
+  ownerKey: null,
   tiles: null,
   commandTile: null,
   clipboard: null,

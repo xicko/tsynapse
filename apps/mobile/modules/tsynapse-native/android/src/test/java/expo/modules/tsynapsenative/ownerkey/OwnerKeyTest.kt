@@ -1,0 +1,72 @@
+package expo.modules.tsynapsenative.ownerkey
+
+import android.hardware.biometrics.BiometricPrompt
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.X509EncodedKeySpec
+
+@RunWith(RobolectricTestRunner::class)
+class OwnerKeyTest {
+  private val example = JSONObject(File("../../../../../server/internal/ownerkey/testdata/signed.json").readText())
+  private val publicKey = Base64.decode(example.getString("publicKey"), Base64.DEFAULT)
+  private val statement = example.getJSONObject("statement").let {
+    Statement(
+      action = it.getString("action"),
+      subject = it.getString("subject"),
+      about = it.getString("about"),
+      computer = it.getString("computer"),
+      computerName = it.getString("computerName"),
+      number = it.getString("number"),
+      until = it.getLong("until"),
+    )
+  }
+
+  @Test
+  fun `the phone signs what the computer checks`() {
+    assertEquals(example.getString("signedBytes"), statement.signedBytes().joinToString("") { "%02x".format(it) })
+    val isTrue = Signature.getInstance("SHA256withECDSA").run {
+      initVerify(KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(publicKey)))
+      update(statement.signedBytes())
+      verify(Base64.decode(example.getString("signature"), Base64.DEFAULT))
+    }
+    assertTrue(isTrue)
+  }
+
+  @Test
+  fun `the phone shows the code that the computer shows`() {
+    assertEquals(example.getString("code"), codeOf(publicKey))
+  }
+
+  @Test
+  fun `each use needs a fingerprint, no PIN is enough, and a new fingerprint ends the key`() {
+    val rules = rulesOfTheKey()
+    assertTrue(rules.isUserAuthenticationRequired)
+    assertEquals(0, rules.userAuthenticationValidityDurationSeconds)
+    assertEquals(KeyProperties.AUTH_BIOMETRIC_STRONG, rules.userAuthenticationType)
+    assertTrue(rules.isInvalidatedByBiometricEnrollment)
+    assertEquals(KeyProperties.PURPOSE_SIGN, rules.purposes)
+    assertArrayEquals(arrayOf(KeyProperties.DIGEST_SHA256), rules.digests)
+    assertEquals("secp256r1", (rules.algorithmParameterSpec as ECGenParameterSpec).name)
+  }
+
+  @Test
+  fun `too many wrong fingers are told apart from a no`() {
+    val answers = mutableListOf<Recognition>()
+    val prompt = listener(answers::add)
+    prompt.onAuthenticationError(BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT, null)
+    prompt.onAuthenticationError(BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED, null)
+    prompt.onAuthenticationFailed()
+    assertEquals(listOf(Recognition.Blocked, Recognition.Cancelled), answers)
+  }
+}
