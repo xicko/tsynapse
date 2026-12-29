@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/slowdisk"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -36,14 +37,9 @@ func completeFolder(ctx context.Context, body json.RawMessage) (nodelink.Termina
 	}
 	ctx, cancel := context.WithTimeout(ctx, folderPatience)
 	defer cancel()
-	answers := make(chan nodelink.TerminalFolderList, 1)
-	go func() { answers <- foldersBelow(ctx, account.HomeDir, request.Prefix) }()
-	select {
-	case answer := <-answers:
-		return answer, nil
-	case <-ctx.Done():
-		return nodelink.TerminalFolderList{}, nodelink.Errorf(nodelink.CodeUnavailable, "this folder answers too slowly")
-	}
+	return slowdisk.Ask(ctx, func() (nodelink.TerminalFolderList, error) {
+		return foldersBelow(ctx, account.HomeDir, request.Prefix), nil
+	})
 }
 
 func foldersBelow(ctx context.Context, home, prefix string) nodelink.TerminalFolderList {

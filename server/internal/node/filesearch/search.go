@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
+	"github.com/xicko/tsynapse/server/internal/node/slowdisk"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -35,16 +36,9 @@ func Handle(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any,
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	answers := make(chan nodelink.FoundFiles, 1)
-	go func() {
-		answers <- search(ctx, newCatch(wanted, account.HomeDir, repositories.Protected()), systemList())
-	}()
-	select {
-	case answer := <-answers:
-		return answer, nil
-	case <-ctx.Done():
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the disk of this computer answers too slowly")
-	}
+	return slowdisk.Ask(ctx, func() (any, error) {
+		return search(ctx, newCatch(wanted, account.HomeDir, repositories.Protected()), systemList()), nil
+	})
 }
 
 func search(ctx context.Context, caught *catch, system list) nodelink.FoundFiles {

@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/private"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/node/send"
+	"github.com/xicko/tsynapse/server/internal/node/slowdisk"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
 )
@@ -117,25 +118,13 @@ func (r *Requests) Take(ctx context.Context, hub string, body json.RawMessage) (
 }
 
 func (r *Requests) look(ctx context.Context, path string) (int64, error) {
-	type answer struct {
-		size int64
-		err  error
-	}
-	answers := make(chan answer, 1)
-	go func() {
+	return slowdisk.Ask(ctx, func() (int64, error) {
 		if err := r.refuseGuarded(path); err != nil {
-			answers <- answer{err: err}
-			return
+			return 0, err
 		}
 		size, err := send.Look(path)
-		answers <- answer{size: size, err: Explain(err)}
-	}()
-	select {
-	case found := <-answers:
-		return found.size, found.err
-	case <-ctx.Done():
-		return 0, nodelink.Errorf(nodelink.CodeUnavailable, "the disk of this computer answers too slowly")
-	}
+		return size, Explain(err)
+	})
 }
 
 func isPrivate(path string) bool {
