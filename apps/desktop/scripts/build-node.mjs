@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { commitName } from '../../../scripts/commit-name.cjs';
 import { licensesOfApp } from '../../../scripts/licenses/app.mjs';
+import { worksInAppImage } from '../../../scripts/licenses/appimage.mjs';
 import { worksInDesktop } from '../../../scripts/licenses/cargo.mjs';
 import { withLicenses } from '../../../scripts/licenses/go.mjs';
 import { markAsCache } from '../../../scripts/mark-cache.mjs';
@@ -28,7 +29,7 @@ for (const made of [binaries, join(crate, 'gen'), join(crate, 'permissions', 'au
   markAsCache(made);
 }
 writeFileSync(join(binaries, 'release'), release?.name ?? '');
-const parts = worksInDesktop({ folder: crate, triple });
+const parts = [...worksInDesktop({ folder: crate, triple }), ...worksInAppImage(triple)];
 writeFileSync(join(binaries, 'licenses.txt'), licensesOfApp(root, parts));
 
 console.log(`build tsyn for ${triple}`);

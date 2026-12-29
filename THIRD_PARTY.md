@@ -30,4 +30,4 @@ A finished program contains such libraries, so it brings their licenses along. T
 - The Android app has it as `assets/licenses.txt` in the APK, with its Android libraries and what is built into them: the C++ libraries inside React Native, those that decode pictures, and what the libraries of Google list themselves.
 - The iPhone app has it as `licenses.txt` in the app, with its pods and the same C++ libraries.
 
-One list is missing: the AppImage takes system libraries such as GTK along, and `licenses.txt` does not name them.
+The AppImage also takes system libraries such as GTK along. `linuxdeploy`, which packs it, puts the notice of each into `usr/share/doc` inside the AppImage, and `licenses.txt` has the standard texts to which these notices point. `tsynapse-linux-amd64.appimage --appimage-extract` unpacks both.

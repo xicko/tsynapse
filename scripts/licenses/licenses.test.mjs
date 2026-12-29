@@ -5,13 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { worksInAppImage } from './appimage.mjs';
 import { partsOfProgram } from './cargo.mjs';
 import { describeWorks } from './document.mjs';
 import { onceEach, partsInside, worksInArchives, worksInList, worksInParts } from './inside.mjs';
 import { librariesIn, worksInAndroid } from './maven.mjs';
 import { worksInIphone } from './pods.mjs';
 import { partsNamedIn, worksInReactNative } from './react-native.mjs';
-import { textsIn, textsUpTo } from './texts.mjs';
+import { standardTexts, textsIn, textsUpTo } from './texts.mjs';
 
 function folderWith(t, files) {
   const folder = mkdtempSync(join(tmpdir(), 'tsynapse-licenses-'));
@@ -54,6 +55,15 @@ test('a package without a text gets the standard one of each license it names', 
   assert.match(text, /MIT License/);
   assert.match(text, /ISC License/);
   assert.match(describeWorks([{ name: 'odd', version: '1', texts: [] }]), /brings no text/);
+});
+
+test('the AppImage brings each text to which the notices of its libraries point', () => {
+  const [libraries, ...others] = worksInAppImage('x86_64-unknown-linux-gnu');
+  assert.deepEqual(others, []);
+  const texts = standardTexts(libraries.terms);
+  assert.equal(texts.length, libraries.terms.split(' / ').length);
+  assert.match(describeWorks([libraries]), /GNU LESSER GENERAL PUBLIC LICENSE/i);
+  assert.deepEqual(worksInAppImage('aarch64-apple-darwin'), []);
 });
 
 test('a crate that only builds or tests the desktop app is not a part of it', () => {
