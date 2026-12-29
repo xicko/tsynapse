@@ -31,6 +31,7 @@ export function createFoldingHead({ least, onChange }: Options) {
   let isLow = false;
   let isFolded = false;
   let next = false;
+  let isArriving = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const lacksRoom = () => {
@@ -39,18 +40,18 @@ export function createFoldingHead({ least, onChange }: Options) {
     return conversation - sum(hidden) - (isFolded ? saved : 0) < least();
   };
 
+  const change = (wanted: boolean) => {
+    isFolded = wanted;
+    onChange(wanted);
+  };
+
   const plan = (wanted: boolean) => {
     if (wanted === next) return;
     next = wanted;
     clearTimeout(timer);
     if (wanted === isFolded) return;
-    timer = setTimeout(
-      () => {
-        isFolded = wanted;
-        onChange(wanted);
-      },
-      wanted ? foldsAfter : unfoldsAfter,
-    );
+    if (isArriving) change(wanted);
+    else timer = setTimeout(() => change(wanted), wanted ? foldsAfter : unfoldsAfter);
   };
 
   const isHeld = (wanted: boolean) =>
@@ -62,6 +63,12 @@ export function createFoldingHead({ least, onChange }: Options) {
   };
 
   return {
+    arrives: (arrives: boolean) => {
+      isArriving = arrives;
+      if (!arrives || next === isFolded) return;
+      clearTimeout(timer);
+      change(next);
+    },
     allow: (isAllowed: boolean) => {
       mayFold = isAllowed;
       decide();

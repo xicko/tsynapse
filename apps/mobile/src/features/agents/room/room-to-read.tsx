@@ -1,4 +1,4 @@
-import { growthOfLetters, hasLargeLetters, scale, UnseenWhile } from '@tsynapse/ui';
+import { growthOfLetters, hasLargeLetters, scale, UnseenWhile, useUnseen } from '@tsynapse/ui';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
@@ -51,7 +51,9 @@ export function RoomToRead({ hasRequest, children }: RoomToReadProps) {
   const [hasArrived, setHasArrived] = useState(false);
   const mayFold = hasRequest || hasLargeLetters();
   const isLow = useIsLow();
+  const isArriving = useUnseen() || !hasArrived;
 
+  useEffect(() => head.arrives(isArriving), [head, isArriving]);
   useEffect(() => head.allow(mayFold), [head, mayFold]);
   useEffect(() => head.page(isLow), [head, isLow]);
   useEffect(() => {

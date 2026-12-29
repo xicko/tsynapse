@@ -68,7 +68,7 @@ export { type MenuItem } from './menu/open-menu';
 export { showMenu } from './menu/show-menu';
 export { RestsWhen, useAwake } from './motion/awake';
 export { afterTwoFrames } from './motion/after-two-frames';
-export { UnseenWhile } from './motion/unseen';
+export { UnseenWhile, useUnseen } from './motion/unseen';
 export { useInView } from './motion/in-view';
 export { type RingState } from './motion/ring-marks';
 export { createSight, InSight } from './motion/sight';

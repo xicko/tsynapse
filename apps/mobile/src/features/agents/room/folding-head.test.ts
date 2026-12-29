@@ -63,6 +63,20 @@ test('a site that starts while the head is folded does not unfold it for a momen
   expect(seen).toEqual([true]);
 });
 
+test('folds and unfolds at once while the page is not seen yet', () => {
+  const { head, seen, layOut } = busySession();
+  head.arrives(true);
+  layOut(300);
+  expect(seen).toEqual([true]);
+  layOut(100);
+  expect(seen).toEqual([true, false]);
+  head.arrives(false);
+  layOut(300);
+  expect(seen).toEqual([true, false]);
+  pass(foldsAfter);
+  expect(seen).toEqual([true, false, true]);
+});
+
 test('counts what scrolls above the field as taken', () => {
   const { head, seen } = busySession();
   head.conversation(130);
