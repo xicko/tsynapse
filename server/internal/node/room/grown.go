@@ -16,7 +16,7 @@ import (
 const (
 	countsAsNew   = 7 * 24 * time.Hour
 	searchAgain   = 24 * time.Hour
-	longestSearch = 2 * time.Minute
+	longestSearch = time.Hour
 	leastGrown    = 5e9
 	entriesAtOnce = 500
 )

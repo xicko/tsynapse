@@ -140,7 +140,7 @@ Every disk is checked in the same way (`diskspace`), on the hub and on the compu
 
 A computer measures the disk with the home folder, and on Windows also the system disk. **Linux in WSL also measures the Windows drive that contains its virtual disk.** Linux itself reports the maximum size of that file, so it can show hundreds of free GB until the drive is full and every program stops. If a computer goes offline with a full disk, the problem stays open for 3 days, because it may be the reason.
 
-**While little is left in the home folder, its computer looks for the folder that grew** (`node/room/grown.go`): once a day, for at most 2 minutes, and never while there is enough room. It adds up the files that were created in the last 7 days and names the deepest folder that holds most of them, from 5 GB on. Only the owner of the computer [can read which one it is](../security.md#nodes). It does not find:
+**While little is left in the home folder, its computer looks for the folder that grew** (`node/room/grown.go`): once a day, one file after the other for at most an hour, and never while there is enough room. A search that takes longer names nothing. It adds up the files that were created in the last 7 days and names the deepest folder that holds most of them, from 5 GB on. Only the owner of the computer [can read which one it is](../security.md#nodes). It does not find:
 
 - **an old file that keeps growing,** because only the time of its creation counts,
 - **anything outside of the home folder,** such as the Windows drive below WSL,
