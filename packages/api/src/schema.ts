@@ -10276,6 +10276,8 @@ export interface components {
        * @description The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none
        */
       readonly chatId?: string;
+      /** @description The one-time code in its text, without spaces, so that an app can offer to copy it */
+      readonly code?: string;
       readonly conversation?: string;
       /**
        * Format: uuid

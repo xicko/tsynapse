@@ -213,7 +213,9 @@ test('names an app without a name by its id and a device that is gone', async ()
 });
 
 test('copies a one-time code without opening the notification', async () => {
-  stored = [mirrored('2', { title: 'Bank', body: 'Your code is 482913. Never share it.' })];
+  stored = [
+    mirrored('2', { title: 'Bank', body: 'Your code is 482913. Never share it.', code: '482913' }),
+  ];
   renderWithHub(hub, <NotificationsScreen />);
   fireEvent.press(await screen.findByRole('button', { name: 'Copy 482 913' }));
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
@@ -223,7 +225,7 @@ test('copies a one-time code without opening the notification', async () => {
 
 test('hides the copied text of a message only when it holds a one-time code', async () => {
   stored = [
-    mirrored('2', { title: 'Bank', body: 'Your code is 482913. Never share it.' }),
+    mirrored('2', { title: 'Bank', body: 'Your code is 482913. Never share it.', code: '482913' }),
     mirrored('1', { appId: 'com.example.mail' }),
   ];
   renderWithHub(hub, <NotificationsScreen />);
@@ -500,7 +502,7 @@ test('makes a rule from a notification with its app and a few words of its title
 
 test.each(['light', 'dark'] as const)('every text is readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
-  stored = [mirrored('2'), mirrored('1', { body: 'Your code is 482913' })];
+  stored = [mirrored('2'), mirrored('1', { body: 'Your code is 482913', code: '482913' })];
   await open();
   await waitFor(() =>
     expect(screen.queryByLabelText('Loading notifications…')).not.toBeOnTheScreen(),

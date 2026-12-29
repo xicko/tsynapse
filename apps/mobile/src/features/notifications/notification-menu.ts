@@ -9,7 +9,6 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import type { NotificationApp } from './notification-filter';
 import { appNameOf } from './notification-text';
-import { oneTimeCodeOf } from './one-time-code';
 
 type NotificationMenu = {
   readonly notification: Notification;
@@ -22,9 +21,6 @@ type NotificationMenu = {
 
 export const textOf = ({ title, body }: Pick<Notification, 'title' | 'body'>) =>
   [title, body].filter(Boolean).join('\n');
-
-export const holdsCode = (notification: Pick<Notification, 'title' | 'body'>) =>
-  oneTimeCodeOf(textOf(notification)) !== undefined;
 
 export const blockLabelOf = ({ channelId }: Pick<Notification, 'channelId'>) =>
   channelId ? t`Block this kind` : t`Block this app`;
@@ -70,7 +66,7 @@ export function notificationMenu({
       label: t`Copy text`,
       icon: Copy,
       run: () =>
-        void copyText(textOf(notification), t`Text`, { isSecret: holdsCode(notification) }),
+        void copyText(textOf(notification), t`Text`, { isSecret: notification.code !== undefined }),
     },
     { name: 'choose', label: t`Select`, icon: ListChecks, run: onChoose },
     { name: 'only', label: t`Only this app`, icon: Filter, run: () => onOnly(app) },

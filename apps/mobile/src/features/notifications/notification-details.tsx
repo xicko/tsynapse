@@ -11,7 +11,7 @@ import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
-import { blockLabelOf, holdsCode, makeRuleOf, textOf } from './notification-menu';
+import { blockLabelOf, makeRuleOf, textOf } from './notification-menu';
 import { appNameOf, conversationOf } from './notification-text';
 import { appIdsOf, devicesOf, dismissedAtOf, idsOfMessage } from './same-message';
 
@@ -72,7 +72,7 @@ export function NotificationActions({
       <CopyButton
         label={t`Copy text`}
         text={textOf(notification)}
-        isSecret={holdsCode(notification)}
+        isSecret={notification.code !== undefined}
       />
       <Button icon={Filter} onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}>
         {t`Only this app`}

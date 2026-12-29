@@ -168,6 +168,7 @@ func toNotification(row store.ListNotificationsRow) Notification {
 		DeviceID:    row.DeviceID,
 		DismissedAt: row.DismissedAt,
 		Silent:      row.Silent,
+		Code:        loginCodeIn(row.Title, row.Body),
 	}
 	if notification.AppName == "" && row.KnownAppName != nil {
 		notification.AppName = *row.KnownAppName

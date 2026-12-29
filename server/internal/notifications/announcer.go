@@ -215,6 +215,10 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, item arrival) core.Message {
 	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
 	key, text, shows := a.chats.add(sender.DeviceID, item)
+	data := map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID}
+	if code := loginCodeIn(item.content.Title, item.content.Body); code != "" {
+		data["code"] = code
+	}
 	return core.Message{
 		Title:           wording.AsIs(core.CallerName(ctx, a.devices, sender) + ": " + app),
 		Body:            wording.AsIs(text),
@@ -225,7 +229,7 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 		OnComputers:     true,
 		HappenedAt:      item.content.PostedAt,
 		ExpiresAt:       a.now().Add(copyUsefulFor),
-		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID},
+		Data:            data,
 		Shows:           shows,
 		ExcludeDeviceID: sender.DeviceID,
 	}

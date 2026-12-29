@@ -42,6 +42,8 @@ type Notification struct {
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
 	Silent      bool       `json:"silent,omitempty" doc:"True when no other device shows a message for it, because it made no sound on its own one or a rule only collects it"`
 
+	Code string `json:"code,omitempty" doc:"The one-time code in its text, without spaces, so that an app can offer to copy it"`
+
 	NotificationOffer
 
 	ChatID string             `json:"chatId,omitempty" format:"uuid" doc:"The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none"`

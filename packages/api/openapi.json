@@ -11999,6 +11999,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "code": {
+            "description": "The one-time code in its text, without spaces, so that an app can offer to copy it",
+            "type": "string"
+          },
           "conversation": {
             "maxLength": 1000,
             "type": "string"
