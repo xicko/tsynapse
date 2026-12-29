@@ -16,11 +16,8 @@ private const val HEADER_HEIGHT = 60f
 private const val ROW_HEIGHT = 48f
 private const val NOTE_HEIGHT = 32f
 private const val AROUND_NOTE = 6f
-private const val TITLE_HEIGHT = 48f
 private const val NOTE_LINE = 17f
-private const val TITLE_LINE = 19f
 private const val WIDE = 220f
-private const val ROOM_FOR_TITLE_AND_SUMMARY = 200f
 private const val TWO_LINES = 37f
 private const val AROUND_LINES = 10f
 
@@ -43,56 +40,66 @@ internal class WidgetPainter(
   fun devices(state: WidgetState, size: SizeF, chosen: Set<String>): RemoteViews {
     val all = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
     val devices = all.filter { it.id in chosen }.ifEmpty { all }
-    val frame = frame(WidgetSource.DEVICES, state, size, R.string.tsynapse_widget_devices)
+    val header = header(state, size, R.string.tsynapse_widget_devices)
+    val frame = frame(WidgetSource.DEVICES, header)
     if (devices.isNotEmpty()) {
       val online = devices.count { it.online }
       frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_online, online))
     }
-    return frame.fill(devices.map(::row), state, size, R.string.tsynapse_widget_no_devices)
+    return frame.fill(devices.map(::row), state, size, header, R.string.tsynapse_widget_no_devices)
   }
 
   fun requests(state: WidgetState, size: SizeF): RemoteViews {
     val requests = (state as? WidgetState.Known)?.listing?.requests(now()).orEmpty()
-    val frame = frame(WidgetSource.REQUESTS, state, size, R.string.tsynapse_widget_requests)
+    val header = header(state, size, R.string.tsynapse_widget_requests)
+    val frame = frame(WidgetSource.REQUESTS, header)
     if (requests.isNotEmpty()) {
       frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_waiting, requests.size))
     }
-    return frame.fill(requests.map(::row), state, size, R.string.tsynapse_widget_no_requests)
+    return frame.fill(requests.map(::row), state, size, header, R.string.tsynapse_widget_no_requests)
   }
 
   fun commands(state: WidgetState, size: SizeF): RemoteViews {
     val commands = (state as? WidgetState.Known)?.listing?.commands().orEmpty()
-    val frame = frame(WidgetSource.COMMANDS, state, size, R.string.tsynapse_widget_commands)
-    return frame.fill(commands.map(::row), state, size, R.string.tsynapse_widget_no_commands)
+    val header = header(state, size, R.string.tsynapse_widget_commands)
+    val frame = frame(WidgetSource.COMMANDS, header)
+    return frame.fill(commands.map(::row), state, size, header, R.string.tsynapse_widget_no_commands)
   }
 
-  internal fun frame(source: WidgetSource, state: WidgetState, size: SizeF, @StringRes title: Int): RemoteViews {
-    val takenAt = (state as? WidgetState.Known)?.listing?.takenAt?.takeIf { it > 0 }
-    return layout(R.layout.tsynapse_widget).apply {
-      setTextViewText(R.id.tsynapse_widget_title, text(title))
-      setTextViewText(R.id.tsynapse_widget_time, takenAt?.takeIf { widthForWords(size) >= WIDE }?.let(::clock).orEmpty())
-      setOnClickPendingIntent(R.id.tsynapse_widget_refresh, refreshIntent(context, source))
-      setOnClickPendingIntent(android.R.id.background, openAppIntent(context, "widget-$source", pageOf(source)))
-    }
+  internal fun header(state: WidgetState, size: SizeF, @StringRes title: Int, buttons: Int = 1): WidgetHeader {
+    val takenAt = (state as? WidgetState.Known)?.listing?.takenAt?.takeIf { it > 0 && widthForWords(size) >= WIDE }
+    return WidgetHeader(context, text(title), takenAt?.let(::clock).orEmpty(), size, buttons)
+  }
+
+  internal fun frame(source: WidgetSource, header: WidgetHeader): RemoteViews = layout(R.layout.tsynapse_widget).apply {
+    setTextViewText(R.id.tsynapse_widget_title, header.title)
+    setTextViewText(R.id.tsynapse_widget_time, header.time)
+    if (header.time.isEmpty()) setViewVisibility(R.id.tsynapse_widget_time, View.GONE)
+    setOnClickPendingIntent(R.id.tsynapse_widget_refresh, refreshIntent(context, source))
+    setOnClickPendingIntent(android.R.id.background, openAppIntent(context, "widget-$source", pageOf(source)))
   }
 
   internal fun RemoteViews.fill(
     rows: List<RemoteViews>,
     state: WidgetState,
     size: SizeF,
+    header: WidgetHeader,
     @StringRes nothing: Int,
     rowHeight: Float = ROW_HEIGHT,
+    withoutRoom: String? = null,
   ): RemoteViews {
     val problem = problemOf(state)
     val room = size.height - HEADER_HEIGHT
-    val withoutNote = (room / rowHeight).toInt()
-    val fits = problem == null && rows.size <= withoutNote
-    val shown = if (fits) rows else rows.take(((room - NOTE_HEIGHT) / rowHeight).toInt().coerceAtLeast(0))
+    val withoutNote = (room / rowHeight).toInt().coerceAtLeast(0)
+    val withNote = ((room - NOTE_HEIGHT) / rowHeight).toInt().coerceAtLeast(0)
+    val needsNoNote = problem == null && (rows.size <= withoutNote || withNote == 0)
+    val shown = rows.take(if (needsNoNote) withoutNote else withNote)
     val hidden = rows.size - shown.size
     val note = when {
       problem != null -> problem
       rows.isEmpty() -> text(nothing)
-      hidden > 0 && shown.isNotEmpty() -> text(R.string.tsynapse_widget_more, hidden)
+      shown.isEmpty() -> withoutRoom?.takeIf { room >= NOTE_HEIGHT }
+      hidden > 0 && !needsNoNote -> text(R.string.tsynapse_widget_more, hidden)
       else -> null
     }
     removeAllViews(R.id.tsynapse_widget_rows)
@@ -100,32 +107,20 @@ internal class WidgetPainter(
     when {
       note == null -> setViewVisibility(R.id.tsynapse_widget_note, View.GONE)
 
-      room < NOTE_HEIGHT -> sayInTheHeader(note, size)
+      room < NOTE_HEIGHT -> {
+        setViewVisibility(R.id.tsynapse_widget_note, View.GONE)
+        header.say(note, this)
+      }
 
       else -> {
         show(R.id.tsynapse_widget_note, note)
-        setInt(R.id.tsynapse_widget_note, "setMaxLines", linesIn(room - shown.size * rowHeight - AROUND_NOTE, NOTE_LINE))
+        setInt(R.id.tsynapse_widget_note, "setMaxLines", context.linesIn(room - shown.size * rowHeight - AROUND_NOTE, NOTE_LINE))
       }
     }
     return this
   }
 
-  internal fun RemoteViews.sayInTheHeader(words: String, size: SizeF) {
-    setViewVisibility(R.id.tsynapse_widget_note, View.GONE)
-    if (hasRoomForSummary(size)) {
-      setTextViewText(R.id.tsynapse_widget_summary, words)
-    } else {
-      setTextViewText(R.id.tsynapse_widget_title, words)
-      setInt(R.id.tsynapse_widget_title, "setMaxLines", linesIn(TITLE_HEIGHT, TITLE_LINE))
-    }
-  }
-
-  internal fun hasRoomForSummary(size: SizeF): Boolean = widthForWords(size) >= ROOM_FOR_TITLE_AND_SUMMARY
-
   internal fun widthForWords(size: SizeF): Float = size.width / maxOf(1f, context.resources.configuration.fontScale)
-
-  private fun linesIn(height: Float, line: Float): Int =
-    (height / (line * context.resources.configuration.fontScale)).toInt().coerceIn(1, 2)
 
   private fun problemOf(state: WidgetState): String? = when (state) {
     WidgetState.NoHub -> text(R.string.tsynapse_widget_no_hub)

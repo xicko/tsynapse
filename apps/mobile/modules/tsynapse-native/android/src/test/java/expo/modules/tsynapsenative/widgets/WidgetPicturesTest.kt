@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.widgets
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
@@ -12,6 +13,7 @@ import android.widget.ImageView
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.core.graphics.createBitmap
+import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.testing.context
 import org.json.JSONArray
@@ -35,6 +37,7 @@ private val sizes = listOf(110 to 60, 110 to 110, 180 to 110, 250 to 60, 300 to 
   SizeF(width.toFloat(), height.toFloat())
 }
 private const val PRESSED_EASILY = 48
+private const val ROOM_BELOW_THE_HEADER = 110f
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,6 +75,7 @@ class WidgetPicturesTest {
   }
 
   private fun everywhere(name: String, paint: (WidgetPainter, SizeF) -> Map<String, RemoteViews>) {
+    SystemClock.setCurrentTimeMillis(now)
     looks.forEach { (look, qualifiers) ->
       listOf(1f, 1.5f).forEach { fontScale ->
         RuntimeEnvironment.setQualifiers(qualifiers)
@@ -103,7 +107,21 @@ class WidgetPicturesTest {
     view.draw(Canvas(bitmap))
     File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     (view as ViewGroup).check(name, density)
+    if (size.height >= ROOM_BELOW_THE_HEADER) expect(view.saysSomethingBelowTheHeader(), "$name: is empty below its header")
+    if ("-some-" in name && name.endsWith("-1.0")) {
+      val title = view.findViewById<TextView>(R.id.tsynapse_widget_title)
+      val summary = view.findViewById<TextView>(R.id.tsynapse_widget_summary)
+      listOf(title, summary).filter { it.visibility == View.VISIBLE }.forEach {
+        expect(!it.isShortened(), "$name: ${describe(it)} is shortened")
+      }
+    }
   }
+
+  private fun View.saysSomethingBelowTheHeader() =
+    findViewById<ViewGroup>(R.id.tsynapse_widget_rows).childCount > 0 ||
+      findViewById<View>(R.id.tsynapse_widget_note).visibility == View.VISIBLE
+
+  private fun TextView.isShortened() = layout?.let { it.getEllipsisCount(it.lineCount - 1) > 0 } == true
 
   private fun ViewGroup.check(name: String, density: Float) {
     (0 until childCount).map(::getChildAt).filter { it.visibility == View.VISIBLE }.forEach { child ->
