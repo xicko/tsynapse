@@ -86,6 +86,7 @@ func TestAnAgentAtItsLimitHandsItsTaskOver(t *testing.T) {
 	b.compared(first)
 	doing := state(4, 1, stateWorking)
 	doing.Tasks = &nodelink.AgentTasks{Whole: true, Items: []nodelink.AgentTask{{ID: "1", Text: "write the parser", State: nodelink.TaskDone}, {ID: "2", Text: "write its tests", State: nodelink.TaskWorking}}}
+	doing.Goal = &nodelink.AgentGoal{Text: "every test passes", State: nodelink.GoalLimited}
 	resets := b.reset()
 	b.deliver(first, doing, said(5, "the parser is done"), nodelink.AgentEvent{Number: 6, Run: 1, Kind: "prompt", Text: "use tabs"}, limited(7, stateWorking, resets))
 	b.handOver()
@@ -99,7 +100,7 @@ func TestAnAgentAtItsLimitHandsItsTaskOver(t *testing.T) {
 		t.Fatalf("the next agent started with %+v", started)
 	}
 	place := 0
-	for _, part := range []string{handOverOpening + ", Claude Code.", "fix the private bug", "use tabs", "the parser is done", "- [x] write the parser\n- [~] write its tests", "- parser.go\n- parser_test.go\n- and 3 more"} {
+	for _, part := range []string{handOverOpening + ", Claude Code.", "fix the private bug", "use tabs", "the parser is done", "# The goal that the owner set\n\nevery test passes", "- [x] write the parser\n- [~] write its tests", "- parser.go\n- parser_test.go\n- and 3 more"} {
 		found := strings.Index(started.Prompt[place:], part)
 		if found < 0 {
 			t.Fatalf("%q is missing or in the wrong place of\n%s", part, started.Prompt)

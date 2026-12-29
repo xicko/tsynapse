@@ -68,6 +68,7 @@ func (s *Service) earlierWork(ctx context.Context, next, before store.AgentSessi
 		section("What the owner wrote later", strings.Join(lastWords(words, kindPrompt, requestsPassed), "\n\n")),
 		section("What the manager of the project, another agent, wrote later", strings.Join(lastWords(words, managerPrompt, requestsPassed), "\n\n")),
 		section("The last answers of "+name, strings.Join(lastWords(words, "message", answersPassed), "\n\n")),
+		section("The goal that the owner set", goalLines(before)),
 		section("The list of tasks of "+name, taskLines(keptTasks(before))),
 		section("Files that changed since "+name+" began", fileLines(changed)),
 	}, nil

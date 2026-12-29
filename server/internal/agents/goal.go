@@ -124,3 +124,11 @@ func (c *change) hasHaltedGoal() bool {
 	kept := goalOf(c.session)
 	return kept != nil && kept.State == nodelink.GoalHalted
 }
+
+func goalLines(row store.AgentSession) string {
+	kept := goalOf(row)
+	if kept == nil || kept.hasEnded() {
+		return ""
+	}
+	return paragraphs(kept.Text, "Do not stop before it is reached, unless you need the owner.")
+}
