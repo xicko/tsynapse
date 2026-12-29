@@ -3,6 +3,7 @@ const { againWhatFailed } = require('@tsynapse/ui/jest/again');
 const { inTurn } = require('@tsynapse/ui/jest/in-turn');
 
 const moduleNameMapper = {
+  ...base.moduleNameMapper,
   '^@/(.*)$': '<rootDir>/src/$1',
   '^tsynapse-native$': '<rootDir>/modules/tsynapse-native/src/index',
   '\\.wasm$': '<rootDir>/src/testing/empty.js',

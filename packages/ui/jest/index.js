@@ -30,6 +30,7 @@ module.exports = {
   maxWorkers: 4,
   workerIdleMemoryLimit: '1GB',
   resolver: require.resolve('./resolver'),
+  moduleNameMapper: { '^stacktrace-js$': require.resolve('./call-files') },
   testMatch: ['**/*.test.ts?(x)'],
   setupFilesAfterEnv: ['./in-time', './standing-clock', './in-english', './setup'].map((file) =>
     require.resolve(file),

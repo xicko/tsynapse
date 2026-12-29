@@ -1,0 +1,12 @@
+diff --git a/build/helpers/accessibility.js b/build/helpers/accessibility.js
+index 4c91a9c14149b1a05b16e1bc9d242ebb8c429770..d14b9c00dd24384c96809f6dd4f255bde6923650 100644
+--- a/build/helpers/accessibility.js
++++ b/build/helpers/accessibility.js
+@@ -79,6 +79,7 @@ function isSubtreeInaccessible(element) {
+ 
+   // iOS: accessibilityViewIsModal or aria-modal
+   // See: https://reactnative.dev/docs/accessibility#accessibilityviewismodal-ios
++  if (!(0, _componentTree.isHostElement)(element)) return false;
+   const hostSiblings = (0, _componentTree.getHostSiblings)(element);
+   if (hostSiblings.some(sibling => computeAriaModal(sibling))) {
+     return true;
