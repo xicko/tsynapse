@@ -141,7 +141,7 @@ func TestTheWayBackNeverWidensARule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := fs.ReadFile(migrations, "20261229050821_notifications_with_text.sql")
+	content, err := fs.ReadFile(migrations, "20261229000013_notifications_with_text.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
