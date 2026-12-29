@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -107,6 +108,26 @@ func (s *Service) tellStoppedLoops(ctx context.Context, session store.AgentSessi
 		})
 	})
 	return err
+}
+
+func (s *Service) leaveLoops(ctx context.Context, session store.AgentSession) (store.AgentSession, error) {
+	if session.ForkedFrom == nil {
+		return session, nil
+	}
+	source, err := s.find(ctx, *session.ForkedFrom)
+	if err != nil {
+		return session, err
+	}
+	left := keptStopped(source)
+	for _, loop := range keptLoops(source) {
+		left = append(left, stoppedLoop{AgentLoop: loop.Clipped()})
+	}
+	if len(left) == 0 {
+		return session, nil
+	}
+	return s.change(ctx, session.ID, func(_ context.Context, made *change) error {
+		return errors.Join(made.keepStopped(left), made.expectStoppedAgain(), made.carryStopped())
+	})
 }
 
 func (s *Service) tellAllStoppedLoops(ctx context.Context) error {

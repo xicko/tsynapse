@@ -214,6 +214,11 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 	if err != nil {
 		return session, err
 	}
+	if asked.fork != nil {
+		if session, err = s.leaveLoops(ctx, session); err != nil {
+			return session, err
+		}
+	}
 	given := s.roleAtStart(ctx, session)
 	hasForgotten, err := s.goesOnFromEarlier(ctx, session)
 	if err != nil {

@@ -96,6 +96,31 @@ func TestALoopThatTheOwnerStopsStaysStopped(t *testing.T) {
 	}
 }
 
+func TestTheLoopsOfASessionDoNotFollowIntoItsFork(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	node, id := b.forks(), b.startOne().ID
+	_, newest := b.twoAnswers(id)
+	kept, stopped := b.hourly("kept", 2*time.Hour), b.hourly("stopped", time.Hour)
+	b.deliver(id, looping(9, 1, stopped, kept))
+	b.hearsStops(nil)
+	b.stopLoop(id, b.session(id).Loops[0].ID)
+	answer := b.forkFrom(id, newest, "another way")
+	coretest.WantStatus(t, answer.Code, http.StatusCreated)
+	made := coretest.Decode[AgentSession](t, answer.Body.Bytes())
+	if left := node.started[0].StoppedLoops; len(left) != 2 || left[0].ID != "stopped" || left[1].ID != "kept" {
+		t.Fatalf("the fork starts without the loops %+v", left)
+	}
+	stopped.Stopped, kept.Stopped = true, true
+	b.deliver(made.ID, state(1, 1, stateWorking), looping(2, 1, stopped, kept), state(3, 1, stateIdle))
+	if loops := b.session(made.ID).Loops; len(loops) != 0 {
+		t.Fatalf("the fork shows %+v", loops)
+	}
+	if loops := b.session(id).Loops; len(loops) != 1 || loops[0].Prompt != kept.Prompt {
+		t.Fatalf("the first session shows %+v", loops)
+	}
+}
+
 func TestAComputerHearsLaterThatALoopWasStopped(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
