@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { basename } from 'node:path';
 
 const module = 'github.com/xicko/tsynapse';
 const migrations = 'server/internal/database/migrations';
@@ -28,21 +29,32 @@ export function findForbiddenImports(sources) {
     );
 }
 
-const versionOf = (file) => /(\d+)[^/]*\.sql$/.exec(file)?.[1] ?? '';
-
 const isOnMain = (file) =>
   `${file}: is on main, so a hub may have run it already, and none runs it twice. ` +
   'Take the change back and write a new migration.';
 
-const problemOfTime = (file, twin) => {
-  const reason = twin ? `has the time of ${twin}` : 'has a time without seconds';
-  return (
-    `${file}: ${reason}. Two branches that think of a time think of the same one. ` +
-    'Give it the time of now: date +%Y%m%d%H%M%S'
-  );
-};
+export function findMiscounted(files, ofMain = []) {
+  const days = new Map();
+  for (const file of files) {
+    const [day, number] = [basename(file).slice(0, 8), Number(basename(file).slice(8, 14))];
+    days.set(day, [...(days.get(day) ?? []), { file, number, isNew: !ofMain.includes(file) }]);
+  }
+  return [...days].flatMap(([day, given]) => {
+    let count = 0;
+    const strays = given
+      .toSorted((one, other) => one.number - other.number || one.isNew - other.isNew)
+      .filter(({ number }) => number !== count + 1 || !(count += 1));
+    return strays.map(({ file }) => {
+      const free = `${day}${String((count += 1)).padStart(6, '0')}`;
+      return (
+        `${file}: its number has to be ${free}. The migrations of a day are counted from ` +
+        '000001, in the order in which they come to main. No name carries a time of day.'
+      );
+    });
+  });
+}
 
-export function findWrongMigrations(folder) {
+export function checkMigrations(folder) {
   const git = (...given) => {
     const { status, stdout } = spawnSync('git', given, { cwd: folder, encoding: 'utf8' });
     return status === 0 ? stdout.trim() : undefined;
@@ -51,19 +63,17 @@ export function findWrongMigrations(folder) {
     git(...given, '--', migrations)
       .split('\n')
       .filter(Boolean);
+  const listed = (tree) => filesOf('ls-tree', '-r', '--name-only', tree);
+  const present = filesOf('ls-files');
   const base = git('merge-base', 'HEAD', 'origin/main');
-  if (!base) return undefined;
+  if (!base) return { isCompared: false, wrong: findMiscounted(present) };
+  const miscounted = findMiscounted(present, listed('origin/main'));
+  if (findMiscounted(listed(base)).length > 0) return { isCompared: false, wrong: miscounted };
   const against = ['diff', '--name-only', '--no-renames'];
-  const all = filesOf('ls-files');
   const unlikeMain = new Set(filesOf(...against, 'origin/main'));
-  return [
-    ...filesOf(...against, '--diff-filter=MDT', base)
-      .filter((file) => unlikeMain.has(file))
-      .map(isOnMain),
-    ...filesOf(...against, '--diff-filter=A', 'origin/main').flatMap((file) => {
-      const version = versionOf(file);
-      const twin = all.find((other) => other !== file && versionOf(other) === version);
-      return twin || version.endsWith('00') ? [problemOfTime(file, twin)] : [];
-    }),
-  ];
+  const changed = filesOf(...against, '--diff-filter=MDT', base);
+  return {
+    isCompared: true,
+    wrong: [...changed.filter((file) => unlikeMain.has(file)).map(isOnMain), ...miscounted],
+  };
 }

@@ -18,7 +18,7 @@ The hub, the nodes, the phones and the desktop apps never all run the same versi
 | **An API request** | The new field is optional. An older hub rejects it with 422, so the app only sends it when it is used, and then says that the hub needs an update |
 | **The node link** | The new field has `omitempty`, because the other side may not support it. Both sides ignore unknown fields |
 | **The node link, when ignoring the field would be unsafe** | Add a separate method, such as `agent.startPlanned`. An older node answers `unknown_method` instead of running without the restriction |
-| **The database** | Add tables and columns. A migration that is not compatible with the previous version declares it with `INSERT INTO breaking_migrations (version) VALUES (<its own timestamp>);`. A test detects the common cases. Never change or rename a released migration, because restoring a backup of that version needs it |
+| **The database** | Add tables and columns. A migration that is not compatible with the previous version declares it with `INSERT INTO breaking_migrations (version) VALUES (<its own number>);`. A test detects the common cases. Never change or rename a released migration, because restoring a backup of that version needs it |
 
 ## Removing
 
@@ -40,6 +40,6 @@ This detects a column that was dropped without the declaration above. The databa
 `pnpm check:contract` compares the API contract, `packages/api/openapi.json`, and the node link contract, `server/internal/linkcontract/link.json`, with the last release. It takes a few seconds, and `pnpm check:scripts` includes it. It uses [`oasdiff`](https://github.com/oasdiff/oasdiff) for both. The files in `scripts/contract` override its severity levels.
 
 - **The last release** is the newest tag `v*` or `released/*` that is an ancestor of the current commit. `pnpm release --install` sets `released/<version>` on the computer where it runs. Without a tag, the merge base with `origin/main` is used.
-- **The migrations** of the last release have to be unchanged. Otherwise the hub may refuse every backup of that version, because its schema differs from the one that the migrations create now. Fix a migration with a new migration. Without a tag this is not checked.
+- **The migrations** of the last release have to be unchanged. Otherwise the hub may refuse every backup of that version, because its schema differs from the one that the migrations create now. Fix a migration with a new migration. Without a tag this is not checked, and neither is a release whose migrations are not counted yet.
 - **The node link** is described in `methods.go`: request, response and stream of each method. `make generate` writes `link.json`, and fails when a method or a type is missing. It also contains the enum values of the link, such as `sleep` or `unavailable`.
 - **Not covered:** values that are not constants of the link, such as the event kinds of an agent, and changes in the meaning of a field. The Kotlin code and the Go programs that call the API without a generated client are not covered either.

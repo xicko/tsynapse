@@ -31,11 +31,17 @@ make lint PACKAGES=./internal/devices       # its lint, also for the other syste
 | `cmd/tsyn` | the program |
 | `cmd/link-contract`, `cmd/macos-minimum` | tools for the build: one describes the link between hub and node, one reads which macOS a program needs |
 | `internal` | everything else. Names that do not say what is inside are explained in [architecture.md](../docs/architecture.md#the-server) |
-| `internal/database/migrations` | the tables, one file for each change |
+| `internal/database/migrations` | the tables, one file for each change, see [below](#a-new-migration) |
 | `monterey` | older versions of the libraries for macOS 12, which is called Monterey. The code is the same, see [macos-12.md](../docs/macos-12.md) |
 | `tools` | the versions of the linter, sqlc and other tools, apart from the libraries of `tsyn` |
 | `compose.dev.yml` | two databases: one for the hub on your computer, and a faster one for the tests, which is empty after each start |
 | `program-sizes.json` | the size of `tsyn` in MB on each system. `make cross` fails when it grows by more than 2 MB |
+
+## A new migration
+
+The name is `<day><counter>_<words>.sql`: today in UTC, then six digits that count the migrations of this day. After `20260104000002` comes `20260104000003`, and the first of the next day is `20260105000001`. Never put a time of day there.
+
+When another branch brings the same number to main first, yours gets the next one. `node scripts/check-shape.mjs` names it, and it runs before each commit and in `make lint`.
 
 ## What may look strange
 

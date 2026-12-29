@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { findForbiddenImports, findWrongMigrations } from './shape.mjs';
+import { checkMigrations, findForbiddenImports, findMiscounted } from './shape.mjs';
 import { withoutRepository } from './verify/tools.mjs';
 
 const internal = 'github.com/xicko/tsynapse/server/internal';
@@ -55,56 +55,70 @@ test('a migration of main stays as it is, and a new one may change', (t) => {
       stdio: 'pipe',
     });
   const migrations = join(folder, 'server/internal/database/migrations');
-  const write = (name, text) => writeFileSync(join(migrations, name), text);
-  const names = () => findWrongMigrations(folder).map((line) => /(\d+)\.sql/.exec(line)[1]);
+  const nameOf = (number) => `2026010100000${number}.sql`;
+  const write = (number, text) => writeFileSync(join(migrations, nameOf(number)), text);
+  const names = () =>
+    checkMigrations(folder).wrong.map((line) => Number(/(\d+)\.sql/.exec(line)[1]) % 10);
   mkdirSync(migrations, { recursive: true });
-  for (const name of ['1.sql', '2.sql', '3.sql']) write(name, 'SELECT 1;\n');
+  for (const number of [1, 2, 3]) write(number, 'SELECT 1;\n');
   git('init', '--quiet', '--initial-branch=main');
   git('add', '.');
   git('commit', '--quiet', '--message=first');
-  assert.equal(findWrongMigrations(folder), undefined);
+  assert.deepEqual(checkMigrations(folder), { isCompared: false, wrong: [] });
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
 
-  write('4.sql', 'SELECT 4;\n');
+  write(4, 'SELECT 4;\n');
   git('add', '.');
   git('commit', '--quiet', '--message=second');
-  write('4.sql', 'SELECT 5;\n');
-  assert.deepEqual(names(), []);
-  write('1.sql', 'SELECT 2;\n');
-  renameSync(join(migrations, '2.sql'), join(migrations, '5.sql'));
-  assert.deepEqual(names(), ['1', '2']);
+  write(4, 'SELECT 5;\n');
+  assert.deepEqual(checkMigrations(folder), { isCompared: true, wrong: [] });
+  write(1, 'SELECT 2;\n');
+  renameSync(join(migrations, nameOf(2)), join(migrations, nameOf(5)));
+  assert.deepEqual(names(), [1, 2]);
   git('add', '.');
   git('commit', '--quiet', '--message=third');
-  assert.deepEqual(names(), ['1', '2']);
+  assert.deepEqual(names(), [1, 2, 3, 4, 5]);
 
-  write('20261226223000_a.sql', 'SELECT 6;\n');
-  write('20261226223017_b.sql', 'SELECT 7;\n');
-  write('3_c.sql', 'SELECT 8;\n');
-  git('add', '.');
-  const [, , round, twin, ...more] = findWrongMigrations(folder);
-  assert.match(round, /20261226223000_a\.sql: has a time without seconds/);
-  assert.match(twin, /3_c\.sql: has the time of \S+\/3\.sql\./);
-  assert.deepEqual(more, []);
-
-  git('rm', '--quiet', '-r', '--cached', '.');
-  git('checkout', '--quiet', '--force', '-B', 'mine', 'main~1');
+  git('checkout', '--quiet', '-B', 'mine', 'main~1');
   git('checkout', '--quiet', '-B', 'theirs', 'main~2');
-  write('20261226230000_d.sql', 'SELECT 9;\n');
+  write(4, 'SELECT 9;\n');
   git('add', '.');
   git('commit', '--quiet', '--message=fourth');
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   git('checkout', '--quiet', 'mine');
+  renameSync(join(migrations, nameOf(4)), join(migrations, nameOf(5)));
+  git('add', '.');
+  git('commit', '--quiet', '--message=fifth');
   git('merge', '--quiet', '--no-commit', '--no-ff', 'theirs');
   assert.deepEqual(names(), []);
 
-  git('commit', '--quiet', '--message=fifth');
+  git('commit', '--quiet', '--message=sixth');
   git('checkout', '--quiet', 'theirs');
-  write('1.sql', 'SELECT 10;\n');
-  git('commit', '--quiet', '--all', '--message=sixth');
+  write(1, 'SELECT 10;\n');
+  git('commit', '--quiet', '--all', '--message=seventh');
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   git('checkout', '--quiet', 'mine');
   git('merge', '--quiet', '--no-commit', '--no-ff', 'theirs');
   assert.deepEqual(names(), []);
-  write('1.sql', 'SELECT 11;\n');
-  assert.deepEqual(names(), ['1']);
+  write(1, 'SELECT 11;\n');
+  assert.deepEqual(names(), [1]);
+});
+
+test('the migrations of a day are counted, and none is numbered by a clock', () => {
+  const wrongOf = (given, ofMain) =>
+    findMiscounted(given, ofMain).map((line) =>
+      /^(\S+): its number has to be (\d+)/.exec(line).slice(1),
+    );
+  const counted = ['20260101000001_a.sql', '20260101000002_b.sql', '20260102000001_c.sql'];
+  assert.deepEqual(wrongOf(counted), []);
+  assert.deepEqual(wrongOf([...counted, '20260102101112_d.sql', '20260103090000_e.sql']), [
+    ['20260102101112_d.sql', '20260102000002'],
+    ['20260103090000_e.sql', '20260103000001'],
+  ]);
+  assert.deepEqual(wrongOf([counted[0], '20260101000003_d.sql']), [
+    ['20260101000003_d.sql', '20260101000002'],
+  ]);
+  assert.deepEqual(wrongOf(['20260101000002_a.sql', ...counted], counted), [
+    ['20260101000002_a.sql', '20260101000003'],
+  ]);
 });

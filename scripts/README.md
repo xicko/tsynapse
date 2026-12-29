@@ -22,7 +22,7 @@ What has no command of its own:
 | `lint` | rules for ESLint that no package has. The tests `lint-*.test.mjs` show what each one refuses |
 | `licenses` | collects the licenses of all libraries for the programs and the app |
 | `need.mjs` | says which tool is missing before a command starts, such as Docker or Go |
-| `check-shape.mjs` | refuses a feature of the server that imports another one, and a migration that was changed after its release |
+| `check-shape.mjs` | refuses a feature of the server that imports another one, a migration that was changed after its release, and one whose number is not the next of its day |
 | `check-commit.mjs` | the hook that reads the message of a commit |
 | `check-program-size.mjs` | compares the size of `tsyn` with `server/program-sizes.json` |
 | `documents.test.mjs`, `ways-in-documents.test.mjs` | look for files, commands and buttons in the documents that are not there |
