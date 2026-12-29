@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { View, XStack } from 'tamagui';
 
 import { useNews } from '@/events/use-news';
-import { useTellMissing } from '@/queries/missing-parts';
+import { useIsPageSeen, useTellMissing } from '@/queries/missing-parts';
 
 import { allRequestsHref } from '../agent-routes';
 import { openApproval } from '../open-agent';
@@ -48,7 +48,9 @@ function textFor(requests: readonly AgentApproval[]): string {
 
 export function RequestLine() {
   const requests = useNewRequests();
-  useTellMissing(useWaitingApprovals(), t`requests of agents`);
+  const waiting = useWaitingApprovals();
+  useTellMissing(waiting, t`requests of agents`);
+  const isPageSeen = useIsPageSeen();
   const look = useLookedAtStore((state) => state.look);
   const text = textFor(requests);
   const isNews = useNews('requests', requests.map(({ id }) => id).join(' '));
@@ -58,8 +60,9 @@ export function RequestLine() {
     if (first && requests.length === 1) openApproval(first.id);
     else router.navigate(allRequestsHref);
   };
+  if (!waiting.data) return null;
   return (
-    <Reveal open={requests.length > 0}>
+    <Reveal open={requests.length > 0} appears={isPageSeen}>
       <XStack mb="$2" bg="$accentSurface">
         <Spoken role="status" aria-live={isNews ? 'polite' : 'off'} flex={1}>
           <XStack

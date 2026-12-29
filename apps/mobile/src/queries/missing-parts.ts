@@ -14,11 +14,12 @@ type ToldParts = {
   readonly missing: Readonly<Record<string, Told>>;
   readonly said: readonly string[];
   readonly pictures: readonly string[];
+  readonly isSeen: boolean;
 };
 export type PageParts = StoreApi<ToldParts>;
 
 const createParts = (): PageParts =>
-  createStore<ToldParts>(() => ({ missing: {}, said: [], pictures: [] }));
+  createStore<ToldParts>(() => ({ missing: {}, said: [], pictures: [], isSeen: false }));
 
 export const abovePages = createParts();
 
@@ -29,6 +30,18 @@ export const usePageParts = (): PageParts => useState(createParts)[0];
 export function hearFailure(parts: PageParts, id: string): () => void {
   parts.setState(({ said }) => ({ said: [...said, id] }));
   return () => parts.setState(({ said }) => ({ said: said.filter((other) => other !== id) }));
+}
+
+export function useTellSeen(isSeen: boolean): void {
+  const parts = use(PartsOfPage);
+
+  useEffect(() => {
+    if (isSeen) parts?.setState({ isSeen });
+  }, [parts, isSeen]);
+}
+
+export function useIsPageSeen(): boolean {
+  return useStore(use(PartsOfPage) ?? abovePages, ({ isSeen }) => isSeen);
 }
 
 export function useIsFirstOfPage(): boolean {

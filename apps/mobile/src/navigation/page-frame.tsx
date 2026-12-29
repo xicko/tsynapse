@@ -8,6 +8,7 @@ import { PageErrorBoundary } from '@/components/app-error-boundary';
 import { RequestLine } from '@/features/agents/approvals/request-line';
 import { Guard } from '@/page/guard';
 import { NewPageLine } from '@/page/new-page-line';
+import { AwaitedAbove, AwaitedParts, useWhatIsAwaited } from '@/queries/awaited-parts';
 import { HearsPage } from '@/queries/hears-page';
 import { MissingLine } from '@/queries/missing-line';
 import { PartsOfPage, usePageParts } from '@/queries/missing-parts';
@@ -35,19 +36,24 @@ export function PageFrame({ options, children }: PageProps) {
   const focused = useIsFocused();
   useWindowTitle(options.title, focused);
   const parts = usePageParts();
+  const awaited = useWhatIsAwaited();
   return (
     <PartsOfPage value={parts}>
       <PageIsShown value={focused}>
         <View role="main" style={shownPage}>
           <View style={lines}>
             <NewPageLine />
-            <RequestLine />
+            <AwaitedParts value={awaited}>
+              <RequestLine />
+            </AwaitedParts>
             <MissingLine parts={parts} />
           </View>
           <View style={shownPage}>
             <RestsWhen resting={!focused}>
               <HearsPage parts={parts}>
-                <Guard instead={PageErrorBoundary}>{children}</Guard>
+                <AwaitedAbove value={awaited}>
+                  <Guard instead={PageErrorBoundary}>{children}</Guard>
+                </AwaitedAbove>
               </HearsPage>
             </RestsWhen>
           </View>

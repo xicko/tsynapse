@@ -9,6 +9,7 @@ import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ArrivesTogether, useCameLate } from './arrives-together';
+import { AwaitedAbove, AwaitedParts, useWhatIsAwaited } from './awaited-parts';
 import { useTellMissing } from './missing-parts';
 
 const hub = installFakeHub();
@@ -54,6 +55,46 @@ test('waits for a part that is on its way, and then shows all of it at once', as
   await pass(100);
   expect(screen.queryByText(loading)).not.toBeOnTheScreen();
   expect(screen.getByText('All computers')).toBeOnTheScreen();
+});
+
+function UnderALine() {
+  const awaited = useWhatIsAwaited();
+  return (
+    <>
+      <AwaitedParts value={awaited}>
+        <Above />
+      </AwaitedParts>
+      <AwaitedAbove value={awaited}>
+        <ArrivesTogether loading={loading}>
+          <Text>The page</Text>
+        </ArrivesTogether>
+      </AwaitedAbove>
+    </>
+  );
+}
+
+test('waits for the line above the page, but not for long', async () => {
+  const gate = createGate();
+  hub.answer('get', '/nodes', async () => {
+    await gate.pass();
+    return { items: [] };
+  });
+  const { unmount } = renderWithHub(hub, <UnderALine />);
+  await pass(200);
+  expect(screen.getByText(loading)).toBeOnTheScreen();
+  gate.open();
+  await pass(100);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  unmount();
+
+  hub.answer('get', '/nodes', async () => {
+    await createGate().pass();
+    return { items: [] };
+  });
+  renderWithHub(hub, <UnderALine />);
+  await pass(450);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(screen.getByText('The page')).toBeOnTheScreen();
 });
 
 test('does not wait longer than a moment, and a late part knows that it is late', async () => {

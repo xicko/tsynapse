@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useState, type ReactElement, type ReactN
 import { StyleSheet, View } from 'react-native';
 
 import { AwaitedParts, useAwaitedParts } from './awaited-parts';
+import { useTellSeen } from './missing-parts';
 import { WaitingState } from './waiting-state';
 
 const patience = 320;
@@ -36,6 +37,8 @@ function useHold(isHere: boolean, still: boolean) {
     }, drawsWithin);
     return () => cancel();
   }, [mayHold, isComplete]);
+
+  useTellSeen(isHere && isOver);
 
   const isHeld = mayHold && wasHeld;
   return { parts, isHeld, takesNoMore: takesNoMore || !isHeld };
