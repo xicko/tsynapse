@@ -2,21 +2,32 @@ package explorer
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/freename"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
+	"github.com/xicko/tsynapse/server/internal/node/servers"
 )
 
 type shelf interface {
 	At(name string) string
 	Lstat(name string) (fs.FileInfo, error)
+	LstatAt(path string) (fs.FileInfo, error)
+	IsSame(one, other fs.FileInfo) bool
 	Names() ([]string, error)
 	Enter(name string, seen fs.FileInfo) (shelf, error)
 	IsMounted() bool
+	Read(name string, seen fs.FileInfo) (io.ReadCloser, error)
+	Write(name string, one servers.Upload) error
+	Settle(part, as string, replaces bool) error
+	Dress(name string, mode fs.FileMode, changed time.Time)
+	Mkdir(name string) error
 	Remove(name string, isFolder bool) error
+	RemoveAt(path string) error
 	Close() error
 }
 
@@ -82,4 +93,55 @@ func (o onDisk) enter(name string, seen fs.FileInfo) (onDisk, error) {
 		return onDisk{}, errors.Join(err, root.Close())
 	}
 	return onDisk{Folder: freename.Folder{Root: root, Path: o.At(name)}, closed: o.closed, ours: o.ours}, nil
+}
+
+func (o onDisk) LstatAt(path string) (fs.FileInfo, error) { return os.Lstat(path) }
+
+func (o onDisk) IsSame(one, other fs.FileInfo) bool { return os.SameFile(one, other) }
+
+func (o onDisk) RemoveAt(path string) error { return os.Remove(path) }
+
+func (o onDisk) Mkdir(name string) error { return o.Root.Mkdir(name, storeMode) }
+
+func (o onDisk) Settle(part, as string, replaces bool) error {
+	if replaces {
+		return o.Root.Rename(part, as)
+	}
+	return freename.Move(o.Folder, part, o.Folder, as)
+}
+
+func (o onDisk) Dress(name string, mode fs.FileMode, changed time.Time) {
+	_ = o.Root.Chmod(name, mode)
+	_ = o.Root.Chtimes(name, changed, changed)
+}
+
+func (o onDisk) Read(name string, seen fs.FileInfo) (io.ReadCloser, error) {
+	file, err := o.Root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := file.Stat()
+	if err == nil && !os.SameFile(opened, seen) {
+		err = errMoved
+	}
+	if err != nil {
+		return nil, errors.Join(err, file.Close())
+	}
+	return file, nil
+}
+
+func (o onDisk) Write(name string, one servers.Upload) error {
+	file, err := o.Root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode)
+	if err != nil {
+		return err
+	}
+	_, err = io.CopyBuffer(struct{ io.Writer }{file}, one.Content, make([]byte, copyBuffer))
+	if err == nil && one.IsOnlyCopy {
+		err = file.Sync()
+	}
+	if err := errors.Join(err, file.Close()); err != nil {
+		return err
+	}
+	o.Dress(name, one.Mode, one.Changed)
+	return nil
 }

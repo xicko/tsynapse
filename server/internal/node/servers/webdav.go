@@ -93,6 +93,9 @@ func webdavProblem(err error) error {
 		return nil
 	}
 	if told, isTold := errors.AsType[gowebdav.StatusError](err); isTold {
+		if refusal := webdavRefusal(told.Status); refusal != nil {
+			return refusal
+		}
 		switch told.Status {
 		case http.StatusUnauthorized:
 			return ErrLogin
@@ -111,7 +114,7 @@ func webdavProblem(err error) error {
 			return err
 		}
 	}
-	for _, known := range []error{ErrElsewhere, ErrLogin} {
+	for _, known := range []error{ErrElsewhere, ErrLogin, ErrUnreachable} {
 		if errors.Is(err, known) {
 			return known
 		}

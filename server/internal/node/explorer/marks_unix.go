@@ -31,8 +31,15 @@ func marksOf(file *os.File) map[string]int {
 	return marks
 }
 
-func missingMarks(from, to *os.File) (missing error) {
-	there := marksOf(to)
+func missingMarks(from, to *os.File) error {
+	return missingIn(marksOf(to), from)
+}
+
+func marksOutside(from *os.File) error {
+	return missingIn(nil, from)
+}
+
+func missingIn(there map[string]int, from *os.File) (missing error) {
 	for name, size := range marksOf(from) {
 		if arrived, isThere := there[name]; isThere && arrived == size {
 			continue

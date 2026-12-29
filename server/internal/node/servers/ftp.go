@@ -124,8 +124,10 @@ func ftpProblem(err error) error {
 		return ErrUnreachable
 	case isTold && told.Code == ftp.StatusFileUnavailable:
 		return fs.ErrNotExist
-	case isTold && told.Code == ftp.StatusNotLoggedIn:
+	case isTold && (told.Code == ftp.StatusNotLoggedIn || told.Code == ftp.StatusBadFileName):
 		return fs.ErrPermission
+	case isTold && (told.Code == ftp.StatusExceededStorage || told.Code == ftp.Status452):
+		return ErrFull
 	default:
 		return err
 	}

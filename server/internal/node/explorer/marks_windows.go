@@ -8,6 +8,10 @@ func missingMarks(_, _ *os.File) error {
 	return nil
 }
 
+func marksOutside(*os.File) error {
+	return nil
+}
+
 func keepMarks(_, _ *os.File) error {
 	return nil
 }

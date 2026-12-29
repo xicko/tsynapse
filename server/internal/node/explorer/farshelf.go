@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -61,24 +62,51 @@ type farShelf struct {
 	line
 
 	folder string
+	isUnix bool
 	seen   map[string]fs.FileInfo
+}
+
+type farSpot struct {
+	real   string
+	isUnix bool
 }
 
 func (w *worker) openFar(item chosen, goesAway bool) (at farShelf, name string, err error) {
 	at.line = w.lineTo(item.PlaceID)
-	real, err := askAgain(at.line, func(far remote, _ bool) (string, error) {
+	spot, err := askAgain(at.line, func(far remote, _ bool) (farSpot, error) {
 		full, err := far.locate(item.ExplorerSpot)
 		if err != nil {
-			return "", err
+			return farSpot{}, err
 		}
 		real, err := far.reach(full)
 		if err == nil && goesAway && far.mayHold(real, w.kept) {
 			err = errHoldsOurs
 		}
-		return real, err
+		return farSpot{real: real, isUnix: far.System() == servers.Unix}, err
 	})
-	at.folder = path.Dir(real)
-	return at, path.Base(real), err
+	at.folder, at.isUnix = path.Dir(spot.real), spot.isUnix
+	return at, path.Base(spot.real), err
+}
+
+func (w *worker) openFarTarget(to nodelink.ExplorerSpot) (farShelf, error) {
+	at := farShelf{line: w.lineTo(to.PlaceID)}
+	spot, err := askAgain(at.line, func(far remote, _ bool) (farSpot, error) {
+		full, err := far.locate(to)
+		if err != nil {
+			return farSpot{}, err
+		}
+		real, err := far.follow(full)
+		if err != nil {
+			return farSpot{}, err
+		}
+		details, err := far.Follow(real)
+		if err == nil && !details.IsDir() {
+			err = errNoFolder
+		}
+		return farSpot{real: real, isUnix: far.System() == servers.Unix}, err
+	})
+	at.folder, at.isUnix = spot.real, spot.isUnix
+	return at, err
 }
 
 func (f farShelf) At(name string) string { return path.Join(f.folder, name) }
@@ -94,6 +122,14 @@ func (f farShelf) Lstat(name string) (fs.FileInfo, error) {
 		}
 		return far.Look(f.At(name))
 	})
+}
+
+func (f farShelf) LstatAt(full string) (fs.FileInfo, error) {
+	return askAgain(f.line, func(far remote, _ bool) (fs.FileInfo, error) { return far.Look(full) })
+}
+
+func (f farShelf) IsSame(one, other fs.FileInfo) bool {
+	return one.Mode().Type() == other.Mode().Type() && (one.IsDir() || isSameContent(one, other))
 }
 
 func (f farShelf) Names() ([]string, error) {
@@ -118,7 +154,7 @@ func (f farShelf) Names() ([]string, error) {
 }
 
 func (f farShelf) Enter(name string, _ fs.FileInfo) (shelf, error) {
-	inside := farShelf{line: f.line, folder: f.At(name), seen: map[string]fs.FileInfo{}}
+	inside := farShelf{line: f.line, folder: f.At(name), isUnix: f.isUnix, seen: map[string]fs.FileInfo{}}
 	_, err := askAgain(f.line, func(far remote, _ bool) (struct{}, error) {
 		now, err := far.Look(inside.folder)
 		switch {
@@ -138,20 +174,60 @@ func (f farShelf) Enter(name string, _ fs.FileInfo) (shelf, error) {
 
 func (farShelf) IsMounted() bool { return false }
 
-func (f farShelf) Remove(name string, isFolder bool) error {
-	_, err := askAgain(f.line, func(far remote, hasTried bool) (struct{}, error) {
-		err := far.Remove(f.At(name), isFolder)
+func (f farShelf) Remove(name string, isFolder bool) error { return f.remove(f.At(name), isFolder) }
+
+func (f farShelf) RemoveAt(full string) error { return f.remove(full, false) }
+
+func (f farShelf) remove(full string, isFolder bool) error {
+	return f.change(func(far remote, hasTried bool) error {
+		err := far.Remove(full, isFolder)
 		if hasTried && errors.Is(err, fs.ErrNotExist) {
 			err = nil
 		}
 		if err != nil && isFolder && stateOf(err) == "" {
-			if left, problem := far.List(far.ctx, f.At(name)); problem == nil && len(left) > 0 {
+			if left, problem := far.List(far.ctx, full); problem == nil && len(left) > 0 {
 				err = errNotEmpty
 			}
 		}
-		return struct{}{}, err
+		return err
 	})
+}
+
+func (f farShelf) change(do func(far remote, hasTried bool) error) error {
+	_, err := askAgain(f.line, func(far remote, hasTried bool) (struct{}, error) { return struct{}{}, do(far, hasTried) })
 	return err
+}
+
+func (f farShelf) Mkdir(name string) error {
+	return f.change(func(far remote, _ bool) error { return far.MakeFolder(f.At(name)) })
+}
+
+func (f farShelf) Dress(name string, mode fs.FileMode, changed time.Time) {
+	_ = f.change(func(far remote, _ bool) error { return far.Dress(f.At(name), mode, changed) })
+}
+
+func (f farShelf) Settle(part, as string, replaces bool) error {
+	return f.take(f.At(part), as, replaces)
+}
+
+func (f farShelf) take(from, as string, replaces bool) error {
+	return f.change(func(far remote, hasTried bool) error {
+		if hasTried {
+			_, isGone := far.Look(from)
+			if _, err := far.Look(f.At(as)); err == nil && errors.Is(isGone, fs.ErrNotExist) {
+				return nil
+			}
+		}
+		if replaces {
+			return far.Replace(from, f.At(as))
+		}
+		if _, err := far.Look(f.At(as)); err == nil {
+			return fs.ErrExist
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return far.Rename(from, f.At(as))
+	})
 }
 
 func (farShelf) Close() error { return nil }

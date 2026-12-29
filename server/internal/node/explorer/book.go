@@ -32,7 +32,7 @@ const (
 	stateUnreachable = "unreachable"
 )
 
-var serverAbilities = []string{"links"}
+var serverAbilities = []string{"links", "write"}
 
 type book struct {
 	folder *os.Root

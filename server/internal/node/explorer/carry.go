@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"errors"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -27,9 +26,8 @@ const (
 type load struct {
 	stop
 
-	from    onDisk
 	details fs.FileInfo
-	into    onDisk
+	into    shelf
 	inside  string
 }
 
@@ -40,20 +38,27 @@ func (w *worker) carry() {
 		return
 	}
 	defer func() { _ = into.Close() }()
-	if err := w.recall(); err != nil {
+	if err := w.recall(into); err != nil {
 		w.fail("", err)
 		return
 	}
 	w.countFirst()
 	for _, item := range w.items {
-		if w.ctx.Err() != nil || w.isFull {
+		if w.mustStop() || w.isFull {
 			return
 		}
 		w.carryItem(item, into)
 	}
 }
 
-func (w *worker) openTarget() (onDisk, error) {
+func (w *worker) openTarget() (shelf, error) {
+	if isServer(w.job.To.PlaceID) {
+		return w.openFarTarget(*w.job.To)
+	}
+	return w.openDiskTarget()
+}
+
+func (w *worker) openDiskTarget() (onDisk, error) {
 	at, full, err := w.locate(w.ctx, *w.job.To)
 	if err != nil {
 		return onDisk{}, err
@@ -68,21 +73,21 @@ func (w *worker) openTarget() (onDisk, error) {
 	return w.openDisk(real)
 }
 
-func (w *worker) carryItem(item chosen, into onDisk) {
+func (w *worker) carryItem(item chosen, into shelf) {
 	at, isThere := w.open(item, w.moves())
 	if !isThere {
 		return
 	}
 	defer func() { _ = at.folder.Close() }()
-	from, isHere := at.folder.(onDisk)
-	switch {
-	case !isHere:
-		w.fail(item.Path, errNoSuchWork)
-	case holds(at.real, []string{into.Path}):
-		w.fail(item.Path, errIntoItself)
-	default:
-		w.bring(load{stop: at, from: from, into: into})
+	isInside, err := w.isInside(at, into)
+	if err == nil && isInside {
+		err = errIntoItself
 	}
+	if err != nil {
+		w.fail(item.Path, err)
+		return
+	}
+	w.bring(load{stop: at, into: into})
 }
 
 func (w *worker) moves() bool {
@@ -90,7 +95,7 @@ func (w *worker) moves() bool {
 }
 
 func (w *worker) bring(one load) (isWhole bool) {
-	if w.ctx.Err() != nil || w.isFull {
+	if w.mustStop() || w.isFull {
 		return false
 	}
 	known, isKnown := w.done[one.key()]
@@ -140,14 +145,17 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 	if isNameOfOurs(one.name) {
 		return "", false, errOurName
 	}
-	there, err := one.into.Root.Lstat(one.name)
+	if _, isHere := one.into.(onDisk); isHere && !isPossibleHere(one.name) {
+		return "", false, errBadName
+	}
+	there, err := one.into.Lstat(one.name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return one.name, false, nil
 	}
 	if err != nil {
 		return "", false, err
 	}
-	if os.SameFile(there, one.details) {
+	if one.isAlreadyThere(there) {
 		if w.moves() {
 			w.skip(*one)
 			return "", false, nil
@@ -155,7 +163,7 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 		as, err = w.freeName(*one)
 		return as, false, err
 	}
-	if w.isAgain && filepath.Dir(w.job.Part) == one.into.Path && !one.details.IsDir() && isSameContent(one.details, there) {
+	if w.isAgain && w.job.Part == one.into.At(w.partName()) && !one.details.IsDir() && isSameContent(one.details, there) {
 		w.skip(*one)
 		return "", false, nil
 	}
@@ -191,8 +199,8 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 func (w *worker) decide(one load, there fs.FileInfo) (choice string, now fs.FileInfo, err error) {
 	for {
 		choice = w.choose(one, there)
-		now, err = one.into.Root.Lstat(one.name)
-		if choice == "" || err != nil || os.SameFile(now, there) && (now.IsDir() || isSameContent(now, there)) {
+		now, err = one.into.Lstat(one.name)
+		if choice == "" || err != nil || one.into.IsSame(now, there) && (now.IsDir() || isSameContent(now, there)) {
 			return choice, now, err
 		}
 		there = now
@@ -205,13 +213,13 @@ func (w *worker) noteBrought(done step) {
 	}
 }
 
-func (w *worker) hasBrought(into onDisk, name string, there fs.FileInfo) bool {
-	brought, isKnown := w.brought[strings.ToLower(filepath.Join(into.Path, name))]
+func (w *worker) hasBrought(into shelf, name string, there fs.FileInfo) bool {
+	brought, isKnown := w.brought[strings.ToLower(into.At(name))]
 	if !isKnown {
 		return false
 	}
-	details, err := os.Lstat(brought)
-	return err == nil && os.SameFile(details, there)
+	details, err := into.LstatAt(brought)
+	return err == nil && into.IsSame(details, there)
 }
 
 func isSameContent(one, other fs.FileInfo) bool {
@@ -225,7 +233,7 @@ func (w *worker) freeName(one load) (string, error) {
 	}
 	for number := 2; number <= mostCopies; number++ {
 		name := numbered(one.name, number)
-		if _, err := one.into.Root.Lstat(name); errors.Is(err, fs.ErrNotExist) {
+		if _, err := one.into.Lstat(name); errors.Is(err, fs.ErrNotExist) {
 			return name, nil
 		} else if err != nil {
 			return "", err
@@ -261,23 +269,31 @@ func (w *worker) scan(at stop) (files, bytes int64, isFree bool) {
 }
 
 func (w *worker) moveWhole(one load, as string, replaces bool) (isMoved bool, err error) {
+	from, into, areDisks := one.disks()
+	_, server, isOneServer := one.onOneServer()
+	if !areDisks && !isOneServer {
+		return false, nil
+	}
 	files, bytes, isFree := w.scan(one.stop)
 	if !isFree {
 		return false, nil
 	}
-	rename := freename.Move
-	if replaces {
-		rename = freename.Replace
+	switch {
+	case isOneServer:
+		err = server.take(one.real, as, replaces)
+	case replaces:
+		err = freename.Replace(from.Folder, one.name, into.Folder, as)
+	default:
+		err = freename.Move(from.Folder, one.name, into.Folder, as)
 	}
-	err = rename(one.from.Folder, one.name, one.into.Folder, as)
-	if freename.IsOtherDisk(err) {
+	if freename.IsOtherDisk(err) || isOneServer && mayWorkByCopying(err) {
 		w.apart[one.shelf()] = true
 		return false, nil
 	}
 	if err != nil {
 		return false, asNewName(err)
 	}
-	w.remember(step{Kind: stepMoved, IsFinal: replaces, Key: one.key(), Path: one.path, From: one.real, To: filepath.Join(one.into.Path, as), Files: files, Bytes: bytes})
+	w.remember(step{Kind: stepMoved, IsFinal: replaces || isOneServer, Key: one.key(), Path: one.path, From: one.real, To: one.into.At(as), Files: files, Bytes: bytes})
 	w.did(as, files, bytes)
 	return true, nil
 }
@@ -287,7 +303,7 @@ func (w *worker) bringFolder(one load, as string, isNew bool) (isWhole bool) {
 		w.fail(one.path, errOtherDisk)
 		return false
 	}
-	inside, err := w.enterDisk(one.from, one.name, one.depth, one.details)
+	inside, err := w.enter(one.stop, one.details)
 	if err != nil {
 		w.fail(one.path, err)
 		return false
@@ -304,46 +320,47 @@ func (w *worker) bringFolder(one load, as string, isNew bool) (isWhole bool) {
 	if !isWhole || !w.moves() {
 		return isWhole
 	}
-	if err := one.from.Root.Remove(one.name); err != nil {
+	if err := one.folder.Remove(one.name, true); err != nil {
 		w.fail(one.path, err)
 		return false
 	}
-	w.remember(step{Kind: stepLeft, Path: one.path, From: one.real, Mode: one.details.Mode().Perm()})
+	w.remember(step{Kind: stepLeft, IsFinal: !w.canUndo(one), Path: one.path, From: one.real, Mode: one.details.Mode().Perm()})
 	return true
+}
+
+func mayWorkByCopying(err error) bool {
+	return err != nil && !isCut(err) && !errors.Is(err, fs.ErrExist) && !errors.Is(err, fs.ErrNotExist)
+}
+
+func (w *worker) syncTarget(one load) error {
+	if into, isHere := one.into.(onDisk); isHere && w.moves() {
+		return syncFolder(into.Root)
+	}
+	return nil
 }
 
 func (s stop) shelf() string {
 	return s.place + strconv.FormatUint(s.disk, 10)
 }
 
-func (w *worker) enterDisk(folder onDisk, name string, depth int, details fs.FileInfo) (onDisk, error) {
-	if depth >= deepest {
-		return onDisk{}, errTooDeep
-	}
-	return folder.enter(name, details)
-}
-
-func enterTarget(folder onDisk, name string) (onDisk, error) {
+func enterTarget(folder shelf, name string) (shelf, error) {
 	details, err := folder.Lstat(name)
 	if err != nil {
-		return onDisk{}, err
+		return nil, err
 	}
 	if !details.IsDir() {
-		return onDisk{}, errMoved
+		return nil, errMoved
 	}
-	return folder.enter(name, details)
+	return folder.Enter(name, details)
 }
 
-func (w *worker) bringInside(one load, inside onDisk, as string, isNew bool) (isWhole bool, err error) {
-	real := filepath.Join(one.into.Path, as)
+func (w *worker) bringInside(one load, inside shelf, as string, isNew bool) (isWhole bool, err error) {
 	if isNew {
-		if err := one.into.Root.Mkdir(as, storeMode); err != nil {
+		if err := one.into.Mkdir(as); err != nil {
 			return false, asNewName(err)
 		}
-		if w.moves() {
-			if err := syncFolder(one.into.Root); err != nil {
-				return false, err
-			}
+		if err := w.syncTarget(one); err != nil {
+			return false, err
 		}
 	}
 	if _, isKnown := w.done[one.key()]; !isKnown {
@@ -351,15 +368,17 @@ func (w *worker) bringInside(one load, inside onDisk, as string, isNew bool) (is
 		if isNew {
 			kind = stepMade
 		}
-		w.remember(step{Kind: kind, Key: one.key(), Path: one.path, To: real, IsFolder: true})
+		w.remember(step{Kind: kind, Key: one.key(), Path: one.path, To: one.into.At(as), IsFolder: true, IsFinal: !w.canUndo(one)})
 	}
 	into, err := enterTarget(one.into, as)
 	if err != nil {
 		return false, err
 	}
 	defer func() { _ = into.Close() }()
-	if isNew {
-		if err := passRulesOn(inside.Root, into.Root); err != nil {
+	next := load{into: into, inside: one.inside, stop: stop{folder: inside, place: one.place, disk: diskOf(one.details), depth: one.depth + 1}}
+	source, target, areDisks := next.disks()
+	if isNew && areDisks {
+		if err := passRulesOn(source.Root, target.Root); err != nil {
 			return false, err
 		}
 	}
@@ -369,15 +388,17 @@ func (w *worker) bringInside(one load, inside onDisk, as string, isNew bool) (is
 	}
 	isWhole = true
 	for _, name := range names {
-		next := load{into: into, inside: one.inside, from: inside, stop: stop{
-			folder: inside, name: name, path: path.Join(one.path, nodelink.ShownExplorerName(name)), real: inside.At(name), place: one.place, disk: diskOf(one.details), depth: one.depth + 1,
-		}}
+		next.name, next.path, next.real = name, path.Join(one.path, nodelink.ShownExplorerName(name)), inside.At(name)
 		if !w.bring(next) {
 			isWhole = false
 		}
 	}
 	if made := w.done[one.key()]; isNew || made.Kind == stepMade {
-		err = w.finishFolder(one, inside.Root, into.Root, as)
+		if !areDisks {
+			one.into.Dress(as, modeOf(one.details), timeOf(one.details))
+			return isWhole, nil
+		}
+		err = w.finishFolder(one, source.Root, target, as)
 	}
 	return isWhole, err
 }

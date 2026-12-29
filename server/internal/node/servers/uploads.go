@@ -1,0 +1,228 @@
+package servers
+
+import (
+	"errors"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/cloudsoda/go-smb2"
+	"github.com/jlaffaye/ftp"
+	"github.com/pkg/sftp"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	uploadsAtOnce = 64
+	whoeverMay    = 0o666
+	asideEnd      = ".old"
+	statusFull    = 0xC000007F
+	statusQuota   = 0xC0000044
+)
+
+var ErrFull = nodelink.Errorf(nodelink.CodeExplorerFull, "the server has no free space left")
+
+type Upload struct {
+	Content io.Reader
+	Size    int64
+	Mode    fs.FileMode
+	Changed time.Time
+
+	IsOnlyCopy bool
+}
+
+func (s *sftpSession) Write(full string, one Upload) error {
+	file, err := s.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+	if err != nil {
+		return asProblem(err)
+	}
+	_ = file.Chmod(one.Mode)
+	_, err = file.ReadFromWithConcurrency(one.Content, uploadsAtOnce)
+	if err == nil && one.IsOnlyCopy {
+		if err = file.Sync(); errors.Is(err, sftp.ErrSSHFxOpUnsupported) {
+			err = nil
+		}
+	}
+	if err := errors.Join(err, file.Close()); err != nil {
+		return asProblem(err)
+	}
+	return s.Dress(full, one.Mode, one.Changed)
+}
+
+func (s *sftpSession) Dress(full string, mode fs.FileMode, changed time.Time) error {
+	if err := asProblem(errors.Join(s.Chmod(full, mode), s.Chtimes(full, changed, changed))); errors.Is(err, ErrUnreachable) {
+		return err
+	}
+	return nil
+}
+
+func (s *sftpSession) Replace(from, to string) error {
+	if err := s.PosixRename(from, to); !errors.Is(err, sftp.ErrSSHFxOpUnsupported) {
+		return asProblem(err)
+	}
+	return replaceInSteps(s, from, to)
+}
+
+func Problem(err error) error {
+	_, isCut := errors.AsType[*smb2.TransportError](err)
+	if isCut || errors.Is(err, sftp.ErrSSHFxConnectionLost) || isBroken(err) {
+		return ErrUnreachable
+	}
+	return err
+}
+
+func replaceInSteps(session Session, from, to string) error {
+	aside := from + asideEnd
+	if err := session.Rename(to, aside); err != nil {
+		return err
+	}
+	if err := session.Rename(from, to); err != nil {
+		return errors.Join(err, session.Rename(aside, to))
+	}
+	return session.Remove(aside, false)
+}
+
+func (s *smbSession) Write(full string, one Upload) error {
+	share, inside, err := s.at(full)
+	if err != nil {
+		return err
+	}
+	if inside == "" {
+		return fs.ErrPermission
+	}
+	file, err := share.OpenFile(inside, os.O_WRONLY|os.O_CREATE|os.O_EXCL, whoeverMay)
+	if err != nil {
+		return s.problem(err)
+	}
+	_, err = file.ReadFrom(one.Content)
+	if err := errors.Join(err, file.Close()); err != nil {
+		return s.problem(err)
+	}
+	return s.Dress(full, one.Mode, one.Changed)
+}
+
+func (s *smbSession) Dress(full string, _ fs.FileMode, changed time.Time) error {
+	share, inside, err := s.at(full)
+	if err != nil {
+		return err
+	}
+	if err := s.problem(share.Chtimes(inside, changed, changed)); errors.Is(err, ErrUnreachable) {
+		return err
+	}
+	return nil
+}
+
+func (s *smbSession) Replace(from, to string) error { return s.Rename(from, to) }
+
+type once struct {
+	Upload
+
+	mutex    sync.Mutex
+	hasBegun bool
+	isOver   bool
+}
+
+func (o *once) Read(into []byte) (int, error) {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	if o.isOver {
+		return 0, io.ErrClosedPipe
+	}
+	o.hasBegun = true
+	return o.Content.Read(into)
+}
+
+func (o *once) Seek(offset int64, whence int) (int64, error) {
+	if !o.isUntouched() || offset != 0 || whence != io.SeekStart {
+		return 0, ErrUnreachable
+	}
+	return 0, nil
+}
+
+func (o *once) isUntouched() bool {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	return !o.hasBegun
+}
+
+func (o *once) end() {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	o.isOver = true
+}
+
+func (w *webdavSession) Write(full string, one Upload) error {
+	content := &once{Upload: one}
+	defer content.end()
+	return refusedAt(webdavProblem(w.client.WriteStreamWithLength(full, content, one.Size, whoeverMay)))
+}
+
+func refusedAt(err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return fs.ErrPermission
+	}
+	return err
+}
+
+func (w *webdavSession) Dress(string, fs.FileMode, time.Time) error { return nil }
+
+func (w *webdavSession) Replace(from, to string) error {
+	return webdavProblem(w.client.Rename(from, to, true))
+}
+
+func webdavRefusal(status int) error {
+	switch status {
+	case http.StatusInsufficientStorage:
+		return ErrFull
+	case http.StatusRequestEntityTooLarge:
+		return syscall.EFBIG
+	default:
+		return nil
+	}
+}
+
+func (f *ftpSession) Write(full string, one Upload) error {
+	defer f.forgetLists()
+	content := &once{Upload: one}
+	for {
+		carrier, isUsed, err := f.borrow()
+		if err != nil {
+			return err
+		}
+		if err = carrier.Stor(full, content); err == nil {
+			_ = carrier.SetTime(full, one.Changed)
+			f.giveBack(carrier)
+			return nil
+		}
+		_ = carrier.Quit()
+		if err = refusedAt(ftpProblem(err)); !isUsed || !content.isUntouched() || !errors.Is(err, ErrUnreachable) {
+			return err
+		}
+	}
+}
+
+func (f *ftpSession) forgetLists() {
+	f.asking.Lock()
+	defer f.asking.Unlock()
+	clear(f.lists)
+}
+
+func (f *ftpSession) Dress(full string, _ fs.FileMode, changed time.Time) error {
+	if err := f.change(func(control *ftp.ServerConn) error { return control.SetTime(full, changed) }); errors.Is(err, ErrUnreachable) {
+		return err
+	}
+	return nil
+}
+
+func (f *ftpSession) Replace(from, to string) error {
+	err := f.Rename(from, to)
+	if err == nil || errors.Is(err, ErrUnreachable) {
+		return err
+	}
+	return replaceInSteps(f, from, to)
+}

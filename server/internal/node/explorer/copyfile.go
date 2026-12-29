@@ -6,8 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-
-	"github.com/xicko/tsynapse/server/internal/node/freename"
 )
 
 const (
@@ -18,74 +16,80 @@ const (
 )
 
 func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
-	part := partStart + w.job.ID + partEnd
-	if err := w.announcePart(filepath.Join(one.into.Path, part)); err != nil {
+	part := w.partName()
+	_, _, areDisks := one.disks()
+	if err := w.announcePart(one.into.At(part)); err != nil {
 		return err
 	}
 	defer func() {
 		if err != nil {
-			err = errors.Join(err, removed(one.into.Root, part))
+			err = errors.Join(err, removed(one.into, part))
 		}
 	}()
+	var lost error
 	switch mode := one.details.Mode(); {
+	case !mode.IsRegular() && mode.Type() != fs.ModeSymlink:
+		return errNoFile
+	case !areDisks && !mode.IsRegular():
+		return errNoLink
+	case !areDisks:
+		lost, err = w.bringAcross(one, part)
 	case mode.IsRegular():
 		err = w.copyContent(one, part)
-	case mode.Type() == fs.ModeSymlink:
-		err = copyLink(one, part)
 	default:
-		return errNoFile
+		err = copyLink(one, part)
 	}
 	if err != nil {
 		return err
 	}
-	if replaces {
-		err = one.into.Root.Rename(part, as)
-	} else {
-		err = freename.Move(one.into.Folder, part, one.into.Folder, as)
-	}
-	if err != nil {
+	if err = one.into.Settle(part, as, replaces); err != nil {
 		w.moved(-sizeOnDisk(one.details))
 		return asNewName(err)
 	}
-	var lost error
-	if keepsMarks && one.details.Mode().IsRegular() {
+	if areDisks && keepsMarks && one.details.Mode().IsRegular() {
 		if lost, err = w.finishFile(one, part, as, replaces); err != nil {
 			w.moved(-sizeOnDisk(one.details))
 			return err
 		}
 	}
-	made := step{Kind: stepCopied, Key: one.key(), Path: one.path, To: filepath.Join(one.into.Path, as), Files: 1, Bytes: sizeOnDisk(one.details), ChangedAt: one.details.ModTime(), SourceAt: one.details.ModTime(), IsFinal: replaces || w.moves()}
-	if there, err := one.into.Root.Lstat(as); err == nil {
+	made := step{Kind: stepCopied, Key: one.key(), Path: one.path, To: one.into.At(as), Files: 1, Bytes: sizeOnDisk(one.details), ChangedAt: one.details.ModTime(), SourceAt: one.details.ModTime(), IsFinal: replaces || w.moves() || !w.canUndo(one)}
+	there, err := one.into.Lstat(as)
+	if err == nil {
 		made.ChangedAt = there.ModTime()
 	}
 	w.remember(made)
 	w.did(as, 1, 0)
 	w.tellLost(one.path, lost)
-	if w.moves() {
-		return leaveOnlyTheCopy(one)
+	if !w.moves() {
+		return nil
 	}
-	return nil
+	if !areDisks && (err != nil || there.Size() != one.details.Size()) {
+		return errNotWhole
+	}
+	return leaveOnlyTheCopy(one)
 }
 
 func leaveOnlyTheCopy(one load) error {
-	if err := syncFolder(one.into.Root); err != nil {
-		return err
+	if into, isHere := one.into.(onDisk); isHere {
+		if err := syncFolder(into.Root); err != nil {
+			return err
+		}
 	}
-	now, err := one.from.Root.Lstat(one.name)
+	now, err := one.folder.Lstat(one.name)
 	if err != nil {
 		return err
 	}
-	if !os.SameFile(now, one.details) || !isSameContent(now, one.details) {
+	if !one.folder.IsSame(now, one.details) || !isSameContent(now, one.details) {
 		return errChanged
 	}
-	return one.from.Root.Remove(one.name)
+	return one.folder.Remove(one.name, false)
 }
 
 func (w *worker) leaveSource(one load, known step) (isWhole bool) {
 	if !w.moves() || known.Kind != stepCopied {
 		return true
 	}
-	details, err := one.from.Root.Lstat(one.name)
+	details, err := one.folder.Lstat(one.name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return true
 	}
@@ -99,7 +103,7 @@ func (w *worker) leaveSource(one load, known step) (isWhole bool) {
 }
 
 func (w *worker) removeSource(one load, known step, details fs.FileInfo) error {
-	there, err := one.into.Root.Lstat(filepath.Base(known.To))
+	there, err := one.into.Lstat(filepath.Base(known.To))
 	if err != nil {
 		return err
 	}
@@ -111,23 +115,25 @@ func (w *worker) removeSource(one load, known step, details fs.FileInfo) error {
 	return leaveOnlyTheCopy(one)
 }
 
-func removed(folder *os.Root, name string) error {
-	if err := folder.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+func removed(folder shelf, name string) error {
+	if err := folder.Remove(name, false); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return nil
 }
 
 func copyLink(one load, part string) error {
-	target, err := one.from.Root.Readlink(one.name)
+	source, into, _ := one.disks()
+	target, err := source.Root.Readlink(one.name)
 	if err != nil {
 		return err
 	}
-	return one.into.Root.Symlink(target, part)
+	return into.Root.Symlink(target, part)
 }
 
 func (w *worker) copyContent(one load, part string) (err error) {
-	from, err := one.from.Root.Open(one.name)
+	source, into, _ := one.disks()
+	from, err := source.Root.Open(one.name)
 	if err != nil {
 		return err
 	}
@@ -137,7 +143,7 @@ func (w *worker) copyContent(one load, part string) (err error) {
 	} else if !os.SameFile(opened, one.details) {
 		return errMoved
 	}
-	to, written, err := w.fill(from, one, part)
+	to, written, err := w.fill(from, into.Root, part)
 	if to == nil {
 		return err
 	}
@@ -156,13 +162,12 @@ func (w *worker) copyContent(one load, part string) (err error) {
 		w.moved(-written)
 		return err
 	}
-	_ = one.into.Root.Chmod(part, one.details.Mode().Perm())
-	_ = one.into.Root.Chtimes(part, one.details.ModTime(), one.details.ModTime())
+	into.Dress(part, one.details.Mode().Perm(), one.details.ModTime())
 	return nil
 }
 
-func (w *worker) fill(from *os.File, one load, part string) (to *os.File, written int64, err error) {
-	if made, isMade := clone(from, one.into.Root, part); isMade {
+func (w *worker) fill(from *os.File, into *os.Root, part string) (to *os.File, written int64, err error) {
+	if made, isMade := clone(from, into, part); isMade {
 		details, err := made.Stat()
 		if err == nil {
 			written = details.Size()
@@ -170,7 +175,7 @@ func (w *worker) fill(from *os.File, one load, part string) (to *os.File, writte
 		}
 		return made, written, err
 	}
-	if to, err = one.into.Root.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode); err != nil {
+	if to, err = into.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode); err != nil {
 		return nil, 0, err
 	}
 	if written, err = w.pour(from, to); err != nil {
@@ -219,12 +224,12 @@ func (w *worker) announcePart(part string) error {
 	return w.jobs.store.save(w.job.record)
 }
 
-func (w *worker) recall() error {
+func (w *worker) recall(into shelf) error {
 	if !w.isAgain {
 		return nil
 	}
 	if part := w.job.Part; part != "" {
-		if err := os.Remove(part); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := into.RemoveAt(part); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}

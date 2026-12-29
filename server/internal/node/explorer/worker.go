@@ -121,7 +121,7 @@ func (w *worker) fail(at string, err error) {
 	if w.isSilent && !isFirstCut || w.ctx.Err() != nil {
 		return
 	}
-	w.isFull = w.isFull || isFull(err)
+	w.isFull = w.isFull || isFull(err) || nodelink.HasCode(err, nodelink.CodeExplorerFull)
 	var known *nodelink.Error
 	if !errors.As(explained(err), &known) {
 		return

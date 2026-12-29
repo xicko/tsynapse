@@ -54,6 +54,8 @@ var (
 	errOldPassword  = nodelink.Errorf(nodelink.CodeExplorerLogin, "the password was given for another address, name or key. Type it again")
 	errManyServers  = nodelink.Errorf(nodelink.CodeExplorerBusy, "this computer knows %d servers already", mostServers)
 	errNotStored    = nodelink.Errorf(nodelink.CodeExplorerFailed, "this computer could not store the server")
+	errNoLink       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "a link stays where it is, because it leads nowhere on another computer")
+	errNotWhole     = nodelink.Errorf(nodelink.CodeExplorerFailed, "it did not arrive whole, so it was not kept")
 	errNotRead      = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
 )
 

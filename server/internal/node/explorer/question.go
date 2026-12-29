@@ -2,7 +2,6 @@ package explorer
 
 import (
 	"io/fs"
-	"path/filepath"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
@@ -14,11 +13,10 @@ func (w *worker) choose(one load, there fs.FileInfo) string {
 	if fixed := w.job.WhenThere; fixed != thereAsk {
 		return fixed
 	}
-	look := w.glance(w.ctx)
 	question := &nodelink.ExplorerQuestion{
 		Name:  nodelink.ShownExplorerName(one.name),
-		Here:  look.entry(filepath.Dir(one.real), one.details),
-		There: look.entry(one.into.Path, there),
+		Here:  w.show(one.folder, one.details),
+		There: w.show(one.into, there),
 	}
 	reply := make(chan nodelink.ExplorerAnswer, 1)
 	w.ask(question, reply)

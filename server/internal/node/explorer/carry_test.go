@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/freename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -256,7 +257,7 @@ func TestACopyGoesOnAfterARestartAndLeavesNoHalfFile(t *testing.T) {
 	told := b.carry(jobCopy, "to", thereAsk, "one")
 	first := b.executor.jobs.next(t.Context())
 	first.begin(b.executor.computer, nil)
-	into, err := first.openTarget()
+	into, err := first.openDiskTarget()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,8 +277,8 @@ func TestACopyGoesOnAfterARestartAndLeavesNoHalfFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	one := load{details: details, from: source, stop: stop{folder: source, name: "a.txt", path: "one/a.txt", real: filepath.Join(b.home, "one", "a.txt"), place: "home"}}
-	one.into.Root, one.into.Path = inside, filepath.Join(into.Path, "one")
+	one := load{details: details, stop: stop{folder: source, name: "a.txt", path: "one/a.txt", real: filepath.Join(b.home, "one", "a.txt"), place: "home"}}
+	one.into = onDisk{Folder: freename.Folder{Root: inside, Path: filepath.Join(into.Path, "one")}}
 	if err := first.bringFile(one, "a.txt", false); err != nil {
 		t.Fatal(err)
 	}
@@ -423,7 +424,7 @@ func TestAMoveLeavesASourceThatWasSavedMeanwhile(t *testing.T) {
 	}
 	b.write("one/new.txt")
 	b.rename("one/new.txt", "one/a.txt")
-	copied := load{from: folder, stop: stop{folder: folder, name: "a.txt"}, details: details, into: into}
+	copied := load{stop: stop{folder: folder, name: "a.txt"}, details: details, into: into}
 	if err := leaveOnlyTheCopy(copied); !errors.Is(err, errChanged) || b.content("one/a.txt") != "one/new.txt" {
 		t.Errorf("a source that was saved meanwhile gives %v", err)
 	}

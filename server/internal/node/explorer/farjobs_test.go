@@ -73,14 +73,8 @@ func TestFilesOfAServerAreMeasuredAndDeleted(t *testing.T) {
 			if left := b.left("far/mixed/own"); !slices.Equal(left, []string{"key", "node.env"}) || len(b.left("far/mixed")) != 1 {
 				t.Errorf("the closed folder has %q", left)
 			}
-			for kind, code := range map[string]nodelink.Code{jobTrash: nodelink.CodeExplorerUnsupported, jobCopy: nodelink.CodeExplorerUnsupported} {
-				asked := nodelink.ExplorerNewJob{Key: kind, Kind: kind, Items: far(place, "keep.txt")}
-				if kind == jobCopy {
-					asked.To = &nodelink.ExplorerSpot{PlaceID: "home"}
-				}
-				_, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, asked)
-				b.wantRefused(kind, err, code)
-			}
+			_, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, nodelink.ExplorerNewJob{Key: "trash", Kind: jobTrash, Items: far(place, "keep.txt")})
+			b.wantRefused("the trash", err, nodelink.CodeExplorerUnsupported)
 			shown, err := b.listAt(place, "")
 			if err != nil {
 				t.Fatal(err)

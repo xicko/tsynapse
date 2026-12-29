@@ -29,13 +29,14 @@ func (w *worker) tellLost(path string, lost error) {
 }
 
 func (w *worker) finishFile(one load, part, as string, replaces bool) (lost, err error) {
-	from, to, err := openBoth(one.from.Root, one.name, one.into.Root, as)
+	source, into, _ := one.disks()
+	from, to, err := openBoth(source.Root, one.name, into.Root, as)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _, _ = from.Close(), to.Close() }()
 	if lost = missingMarks(from, to); lost != nil {
-		if err := removed(one.into.Root, twinStart+part); err != nil {
+		if err := removed(into, twinStart+part); err != nil {
 			return nil, err
 		}
 	}
@@ -46,14 +47,14 @@ func (w *worker) finishFile(one load, part, as string, replaces bool) (lost, err
 		case replaces:
 			return nil, errNoFork
 		default:
-			return nil, errors.Join(errNoFork, removed(one.into.Root, as))
+			return nil, errors.Join(errNoFork, removed(into, as))
 		}
 	}
 	return errors.Join(lost, keepRules(from, to)), nil
 }
 
-func (w *worker) finishFolder(one load, inside, made *os.Root, as string) error {
-	from, to, err := openBoth(inside, ".", made, ".")
+func (w *worker) finishFolder(one load, inside *os.Root, made onDisk, as string) error {
+	from, to, err := openBoth(inside, ".", made.Root, ".")
 	if err != nil {
 		return err
 	}
@@ -62,8 +63,7 @@ func (w *worker) finishFolder(one load, inside, made *os.Root, as string) error 
 	if isFull(lost) {
 		return lost
 	}
-	_ = one.into.Root.Chmod(as, one.details.Mode().Perm())
-	_ = one.into.Root.Chtimes(as, one.details.ModTime(), one.details.ModTime())
+	one.into.Dress(as, one.details.Mode().Perm(), one.details.ModTime())
 	w.tellLost(one.path, errors.Join(lost, keepRules(from, to)))
 	return nil
 }

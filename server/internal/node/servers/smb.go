@@ -154,6 +154,8 @@ func (s *smbSession) problem(err error) error {
 		return err
 	}
 	switch told.Code {
+	case statusFull, statusQuota:
+		return ErrFull
 	case statusBadShare:
 		return fs.ErrNotExist
 	case statusShareGone, statusSessionGone, statusSessionExpired:

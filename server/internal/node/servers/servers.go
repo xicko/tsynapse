@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"io/fs"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -101,6 +102,9 @@ type Session interface {
 	MakeFolder(path string) error
 	Rename(from, to string) error
 	Remove(path string, isFolder bool) error
+	Replace(from, to string) error
+	Write(path string, one Upload) error
+	Dress(path string, mode fs.FileMode, changed time.Time) error
 	Wait()
 	Close() error
 }

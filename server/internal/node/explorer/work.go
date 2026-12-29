@@ -27,7 +27,7 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 		return nodelink.ExplorerJob{}, errInvalid
 	}
 	asked.Items = withoutInner(asked.Items)
-	if err := mayDoOnServers(asked); err != nil {
+	if err := hasATrash(asked); err != nil {
 		return nodelink.ExplorerJob{}, err
 	}
 	if all := asked.AllIn; all != nil {
@@ -49,17 +49,12 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	return e.jobs.add(asked, items)
 }
 
-func mayDoOnServers(asked nodelink.ExplorerNewJob) error {
-	isThere := asked.To != nil && isServer(asked.To.PlaceID) || asked.AllIn != nil && isServer(asked.AllIn.PlaceID) ||
-		slices.ContainsFunc(asked.Items, func(item nodelink.ExplorerSpot) bool { return isServer(item.PlaceID) })
-	switch {
-	case !isThere || asked.Kind == jobDelete || asked.Kind == jobMeasure:
-		return nil
-	case asked.Kind == jobTrash:
+func hasATrash(asked nodelink.ExplorerNewJob) error {
+	isThere := asked.AllIn != nil && isServer(asked.AllIn.PlaceID) || slices.ContainsFunc(asked.Items, func(item nodelink.ExplorerSpot) bool { return isServer(item.PlaceID) })
+	if isThere && asked.Kind == jobTrash {
 		return errNoTrash
-	default:
-		return errNoSuchWork
 	}
+	return nil
 }
 
 func (e *Executor) allIn(ctx context.Context, whole nodelink.ExplorerWholeFolder) ([]nodelink.ExplorerSpot, error) {
