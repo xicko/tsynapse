@@ -24,3 +24,7 @@ func madeAt(_ string, details fs.FileInfo) time.Time {
 	}
 	return time.Unix(0, told.CreationTime.Nanoseconds())
 }
+
+func numberOf(fs.FileInfo) uint64 {
+	return 0
+}

@@ -10,7 +10,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-const tag = "explorer"
+const (
+	tag         = "explorer"
+	ticketRoute = "/explorer/tickets/{ticket}"
+	binaryType  = "application/octet-stream"
+)
 
 type ExplorerPlace struct {
 	ID         string   `json:"id" doc:"Stable over restarts, and only good for this device"`
@@ -91,11 +95,34 @@ type ExplorerNamedInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(api huma.API, raw chi.Router) {
+	raw.Post(ticketRoute, s.takeContent)
 	huma.Register(api, core.Operation("list-explorer-places", http.MethodGet, "/explorer/places", tag, "List the places of a device whose files can be looked at", http.StatusOK), s.places)
 	huma.Register(api, core.Operation("list-explorer-entries", http.MethodGet, "/explorer/entries", tag, "List what is in a folder of a device", http.StatusOK), s.entries)
 	huma.Register(api, core.Operation("get-explorer-entry", http.MethodGet, "/explorer/entry", tag, "Read the details of one file or folder", http.StatusOK), s.entry)
 	huma.Register(api, core.Operation("make-explorer-folder", http.MethodPost, "/explorer/folders", tag, "Make a new folder", http.StatusCreated), s.makeFolder)
 	huma.Register(api, core.Operation("rename-explorer-entry", http.MethodPost, "/explorer/renames", tag, "Give a file or a folder another name in the same folder. It never replaces another one", http.StatusOK), s.rename)
+	huma.Register(api, contentOperation(), s.content)
+	huma.Register(api, thumbnailOperation(), s.thumbnail)
 	s.registerJobs(api)
+}
+
+func contentOperation() huma.Operation {
+	operation := core.Operation("get-explorer-content", http.MethodGet, "/explorer/content", tag, "Download a file of a device, or look at it", http.StatusOK)
+	operation.Responses = map[string]*huma.Response{
+		"200": binaryResponse("The whole file", binaryType),
+		"206": binaryResponse("The requested range", binaryType),
+		"304": {Description: "The file is still the same"},
+	}
+	return operation
+}
+
+func thumbnailOperation() huma.Operation {
+	operation := core.Operation("get-explorer-thumbnail", http.MethodGet, "/explorer/thumbnail", tag, "Get a small picture of a file on a device", http.StatusOK)
+	operation.Responses = map[string]*huma.Response{"200": binaryResponse("At most 320 pixels on each side", thumbnailType)}
+	return operation
+}
+
+func binaryResponse(description, mediaType string) *huma.Response {
+	return &huma.Response{Description: description, Content: map[string]*huma.MediaType{mediaType: {Schema: &huma.Schema{Type: huma.TypeString, Format: "binary"}}}}
 }

@@ -3188,6 +3188,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/explorer/content': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Download a file of a device, or look at it */
+    readonly get: operations['get-explorer-content'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/explorer/entries': {
     readonly parameters: {
       readonly query?: never;
@@ -3336,6 +3353,23 @@ export interface paths {
     readonly put?: never;
     /** Give a file or a folder another name in the same folder. It never replaces another one */
     readonly post: operations['rename-explorer-entry'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/thumbnail': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get a small picture of a file on a device */
+    readonly get: operations['get-explorer-thumbnail'];
+    readonly put?: never;
+    readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -19652,6 +19686,54 @@ export interface operations {
       };
     };
   };
+  readonly 'get-explorer-content': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+        readonly placeId: string;
+        /** @description Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root */
+        readonly path?: string;
+        /** @description To look at it: a picture, a video, a sound, a PDF or a text. Without it the file is a download */
+        readonly view?: boolean;
+      };
+      readonly header?: {
+        readonly Range?: string;
+        readonly 'If-Range'?: string;
+        readonly 'If-None-Match'?: string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description The whole file */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description The requested range */
+      readonly 206: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description The file is still the same */
+      readonly 304: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   readonly 'list-explorer-entries': {
     readonly parameters: {
       readonly query: {
@@ -19988,6 +20070,46 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['ExplorerEntry'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-explorer-thumbnail': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+        readonly placeId: string;
+        /** @description Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root */
+        readonly path?: string;
+        /** @description Any word that changes with the file, such as its changedAt. With it a browser keeps the picture for a week */
+        readonly version?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description At most 320 pixels on each side */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly 'Content-Type'?: string;
+          readonly 'X-Content-Type-Options'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'image/jpeg': string;
         };
       };
       /** @description Error */

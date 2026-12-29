@@ -8,6 +8,9 @@ const (
 	MethodExplorerPlaces     = "explorer.places"
 	MethodExplorerList       = "explorer.list"
 	MethodExplorerLook       = "explorer.look"
+	MethodExplorerOpen       = "explorer.open"
+	MethodExplorerRead       = "explorer.read"
+	MethodExplorerThumbnail  = "explorer.thumbnail"
 	MethodExplorerMakeFolder = "explorer.makeFolder"
 	MethodExplorerRename     = "explorer.rename"
 	MethodExplorerStart      = "explorer.start"
@@ -102,6 +105,26 @@ type ExplorerDetails struct {
 	Folder    string     `json:"folder,omitempty"`
 	Target    string     `json:"target,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
+}
+
+type ExplorerOpened struct {
+	Name      string `json:"name"`
+	SizeBytes int64  `json:"sizeBytes"`
+	Version   string `json:"version"`
+	Start     []byte `json:"start,omitempty"`
+}
+
+type ExplorerRead struct {
+	ExplorerSpot
+
+	Version string `json:"version"`
+	Offset  int64  `json:"offset"`
+	Length  int64  `json:"length"`
+	Ticket  string `json:"ticket"`
+}
+
+type ExplorerThumbnail struct {
+	JPEG []byte `json:"jpeg"`
 }
 
 type ExplorerNamed struct {

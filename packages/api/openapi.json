@@ -27837,6 +27837,112 @@
         ]
       }
     },
+    "/explorer/content": {
+      "get": {
+        "operationId": "get-explorer-content",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "description": "To look at it: a picture, a video, a sound, a PDF or a text. Without it the file is a download",
+            "explode": false,
+            "in": "query",
+            "name": "view",
+            "schema": {
+              "description": "To look at it: a picture, a video, a sound, a PDF or a text. Without it the file is a download",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Range",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Range",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The whole file"
+          },
+          "206": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The requested range"
+          },
+          "304": {
+            "description": "The file is still the same"
+          }
+        },
+        "summary": "Download a file of a device, or look at it",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
     "/explorer/entries": {
       "get": {
         "operationId": "list-explorer-entries",
@@ -28432,6 +28538,104 @@
           }
         },
         "summary": "Give a file or a folder another name in the same folder. It never replaces another one",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/thumbnail": {
+      "get": {
+        "operationId": "get-explorer-thumbnail",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "description": "Inside of the place, with / between the parts on every system and none at the beginning. Empty for its root",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Any word that changes with the file, such as its changedAt. With it a browser keeps the picture for a week",
+            "explode": false,
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "description": "Any word that changes with the file, such as its changedAt. With it a browser keeps the picture for a week",
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "At most 320 pixels on each side",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a small picture of a file on a device",
         "tags": [
           "explorer"
         ]

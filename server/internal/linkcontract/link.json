@@ -6200,6 +6200,31 @@
         ],
         "type": "object"
       },
+      "ExplorerOpened": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "start": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sizeBytes",
+          "version"
+        ],
+        "type": "object"
+      },
       "ExplorerPlace": {
         "additionalProperties": true,
         "properties": {
@@ -6308,6 +6333,40 @@
         ],
         "type": "object"
       },
+      "ExplorerRead": {
+        "additionalProperties": true,
+        "properties": {
+          "length": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "offset",
+          "length",
+          "ticket",
+          "placeId",
+          "path"
+        ],
+        "type": "object"
+      },
       "ExplorerSpot": {
         "additionalProperties": true,
         "properties": {
@@ -6321,6 +6380,19 @@
         "required": [
           "placeId",
           "path"
+        ],
+        "type": "object"
+      },
+      "ExplorerThumbnail": {
+        "additionalProperties": true,
+        "properties": {
+          "jpeg": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jpeg"
         ],
         "type": "object"
       },
@@ -13114,6 +13186,32 @@
         }
       }
     },
+    "/explorer.open": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerSpot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerOpened"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/explorer.places": {
       "post": {
         "requestBody": {
@@ -13132,6 +13230,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerPlaces"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.read": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
                 }
               }
             },
@@ -13210,6 +13334,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.thumbnail": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerSpot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerThumbnail"
                 }
               }
             },

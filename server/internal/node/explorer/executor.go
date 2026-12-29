@@ -16,6 +16,7 @@ type Executor struct {
 	logger   *slog.Logger
 	computer computer
 	lists    *lists
+	sender   *sender
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -31,7 +32,11 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return fmt.Errorf("find the home folder: %w", err)
 	}
-	e.computer = here
+	hub, err := node.NewHubRequests(e.settings)
+	if err != nil {
+		return err
+	}
+	e.computer, e.sender = here, newSender(hub.Do, e.logger)
 	return nil
 }
 
@@ -42,6 +47,16 @@ func (e *Executor) Run(ctx context.Context, _ node.Caller) error {
 
 func (e *Executor) Close() {
 	e.lists.clear()
+	if e.sender != nil {
+		e.sender.close()
+	}
+}
+
+func (e *Executor) Holds() string {
+	if e.sender != nil && e.sender.isBusy() {
+		return "files of this computer are being opened"
+	}
+	return ""
 }
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
@@ -52,6 +67,13 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			})
 		},
 		nodelink.MethodExplorerList: answering(e.list),
+		nodelink.MethodExplorerOpen: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerOpened, error) { return e.computer.describeFile(ctx, spot) })
+		}),
+		nodelink.MethodExplorerRead: answering(e.read),
+		nodelink.MethodExplorerThumbnail: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
+		}),
 		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
 			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
 		}),

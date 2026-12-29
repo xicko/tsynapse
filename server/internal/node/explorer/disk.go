@@ -141,6 +141,7 @@ func (c computer) entry(folder string, details fs.FileInfo) nodelink.ExplorerEnt
 	if entry.Kind == kindFile {
 		size := details.Size()
 		entry.SizeBytes = &size
+		entry.HasThumbnail = isDrawable(details.Name(), size)
 	}
 	return entry
 }

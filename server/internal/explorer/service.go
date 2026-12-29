@@ -13,10 +13,11 @@ import (
 
 type Service struct {
 	dependencies core.Dependencies
+	tickets      *tickets
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	return &Service{dependencies: dependencies, tickets: newTickets()}
 }
 
 func (s *Service) Run(context.Context) error { return nil }

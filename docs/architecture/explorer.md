@@ -17,6 +17,18 @@ A device has **places**: the home folder, its usual folders such as Documents, e
 - **Folders come first,** and names sort as people count: `2.jpg` before `10.jpg`.
 - **Limits:** 200,000 entries in a folder, 8 kept lists.
 
+## The content of a file
+
+The link between hub and node carries JSON, and a video would hold up everything else. So the content takes its own way:
+
+1. The app asks the hub, `GET /explorer/content`, with `Range` if it wants. The node opens the file, and says its size, a version made from size, time and file number, and the first 512 bytes. The hub finds the type in those bytes and never trusts a type that a node names.
+2. The hub makes a **ticket** for this device and this length and asks the node to send. A file with another version by then is refused with `explorer:stale`, so nobody gets half of the old and half of the new one.
+3. The node sends the bytes as the body of `POST /explorer/tickets/{ticket}`, and the hub passes them on as fast as the app reads. It stores nothing. A ticket is good once.
+
+If the node, the disk or the app breaks off, the other side ends, too, and the app gets fewer bytes than announced. At most 16 files of a device are open at once. The node keeps its computer awake meanwhile, and an update waits.
+
+**Small pictures** are made on the computer, two at a time, so a folder of photos does not send the photos.
+
 ## A disk that hangs
 
 A network drive whose server is gone blocks every program that touches it. So each question ends after 15 seconds, and at most 8 wait for the same place (`node/slowdisk`). The next one is refused immediately, and other places are not affected. The free space of a disk has 2 seconds, then it is left out.
