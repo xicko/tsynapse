@@ -21,8 +21,11 @@ function useEveryClip(withPictures: boolean) {
 
 export function usePanelLists(typed: string, withPictures: boolean) {
   const { clips, isPending, misses, refetch } = useEveryClip(withPictures);
-  const { data: pins, error, isOffered, refetch: refetchPins } = usePins();
-  useTellMissing({ data: pins, error, refetch: refetchPins, isLoading: false }, t`pinned texts`);
+  const { data: pins, error, isOffered, isLoading, refetch: refetchPins } = usePins();
+  useTellMissing(
+    { data: pins, error, refetch: refetchPins, isLoading, holdsPage: false },
+    t`pinned texts`,
+  );
   const nameOf = useDeviceName();
   const now = useNow();
   const lists = useMemo(

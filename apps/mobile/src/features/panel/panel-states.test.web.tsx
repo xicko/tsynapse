@@ -125,6 +125,24 @@ test('copied texts that do not load are not called empty', async () => {
   await waitFor(() => expect(pageText()).toContain('is here for a day'));
 });
 
+test('pinned texts that take long are named, and the copied ones are there', async () => {
+  hub.answer('get', '/settings', { ...settings, clipboardShared: true });
+  hub.answer('get', '/clips', { items: [] });
+  hub.answer('get', '/clips/pins', async () => {
+    await createGate().pass();
+    return { items: [] };
+  });
+  jest.useFakeTimers({ advanceTimers: true });
+  await open('now');
+  await hub.connect();
+  await pressNamed('Copied');
+  await waitFor(() => expect(pageText()).toContain('is here for a day'));
+  expect(pageText()).not.toContain('Still loading');
+  await act(() => jest.advanceTimersByTimeAsync(8_500));
+  jest.useRealTimers();
+  expect(pageText()).toContain('Still loading: pinned texts');
+});
+
 test('a hub that goes away is named above what the panel still shows', async () => {
   await open('now');
   await hub.connect();
