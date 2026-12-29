@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,7 +64,7 @@ func (j *job) told() nodelink.ExplorerJob {
 func firstNames(items []chosen) []string {
 	names := []string{}
 	for _, item := range items[:min(len(items), mostNames)] {
-		names = append(names, path.Base(item.Path))
+		names = append(names, cmp.Or(nodelink.ShownExplorerName(item.As), path.Base(item.Path)))
 	}
 	return names
 }

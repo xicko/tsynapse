@@ -54,6 +54,7 @@ type reception struct {
 	ledger    *ledger
 	reporter  *reporter
 	announcer *announcer
+	onward    *onward
 	patience  patience
 	logger    *slog.Logger
 
@@ -328,7 +329,7 @@ func (r *reception) announce(stored *arrival) {
 	if stored.shelf != nil {
 		return
 	}
-	r.announcer.addFile(r.ledger, stored.transfer().place, arrived{name: stored.name, senderID: stored.expected.SenderID, senderName: stored.expected.SenderName})
+	r.onward.add(stored.key, stored.expected.Name, stored.transfer().place, arrived{name: stored.name, senderID: stored.expected.SenderID, senderName: stored.expected.SenderName})
 	r.reporter.news.ring()
 }
 

@@ -149,6 +149,19 @@ func (s *Service) rename(ctx context.Context, input *ExplorerNamedInput) (*core.
 	return s.name(ctx, nodelink.MethodExplorerRename, input)
 }
 
+func (s *Service) expect(ctx context.Context, input *ExplorerExpectedInput) (*core.Empty, error) {
+	spot, err := input.Body.To.forNode("body.to.path")
+	if err != nil {
+		return nil, err
+	}
+	deviceID := input.Body.To.DeviceID
+	if err := s.needPhoneToChange(ctx, deviceID, spot.PlaceID); err != nil {
+		return nil, err
+	}
+	caller, _ := identity.FromContext(ctx)
+	return nil, s.change(ctx, deviceID, nodelink.MethodExplorerExpect, nodelink.MethodExplorerExpect, nodelink.ExplorerExpected{SenderID: caller.DeviceID, Keys: input.Body.Keys, To: spot}, nil)
+}
+
 func (s *Service) name(ctx context.Context, method string, input *ExplorerNamedInput) (*core.Output[ExplorerEntry], error) {
 	spot, err := input.Body.At.forNode("body.at.path")
 	if err != nil {

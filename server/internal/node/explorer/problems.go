@@ -20,6 +20,7 @@ var (
 	errDenied       = nodelink.Errorf(nodelink.CodeExplorerDenied, "the account of tsynapse on this computer may not open it")
 	errOwnFolder    = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords there, so it stays closed here")
 	errGuarded      = nodelink.Errorf(nodelink.CodeExplorerDenied, "macOS protects this folder. Allow full disk access for tsyn in the settings of that Mac first")
+	errNoInbox      = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this computer receives no files. Turn that on there first")
 	errNoFolder     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a folder")
 	errNoFile       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a file that can be read")
 	errChanged      = nodelink.Errorf(nodelink.CodeExplorerStale, "the file changed meanwhile. Open it again")

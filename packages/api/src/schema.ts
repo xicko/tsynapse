@@ -3258,6 +3258,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/explorer/expected-files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Say into which folder a device puts files that the caller sends to it next. Ask before the first upload begins. A name that is taken gets a number */
+    readonly post: operations['expect-explorer-files'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/explorer/folders': {
     readonly parameters: {
       readonly query?: never;
@@ -8863,6 +8880,12 @@ export interface components {
        */
       readonly sizeBytes?: number;
     };
+    readonly ExplorerExpectedInputBody: {
+      /** @description The Idempotency-Key of each upload, or the key of a group for all its files. The group arrives as one folder */
+      readonly keys: readonly string[];
+      /** @description The folder, also one on a server of the device */
+      readonly to: components['schemas']['ExplorerSpot'];
+    };
     readonly ExplorerFolder: {
       readonly canWrite: boolean;
       /** @description Folders first */
@@ -12541,6 +12564,7 @@ export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type ExplorerDetails = components['schemas']['ExplorerDetails'];
 export type ExplorerEntry = components['schemas']['ExplorerEntry'];
+export type ExplorerExpectedInputBody = components['schemas']['ExplorerExpectedInputBody'];
 export type ExplorerFolder = components['schemas']['ExplorerFolder'];
 export type ExplorerItem = components['schemas']['ExplorerItem'];
 export type ExplorerJob = components['schemas']['ExplorerJob'];
@@ -20142,6 +20166,37 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['ExplorerDetails'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'expect-explorer-files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ExplorerExpectedInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

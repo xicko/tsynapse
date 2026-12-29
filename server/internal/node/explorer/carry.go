@@ -1,6 +1,8 @@
 package explorer
 
 import (
+	"cmp"
+	"context"
 	"crypto/rand"
 	"errors"
 	"io/fs"
@@ -29,6 +31,11 @@ type load struct {
 	details fs.FileInfo
 	into    shelf
 	inside  string
+	as      string
+}
+
+func (l load) wanted() string {
+	return cmp.Or(l.as, l.name)
 }
 
 func (w *worker) carry() {
@@ -59,18 +66,23 @@ func (w *worker) openTarget() (shelf, error) {
 }
 
 func (w *worker) openDiskTarget() (onDisk, error) {
-	at, full, err := w.locate(w.ctx, *w.job.To)
+	real, err := w.target(w.ctx, *w.job.To)
 	if err != nil {
 		return onDisk{}, err
-	}
-	real, err := w.follow(at, full)
-	if err != nil {
-		return onDisk{}, err
-	}
-	if !w.isFolder(real) {
-		return onDisk{}, errNoFolder
 	}
 	return w.openDisk(real)
+}
+
+func (c computer) target(ctx context.Context, to nodelink.ExplorerSpot) (string, error) {
+	at, full, err := c.locate(ctx, to)
+	if err != nil {
+		return "", err
+	}
+	real, err := c.follow(at, full)
+	if err == nil && !c.isFolder(real) {
+		err = errNoFolder
+	}
+	return real, err
 }
 
 func (w *worker) carryItem(item chosen, into shelf) {
@@ -87,7 +99,7 @@ func (w *worker) carryItem(item chosen, into shelf) {
 		w.fail(item.Path, err)
 		return
 	}
-	w.bring(load{stop: at, into: into})
+	w.bring(load{stop: at, into: into, as: item.As})
 }
 
 func (w *worker) moves() bool {
@@ -142,15 +154,15 @@ func (w *worker) bring(one load) (isWhole bool) {
 }
 
 func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
-	if isNameOfOurs(one.name) {
+	if isNameOfOurs(one.wanted()) {
 		return "", false, errOurName
 	}
-	if _, isHere := one.into.(onDisk); isHere && !isPossibleHere(one.name) {
+	if _, isHere := one.into.(onDisk); isHere && !isPossibleHere(one.wanted()) {
 		return "", false, errBadName
 	}
-	there, err := one.into.Lstat(one.name)
+	there, err := one.into.Lstat(one.wanted())
 	if errors.Is(err, fs.ErrNotExist) {
-		return one.name, false, nil
+		return one.wanted(), false, nil
 	}
 	if err != nil {
 		return "", false, err
@@ -172,12 +184,12 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 		choice, there, err = w.decide(*one, there)
 	}
 	if choice != "" && errors.Is(err, fs.ErrNotExist) {
-		return one.name, false, nil
+		return one.wanted(), false, nil
 	}
 	if err != nil {
 		return "", false, err
 	}
-	if choice == thereReplace && w.hasBrought(one.into, one.name, there) {
+	if choice == thereReplace && w.hasBrought(one.into, one.wanted(), there) {
 		choice = thereBoth
 	}
 	switch choice {
@@ -189,7 +201,7 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 			return "", false, errOtherKind
 		}
 		one.inside = thereReplace
-		return one.name, true, nil
+		return one.wanted(), true, nil
 	case thereSkip:
 		w.skip(*one)
 	}
@@ -199,7 +211,7 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 func (w *worker) decide(one load, there fs.FileInfo) (choice string, now fs.FileInfo, err error) {
 	for {
 		choice = w.choose(one, there)
-		now, err = one.into.Lstat(one.name)
+		now, err = one.into.Lstat(one.wanted())
 		if choice == "" || err != nil || one.into.IsSame(now, there) && (now.IsDir() || isSameContent(now, there)) {
 			return choice, now, err
 		}
@@ -232,14 +244,14 @@ func (w *worker) freeName(one load) (string, error) {
 		numbered = filename.NumberedFolder
 	}
 	for number := 2; number <= mostCopies; number++ {
-		name := numbered(one.name, number)
+		name := numbered(one.wanted(), number)
 		if _, err := one.into.Lstat(name); errors.Is(err, fs.ErrNotExist) {
 			return name, nil
 		} else if err != nil {
 			return "", err
 		}
 	}
-	return filename.Labelled(one.name, rand.Text()), nil
+	return filename.Labelled(one.wanted(), rand.Text()), nil
 }
 
 func (w *worker) skip(one load) {

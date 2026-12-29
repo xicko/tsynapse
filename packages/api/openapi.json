@@ -8642,6 +8642,30 @@
         ],
         "type": "object"
       },
+      "ExplorerExpectedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "description": "The Idempotency-Key of each upload, or the key of a group for all its files. The group arrives as one folder",
+            "items": {
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ExplorerSpot",
+            "description": "The folder, also one on a server of the device"
+          }
+        },
+        "required": [
+          "to",
+          "keys"
+        ],
+        "type": "object"
+      },
       "ExplorerFolder": {
         "additionalProperties": false,
         "properties": {
@@ -28597,6 +28621,40 @@
           }
         },
         "summary": "Read the details of one file or folder",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/expected-files": {
+      "post": {
+        "operationId": "expect-explorer-files",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerExpectedInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say into which folder a device puts files that the caller sends to it next. Ask before the first upload begins. A name that is taken gets a number",
         "tags": [
           "explorer"
         ]

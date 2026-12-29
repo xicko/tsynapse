@@ -48,6 +48,12 @@ type record struct {
 	Top       string    `json:"top,omitempty"`
 
 	Untold *nodelink.FileReceived `json:"untold,omitempty"`
+
+	To     *nodelink.ExplorerSpot `json:"to,omitempty"`
+	Sender string                 `json:"sender,omitempty"`
+	Wanted []string               `json:"wanted,omitempty"`
+	At     string                 `json:"at,omitempty"`
+	As     string                 `json:"as,omitempty"`
 }
 
 func (r record) describes(found fs.FileInfo) bool {
@@ -61,7 +67,7 @@ func (r record) isStored() bool {
 func (r record) isOver(now time.Time) bool {
 	lifetime := remembered
 	switch {
-	case r.Top != "":
+	case r.Top != "", len(r.Wanted) > 0:
 		lifetime = keptGroups
 	case r.Untold != nil:
 		lifetime = keptUntold
@@ -76,6 +82,9 @@ func (r record) isOver(now time.Time) bool {
 
 func (r record) isValid() bool {
 	if r.Key == "" || r.Top != "" && filename.Safe(r.Top) != r.Top {
+		return false
+	}
+	if (r.At != "" || len(r.Wanted) > 0) && r.To == nil || r.At != "" && !filepath.IsLocal(r.At) {
 		return false
 	}
 	if r.isStored() {

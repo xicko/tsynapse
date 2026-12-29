@@ -60,8 +60,9 @@ type harness struct {
 	directory string
 	state     string
 	tailnet   *fakeTailnet
-	logs      *printedtest.Buffer
-	told      *printedtest.Buffer
+	logs      *syncBuffer
+	told      *syncBuffer
+	carrier   *porter
 	*reception
 }
 
@@ -87,6 +88,8 @@ func startIn(t *testing.T, directory, state string) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	told := newAnnouncer(h.told, directory, logger)
+	h.carrier = &porter{}
 	life, stop := context.WithCancel(context.Background())
 	h.reception = &reception{
 		life:      life,
@@ -95,7 +98,8 @@ func startIn(t *testing.T, directory, state string) *harness {
 		tailnet:   h.tailnet,
 		ledger:    kept,
 		reporter:  &reporter{ledger: kept, news: newBell(), logger: logger},
-		announcer: newAnnouncer(h.told, directory, logger),
+		announcer: told,
+		onward:    newOnward(kept, told, h.carrier, logger),
 		patience:  usualPatience,
 		logger:    logger,
 		arrivals:  map[string]*arrival{},
@@ -106,6 +110,7 @@ func startIn(t *testing.T, directory, state string) *harness {
 
 func (h *harness) stop() {
 	h.close()
+	h.onward.close()
 	h.announcer.close()
 	h.ledger.archive.close()
 }

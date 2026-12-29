@@ -106,7 +106,7 @@ func TestAServiceTellsNothing(t *testing.T) {
 		if err := executor.Available(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		executor.deliveries.announcer.add(arrived{name: "contract.pdf"})
+		executor.reception.announcer.add(arrived{name: "contract.pdf"})
 		executor.Close()
 		if told := strings.Contains(output.String(), "contract.pdf"); told != app {
 			t.Fatalf("with the app %v, the output is %q", app, output.String())

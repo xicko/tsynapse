@@ -156,7 +156,7 @@ func (l load) isAlreadyThere(there fs.FileInfo) bool {
 		return l.into.IsSame(there, l.details)
 	}
 	from, into, isOne := l.onOneServer()
-	return isOne && isSamePath(from.At(l.name), into.At(l.name), from.isUnix)
+	return isOne && isSamePath(from.At(l.name), into.At(l.wanted()), from.isUnix)
 }
 
 func isSamePath(one, other string, isUnix bool) bool {

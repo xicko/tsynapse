@@ -23,7 +23,7 @@ func newGuarded(t *testing.T) (b *bench, computer humatest.TestAPI) {
 	b = newBench(t, map[string]any{
 		nodelink.MethodExplorerMakeFolder: nodelink.ExplorerEntry{}, nodelink.MethodExplorerRename: nodelink.ExplorerEntry{},
 		nodelink.MethodExplorerStart: nodelink.ExplorerJob{}, nodelink.MethodExplorerAnswer: nodelink.ExplorerJob{}, nodelink.MethodExplorerUndo: nodelink.ExplorerJob{},
-		nodelink.MethodExplorerStop: struct{}{}, nodelink.MethodExplorerForgetServer: struct{}{},
+		nodelink.MethodExplorerExpect: struct{}{}, nodelink.MethodExplorerStop: struct{}{}, nodelink.MethodExplorerForgetServer: struct{}{},
 		nodelink.MethodExplorerKeepServer: nodelink.ExplorerPlace{}, nodelink.MethodExplorerCheckServer: nodelink.ExplorerServerCheck{State: "ready"},
 		nodelink.MethodExplorerOpen:      nodelink.ExplorerOpened{Name: "id_ed25519", Version: "v1", IsPrivate: true},
 		nodelink.MethodExplorerThumbnail: nodelink.ExplorerThumbnail{JPEG: []byte{0xFF, 0xD8, 0xFF}, IsPrivate: true},
@@ -46,6 +46,7 @@ func TestFilesOfAnotherComputerNeedThePhone(t *testing.T) {
 	t.Parallel()
 	changes := []string{
 		`POST /explorer/folders {"at":{"deviceId":"HOST","placeId":"home","path":""},"name":"a"}`,
+		`POST /explorer/expected-files {"to":{"deviceId":"HOST","placeId":"home","path":"a"},"keys":["made-up-key"]}`,
 		`POST /explorer/renames {"at":{"deviceId":"HOST","placeId":"home","path":"a"},"name":"b"}`,
 		`POST /explorer/jobs {"deviceId":"HOST","kind":"trash","items":[{"placeId":"home","path":"a"}]}`,
 		`POST /explorer/jobs/j1/answers?deviceId=HOST {"whenThere":"replace"}`,
@@ -85,6 +86,7 @@ func TestFilesOnAServerNeedThePhone(t *testing.T) {
 	own := coretest.Caller.DeviceID
 	for _, change := range []string{
 		`POST /explorer/folders {"at":{"deviceId":"HOST","placeId":"server:a","path":""},"name":"a"}`,
+		`POST /explorer/expected-files {"to":{"deviceId":"HOST","placeId":"server:a","path":""},"keys":["made-up-key"]}`,
 		`POST /explorer/jobs {"deviceId":"HOST","kind":"delete","items":[{"placeId":"server:a","path":"a"}]}`,
 		`POST /explorer/jobs {"deviceId":"HOST","kind":"delete","allIn":{"placeId":"server:a","path":"","mark":"m"}}`,
 		`POST /explorer/jobs {"deviceId":"HOST","kind":"copy","items":[{"placeId":"home","path":"a"}],"to":{"deviceId":"HOST","placeId":"server:a","path":""}}`,

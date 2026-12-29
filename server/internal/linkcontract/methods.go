@@ -77,6 +77,7 @@ var methods = map[string]method{
 	nodelink.MethodExplorerAnswer:     call(nodelink.ExplorerAnswer{}, nodelink.ExplorerJob{}),
 	nodelink.MethodExplorerUndo:       call(nodelink.ExplorerJobID{}, nodelink.ExplorerJob{}),
 	nodelink.MethodExplorerStop:       call(nodelink.ExplorerJobID{}, nothing{}),
+	nodelink.MethodExplorerExpect:     call(nodelink.ExplorerExpected{}, nothing{}),
 	nodelink.MethodExplorerJobChanged: call(nodelink.ExplorerJobID{}, nothing{}),
 
 	nodelink.MethodExplorerCheckServer:  call(nodelink.ExplorerServer{}, nodelink.ExplorerServerCheck{}),

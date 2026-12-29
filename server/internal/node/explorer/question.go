@@ -14,7 +14,7 @@ func (w *worker) choose(one load, there fs.FileInfo) string {
 		return fixed
 	}
 	question := &nodelink.ExplorerQuestion{
-		Name:  nodelink.ShownExplorerName(one.name),
+		Name:  nodelink.ShownExplorerName(one.wanted()),
 		Here:  w.show(one.folder, one.details),
 		There: w.show(one.into, there),
 	}

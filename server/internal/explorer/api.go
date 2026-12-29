@@ -106,6 +106,13 @@ type ExplorerNamedInput struct {
 	}
 }
 
+type ExplorerExpectedInput struct {
+	Body struct {
+		To   ExplorerSpot `json:"to" doc:"The folder, also one on a server of the device"`
+		Keys []string     `json:"keys" nullable:"false" minItems:"1" maxItems:"500" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"The Idempotency-Key of each upload, or the key of a group for all its files. The group arrives as one folder"`
+	}
+}
+
 type ExplorerPermissionInput struct {
 	Body struct {
 		DeviceID string `json:"deviceId" minLength:"1" maxLength:"64"`
@@ -120,6 +127,7 @@ func (s *Service) Register(api huma.API, raw chi.Router) {
 	huma.Register(api, core.Operation("make-explorer-folder", http.MethodPost, "/explorer/folders", tag, "Make a new folder", http.StatusCreated), s.makeFolder)
 	huma.Register(api, core.Operation("rename-explorer-entry", http.MethodPost, "/explorer/renames", tag, "Give a file or a folder another name in the same folder. It never replaces another one", http.StatusOK), s.rename)
 	huma.Register(api, core.Operation("ask-to-open-explorer-files", http.MethodPost, "/explorer/permissions", tag, "Let this device change files on a device for one hour, and open those that can hold a key or a login. A phone has to allow it", http.StatusNoContent), s.askToChange)
+	huma.Register(api, core.Operation("expect-explorer-files", http.MethodPost, "/explorer/expected-files", tag, "Say into which folder a device puts files that the caller sends to it next. Ask before the first upload begins. A name that is taken gets a number", http.StatusNoContent), s.expect)
 	huma.Register(api, contentOperation(), s.content)
 	huma.Register(api, thumbnailOperation(), s.thumbnail)
 	s.registerJobs(api)

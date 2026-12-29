@@ -26,6 +26,9 @@ func executors(settings config.Node, output io.Writer, logger *slog.Logger) []no
 		terminal.ForPhones(logger, phones.LiveView),
 		screen.New(settings.StateDir, phones.Program, phones.HoldCable, logger),
 	)
+	received, browsed := files.New(settings, output, logger), explorer.New(settings, logger)
+	received.CarryWith(browsed)
+	browsed.TakeFrom(received)
 	return []node.Executor{
 		battery.New(settings, logger),
 		wake.New(settings, logger),
@@ -33,9 +36,9 @@ func executors(settings config.Node, output io.Writer, logger *slog.Logger) []no
 		phones,
 		terminal.New(settings, logger),
 		agent.New(settings, logger),
-		files.New(settings, output, logger),
+		received,
 		folders.New(settings, logger),
-		explorer.New(settings, logger),
+		browsed,
 		notifications.New(settings, logger),
 		copies.New(settings, copies.Folder, logger),
 	}

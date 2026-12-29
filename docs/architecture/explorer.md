@@ -69,6 +69,16 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **A resource fork is content.** When it cannot arrive, a move leaves the file where it is.
 - **`._name` beside `name` is not a file of its own** on a disk that keeps attributes that way. It is not counted, and it goes where its file goes.
 
+### Files that are sent into a folder
+
+`POST /explorer/expected-files` tells a computer the keys of the next uploads of the caller, and a folder. The uploads then go the usual way, straight or through the hub, and need nothing new: they can break off, go on and wait for the computer.
+
+- **The computer looks at the folder first,** so a closed one, one that can only be read and one that is gone are refused before the first byte. It must also receive files.
+- **A file arrives in the folder for received files,** and a job `move` brings it on under its own name. Files that arrive together share a job. A taken name gets a number. The folder can also be on a server.
+- **A group goes on as one folder** when all its files are there.
+- **When it cannot go on,** the file stays in the folder for received files. If no job could begin, for example because the explorer was turned off, the computer tells it like any other file. Otherwise the job says why.
+- **The computer keeps this for 40 days,** also over a restart, and only for the device that asked.
+
 A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins. A folder of the same disk that is mounted a second time (`mount --bind`, as for a `chroot`) has the same number of its disk, so Linux is asked for that, too.
 
 ## Servers

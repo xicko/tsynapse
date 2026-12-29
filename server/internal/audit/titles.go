@@ -110,6 +110,7 @@ var titles = map[string]wording.Text{
 	"device.start-again":                 wording.Say("Start again what did not start after a restart"),
 	"device.wake":                        wording.Say("Wake a device"),
 	"explorer.answer":                    wording.Say("Choose what happens with a name that is taken"),
+	"explorer.expect":                    wording.Say("Put files that are sent into a chosen folder"),
 	"explorer.forgetServer":              wording.Say("Remove a server from the files of a computer"),
 	"explorer.keepServer":                wording.Say("Add or change a server among the files of a computer"),
 	"explorer.makeFolder":                wording.Say("Make a new folder"),

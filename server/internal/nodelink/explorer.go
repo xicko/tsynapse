@@ -19,6 +19,7 @@ const (
 	MethodExplorerUndo       = "explorer.undo"
 	MethodExplorerStop       = "explorer.stop"
 	MethodExplorerJobChanged = "explorer.jobChanged"
+	MethodExplorerExpect     = "explorer.expect"
 
 	MethodExplorerCheckServer  = "explorer.checkServer"
 	MethodExplorerKeepServer   = "explorer.keepServer"
@@ -49,6 +50,7 @@ const (
 	LongestExplorerPlace = 200
 	MostExplorerEntries  = 1000
 	MostExplorerItems    = 1000
+	MostExplorerExpected = 500
 )
 
 type ExplorerSpot struct {
@@ -190,6 +192,12 @@ type ExplorerNewJob struct {
 	To        *ExplorerSpot        `json:"to,omitempty"`
 	Name      string               `json:"name,omitempty"`
 	WhenThere string               `json:"whenThere,omitempty"`
+}
+
+type ExplorerExpected struct {
+	SenderID string       `json:"senderId"`
+	Keys     []string     `json:"keys"`
+	To       ExplorerSpot `json:"to"`
 }
 
 type ExplorerQuestion struct {

@@ -19,6 +19,7 @@ type chosen struct {
 
 	Made      time.Time `json:"made,omitzero"`
 	IsMissing bool      `json:"isMissing,omitempty"`
+	As        string    `json:"as,omitempty"`
 }
 
 func (c computer) choose(ctx context.Context, spots []nodelink.ExplorerSpot) []chosen {

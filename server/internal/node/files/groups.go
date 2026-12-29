@@ -65,6 +65,12 @@ func (l *ledger) topOf(root *os.Root, place *placement) (string, error) {
 	return made, err
 }
 
+func (l *ledger) topCalled(groupKey string) string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	return l.records[groupKey].Top
+}
+
 func enter(root *os.Root, parent, name string) (string, error) {
 	return makeFolder(root, parent, name, func(existing string) bool { return isFolder(root, existing) })
 }

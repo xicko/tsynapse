@@ -31,6 +31,8 @@ type Executor struct {
 	lanes      []*lane
 	arriving   atomic.Int64
 	archive    string
+	carrier    Carrier
+	onward     atomic.Pointer[onward]
 }
 
 func New(settings config.Node, output io.Writer, logger *slog.Logger) *Executor {
@@ -43,6 +45,30 @@ func New(settings config.Node, output io.Writer, logger *slog.Logger) *Executor 
 		logger:   logger.With("capability", nodelink.CapabilityFiles),
 		patience: usualPatience,
 		lanes:    newLanes(smallFile),
+		carrier:  nobody{},
+	}
+}
+
+func (e *Executor) CarryWith(carrier Carrier) {
+	e.carrier = carrier
+}
+
+func (e *Executor) Folder() (path string, isOpen bool) {
+	if passes := e.onward.Load(); passes != nil {
+		return passes.ledger.folder.path, true
+	}
+	return "", false
+}
+
+func (e *Executor) Wish(senderID string, keys []string, to nodelink.ExplorerSpot) {
+	if passes := e.onward.Load(); passes != nil {
+		passes.wish(senderID, keys, to)
+	}
+}
+
+func (e *Executor) Resume() {
+	if passes := e.onward.Load(); passes != nil {
+		passes.resume()
 	}
 }
 
@@ -67,6 +93,7 @@ func (e *Executor) Available(context.Context) error {
 		return err
 	}
 	announcer := newAnnouncer(e.output, received.path, e.logger)
+	passes := newOnward(kept, announcer, e.carrier, e.logger)
 	e.reporter = &reporter{ledger: kept, news: newBell(), logger: e.logger}
 	life, stop := context.WithCancel(context.Background())
 	e.reception = &reception{
@@ -78,6 +105,7 @@ func (e *Executor) Available(context.Context) error {
 		ledger:    kept,
 		reporter:  e.reporter,
 		announcer: announcer,
+		onward:    passes,
 		patience:  e.patience,
 		logger:    e.logger,
 		arrivals:  map[string]*arrival{},
@@ -85,9 +113,11 @@ func (e *Executor) Available(context.Context) error {
 	e.deliveries = &deliveries{
 		puller:    puller{ledger: kept, content: requests, silent: e.patience.silent, logger: e.logger},
 		reception: e.reception,
-		announcer: announcer,
+		onward:    passes,
 		setbacks:  map[string]setback{},
 	}
+	e.onward.Store(passes)
+	passes.resume()
 	return nil
 }
 
@@ -159,7 +189,9 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 }
 
 func (e *Executor) Close() {
+	e.onward.Store(nil)
 	e.reception.close()
+	e.reception.onward.close()
 	e.reception.announcer.close()
 	e.reception.ledger.archive.close()
 }

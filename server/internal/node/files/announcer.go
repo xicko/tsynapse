@@ -83,6 +83,10 @@ func (a *announcer) addFile(stored *ledger, place *placement, file arrived) {
 	})
 }
 
+func (a *announcer) withdraw(groupKey string) {
+	a.groups.Amend(groupKey, func(group *arrived) { *group = arrived{} })
+}
+
 func (a *announcer) add(file arrived) {
 	if a.output == nil {
 		return

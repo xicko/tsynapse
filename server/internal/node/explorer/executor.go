@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"sync/atomic"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -22,6 +23,8 @@ type Executor struct {
 	sender   *sender
 	jobs     *jobs
 	book     *book
+	inbox    Inbox
+	isOn     atomic.Bool
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -59,10 +62,15 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 }
 
 func (e *Executor) Watch(ctx context.Context) {
+	e.isOn.Store(true)
+	if e.inbox != nil {
+		e.inbox.Resume()
+	}
 	e.jobs.run(ctx, e.work)
 }
 
 func (e *Executor) TurnOff() {
+	e.isOn.Store(false)
 	e.book.pool.DropAll()
 	e.jobs.stopAll()
 }
@@ -153,6 +161,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			}
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
 		}),
+		nodelink.MethodExplorerExpect:      answering(e.expectFiles),
 		nodelink.MethodExplorerCheckServer: answering(func(ctx context.Context, asked nodelink.ExplorerServer) (any, error) { return e.book.check(ctx, asked) }),
 		nodelink.MethodExplorerKeepServer:  answering(func(ctx context.Context, asked nodelink.ExplorerServer) (any, error) { return e.book.keep(ctx, asked) }),
 		nodelink.MethodExplorerForgetServer: answering(func(_ context.Context, asked nodelink.ExplorerPlaceID) (any, error) {

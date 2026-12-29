@@ -135,7 +135,7 @@ func (h *harness) deliveriesFrom(hub *fakeHub) *deliveries {
 	return &deliveries{
 		puller:    puller{ledger: h.ledger, content: hub, silent: usualPatience.silent, logger: h.logger},
 		reception: h.reception,
-		announcer: h.announcer,
+		onward:    h.onward,
 		setbacks:  map[string]setback{},
 	}
 }

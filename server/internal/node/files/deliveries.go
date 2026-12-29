@@ -27,7 +27,7 @@ type deliveries struct {
 	puller
 
 	reception *reception
-	announcer *announcer
+	onward    *onward
 
 	mutex    sync.Mutex
 	setbacks map[string]setback
@@ -109,7 +109,7 @@ func (d *deliveries) fetch(ctx context.Context, file nodelink.WaitingFile) error
 	}
 	if err == nil {
 		d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
-		d.announcer.addFile(d.ledger, wanted.place, arrived{name: pulled.name, senderID: file.SenderID, senderName: file.SenderName})
+		d.onward.add(wanted.key, file.Name, wanted.place, arrived{name: pulled.name, senderID: file.SenderID, senderName: file.SenderName})
 	}
 	return err
 }

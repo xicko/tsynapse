@@ -5985,6 +5985,32 @@
         ],
         "type": "object"
       },
+      "ExplorerExpected": {
+        "additionalProperties": true,
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ExplorerSpot"
+          }
+        },
+        "required": [
+          "senderId",
+          "keys",
+          "to"
+        ],
+        "type": "object"
+      },
       "ExplorerFolder": {
         "additionalProperties": true,
         "properties": {
@@ -13179,6 +13205,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerServerCheck"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.expect": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerExpected"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
                 }
               }
             },

@@ -92,22 +92,26 @@ func (w *worker) openFar(item chosen, goesAway bool) (at farShelf, name string, 
 func (w *worker) openFarTarget(to nodelink.ExplorerSpot) (farShelf, error) {
 	at := farShelf{line: w.lineTo(to.PlaceID)}
 	spot, err := askAgain(at.line, func(far remote, _ bool) (farSpot, error) {
-		full, err := far.locate(to)
-		if err != nil {
-			return farSpot{}, err
-		}
-		real, err := far.follow(full)
-		if err != nil {
-			return farSpot{}, err
-		}
-		details, err := far.Follow(real)
-		if err == nil && !details.IsDir() {
-			err = errNoFolder
-		}
-		return farSpot{real: real, isUnix: far.System() == servers.Unix}, err
+		return far.folderAt(to)
 	})
 	at.folder, at.isUnix = spot.real, spot.isUnix
 	return at, err
+}
+
+func (r remote) folderAt(to nodelink.ExplorerSpot) (farSpot, error) {
+	full, err := r.locate(to)
+	if err != nil {
+		return farSpot{}, err
+	}
+	real, err := r.follow(full)
+	if err != nil {
+		return farSpot{}, err
+	}
+	details, err := r.Follow(real)
+	if err == nil && !details.IsDir() {
+		err = errNoFolder
+	}
+	return farSpot{real: real, isUnix: r.System() == servers.Unix}, err
 }
 
 func (f farShelf) At(name string) string { return path.Join(f.folder, name) }
