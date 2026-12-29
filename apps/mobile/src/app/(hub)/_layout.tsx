@@ -120,6 +120,7 @@ function HubPages() {
         name="settings/components/[category]"
         options={{ ...page(t`Components`), headerLeft: BackToComponents }}
       />
+      <Stack.Screen name="settings/instructions" options={page(t`Instructions`)} />
       <Stack.Screen name="settings/licenses" options={page(t`Licenses`)} />
       <Stack.Screen name="settings/messages" options={page(t`Messages`)} />
       <Stack.Screen name="settings/noted" options={page(t`What is noted`)} />

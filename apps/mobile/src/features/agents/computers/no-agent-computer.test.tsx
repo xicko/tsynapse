@@ -13,6 +13,7 @@ const pages = [
   ['/agents?tab=load', 'No computer to measure'],
   ['/agents?tab=limits', 'No accounts yet'],
   ['/settings/skills', 'No computer runs agents'],
+  ['/settings/instructions', 'No computer runs agents'],
 ] as const;
 
 const addComputer = () => screen.queryByRole('button', { name: 'Add a computer' });

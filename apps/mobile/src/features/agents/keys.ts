@@ -156,6 +156,13 @@ export const agentKeys = {
   skills: ['agents', 'skills'],
   skillsOf: (nodeId: string) => ['agents', 'skills', nodeId],
   chooseSkills: ['agents', 'choose-skills'],
+  instructionsOn: (nodeId: string) => ['agents', 'instructions', nodeId],
+  instructionsOf: (nodeId: string, directory: string | undefined) => [
+    'agents',
+    'instructions',
+    nodeId,
+    directory ?? '',
+  ],
   morning: ['agents', 'sessions', 'morning'],
   changeHandOver: (provider: string) => ['agents', 'change-hand-over', provider],
   commands: (place: readonly string[]) => ['agents', 'commands', ...place],

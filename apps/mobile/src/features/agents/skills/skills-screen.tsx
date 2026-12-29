@@ -1,21 +1,15 @@
 import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
-import { ChoiceGroup, EmptyState, SearchField } from '@tsynapse/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { EmptyState, SearchField } from '@tsynapse/ui';
 import { useState } from 'react';
-import { ScrollView, View, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
-import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { NeedsUpdate } from '@/components/needs-update';
-import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { useDevices } from '@/features/devices/devices-queries';
-import { FaceInChip } from '@/features/devices/face-in-chip';
-import { WakeOffer } from '@/features/files/wake-offer';
-import { useNodes } from '@/features/nodes/nodes-queries';
+import { PageColumn, pageEdge } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
 
 import { whoIsOlder } from '../changes/change-queries';
-import { NoAgentComputer } from '../computers/no-agent-computer';
+import { PageOfComputer } from '../computers/page-of-computer';
 import { useProviders } from '../use-providers';
 
 import { SkillList } from './skill-list';
@@ -24,29 +18,6 @@ import { obstacleWords } from './skill-words';
 import { SkillsPageShape, SkillsShape } from './skills-shape';
 
 const providersLast = 5 * 60_000;
-
-type ComputersProps = {
-  readonly nodes: readonly Node[];
-  readonly chosen: string;
-  readonly onChoose: (nodeId: string) => void;
-};
-
-function Computers({ nodes, chosen, onChoose }: ComputersProps) {
-  const { data: devices } = useDevices();
-  return (
-    <ChoiceGroup
-      label={t`Computer`}
-      labelShown={false}
-      choices={nodes.map((node) => ({
-        value: node.id,
-        label: node.displayName,
-        icon: <FaceInChip device={devices?.find(({ id }) => id === node.id)} />,
-      }))}
-      selected={chosen}
-      onSelect={onChoose}
-    />
-  );
-}
 
 function SkillsOfComputer({ node }: { readonly node: Node }) {
   const [typed, setTyped] = useState('');
@@ -94,75 +65,23 @@ function SkillsOfComputer({ node }: { readonly node: Node }) {
   );
 }
 
-function firstOf(nodes: readonly Node[], withCodex: ReadonlySet<string>): Node | undefined {
-  const connected = nodes.filter((node) => node.connected);
-  return connected.find(({ id }) => withCodex.has(id)) ?? connected[0] ?? nodes[0];
-}
-
-const offersAgents = ({ capabilities }: Node) => capabilities.includes('agent');
-
-function Chosen({ all }: { readonly all: readonly Node[] }) {
-  const nodes = all.filter(offersAgents);
-  const inAddress = textIn(useLocalSearchParams(), 'computer');
-  const { data } = useProviders(providersLast);
-  const [chosen, setChosen] = useState(inAddress);
-  useKeepInAddress({ computer: chosen });
+export function SkillsScreen() {
+  const { data, isFetched } = useProviders(providersLast);
   const withCodex = new Set(
     data?.items.flatMap(({ name, nodeId }) => (name === 'codex' ? [nodeId] : [])),
   );
-  const node = nodes.find(({ id }) => id === chosen) ?? firstOf(nodes, withCodex);
-
-  if (!node) {
-    return (
-      <ScrollView contentContainerStyle={{ grow: 1 }}>
-        <PageColumn kind="text" grow={1} pt={pageEdge} pb={spaceBelow}>
-          <NoAgentComputer
-            nodes={all}
-            title={t`No computer runs agents`}
-            message={t`The skills of Claude Code and Codex on your computers appear here.`}
-          />
-        </PageColumn>
-      </ScrollView>
-    );
-  }
   return (
-    <>
-      <PageColumn kind="text" pt={pageEdge} pb={nodes.length > 1 ? '$3' : 0}>
-        {nodes.length > 1 ? (
-          <Computers nodes={nodes} chosen={node.id} onChoose={setChosen} />
-        ) : null}
-      </PageColumn>
-      {node.connected ? (
-        <SkillsOfComputer key={node.id} node={node} />
-      ) : (
-        <EmptyState
-          title={t`${node.displayName} is not connected`}
-          message={t`Its skills appear here when it is on again. What you chose is kept.`}
-        >
-          <View key={node.id} maxW="100%">
-            <WakeOffer computer={node} inGap="$4" then={t`Then its skills show up here.`} />
-          </View>
-        </EmptyState>
-      )}
-    </>
-  );
-}
-
-export function SkillsScreen() {
-  const { data, error, dataUpdatedAt, refetch } = useNodes();
-  const { isFetched } = useProviders(providersLast);
-  const nodes = isFetched ? data : undefined;
-
-  return (
-    <View flex={1} bg="$background">
-      <QueryView
-        query={{ data: nodes, error, dataUpdatedAt, refetch }}
-        loading={t`Looking for your computers…`}
-        shape={<SkillsPageShape />}
-        failed={t`Could not load your computers`}
-      >
-        {(found) => <Chosen all={found} />}
-      </QueryView>
-    </View>
+    <PageOfComputer
+      isReady={isFetched}
+      isBest={({ id }) => withCodex.has(id)}
+      shape={<SkillsPageShape />}
+      words={{
+        none: t`The skills of Claude Code and Codex on your computers appear here.`,
+        away: t`Its skills appear here when it is on again. What you chose is kept.`,
+        then: t`Then its skills show up here.`,
+      }}
+    >
+      {(node) => <SkillsOfComputer node={node} />}
+    </PageOfComputer>
   );
 }

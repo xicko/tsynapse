@@ -112,6 +112,10 @@ export const sheets = {
   'pull-comment-sheet': lateSheet(
     async () => (await import('@/features/agents/pulls/pull-comment-sheet')).PullCommentSheet,
   ),
+  'instructions-sheet': lateSheet(
+    async () =>
+      (await import('@/features/agents/instructions/instructions-sheet')).InstructionsSheet,
+  ),
   'queued-message-sheet': lateSheet(
     async () => (await import('@/features/agents/queue/queued-message-sheet')).QueuedMessageSheet,
   ),

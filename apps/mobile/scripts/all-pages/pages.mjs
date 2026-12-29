@@ -73,6 +73,11 @@ export const pages = [
   { name: 'settings-messages', path: '/settings/messages', shows: 'Devices go online and offline' },
   { name: 'noted', path: '/settings/noted', shows: 'What each computer notices' },
   { name: 'security', path: '/settings/security', shows: 'Failed logins on server' },
+  {
+    name: 'instructions',
+    path: '/settings/instructions?computer=laptop&folder=/projects/shop',
+    shows: 'How we work',
+  },
   { name: 'skills', path: '/settings/skills', shows: 'example-skill-0' },
   { name: 'tags', path: '/settings/tags', shows: 'Desk' },
   { name: 'shell', path: '/shell', shows: 'phone' },

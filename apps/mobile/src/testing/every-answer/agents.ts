@@ -344,6 +344,32 @@ export const agentAnswers = {
       tokens: 120 + index * 15,
     })),
   },
+  '/agent-instructions': {
+    items: [
+      {
+        name: 'CLAUDE.md',
+        personal: false,
+        path: '/projects/shop/CLAUDE.md',
+        text: `# How we work\n\n- ${words.trim()}\n- Run \`pnpm test\` before a commit.\n`,
+        version: 'one',
+      },
+      { name: 'AGENTS.md', personal: false, path: '/projects/shop/AGENTS.md', text: '' },
+      {
+        name: 'CLAUDE.md',
+        personal: true,
+        path: '/home/me/.claude/CLAUDE.md',
+        text: words.trim(),
+        version: 'two',
+      },
+      {
+        name: 'AGENTS.md',
+        personal: true,
+        path: '/home/me/.codex/AGENTS.md',
+        text: '',
+        obstacle: 'large',
+      },
+    ],
+  },
   '/agent-folders': {
     complete: true,
     items: [
