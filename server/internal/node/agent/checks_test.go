@@ -21,7 +21,7 @@ const readyThenWait = "say ready\nawait\n"
 
 func consentIn(t *testing.T, phones ...ownerkeytest.Phone) func(*Executor) {
 	t.Helper()
-	folder := t.TempDir()
+	folder := ownerkeytest.Folder(t)
 	for _, phone := range phones {
 		if err := ownerkeytest.Place(folder, ownerkeytest.Administrator).Allow(phone.Key, ownerkey.WithoutChecks); err != nil {
 			t.Fatal(err)
