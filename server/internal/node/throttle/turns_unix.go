@@ -123,20 +123,21 @@ func (s *turnSeat) resume() {
 	if len(s.stopped) == 0 {
 		return
 	}
-	seen, err := processes.Look()
-	if err != nil {
-		for member := range s.stopped {
-			_ = syscall.Kill(member.ID, syscall.SIGCONT)
-		}
-		clear(s.stopped)
-		return
-	}
-	for _, member := range slices.Backward(s.tree.Members(seen)) {
-		if _, isStopped := s.stopped[member]; isStopped {
-			_ = syscall.Kill(member.ID, syscall.SIGCONT)
+	if seen, err := processes.Look(); err == nil {
+		for _, member := range slices.Backward(s.tree.Members(seen)) {
+			s.goesOn(member)
 		}
 	}
-	clear(s.stopped)
+	for member := range s.stopped {
+		s.goesOn(member)
+	}
+}
+
+func (s *turnSeat) goesOn(member processes.Member) {
+	if _, isStopped := s.stopped[member]; isStopped && processes.Process(member).Runs() {
+		_ = syscall.Kill(member.ID, syscall.SIGCONT)
+	}
+	delete(s.stopped, member)
 }
 
 func (t *turns) begin() {
