@@ -21,7 +21,33 @@ const (
 )
 
 func (s *Service) registerExport(api huma.API) {
-	huma.Register(api, core.Operation("export-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/export", tag, "Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, without the output of the tools", http.StatusOK), s.exportSession)
+	huma.Register(api, core.Operation("export-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/export", tag, "Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, with the shortened output of commands and without what looks like a key", http.StatusOK), s.exportSession)
+	huma.Register(api, core.Operation("read-agent-session-as-markdown", http.MethodGet, "/agent-sessions/{sessionId}/markdown", tag, "Read a session as the Markdown document that the export writes, to give it to somebody from this device", http.StatusOK), s.readAsMarkdown)
+}
+
+type AgentSessionDocument struct {
+	Name        string `json:"name" doc:"A name for the file"`
+	Text        string `json:"text" doc:"Markdown"`
+	KeysLeftOut int    `json:"keysLeftOut" minimum:"0" doc:"How many places looked like a key or a password. A mark stands there instead. Others can still be in the text"`
+}
+
+func (s *Service) readAsMarkdown(ctx context.Context, input *PathInput) (*PrivateOutput[AgentSessionDocument], error) {
+	if _, err := callerOf(ctx); err != nil {
+		return nil, err
+	}
+	sessionID, err := sessionIDFrom(input)
+	if err != nil {
+		return nil, err
+	}
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return nil, problem(err)
+	}
+	document, err := s.write(ctx, session)
+	if err != nil {
+		return nil, err
+	}
+	return &PrivateOutput[AgentSessionDocument]{CacheControl: privateAnswer, Body: document}, nil
 }
 
 func (s *Service) exportSession(ctx context.Context, input *PathInput) (*core.Output[SavedArtifact], error) {
@@ -53,22 +79,21 @@ func (s *Service) export(ctx context.Context, sessionID uuid.UUID) (SavedArtifac
 	if err != nil {
 		return SavedArtifact{}, err
 	}
-	name := nameInFiles(inOneLine(session.Title), store.AgentAttachment{Name: exportedName, MediaType: papers.MarkdownType})
-	kept, err := s.files.Keep(ctx, core.Copy{Written: []byte(written), Name: name, MediaType: papers.MarkdownType, DeviceID: session.NodeID, ProjectName: project})
+	kept, err := s.files.Keep(ctx, core.Copy{Written: []byte(written.Text), Name: written.Name, MediaType: papers.MarkdownType, DeviceID: session.NodeID, ProjectName: project})
 	if err != nil {
 		return SavedArtifact{}, err
 	}
 	return savedAs(kept), nil
 }
 
-func (s *Service) write(ctx context.Context, session store.AgentSession) (string, error) {
+func (s *Service) write(ctx context.Context, session store.AgentSession) (AgentSessionDocument, error) {
 	zone, _, err := s.morningSettings(ctx)
 	if err != nil {
-		return "", err
+		return AgentSessionDocument{}, err
 	}
 	plans, err := s.queries.ListDecidedAgentPlans(ctx, session.ID)
 	if err != nil {
-		return "", fmt.Errorf("list the plans of a session: %w", err)
+		return AgentSessionDocument{}, fmt.Errorf("list the plans of a session: %w", err)
 	}
 	page := &transcript{reader: wording.OfReader(ctx), zone: zone, agent: nameOf(session.Provider), plans: map[int64]string{}}
 	for _, plan := range plans {
@@ -77,24 +102,26 @@ func (s *Service) write(ctx context.Context, session store.AgentSession) (string
 	page.open(session, s.computerInWords(ctx, session.NodeID))
 	first := AgentEvent{Kind: kindPrompt, Text: session.Prompt, At: session.CreatedAt}
 	for after := int64(0); ; {
-		rows, err := s.queries.ListSpokenAgentEvents(ctx, store.ListSpokenAgentEventsParams{SessionID: session.ID, After: after, RowLimit: exportedRows})
+		rows, err := s.queries.ListWrittenAgentEvents(ctx, store.ListWrittenAgentEventsParams{SessionID: session.ID, After: after, RowLimit: exportedRows})
 		if err != nil {
-			return "", fmt.Errorf("list what a session said: %w", err)
+			return AgentSessionDocument{}, fmt.Errorf("list what a session said: %w", err)
 		}
 		if after == 0 && session.RemovedThrough == 0 && len(session.Rewound) == 0 && (len(rows) == 0 || rows[0].Kind != kindPrompt) {
 			page.add(first)
 		}
 		if len(rows) == 0 {
-			return page.text.String(), nil
+			page.endSteps()
+			name := nameInFiles(page.title, store.AgentAttachment{Name: exportedName, MediaType: papers.MarkdownType})
+			return AgentSessionDocument{Name: name, Text: page.text.String(), KeysLeftOut: page.keysLeftOut}, nil
 		}
 		known, err := s.describe(ctx, attachmentsOfEvents(rows))
 		if err != nil {
-			return "", err
+			return AgentSessionDocument{}, err
 		}
 		for _, row := range rows {
 			event, err := known.event(row)
 			if err != nil {
-				return "", err
+				return AgentSessionDocument{}, err
 			}
 			if told, isEvent := event.ToldIn(page.reader).(AgentEvent); isEvent {
 				event = told

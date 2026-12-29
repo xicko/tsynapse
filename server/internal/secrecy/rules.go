@@ -23,6 +23,7 @@ type shape struct {
 	Name    string   `json:"name"`
 	Pattern string   `json:"pattern"`
 	InFiles []string `json:"inFiles"`
+	Named   bool     `json:"named"`
 }
 
 type shapes []*regexp.Regexp

@@ -133,6 +133,7 @@ The limits: Tailscale names the device, not the program. A program can use a ter
 A web page that the agent read can make it write anything, so the app treats its text as untrusted.
 
 - **Requests, questions, prompts and output of tools are plain text.** Only an answer and a plan are rendered as Markdown, with components of our own. HTML stays text.
+- **An exported session has no known keys.** `secrecy.WithoutKeys` replaces what looks like one in everything that was written, in commands and in their output, also in the document for *Files*. (`TestADocumentLeavesOutWhatLooksLikeAKey`) It finds only what the rules know, so the app says before the export that other private texts can be in it.
 - **Showing an answer never causes a request.** A picture in it is a link.
 - **A link asks first,** with its host and full address, and only `http`, `https` and `mailto` are allowed. A link to `localhost` opens at once, but asks when its text names another address.
 - **A link to a device** (`tsynapse://devices/…`) shows a card with the state from the hub. Nothing on it opens, wakes or runs until somebody presses it.

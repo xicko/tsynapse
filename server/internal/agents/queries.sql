@@ -442,9 +442,9 @@ WHERE session_id = $1 AND sequence > sqlc.arg('after')
 ORDER BY sequence
 LIMIT sqlc.arg('row_limit')::bigint;
 
--- name: ListSpokenAgentEvents :many
+-- name: ListWrittenAgentEvents :many
 SELECT * FROM agent_events
-WHERE session_id = $1 AND sequence > sqlc.arg('after') AND kind <> 'result' AND (kind <> 'state' OR asked IS NOT NULL)
+WHERE session_id = $1 AND sequence > sqlc.arg('after') AND (kind <> 'state' OR asked IS NOT NULL)
     AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
 ORDER BY sequence
 LIMIT sqlc.arg('row_limit')::bigint;

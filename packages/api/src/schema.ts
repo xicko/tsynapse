@@ -1225,7 +1225,7 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, without the output of the tools */
+    /** Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, with the shortened output of commands and without what looks like a key */
     readonly post: operations['export-agent-session'];
     readonly delete?: never;
     readonly options?: never;
@@ -1381,6 +1381,23 @@ export interface paths {
     readonly post?: never;
     /** Stop a loop of a session. A round that runs goes on to its end, and no other one begins */
     readonly delete: operations['stop-agent-loop'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/markdown': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read a session as the Markdown document that the export writes, to give it to somebody from this device */
+    readonly get: operations['read-agent-session-as-markdown'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -6787,6 +6804,17 @@ export interface components {
        */
       readonly unpushed: number;
     };
+    readonly AgentSessionDocument: {
+      /**
+       * Format: int64
+       * @description How many places looked like a key or a password. A mark stands there instead. Others can still be in the text
+       */
+      readonly keysLeftOut: number;
+      /** @description A name for the file */
+      readonly name: string;
+      /** @description Markdown */
+      readonly text: string;
+    };
     readonly AgentSessionList: {
       readonly items: readonly components['schemas']['AgentSession'][];
     };
@@ -11521,6 +11549,7 @@ export type AgentRoomParts = components['schemas']['AgentRoomParts'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionBranch = components['schemas']['AgentSessionBranch'];
+export type AgentSessionDocument = components['schemas']['AgentSessionDocument'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentSite = components['schemas']['AgentSite'];
 export type AgentSiteList = components['schemas']['AgentSiteList'];
@@ -14947,6 +14976,38 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'read-agent-session-as-markdown': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSessionDocument'];
+        };
       };
       /** @description Error */
       readonly default: {

@@ -7353,59 +7353,6 @@ func (q *Queries) ListSessionsWithWaitingMessages(ctx context.Context, tooOld ti
 	return items, nil
 }
 
-const listSpokenAgentEvents = `-- name: ListSpokenAgentEvents :many
-SELECT session_id, sequence, kind, body, tool, detail, at, attachments, call, action, about, changes, asked, starts, conversation, place, left_out, begins FROM agent_events
-WHERE session_id = $1 AND sequence > $2 AND kind <> 'result' AND (kind <> 'state' OR asked IS NOT NULL)
-    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
-ORDER BY sequence
-LIMIT $3::bigint
-`
-
-type ListSpokenAgentEventsParams struct {
-	SessionID uuid.UUID
-	After     int64
-	RowLimit  int64
-}
-
-func (q *Queries) ListSpokenAgentEvents(ctx context.Context, arg ListSpokenAgentEventsParams) ([]AgentEvent, error) {
-	rows, err := q.db.Query(ctx, listSpokenAgentEvents, arg.SessionID, arg.After, arg.RowLimit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []AgentEvent{}
-	for rows.Next() {
-		var i AgentEvent
-		if err := rows.Scan(
-			&i.SessionID,
-			&i.Sequence,
-			&i.Kind,
-			&i.Body,
-			&i.Tool,
-			&i.Detail,
-			&i.At,
-			&i.Attachments,
-			&i.Call,
-			&i.Action,
-			&i.About,
-			&i.Changes,
-			&i.Asked,
-			&i.Starts,
-			&i.Conversation,
-			&i.Place,
-			&i.LeftOut,
-			&i.Begins,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listUncountedAgentProjects = `-- name: ListUncountedAgentProjects :many
 SELECT DISTINCT project_id::uuid AS project_id, node_id FROM agent_sessions
 WHERE tokens_counted_at IS NULL AND resume_token <> '' AND project_id IS NOT NULL AND updated_at >= $1
@@ -7756,6 +7703,59 @@ func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession,
 			&i.Rewound,
 			&i.Loops,
 			&i.StoppedLoops,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWrittenAgentEvents = `-- name: ListWrittenAgentEvents :many
+SELECT session_id, sequence, kind, body, tool, detail, at, attachments, call, action, about, changes, asked, starts, conversation, place, left_out, begins FROM agent_events
+WHERE session_id = $1 AND sequence > $2 AND (kind <> 'state' OR asked IS NOT NULL)
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
+ORDER BY sequence
+LIMIT $3::bigint
+`
+
+type ListWrittenAgentEventsParams struct {
+	SessionID uuid.UUID
+	After     int64
+	RowLimit  int64
+}
+
+func (q *Queries) ListWrittenAgentEvents(ctx context.Context, arg ListWrittenAgentEventsParams) ([]AgentEvent, error) {
+	rows, err := q.db.Query(ctx, listWrittenAgentEvents, arg.SessionID, arg.After, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentEvent{}
+	for rows.Next() {
+		var i AgentEvent
+		if err := rows.Scan(
+			&i.SessionID,
+			&i.Sequence,
+			&i.Kind,
+			&i.Body,
+			&i.Tool,
+			&i.Detail,
+			&i.At,
+			&i.Attachments,
+			&i.Call,
+			&i.Action,
+			&i.About,
+			&i.Changes,
+			&i.Asked,
+			&i.Starts,
+			&i.Conversation,
+			&i.Place,
+			&i.LeftOut,
+			&i.Begins,
 		); err != nil {
 			return nil, err
 		}

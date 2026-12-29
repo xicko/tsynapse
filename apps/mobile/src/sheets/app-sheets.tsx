@@ -59,6 +59,7 @@ import { TagSheet } from '@/features/tags/tag-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
+import { ExportSheet } from '@/features/agents/sessions/export-sheet';
 import { PageSheet } from '@/features/pages/page-sheet';
 import { ShareSheet } from '@/features/share/share-sheet';
 import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
@@ -105,6 +106,7 @@ export const sheets = {
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-sheet': NotificationSheet,
+  'export-sheet': ExportSheet,
   'page-sheet': PageSheet,
   'picker-sheet': PickerSheet,
   'place-sheet': PlaceSheet,

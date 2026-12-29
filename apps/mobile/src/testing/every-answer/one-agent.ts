@@ -94,6 +94,11 @@ export const oneAgentAnswers = {
           : event,
       ),
   },
+  '/agent-sessions/{sessionId}/markdown': {
+    name: 'Repair the cart.md',
+    text: `# Repair the cart\n\n${answer}\n`,
+    keysLeftOut: 1,
+  },
   '/agent-sessions/{sessionId}/changes': changes,
   '/agent-sessions/{sessionId}/changes/file': change,
   '/agent-sessions/{sessionId}/turns': {

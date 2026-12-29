@@ -106,6 +106,9 @@ export const sheets = {
   'notification-sheet': lateSheet(
     async () => (await import('@/features/notifications/notification-sheet')).NotificationSheet,
   ),
+  'export-sheet': lateSheet(
+    async () => (await import('@/features/agents/sessions/export-sheet')).ExportSheet,
+  ),
   'page-sheet': lateSheet(async () => (await import('@/features/pages/page-sheet')).PageSheet),
   'picker-sheet': PickerSheet,
   'place-sheet': lateSheet(async () => (await import('@/features/devices/place-sheet')).PlaceSheet),

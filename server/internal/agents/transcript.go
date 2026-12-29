@@ -3,14 +3,25 @@ package agents
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
-const momentLayout = "2006-01-02 15:04 MST"
+const (
+	momentLayout    = "2006-01-02 15:04 MST"
+	commandLimit    = 200
+	firstOfOutput   = 5
+	lastOfOutput    = 10
+	outputLineLimit = 200
+)
 
 type transcript struct {
 	text    strings.Builder
@@ -18,8 +29,23 @@ type transcript struct {
 	zone    *time.Location
 	agent   string
 	plans   map[int64]string
+	title   string
 	speaker string
 	inSteps bool
+
+	waiting     []doneStep
+	keysLeftOut int
+}
+
+type doneStep struct {
+	call, line, output string
+	isCommand          bool
+}
+
+func (t *transcript) withoutKeys(text string) string {
+	text, count := secrecy.WithoutKeys(text, t.told(wording.Say("[left out, looks like a key]")))
+	t.keysLeftOut += count
+	return text
 }
 
 func (t *transcript) told(text wording.Text) string {
@@ -31,7 +57,8 @@ func (t *transcript) moment(at time.Time) string {
 }
 
 func (t *transcript) open(session store.AgentSession, computer wording.Text) {
-	fmt.Fprintf(&t.text, "# %s\n\n", inOneLine(session.Title))
+	t.title = inOneLine(t.withoutKeys(session.Title))
+	fmt.Fprintf(&t.text, "# %s\n\n", t.title)
 	t.fact(t.told(wording.Say("Agent")), t.agent)
 	t.fact(t.told(wording.Say("Computer")), t.told(computer))
 	t.fact(t.told(wording.Say("Folder")), codeSpan(workFolder(session)))
@@ -53,6 +80,7 @@ func (t *transcript) fact(name, value string) {
 }
 
 func (t *transcript) paragraph(text string) {
+	t.endSteps()
 	text = closeFence(strings.Trim(text, "\n"))
 	if strings.TrimSpace(text) == "" {
 		return
@@ -65,8 +93,51 @@ func (t *transcript) paragraph(text string) {
 }
 
 func (t *transcript) step(text string) {
+	t.endSteps()
+	t.line(text)
+}
+
+func (t *transcript) line(text string) {
 	t.text.WriteString("- " + text + "\n")
 	t.inSteps = true
+}
+
+func (t *transcript) endSteps() {
+	for _, done := range t.waiting {
+		t.line(done.line)
+		if done.output != "" {
+			mark := strings.Repeat("`", max(3, longestRun(done.output, '`')+1))
+			block := mark + "\n" + done.output + "\n" + mark
+			t.text.WriteString("\n  " + strings.ReplaceAll(block, "\n", "\n  ") + "\n\n")
+			t.inSteps = false
+		}
+	}
+	t.waiting = nil
+}
+
+func (t *transcript) ended(event AgentEvent) {
+	for index := len(t.waiting) - 1; index >= 0; index-- {
+		began := &t.waiting[index]
+		if began.call != event.Call {
+			continue
+		}
+		if began.isCommand {
+			began.output = t.shortened(t.withoutKeys(event.Text))
+		}
+		return
+	}
+}
+
+func (t *transcript) shortened(output string) string {
+	output = strings.TrimRight(strings.ReplaceAll(ansi.Strip(output), "\r\n", "\n"), " \t\n")
+	lines := strings.Split(strings.TrimLeft(output, "\n"), "\n")
+	for index, line := range lines {
+		lines[index] = shorten.To(line, outputLineLimit)
+	}
+	if missing := len(lines) - firstOfOutput - lastOfOutput; missing > 1 {
+		lines = slices.Concat(lines[:firstOfOutput], []string{t.told(wording.Say("… %d more lines …", missing))}, lines[len(lines)-lastOfOutput:])
+	}
+	return strings.Join(lines, "\n")
 }
 
 func (t *transcript) speaks(who string, at time.Time) {
@@ -78,6 +149,11 @@ func (t *transcript) speaks(who string, at time.Time) {
 }
 
 func (t *transcript) add(event AgentEvent) {
+	if event.Kind == "result" {
+		t.ended(event)
+		return
+	}
+	event.Text, event.About = t.withoutKeys(event.Text), t.withoutKeys(event.About)
 	switch event.Kind {
 	case kindPrompt:
 		t.speaker = ""
@@ -89,7 +165,7 @@ func (t *transcript) add(event AgentEvent) {
 		t.paragraph(event.Text)
 	case kindTool:
 		t.speaks(t.agent, event.At)
-		t.step(t.did(event))
+		t.waiting = append(t.waiting, doneStep{call: event.Call, line: t.did(event), isCommand: event.Action == "run"})
 	case kindPage, kindPicture:
 		t.speaks(t.agent, event.At)
 		t.step(t.told(wording.Say("Showed %s", inOneLine(event.Text))))
@@ -120,7 +196,7 @@ func (t *transcript) files(attachments []AgentAttachment) {
 }
 
 func (t *transcript) did(event AgentEvent) string {
-	about := codeSpan(cmp.Or(event.About, event.Tool))
+	about := codeSpan(shorten.To(cmp.Or(event.About, event.Tool), commandLimit))
 	switch event.Action {
 	case "run":
 		return t.told(wording.Say("Ran %s", about))
@@ -147,27 +223,27 @@ func (t *transcript) answered(event AgentEvent) {
 	if event.Asked.Kind == kindPlan {
 		if plan := t.plans[event.At.UnixMicro()]; plan != "" {
 			t.paragraph("**" + t.told(wording.Say("Plan")) + "**")
-			t.paragraph(plan)
+			t.paragraph(t.withoutKeys(plan))
 		}
 	}
 	for index, question := range event.Asked.Questions {
-		t.paragraph("**" + t.told(wording.Say("Question")) + ":** " + question.Text)
+		t.paragraph("**" + t.told(wording.Say("Question")) + ":** " + t.withoutKeys(question.Text))
 		if index < len(event.Asked.Answers) {
 			t.answer(question, event.Asked.Answers[index])
 		}
 	}
 	t.paragraph(quotedText("**" + t.outcome(*event.Asked) + "**"))
-	t.paragraph(quotedText(event.Asked.Reason))
+	t.paragraph(quotedText(t.withoutKeys(event.Asked.Reason)))
 	t.files(event.Attachments)
 }
 
 func (t *transcript) answer(question AgentQuestion, given AgentAnswer) {
 	for _, choice := range given.Choices {
 		if choice >= 0 && choice < int64(len(question.Choices)) {
-			t.paragraph(quotedText(question.Choices[choice].Label))
+			t.paragraph(quotedText(t.withoutKeys(question.Choices[choice].Label)))
 		}
 	}
-	t.paragraph(quotedText(given.Text))
+	t.paragraph(quotedText(t.withoutKeys(given.Text)))
 }
 
 func (t *transcript) outcome(asked AgentAsked) string {

@@ -6,9 +6,10 @@ import { IconButton, showMenu, showToast } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
+import { giveText } from '@/features/files/on-device/give-text';
 import { openAddress } from '@/features/notes/open-address';
 import { lockedFile } from '@/features/page-view/locked-file';
-import { givePage, givingPage } from '@/features/page-view/page-file';
+import { givingPage } from '@/features/page-view/page-file';
 import { viewAddress } from '@/features/page-view/page-place';
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
@@ -33,7 +34,7 @@ export function PageActions({ page }: { readonly page: AgentPage }) {
           parseAs: 'text',
         }),
       );
-      await givePage(lockedFile(page.title, html));
+      await giveText(lockedFile(page.title, html));
     },
     onError: (error) =>
       showToast({ title: givingPage.failed, message: failureMessage(error), tone: 'error' }),

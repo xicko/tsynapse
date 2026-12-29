@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -29,15 +30,16 @@ func TestASessionGoesToFilesAsMarkdown(t *testing.T) {
 		nodelink.AgentEvent{Number: 1, Run: 1, Kind: kindPrompt, Text: "fix it\n\n# not a heading"},
 		state(2, 1, stateWorking),
 		nodelink.AgentEvent{Number: 3, Run: 1, Kind: kindMessage, Text: "I look first.\n\n```go\nfunc main() {"},
-		nodelink.AgentEvent{Number: 4, Run: 1, Kind: kindTool, Tool: "Bash", Call: "one", Action: "run", About: "echo `date`", Text: "secret input"},
-		nodelink.AgentEvent{Number: 5, Run: 1, Kind: "result", Call: "one", Text: "secret output"},
-		nodelink.AgentEvent{Number: 6, Run: 1, Kind: kindTool, Tool: "Edit", Action: "edit", About: "cart.go"},
+		nodelink.AgentEvent{Number: 4, Run: 1, Kind: kindTool, Tool: "Bash", Call: "one", Action: "run", About: "echo `date`", Text: "input"},
+		nodelink.AgentEvent{Number: 5, Run: 1, Kind: "result", Call: "one", Text: "\x1b[32mTue\x1b[0m Dec 29\n"},
+		nodelink.AgentEvent{Number: 6, Run: 1, Kind: kindTool, Tool: "Edit", Call: "two", Action: "edit", About: "cart.go"},
+		nodelink.AgentEvent{Number: 7, Run: 1, Kind: "result", Call: "two", Text: "what the file holds"},
 	)
 	store := b.request(id, kindQuestion, "Which store?", nodelink.AgentQuestion{Text: "Which store?", Choices: []nodelink.AgentChoice{{Label: "Postgres"}, {Label: "SQLite"}}})
 	coretest.WantStatus(t, b.reply(b.phone, store.id, "allow", picked(1)), http.StatusOK)
 	plan := b.request(id, kindPlan, "1. Write it")
 	coretest.WantStatus(t, b.decide(b.phone, plan.id, "deny", "smaller steps"), http.StatusOK)
-	b.deliver(id, nodelink.AgentEvent{Number: 7, Run: 1, Kind: kindMessage, Text: "Done."}, nodelink.AgentEvent{Number: 8, Run: 1, Kind: kindError, Text: "it broke"})
+	b.deliver(id, nodelink.AgentEvent{Number: 8, Run: 1, Kind: kindMessage, Text: "Done."}, nodelink.AgentEvent{Number: 9, Run: 1, Kind: kindError, Text: "it broke"})
 
 	saved, written := b.exports(id)
 	at := b.clock.read().UTC().Format("2006-01-02 15:04") + " UTC"
@@ -60,7 +62,7 @@ I look first.
 
 ` + "```go\nfunc main() {\n```" + `
 
-- Ran ` + "`` echo `date` ``" + `
+- Ran ` + "`` echo `date` ``\n\n  ```\n  Tue Dec 29\n  ```\n" + `
 - Edited ` + "`cart.go`" + `
 
 **Question:** Which store?
@@ -160,4 +162,62 @@ func TestADocumentLeavesOutWhatTheAgentForgot(t *testing.T) {
 			t.Errorf("the document does not have %q once:\n%s", left, written)
 		}
 	}
+}
+
+func (b *bench) document(id string) AgentSessionDocument {
+	b.t.Helper()
+	response := b.phone.Get("/agent-sessions/" + id + "/markdown")
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[AgentSessionDocument](b.t, response.Body.Bytes())
+}
+
+func TestADocumentHasTheShortenedOutputOfEachCommand(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	lines := make([]string, 100)
+	for index := range lines {
+		lines[index] = fmt.Sprintf("line %d", index+1)
+	}
+	b.deliver(id,
+		nodelink.AgentEvent{Number: 1, Run: 1, Kind: kindTool, Tool: "Bash", Call: "long", Action: "run", About: strings.Repeat("x", 500)},
+		nodelink.AgentEvent{Number: 2, Run: 1, Kind: kindTool, Tool: "Bash", Call: "short", Action: "run", About: "cat notes"},
+		nodelink.AgentEvent{Number: 3, Run: 1, Kind: "result", Call: "short", Text: "```\nnotes\n```"},
+		nodelink.AgentEvent{Number: 4, Run: 1, Kind: "result", Call: "long", Text: strings.Join(lines, "\n")},
+	)
+	written := b.document(id).Text
+	_, steps, _ := strings.Cut(written, "- Ran ")
+	wanted := "`" + strings.Repeat("x", 199) + "…`\n\n  ```\n  line 1\n  line 2\n  line 3\n  line 4\n  line 5\n  … 85 more lines …\n  " +
+		strings.Join(lines[90:], "\n  ") + "\n  ```\n\n- Ran `cat notes`\n\n  ````\n  ```\n  notes\n  ```\n  ````\n\n"
+	if steps != wanted {
+		t.Fatalf("the steps are\n%s\nwant\n%s", steps, wanted)
+	}
+}
+
+func TestADocumentLeavesOutWhatLooksLikeAKey(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	key := "ghp_" + strings.Repeat("a1B2", 9)
+	coretest.WantStatus(t, b.phone.Patch("/agent-sessions/"+id, map[string]any{"title": "Use " + key}).Code, http.StatusOK)
+	b.deliver(id,
+		nodelink.AgentEvent{Number: 1, Run: 1, Kind: kindPrompt, Text: "the key is " + key},
+		said(2, "SHOP_PASSWORD=horse-battery"),
+		nodelink.AgentEvent{Number: 3, Run: 1, Kind: kindTool, Tool: "Bash", Call: "one", Action: "run", About: "login " + key},
+		nodelink.AgentEvent{Number: 4, Run: 1, Kind: "result", Call: "one", Text: "logged in with " + key},
+	)
+	question := b.request(id, kindQuestion, "Which key?", nodelink.AgentQuestion{Text: "Is it " + key + "?", Choices: []nodelink.AgentChoice{{Label: "No, " + key}}})
+	coretest.WantStatus(t, b.reply(b.phone, question.id, "allow", picked(0)), http.StatusOK)
+
+	document := b.document(id)
+	if strings.Contains(document.Text+document.Name, key) || strings.Contains(document.Text, "horse-battery") {
+		t.Errorf("a key is in %s\n%s", document.Name, document.Text)
+	}
+	if marks := strings.Count(document.Text, "[left out, looks like a key]"); marks != 7 || document.KeysLeftOut != marks {
+		t.Errorf("%d marks are in the document and %d are counted:\n%s", marks, document.KeysLeftOut, document.Text)
+	}
+	if _, written := b.exports(id); written != document.Text {
+		t.Errorf("Files gets another document:\n%s", written)
+	}
+	coretest.WantStatus(t, b.phone.Get("/agent-sessions/"+uuid.NewString()+"/markdown").Code, http.StatusNotFound)
 }

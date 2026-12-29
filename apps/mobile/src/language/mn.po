@@ -652,6 +652,10 @@ msgstr "{count, plural, one {дахиад #} other {дахиад #}}"
 msgid "{count, plural, one {# new message} other {# new messages}}"
 msgstr "{count, plural, one {# шинэ мессеж} other {# шинэ мессеж}}"
 
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "{count, plural, one {# place that looks like a key is left out} other {# places that look like keys are left out}}"
+msgstr "{count, plural, one {Түлхүүр шиг харагдсан # хэсгийг хассан} other {Түлхүүр шиг харагдсан # хэсгийг хассан}}"
+
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 msgid "{count, plural, one {# program} other {# programs}}"
 msgstr "{count, plural, one {# програм} other {# програм}}"
@@ -5896,6 +5900,10 @@ msgstr "Хуулж чадсангүй"
 msgid "Could not download the page"
 msgstr "Хуудсыг татаж чадсангүй"
 
+#: apps/mobile/src/features/agents/sessions/giving-session.web.ts
+msgid "Could not download the session"
+msgstr "Session-ийг татаж чадсангүй"
+
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 #: apps/mobile/src/features/terminals/tmux/tmux-row.tsx
 msgid "Could not end “{name}”"
@@ -6396,6 +6404,10 @@ msgstr "Файлыг хуваалцаж чадсангүй."
 msgid "Could not share the page"
 msgstr "Хуудсыг хуваалцаж чадсангүй"
 
+#: apps/mobile/src/features/agents/sessions/giving-session.ts
+msgid "Could not share the session"
+msgstr "Session-ийг хуваалцаж чадсангүй"
+
 #: apps/mobile/src/features/page-view/page-frame.tsx
 msgid "Could not show the page"
 msgstr "Хуудсыг харуулж чадсангүй"
@@ -6419,6 +6431,10 @@ msgstr "Бүх агентыг зогсоож чадсангүй"
 #: apps/mobile/src/features/devices/use-wake.ts
 msgid "Could not wake {displayName}"
 msgstr "{displayName}-г асааж чадсангүй"
+
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "Could not write the document"
+msgstr "Баримтыг бичиж чадсангүй"
 
 #: apps/mobile/src/features/devices/programs/set-up/use-install.ts
 msgid "Could not write the list"
@@ -7041,6 +7057,7 @@ msgstr "Доош"
 msgid "Down arrow"
 msgstr "Доош сум"
 
+#: apps/mobile/src/features/agents/sessions/giving-session.web.ts
 #: apps/mobile/src/features/files/entry-actions.tsx
 #: apps/mobile/src/features/files/file-details.tsx
 #: apps/mobile/src/features/files/group-details.tsx
@@ -7517,6 +7534,11 @@ msgstr "Дуусах хугацаа"
 #: apps/mobile/src/features/files/file-facts.ts
 msgid "Expires {time}"
 msgstr "{time} дуусна"
+
+#: apps/mobile/src/features/agents/sessions/export-item.ts
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "Export as Markdown"
+msgstr "Markdown болгож гаргах"
 
 #: apps/mobile/src/features/agents/efforts.ts
 msgid "Extra high"
@@ -12338,6 +12360,10 @@ msgstr "Энд юу ч өөрөө устдаггүй."
 msgid "Nothing here yet"
 msgstr "Одоогоор энд юу ч алга"
 
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "Nothing in it looks like a key"
+msgstr "Түлхүүр шиг харагдах зүйл олдсонгүй"
+
 #: apps/mobile/src/features/agents/organize/archived-sessions.tsx
 msgid "Nothing is archived"
 msgstr "Архивласан зүйл алга"
@@ -13635,6 +13661,10 @@ msgstr "Самбарын хэсгүүд"
 #: apps/mobile/src/features/agents/pulls/pull-parts.tsx
 msgid "Passed"
 msgstr "Амжилттай"
+
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "Passwords, names and private texts can still be in it. Read it before you give it to others."
+msgstr "Нууц үг, нэр, хувийн бичвэр үлдсэн байж болно. Бусдад өгөхөөсөө өмнө уншаарай."
 
 #: apps/mobile/src/features/notifications/time-range.ts
 msgid "Past 7 days"
@@ -15077,10 +15107,6 @@ msgstr "{name}-г өөр газар хадгалах"
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
 
-#: apps/mobile/src/features/agents/sessions/use-export-item.ts
-msgid "Save as Markdown"
-msgstr "Markdown болгож хадгалах"
-
 #: apps/mobile/src/features/jobs/computer-commands.tsx
 msgid "Save it once, then run it with one press"
 msgstr "Нэг удаа хадгалаад нэг даралтаар ажиллуулна"
@@ -15733,6 +15759,7 @@ msgstr "Тохиргоо"
 msgid "Settings for agents"
 msgstr "Агентуудын тохиргоо"
 
+#: apps/mobile/src/features/agents/sessions/giving-session.ts
 #: apps/mobile/src/features/clipboard/text-actions.ts
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
@@ -21376,6 +21403,10 @@ msgstr "Тэр компьютер дээрх агентын тохиргоонд
 msgid "What you and the agent wrote"
 msgstr "Та хоёрын бичсэн зүйл"
 
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "What you and the agent wrote, with commands and results in short. Pictures and files are only named."
+msgstr "Та болон агентын бичсэн зүйлс. Тушаал, үр дүн нь товчилсон. Зураг, файлын зөвхөн нэр нь бий."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "What you changed by hand while the agent worked counts as the agent's."
 msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
@@ -21860,6 +21891,10 @@ msgstr "Диск рүү шууд бичнэ"
 #: apps/mobile/src/features/agents/live/use-work.ts
 msgid "Writing"
 msgstr "Бичиж байна"
+
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "Writing the document…"
+msgstr "Баримтыг бичиж байна…"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Writing to {worker}"

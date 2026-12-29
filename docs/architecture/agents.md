@@ -104,7 +104,12 @@ The owner can take the conversation back to just before one of their own message
 
 ### Saving a session as Markdown
 
-`POST /agent-sessions/{sessionId}/export` writes a session as one Markdown document into *Files*, from where it can be opened, shared, sent or downloaded. It has the prompts, the answers, plans and questions with what the owner said, and one line for each step. **The input and output of tools are left out,** because they are long and can hold secrets, and the names of attached files stand in place of the files. A command or a path in such a line, and what was said, stay as they are. What the agent forgot by [going back](#going-back-to-an-earlier-message) is left out, and the document says so. The same session without news is the same document, so *Files* keeps it once. The document stays when the session is deleted.
+The menu of a session opens a sheet, which reads the document with `GET /agent-sessions/{sessionId}/markdown` and gives it to the share sheet of the phone, or downloads it in a browser. `POST /agent-sessions/{sessionId}/export` writes the same document into *Files*.
+
+- **It has** the prompts, the answers, plans and questions with what the owner said, and one line for each step. A command has the first 5 and the last 10 lines of its output below it. What other tools gave back is left out, because it is mostly the content of files. Pictures and files are only named.
+- **What looks like a key is replaced by a mark,** in everything that was written and in the output (`secrecy.WithoutKeys`). The rules know the shape of keys of common services, private keys, addresses with a login and lines such as `PASSWORD=…`. **They cannot know every secret,** so the sheet says how many places were left out, and that private texts can still be in it, before the document leaves the device.
+- What the agent forgot by [going back](#going-back-to-an-earlier-message) is left out, and the document says so.
+- The same session without news is the same document, so *Files* keeps it once. It stays there when the session is deleted.
 
 ### What changed
 

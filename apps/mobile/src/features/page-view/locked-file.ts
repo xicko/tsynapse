@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { removeHidden } from '@/components/plain-text';
+import type { TextFile } from '@/features/files/on-device/give-text';
 import { safeFileName } from '@/features/files/on-device/safe-file-name';
-
-export type PageFile = { readonly name: string; readonly html: string };
 
 const reachesNothing = [
   "default-src 'none'",
@@ -17,10 +16,12 @@ const reachesNothing = [
 
 const lock = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${reachesNothing}">`;
 
-export function lockedFile(title: string, html: string): PageFile {
+export function lockedFile(title: string, html: string): TextFile {
   const name = removeHidden(title).trim() || t`Page`;
   return {
     name: safeFileName(`${name}.html`),
-    html: lock + html.replace(/^\ufeff/, ''),
+    text: lock + html.replace(/^\ufeff/, ''),
+    mediaType: 'text/html',
+    appleType: 'public.html',
   };
 }

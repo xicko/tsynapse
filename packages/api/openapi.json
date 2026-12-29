@@ -4413,6 +4413,31 @@
         ],
         "type": "object"
       },
+      "AgentSessionDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "keysLeftOut": {
+            "description": "How many places looked like a key or a password. A mark stands there instead. Others can still be in the text",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "A name for the file",
+            "type": "string"
+          },
+          "text": {
+            "description": "Markdown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text",
+          "keysLeftOut"
+        ],
+        "type": "object"
+      },
       "AgentSessionList": {
         "additionalProperties": false,
         "properties": {
@@ -20441,7 +20466,7 @@
             "description": "Error"
           }
         },
-        "summary": "Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, without the output of the tools",
+        "summary": "Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, with the shortened output of commands and without what looks like a key",
         "tags": [
           "agents"
         ]
@@ -20960,6 +20985,55 @@
           }
         },
         "summary": "Stop a loop of a session. A round that runs goes on to its end, and no other one begins",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/markdown": {
+      "get": {
+        "operationId": "read-agent-session-as-markdown",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSessionDocument"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a session as the Markdown document that the export writes, to give it to somebody from this device",
         "tags": [
           "agents"
         ]

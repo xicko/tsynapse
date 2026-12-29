@@ -34,8 +34,8 @@
     { "name": "an authenticator", "pattern": "(?i)\\botpauth(?:-migration)?://" },
     { "name": "the secret of an authenticator", "pattern": "^(?:[A-Z2-7]{4}[ -]?){4,16}=*$|^(?:[a-z2-7]{4} ){3,15}[a-z2-7]{4}$" },
     { "name": "an address with a login", "pattern": "(?i)\\b[a-z][0-9a-z+.-]{0,20}://[^\\s/?#:@]{0,200}:[^\\s/@]{1,200}@" },
-    { "name": "an address with a secret", "pattern": "(?i)[?&#](?:[a-z]{1,20}_)?(?:token|secret|password|passwd|api_?key)=[^&\\s]{6}" },
-    { "name": "a line of settings", "pattern": "(?im)^\\s{0,20}(?:export |set |\\$env:)?[0-9a-z_.-]{0,60}(?:password|passwd|secret|token|api_?key|private_?key|access_?key)[0-9a-z_.-]{0,60}[ \\t]{0,5}[=:][ \\t]{0,5}[\\\"']?[^\\s\\\"';,(){}<>]{6,200}[\\\"']?[ \\t]*$" }
+    { "name": "an address with a secret", "named": true, "pattern": "(?i)[?&#](?:[a-z]{1,20}_)?(?:token|secret|password|passwd|api_?key)=[^&\\s]{6}" },
+    { "name": "a line of settings", "named": true, "pattern": "(?im)^\\s{0,20}(?:export |set |\\$env:)?[0-9a-z_.-]{0,60}(?:password|passwd|secret|token|api_?key|private_?key|access_?key)[0-9a-z_.-]{0,60}[ \\t]{0,5}[=:][ \\t]{0,5}[\\\"']?[^\\s\\\"';,(){}<>]{6,200}[\\\"']?[ \\t]*$" }
   ],
   "secretFiles": [
     ".env", ".env.*", "*.env", ".envrc", ".netrc", "_netrc", ".pgpass", ".pypirc", ".htpasswd", ".git-credentials", "credentials", "credentials.json", "client_secret*.json", "secrets.json", "secrets.yml", "secrets.yaml", "secrets.toml",

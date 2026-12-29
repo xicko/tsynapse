@@ -617,6 +617,7 @@
   "Your answer did not count, %s was not back in time": "Таны хариу тооцогдсонгүй, %s цагтаа эргэж холбогдсонгүй",
   "Your answer did not count, the agent on %s no longer waited for it": "Таны хариу тооцогдсонгүй, %s дээрх агент хүлээхээ больсон байсан",
   "Your message was not delivered to %s": "Мессежийг тань %s дээр хүргэж чадсангүй",
+  "[left out, looks like a key]": "[хассан, түлхүүр бололтой]",
   "a computer": "компьютер",
   "a minute": "нэг минут",
   "a rule of somebody else": "өөр хүний дүрэм",
@@ -707,5 +708,6 @@
   "tsynapse on the computer is too old for it": "компьютер дээрх tsynapse хэт хуучин байна",
   "tsynapse runs on %s again.": "%s дээр tsynapse дахин ажиллаж байна.",
   "wake %s": "%s-г асаах",
-  "what was sent to the agent was taken back": "агентад илгээснийг буцаан авсан"
+  "what was sent to the agent was taken back": "агентад илгээснийг буцаан авсан",
+  "… %d more lines …": "… дахиад %d мөр …"
 }
