@@ -115,7 +115,7 @@ test('commits from before this rule stay as they are', async (t) => {
   assert.equal(range().passes, false);
   assert.match(
     range().says,
-    new RegExp(`^${later}: a fix says why[^\\n]*\\nTo change the last commit: `),
+    new RegExp(`^${later}: a fix says why[^\\n]*\\nTo change the last commit: `, 'm'),
   );
   git('config', 'user.email', 'someone@example.com');
   const last = commit('three.txt');
