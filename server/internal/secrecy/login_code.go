@@ -13,6 +13,7 @@ const (
 	nextSentence = 40
 	besideLabel  = 4
 	longestRead  = 4000
+	twiceThree   = 6
 )
 
 var (
@@ -45,6 +46,13 @@ func LoginCode(text string) string {
 		return strings.NewReplacer(" ", "", "-", "").Replace(code)
 	}
 	return nearestCode(shown, letterCode)
+}
+
+func Spaced(code string) string {
+	if len(code) != twiceThree || strings.ContainsFunc(code, unicode.IsLetter) {
+		return code
+	}
+	return code[:3] + " " + code[3:]
 }
 
 func nearestCode(shown string, form *regexp.Regexp) string {

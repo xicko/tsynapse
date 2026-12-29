@@ -40,6 +40,7 @@ pub const MONGOLIAN: Words = Words {
             _ => format!("Агентын {waiting} хүсэлт таныг хүлээж байна"),
         },
     },
+    copy: "Хуулах",
     cancel: "Цуцлах",
     allow: "Зөвшөөрөх",
     keep_off: "Унтраалттай үлдээх",

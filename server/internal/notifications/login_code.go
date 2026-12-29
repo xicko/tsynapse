@@ -3,6 +3,7 @@ package notifications
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -21,10 +22,9 @@ const (
 	codeData      = "code"
 	codeUsefulFor = 10 * time.Minute
 
-	mostCodesAtOnce  = 3
-	betweenCodes     = 5 * time.Minute
-	mostCodeSenders  = 200
-	threeDigitsTwice = 6
+	mostCodesAtOnce = 3
+	betweenCodes    = 5 * time.Minute
+	mostCodeSenders = 200
 )
 
 func loginCodeIn(title, body string) string {
@@ -39,6 +39,10 @@ func freshCodeIn(content NotificationContent, now time.Time) string {
 		return ""
 	}
 	return loginCodeIn(content.Title, content.Body)
+}
+
+func (a arrivals) holdsCode() bool {
+	return slices.ContainsFunc(a.items, arrival.bringsCode)
 }
 
 func (a *announcer) tellCodes(ctx context.Context, sender identity.Caller, news []arrival) (others []arrival) {
@@ -59,7 +63,7 @@ func (a *announcer) codeMessage(ctx context.Context, sender identity.Caller, ite
 	from := core.CallerName(ctx, a.devices, sender) + ": " + app
 	ends := a.now().Add(codeUsefulFor)
 	return core.Message{
-		Title:           wording.AsIs(spaced(code) + " · " + cmp.Or(item.content.Title, app)),
+		Title:           wording.AsIs(secrecy.Spaced(code) + " · " + cmp.Or(item.content.Title, app)),
 		Body:            wording.AsIs(shorten.To(item.content.Body, pushTextLimit) + "\n" + from),
 		Category:        core.CategoryNotification,
 		Key:             pushKey(item.id),
@@ -73,13 +77,6 @@ func (a *announcer) codeMessage(ctx context.Context, sender identity.Caller, ite
 		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID, codeData: code},
 		ExcludeDeviceID: sender.DeviceID,
 	}
-}
-
-func spaced(code string) string {
-	if len(code) != threeDigitsTwice || strings.ContainsFunc(code, unicode.IsLetter) {
-		return code
-	}
-	return code[:3] + " " + code[3:]
 }
 
 type codeSender struct {

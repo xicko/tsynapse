@@ -54,6 +54,12 @@ type Message struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
 	About About  `json:"about,omitzero"`
+	Code  *Code  `json:"code,omitempty"`
+}
+
+type Code struct {
+	Text        string `json:"text"`
+	SecondsLeft int    `json:"secondsLeft"`
 }
 
 type Withdrawal struct {
@@ -196,7 +202,8 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 		var event struct {
 			Type events.Type `json:"type"`
 			Data struct {
-				Numbers *struct{} `json:"numbers"`
+				Numbers   *struct{} `json:"numbers"`
+				HoldsCode bool      `json:"holdsCode"`
 			} `json:"data"`
 		}
 		if err := json.Unmarshal(content, &event); err != nil {
@@ -207,6 +214,9 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 		}
 		w.names.receive(event.Type)
 		w.desk.receive(event.Type)
+		if event.Data.HoldsCode {
+			w.desk.hurry()
+		}
 		if w.copying != nil {
 			w.copying.receive(event.Type)
 		}

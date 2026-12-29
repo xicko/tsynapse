@@ -34,13 +34,14 @@ type desk struct {
 	broken   error
 
 	wake    chan struct{}
+	hurries chan struct{}
 	mutex   sync.Mutex
 	unread  map[topic]bool
 	resting map[topic]rest
 }
 
 func newDesk(read func(context.Context, []topic) ([]piece, []topic), show func(Message) error) *desk {
-	return &desk{read: read, show: show, passedOn: func(told) {}, remember: func() {}, language: func(context.Context) wording.Language { return wording.English }, board: newBoard(), wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
+	return &desk{read: read, show: show, passedOn: func(told) {}, remember: func() {}, language: func(context.Context) wording.Language { return wording.English }, board: newBoard(), wake: make(chan struct{}, 1), hurries: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
 }
 
 func (d *desk) receive(event events.Type) {
@@ -60,6 +61,15 @@ func (d *desk) receive(event events.Type) {
 		}
 		time.AfterFunc(gathering, d.ring)
 	}
+}
+
+func (d *desk) hurry() {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.unread[notifications] = true
+	delete(d.resting, notifications)
+	d.ring()
+	poke.Send(d.hurries)
 }
 
 func (d *desk) ring() {
@@ -116,8 +126,11 @@ func (d *desk) run(ctx context.Context) error {
 		}
 		d.remember()
 		d.putBack(asked, failed)
-		if err := wait(ctx, time.After(betweenRounds)); err != nil {
-			return err
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(betweenRounds):
+		case <-d.hurries:
 		}
 	}
 }

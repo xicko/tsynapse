@@ -1,10 +1,16 @@
-use tauri::{AppHandle, Manager, async_runtime::spawn_blocking};
+use std::time::Duration;
+
+use tauri::{
+    AppHandle, Manager,
+    async_runtime::{spawn, spawn_blocking},
+};
 use tauri_plugin_notification::NotificationExt;
+use tokio::time::sleep;
 
 use crate::{
     click,
     error::Result,
-    node::{About, Message, Reading},
+    node::{About, Code, Message, Reading},
     shown::{Card, Gone, Shown},
     text::shorten,
     window,
@@ -24,14 +30,18 @@ pub fn about(app: AppHandle) -> impl Fn(Message) + Send + Sync + 'static {
             title,
             body,
             about,
+            code,
         } = message;
         let (title, body) = texts(&title, &body);
         let (card, replaced) = app.state::<Shown>().add(name, title, body);
+        if let Some(code) = &code {
+            end_after(app.clone(), card.clone(), code.seconds_left);
+        }
         spawn_blocking(move || {
             if let Some(replaced) = &replaced {
                 take_away(&app, &card.name, Some(replaced));
             }
-            show_message(&app, &card, about);
+            show_message(&app, &card, about, code);
         });
     }
 }
@@ -49,13 +59,26 @@ pub fn withdraw(app: AppHandle) -> impl Fn(Vec<String>) + Send + Sync + 'static 
     }
 }
 
+fn end_after(app: AppHandle, card: Card, seconds: u64) {
+    spawn(async move {
+        sleep(Duration::from_secs(seconds)).await;
+        let shown = app.state::<Shown>();
+        if !shown.has(&card) {
+            return;
+        }
+        let gone = shown.take(&card.name);
+        let app = app.clone();
+        spawn_blocking(move || take_away(&app, &card.name, gone.as_ref()));
+    });
+}
+
 fn take_away(app: &AppHandle, name: &str, gone: Option<&Gone>) {
     if let Err(error) = click::take_away(app, name, gone) {
         log::debug!("a message was not taken away: {error}");
     }
 }
 
-fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
+fn show_message(app: &AppHandle, card: &Card, about: Option<About>, code: Option<Code>) {
     let is_in_front = about
         .as_ref()
         .is_some_and(|about| is_on_screen(window::pages_in_front(app).as_deref(), about));
@@ -66,7 +89,7 @@ fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
     if !shown.has(card) {
         return;
     }
-    if let Err(error) = click::show(app, card, about) {
+    if let Err(error) = click::show(app, card, about, code) {
         log::error!("a message could not be shown: {error}");
     }
 }

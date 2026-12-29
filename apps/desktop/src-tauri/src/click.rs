@@ -4,15 +4,17 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{
+    clipboard::Item,
     desktop::Desktop,
     errand::Errands,
     error::Result,
-    node::{About, Reading},
+    node::{About, Code, Reading},
     window,
 };
 
 const RECEIVED: &str = "received";
 const YES: &str = "yes";
+pub const COPY: &str = "copy";
 
 #[cfg(not(target_os = "macos"))]
 pub use elsewhere::{ask, listen, show, take_away};
@@ -36,6 +38,16 @@ pub fn open_receive_folder(app: &AppHandle) -> Result<()> {
 pub fn say_read(app: &AppHandle, reading: Reading<'_>) {
     if let Some(desktop) = app.try_state::<Arc<Desktop>>() {
         desktop.say_read(reading);
+    }
+}
+
+pub fn copy(app: &AppHandle, name: &str, code: &Code) {
+    let Some(desktop) = app.try_state::<Arc<Desktop>>() else {
+        return;
+    };
+    match desktop.take(&Item::Text(code.text.clone()), Some(code.seconds_left)) {
+        Ok(_) => desktop.say_read(Reading::Opened(name)),
+        Err(error) => log::error!("a code was not copied: {error}"),
     }
 }
 
@@ -70,14 +82,15 @@ mod on_a_mac {
     use tauri::{AppHandle, Manager};
     use tokio::sync::Semaphore;
 
-    use super::{Answer, YES, open, say_read};
+    use super::{Answer, COPY, YES, copy, open, say_read};
     use crate::{
         center,
         closing::Closing,
         error::Result,
-        node::{About, Reading},
+        node::{About, Code, Reading},
         notify,
         shown::{Card, Gone, Shown},
+        words::words,
     };
 
     const MOST: usize = 20;
@@ -98,7 +111,12 @@ mod on_a_mac {
         }
     }
 
-    pub fn show(app: &AppHandle, card: &Card, about: Option<About>) -> Result<()> {
+    pub fn show(
+        app: &AppHandle,
+        card: &Card,
+        about: Option<About>,
+        code: Option<Code>,
+    ) -> Result<()> {
         let mut message = Notification::new();
         message.summary(&card.title).body(&card.body);
         let places = app.state::<Places>();
@@ -106,19 +124,24 @@ mod on_a_mac {
             message.show()?;
             return Ok(());
         };
+        if code.is_some() {
+            message.action(COPY, words().copy);
+        }
         let closing = app.state::<Closing>();
         let since = Instant::now();
         closing.begin(since);
-        let mut is_clicked = false;
+        let mut pressed = Answer::Nothing;
         let ended = message.show().and_then(|shown| {
             shown.wait_for_response(|response: &NotificationResponse| {
-                is_clicked = matches!(response, NotificationResponse::Default);
+                pressed = meaning_of(response);
             })
         });
         let is_by_hand = closing.is_by_hand(since, Instant::now());
         ended?;
         let was_still_there = app.state::<Shown>().end(card);
-        if is_clicked {
+        if let (Answer::Yes, Some(code)) = (pressed, &code) {
+            copy(app, &card.name, code);
+        } else if pressed == Answer::Open {
             say_read(app, Reading::Opened(&card.name));
             open(app, about);
         } else if was_still_there && is_by_hand {
@@ -184,10 +207,12 @@ mod elsewhere {
     #[cfg(not(windows))]
     use tauri::Manager;
     use tauri_plugin_notification::NotificationExt;
-
     #[cfg(not(windows))]
-    use super::say_read;
+    use tauri_plugin_notification::{Action, ActionType};
+
     use super::{Answer, YES, open};
+    #[cfg(not(windows))]
+    use super::{COPY, copy, say_read};
     #[cfg(windows)]
     use crate::toast;
     #[cfg(windows)]
@@ -195,10 +220,13 @@ mod elsewhere {
     use crate::{error::Result, notify};
     #[cfg(not(windows))]
     use crate::{
-        node::{About, Reading},
+        node::{About, Code, Reading},
         shown::{Card, Gone, Shown},
+        words::words,
     };
 
+    #[cfg(not(windows))]
+    const CODE: &str = "code";
     const ABOUT: &str = "about";
     #[cfg(not(windows))]
     const NAME: &str = "name";
@@ -211,6 +239,14 @@ mod elsewhere {
             #[cfg(not(windows))]
             if let Some(name) = extra(NAME).and_then(|name| name.as_str()) {
                 owner.state::<Shown>().take(name);
+                if performed.action_id() == COPY {
+                    let code = extra(CODE)
+                        .and_then(|code| serde_json::from_value::<Code>(code.clone()).ok());
+                    if let Some(code) = code {
+                        copy(&owner, name, &code);
+                    }
+                    return;
+                }
                 say_read(&owner, Reading::Opened(name));
             }
             let about = extra(ABOUT).and_then(|about| serde_json::from_value(about.clone()).ok());
@@ -224,15 +260,27 @@ mod elsewhere {
     }
 
     #[cfg(not(windows))]
-    pub fn show(app: &AppHandle, card: &Card, about: Option<About>) -> Result<()> {
-        app.notification()
+    pub fn show(
+        app: &AppHandle,
+        card: &Card,
+        about: Option<About>,
+        code: Option<Code>,
+    ) -> Result<()> {
+        let mut message = app
+            .notification()
             .builder()
             .id(card.number)
             .title(&card.title)
             .body(&card.body)
             .extra(ABOUT, about)
-            .extra(NAME, &card.name)
-            .show()?;
+            .extra(NAME, &card.name);
+        if let Some(code) = code {
+            let copy = Action::builder(COPY, words().copy).build();
+            let buttons = ActionType::builder(CODE).actions(vec![copy]).build();
+            app.notification().register_action_types(vec![buttons])?;
+            message = message.action_type_id(CODE).extra(CODE, code);
+        }
+        message.show()?;
         Ok(())
     }
 

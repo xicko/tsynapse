@@ -40,6 +40,7 @@ pub const ENGLISH: Words = Words {
             _ => format!("{waiting} requests of agents wait"),
         },
     },
+    copy: "Copy",
     cancel: "Cancel",
     allow: "Allow",
     keep_off: "Keep it off",

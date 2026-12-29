@@ -61,6 +61,8 @@ Computers have no push service. `tsyn news` reads the lists of the hub instead: 
 
 **It only sends requests after an event.** For notifications, the longest list, the hub only returns new or changed entries.
 
+**A one-time code does not wait for the others.** Its event says that there is a code, and the computer then asks at once instead of after up to 5 seconds. The code is the title of the message, and a button copies it. Ten minutes after the code came to the phone, the message goes, and a copied code leaves the clipboard. An older code is shown like any other notification.
+
 **After an interruption** a computer continues where it stopped. It stores IDs and states, but no text. Messages of the last week are shown, messages of jobs only for 12 hours, and many from one source are combined into one. Messages that were read on another device are excluded, and so are agents that continue automatically after a restart.
 
 ## Removing messages

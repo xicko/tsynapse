@@ -57,6 +57,8 @@ A message that was read, answered or deleted on another device is removed from t
 | Windows | by a tag, also after a restart | the cross, while the message is on the screen |
 | Linux | by its ID. One from before a restart stays, and some desktops keep a separate list | only a click |
 
+A message with a one-time code has a Copy button. On a Mac it appears under the pointer, and only while fewer than 20 messages wait for a click. On Linux the desktop has to support buttons.
+
 ## Notifications on Windows
 
 `UserNotificationListener` is documented for apps with a package, and the installer of this app creates none. It often works without one, but some installations of Windows grant the access and return an empty list. The app detects that when the switch is turned on, and the switch then stays off. These computers would need:

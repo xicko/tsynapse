@@ -103,6 +103,15 @@ pub struct Message {
     pub title: String,
     pub body: String,
     pub about: Option<About>,
+    #[serde(default)]
+    pub code: Option<Code>,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Code {
+    pub text: String,
+    pub seconds_left: u64,
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize)]
@@ -173,6 +182,19 @@ mod tests {
         let said = |reading| serde_json::to_string(&reading).unwrap();
         assert_eq!(said(Reading::Opened("note:1")), r#"{"opened":"note:1"}"#);
         assert_eq!(said(Reading::Closed("note:1")), r#"{"closed":"note:1"}"#);
+    }
+
+    #[test]
+    fn a_message_can_bring_a_code_to_copy() {
+        let code = |line| match serde_json::from_str(line).unwrap() {
+            News::Message(message) => message.code,
+            _ => unreachable!(),
+        };
+        let brought = code(
+            r#"{"name":"code:1","title":"482 913","body":"","code":{"text":"482913","secondsLeft":540}}"#,
+        );
+        assert!(brought.is_some_and(|code| code.text == "482913" && code.seconds_left == 540));
+        assert!(code(r#"{"name":"note:1","title":"Built","body":""}"#).is_none());
     }
 
     #[test]

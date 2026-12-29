@@ -58,6 +58,7 @@ pub struct Words {
     pub menu: Menu,
     pub quit: &'static str,
     pub tray: Tray,
+    pub copy: &'static str,
     pub cancel: &'static str,
     pub allow: &'static str,
     pub keep_off: &'static str,

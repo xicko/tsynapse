@@ -39,6 +39,7 @@ func (s *Service) announce(ctx context.Context, arrived arrivals) {
 		s.events.Publish(events.NotificationCreated, events.NotificationData{
 			NotificationID: newest.id.String(),
 			DeviceID:       arrived.sender.DeviceID,
+			HoldsCode:      arrived.holdsCode(),
 		})
 	}
 	for _, item := range arrived.items {

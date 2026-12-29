@@ -9,16 +9,18 @@ use windows::{
     Data::Xml::Dom::XmlDocument,
     Foundation::TypedEventHandler,
     UI::Notifications::{
-        ToastDismissalReason, ToastDismissedEventArgs, ToastNotification, ToastNotificationManager,
+        ToastActivatedEventArgs, ToastDismissalReason, ToastDismissedEventArgs, ToastNotification,
+        ToastNotificationManager,
     },
-    core::{HSTRING, Ref},
+    core::{HSTRING, IInspectable, Interface, Ref},
 };
 
 use crate::{
-    click::{open, say_read},
+    click::{COPY, copy, open, say_read},
     error::Result,
-    node::{About, Reading},
+    node::{About, Code, Reading},
     shown::{Card, Gone, Shown},
+    words::words,
 };
 
 const GROUP: &str = "news";
@@ -44,17 +46,28 @@ pub fn listen(app: &AppHandle) {
     app.manage(Heard::default());
 }
 
-pub fn show(app: &AppHandle, card: &Card, about: Option<About>) -> Result<()> {
-    let toast = ToastNotification::CreateToastNotification(&drawn(card)?)?;
+pub fn show(app: &AppHandle, card: &Card, about: Option<About>, code: Option<Code>) -> Result<()> {
+    let toast = ToastNotification::CreateToastNotification(&drawn(card, code.is_some())?)?;
     toast.SetTag(&tag_of(&card.name))?;
     toast.SetGroup(&HSTRING::from(GROUP))?;
     let (owner, clicked) = (app.clone(), card.clone());
-    toast.Activated(&TypedEventHandler::new(move |_, _| {
-        owner.state::<Shown>().end(&clicked);
-        say_read(&owner, Reading::Opened(&clicked.name));
-        open(&owner, about.clone());
-        Ok(())
-    }))?;
+    toast.Activated(&TypedEventHandler::new(
+        move |_, pressed: Ref<'_, IInspectable>| {
+            owner.state::<Shown>().end(&clicked);
+            let is_copy = pressed
+                .ok()
+                .and_then(IInspectable::cast::<ToastActivatedEventArgs>)
+                .and_then(|pressed| pressed.Arguments())
+                .is_ok_and(|button| button == COPY);
+            if let (true, Some(code)) = (is_copy, &code) {
+                copy(&owner, &clicked.name, code);
+                return Ok(());
+            }
+            say_read(&owner, Reading::Opened(&clicked.name));
+            open(&owner, about.clone());
+            Ok(())
+        },
+    ))?;
     let (owner, closed) = (app.clone(), card.clone());
     toast.Dismissed(&TypedEventHandler::new(
         move |_, dismissed: Ref<'_, ToastDismissedEventArgs>| {
@@ -79,12 +92,20 @@ pub fn take_away(app: &AppHandle, name: &str, _gone: Option<&Gone>) -> Result<()
     Ok(())
 }
 
-fn drawn(card: &Card) -> Result<XmlDocument> {
+fn drawn(card: &Card, with_copy: bool) -> Result<XmlDocument> {
     let document = XmlDocument::new()?;
     document.LoadXml(&HSTRING::from(LOOK))?;
     let texts = document.GetElementsByTagName(&HSTRING::from("text"))?;
     texts.Item(0)?.SetInnerText(&HSTRING::from(&card.title))?;
     texts.Item(1)?.SetInnerText(&HSTRING::from(&card.body))?;
+    if with_copy {
+        let button = document.CreateElement(&HSTRING::from("action"))?;
+        button.SetAttribute(&HSTRING::from("content"), &HSTRING::from(words().copy))?;
+        button.SetAttribute(&HSTRING::from("arguments"), &HSTRING::from(COPY))?;
+        let buttons = document.CreateElement(&HSTRING::from("actions"))?;
+        buttons.AppendChild(&button)?;
+        document.DocumentElement()?.AppendChild(&buttons)?;
+    }
     Ok(document)
 }
 

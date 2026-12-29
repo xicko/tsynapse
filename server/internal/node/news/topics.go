@@ -9,13 +9,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/secrecy"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
 	aWeek          = 7 * 24 * time.Hour
+	codeUsefulFor  = 10 * time.Minute
 	recentSessions = "20"
 
 	notificationMark = "notification:"
@@ -47,6 +50,8 @@ type notification struct {
 
 	DismissedAt *time.Time `json:"dismissedAt"`
 	Silent      bool       `json:"silent"`
+	Code        string     `json:"code"`
+	PostedAt    time.Time  `json:"postedAt"`
 
 	ChatID string `json:"chatId"`
 	CopyOf string `json:"copyOf"`
@@ -62,6 +67,14 @@ func (n notification) chat() *chat {
 	}
 	line := chatLine{mark: mark{name: notificationMark + n.ID}, sender: n.Title, text: n.Body}
 	return &chat{name: notificationMark + n.ChatID, arrived: []chatLine{line}}
+}
+
+func (n notification) code() *Code {
+	left := codeUsefulFor - clock.Since(n.PostedAt)
+	if n.Code == "" || left <= 0 {
+		return nil
+	}
+	return &Code{Text: n.Code, SecondsLeft: int(min(left, codeUsefulFor).Seconds()) + 1}
 }
 
 func (n notification) isShownAlready() bool {
@@ -218,6 +231,11 @@ func (r *reader) notifications() source {
 					app = item.AppID
 				}
 				source := join(": ", names[item.DeviceID], app)
+				if code := item.code(); code != nil {
+					return piece{urgent: true, mark: mark{name: notificationMark + item.ID}, Message: Message{
+						Title: secrecy.Spaced(code.Text) + " · " + cmp.Or(item.Title, app), Body: join(" · ", item.Body, source), About: About{Category: "notification", NotificationID: item.ID}, Code: code,
+					}}
+				}
 				return piece{Message: Message{
 					Title: source, Body: join(" · ", item.Title, item.Body), About: About{Category: "notification", NotificationID: item.ID},
 				}, mark: mark{name: notificationMark + item.ID}, source: source, chat: item.chat()}

@@ -147,6 +147,24 @@ func TestAFloodBecomesOneMessageAndOneQuestionAtATime(t *testing.T) {
 	})
 }
 
+func TestACodeDoesNotWaitForTheNextRound(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		o := openOffice(t)
+		defer o.close()
+		o.store("note")
+		later(time.Second)
+		o.mutex.Lock()
+		o.stored = append(o.stored, piece{Message: Message{Title: "482 913"}, urgent: true})
+		o.mutex.Unlock()
+		o.desk.hurry()
+		later(time.Millisecond)
+		if want := []string{"note", "482 913"}; !slices.Equal(o.titles(), want) {
+			t.Fatalf("shown %v, want %v", o.titles(), want)
+		}
+	})
+}
+
 func TestThreeMessagesAreShownOneByOne(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {

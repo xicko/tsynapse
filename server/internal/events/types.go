@@ -68,6 +68,7 @@ type NodeData struct {
 type NotificationData struct {
 	NotificationID string `json:"notificationId"`
 	DeviceID       string `json:"deviceId,omitempty"`
+	HoldsCode      bool   `json:"holdsCode,omitempty"`
 }
 
 type NoteData struct {

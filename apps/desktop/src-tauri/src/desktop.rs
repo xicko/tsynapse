@@ -254,6 +254,7 @@ impl Desktop {
                 title: words.another_hub.into(),
                 body: (words.no_longer_offers)(&names),
                 about: None,
+                code: None,
             });
         }
         Ok(())
@@ -354,6 +355,7 @@ impl Desktop {
             title: note.title.into(),
             body: note.body.into(),
             about: None,
+            code: None,
         });
     }
 

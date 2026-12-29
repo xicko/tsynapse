@@ -216,6 +216,31 @@ func TestWhatMadeNoSoundOnItsPhoneIsNotShown(t *testing.T) {
 	d.reads()
 }
 
+func TestACodeIsTheTitleAndCanBeCopied(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	posted := func(ago time.Duration) string { return time.Now().Add(-ago).Format(time.RFC3339) }
+	d.hub.answers["/notifications"] = `{"items":[
+		{"id":"3","deviceId":"phone","appId":"sms","appName":"Messages","title":"Sample Bank","body":"Your code is 482913","code":"482913","chatId":"1","postedAt":"` + posted(time.Minute) + `"},
+		{"id":"2","deviceId":"phone","appId":"sms","appName":"Messages","title":"Sample Shop","body":"Your code is 7291","code":"7291","postedAt":"` + posted(time.Hour) + `"},
+		{"id":"1","deviceId":"phone","appId":"sms","appName":"Messages","title":"Sample Post","body":"Your code is 6127","code":"6127","silent":true,"postedAt":"` + posted(time.Hour) + `"}]}`
+	pieces, failed := d.reader.read(t.Context(), topics)
+	if len(failed) > 0 || len(pieces) != 2 {
+		t.Fatalf("read %+v, failed %v", pieces, failed)
+	}
+	code, old := pieces[0], pieces[1]
+	if code.Code == nil || code.Code.Text != "482913" || code.Code.SecondsLeft < 500 || code.Code.SecondsLeft > 541 || !code.urgent || code.chat != nil {
+		t.Errorf("the code is %+v", code)
+	}
+	if code.Title != "482 913 · Sample Bank" || code.Body != "Your code is 482913 · My phone: Messages" {
+		t.Errorf("the code is shown as %q, %q", code.Title, code.Body)
+	}
+	if old.Code != nil || old.Title != "My phone: Messages" {
+		t.Errorf("an old code is shown as %+v", old)
+	}
+}
+
 func TestAFinishedReminderIsShownOnce(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)
