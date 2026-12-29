@@ -29,7 +29,7 @@ func (b *bench) worksFor(span time.Duration) {
 
 func (b *bench) uses(id string, output int64) {
 	b.t.Helper()
-	spans := []nodelink.AgentTokensInSpan{{At: b.clock.read().Truncate(nodelink.TokenSpan), AgentTokens: nodelink.AgentTokens{CacheRead: 1_000_000, Output: output}}}
+	spans := []nodelink.AgentTokensInSpan{{At: b.session(id).CreatedAt.Truncate(nodelink.TokenSpan), AgentTokens: nodelink.AgentTokens{CacheRead: 1_000_000, Output: output}}}
 	b.answerWith(nodelink.MethodAgentTokens, nodelink.AgentTokensUsed{Conversations: []nodelink.AgentConversationTokens{{SessionID: id, Spans: spans}}}, nil)
 	b.clock.advance(time.Millisecond)
 	if _, err := b.fixture.Dependencies.Database.Exec(b.t.Context(), "UPDATE agent_sessions SET tokens_counted_at = NULL WHERE id = $1", id); err != nil {
