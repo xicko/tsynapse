@@ -235,6 +235,7 @@
   "a question has no worktree": "асуултад worktree байдаггүй",
   "a question works in an empty folder of its own": "асуулт өөрийн хоосон фолдерт ажилладаг",
   "a rule for a channel needs its id, and no other rule has one": "сувгийн дүрэмд сувгийн id хэрэгтэй, бусад дүрэмд байх ёсгүй",
+  "a rule for a text has its text in the pattern": "текстийн дүрмийн текст нь pattern дотроо байх ёстой",
   "a rule starts one agent at most": "нэг дүрэм хамгийн ихдээ нэг агент эхлүүлнэ",
   "a search needs %d to %d characters": "хайх үг %d–%d тэмдэгттэй байх ёстой",
   "a second opinion still reads in the worktree of this session, wait for it or stop it first": "хоёр дахь санал энэ session-ийн worktree-г уншсаар байна, хүлээх эсвэл эхлээд зогсооно уу",
