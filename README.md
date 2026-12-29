@@ -74,6 +74,10 @@ also in there: reminders, health checks, nightly backups and signed updates.
 
 i own too many devices. it's a problem i made for myself, so i built the solution.
 
+then it became how i work. i build mobile apps with coding agents, and one computer wasn't enough for them. now one agent plans and hands out the work, the others build on whichever computer has room, and they try the app on a real phone, next to tools like [argent](https://github.com/software-mansion/argent) and [maestro](https://maestro.dev). i run all of it from the phone in my hand.
+
+tsynapse is built this way too.
+
 ---
 
 ## platform support
