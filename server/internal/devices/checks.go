@@ -12,6 +12,7 @@ func (s *Service) Checks() []core.Check {
 		{Kind: outageKind, Label: wording.Say("A whole place is offline"), Once: true, Look: s.lookAtOutages},
 		{Kind: goneKind, Label: wording.Say("A computer that should be on is offline"), Once: true, Look: s.lookAtGone},
 		{Kind: batteryKind, Label: wording.Say("A battery is nearly empty"), Once: true, AgainEachTime: true, OnlyElsewhere: true, Look: s.lookAtBatteries},
+		{Kind: storageKind, Label: wording.Say("The storage of a phone is nearly full"), Look: s.lookAtStorage},
 		{Kind: tailnetKind, Label: wording.Say("The hub does not see the tailnet"), Look: s.lookAtTailnet},
 	}
 }

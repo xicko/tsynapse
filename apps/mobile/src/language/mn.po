@@ -16376,6 +16376,10 @@ msgstr "Хабын зогсолт"
 msgid "Storage"
 msgstr "Хадгалах сан"
 
+#: apps/mobile/src/features/problems/problem-topics.ts
+msgid "Storage of a phone"
+msgstr "Утасны хадгалах сан"
+
 #: apps/mobile/src/features/jobs/kind-fields.tsx
 msgid "Stretch your legs"
 msgstr "Босоод бага зэрэг хөдлөөрэй"

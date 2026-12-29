@@ -17,6 +17,7 @@ const topics: Readonly<Record<string, Topic>> = {
   key: { title: t`Tailscale keys`, icon: 'expires' },
   'node-link': { title: t`tsynapse is off`, icon: 'disconnect' },
   'not-back': { title: t`After a restart`, icon: 'restart' },
+  'phone-storage': { title: t`Storage of a phone`, icon: 'disk' },
   'place-offline': { title: t`Places offline`, icon: 'place' },
   push: { title: t`Push messages`, icon: 'push' },
   restarts: { title: t`Stops of the hub`, icon: 'stop' },
