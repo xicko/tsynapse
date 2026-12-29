@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { setStringAsync } from 'expo-clipboard';
 
 import { installFakeAgents } from '../../testing/fake-agents';
@@ -62,4 +62,18 @@ test('a long task of the manager is one row too', async () => {
   fireEvent.press(row);
   expect(await screen.findByText('part 1')).toBeOnTheScreen();
   expect(screen.getByText(/^Written by another agent, /)).toBeOnTheScreen();
+});
+
+test('the news of a worker lead to its session, where its whole text is', async () => {
+  const manager = agents.session({ state: 'idle', role: 'manager' });
+  const worker = agents.session({ state: 'idle', role: 'worker', title: 'The work of fix' });
+  agents.project(manager, [worker]);
+  const who = `fix (${worker.id.slice(-6)}) on desk ended its turn. Its last message:`;
+  tell(manager, news[0] ?? '', who, '> It works.\n> \n> […]\n> \n> Nothing is open.');
+  await agents.open(`/agents/${manager.id}`);
+  fireEvent.press(await screen.findByRole('button', { name: /^News from fix, / }));
+  const open = await screen.findByRole('button', { name: 'Open the session of fix' });
+  await waitFor(() => expect(open).toBeEnabled());
+  fireEvent.press(open);
+  await waitFor(() => expect(screen).toHavePathname(`/agents/${worker.id}`));
 });

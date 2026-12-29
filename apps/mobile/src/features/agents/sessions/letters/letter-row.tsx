@@ -6,6 +6,7 @@ import { YStack } from 'tamagui';
 import { revealHidden } from '@/components/plain-text';
 import { clockTime } from '@/time/format-time';
 
+import { usePages } from '../../pages/pages-of';
 import { FailedMark, FlatRow } from '../steps/step-row';
 import { TitleLine, titleParts } from '../steps/step-title';
 
@@ -22,6 +23,7 @@ type LetterRowProps = {
 export function LetterRow({ id, event, letter, now }: LetterRowProps) {
   const { from, title, failed } = letter;
   const Icon = from === 'workers' ? UsersRound : UserRound;
+  const sessionId = usePages()?.sessionId;
   const time = clockTime(event.at, now);
   const label = [title.say(revealHidden(title.about)), failed, time];
   return (
@@ -30,7 +32,7 @@ export function LetterRow({ id, event, letter, now }: LetterRowProps) {
         sign={<Icon size={scale.icon.standard} color="$textMuted" />}
         end={<ChevronRight size="$icon.standard" color="$textMuted" />}
         aria-label={label.filter(Boolean).join(', ')}
-        onPress={() => openLetter({ id, at: event.at, letter })}
+        onPress={() => openLetter({ id, at: event.at, letter, sessionId })}
       >
         <TitleLine parts={titleParts({ ...title, isCode: false })} />
         {failed ? <FailedMark>{failed}</FailedMark> : null}

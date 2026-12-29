@@ -13333,6 +13333,7 @@ msgid "Open its page"
 msgstr "Хуудсыг нь нээх"
 
 #: apps/mobile/src/features/agents/opinions/opinion-row.tsx
+#: apps/mobile/src/features/agents/sessions/letters/open-worker.tsx
 msgid "Open its session"
 msgstr "Session-ийг нь нээх"
 
@@ -13504,6 +13505,11 @@ msgstr "{displayName}-ийн дэлгэцийг нээх"
 #: apps/mobile/src/features/jobs/prompt-target.tsx
 msgid "Open the session"
 msgstr "Session-ийг нээх"
+
+#: apps/mobile/src/features/agents/sessions/letters/open-worker.tsx
+#, fuzzy
+msgid "Open the session of {name}"
+msgstr "{name}-ийн session-ийг нээх"
 
 #: apps/mobile/src/features/agents/start/start-results.tsx
 msgid "Open the session on {computer} in {folderName}"

@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { Copy } from '@tamagui/lucide-icons';
 import { Button, SmoothHeight } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -19,10 +19,11 @@ type LetterTextProps = {
   readonly id: string;
   readonly writer: string;
   readonly isOnlyOne: boolean;
+  readonly end?: ReactNode;
   readonly children: string;
 };
 
-export function LetterText({ id, writer, isOnlyOne, children }: LetterTextProps) {
+export function LetterText({ id, writer, isOnlyOne, end, children }: LetterTextProps) {
   const unfolded = useUnfoldedStore((state) => state.unfolded.has(id));
   const toggle = useUnfoldedStore((state) => state.toggle);
   const parts = isOnlyOne ? partsOfOne : partsOfSeveral;
@@ -46,6 +47,7 @@ export function LetterText({ id, writer, isOnlyOne, children }: LetterTextProps)
         >
           {t`Copy`}
         </Button>
+        {end}
       </XStack>
     </YStack>
   );

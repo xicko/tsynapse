@@ -13,7 +13,8 @@ export function useSoughtLetter(
     const event = events.find((one) => one.sequence === sequence);
     const letter = event && letterOf(event);
     if (!letter || !isFolded(letter)) return;
-    openLetter({ id: `${sessionId}:${event.sequence.toString()}`, at: event.at, letter });
+    const id = `${sessionId}:${event.sequence.toString()}`;
+    openLetter({ id, at: event.at, letter, sessionId });
   });
 
   useEffect(() => {

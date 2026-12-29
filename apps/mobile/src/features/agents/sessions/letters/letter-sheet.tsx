@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { BottomSheet, Text, TextPart } from '@tsynapse/ui';
-import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
@@ -8,14 +8,21 @@ import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { openSession } from '../../open-agent';
 import { FoldableText } from '../../text/foldable-text';
 
 import type { Letter } from './letter';
 import { LetterText } from './letter-text';
+import { OpenWorker } from './open-worker';
 import type { Worker } from './worker-news';
 
 const sheetId = 'letter-sheet';
-type LetterRequest = { readonly id: string; readonly at: string; readonly letter: Letter };
+type LetterRequest = {
+  readonly id: string;
+  readonly at: string;
+  readonly letter: Letter;
+  readonly sessionId: string | undefined;
+};
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -27,15 +34,22 @@ export function openLetter(request: LetterRequest) {
   void openSheet(sheetId, request);
 }
 
-type WorkerPartProps = {
-  readonly id: string;
+function leaveFor(workerId: string) {
+  void SheetManager.hide(sheetId).then(() => openSession(workerId));
+}
+
+type WorkerPartProps = Pick<LetterRequest, 'id' | 'sessionId'> & {
   readonly worker: Worker;
   readonly isFirst: boolean;
   readonly isOnlyOne: boolean;
 };
 
-function WorkerPart({ id, worker, isFirst, isOnlyOne }: WorkerPartProps) {
+function WorkerPart({ id, sessionId, worker, isFirst, isOnlyOne }: WorkerPartProps) {
   const name = revealHidden(worker.name);
+  const lastText = worker.news.findLastIndex(({ said }) => said);
+  const open = sessionId ? (
+    <OpenWorker managerId={sessionId} handle={worker.handle} name={name} onOpen={leaveFor} />
+  ) : null;
   return (
     <YStack
       gap="$3"
@@ -61,17 +75,24 @@ function WorkerPart({ id, worker, isFirst, isOnlyOne }: WorkerPartProps) {
             {note ? `. ${revealHidden(note)}` : ''}
           </Text>
           {said ? (
-            <LetterText id={`${id}:${worker.handle}:${index}`} writer={name} isOnlyOne={isOnlyOne}>
+            <LetterText
+              id={`${id}:${worker.handle}:${index}`}
+              writer={name}
+              isOnlyOne={isOnlyOne}
+              end={index === lastText ? open : null}
+            >
               {said}
             </LetterText>
           ) : null}
         </YStack>
       ))}
+      {lastText === -1 ? open : null}
     </YStack>
   );
 }
 
-function LetterBody({ id, letter: { workers, said, text } }: Omit<LetterRequest, 'at'>) {
+function LetterBody({ id, sessionId, letter }: Omit<LetterRequest, 'at'>) {
+  const { workers, said, text } = letter;
   if (said) {
     return (
       <LetterText id={id} writer={t`the manager`} isOnlyOne>
@@ -90,6 +111,7 @@ function LetterBody({ id, letter: { workers, said, text } }: Omit<LetterRequest,
     <WorkerPart
       key={worker.handle}
       id={id}
+      sessionId={sessionId}
       worker={worker}
       isFirst={index === 0}
       isOnlyOne={workers.length === 1}
@@ -97,7 +119,7 @@ function LetterBody({ id, letter: { workers, said, text } }: Omit<LetterRequest,
   ));
 }
 
-function OpenedLetter({ id, at, letter }: LetterRequest) {
+function OpenedLetter({ id, at, letter, sessionId }: LetterRequest) {
   const now = useNow();
   const { from, title, workers } = letter;
   const time = clockTime(at, now);
@@ -112,7 +134,7 @@ function OpenedLetter({ id, at, letter }: LetterRequest) {
       }
       inWideWindow="wide"
     >
-      <LetterBody id={id} letter={letter} />
+      <LetterBody id={id} sessionId={sessionId} letter={letter} />
     </BottomSheet>
   );
 }
