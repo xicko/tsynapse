@@ -55,7 +55,7 @@ func (m *Meter) Read(ctx context.Context, trees map[string]*Tree) (Reading, erro
 		}
 		m.last, m.reading = first, nil
 	}
-	if !tstime.Sleep(ctx, firstLook-clock.Since(m.last.at)) {
+	if !tstime.Sleep(ctx, firstLook-clock.Since(m.last.at)) || ctx.Err() != nil {
 		return Reading{}, ctx.Err()
 	}
 	next, err := lookAt(ctx, trees)

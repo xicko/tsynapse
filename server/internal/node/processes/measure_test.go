@@ -210,7 +210,10 @@ func TestReadingTwiceLooksOnce(t *testing.T) {
 	}
 	ended, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := (&Meter{}).Read(ended, trees); err == nil {
-		t.Fatal("a reading that nobody waits for was taken")
+	for range 20 {
+		slow := &Meter{last: &look{at: time.Now().Add(-firstLook)}}
+		if _, err := slow.Read(ended, nil); err == nil {
+			t.Fatal("a reading that nobody waits for was taken")
+		}
 	}
 }
