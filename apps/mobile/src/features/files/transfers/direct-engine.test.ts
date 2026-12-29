@@ -70,6 +70,16 @@ function expectThroughTheHub(engine: TransferEngine) {
 }
 
 describe('a computer that can be reached', () => {
+  test('a key that is known before goes with the file on both ways', async () => {
+    const { engine } = startEngine(hub);
+    const film = await pickFile('holiday.mp4', content);
+    computer.beforeIntroduction = () => problem(503, {});
+    await engine.upload(film, 3_600, desk, { key: 'request-0001' });
+    await until(inPhase(engine, 'finished'));
+    expectThroughTheHub(engine);
+    expect(files.onlyUpload().key).toBe('request-0001');
+  });
+
   test('gets the file straight, and the hub sees none of it', async () => {
     const { engine, told } = await send();
     await until(inPhase(engine, 'finished'));

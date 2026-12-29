@@ -1265,12 +1265,10 @@ msgid "{itemCount, plural, one {# item moved} other {# items moved}}"
 msgstr "{itemCount, plural, one {# зүйл зөөлөө} other {# зүйл зөөлөө}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "{itemCount, plural, one {# item packed} other {# items packed}}"
 msgstr "{itemCount, plural, one {# зүйл zip боллоо} other {# зүйл zip боллоо}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "{itemCount, plural, one {# zip unpacked} other {# zips unpacked}}"
 msgstr "{itemCount, plural, one {# zip задаллаа} other {# zip задаллаа}}"
 
@@ -1287,12 +1285,10 @@ msgid "{itemCount, plural, one {Moving # item} other {Moving # items}}"
 msgstr "{itemCount, plural, one {# зүйл зөөж байна} other {# зүйл зөөж байна}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "{itemCount, plural, one {Packing # item} other {Packing # items}}"
 msgstr "{itemCount, plural, one {# зүйлийг zip болгож байна} other {# зүйлийг zip болгож байна}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "{itemCount, plural, one {Unpacking # zip} other {Unpacking # zips}}"
 msgstr "{itemCount, plural, one {# zip задалж байна} other {# zip задалж байна}}"
 
@@ -1990,7 +1986,6 @@ msgid "{problemCount, plural, one {# item stayed where it was} other {# items st
 msgstr "{problemCount, plural, one {# зүйл байрандаа үлдлээ} other {# зүйл байрандаа үлдлээ}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "{problemCount, plural, one {# item was left out} other {# items were left out}}"
 msgstr "{problemCount, plural, one {# зүйл орсонгүй} other {# зүйл орсонгүй}}"
 
@@ -2568,7 +2563,7 @@ msgstr "Ноорог тул merge хийх боломжгүй."
 msgid "A file and a folder have the same name there."
 msgstr "Тэнд ижил нэртэй файл, фолдер байна."
 
-#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/files/use-room-problem.ts
 msgid "A file can have up to {bytes}. \"{name}\" is larger."
 msgstr "Файл {bytes} хүртэл байж болно. “{name}” түүнээс том байна."
 
@@ -2903,6 +2898,7 @@ msgid "ADB port saved"
 msgstr "ADB портыг хадгаллаа"
 
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
+#: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/explorer/server-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 msgid "Add"
@@ -5066,7 +5062,7 @@ msgstr "Төхөөрөмж сонгоно уу."
 msgid "Choose a file"
 msgstr "Файл сонгоно уу"
 
-#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/files/choose-buttons.tsx
 msgid "Choose a folder"
 msgstr "Фолдер сонгох"
 
@@ -5138,12 +5134,12 @@ msgstr "Хоёр цагаа сонгоно уу"
 msgid "Choose file"
 msgstr "Файл сонгох"
 
+#: apps/mobile/src/features/files/choose-buttons.tsx
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
-#: apps/mobile/src/features/files/upload-sheet.tsx
 msgid "Choose files"
 msgstr "Файл сонгох"
 
-#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/files/choose-buttons.tsx
 msgid "Choose files or drop them here"
 msgstr "Файл сонгох эсвэл энд чирэх"
 
@@ -5155,7 +5151,7 @@ msgstr "Фолдер сонгох"
 msgid "Choose it when it is on"
 msgstr "Асаалттай үед нь сонгох"
 
-#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/files/choose-buttons.tsx
 msgid "Choose more files"
 msgstr "Дахиад файл сонгох"
 
@@ -6549,7 +6545,6 @@ msgid "Could not look for worktrees"
 msgstr "Worktree-үүдийг хайж чадсангүй"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "Could not make the zip"
 msgstr "Zip үүсгэж чадсангүй"
 
@@ -6765,12 +6760,10 @@ msgid "Could not stop all agents"
 msgstr "Бүх агентыг зогсоож чадсангүй"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "Could not undo it"
 msgstr "Буцааж чадсангүй"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "Could not unpack it"
 msgstr "Задалж чадсангүй"
 
@@ -7503,7 +7496,7 @@ msgid "Drop to add it to {to}"
 msgstr "{to} руу нэмэхийн тулд энд тавина уу"
 
 #: apps/mobile/src/features/files/drop-anywhere/drop-frame.web.tsx
-#: apps/mobile/src/features/files/drop-zone.web.tsx
+#: apps/mobile/src/features/files/drop-hint.web.tsx
 msgid "Drop to upload"
 msgstr "Байршуулахын тулд энд тавина уу"
 
@@ -11286,7 +11279,6 @@ msgid "Make a rule: when"
 msgstr "Дүрэм үүсгэх:"
 
 #: apps/mobile/src/features/explorer/use-packing.ts
-#, fuzzy
 msgid "Make a zip"
 msgstr "Zip болгох"
 
@@ -12476,7 +12468,6 @@ msgid "No worktrees"
 msgstr "Worktree алга"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "No zip was made."
 msgstr "Zip үүсээгүй."
 
@@ -12742,6 +12733,7 @@ msgstr "Зарим нэвтрэлт харагдахгүй байна"
 msgid "Not every picture or file is uploaded yet."
 msgstr "Зарим зураг, файл хараахан байршаагүй байна."
 
+#: apps/mobile/src/features/explorer/drop-into.web.tsx
 #: apps/mobile/src/features/files/open-upload-sheet.ts
 msgid "Not everything can be sent"
 msgstr "Бүгдийг илгээх боломжгүй"
@@ -13218,6 +13210,7 @@ msgstr "Юу ч зөөгдсөнгүй"
 msgid "Nothing was recorded"
 msgstr "Юу ч бичигдээгүй"
 
+#: apps/mobile/src/features/explorer/upload-into-sheet.tsx
 #: apps/mobile/src/features/files/sent/sent-tab.tsx
 #: apps/mobile/src/features/notifications/answer-area.tsx
 #: apps/mobile/src/features/notifications/answer-words.ts
@@ -14246,7 +14239,7 @@ msgstr "Хуудсыг нээж байна…"
 msgid "Opening the PDF…"
 msgstr "PDF-г нээж байна…"
 
-#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/files/choose-buttons.tsx
 msgid "Opening…"
 msgstr "Нээж байна…"
 
@@ -16686,6 +16679,7 @@ msgstr "Зөвхөн “/” эсвэл “?” дарах товчлол"
 
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx
+#: apps/mobile/src/features/explorer/sending-line.tsx
 msgid "Show"
 msgstr "Харуулах"
 
@@ -20135,7 +20129,7 @@ msgstr "Ийм нэр энд аль хэдийн байна."
 msgid "This name is there already"
 msgstr "Ийм нэр аль хэдийн байна"
 
-#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/files/use-room-problem.ts
 msgid "This needs {needed}, and the hub has {free} free."
 msgstr "Үүнд {needed} хэрэгтэй, хабад {free} сул байна."
 
@@ -20475,6 +20469,11 @@ msgstr "Дуусах"
 #: apps/mobile/src/features/services/screenshots/screenshots-section.tsx
 msgid "To {computer}"
 msgstr "{computer} руу"
+
+#: apps/mobile/src/features/explorer/sending-line.tsx
+#: apps/mobile/src/features/explorer/upload-into-sheet.tsx
+msgid "To {name}"
+msgstr "{name} руу"
 
 #: packages/ui/src/dates/parts/choose-span.tsx
 msgid "To {to}"
@@ -21205,9 +21204,8 @@ msgid "Undo the whole session"
 msgstr "Session-ийг бүхэлд нь буцаах"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#, fuzzy
 msgid "Undone"
-msgstr "Буцаасан"
+msgstr "Буцаалаа"
 
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/remote/apps-card.tsx
@@ -21263,7 +21261,6 @@ msgstr "Түгжээг тайлж байна…"
 
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
 #: apps/mobile/src/features/explorer/use-packing.ts
-#, fuzzy
 msgid "Unpack"
 msgstr "Задлах"
 
@@ -21428,6 +21425,7 @@ msgstr "Тэнд юу ч ажиллахгүй үед шинэчлэгдэнэ"
 msgid "Updating"
 msgstr "Шинэчилж байна"
 
+#: apps/mobile/src/features/explorer/upload-into-sheet.tsx
 #: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 msgid "Upload"
@@ -21441,6 +21439,8 @@ msgstr "{name}-г дахин байршуулах"
 msgid "Upload a file, and every device on your tailnet can download it here."
 msgstr "Файл байршуулбал таны tailnet дэх бүх төхөөрөмж эндээс татаж чадна."
 
+#: apps/mobile/src/features/explorer/folder-head.tsx
+#: apps/mobile/src/features/explorer/upload-into-sheet.tsx
 #: apps/mobile/src/features/files/upload-button.tsx
 #: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/palette/page-entries.ts

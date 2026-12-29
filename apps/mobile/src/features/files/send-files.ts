@@ -3,7 +3,7 @@ import { showToast } from '@tsynapse/ui';
 
 import { firstInAList } from '@/sentences/in-a-list';
 
-import { bundlesOf } from './bundles';
+import { bundlesOf, type Bundle } from './bundles';
 import type { KeepSeconds } from './keep-for';
 import { FullDeviceError, type ChosenFile } from './on-device/types';
 import type { Recipient } from './transfers/transfer';
@@ -38,16 +38,16 @@ function tellNotSent(notSent: readonly NotSent[]) {
   showToast({ title, message: firstInAList(names, 1), tone: 'error' });
 }
 
-export async function sendFiles(
+export async function sendBundles(
   engine: TransferEngine,
-  files: readonly ChosenFile[],
+  bundles: readonly Bundle[],
   { keepSeconds, recipient }: Delivery,
 ): Promise<void> {
   const notSent: NotSent[] = [];
-  const sent = bundlesOf(files).flatMap(({ group, files: packed }) =>
-    packed.map(async ({ file, folder }) => {
+  const sent = bundles.flatMap(({ group, files: packed }) =>
+    packed.map(async ({ file, folder, key }) => {
       try {
-        await engine.upload(file, keepSeconds, recipient, group && { group, folder });
+        await engine.upload(file, keepSeconds, recipient, { group, folder, key });
       } catch (error) {
         notSent.push({ file, error });
       }
@@ -56,3 +56,9 @@ export async function sendFiles(
   await Promise.all(sent);
   tellNotSent(notSent);
 }
+
+export const sendFiles = (
+  engine: TransferEngine,
+  files: readonly ChosenFile[],
+  delivery: Delivery,
+): Promise<void> => sendBundles(engine, bundlesOf(files), delivery);

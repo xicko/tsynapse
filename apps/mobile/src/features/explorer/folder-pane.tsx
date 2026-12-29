@@ -13,6 +13,7 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { useFolder, usePlaces } from './explorer-queries';
 import { explorerKeys } from './keys';
+import { DropInto } from './drop-into';
 import { FolderBar, FolderPath } from './folder-head';
 import { FolderList } from './folder-list';
 import { useFolderLookStore } from './folder-look';
@@ -20,11 +21,14 @@ import { JobLine } from './job-line';
 import { PasteLine } from './paste-line';
 import { openAllFilesAccess } from './phone-provider';
 import type { Place } from './provider';
+import { SendingLine } from './sending-line';
 import { here as thisPhone, type Spot } from './spot';
 import { TroubleState } from './trouble-state';
 import { useFolderChanges } from './use-changes';
 import { useFolderChoice } from './use-folder-choice';
+import { useReadAfterJobs } from './use-read-after-jobs';
 import { useReadWhenBack } from './use-read-when-back';
+import { useUploadInto } from './use-upload-into';
 import { mayStillShow, placeIsGone, stateSeen, troubleOf, troubleOfPlace } from './troubles';
 
 type WaysProps = {
@@ -95,6 +99,7 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
   const { rows, total, typed, setTyped, search, changes } = here;
   const { selection } = here.choice;
   const view = useFolderLookStore((state) => state.view);
+  const upload = useUploadInto(spot, place, changes.mayPaste);
   const ofPlace = mayAsk(place) ? undefined : troubleOfPlace(place);
   const ofFolder = rows.data && mayStillShow(rows.error) ? undefined : troubleOf(rows.error);
   const trouble = ofPlace ?? ofFolder;
@@ -110,6 +115,7 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
             onType={setTyped}
             onBeside={onBeside}
             onNewFolder={changes.makeFolder}
+            onUpload={upload}
             instead={
               selection.choosing ? (
                 <SelectionBar
@@ -128,16 +134,19 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
           <AllowHere place={place} isHere={spot.deviceId === thisPhone} />
         </TroubleState>
       ) : (
-        <FolderList
-          spot={spot}
-          query={rows}
-          search={search}
-          view={view}
-          selection={selection}
-          changes={changes}
-          onOpen={onOpen}
-        />
+        <DropInto onFiles={upload}>
+          <FolderList
+            spot={spot}
+            query={rows}
+            search={search}
+            view={view}
+            selection={selection}
+            changes={changes}
+            onOpen={onOpen}
+          />
+        </DropInto>
       )}
+      <SendingLine deviceId={spot.deviceId} />
       <JobLine deviceId={spot.deviceId} />
       <PasteLine spot={spot} mayPaste={changes.mayPaste && !trouble} />
     </YStack>
@@ -148,6 +157,7 @@ export function FolderPane(ways: WaysProps) {
   const { spot } = ways;
   const places = usePlaces(spot.deviceId);
   useReadWhenBack(spot.deviceId);
+  useReadAfterJobs(spot.deviceId);
   return (
     <QueryView
       query={places}

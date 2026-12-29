@@ -1,4 +1,4 @@
-import { bundlesOf } from './bundles';
+import { bundlesInPlace, bundlesOf, keysOf } from './bundles';
 import type { ChosenFile } from './on-device/types';
 
 const chosen = (name: string, folder?: string): ChosenFile => ({
@@ -53,4 +53,16 @@ test('the name of a group is never too long for the hub', () => {
   const [name = ''] = shape(files).map((bundle) => bundle.name);
   expect(Array.from(name)).toHaveLength(255);
   expect(name).toMatch(/😀 and 3 more$/u);
+});
+
+test('files for a folder stay single ones, and each has a key before it is sent', () => {
+  const loose = ['a', 'b', 'c', 'd', 'e'].map((name) => chosen(name));
+  const [first, trip] = bundlesInPlace([...loose, chosen('f', 'Trip')]);
+  expect(first?.group).toBeUndefined();
+  expect(first?.files.map(({ file }) => file.name)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  const keys = keysOf([first, trip].flatMap((bundle) => bundle ?? []));
+  expect(keys).toEqual([...(first?.files.map(({ key }) => key) ?? []), trip?.group?.key]);
+  expect(new Set(keys).size).toBe(6);
+  for (const key of keys) expect(key).toMatch(/^[\w-]{8,64}$/);
+  expect(bundlesInPlace([])).toEqual([]);
 });

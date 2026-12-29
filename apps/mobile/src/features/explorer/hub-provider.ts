@@ -47,6 +47,7 @@ export const explorerOfHub = (api: Api, hubAddress: string): Explorer => ({
       return unwrap(api.POST('/explorer/jobs/{jobId}/undo', { params }));
     },
   },
+  expectFiles: (to, keys) => api.POST('/explorer/expected-files', { body: { to, keys } }),
   servers: {
     check: (deviceId, placeId, wish) => {
       const known = placeId === undefined ? {} : { placeId };

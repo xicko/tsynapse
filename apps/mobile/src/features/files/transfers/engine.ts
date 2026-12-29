@@ -14,9 +14,10 @@ export type DownloadableFile = Pick<
   readonly folder?: string | undefined;
 };
 
-type PlaceInGroup = {
-  readonly group: SentGroup;
+type SentAs = {
+  readonly group?: SentGroup | undefined;
   readonly folder?: string | undefined;
+  readonly key?: string | undefined;
 };
 
 export type Uploaded = Pick<UploadRecord, 'name' | 'recipientName' | 'way'> & {
@@ -45,7 +46,7 @@ export type TransferEngine = {
     file: ChosenFile,
     keepSeconds?: number,
     recipient?: Recipient,
-    place?: PlaceInGroup,
+    sentAs?: SentAs,
   ) => Promise<void>;
   readonly download: (files: readonly DownloadableFile[], group?: SentGroup) => void;
   readonly pause: (...transferIds: readonly string[]) => void;

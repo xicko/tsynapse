@@ -59,7 +59,7 @@ export async function arrivesDirectly(options: SendDirect): Promise<boolean> {
   if (recipientId === undefined || sizeBytes === 0 || !mayReachComputers()) return false;
   const sha256 = await knownHash(options, source);
   const directKey = record().directKey ?? newId('request');
-  save({ directKey });
+  save({ directKey, triedDirectly: true });
 
   const hope = createDirectHope(sizeBytes, way === 'direct' ? doneBytes : 0);
   for (;;) {

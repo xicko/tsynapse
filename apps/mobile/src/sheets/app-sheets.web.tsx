@@ -193,6 +193,9 @@ export const sheets = {
     async () => (await import('@/features/clipboard/trusted-apps-sheet')).TrustedAppsSheet,
   ),
   'update-sheet': lateSheet(async () => (await import('@/releases/update-sheet')).UpdateSheet),
+  'upload-into-sheet': lateSheet(
+    async () => (await import('@/features/explorer/upload-into-sheet')).UploadIntoSheet,
+  ),
   'upload-sheet': lateSheet(
     async () => (await import('@/features/files/upload-sheet')).UploadSheet,
   ),

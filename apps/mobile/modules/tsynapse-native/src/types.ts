@@ -352,6 +352,7 @@ export type UploadOptions = {
   readonly toPhone: boolean;
   readonly folder: string | null;
   readonly group: GroupOfFiles | null;
+  readonly key: string | null;
 };
 
 export type ScreenshotObstacle = {

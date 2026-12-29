@@ -46,6 +46,7 @@ internal data class Delivery(
   val recipient: Recipient? = null,
   val group: SentGroup? = null,
   val folder: String? = null,
+  val key: String? = null,
 )
 
 internal data class Timing(
@@ -155,6 +156,7 @@ internal class Transfers(
       recipient = delivery.recipient,
       group = delivery.group,
       folder = delivery.folder,
+      directKey = delivery.key,
     )
     engine.add(listOf(upload))
     held.putDown(chosen.uri)

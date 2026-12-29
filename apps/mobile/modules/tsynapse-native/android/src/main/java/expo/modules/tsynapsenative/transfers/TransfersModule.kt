@@ -64,11 +64,14 @@ internal class UploadOptions : Record {
 
   @Field val folder: String? = null
 
+  @Field val key: String? = null
+
   fun toDelivery() = Delivery(
     keepSeconds = keepSeconds,
     recipient = recipientId?.let { Recipient(it, recipientName.orEmpty(), isPhone = toPhone) },
     group = group?.toGroup(),
     folder = folder,
+    key = key,
   )
 }
 

@@ -211,7 +211,7 @@ test('each request about files reaches its own function of the phone', async () 
   const file = { uri, sizeBytes: 5, modifiedAt: null, name: 'a', mediaType: null, lasts: true };
   const options = {
     ...{ keepSeconds: null, recipientId: null, recipientName: null, toPhone: false },
-    ...{ folder: null, group: null },
+    ...{ folder: null, group: null, key: null },
   };
   expect(await documents?.pick(true)).toEqual([]);
   expect(await documents?.pickFolder(500, 10_000)).toBeNull();

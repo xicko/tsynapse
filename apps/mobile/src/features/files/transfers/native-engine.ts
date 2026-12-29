@@ -94,15 +94,16 @@ export function createNativeEngine(options: EngineOptions): TransferEngine {
     },
     wake: () => native.wake(),
 
-    upload: (file, keepSeconds, recipient, place) =>
+    upload: (file, keepSeconds, recipient, { group, folder, key } = {}) =>
       readable(
         native.upload(newId('upload'), pickedOf(file), {
           keepSeconds: keepSeconds ?? null,
           recipientId: recipient?.id ?? null,
           recipientName: recipient?.name ?? null,
           toPhone: recipient?.way === 'hub',
-          folder: place?.folder ?? null,
-          group: groupFor(place?.group),
+          folder: folder ?? null,
+          group: groupFor(group),
+          key: key ?? null,
         }),
       ),
     download: (files, group) => {

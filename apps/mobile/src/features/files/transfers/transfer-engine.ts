@@ -175,7 +175,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       if (claims) void adopt();
     },
 
-    upload: async (file, keepSeconds, recipient, inGroup) => {
+    upload: async (file, keepSeconds, recipient, { group, folder, key } = {}) => {
       const id = newId('upload');
       await file.keep(id);
       const { name, mediaType, sizeBytes } = file;
@@ -186,7 +186,9 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         way: recipient.way,
         fetchesStraight: recipient.fetchesStraight,
       };
-      run(jobs.add({ kind: 'upload', ...placeOf(id), ...sent, ...to, ...inGroup }));
+      const inGroup = group && { group, folder };
+      const known = key === undefined ? {} : { directKey: key, triedDirectly: false };
+      run(jobs.add({ kind: 'upload', ...placeOf(id), ...sent, ...to, ...inGroup, ...known }));
     },
 
     download: (files, group) => files.forEach((file) => fetchFile(file, group)),

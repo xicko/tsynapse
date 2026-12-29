@@ -1,30 +1,24 @@
 import { t } from '@lingui/core/macro';
-import { FileUp, FolderUp } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
-  Button,
   Problem,
   Reveal,
   SheetButton,
   SheetButtons,
-  SmoothHeight,
   SteadyCaption,
 } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 
-import { bundlesOf } from './bundles';
+import { ChooseButtons } from './choose-buttons';
 import { ChosenList } from './chosen-list';
 import { DropZone } from './drop-zone';
-import { formatBytes } from './file-facts';
 import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
 import { rememberTarget } from './last-target';
-import { mostFiles, tooMany } from './on-device/dropped-files';
 import type { ChosenFile } from './on-device/types';
 import { useOfferedFiles } from './open-upload-sheet';
 import { sendFiles } from './send-files';
@@ -32,10 +26,10 @@ import { goesStraight, keepQuestion, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
 import { useChosenFiles } from './use-chosen-files';
 import { useChosenTarget } from './use-chosen-target';
+import { useRoomProblem } from './use-room-problem';
 import { WakeOffer } from './wake-offer';
 
 const sheetId = 'upload-sheet';
-const largestFile = 64 * 1024 ** 3;
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -43,57 +37,6 @@ declare module '@tsynapse/ui/sheets' {
       payload: { readonly files: readonly ChosenFile[]; readonly targetId: string | undefined };
     }>;
   }
-}
-
-function useRoomProblem(files: readonly ChosenFile[], straight: boolean): string | undefined {
-  const { data: space } = useFileSpace();
-  const tooLarge = files.find(({ sizeBytes }) => sizeBytes > largestFile);
-  if (tooLarge) {
-    return t`A file can have up to ${{ bytes: formatBytes(largestFile) }}. "${{ name: tooLarge.name }}" is larger.`;
-  }
-  const tooFull = bundlesOf(files).find((bundle) => bundle.files.length > mostFiles);
-  if (tooFull) return tooMany(tooFull.files.length);
-  if (straight) return undefined;
-  const needed = files.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
-  if (!space || needed <= space.availableBytes) return undefined;
-  return t`This needs ${{ needed: formatBytes(needed) }}, and the hub has ${{ free: formatBytes(space.availableBytes) }} free.`;
-}
-
-type ChooseButtonsProps = {
-  readonly opening: boolean;
-  readonly small: boolean;
-  readonly onPress: () => void;
-  readonly onFolder: (() => void) | undefined;
-};
-
-function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps) {
-  const hint = Platform.OS === 'web' ? t`Choose files or drop them here` : t`Choose files`;
-  return (
-    <SmoothHeight>
-      <YStack gap="$2">
-        <Button
-          height={small ? undefined : '$12'}
-          borderWidth="$line.hairline"
-          borderStyle="dashed"
-          borderColor="$borderStrong"
-          bg="$surface"
-          flexDirection={small ? 'row' : 'column'}
-          icon={<FileUp color="$textMuted" />}
-          busy={opening}
-          onPress={onPress}
-        >
-          {opening ? t`Opening…` : small ? t`Choose more files` : hint}
-        </Button>
-        {onFolder ? (
-          <Button
-            look="outline"
-            icon={<FolderUp color="$textMuted" />}
-            onPress={onFolder}
-          >{t`Choose a folder`}</Button>
-        ) : null}
-      </YStack>
-    </SmoothHeight>
-  );
 }
 
 export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {

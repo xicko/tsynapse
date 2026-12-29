@@ -4,7 +4,11 @@ import { newId, type SentGroup } from './transfers/transfer';
 const mostLooseAlone = 3;
 const longestName = 255;
 
-export type PackedFile = { readonly file: ChosenFile; readonly folder?: string | undefined };
+export type PackedFile = {
+  readonly file: ChosenFile;
+  readonly folder?: string | undefined;
+  readonly key?: string;
+};
 
 export type Bundle = {
   readonly group?: SentGroup;
@@ -44,11 +48,24 @@ function nameFor({ name }: ChosenFile, count: number): string {
     .concat(others);
 }
 
+const foldersOf = (files: readonly ChosenFile[]) =>
+  [...foldersIn(files)].map(([name, inside]) => groupOf(name, inside, true));
+
 export function bundlesOf(files: readonly ChosenFile[]): readonly Bundle[] {
   const loose = looseIn(files).map((file) => ({ file }));
   const [first] = loose;
-  const folders = [...foldersIn(files)].map(([name, inside]) => groupOf(name, inside, true));
+  const folders = foldersOf(files);
   if (!first) return folders;
   if (loose.length <= mostLooseAlone) return [{ files: loose }, ...folders];
   return [groupOf(nameFor(first.file, loose.length), loose, false), ...folders];
 }
+
+export function bundlesInPlace(files: readonly ChosenFile[]): readonly Bundle[] {
+  const loose = looseIn(files).map((file) => ({ file, key: newId('request') }));
+  return [...(loose.length > 0 ? [{ files: loose }] : []), ...foldersOf(files)];
+}
+
+export const keysOf = (bundles: readonly Bundle[]): readonly string[] =>
+  bundles.flatMap(({ group, files }) =>
+    group ? [group.key] : files.flatMap(({ key }) => key ?? []),
+  );

@@ -135,11 +135,22 @@ test('hands a chosen file to the phone', async () => {
     toPhone: false,
     folder: null,
     group: null,
+    key: null,
   });
   await engine.choose('upload-1', await pickOne());
   expect(calls.choose).toHaveBeenCalledWith('upload-1', aDocument);
   (await pickOne()).discard();
   expect(calls.putDown).toHaveBeenCalledWith(aDocument.uri);
+});
+
+test('gives the phone the key that the computer waits for', async () => {
+  const desk = { id: 'computer-1', name: 'Desk' };
+  await start().upload(await pickOne(), 3_600, desk, { key: 'request-0001' });
+  expect(calls.upload).toHaveBeenLastCalledWith(
+    expect.any(String),
+    aDocument,
+    expect.objectContaining({ key: 'request-0001', group: null }),
+  );
 });
 
 test('says that a phone is one, and what became of a file that took the hub', async () => {
@@ -152,6 +163,7 @@ test('says that a phone is one, and what became of a file that took the hub', as
     toPhone: true,
     folder: null,
     group: null,
+    key: null,
   });
   const arrived = {
     phase: 'finished',

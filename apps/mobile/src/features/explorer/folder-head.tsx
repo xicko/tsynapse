@@ -6,7 +6,9 @@ import {
   FolderPlus,
   LayoutGrid,
   List,
+  Plus,
   Search,
+  Upload,
 } from '@tamagui/lucide-icons';
 import {
   Button,
@@ -59,8 +61,26 @@ type FolderBarProps = {
   readonly onType: (typed: string | undefined) => void;
   readonly onBeside: (() => void) | undefined;
   readonly onNewFolder: (() => void) | undefined;
+  readonly onUpload: (() => void) | undefined;
   readonly instead: ReactNode;
 };
+
+type AddProps = Pick<FolderBarProps, 'onNewFolder' | 'onUpload'>;
+
+function AddButton({ onNewFolder, onUpload }: AddProps) {
+  if (!onNewFolder) return null;
+  const folder = { name: 'folder', label: t`New folder`, icon: FolderPlus, run: onNewFolder };
+  if (!onUpload) return <IconButton label={folder.label} icon={FolderPlus} onPress={onNewFolder} />;
+  const files = { name: 'files', label: t`Upload files`, icon: Upload, run: onUpload };
+  return (
+    <IconButton
+      label={t`Add`}
+      icon={Plus}
+      aria-haspopup="menu"
+      onPress={(pressed) => showMenu(t`Add`, [files, folder], pressed)}
+    />
+  );
+}
 
 export function FolderBar({
   total,
@@ -68,6 +88,7 @@ export function FolderBar({
   onType,
   onBeside,
   onNewFolder,
+  onUpload,
   instead,
 }: FolderBarProps) {
   const sort = useFolderLookStore((state) => state.sort);
@@ -122,9 +143,7 @@ export function FolderBar({
                 icon={view === 'list' ? LayoutGrid : List}
                 onPress={() => change({ view: view === 'list' ? 'grid' : 'list' })}
               />
-              {onNewFolder ? (
-                <IconButton label={t`New folder`} icon={FolderPlus} onPress={onNewFolder} />
-              ) : null}
+              <AddButton onNewFolder={onNewFolder} onUpload={onUpload} />
               {onBeside ? (
                 <IconButton label={t`Show a second folder`} icon={Columns2} onPress={onBeside} />
               ) : null}

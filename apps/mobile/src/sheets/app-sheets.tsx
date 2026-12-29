@@ -18,6 +18,7 @@ import { EntrySheet } from '@/features/explorer/entry-sheet';
 import { ServerKeySheet } from '@/features/explorer/server-key-sheet';
 import { ServerSheet } from '@/features/explorer/server-sheet';
 import { TakenNameSheet } from '@/features/explorer/taken-name-sheet';
+import { UploadIntoSheet } from '@/features/explorer/upload-into-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { FoundFileSheet } from '@/features/files/search/found-file-sheet';
 import { GroupSheet } from '@/features/files/group-sheet';
@@ -145,6 +146,7 @@ export const sheets = {
   'terminals-sheet': TerminalsSheet,
   'trusted-apps-sheet': TrustedAppsSheet,
   'update-sheet': UpdateSheet,
+  'upload-into-sheet': UploadIntoSheet,
   'upload-sheet': UploadSheet,
   'who-answers-sheet': WhoAnswersSheet,
 };

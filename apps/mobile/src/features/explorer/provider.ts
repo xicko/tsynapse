@@ -103,6 +103,7 @@ export type Explorer = {
   ) => Promise<FolderPage>;
   readonly look: (spot: Spot, signal: AbortSignal) => Promise<EntryDetails>;
   readonly changes: Changes | undefined;
+  readonly expectFiles: ((to: Spot, keys: readonly string[]) => Promise<unknown>) | undefined;
   readonly servers: Servers | undefined;
   readonly content: Content;
   readonly thumbnail: (spot: Spot, changedAt: string | undefined) => Promise<string | null>;

@@ -62,8 +62,9 @@ export function useChosenFiles(first: readonly ChosenFile[]) {
     for (const file of gone) file.discard();
     setFiles((known) => known.filter((file) => !left.has(file)));
   };
-  const send = () => {
+  const send = (): boolean => {
     unsent.current = new Set();
+    return !closed.current;
   };
   return { files, opening, problem, setProblem, add, open, openFolder, remove, send };
 }

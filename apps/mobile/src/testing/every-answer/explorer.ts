@@ -71,6 +71,7 @@ const entries = [
   entryOf('caf‛E9.txt', 'file', { sizeBytes: 5 }),
   entryOf('holiday.mp4', 'file', { sizeBytes: 5_400_000_000, hasThumbnail: true }),
   entryOf('line\nbreak.txt', 'file', { sizeBytes: 12 }),
+  entryOf('old plans.zip', 'file', { sizeBytes: 48_000_000 }),
   entryOf('plan-of-the-garden.pdf', 'file', { sizeBytes: 1_200_000, isReadOnly: true }),
   ...listOf(12, (index) =>
     entryOf(`roses ${index + 1}.jpg`, 'file', {
