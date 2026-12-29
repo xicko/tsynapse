@@ -48,6 +48,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /explorer/jobs/{jobId}': {
     unasked: 'What is whole stays, and the rest can be copied again',
   },
+  'DELETE /explorer/servers/{placeId}': 'question',
   'DELETE /file-arrivals': 'question',
   'DELETE /file-offers/{offerId}': { unasked: 'Only the sender of the file withdraws it' },
   'DELETE /file-groups/{groupId}': { unasked: 'The app deletes groups with /file-deletions' },

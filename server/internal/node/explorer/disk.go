@@ -24,7 +24,7 @@ const (
 
 func (c computer) locate(ctx context.Context, spot nodelink.ExplorerSpot) (place, string, error) {
 	inside, isPath := nodelink.ExplorerPathOnDisk(spot.Path)
-	if !isPath || !isPossibleOn(runtime.GOOS, inside) {
+	if !isPath || !isPossibleHere(inside) {
 		return place{}, "", errBadName
 	}
 	at, err := c.find(ctx, spot.PlaceID)
@@ -34,8 +34,12 @@ func (c computer) locate(ctx context.Context, spot nodelink.ExplorerSpot) (place
 	return at, filepath.Join(at.root, filepath.FromSlash(inside)), nil
 }
 
-func isPossibleOn(system, path string) bool {
-	if system != windows || path == "" {
+func isPossibleHere(path string) bool {
+	return runtime.GOOS != "windows" || isPossibleOnWindows(path)
+}
+
+func isPossibleOnWindows(path string) bool {
+	if path == "" {
 		return true
 	}
 	for part := range strings.SplitSeq(path, "/") {

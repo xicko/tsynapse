@@ -46,6 +46,8 @@
 /devices/{deviceId}/running-programs
 /devices/{deviceId}/unread-messages
 /devices/{deviceId}/vital-history
+/explorer/jobs
+/explorer/places
 /file-search
 /folder-states
 /folders

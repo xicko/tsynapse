@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/node/freename"
@@ -17,7 +16,7 @@ const newFolderMode = 0o777
 
 func newName(asked string) (string, error) {
 	name, isName := nodelink.ExplorerPathOnDisk(asked)
-	if !isName || name == "" || strings.Contains(name, "/") || !isPossibleOn(runtime.GOOS, name) {
+	if !isName || name == "" || strings.Contains(name, "/") || !isPossibleHere(name) {
 		return "", errBadName
 	}
 	if isNameOfOurs(name) {

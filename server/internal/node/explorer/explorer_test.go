@@ -392,11 +392,8 @@ func TestTheMarkOfAFolderStandsForWhatWasSeen(t *testing.T) {
 func TestAPathOfAnotherSystemIsRefusedOnWindows(t *testing.T) {
 	t.Parallel()
 	for path, want := range map[string]bool{"a/b.txt": true, "": true, `..\..\x`: false, `C:\x`: false, "a:stream": false, "what?.txt": false, "a/nul.txt": false, "tsynapse./a": false, "a /b": false, "a/com10": true} {
-		if got := isPossibleOn("windows", path); got != want {
+		if got := isPossibleOnWindows(path); got != want {
 			t.Errorf("%q is possible on Windows: %v", path, got)
 		}
-	}
-	if !isPossibleOn("linux", `a\b:c`) {
-		t.Error("a name that Linux has is refused")
 	}
 }
