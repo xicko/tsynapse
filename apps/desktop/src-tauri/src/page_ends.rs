@@ -7,6 +7,8 @@ use std::{
 use tauri::{AppHandle, Manager, Webview, async_runtime::spawn};
 use tokio::time::sleep;
 
+use crate::covered::Covers;
+
 const TOO_SOON: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy)]
@@ -57,6 +59,9 @@ pub fn note_a_load(app: &AppHandle, page: &str) {
 }
 
 pub fn load_again(page: &Webview) {
+    if page.state::<Covers>().is_resting(page.label()) {
+        return;
+    }
     let page = page.clone();
     let pause = page.state::<PageEnds>().note(page.label(), Instant::now());
     log::warn!("the system ended the page, it is loaded again in {pause:?}");

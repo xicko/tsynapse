@@ -7,6 +7,8 @@ mod clipboard;
 mod closing;
 mod comeback;
 mod commands;
+#[cfg(target_os = "macos")]
+mod covered;
 #[cfg(target_os = "linux")]
 mod dead_page;
 mod desktop;
@@ -124,6 +126,7 @@ fn run() -> tauri::Result<()> {
         builder = builder
             .plugin(tauri_nspanel::init())
             .manage(page_ends::PageEnds::default())
+            .manage(covered::Covers::default())
             .on_web_content_process_terminate(page_ends::load_again);
     }
     #[cfg(not(target_os = "macos"))]
@@ -264,7 +267,10 @@ fn set_up(app: &App) -> error::Result<()> {
     let files = to_send::named_at_start(env::args_os(), &folder, comes_back);
     to_send::offer(app, files);
     #[cfg(target_os = "macos")]
-    finder::listen(app);
+    {
+        finder::listen(app);
+        covered::listen(app);
+    }
     Ok(())
 }
 

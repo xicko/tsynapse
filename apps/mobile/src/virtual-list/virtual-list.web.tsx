@@ -22,6 +22,7 @@ import {
   pushesWhatIsRead,
   scrollInScrollView,
 } from './in-scroll-view';
+import { endMark, rowMark } from './marks';
 import { nearIndexes } from './near-indexes';
 
 const rowStyle = {
@@ -165,7 +166,10 @@ export function VirtualList<Row>({
   return (
     <ScrollView {...scrolling} ref={list} style={anchoredHere} scrollEventThrottle={16}>
       <div ref={top}>{header}</div>
-      <div style={{ paddingBottom: virtualizer.getTotalSize() - (mounted.at(-1)?.end ?? above) }}>
+      <div
+        {...(opensAt === 'end' ? { [endMark]: '' } : {})}
+        style={{ paddingBottom: virtualizer.getTotalSize() - (mounted.at(-1)?.end ?? above) }}
+      >
         {mounted.map(({ key, index, start }, place) => {
           const row = rows[index];
           return row === undefined ? null : (
@@ -173,6 +177,7 @@ export function VirtualList<Row>({
               key={key}
               ref={virtualizer.measureElement}
               data-index={index}
+              {...(headings.includes(index) ? {} : { [rowMark]: String(key) })}
               style={{
                 ...(headings.includes(index) ? headingStyle : rowStyle),
                 marginTop: start - (mounted[place - 1]?.end ?? above),

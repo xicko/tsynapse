@@ -6,6 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
+import { RestWatch } from '@/desktop/rest/rest-watch';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { allowedCommands } from '@/features/agents/always/always-words';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
@@ -207,6 +208,7 @@ export default function HubLayout() {
             <DropAnywhere />
             <NewRequestWatch />
             <NewPageWatch />
+            <RestWatch />
             <ScreensEarly />
             <AppUpdateWatch />
             <UpdateQuestion />

@@ -4,7 +4,7 @@ mod cascade;
 use std::{sync::Arc, time::Duration};
 
 use tauri::{
-    AppHandle, Manager, RunEvent, WebviewUrl, WindowEvent, async_runtime::spawn,
+    AppHandle, Manager, RunEvent, Url, WebviewUrl, WindowEvent, async_runtime::spawn,
     utils::config::WindowConfig,
 };
 use tokio::time::sleep;
@@ -24,7 +24,8 @@ pub fn open(app: &AppHandle, session: &str) -> Result<()> {
         .join(&format!("agents/{session}"))
         .map_err(tauri::Error::InvalidUrl)?;
     let window = if let Some(window) = app.get_webview_window(&label) {
-        if !window.url()?.as_str().contains(session) {
+        let is_elsewhere = |shown: Url| !shown.as_str().contains(session);
+        if window.url().is_ok_and(is_elsewhere) {
             window.navigate(address)?;
         }
         window

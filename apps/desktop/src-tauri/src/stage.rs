@@ -9,6 +9,8 @@ use tokio::{
     time::{sleep, timeout},
 };
 
+#[cfg(target_os = "macos")]
+use crate::covered::Covers;
 use crate::{
     desktop::Desktop,
     downloads::Downloads,
@@ -26,6 +28,8 @@ const LOSE_WORK: &str = "dispatchEvent(new Event('lose-work', { cancelable: true
 const ASK_UPDATE: &str = "dispatchEvent(new Event('ask-update', { cancelable: true }))";
 #[cfg(target_os = "macos")]
 const CLOSE_VIEW: &str = "dispatchEvent(new Event('close-view', { cancelable: true }))";
+#[cfg(target_os = "macos")]
+const MAY_REST: &str = "dispatchEvent(new Event('may-rest', { cancelable: true }))";
 const QUICK_ANSWER: Duration = Duration::from_secs(1);
 const GONE: Duration = Duration::from_secs(10);
 const NEXT_LOOK: Duration = Duration::from_millis(20);
@@ -115,12 +119,16 @@ impl Stage for MainWindow {
 }
 
 pub fn end(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
-    app.state::<Arc<Desktop>>().forget_page(window.label());
-    app.state::<Errands>().forget_page(window.label());
-    forget_files(app, window.label());
+    forget_page(app, window.label());
     #[cfg(target_os = "linux")]
     crate::dead_page::end(app, window.label());
     window.destroy()
+}
+
+pub fn forget_page(app: &AppHandle, page: &str) {
+    app.state::<Arc<Desktop>>().forget_page(page);
+    app.state::<Errands>().forget_page(page);
+    forget_files(app, page);
 }
 
 pub fn forget_files(app: &AppHandle, page: &str) {
@@ -183,7 +191,18 @@ pub async fn closed_a_view(window: &WebviewWindow) -> bool {
     ask(window, CLOSE_VIEW, QUICK_ANSWER).await == Some(false)
 }
 
+#[cfg(target_os = "macos")]
+pub async fn may_rest(app: &AppHandle, window: &WebviewWindow) -> bool {
+    !app.state::<Downloads>().are_running()
+        && app.state::<Arc<Desktop>>().deliveries.under_way() == 0
+        && ask(window, MAY_REST, ANSWER).await == Some(false)
+}
+
 async fn ask(window: &WebviewWindow, question: &str, patience: Duration) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    if window.state::<Covers>().is_resting(window.label()) {
+        return Some(true);
+    }
     let (sender, mut answers) = mpsc::channel(1);
     let asked = window.eval_with_callback(question, move |answer| {
         let _ = sender.try_send(answer == "true");

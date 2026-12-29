@@ -39,6 +39,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 ## What to know
 
 - **Closing the window hides it.** After 10 minutes the page is closed too, because it uses most of the memory. Unsent text and running transfers keep it open. Without a tray icon, closing quits on Windows and Linux.
+- **On a Mac the page of a window that nobody saw for an hour is closed too,** when other windows cover it, when it is minimized or when the screen is off. The window stays where it is, and the page loads again as soon as a part of it is seen, at the same address and the same scroll position. Typed text, an open sheet, a terminal, output in the Shell tab, a transfer, a recording and an agent that writes in the shown session keep it open. The app then looks again every minute.
 - **The node gets its settings from the app** and nothing from the environment. It exits when its standard input closes, so also when the app is killed.
 - **A node that was installed with the install command** is used instead of the one of the app, and the app hides the switches that are set there.
 - **Powerful features are off by default:** the shell, agents, received files and notifications. They are turned off again when the hub changes.

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
+import { rowMark } from './marks';
 import { VirtualList } from './virtual-list.web';
 
 const viewport = 800;
@@ -164,6 +165,8 @@ test('keeps the heading of what is seen mounted', async () => {
   expect(heading?.style.position).toBe('sticky');
   expect(next && idOf(next)).toBe(570);
   expect(next?.style.position).toBe('');
+  expect(heading?.hasAttribute(rowMark)).toBe(false);
+  expect(next?.getAttribute(rowMark)).toBe('570');
   expect(topOf(600)).toBe(0);
 });
 
