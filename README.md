@@ -46,7 +46,7 @@ self-hosted, made for one person.
 ## what it's good for
 
 - **leave your desk, not your work.** start [claude code](https://code.claude.com) or [codex](https://openai.com/codex/) on your own computer and walk away. your phone shows what it's doing and asks when it needs you.
-- **get to any desktop in one tap.** tap a windows pc or a mac, and its screen opens in your rdp or vnc app. no address to look up, and if it's asleep, it gets woken up first. tsynapse doesn't do the remote desktop itself, it gets you there.
+- **get to any desktop in one tap.** tap a windows pc or a mac, and its screen opens in your RDP or VNC app. no address to look up, and if it's asleep, it gets woken up first. tsynapse doesn't do the remote desktop itself, it gets you there.
 - **put every computer to work.** give one agent a big job, and it can split it between agents on all your computers. you only talk to one.
 - **stop hunting for the phone with the sim.** login codes and notifications from your android phones show up on the device in your hand. copy the code, dismiss it once, and it's gone everywhere.
 - **fix it from the couch.** open a real terminal on any computer from your phone. close the app, come back later, and it's still running.
