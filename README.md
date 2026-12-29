@@ -45,15 +45,56 @@ self-hosted, made for one person.
 
 ## features
 
-- **devices**: see what's online and how much battery is left. wake, sleep or lock a computer.
-- **terminals**: open a shell on any computer from your phone. it survives a lost connection.
-- **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers. answer, review and approve from your phone.
-- **notifications**: your android notifications on every device, with a copy button for login codes. android 15+ needs one command first, the app shows it.
-- **files**: send files and folders between devices. big transfers resume.
-- **android control**: see and control a phone's screen over `adb`, no root needed.
-- **the rest**: shared clipboard, folder sync, device chat, reminders, health checks, backups and signed updates.
+**devices**
 
-one agent in one chat is the default. for bigger work, you can ask it to manage others.
+- see what's online, battery levels, and whether a device is at home.
+- wake, sleep, restart, shut down or lock a computer (macs only wake, sleep and lock).
+- get told about a full disk, a power cut or a computer that went quiet.
+
+**coding agents**
+
+- run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers, with your own subscription.
+- follow the work live, approve commands and review the diff from your phone.
+- message an agent while its computer is off. it gets the message when it's back.
+- schedule a prompt for the night, set a goal, or hand the task to the other agent when a usage limit hits.
+- ask for a fingerprint before dangerous commands like `sudo` or `rm -rf ~`.
+- one agent in one chat is the default. for bigger work, it can manage others across your computers.
+
+**notifications**
+
+- your android and windows notifications on every device. dismiss one, and it's gone everywhere.
+- login codes get a copy button. android 15+ needs one command for that, the app shows it.
+- reply to a chat from another device.
+- block an app, one kind of its notifications, or a word.
+
+**files**
+
+- send from the share sheet, the app or a script. it goes straight to the other computer when both are online.
+- transfers resume after a lost connection or a restart.
+- sync folders between computers, built on [syncthing](https://syncthing.net). replaced files are kept for 30 days.
+
+**terminals**
+
+- a real shell on any computer, from your phone or browser.
+- it runs in tmux on macOS and linux, so it's still there after a lost connection.
+- get a message when a long command is done.
+
+**android control**
+
+- see and control the screen over `adb`, no root needed.
+- unlock it, open apps, install an apk or run `adb` commands.
+
+**automation**
+
+- rules: "when this happens, do that". for example, wake the pc when your phone gets home.
+- reminders, health checks and commands on a schedule.
+- nfc tags that start a rule, a command or an agent.
+
+**and the basics**
+
+- a shared clipboard with pinned texts, and a chat between your devices.
+- nightly backups, with a copy on another computer if you want.
+- updates signed with your own key.
 
 ---
 
@@ -78,7 +119,7 @@ i own too many devices. it's a problem i made for myself, so i built the solutio
 | platform | status | limits |
 | :--- | :--- | :--- |
 | **android** | used daily | no play store, you build it with your hub |
-| **macOS** 12+ | used daily on apple silicon. intel and macOS 12 builds are untested | can't share its notifications or be shut down remotely |
+| **macOS** 12+ | used daily on apple silicon, tested on intel with macOS 12 | can't share its notifications, or be restarted or shut down remotely |
 | **windows** 10+ | tested | shells end when `tsyn` restarts |
 | **linux** | hub and computers used daily, desktop app untested | the desktop app shares the clipboard on x11 only |
 | **iphone** | untested | web app only, push through [bark](https://github.com/Finb/Bark) |

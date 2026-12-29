@@ -57,7 +57,7 @@ The disk image is in `apps/desktop/src-tauri/target/x86_64-apple-darwin/release/
 
 ## Try it on macOS 12
 
-The programs were tested on macOS 15, including the ones for Intel, but not on a Mac with macOS 12. If you have one, please check this and open an issue, also when everything works:
+The app and its updates are used on an Intel Mac with macOS 12. After a change that touches macOS, check this there:
 
 1. **The start.** Run the command from **Devices > Add a computer** in Terminal and start the app from Applications. macOS should not ask whether to open it, because it did not come through a browser. The settings screen should say that the node is linked.
 2. **The look.** Every tab, once in light and once in dark.
