@@ -155,7 +155,7 @@ func (s *Service) create(ctx context.Context, input *createFolderInput) (*core.C
 	if err != nil {
 		return nil, err
 	}
-	if err := s.needPhoneToPlace(ctx, name, nil, places); err != nil {
+	if err := s.needPhoneToPlace(ctx, store.Folder{Name: name}, nil, nil, places); err != nil {
 		return nil, err
 	}
 	var row store.Folder
@@ -199,7 +199,7 @@ func (s *Service) update(ctx context.Context, input *updateFolderInput) (*core.O
 	if err != nil {
 		return nil, err
 	}
-	if err := s.needPhoneToPlace(ctx, row.Name, held, places); err != nil {
+	if err := s.needPhoneToPlace(ctx, row, held, leaving, places); err != nil {
 		return nil, err
 	}
 	now := s.dependencies.Now()

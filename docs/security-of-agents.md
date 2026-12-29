@@ -115,7 +115,7 @@ A program on a computer has the login of its owner at the hub. So the hub lets i
 - **An agent on another computer,** also one on a schedule, in a rule, or for the repair of a pull request. On its own computer it needs the phone for a looser policy than the usual one, and for a manager. (`TestAnAgentOnAnotherComputerNeedsThePhone`, `TestAScheduledAgentNeedsThePhone`, `TestARuleThatStartsAnAgentNeedsThePhone`, `TestARepairByItselfNeedsThePhone`)
 - **A looser policy** of a session or of new agents. (`TestALooserPolicyNeedsThePhone`, `TestALooserPolicyForNewAgentsNeedsThePhone`)
 - **`CLAUDE.md` and `AGENTS.md` on another computer.** (`TestInstructionsOnAnotherComputerNeedThePhone`)
-- **A synced folder,** and each computer or place that is added to one. (`TestASyncedFolderNeedsThePhone`)
+- **A synced folder,** and each computer or place that is added to one. The phone shows every computer that then holds it, and where. (`TestASyncedFolderNeedsThePhone`, `TestAYesForOneFolderCountsForNoOther`)
 - **A file of another computer that can hold a key or a login:** everything hidden, `AppData`, `Library`, and names such as `id_ed25519`, `*.pem` or `*.kdbx`. The computer looks at the real path, after all links. It is a list of known names and not a wall. Every other file can be requested without it. (`TestAKeyThatIsRequestedNeedsThePhone`, `TestAFileThatCanHoldAKeyIsNotSentUnasked`, `TestKeysAndLoginsArePrivate`)
 
 How the phone is asked:

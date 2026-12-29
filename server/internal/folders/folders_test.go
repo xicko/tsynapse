@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -414,10 +415,10 @@ func TestASyncedFolderNeedsThePhone(t *testing.T) {
 	coretest.WantStatus(t, b.api.Post("/folders", map[string]any{"name": "Work", "computers": on(tower, laptop)}).Code, http.StatusForbidden)
 	wantAsked(1, "ntower1cntrl: ~/Synced/Work\nnlaptop1cntrl: ~/Synced/Work")
 	coretest.WantStatus(t, b.api.Patch("/folders/"+letters.ID, map[string]any{"computers": on(tower, laptop, attic)}).Code, http.StatusForbidden)
-	wantAsked(2, "nattic1cntrl: ~/Synced/Letters")
+	wantAsked(2, "ntower1cntrl: ~/Synced/Letters\nnlaptop1cntrl: ~/Synced/Letters\nnattic1cntrl: ~/Synced/Letters")
 	moved := []map[string]any{{"nodeId": tower}, {"nodeId": laptop, "path": "~/Pictures"}}
 	coretest.WantStatus(t, b.api.Patch("/folders/"+letters.ID, map[string]any{"computers": moved}).Code, http.StatusForbidden)
-	wantAsked(3, "nlaptop1cntrl: ~/Pictures")
+	wantAsked(3, "ntower1cntrl: ~/Synced/Letters\nnlaptop1cntrl: ~/Pictures")
 	if held := b.only(); len(held.Computers) != 2 {
 		t.Fatalf("the folder changed without the phone: %+v", held)
 	}
@@ -425,5 +426,28 @@ func TestASyncedFolderNeedsThePhone(t *testing.T) {
 	b.change(letters, map[string]any{"name": "Post"})
 	b.change(letters, map[string]any{"computers": []map[string]any{{"nodeId": tower}, {"nodeId": laptop, "path": "~/Synced/Letters", "again": true}}})
 	b.change(letters, map[string]any{"computers": on(tower)})
-	wantAsked(3, "nlaptop1cntrl: ~/Pictures")
+	wantAsked(3, "ntower1cntrl: ~/Synced/Letters\nnlaptop1cntrl: ~/Pictures")
+}
+
+func TestAYesForOneFolderCountsForNoOther(t *testing.T) {
+	b := newBench(t)
+	at := func(folder string, nodeIDs ...string) []map[string]any {
+		computers := on(nodeIDs...)
+		for _, computer := range computers {
+			computer["path"] = "~/" + folder
+		}
+		return computers
+	}
+	letters := b.create(map[string]any{"name": "Letters", "computers": at("Letters", tower, laptop)})
+	taxes := b.create(map[string]any{"name": "Taxes", "computers": at("Taxes", tower, laptop)})
+	b.fixture.Consents.Phones = []string{"nPHONE1CNTRL"}
+	attics := map[string]any{"nodeId": attic, "path": "~/Letters"}
+
+	coretest.WantStatus(t, b.api.Patch("/folders/"+letters.ID, map[string]any{"computers": append(at("Letters", tower, laptop), attics)}).Code, http.StatusForbidden)
+	coretest.WantStatus(t, b.api.Patch("/folders/"+taxes.ID, map[string]any{"name": "Letters", "computers": append(at("Taxes", tower, laptop), attics)}).Code, http.StatusForbidden)
+
+	asked := b.fixture.Consents.Asked()
+	if len(asked) != 2 || reflect.DeepEqual(asked[0].Subject, asked[1].Subject) || !strings.Contains(asked[1].Detail, "~/Taxes") {
+		t.Fatalf("the phone was asked for %+v", asked)
+	}
 }
