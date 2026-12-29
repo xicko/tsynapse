@@ -13,6 +13,7 @@ import { limitMemory } from './limit-memory';
 import { linkTarget } from './link-target';
 import { createOutputWriter } from './output-writer';
 import { takePasted } from './pasted';
+import { keepSelection } from './selection';
 import { attachSoftKeyboard } from './soft-keyboard';
 import { attachTouch } from './touch';
 
@@ -59,6 +60,7 @@ export function createEmulator(
   let pressed = false;
   let ready = false;
   let selected = false;
+  let isFitting = false;
   let settling: ReturnType<typeof setTimeout> | undefined;
   let titling: ReturnType<typeof setTimeout> | undefined;
   let title = '';
@@ -78,7 +80,10 @@ export function createEmulator(
   function fit() {
     if (host.clientWidth === 0 || host.clientHeight === 0) return;
     const { cols, rows } = terminal;
-    fitter.fit();
+    isFitting = true;
+    keepSelection(terminal, () => fitter.fit());
+    isFitting = false;
+    noteSelection();
     const size = { columns: terminal.cols, rows: terminal.rows };
     if (!ready) {
       ready = true;
@@ -95,6 +100,12 @@ export function createEmulator(
 
   function copySelection() {
     if (terminal.hasSelection()) events.onCopy(terminal.getSelection());
+  }
+
+  function noteSelection() {
+    if (isFitting || selected === terminal.hasSelection()) return;
+    selected = terminal.hasSelection();
+    events.onSelection(selected);
   }
 
   function onShortcut(event: KeyboardEvent): boolean {
@@ -136,11 +147,7 @@ export function createEmulator(
     pressed = false;
     if (!isOldAnswer) events.onInput(text, source !== 'exact');
   });
-  terminal.onSelectionChange(() => {
-    if (selected === terminal.hasSelection()) return;
-    selected = terminal.hasSelection();
-    events.onSelection(selected);
-  });
+  terminal.onSelectionChange(noteSelection);
   terminal.onTitleChange((next) => {
     title = next;
     titling ??= setTimeout(() => {
@@ -156,7 +163,7 @@ export function createEmulator(
   host.addEventListener('beforeinput', onInsert, capturing);
   const field = settings.touch ? attachSoftKeyboard(terminal, type) : terminal.textarea;
   field?.setAttribute('aria-label', settings.label);
-  const detachTouch = attachTouch(host, terminal);
+  const detachTouch = attachTouch(host, terminal, noteSelection);
   const resizing = new ResizeObserver(fitSoon);
   resizing.observe(host);
   fit();

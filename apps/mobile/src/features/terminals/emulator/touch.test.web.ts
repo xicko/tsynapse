@@ -1,4 +1,10 @@
-import { centreOf, createHost, installBrowser, placeAtOrigin } from '../testing/create-host';
+import {
+  centreOf,
+  createHost,
+  installBrowser,
+  placeAtOrigin,
+  resizeHost,
+} from '../testing/create-host';
 import { openEmulator } from '../testing/open-emulator';
 
 beforeAll(installBrowser);
@@ -110,6 +116,42 @@ describe('a finger that rests', () => {
     jest.advanceTimersByTime(500);
     send('touchmove', [[0, 0]]);
     expect(copied()).toBe('cat /srv/notes.txt');
+  });
+
+  test('says so again when it selects the word that was just copied', async () => {
+    const { send, copied, events } = await openPhone('word');
+    const press = () => {
+      send('touchstart', [[1, 0]]);
+      jest.advanceTimersByTime(500);
+      send('touchend', []);
+    };
+    press();
+    copied();
+    expect(events.onSelection).toHaveBeenLastCalledWith(false);
+    press();
+    expect(events.onSelection).toHaveBeenLastCalledWith(true);
+  });
+
+  test.each([20, 6])('keeps the word when the height becomes %d rows', async (rows) => {
+    const { host, send, settle, copied, events } = await openPhone(numbered);
+    send('touchstart', [[1, 9]]);
+    jest.advanceTimersByTime(500);
+    send('touchend', []);
+    resizeHost(host, 40, rows);
+    await settle();
+    expect(events.onResize).toHaveBeenCalledWith({ columns: 40, rows });
+    expect(events.onSelection.mock.calls).toEqual([[true]]);
+    expect(copied()).toBe('line');
+  });
+
+  test('forgets what a full-screen program draws anew for another height', async () => {
+    const { host, send, settle, events } = await openPhone('\x1b[?1049hfull screen');
+    send('touchstart', [[1, 0]]);
+    jest.advanceTimersByTime(500);
+    send('touchend', []);
+    resizeHost(host, 40, 20);
+    await settle();
+    expect(events.onSelection).toHaveBeenLastCalledWith(false);
   });
 
   test('does not open the keyboard when it is lifted', async () => {

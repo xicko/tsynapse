@@ -36,7 +36,11 @@ function velocityOf(moves: readonly Move[], now: number): number {
   return Math.max(-fastest, Math.min(fastest, velocity));
 }
 
-export function attachTouch(host: HTMLElement, terminal: Terminal): () => void {
+export function attachTouch(
+  host: HTMLElement,
+  terminal: Terminal,
+  onSelected: () => void,
+): () => void {
   const listening = new AbortController();
   const options = { passive: false, capture: true, signal: listening.signal };
   let gesture: Gesture = { kind: 'ignored' };
@@ -101,6 +105,11 @@ export function attachTouch(host: HTMLElement, terminal: Terminal): () => void {
     frame = 0;
   }
 
+  function select(span: Span) {
+    selectSpan(terminal, span);
+    onSelected();
+  }
+
   function onStart(event: TouchEvent) {
     const wasGliding = frame !== 0;
     stop();
@@ -115,7 +124,7 @@ export function attachTouch(host: HTMLElement, terminal: Terminal): () => void {
     timer = setTimeout(() => {
       const word = wordAt(terminal, positionAt(start));
       gesture = { kind: 'selecting', word };
-      selectSpan(terminal, word);
+      select(word);
     }, longPress);
   }
 
@@ -136,7 +145,7 @@ export function attachTouch(host: HTMLElement, terminal: Terminal): () => void {
       gesture.moves.push({ ...point, at: event.timeStamp });
     }
     if (gesture.kind === 'selecting') {
-      selectSpan(terminal, extendTo(terminal, gesture.word, positionAt(point)));
+      select(extendTo(terminal, gesture.word, positionAt(point)));
     }
     if (gesture.kind !== 'pressed') event.preventDefault();
   }

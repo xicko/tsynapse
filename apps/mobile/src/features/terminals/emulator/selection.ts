@@ -28,6 +28,15 @@ export function selectSpan(terminal: Terminal, { start, end }: Span) {
   terminal.select(start % terminal.cols, Math.floor(start / terminal.cols), end - start);
 }
 
+export function keepSelection(terminal: Terminal, resize: () => void) {
+  const { cols, buffer } = terminal;
+  const kept = buffer.active.type === 'normal' ? terminal.getSelectionPosition() : undefined;
+  resize();
+  if (!kept || terminal.cols !== cols) return;
+  const { start, end } = kept;
+  selectSpan(terminal, { start: start.y * cols + start.x, end: end.y * cols + end.x });
+}
+
 export function extendTo(terminal: Terminal, word: Span, { column, row }: Position): Span {
   const at = row * terminal.cols + column;
   return { start: Math.min(word.start, at), end: Math.max(word.end, at + 1) };
