@@ -12,7 +12,9 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/node/private"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -76,16 +78,17 @@ func (s *Service) request(ctx context.Context, input *RequestFileInput) (*core.O
 	if body.NodeID == recipientID || body.To == "" && body.NodeID == caller.DeviceID {
 		return nil, huma.Error422UnprocessableEntity("the file is on this device already")
 	}
-	ctx, cancel := context.WithTimeout(ctx, patience)
-	defer cancel()
-	var promised nodelink.FilePromised
-	err = s.dependencies.Nodes.Call(ctx, body.NodeID, nodelink.MethodFileRequest, nodelink.FileRequest{
+	wanted := nodelink.FileRequest{
 		Key:          input.IdempotencyKey,
 		Path:         body.Path,
 		RecipientID:  recipientID,
 		KeepSeconds:  int64(keptFor / time.Second),
 		LargestBytes: limitOf(body.LargestBytes),
-	}, &promised)
+	}
+	promised, err := s.ask(ctx, caller, body.NodeID, wanted)
+	if _, isRefused := errors.AsType[huma.StatusError](err); isRefused {
+		return nil, err
+	}
 	if err == nil && promised.SizeBytes > largestFile {
 		err = errLargest
 	}
@@ -104,6 +107,39 @@ func (s *Service) request(ctx context.Context, input *RequestFileInput) (*core.O
 		Sent:        !promised.TooLarge,
 		RecipientID: recipientID,
 	}}, nil
+}
+
+func (s *Service) ask(ctx context.Context, caller identity.Caller, nodeID string, wanted nodelink.FileRequest) (promised nodelink.FilePromised, err error) {
+	isOther := nodeID != caller.DeviceID
+	if isOther && private.IsPrivate(wanted.Path) {
+		if err := s.needPhone(ctx, nodeID, wanted); err != nil {
+			return promised, err
+		}
+		isOther = false
+	}
+	wanted.OnlyHarmless = isOther
+	if promised, err = s.call(ctx, nodeID, wanted); err != nil || !promised.IsPrivate {
+		return promised, err
+	}
+	if err := s.needPhone(ctx, nodeID, wanted); err != nil {
+		return promised, err
+	}
+	wanted.OnlyHarmless = false
+	return s.call(ctx, nodeID, wanted)
+}
+
+func (s *Service) call(ctx context.Context, nodeID string, wanted nodelink.FileRequest) (promised nodelink.FilePromised, err error) {
+	ctx, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
+	err = s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodFileRequest, wanted, &promised)
+	return promised, err
+}
+
+func (s *Service) needPhone(ctx context.Context, nodeID string, wanted nodelink.FileRequest) error {
+	return s.dependencies.Consents.Need(ctx, core.Consent{
+		Kind: requestAction, Subject: []any{nodeID, wanted.Path, wanted.RecipientID}, Detail: wanted.Path,
+		Says: wording.Say("Send a file that can hold a key or a login from %s", core.NameOf(ctx, s.dependencies.Devices, nodeID)),
+	})
 }
 
 func limitOf(largestBytes int64) int64 {

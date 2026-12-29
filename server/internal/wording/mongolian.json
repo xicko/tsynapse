@@ -467,6 +467,7 @@
   "Send a file for an agent": "Агентын файлыг илгээх",
   "Send a file straight to a computer": "Файлыг компьютер руу шууд илгээх",
   "Send a file straight to a phone": "Файлыг утас руу шууд илгээх",
+  "Send a file that can hold a key or a login from %s": "Түлхүүр эсвэл нэвтрэлт агуулж болох файлыг илгээх. Компьютер: %s",
   "Send a message to an agent": "Агентад мессеж илгээх",
   "Sends %s": "%s-г илгээнэ",
   "Sends “%s”": "“%s” гэж илгээнэ",

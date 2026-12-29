@@ -10,7 +10,7 @@ import (
 
 var asksThePhone = []string{
 	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
-	"decide-agent-approval", "join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "run-adb", "save-agent-instructions", "start-agent-sessions",
+	"decide-agent-approval", "join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "request-file", "run-adb", "save-agent-instructions", "start-agent-sessions",
 	"update-folder", "update-job", "update-rule", "update-settings",
 }
 
@@ -51,7 +51,7 @@ var openToComputers = map[string][]string{
 	"it sends or shows something": {
 		"answer-notification", "broadcast", "change-device-power", "create-note", "export-agent-session", "mirror-notification", "mirror-notifications",
 		"offer-file", "open-agent-page", "open-agent-site", "open-page", "paste-terminal-picture", "pin-clip", "read-device-packages", "read-messages",
-		"renew-file-offer", "request-file", "ring-device", "save-agent-artifact", "share-clip", "share-clip-picture", "tell-finished-command",
+		"renew-file-offer", "ring-device", "save-agent-artifact", "share-clip", "share-clip-picture", "tell-finished-command",
 		"tell-terminal-agent", "test-push", "wake-device", "write-package-file",
 	},
 	"it uploads, reports or arranges": {

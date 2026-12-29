@@ -16,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/private"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -99,6 +100,10 @@ func (r *Requests) Take(ctx context.Context, hub string, body json.RawMessage) (
 		return nodelink.FilePromised{}, err
 	}
 	promised.SizeBytes = size
+	if request.OnlyHarmless && isPrivate(request.Path) {
+		promised.IsPrivate = true
+		return promised, nil
+	}
 	if size > request.LargestBytes {
 		promised.TooLarge = true
 		return promised, nil
@@ -131,6 +136,11 @@ func (r *Requests) look(ctx context.Context, path string) (int64, error) {
 	case <-ctx.Done():
 		return 0, nodelink.Errorf(nodelink.CodeUnavailable, "the disk of this computer answers too slowly")
 	}
+}
+
+func isPrivate(path string) bool {
+	real, err := filepath.EvalSymlinks(path)
+	return err != nil || private.IsPrivate(real)
 }
 
 func (r *Requests) refuseGuarded(path string) error {

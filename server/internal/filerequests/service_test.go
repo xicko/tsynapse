@@ -64,7 +64,7 @@ func TestAFileComesToTheDeviceThatAsks(t *testing.T) {
 	if answer := coretest.Decode[FileRequest](t, body); answer != want {
 		t.Fatalf("the answer is %s", body)
 	}
-	if asked := b.asked[0]; asked != (nodelink.FileRequest{Key: "request-1", Path: path, RecipientID: coretest.Caller.DeviceID, KeepSeconds: 604800, LargestBytes: 1000}) {
+	if asked := b.asked[0]; asked != (nodelink.FileRequest{Key: "request-1", Path: path, RecipientID: coretest.Caller.DeviceID, KeepSeconds: 604800, LargestBytes: 1000, OnlyHarmless: true}) {
 		t.Errorf("the computer was asked for %+v", asked)
 	}
 	if entries := b.Audit.Entries(); len(entries) != 1 || entries[0] != (coretest.AuditEntry{Action: "file.request", Target: "n7:n1", Outcome: core.Succeeded}) {
@@ -181,5 +181,38 @@ func TestTheOwnerHearsOfAFileThatFailedLater(t *testing.T) {
 	}
 	if len(b.Push.Sent()) != 2 {
 		t.Error("a report that is not valid was shown")
+	}
+}
+
+func TestAKeyThatIsRequestedNeedsThePhone(t *testing.T) {
+	t.Parallel()
+	const hidden, link = "/home/me/.ssh/id_ed25519", "/home/me/a link to it"
+	b := newBench(t, small, nil)
+	b.Consents.Phones = []string{phone}
+	b.Nodes.Handlers[nodelink.MethodFileRequest] = func(_ string, parameters any) (any, error) {
+		request, _ := parameters.(nodelink.FileRequest)
+		b.asked = append(b.asked, request)
+		return nodelink.FilePromised{Name: "key", SizeBytes: 12, IsPrivate: request.OnlyHarmless && request.Path == link}, nil
+	}
+	want := func(name string, caller identity.Caller, nodeID, path string, status, sent int) {
+		t.Helper()
+		b.asked = nil
+		body := map[string]any{"nodeId": nodeID, "path": path, "to": phone}
+		if got, answer := b.ask(t, caller, body); got != status || len(b.asked) != sent {
+			t.Errorf("%s = %d %s, and the computer was asked %+v", name, got, answer, b.asked)
+		}
+	}
+	want("a harmless file", coretest.Caller, desk, path, http.StatusOK, 1)
+	want("a key", coretest.Caller, desk, hidden, http.StatusForbidden, 0)
+	want("a link to a key", coretest.Caller, desk, link, http.StatusForbidden, 1)
+	want("a key of the own computer", coretest.Caller, coretest.Caller.DeviceID, hidden, http.StatusOK, 1)
+	asked := b.Consents.Asked()
+	if len(asked) != 2 || asked[0].Detail != hidden || asked[1].Detail != link {
+		t.Errorf("the phone was asked %+v", asked)
+	}
+	b.Consents.Phones = nil
+	want("a link that the phone allowed", coretest.Caller, desk, link, http.StatusOK, 2)
+	if last := b.asked[1]; last.OnlyHarmless {
+		t.Errorf("after the approval the computer was asked %+v", last)
 	}
 }

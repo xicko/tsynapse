@@ -122,6 +122,33 @@ func TestOnlyANormalFileIsSent(t *testing.T) {
 	}
 }
 
+func TestAFileThatCanHoldAKeyIsNotSentUnasked(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	key, plain := write(t, filepath.Join(folder, "server.pem"), "key"), write(t, filepath.Join(folder, "report.pdf"), "text")
+	link := filepath.Join(folder, "short")
+	if err := os.Symlink(key, link); err != nil {
+		t.Skip("this computer makes no links", err)
+	}
+	for path, isPrivate := range map[string]bool{key: true, link: true, plain: false} {
+		sent := make(chan send.Parcel, 1)
+		requests := requestsWith(t, func(_ context.Context, parcel send.Parcel) error {
+			sent <- parcel
+			return nil
+		})
+		promised, err := ask(t, requests, nodelink.FileRequest{Key: "one", Path: path, OnlyHarmless: true})
+		if err != nil || promised.IsPrivate != isPrivate || requests.IsRunning() && isPrivate {
+			t.Errorf("%s is %+v, %v", filepath.Base(path), promised, err)
+		}
+		if promised, err = ask(t, requests, nodelink.FileRequest{Key: "one", Path: path}); err != nil || promised.IsPrivate {
+			t.Errorf("%s after an approval is %+v, %v", filepath.Base(path), promised, err)
+		}
+		if parcel := until.Received(t, sent); parcel.Path != path {
+			t.Errorf("sent %+v", parcel)
+		}
+	}
+}
+
 func TestALargerFileIsOnlyMeasured(t *testing.T) {
 	t.Parallel()
 	requests := requestsWith(t, func(context.Context, send.Parcel) error {

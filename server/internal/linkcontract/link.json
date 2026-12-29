@@ -6029,6 +6029,9 @@
       "FilePromised": {
         "additionalProperties": true,
         "properties": {
+          "isPrivate": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -6091,6 +6094,9 @@
           "largestBytes": {
             "format": "int64",
             "type": "integer"
+          },
+          "onlyHarmless": {
+            "type": "boolean"
           },
           "path": {
             "type": "string"
