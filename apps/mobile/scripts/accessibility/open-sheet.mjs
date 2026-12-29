@@ -14,7 +14,7 @@ export const knownSheets = Array.from(
 export const wayTo = ({ on, menuOf, key, button = [] }) =>
   [on, ...[menuOf, key, button].flat().filter(Boolean)].join(' > ');
 
-const pressed = ['button', 'menuitem', 'menuitemradio', 'combobox', 'tab'];
+const pressed = ['button', 'menuitem', 'menuitemradio', 'combobox', 'tab', 'checkbox'];
 
 const find = (page, name) =>
   pressed
