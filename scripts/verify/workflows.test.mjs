@@ -23,6 +23,8 @@ const onlyHere = {
     'opens pages 700 times, too much for two processors',
 };
 const preparing = [
+  'actions/cache/restore',
+  'actions/cache/save',
   'actions/checkout',
   'actions/setup-go',
   'actions/setup-java',

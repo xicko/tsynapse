@@ -36,5 +36,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: downloads
+        with:
+          path: &downloads |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: android-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/plugins/known-places.js', 'apps/mobile/modules/*/android/build.gradle') }}
+          restore-keys: android-
       - run: pnpm --filter @tsynapse/mobile test:android
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ always() && github.event_name != 'pull_request' && steps.downloads.outputs.cache-hit != 'true' }}
+        with:
+          path: *downloads
+          key: ${{ steps.downloads.outputs.cache-primary-key }}${{ job.status != 'success' && format('-part-{0}', github.run_id) || '' }}
