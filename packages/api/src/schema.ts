@@ -5025,6 +5025,26 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/text-messages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Pass on the one-time code of a text message that the calling device received
+     * @description For the automation of an iPhone, where no app may read messages. A message without a one-time code is neither stored nor passed on.
+     */
+    readonly post: operations['receive-text-message'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/tmux-sessions': {
     readonly parameters: {
       readonly query?: never;
@@ -8266,7 +8286,7 @@ export interface components {
     readonly ChooseSummaryAppInputBody: {
       readonly appId: string;
       /** @enum {string} */
-      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux' | 'ios';
       readonly sent: boolean;
     };
     readonly ChosenList: {
@@ -10295,7 +10315,7 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       /** @enum {string} */
-      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux' | 'ios';
       /** Format: date-time */
       readonly postedAt: string;
       /** @description True when no other device shows a message for it, because a rule only collects it, or because it made no sound on its own one and holds no one-time code */
@@ -10317,7 +10337,7 @@ export interface components {
       readonly channelName?: string;
       readonly conversation?: string;
       /** @enum {string} */
-      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux' | 'ios';
       /** Format: date-time */
       readonly postedAt: string;
       readonly title?: string;
@@ -11672,7 +11692,7 @@ export interface components {
        */
       readonly leftOutFor?: 'money' | 'unchecked' | 'unlisted';
       /** @enum {string} */
-      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux' | 'ios';
       /** @description True when an agent may read its notifications for a summary. One with a code, a password or news of money is left out all the same */
       readonly sent: boolean;
     };
@@ -11799,6 +11819,21 @@ export interface components {
       readonly refusal?: string;
       /** @description The sessions that use a simulated phone on their computer now. Missing when none does */
       readonly simulated?: readonly components['schemas']['PhoneUse'][];
+    };
+    readonly TextMessageInputBody: {
+      /** @description The text of the message */
+      readonly text: string;
+    } & {
+      readonly [key: string]: unknown;
+    };
+    readonly TextMessageResult: {
+      /** Format: uuid */
+      readonly notificationId?: string;
+      /**
+       * @description The hub keeps only a message with a one-time code
+       * @enum {string}
+       */
+      readonly outcome: 'stored' | 'duplicate' | 'blocked' | 'no_code';
     };
     readonly TmuxAgent: {
       readonly directory?: string;
@@ -12810,6 +12845,8 @@ export type TerminalProjectList = components['schemas']['TerminalProjectList'];
 export type TerminalTmux = components['schemas']['TerminalTmux'];
 export type TestPhone = components['schemas']['TestPhone'];
 export type TestPhoneList = components['schemas']['TestPhoneList'];
+export type TextMessageInputBody = components['schemas']['TextMessageInputBody'];
+export type TextMessageResult = components['schemas']['TextMessageResult'];
 export type TmuxAgent = components['schemas']['TmuxAgent'];
 export type TmuxChoice = components['schemas']['TmuxChoice'];
 export type TmuxSession = components['schemas']['TmuxSession'];
@@ -22856,7 +22893,7 @@ export interface operations {
         /** @description The known of the last answer. The items hold only what is new or changed since then */
         readonly known?: string;
         readonly deviceId?: readonly string[] | null;
-        readonly platform?: 'android' | 'windows' | 'macos' | 'linux';
+        readonly platform?: 'android' | 'windows' | 'macos' | 'linux' | 'ios';
         readonly appId?: string;
         readonly search?: string;
         readonly since?: string;
@@ -24367,6 +24404,39 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'receive-text-message': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['TextMessageInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['TextMessageResult'];
+        };
       };
       /** @description Error */
       readonly default: {

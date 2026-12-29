@@ -13,7 +13,7 @@ import (
 const tag = "notifications"
 
 type NotificationContent struct {
-	Platform     string    `json:"platform" enum:"android,windows,macos,linux"`
+	Platform     string    `json:"platform" enum:"android,windows,macos,linux,ios"`
 	AppID        string    `json:"appId" minLength:"1" maxLength:"255"`
 	AppName      string    `json:"appName,omitempty" maxLength:"255"`
 	Title        string    `json:"title,omitempty" maxLength:"1000"`
@@ -145,7 +145,7 @@ type ListInput struct {
 	core.PageInput
 	Known     string    `query:"known" maxLength:"1000" doc:"The known of the last answer. The items hold only what is new or changed since then"`
 	DeviceIDs []string  `query:"deviceId,explode" maxItems:"50"`
-	Platform  string    `query:"platform" enum:"android,windows,macos,linux"`
+	Platform  string    `query:"platform" enum:"android,windows,macos,linux,ios"`
 	AppID     string    `query:"appId" maxLength:"255"`
 	Search    string    `query:"search" maxLength:"200"`
 	Since     time.Time `query:"since"`
@@ -191,7 +191,7 @@ type RulePathInput struct {
 }
 
 type SummaryApp struct {
-	Platform   string `json:"platform" enum:"android,windows,macos,linux"`
+	Platform   string `json:"platform" enum:"android,windows,macos,linux,ios"`
 	AppID      string `json:"appId"`
 	AppName    string `json:"appName,omitempty"`
 	IconURL    string `json:"iconUrl,omitempty" format:"uri"`
@@ -205,7 +205,7 @@ type SummaryAppList struct {
 
 type ChooseSummaryAppInput struct {
 	Body struct {
-		Platform string `json:"platform" enum:"android,windows,macos,linux"`
+		Platform string `json:"platform" enum:"android,windows,macos,linux,ios"`
 		AppID    string `json:"appId" minLength:"1" maxLength:"255"`
 		Sent     bool   `json:"sent"`
 	}
@@ -217,6 +217,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("remove-notifications", http.MethodPost, "/devices/{deviceId}/notification-removals", tag, "Say which notifications were opened or removed on the calling device", http.StatusNoContent), s.remove)
 	s.registerAnswers(api)
 	s.registerChat(api)
+	s.registerTextMessages(api)
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-notification", http.MethodGet, "/notifications/{notificationId}", tag, "Read a mirrored notification", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("delete-notification", http.MethodDelete, "/notifications/{notificationId}", tag, "Delete a mirrored notification", http.StatusNoContent), s.delete)

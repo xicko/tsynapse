@@ -9,6 +9,7 @@ import { QueryView } from '@/queries/query-view';
 
 import { BarkMessages } from './bark/bark-messages';
 import { useBark } from './bark/bark-queries';
+import { IphoneCodes } from './iphone-codes';
 import { Hint } from './service-rows';
 
 export function IphoneMessages() {
@@ -28,6 +29,7 @@ export function IphoneMessages() {
             {hasNtfy ? (
               <Hint>{t`Use only one of ntfy and Bark, or each message comes twice.`}</Hint>
             ) : null}
+            <IphoneCodes />
           </PageColumn>
         </ScrollView>
       )}

@@ -52,7 +52,7 @@ var openToComputers = map[string][]string{
 	"the only phone may be the one that lost its access": {"give-device-access"},
 	"it sends or shows something": {
 		"answer-notification", "broadcast", "change-device-power", "create-note", "export-agent-session", "mirror-notification", "mirror-notifications",
-		"offer-file", "open-agent-page", "open-agent-site", "open-page", "paste-terminal-picture", "pin-clip", "read-device-packages", "read-messages",
+		"offer-file", "open-agent-page", "open-agent-site", "open-page", "paste-terminal-picture", "pin-clip", "read-device-packages", "read-messages", "receive-text-message",
 		"remove-agent-template", "renew-file-offer", "ring-device", "save-agent-artifact", "save-agent-template", "share-clip", "share-clip-picture", "tell-finished-command",
 		"tell-terminal-agent", "test-push", "wake-device", "write-package-file",
 	},

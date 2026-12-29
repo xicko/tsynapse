@@ -7045,7 +7045,8 @@
               "android",
               "windows",
               "macos",
-              "linux"
+              "linux",
+              "ios"
             ],
             "type": "string"
           },
@@ -12033,7 +12034,8 @@
               "android",
               "windows",
               "macos",
-              "linux"
+              "linux",
+              "ios"
             ],
             "type": "string"
           },
@@ -12111,7 +12113,8 @@
               "android",
               "windows",
               "macos",
-              "linux"
+              "linux",
+              "ios"
             ],
             "type": "string"
           },
@@ -15676,7 +15679,8 @@
               "android",
               "windows",
               "macos",
-              "linux"
+              "linux",
+              "ios"
             ],
             "type": "string"
           },
@@ -16042,6 +16046,44 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "TextMessageInputBody": {
+        "additionalProperties": true,
+        "properties": {
+          "text": {
+            "description": "The text of the message",
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "TextMessageResult": {
+        "additionalProperties": false,
+        "properties": {
+          "notificationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "The hub keeps only a message with a one-time code",
+            "enum": [
+              "stored",
+              "duplicate",
+              "blocked",
+              "no_code"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
         ],
         "type": "object"
       },
@@ -32500,7 +32542,8 @@
                 "android",
                 "windows",
                 "macos",
-                "linux"
+                "linux",
+                "ios"
               ],
               "type": "string"
             }
@@ -34565,6 +34608,48 @@
         "summary": "Take a phone back from the agent that uses it. For 10 minutes no agent gets it",
         "tags": [
           "test-phones"
+        ]
+      }
+    },
+    "/text-messages": {
+      "post": {
+        "description": "For the automation of an iPhone, where no app may read messages. A message without a one-time code is neither stored nor passed on.",
+        "operationId": "receive-text-message",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextMessageInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextMessageResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pass on the one-time code of a text message that the calling device received",
+        "tags": [
+          "notifications"
         ]
       }
     },

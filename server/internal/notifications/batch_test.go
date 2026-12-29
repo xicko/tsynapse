@@ -177,7 +177,7 @@ func TestOneBadItemDoesNotHoldUpTheOthers(t *testing.T) {
 	result := h.mirrorBatch(t, api, phone, h.batch(nil,
 		item(1, nil),
 		item(2, map[string]any{"appId": " \x00 "}),
-		item(3, map[string]any{"platform": "ios"}),
+		item(3, map[string]any{"platform": "beos"}),
 		item(4, map[string]any{"postedAt": "57000-01-01T00:00:00Z"}),
 		item(5, map[string]any{"title": strings.Repeat("ө", 5_000), "body": strings.Repeat("ө", 20_000)}),
 		item(6, map[string]any{"laterField": true}),

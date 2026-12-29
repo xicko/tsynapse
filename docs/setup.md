@@ -268,6 +268,8 @@ Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `
 - **Start a coding agent:** press the plus under **Agents**, choose the computer and a folder, and describe the task. The computer needs the capability `agent`. Install Claude Code or Codex there and log in once.
 - **See the notifications of your phone** on the computer, under **Notifications** in the browser or in the desktop app.
 
+**One-time codes that an iPhone gets by SMS** can go to your other devices at once. No app may read messages there, but an automation of the app Shortcuts may send them to the hub. The steps are on the page **Push messages** on the iPhone. The hub keeps only messages with a code. This is not tested on a real iPhone yet, and Apple does not document whether a message from an unknown sender starts the automation.
+
 ## What next
 
 | Page | What it covers |

@@ -12,6 +12,7 @@ export const platforms = [
   { value: 'windows', label: 'Windows' },
   { value: 'macos', label: 'macOS' },
   { value: 'linux', label: 'Linux' },
+  { value: 'ios', label: 'iPhone' },
 ] as const;
 
 export type Platform = (typeof platforms)[number]['value'];

@@ -68,7 +68,7 @@ func TestListFilters(t *testing.T) {
 			t.Errorf("%q listed %q, want %q", query, got, want)
 		}
 	}
-	for _, query := range []string{"platform=ios", "limit=0", "limit=101", "since=today", "sort=title"} {
+	for _, query := range []string{"platform=beos", "limit=0", "limit=101", "since=today", "sort=title"} {
 		if code := fromPhone.Get("/notifications?" + query).Code; code != http.StatusUnprocessableEntity {
 			t.Errorf("%q answered %d", query, code)
 		}

@@ -20,7 +20,11 @@ A device queues its notifications and sends them in batches, a phone over REST a
 | Android       | A notification listener that the owner enables once. Android can disconnect it, so the app reconnects it                                                                                                                                                           |
 | Linux         | The node monitors the session bus                                                                                                                                                                                                                                  |
 | Windows       | Only a program in the user session can read them. So the desktop app does it, also next to an installed node, and sends them itself. At its start it also sends notifications that Windows still shows from the time while it was closed, with their original time |
-| macOS, iPhone | Not possible. No app may read the notifications of other apps                                                                                                                                                                                                      |
+| macOS, iPhone | Not possible. No app may read the notifications of other apps. An iPhone can only [send its one-time codes](#one-time-codes-of-an-iphone) |
+
+### One-time codes of an iPhone
+
+An automation of Apple's app Shortcuts runs when a message comes, and sends its text to `POST /text-messages`. The hub takes the device from the Tailscale connection, so the automation holds no key. A message without a one-time code is neither stored nor logged. One with a code becomes a notification of that iPhone and goes [the way of every code](#what-is-pushed-to-other-devices). The app shows the steps on the iPhone, under **Settings > Messages > Push messages**.
 
 ## What is pushed to other devices
 

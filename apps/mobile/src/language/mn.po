@@ -2967,6 +2967,11 @@ msgstr "Төхөөрөмж хуудасны “+” товчоор нэмнэ ү
 msgid "Add pictures or files"
 msgstr "Зураг эсвэл файл нэмэх"
 
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Add the action Get Contents of URL and paste the address from below."
+msgstr "Get Contents of URL үйлдлийг нэмээд доорх хаягийг буулгана уу."
+
 #: apps/mobile/src/features/agents/changes/comment-form.tsx
 msgid "Add the comment"
 msgstr "Сэтгэгдэл нэмэх"
@@ -4004,6 +4009,11 @@ msgstr "Бүтээлүүд"
 #: apps/mobile/src/features/agents/hand-over/hand-over-words.ts
 msgid "As in the settings"
 msgstr "Тохиргоонд байгаагаар"
+
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "As its value choose Shortcut Input."
+msgstr "Утгад нь Shortcut Input-г сонгоно уу."
 
 #: apps/mobile/src/events/connection-line.tsx
 msgid "as of {known}"
@@ -8967,6 +8977,11 @@ msgstr "Яаж суулгах вэ"
 msgid "How to open it"
 msgstr "Яаж нээх вэ"
 
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "How to set it up"
+msgstr "Хэрхэн тохируулах вэ"
+
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/devices/device-mark.tsx
 #: apps/mobile/src/features/hub-status/hub-row.tsx
@@ -9154,6 +9169,11 @@ msgstr "{0} фолдерт"
 #: apps/mobile/src/features/settings/messages/morning-time.tsx
 msgid "In the morning, tell me what agents did"
 msgstr "Агентууд юу хийснийг өглөө надад хэлэх"
+
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "In the Shortcuts app, open Automation and add one for Message."
+msgstr "Shortcuts апп дотор Automation-г нээгээд Message төрлийнхийг нэмнэ үү."
 
 #: apps/mobile/src/features/devices/tailnet-section.tsx
 msgid "In the tailnet since"
@@ -13605,6 +13625,7 @@ msgstr "Нэг удаад нэг push"
 msgid "One that you made by hand stays, unless an agent worked in it."
 msgstr "Таны гараар үүсгэсэн нь агент дотор нь ажиллаагүй бол үлдэнэ."
 
+#: apps/mobile/src/features/services/iphone-codes.tsx
 #: apps/mobile/src/features/services/one-time-codes.tsx
 #: apps/mobile/src/features/services/root/root-texts.ts
 msgid "One-time codes"
@@ -14927,6 +14948,11 @@ msgstr "Асаахын тулд энд дарна уу"
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 msgid "Press it again, it is asked only once."
 msgstr "Дахин дарна уу, ганцхан удаа асууна."
+
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Press Show More. Choose POST, then JSON, and add a text field named text."
+msgstr "Show More дээр дараад POST, дараа нь JSON-г сонгож, text нэртэй текст талбар нэмнэ үү."
 
 #: apps/mobile/src/features/pages/offer-page.ts
 #: apps/mobile/src/features/rules/action-fields.tsx
@@ -16343,6 +16369,11 @@ msgstr "Туршилтын мэдэгдэл илгээх, сүүлийн мэд�
 #: apps/mobile/src/features/approvers/ask-phone-button.tsx
 msgid "Send again"
 msgstr "Дахин илгээх"
+
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Send codes of this iPhone"
+msgstr "Энэ iPhone-ы кодыг илгээх"
 
 #: apps/mobile/src/features/remote/command-field.tsx
 msgid "Send command"
@@ -17900,6 +17931,11 @@ msgstr "Tailnet"
 msgid "Tailscale facts"
 msgstr "Tailscale мэдээлэл"
 
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Tailscale has to stay connected on this iPhone."
+msgstr "Энэ iPhone дээр Tailscale холбоотой байх ёстой."
+
 #: apps/mobile/src/features/devices/network-section.tsx
 msgid "Tailscale IP"
 msgstr "Tailscale IP"
@@ -18804,6 +18840,11 @@ msgstr "Хаб үүнийг тухайн төхөөрөмжид зориулан
 #: apps/mobile/src/features/files/send-to.tsx
 msgid "The hub keeps it, and every device can download it."
 msgstr "Хаб хадгална, төхөөрөмж бүр татаж чадна."
+
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "The hub keeps only messages with a code."
+msgstr "Хаб зөвхөн кодтой мессежийг хадгална."
 
 #: apps/mobile/src/features/devices/devices-screen.tsx
 msgid "The hub lists every device on your tailnet once it can reach Tailscale."
@@ -20609,6 +20650,11 @@ msgstr "Дэлгэцийн зураг илгээхийн тулд нэг ком�
 msgid "To try"
 msgstr "Туршиж үзэх"
 
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "To try it, send this iPhone the message “Your code is 482913”."
+msgstr "Туршихын тулд энэ iPhone руу “Your code is 482913” гэсэн мессеж илгээнэ үү."
+
 #: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
 msgid "To turn it off, run this there in a terminal:"
 msgstr "Унтраахын тулд тэнд терминалд үүнийг ажиллуулна уу:"
@@ -21091,6 +21137,11 @@ msgstr "Дараа эхлүүлэх бол “Менежер болгох” т�
 msgid "Turn off agents on this computer?"
 msgstr "Энэ компьютерийн агентуудыг унтраах уу?"
 
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Turn off Ask Before Running. Since iOS 27, also allow it while the iPhone is locked."
+msgstr "Ask Before Running-г унтраана уу. iOS 27-оос хойш iPhone түгжээтэй үед ажиллахыг нь бас зөвшөөрнө үү."
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Turn off the shell on this computer?"
 msgstr "Энэ компьютерийн shell-ийг унтраах уу?"
@@ -21239,6 +21290,11 @@ msgstr "Төхөөрөмж дээр сонгогдсон талбарт бичн
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "Under Advanced, set \"Wake on Magic Packet\" to Enabled. With Modern Standby its name ends with \"S0ix power state\"."
 msgstr "Advanced дотор “Wake on Magic Packet”-ийг Enabled болгоно уу. Modern Standby-тай үед нэр нь “S0ix power state” гэж төгсдөг."
+
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Under Message Contains, type one space, so that every message counts."
+msgstr "Message Contains хэсэгт нэг зай бичнэ үү. Ингэснээр бүх мессежид ажиллана."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "Under Power Management, turn on \"Allow this device to wake the computer\"."
@@ -23487,9 +23543,10 @@ msgstr "Бусад төхөөрөмж тань мессежийг уншиж ч�
 msgid "Your other devices choose the folders, and only inside of your home folder."
 msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер доторх фолдеруудыг сонгож болно."
 
-#: apps/mobile/src/features/services/phone-troubles.ts
-msgid "Your other devices see only who sent them."
-msgstr "Бусад төхөөрөмж тань зөвхөн хэн илгээснийг харна."
+#: apps/mobile/src/features/services/iphone-codes.tsx
+#, fuzzy
+msgid "Your other devices get them at once"
+msgstr "Бусад төхөөрөмжид тань тэр дор нь очно"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"

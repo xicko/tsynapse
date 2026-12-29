@@ -300,7 +300,7 @@ func TestMirrorHandlesOddContent(t *testing.T) {
 
 	for name, change := range map[string]map[string]any{
 		"blank app":        {"appId": " \x00 "},
-		"unknown platform": {"platform": "ios"},
+		"unknown platform": {"platform": "beos"},
 		"long title":       {"title": strings.Repeat("a", 1001)},
 		"long body":        {"body": strings.Repeat("a", 10001)},
 		"bad time":         {"postedAt": "yesterday"},
