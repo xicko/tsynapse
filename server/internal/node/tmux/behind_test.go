@@ -35,7 +35,7 @@ func TestAReaderThatStandsStillGetsTheNewestAndNotTheBacklog(t *testing.T) {
 	t.Cleanup(other.Close)
 	progress := filepath.Join(t.TempDir(), "progress")
 	opened, _ := keeper.script(t, fmt.Sprintf(
-		`awk 'BEGIN { for (i = 1; ; i++) { print i; if (i %% 5000 == 0) { print i > "%s"; fflush() } } }'`, progress))
+		`awk 'BEGIN { for (i = 1; ; i++) { print i; if (i %% 5000 == 0) { print i > "%[1]s"; fflush(); fflush("%[1]s") } } }'`, progress))
 	t.Cleanup(opened.Close)
 	buffer := make([]byte, 64<<10)
 	readUntil := func(isEnough func(shown []byte) bool) []byte {
