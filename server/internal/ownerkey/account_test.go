@@ -3,11 +3,15 @@
 package ownerkey
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/user"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 func TestSudoWithoutAPasswordIsNoticed(t *testing.T) {
@@ -27,6 +31,33 @@ func TestSudoWithoutAPasswordIsNoticed(t *testing.T) {
 	} {
 		if isFree := asksForNoPassword(test.rights); isFree != test.isFree {
 			t.Errorf("%s: %t", name, isFree)
+		}
+	}
+}
+
+func TestASudoThatDoesNotAnswerIsNoYes(t *testing.T) {
+	t.Parallel()
+	account := Account{user: &user.User{Username: "me"}}
+	for name, test := range map[string]struct {
+		does   string
+		isFree bool
+		fails  bool
+	}{
+		"it asks for a password": {"echo '(ALL) ALL'", false, false},
+		"it asks for none":       {"echo '(ALL) NOPASSWD: ALL'", true, false},
+		"it says no":             {"exit 1", false, false},
+		"it hangs":               {"exec sleep 60", false, true},
+		"it was ended":           {"kill -9 $$", false, true},
+	} {
+		program := filepath.Join(t.TempDir(), "sudo")
+		if err := executabletest.WriteFile(program, []byte("#!/bin/sh\n"+test.does+"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+		isFree, err := account.isFreeBy(ctx, program)
+		cancel()
+		if isFree != test.isFree || (err != nil) != test.fails {
+			t.Errorf("%s: %t, %v", name, isFree, err)
 		}
 	}
 }

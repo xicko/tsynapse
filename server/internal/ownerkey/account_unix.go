@@ -26,6 +26,7 @@ const (
 	kernelOfWSL    = "microsoft"
 	testsWriting   = `test -w "$1"`
 	askingTime     = 10 * time.Second
+	endingTime     = time.Second
 	plainFolders   = "PATH=/usr/bin:/bin:/usr/sbin:/sbin"
 	throughSudo    = "sudo asks this user for no password, at least for some commands"
 	throughWindows = "in WSL every program becomes root with \"wsl.exe -u root\""
@@ -76,14 +77,23 @@ func (a Account) isSudoFree() (bool, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), askingTime)
 	defer cancel()
-	list := exec.CommandContext(ctx, sudo)
+	return a.isFreeBy(ctx, sudo)
+}
+
+func (a Account) isFreeBy(ctx context.Context, program string) (bool, error) {
+	list := exec.CommandContext(ctx, program)
 	list.Args = append(list.Args, "-n", "-l", "-U", a.user.Username)
-	list.Env = []string{plainFolders, "LC_ALL=C"}
+	list.Env, list.WaitDelay = []string{plainFolders, "LC_ALL=C"}, endingTime
 	rights, err := printed.Answer(list)
-	if refused := (*exec.ExitError)(nil); err != nil && !errors.As(err, &refused) {
+	if err != nil && !saidNo(err) {
 		return false, fmt.Errorf("ask sudo about %s: %w", a.user.Username, err)
 	}
 	return asksForNoPassword(string(rights)), nil
+}
+
+func saidNo(err error) bool {
+	var ended *exec.ExitError
+	return errors.As(err, &ended) && ended.Exited()
 }
 
 func (a Account) groupNames() ([]string, error) {
@@ -112,7 +122,7 @@ func (a Account) mayWrite(path string) (bool, error) {
 	command.Env, command.Dir = []string{plainFolders}, "/"
 	command.SysProcAttr = &syscall.SysProcAttr{Credential: credential}
 	err = command.Run()
-	if refused := (*exec.ExitError)(nil); errors.As(err, &refused) && ctx.Err() == nil {
+	if saidNo(err) {
 		return false, nil
 	}
 	if err != nil {

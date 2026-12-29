@@ -19,6 +19,8 @@ type madeUpAccount struct {
 
 func (a madeUpAccount) See(path string) (ownerkey.Found, error) { return a.Look(path) }
 
+func (madeUpAccount) Name() string { return "me" }
+
 func (a madeUpAccount) WaysToRoot() ([]string, error) { return a.ways, nil }
 
 func ownerKeyCommand(t *testing.T, folder string, user int, answer string, arguments ...string) (string, error) {
@@ -54,7 +56,7 @@ func TestOnlyTheSameCodeAllowsAKey(t *testing.T) {
 		t.Errorf("a no allowed something: %v", err)
 	}
 	said, err := ownerKeyCommand(t, folder, ownerkeytest.Administrator, "yes\n", "--allow", given)
-	if err != nil || !strings.Contains(said, key.Code()) {
+	if err != nil || !strings.Contains(said, key.Code()) || !strings.Contains(said, "The user me runs tsynapse here.") {
 		t.Fatalf("%q, %v", said, err)
 	}
 	if listed, err := ownerKeyCommand(t, folder, ownerkeytest.SomeUser, ""); err != nil || listed != key.Code()+"\n" {
@@ -132,7 +134,7 @@ func TestAKeyThatAnAgentPutThereIsNotKept(t *testing.T) {
 		}
 		ofOwner, _ := givenKey(t)
 		said, err := ownerKeyCommand(t, folder, ownerkeytest.Administrator, "yes\n", "--allow", ofOwner)
-		if !errors.Is(err, ownerkey.ErrWritable) || said != "" {
+		if !errors.Is(err, ownerkey.ErrWritable) || said != "" || strings.Count(err.Error(), "--forget") != 2 {
 			t.Errorf("%s: %q, %v", name, said, err)
 		}
 		written, err := os.ReadFile(filepath.Join(folder, "tsynapse", "owner-keys.json"))

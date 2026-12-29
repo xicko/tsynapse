@@ -19,6 +19,8 @@ type Account struct {
 	user *user.User
 }
 
+func (a Account) Name() string { return a.user.Username }
+
 func AccountNamed(name string) (Account, error) {
 	var found *user.User
 	var err error
