@@ -10159,6 +10159,10 @@ msgstr "{name}-г харах"
 msgid "Look at Bubbles in the notification settings of tsynapse."
 msgstr "tsynapse-ийн мэдэгдлийн тохиргооноос Бөмбөлгийг шалгана уу."
 
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "Look at the changes and undo the rest there."
+msgstr "Өөрчлөлтүүдийг хараад үлдсэнийг нь тэндээс буцаана уу."
+
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "Look at the folder .claude/skills there."
 msgstr "Тэнд .claude/skills фолдерыг шалгана уу."
@@ -12543,6 +12547,10 @@ msgstr "Холбогдох, салах, батарей дуусах үед"
 #: apps/mobile/src/features/notes/chat-view.tsx
 msgid "Only {name} gets what you write here. The hub and its backups keep the text readable."
 msgstr "Энд бичсэнийг тань зөвхөн {name} авна. Хаб болон түүний нөөцлөлтөд текст нь уншигдах хэвээр хадгалагдана."
+
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "Only a part of the files went back"
+msgstr "Файлуудын зөвхөн нэг хэсэг нь буцсан"
 
 #: apps/mobile/src/features/files/search/search-words.ts
 msgid "Only a part of the home folder was searched."
@@ -15780,6 +15788,10 @@ msgstr "Өөр зүйл нээсэн байна. Бүх сүлжээнээс б�
 msgid "something happens that only a newer app can show"
 msgstr "Зөвхөн шинэ хувилбарын апп дээр харагдах зүйл болоход"
 
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "Something in the folder still writes them, so they stayed as they are."
+msgstr "Фолдер доторх ямар нэг зүйл тэдгээрт бичсээр байгаа тул хэвээр нь үлдээсэн."
+
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "Something that it needs no longer exists"
 msgstr "Зориулсан зүйл нь алга болсон"
@@ -17015,6 +17027,10 @@ msgstr "Файл байгаа ч энэ хэрэглэгч ажиллуулах 
 msgid "The files are as they were before this turn, apart from those that stay."
 msgstr "Үлдэх файлуудаас бусад нь энэ ээлжийн өмнөх шигээ байна."
 
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "The files change all the time"
+msgstr "Файлууд байнга өөрчлөгдөж байна"
+
 #: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
 msgid "The files have changed since you opened this. Look again."
 msgstr "Таны нээснээс хойш файлууд өөрчлөгдсөн. Дахин харна уу."
@@ -17104,6 +17120,10 @@ msgstr "Фолдер алга болсон"
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "The folder that was made for this question is deleted, too, with every file in it. Files in other places stay as they are."
 msgstr "Энэ асуултад зориулж үүсгэсэн фолдер доторх бүх файлтайгаа устана. Бусад газрын файл хэвээрээ үлдэнэ."
+
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "The folder was not compared right when a turn began or ended, for example because it is large."
+msgstr "Ээлж эхлэх эсвэл дуусах үед нь фолдерыг харьцуулж амжаагүй. Жишээ нь, фолдер том бол ингэдэг."
 
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 msgid "The folders did not load. Type the full path of one."
@@ -20807,6 +20827,10 @@ msgstr "Юу зай эзэлж байна"
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйлийг асуухгүй, зөвхөн унших эрхтэй бол асууна."
 
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "What you changed by hand while the agent worked counts as the agent's."
+msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
+
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 msgid "What you changed is in the message field."
 msgstr "Таны өөрчилсөн нь мессежийн талбарт байна."
@@ -21542,6 +21566,10 @@ msgstr "Бусад төхөөрөмж тань мессежийг уншиж ч�
 #: apps/mobile/src/explained/facts.ts
 msgid "Your other devices choose the folders, and only inside of your home folder."
 msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер доторх фолдеруудыг сонгож болно."
+
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "Your own changes could go back too"
+msgstr "Таны өөрийн өөрчлөлт ч буцаж магадгүй"
 
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 msgid "your question"

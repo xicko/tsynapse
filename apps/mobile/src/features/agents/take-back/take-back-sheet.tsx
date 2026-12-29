@@ -21,6 +21,7 @@ import { LineCounts } from '../sessions/steps/diff-view';
 import { useTakeBackLook, useTakeTurnBack } from './take-back-queries';
 import {
   commitsStay,
+  countsAsTheAgents,
   filesChange,
   othersStay,
   reasons,
@@ -125,7 +126,9 @@ function Look({ sessionId, step, look }: LookProps) {
   const { obstacle, state, turn } = look;
   const isAnother = !obstacle && turn !== step.turn;
   const isChanged = data?.takenBack === false && !obstacle;
-  const left = [othersStay(look), commitsStay(look)].filter((line) => line !== undefined);
+  const left = [countsAsTheAgents(step, look), othersStay(look), commitsStay(look)].filter(
+    (line) => line !== undefined,
+  );
 
   const close = async () => {
     if (open.current) await SheetManager.hide(sheetId);

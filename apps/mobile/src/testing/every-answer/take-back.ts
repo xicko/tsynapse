@@ -1,4 +1,4 @@
-import type { AgentTakeBack } from '@tsynapse/api';
+import type { AgentRewind, AgentTakeBack } from '@tsynapse/api';
 
 import { at, listOf } from './basics.ts';
 
@@ -25,4 +25,9 @@ const look: AgentTakeBack = {
   pushed: 1,
 };
 
-export const takeBackAnswers = { '/agent-sessions/{sessionId}/take-back': look };
+const rewind: AgentRewind = { rewound: false, messages: 2, files: look };
+
+export const takeBackAnswers = {
+  '/agent-sessions/{sessionId}/take-back': look,
+  '/agent-sessions/{sessionId}/rewinds/{sequence}': rewind,
+};

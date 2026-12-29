@@ -88,6 +88,7 @@ test('shows what would change, takes the turn back and offers the way back', asy
   expect(screen.getByText('Is as before · src')).toBeOnTheScreen();
   expect(screen.getByText('Is deleted · src')).toBeOnTheScreen();
   expect(screen.getByText('Too large to be kept')).toBeOnTheScreen();
+  expect(screen.getByText(/^What you changed by hand while the agent worked/)).toBeOnTheScreen();
   expect(screen.getByText('640 files from commits made elsewhere stay.')).toBeOnTheScreen();
   expect(screen.getByText(/^2 commits stay, 1 pushed\./)).toBeOnTheScreen();
   expect(sent()).toHaveLength(0);
@@ -143,6 +144,11 @@ test.each([
     'the folder is too large',
     { obstacle: 'slow', files: [] },
     'The folder is too large to compare',
+  ],
+  [
+    'the folder was not looked at in time',
+    { obstacle: 'not_looked', files: [] },
+    'Your own changes could go back too',
   ],
   ['a new turn has ended', { turn: 3 }, 'Another turn has ended'],
 ] as const)('nothing can be pressed when %s', async (_, fields, said) => {

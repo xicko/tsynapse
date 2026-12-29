@@ -28,7 +28,6 @@ const (
 	prunePatience    = 30 * time.Second
 	closePatience    = 2 * time.Second
 	snapshotShare    = 20
-	stillFresh       = time.Second
 )
 
 var usualTurnLimits = turnLimits{prompt: time.Second, snapshot: 500 * time.Millisecond}
@@ -51,6 +50,11 @@ type turn struct {
 
 	TakesBackLast int64 `json:"takesBackLast,omitempty"`
 	Rewinds       bool  `json:"rewinds,omitempty"`
+	Looked        bool  `json:"looked,omitempty"`
+}
+
+func (t turn) wasLookedAt() bool {
+	return t.Looked && t.To != nil
 }
 
 func (t turn) last() int64 {
@@ -143,6 +147,21 @@ func (t *tracker) inOrder(sessionID string, work func(ctx context.Context, n *no
 	return done
 }
 
+func (t *tracker) untilNoted(ctx context.Context, sessionID string) error {
+	t.mutex.Lock()
+	noted := t.noting[sessionID]
+	t.mutex.Unlock()
+	if noted == nil {
+		return nil
+	}
+	select {
+	case <-noted:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (t *tracker) note(sessionID string, work func(ctx context.Context, n *notes)) error {
 	release, err := t.hold(t.background, sessionID)
 	if err != nil {
@@ -194,13 +213,14 @@ func (n *notes) begin(ctx context.Context, begun turn, isReleased *atomic.Bool) 
 	isOpen := last != nil && last.To == nil
 	from := n.Latest
 	pace := n.tracker.paceOf(n.sessionID)
+	isTooLate := from.Tree != "" && !isOpen && (isReleased.Load() || pace.took > n.tracker.limits.prompt)
 	var now *git.Snapshot
-	switch {
-	case from.Tree != "" && !isOpen && clock.Since(pace.finished) < stillFresh:
-	case n.tracker.isResting(pace):
-	case from.Tree != "" && !isOpen && (isReleased.Load() || pace.took > n.tracker.limits.prompt):
-	default:
+	if !isTooLate && !n.tracker.isResting(pace) {
 		now = n.snapshot(ctx)
+	}
+	begun.Looked = now != nil && !isReleased.Load()
+	if isOpen {
+		last.Looked = false
 	}
 	switch {
 	case isOpen && now == nil:
@@ -209,7 +229,7 @@ func (n *notes) begin(ctx context.Context, begun turn, isReleased *atomic.Bool) 
 	case isOpen:
 		n.close(ctx, last, *now)
 		from = *now
-	case now != nil && (!isReleased.Load() || from.Tree == ""):
+	case now != nil && (begun.Looked || from.Tree == ""):
 		from = *now
 	case from.Tree == "":
 		from = n.baseline.Snapshot()
@@ -234,6 +254,7 @@ func (n *notes) end(ctx context.Context, ended time.Time) {
 		return
 	}
 	if now := n.snapshot(ctx); now != nil {
+		last.Looked = last.Looked && clock.Since(ended) <= n.tracker.limits.prompt
 		n.close(ctx, last, *now)
 	}
 }
@@ -338,7 +359,6 @@ func (t *tracker) firstSnapshot(sessionID string, baseline git.Baseline) error {
 	if err != nil {
 		return err
 	}
-	t.setPace(sessionID, pace{finished: time.Now()})
 	return t.keepTurns(sessionID, turnRecord{Stored: max(stored, 1), Latest: baseline.Snapshot()})
 }
 

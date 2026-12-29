@@ -183,7 +183,7 @@ func (e *Executor) filesBefore(ctx context.Context, asked nodelink.AgentRewindAs
 func (n *notes) goBackBefore(ctx context.Context, message, state string, first func() (bool, error)) (nodelink.AgentTakeBack, error) {
 	begins := slices.IndexFunc(n.Turns, func(known turn) bool { return known.Message == message })
 	if begins < 0 {
-		return nodelink.AgentTakeBack{Obstacle: nodelink.ObstacleNoTurn}, nil
+		return nodelink.AgentTakeBack{}, git.ErrStateGone
 	}
 	answer, plan, err := n.look(ctx, n.Turns[begins:])
 	if err != nil || first == nil || state != answer.State {

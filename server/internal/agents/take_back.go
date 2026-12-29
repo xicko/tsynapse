@@ -28,7 +28,7 @@ const (
 var (
 	takeBackObstacles = append([]string{
 		nodelink.ObstacleNoWorktree, nodelink.ObstacleAtWork, obstacleShared, nodelink.ObstacleNotAlone, nodelink.ObstacleNoTurn, nodelink.ObstacleNothing, nodelink.ObstacleStateGone,
-		nodelink.ObstacleMoving, nodelink.ObstacleOnlyPart,
+		nodelink.ObstacleMoving, nodelink.ObstacleOnlyPart, nodelink.ObstacleNotLooked,
 	}, obstacles...)
 	stayReasons = []string{nodelink.StaysLarge, nodelink.StaysNested, nodelink.StaysChangedLater, nodelink.StaysInTheWay}
 
@@ -38,7 +38,7 @@ var (
 )
 
 type AgentTakeBack struct {
-	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,not_alone,no_turn,nothing,state_gone,moving,only_part,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back"`
+	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,not_alone,no_turn,nothing,state_gone,moving,only_part,not_looked,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. not_looked: the computer did not look at the folder when a turn began or ended, because that takes long there, so nobody knows which changes are the agent's. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back"`
 	TakenBack bool       `json:"takenBack" doc:"False when nothing was written, because this was only a look or because the files changed since the look"`
 	State     string     `json:"state,omitempty" doc:"Names what this answer shows. Send it to say yes to exactly that"`
 	Turn      int64      `json:"turn" doc:"The number of the last turn"`

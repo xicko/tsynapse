@@ -1,5 +1,5 @@
 import { plural, t } from '@lingui/core/macro';
-import type { AgentSession, AgentTakeBack, AgentTurn } from '@tsynapse/api';
+import type { AgentFolderChanges, AgentSession, AgentTakeBack, AgentTurn } from '@tsynapse/api';
 
 import { obstacleText } from '../changes/obstacles';
 import type { Range } from '../changes/ranges';
@@ -44,8 +44,10 @@ export function wordsFor({ name, isGone }: NextStep) {
       };
 }
 
-type OwnObstacle =
-  'no_worktree' | 'at_work' | 'shared' | 'not_alone' | 'no_turn' | 'nothing' | 'state_gone';
+type OwnObstacle = Exclude<
+  NonNullable<AgentTakeBack['obstacle']>,
+  NonNullable<AgentFolderChanges['obstacle']>
+>;
 
 const told: Readonly<Record<OwnObstacle, Told>> = {
   no_worktree: { title: t`This is the main folder`, message: whyNot },
@@ -66,6 +68,18 @@ const told: Readonly<Record<OwnObstacle, Told>> = {
   state_gone: {
     title: t`The old files are missing`,
     message: t`The computer no longer has everything that this turn replaced.`,
+  },
+  moving: {
+    title: t`The files change all the time`,
+    message: t`Something in the folder still writes them, so they stayed as they are.`,
+  },
+  only_part: {
+    title: t`Only a part of the files went back`,
+    message: t`Look at the changes and undo the rest there.`,
+  },
+  not_looked: {
+    title: t`Your own changes could go back too`,
+    message: t`The folder was not compared right when a turn began or ended, for example because it is large.`,
   },
 };
 
@@ -114,6 +128,14 @@ function stayingCommits(commits: number, pushed: number): string {
     one: `# commit stays, ${pushed} pushed.`,
     other: `# commits stay, ${pushed} pushed.`,
   });
+}
+
+export function countsAsTheAgents(
+  { isGone }: NextStep,
+  { files, obstacle }: AgentTakeBack,
+): string | undefined {
+  if (isGone || obstacle || files.length === 0) return undefined;
+  return t`What you changed by hand while the agent worked counts as the agent's.`;
 }
 
 export function commitsStay({ commits, pushed }: AgentTakeBack): string | undefined {

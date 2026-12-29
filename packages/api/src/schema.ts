@@ -6535,7 +6535,7 @@ export interface components {
       /** @description What happens to the files when the turn is taken back */
       readonly files: readonly components['schemas']['AgentChangedFile'][];
       /**
-       * @description Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back
+       * @description Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. not_looked: the computer did not look at the folder when a turn began or ended, because that takes long there, so nobody knows which changes are the agent's. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back
        * @enum {string}
        */
       readonly obstacle?:
@@ -6548,6 +6548,7 @@ export interface components {
         | 'state_gone'
         | 'moving'
         | 'only_part'
+        | 'not_looked'
         | 'no_git'
         | 'no_repository'
         | 'ignored'

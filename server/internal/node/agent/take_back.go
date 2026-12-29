@@ -28,6 +28,7 @@ var (
 	errMainFolder   = errors.New("the session works in the main folder of a repository")
 	errNotAlone     = errors.New("another session is open in the same worktree")
 	errNoTurnYet    = errors.New("the session has no turn yet")
+	errNotLooked    = errors.New("the folder was not looked at when a turn began or ended")
 	errKeepsMoving  = nodelink.Errorf(nodelink.CodeUnavailable, "the files change right now, look again in a moment")
 	errHalfReturned = nodelink.Errorf(nodelink.CodeInternal, "Git put back only a part of the files. The changes show what is different")
 
@@ -63,6 +64,9 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 func (e *Executor) returnFiles(ctx context.Context, asked nodelink.AgentTakeBackAsk, patience time.Duration, work func(ctx context.Context, noted *notes) (nodelink.AgentTakeBack, error)) (*nodelink.AgentTakeBack, error) {
 	ctx, cancel := within(ctx, patience)
 	defer cancel()
+	if err := e.tracker.untilNoted(ctx, asked.SessionID); err != nil {
+		return &nodelink.AgentTakeBack{Obstacle: e.obstacle(asked.SessionID, err)}, nil
+	}
 	var answer nodelink.AgentTakeBack
 	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) error {
 		noted, err := e.notesApart(ctx, asked, program, baseline)
@@ -84,6 +88,8 @@ func (e *Executor) returnFiles(ctx context.Context, asked nodelink.AgentTakeBack
 		answer.Obstacle = nodelink.ObstacleNotAlone
 	case errors.Is(err, errNoTurnYet):
 		answer.Obstacle = nodelink.ObstacleNoTurn
+	case errors.Is(err, errNotLooked):
+		answer.Obstacle = nodelink.ObstacleNotLooked
 	case errors.Is(err, git.ErrStateGone):
 		answer.Obstacle = nodelink.ObstacleStateGone
 	case err != nil:
@@ -163,6 +169,9 @@ func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeB
 }
 
 func (n *notes) look(ctx context.Context, turns []turn) (nodelink.AgentTakeBack, git.Return, error) {
+	if slices.ContainsFunc(turns, func(one turn) bool { return !one.wasLookedAt() }) {
+		return nodelink.AgentTakeBack{}, git.Return{}, errNotLooked
+	}
 	first, last := turns[0], turns[len(turns)-1]
 	folder := n.tracker.folderOf(n.sessionID)
 	plan, err := n.program.PlanReturn(ctx, folder, n.baseline, turnedBy(turns)...)
@@ -210,15 +219,8 @@ func (r turnRecord) isTakenBack() bool {
 func (n *notes) putBack(ctx context.Context, plan git.Return, back turn) error {
 	before := n.turnRecord
 	before.Turns = slices.Clone(n.Turns)
-	last := &n.Turns[len(n.Turns)-1]
 	now := time.Now().UTC()
-	if last.To == nil {
-		n.close(ctx, last, plan.Now)
-	}
-	if last.Ended.IsZero() {
-		last.Ended = now
-	}
-	back.Number, back.Began, back.Ended, back.From = last.last()+1, now, now, plan.Now
+	back.Number, back.Began, back.Ended, back.From = n.Turns[len(n.Turns)-1].last()+1, now, now, plan.Now
 	n.close(ctx, &back, plan.Wanted)
 	n.Turns, n.Latest = append(n.Turns, back), plan.Wanted
 	if err := n.tracker.keepTurns(n.sessionID, n.turnRecord); err != nil {
@@ -231,7 +233,7 @@ func (n *notes) putBack(ctx context.Context, plan git.Return, back turn) error {
 	}
 	if after != nil {
 		reached := &n.Turns[len(n.Turns)-1]
-		reached.Files, reached.Added, reached.Removed = 0, 0, 0
+		reached.Files, reached.Added, reached.Removed, reached.Looked = 0, 0, 0, true
 		n.close(ctx, reached, *after)
 	}
 	n.tidy()

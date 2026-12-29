@@ -12,6 +12,7 @@ const (
 	ObstacleNoTurn     = "no_turn"
 	ObstacleNothing    = "nothing"
 	ObstacleStateGone  = "state_gone"
+	ObstacleNotLooked  = "not_looked"
 )
 
 const (
