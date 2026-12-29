@@ -3,12 +3,14 @@
 package git
 
 import (
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func (b *bench) snapshot(baseline Baseline) Snapshot {
@@ -192,6 +194,41 @@ func TestASnapshotGoesOnAfterOneThatWasCutOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.expectBetween(baseline, baseline.Snapshot(), b.snapshot(baseline), "changed a.txt +1 -1")
+}
+
+func TestAChangeIsSeenAlsoWhenTheClockWentBack(t *testing.T) {
+	const back = 900 * time.Millisecond
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "new\n"})
+	baseline := b.begin()
+	settings, err := os.OpenFile(filepath.Join(b.directory, "config"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = settings.WriteString("[core]\ntrustctime = false\n")
+	if err := errors.Join(err, settings.Close()); err != nil {
+		t.Fatal(err)
+	}
+	date := func(path string, at time.Time) {
+		t.Helper()
+		if err := os.Chtimes(path, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file, index := filepath.Join(b.folder, "a.txt"), filepath.Join(b.directory, snapshotsName)
+	late := time.Now().Add(-time.Hour).Truncate(time.Second).Add(950 * time.Millisecond)
+
+	b.write("a.txt", "one\n")
+	date(file, late)
+	first := b.snapshot(baseline)
+	details, err := os.Stat(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	date(index, late.Add(back-time.Since(details.ModTime())))
+	b.write("a.txt", "two\n")
+	date(file, late)
+	b.expectBetween(baseline, first, b.snapshot(baseline), "changed a.txt +1 -1")
 }
 
 func TestRepositoriesInsideAreNamedBesideASnapshot(t *testing.T) {

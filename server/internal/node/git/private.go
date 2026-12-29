@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -21,6 +22,8 @@ const (
 	viewingName   = "viewing"
 	emptyName     = "empty"
 	noBranch      = "ref: refs/heads/none\n"
+
+	clockGoesBack = time.Second
 )
 
 type private struct {
@@ -54,7 +57,23 @@ func (p private) run(ctx context.Context, input []byte, arguments ...string) ([]
 }
 
 func (p private) runWith(ctx context.Context, more []string, input []byte, arguments ...string) ([]byte, error) {
-	return p.program.read(ctx, call{folder: p.folder, arguments: arguments, input: input, variables: p.variables(more...)})
+	before := p.indexTime()
+	output, err := p.program.read(ctx, call{folder: p.folder, arguments: arguments, input: input, variables: p.variables(more...)})
+	if written := p.indexTime(); !written.IsZero() && !written.Equal(before) {
+		early := written.Add(-clockGoesBack)
+		if undated := os.Chtimes(p.indexPath(), early, early); undated != nil && err == nil {
+			return nil, fmt.Errorf("date an index: %w", undated)
+		}
+	}
+	return output, err
+}
+
+func (p private) indexTime() time.Time {
+	details, err := os.Lstat(p.indexPath())
+	if err != nil {
+		return time.Time{}
+	}
+	return details.ModTime()
 }
 
 func (p private) variables(more ...string) []string {
