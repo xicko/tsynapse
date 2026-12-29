@@ -13,6 +13,7 @@ const (
 	SFTP   = "sftp"
 	SMB    = "smb"
 	WebDAV = "webdav"
+	FTP    = "ftp"
 )
 
 const readAhead = 1 << 20
@@ -26,11 +27,13 @@ const (
 )
 
 var (
-	ErrLogin       = nodelink.Errorf(nodelink.CodeExplorerLogin, "the server refuses this name or password")
-	ErrUnreachable = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the server does not answer")
-	ErrNoFiles     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server answers, but it offers no files this way")
-	ErrElsewhere   = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server sends one on to another address. Give that one")
-	ErrNewKind     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "tsynapse on this computer cannot connect to such a server")
+	ErrLogin         = nodelink.Errorf(nodelink.CodeExplorerLogin, "the server refuses this name or password")
+	ErrUnreachable   = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the server does not answer")
+	ErrNoFiles       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server answers, but it offers no files this way")
+	ErrElsewhere     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server sends one on to another address. Give that one")
+	ErrOnlyEncrypted = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server accepts only an encrypted connection")
+	ErrNotEncrypted  = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server offers no encrypted connection")
+	ErrNewKind       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "tsynapse on this computer cannot connect to such a server")
 
 	errUnknownKey = nodelink.Errorf(nodelink.CodeExplorerChangedKey, "this computer does not know the key of the server yet. Compare it before you trust it")
 	errChangedKey = nodelink.Errorf(nodelink.CodeExplorerChangedKey, "the server shows another key than before. Somebody may stand between, or it was set up anew")
@@ -107,6 +110,8 @@ func Connect(ctx context.Context, server Server) (Session, error) {
 		return connectSMB(ctx, server)
 	case WebDAV:
 		return connectWebDAV(ctx, server)
+	case FTP:
+		return connectFTP(ctx, server)
 	default:
 		return nil, ErrNewKind
 	}

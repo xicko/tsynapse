@@ -399,12 +399,16 @@ func (r remote) describeFile(spot nodelink.ExplorerSpot) (nodelink.ExplorerOpene
 type lent struct {
 	servers.File
 
+	part io.ReadCloser
 	done func()
 }
 
 func (l lent) Close() error {
 	defer l.done()
-	return l.File.Close()
+	if l.part == nil {
+		return l.File.Close()
+	}
+	return errors.Join(l.part.Close(), l.File.Close())
 }
 
 type handover struct {
@@ -452,18 +456,16 @@ func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) 
 			done()
 			return lent{}, errors.Join(errChanged, opened.Close())
 		}
-		return given.offer(lent{File: opened, done: done})
+		part, err := opened.Part(asked.Offset, asked.Length)
+		if err != nil {
+			done()
+			return lent{}, errors.Join(err, opened.Close())
+		}
+		return lent{File: opened, part: part, done: done}, nil
 	})
 	if err != nil {
 		given.leave()
 		return err
 	}
-	part, err := content.Part(asked.Offset, asked.Length)
-	if err != nil {
-		return errors.Join(explained(err), content.Close())
-	}
-	return e.sender.send(lent{File: content.File, done: func() {
-		_ = part.Close()
-		content.done()
-	}}, part, asked)
+	return e.sender.send(content, content.part, asked)
 }

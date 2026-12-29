@@ -32,9 +32,9 @@ func (b *bench) attic(shown *serverstest.SFTP) nodelink.ExplorerServer {
 	return nodelink.ExplorerServer{Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, Name: &name, TrustFingerprint: shown.Fingerprint}
 }
 
-func (b *bench) web(shown *serverstest.WebDAV) nodelink.ExplorerServer {
-	kind, host, port, login, password, folder := servers.WebDAV, shown.Host, shown.Port, serverstest.Login, serverstest.Password, serverstest.WebFolder
-	return nodelink.ExplorerServer{Folder: &folder, Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, TrustFingerprint: shown.Fingerprint}
+func (b *bench) other(kind, host string, port int, folder, fingerprint string) nodelink.ExplorerServer {
+	login, password, isEncrypted := serverstest.Login, serverstest.Password, fingerprint != ""
+	return nodelink.ExplorerServer{Folder: &folder, Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, IsEncrypted: &isEncrypted, TrustFingerprint: fingerprint}
 }
 
 func (b *bench) keep(asked nodelink.ExplorerServer) nodelink.ExplorerPlace {
@@ -101,21 +101,43 @@ func TestTheFilesOfAServerLookLikeAllOthers(t *testing.T) {
 	b.wantRefused("a new name", err, nodelink.CodeExplorerUnsupported)
 }
 
-func TestTheFilesOfAWebDAVServerLookLikeAllOthers(t *testing.T) {
+func TestAServerThatNamesNoSystemLooksLikeAllOthers(t *testing.T) {
 	t.Parallel()
-	b := newBench(t)
+	for name, serve := range map[string]func(b *bench, folder string) nodelink.ExplorerServer{
+		"webdav": func(b *bench, folder string) nodelink.ExplorerServer {
+			shown := serverstest.ServeWebDAV(b.T, folder, true)
+			return b.other(servers.WebDAV, shown.Host, shown.Port, serverstest.WebFolder, shown.Fingerprint)
+		},
+		"ftp": func(b *bench, folder string) nodelink.ExplorerServer {
+			shown := serverstest.ServeFTP(b.T, folder, true, false)
+			return b.other(servers.FTP, shown.Host, shown.Port, "", shown.Fingerprint)
+		},
+		"old ftp": func(b *bench, folder string) nodelink.ExplorerServer {
+			shown := serverstest.ServeFTP(b.T, folder, false, true)
+			return b.other(servers.FTP, shown.Host, shown.Port, "/", "")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			looksLikeAllOthers(newBench(t), serve)
+		})
+	}
+}
+
+func looksLikeAllOthers(b *bench, serve func(b *bench, folder string) nodelink.ExplorerServer) {
+	b.Helper()
 	b.write("far/deep/b.txt", "far/a.txt", "far/set~1/node.env", "far/.tsynapse-release/key")
-	place := b.keep(b.web(serverstest.ServeWebDAV(t, filepath.Join(b.home, "far"), true)))
-	if place.Kind != kindServer || place.Server != servers.WebDAV || place.State != stateReady {
-		t.Errorf("the place is %+v", place)
+	place := b.keep(serve(b, filepath.Join(b.home, "far")))
+	if place.Kind != kindServer || place.State != stateReady {
+		b.Errorf("the place is %+v", place)
 	}
 	folder, err := b.listAt(place.ID, "")
 	if want := []string{"deep", "set~1", "a.txt"}; err != nil || !slices.Equal(namesOf(folder), want) {
-		t.Errorf("the folder has %q, %v, want %q", namesOf(folder), err, want)
+		b.Errorf("the folder has %q, %v, want %q", namesOf(folder), err, want)
 	}
 	opened, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, nodelink.ExplorerSpot{PlaceID: place.ID, Path: "deep/b.txt"})
 	if err != nil || opened.Name != "b.txt" || string(opened.Start) != "far/deep/b.txt" || opened.Version == "" {
-		t.Errorf("the file is %+v, %v", opened, err)
+		b.Errorf("the file is %+v, %v", opened, err)
 	}
 	for path, code := range map[string]nodelink.Code{
 		"set~1": nodelink.CodeExplorerDenied, "set~1/node.env": nodelink.CodeExplorerDenied, ".tsynapse-release/key": nodelink.CodeExplorerDenied,
