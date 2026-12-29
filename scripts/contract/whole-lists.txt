@@ -30,6 +30,7 @@
 /agent-sessions/{sessionId}/sites
 /agent-sessions/{sessionId}/turns
 /agent-skills
+/agent-templates
 /agent-token-days
 /agent-token-use
 /approvers

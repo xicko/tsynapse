@@ -51,7 +51,7 @@ var openToComputers = map[string][]string{
 	"it sends or shows something": {
 		"answer-notification", "broadcast", "change-device-power", "create-note", "export-agent-session", "mirror-notification", "mirror-notifications",
 		"offer-file", "open-agent-page", "open-agent-site", "open-page", "paste-terminal-picture", "pin-clip", "read-device-packages", "read-messages",
-		"renew-file-offer", "ring-device", "save-agent-artifact", "share-clip", "share-clip-picture", "tell-finished-command",
+		"remove-agent-template", "renew-file-offer", "ring-device", "save-agent-artifact", "save-agent-template", "share-clip", "share-clip-picture", "tell-finished-command",
 		"tell-terminal-agent", "test-push", "wake-device", "write-package-file",
 	},
 	"it uploads, reports or arranges": {
