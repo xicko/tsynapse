@@ -913,6 +913,7 @@
   "the prompt is blank": "prompt хоосон байна",
   "the push message could not be sent": "мэдэгдлийг илгээж чадсангүй",
   "the push queue is full": "push-ийн дараалал дүүрсэн",
+  "the question about the state of this computer is not valid": "энэ компьютерийн төлөвийн асуулт буруу байна",
   "the question cannot be shown": "асуултыг харуулах боломжгүй",
   "the question for a folder is not valid": "фолдерын асуулга буруу байна",
   "the question for pull requests is not valid": "pull request-ийн асуулга буруу байна",
