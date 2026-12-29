@@ -40,7 +40,7 @@ Build a release, install the hub, connect each computer, and then the phone.
 
 - **Git.** On Ubuntu and Debian `sudo apt install git`. A Mac offers to install it when you run `git` for the first time.
 - **[Go](https://go.dev/dl/) 1.27.**
-- **[Node.js](https://nodejs.org) 24,** and then pnpm with `corepack enable pnpm`.
+- **[Node.js](https://nodejs.org) 24,** and then pnpm with `corepack enable pnpm`. Node.js 25 and newer come without corepack, so run `npm install --global corepack` first.
 - **About 8 GB of free disk space.** The Android app needs additional disk space, memory and time, like any Android build. A small rented server is not enough for it.
 
 ```bash

@@ -7,7 +7,7 @@ Thank you for helping. A bug report with clear steps is worth as much as code.
 
 ## The first change
 
-You need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io), [Docker](https://docs.docker.com/engine/install/), `make` and a C compiler such as `gcc`. Fork the repository. With your login instead of `ada`:
+You need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](docs/setup.md#the-tools), [Docker](https://docs.docker.com/engine/install/), `make` and a C compiler such as `gcc`. Fork the repository. With your login instead of `ada`:
 
 ```bash
 git clone https://github.com/ada/tsynapse.git tsynapse-source
@@ -18,11 +18,13 @@ pnpm server:db                                               # Postgres for the 
 
 git switch -c fix/battery
 pnpm map battery                                             # where a part lives, and what to read
-git commit -a                                                # fix(devices): what is right now
+git commit -a -m "fix(devices): show the battery of a phone that sleeps" \
+  -m "It was hidden after a minute, although the last value is still right."
 pnpm verify --quick                                          # looks at what is committed
 git push -u origin fix/battery
 ```
 
+- **A commit says why.** The title has the form `type(scope): what is right now`. One to three sentences below it say what was wrong, and why you solved it this way. A `fix`, `perf`, `refactor` or `revert` without them is refused.
 - **The address in your commits** stays public, so a commit takes only a masked one. GitHub shows yours in its settings, under Emails.
 - **`pnpm verify --quick` is the only check you need.** It runs what your change touches. The first run builds its tools: 4 minutes for the app and 11 for the server on a computer with 4 processors and 8 GB. Later ones take 2 to 4 minutes.
 - **A command that lacks a tool** says so before it starts.
