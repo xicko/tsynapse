@@ -10,4 +10,3 @@ apps/mobile/dist
 apps/mobile/expo-env.d.ts
 *.md
 .husky/_
-eslint-suppressions.json
