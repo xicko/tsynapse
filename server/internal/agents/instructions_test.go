@@ -1,12 +1,14 @@
 package agents
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
 	"reflect"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -62,6 +64,35 @@ func TestInstructionsAreSavedOnlyAsTheyWereRead(t *testing.T) {
 	failure = errors.New("broken")
 	change["name"] = ".env"
 	coretest.WantStatus(t, b.phone.Put("/agent-instructions", change).Code, http.StatusUnprocessableEntity)
+}
+
+func TestALateAnswerIsNotedAsOneThatMayHaveSavedInstructions(t *testing.T) {
+	t.Parallel()
+	for name, known := range map[string]struct {
+		saved bool
+		err   error
+		want  core.Outcome
+	}{
+		"saved":          {saved: true, want: core.Succeeded},
+		"changed since":  {want: core.Failed},
+		"refused":        {err: nodelink.Errorf(nodelink.CodeInternal, "no room"), want: core.Failed},
+		"never sent":     {err: nodelink.ErrNeverSent, want: core.Failed},
+		"gone meanwhile": {err: nodelink.ErrDisconnected, want: core.Unanswered},
+		"too late":       {err: context.DeadlineExceeded, want: core.Unanswered},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			b.fixture.Nodes.Handlers[nodelink.MethodAgentSaveInstructions] = func(string, any) (any, error) {
+				return nodelink.AgentInstructionsSaved{Saved: known.saved}, known.err
+			}
+			b.phone.Put("/agent-instructions", map[string]any{"nodeId": workshop, "name": "CLAUDE.md", "text": "Use tabs."})
+			want := []coretest.AuditEntry{{Action: instructionsAction, Target: workshop, Outcome: known.want}}
+			if entries := b.fixture.Audit.Entries(); !reflect.DeepEqual(entries, want) {
+				t.Fatalf("the audit log holds %+v, want %+v", entries, want)
+			}
+		})
+	}
 }
 
 func TestInstructionsBelongToAPerson(t *testing.T) {

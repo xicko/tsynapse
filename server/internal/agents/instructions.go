@@ -99,8 +99,8 @@ func (s *Service) saveInstructions(ctx context.Context, input *SaveAgentInstruct
 	err := s.call(ctx, listTimeout, wanted.NodeID, nodelink.MethodAgentSaveInstructions, nodelink.AgentInstructionsChange{
 		Directory: wanted.Directory, Name: wanted.Name, Version: wanted.Version, Text: wanted.Text,
 	}, &answer)
-	outcome := core.Succeeded
-	if err != nil || !answer.Saved {
+	outcome := core.OutcomeOf(err)
+	if err == nil && !answer.Saved {
 		outcome = core.Failed
 	}
 	s.record(ctx, instructionsAction, wanted.NodeID, outcome)
