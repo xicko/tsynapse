@@ -99,7 +99,7 @@ class RemovalsTest {
     removals.add(RemovalKind.SHOWN, "a")
     database.goBackTo(version = 10)
     ServiceDatabase(context).use { updated ->
-      val removed = Removals(updated)
+      val removed = Removals(updated, { now })
       removed.add(RemovalKind.SHOWN, "b", ending = Ending.OPENED)
       assertEquals(listOf("a" to "", "b" to "opened"), removed.next()?.items?.map { it.key to it.ending })
     }
