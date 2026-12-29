@@ -2305,123 +2305,36 @@
         ],
         "type": "object"
       },
-      "AgentMCPServer": {
+      "AgentLoop": {
         "additionalProperties": false,
         "properties": {
-          "from": {
-            "description": "Where it comes from when the owner did not add it to the settings of the agent",
-            "enum": [
-              "plugin",
-              "account",
-              "organization"
-            ],
-            "type": "string"
-          },
-          "host": {
-            "description": "Where it is, without its path. Missing for a program on the computer",
-            "type": "string"
-          },
-          "moreTools": {
-            "description": "How many tools it has beyond those listed",
+          "everySeconds": {
+            "description": "The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once",
             "format": "int64",
             "type": "integer"
           },
-          "name": {
+          "id": {
+            "description": "Stays the same from round to round",
+            "format": "uuid",
             "type": "string"
           },
-          "reason": {
-            "description": "Why it failed. The text of the program stays on the computer, because it can hold a path or a key",
-            "enum": [
-              "no_program",
-              "not_runnable",
-              "no_key",
-              "ended",
-              "too_slow",
-              "refused",
-              "wrong_address",
-              "unreachable",
-              "other"
-            ],
+          "nextAt": {
+            "description": "When the next round is due. Missing while a round runs after which the agent sets the next",
+            "format": "date-time",
             "type": "string"
           },
-          "state": {
-            "description": "Whether an agent that starts now can use it. login: it waits until the owner logs in",
-            "enum": [
-              "ready",
-              "off",
-              "login",
-              "failed"
-            ],
-            "type": "string"
+          "pacesItself": {
+            "description": "The agent chooses the time of the next round at the end of each one",
+            "type": "boolean"
           },
-          "title": {
-            "description": "What the server calls itself",
-            "type": "string"
-          },
-          "tools": {
-            "items": {
-              "$ref": "#/components/schemas/AgentMCPTool"
-            },
-            "type": "array"
-          },
-          "version": {
+          "prompt": {
+            "description": "What the agent does in each round, in one line and shortened",
             "type": "string"
           }
         },
         "required": [
-          "name",
-          "state",
-          "tools",
-          "moreTools"
-        ],
-        "type": "object"
-      },
-      "AgentMCPServerList": {
-        "additionalProperties": false,
-        "properties": {
-          "complete": {
-            "description": "False when the computer has more servers than are listed",
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AgentMCPServer"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "items",
-          "complete"
-        ],
-        "type": "object"
-      },
-      "AgentMCPTool": {
-        "additionalProperties": false,
-        "properties": {
-          "about": {
-            "description": "What the tool says about itself, as plain text. Only Codex tells it",
-            "type": "string"
-          },
-          "destructive": {
-            "description": "The server says that the tool may destroy something",
-            "type": "boolean"
-          },
-          "name": {
-            "type": "string"
-          },
-          "readOnly": {
-            "description": "The server says that the tool changes nothing",
-            "type": "boolean"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "readOnly",
-          "destructive"
+          "id",
+          "prompt"
         ],
         "type": "object"
       },
@@ -4068,6 +3981,13 @@
           "lastTool": {
             "description": "The tool that the agent used last in this turn",
             "type": "string"
+          },
+          "loops": {
+            "description": "What the agent does again and again, or later, without a message of the owner, the next one first. Only while the session goes on by itself",
+            "items": {
+              "$ref": "#/components/schemas/AgentLoop"
+            },
+            "type": "array"
           },
           "model": {
             "type": "string"
@@ -20067,6 +19987,50 @@
           }
         },
         "summary": "Stop the turn of an agent, which then waits for the next message",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/loops/{loopId}": {
+      "delete": {
+        "operationId": "stop-agent-loop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "loopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop a loop of a session. A round that runs goes on to its end, and no other one begins",
         "tags": [
           "agents"
         ]

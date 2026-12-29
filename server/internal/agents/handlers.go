@@ -437,6 +437,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Planning:       row.Plan == planWanted,
 		Worktree:       toWorktree(row),
 		Tasks:          tasksOf(row, false),
+		Loops:          loopsOf(row),
 		Question:       row.IsQuestion,
 
 		SuggestedMessage: row.SuggestedMessage,

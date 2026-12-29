@@ -30,8 +30,11 @@ type claudeCron struct {
 type claudeLoops struct {
 	report reporter
 
-	mutex sync.Mutex
-	long  []string
+	mutex   sync.Mutex
+	long    []string
+	stopped []stoppedLoop
+	sent    []string
+	refused bool
 }
 
 func (l *claudeLoops) hears(block claudeBlock) {
@@ -59,11 +62,12 @@ func (l *claudeLoops) tell(crons *[]claudeCron, now time.Time) {
 			loops = append(loops, loop)
 		}
 	}
+	l.marks(loops)
 	l.report.loops(loops)
 }
 
 func (l *claudeLoops) whole(prompt string) string {
-	clipped, _, isClipped := strings.Cut(prompt, "… [+")
+	clipped, _, isClipped := strings.Cut(prompt, nodelink.LoopClipMark)
 	if !isClipped {
 		return prompt
 	}

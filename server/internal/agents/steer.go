@@ -250,6 +250,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Leaves:         true,
 		Suggests:       given.suggests,
 		Rewound:        hasForgotten,
+		StoppedLoops:   loopsWhere(session, stoppedLoop.isExpected),
 	}
 	started, isOlder, err := s.startOn(ctx, timeout, session, asked, start)
 	if nodelink.HasCode(err, nodelink.CodeForgotten) {
@@ -424,7 +425,7 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 		made.session.Failure, made.session.Unanswered, made.session.Background = "", "", 0
 		made.session.EndedAt = nil
 		made.goOnNever()
-		return nil
+		return made.carryStopped()
 	})
 	if err != nil {
 		return err

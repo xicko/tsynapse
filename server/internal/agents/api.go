@@ -85,7 +85,7 @@ type AgentSession struct {
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
 	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
 	Tasks       *AgentTasks       `json:"tasks,omitempty" doc:"The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn"`
-	Goal        *AgentGoal        `json:"goal,omitempty" doc:"What the agent works toward over many turns. Missing without one, from an older computer and in a list of sessions. An ended goal is gone with the next turn"`
+	Loops       []AgentLoop       `json:"loops,omitempty" nullable:"false" doc:"What the agent does again and again, or later, without a message of the owner, the next one first. Only while the session goes on by itself"`
 	HandOver    *AgentHandOver    `json:"handOver,omitempty" doc:"What happens at a usage limit, and the sessions that share the task because of one"`
 	Worktree    *AgentWorktree    `json:"worktree,omitempty" doc:"The Git worktree of its own in which the agent works, instead of in the folder"`
 
@@ -324,7 +324,7 @@ func (s *Service) Register(parent huma.API, sockets chi.Router) {
 	s.registerClearing(api)
 	s.registerTakeBack(api)
 	s.registerRewind(api)
-	s.registerGoal(api)
+	s.registerLoops(api)
 	s.registerUnfinished(api)
 	s.registerPush(api)
 	s.registerForks(api)

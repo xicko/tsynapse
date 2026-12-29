@@ -4,10 +4,12 @@ package agent
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -62,9 +64,12 @@ func TestARoundThatBeginsMovesItsLoop(t *testing.T) {
 		return tellsLoops("hourly", "own")(event) && time.Until(event.Loops.Items[0].NextAt) > 50*time.Minute
 	})
 	running.beginsRound(time.Now())
-	b.waitFor(id, "a round that sets its own time is gone until it sets the next", tellsLoops("hourly"))
+	b.waitFor(id, "a round that sets its own time runs until it sets the next", func(event nodelink.AgentEvent) bool {
+		return tellsLoops("hourly", "own")(event) && event.Loops.Items[1].Runs
+	})
+	seen := len(b.hub.received(id))
 	running.beginsRound(time.Now())
-	if left := latest(b.hub.received(id)); left.Loops == nil || len(left.Loops.Items) != 1 {
+	if left := b.hub.received(id); len(left) != seen {
 		t.Fatalf("a round that is not due changed the loops: %+v", left)
 	}
 }
@@ -101,5 +106,70 @@ func TestAGoalLeavesTheLoopOfItsSession(t *testing.T) {
 	wish.Do = true
 	if done := b.rewind(wish); !done.Done || b.pursues(claudeName, wish) {
 		t.Fatalf("going back to before the goal gives %+v", done)
+	}
+}
+
+func (b *bench) stopLoop(id, loopID string) {
+	b.t.Helper()
+	request := nodelink.AgentStopLoops{SessionID: id, Run: 1, Items: []nodelink.AgentLoop{{ID: loopID, Prompt: "say again", PacesItself: true}}}
+	if err := b.call(nodelink.MethodAgentStopLoops, request, nil); err != nil {
+		b.t.Fatal(err)
+	}
+}
+
+func TestARoundOfAStoppedLoopNeverReachesTheAgent(t *testing.T) {
+	t.Parallel()
+	for name, isStopped := range map[string]bool{"a loop that goes on": false, "a stopped loop": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			folder := b.computer.Folder("app")
+			id := b.start(b.request(claudeName, folder, timer("own", false, time.Minute)+"\nfires say again\nsay set"))
+			b.waitForRests(id, 1)
+			before := len(b.hub.received(id))
+			if isStopped {
+				b.stopLoop(id, "own")
+				b.waitFor(id, "the loop is marked", func(event nodelink.AgentEvent) bool { return tellsLoops("own")(event) && event.Loops.Items[0].Stopped })
+			}
+			agenttest.FinishBackground(t, folder)
+			if !isStopped {
+				b.waitFor(id, "the round answers", func(event nodelink.AgentEvent) bool { return event.Text == "again" })
+				b.waitForRests(id, 2)
+				return
+			}
+			b.waitFor(id, "the round is over", tellsLoops())
+			b.say(id, "say hello")
+			b.waitForText(id, "hello")
+			b.waitForRests(id, 2)
+			var texts []string
+			for _, event := range b.hub.received(id)[before:] {
+				if event.Text != "" {
+					texts = append(texts, event.Text)
+				}
+			}
+			if !slices.Equal(texts, []string{"say hello", "hello"}) {
+				t.Fatalf("the timeline shows %q", texts)
+			}
+			b.say(id, "say again")
+			b.waitFor(id, "the owner can say the same", func(event nodelink.AgentEvent) bool { return event.Text == "again" })
+		})
+	}
+}
+
+func TestAnAgentKnowsTheLoopsThatWereStoppedBeforeItStarted(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	request := b.request(claudeName, b.computer.Folder("app"), timer("a", true, time.Hour)+"\nrecall")
+	request.StoppedLoops = []nodelink.AgentLoop{{ID: "a", Prompt: "say again", Schedule: "5 * * * *", EverySeconds: 3600}}
+	id := b.start(request)
+	b.waitFor(id, "the loop stays stopped", func(event nodelink.AgentEvent) bool { return tellsLoops("a")(event) && event.Loops.Items[0].Stopped })
+	b.waitForState(id, stateIdle)
+	if answer := said(b.hub.received(id), "message"); !strings.Contains(answer, "a (say again)") || !strings.Contains(answer, "CronDelete") {
+		t.Fatalf("the agent %s", answer)
+	}
+	running := b.executor.find(id)
+	running.closeIdle()
+	if running.context.Err() == nil {
+		t.Fatal("the process stays for a stopped loop")
 	}
 }

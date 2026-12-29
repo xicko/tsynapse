@@ -41,6 +41,8 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 `/loop` and the timers of Claude Code live in its process. The node reports them after each turn, and the hub keeps them with the session (`loops`). When the process is gone, the hub begins the next round itself (`agents/loops.go`).
 
 - **The node keeps the process** while the next round is less than an hour away.
+- **One loop is stopped** with `DELETE /agent-sessions/{sessionId}/loops/{loopId}` (`agents/stopped_loops.go`). The hub keeps it as stopped, tells the node, and repeats that when the computer was away. A round that runs goes on to its end, and the one that it sets does not begin.
+- **What was stopped stays stopped,** although Claude Code brings a loop with a fixed time back when its conversation goes on. The node gets the stopped ones with each start, refuses their rounds before the model is asked, and the next message asks the agent to remove them.
 - **Stopping the session ends its loops,** also with "Stop all agents", which counts an idle session with a loop as one that goes on by itself.
 - **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
 

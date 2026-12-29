@@ -77,3 +77,26 @@ func TestARoundThatClaudeBeginsIsToldApartFromAMessage(t *testing.T) {
 	}
 	wantNoted(t, report, "round", "round")
 }
+
+func TestALoopStoppedDuringItsRoundDoesNotSetTheNext(t *testing.T) {
+	t.Parallel()
+	report := &notedReport{}
+	loops := &claudeLoops{report: report}
+	next := func(id string) bool {
+		loops.tell(&[]claudeCron{{ID: id, Schedule: "15 5 * * *", Prompt: "/loop look", PacesItself: true}}, time.Now())
+		return report.rounds[len(report.rounds)-1][0].Stopped
+	}
+	loops.stop([]nodelink.AgentLoop{{ID: "first", Prompt: "/loop look", PacesItself: true}}, true)
+	if !next("second") {
+		t.Fatal("the round set the next one, although its loop was stopped")
+	}
+	if !loops.refuses("/loop look") || !loops.wasRefused() || loops.wasRefused() {
+		t.Fatal("the next round begins")
+	}
+	if next("third") {
+		t.Fatal("a loop that the owner sets again is stopped as well")
+	}
+	if told := loops.farewell(); !strings.Contains(told, "first (/loop look), second (/loop look)") || loops.farewell() != "" {
+		t.Fatalf("the agent hears %q", told)
+	}
+}

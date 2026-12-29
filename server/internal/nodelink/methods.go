@@ -379,6 +379,8 @@ type AgentStart struct {
 
 	Rewound bool `json:"rewound,omitempty"`
 
+	StoppedLoops []AgentLoop `json:"stoppedLoops,omitempty"`
+
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
 	Crew   string `json:"crew,omitempty"`

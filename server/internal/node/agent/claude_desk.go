@@ -19,7 +19,8 @@ const (
 	deskBodyLimit   = 8 << 20
 	permissionEvent = "PermissionRequest"
 	stopEvent       = "Stop"
-	stopPatience    = 5 * time.Second
+	promptEvent     = "UserPromptSubmit"
+	hookPatience    = 5 * time.Second
 )
 
 type desk struct {
@@ -51,7 +52,8 @@ func (d *desk) hooks() map[string]any {
 	asks["onFailure"] = "block"
 	return map[string]any{
 		permissionEvent: []any{map[string]any{"hooks": []any{asks}}},
-		stopEvent:       []any{map[string]any{"hooks": []any{d.hook(stopPatience)}}},
+		stopEvent:       []any{map[string]any{"hooks": []any{d.hook(hookPatience)}}},
+		promptEvent:     []any{map[string]any{"hooks": []any{d.hook(hookPatience)}}},
 	}
 }
 
@@ -75,7 +77,8 @@ type permissionRequest struct {
 	AgentID   string `json:"agent_id"`
 	AgentType string `json:"agent_type"`
 
-	Crons *[]claudeCron `json:"session_crons"`
+	Crons  *[]claudeCron `json:"session_crons"`
+	Prompt string        `json:"prompt"`
 }
 
 type permissionAnswer struct {
@@ -108,6 +111,14 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 		d.run.loops.tell(request.Crons, time.Now())
 		return
 	}
+	if err == nil && request.Event == promptEvent {
+		if d.run.loops.refuses(request.Prompt) {
+			respond(response, refusedByOwner())
+			return
+		}
+		d.run.report.working()
+		return
+	}
 	if err == nil && (request.Event != permissionEvent || request.Tool == "") {
 		err = errors.New("not a permission request")
 	}
@@ -122,8 +133,12 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 	if !isDecided {
 		return
 	}
+	respond(response, answerFor(decision))
+}
+
+func respond(response http.ResponseWriter, answer any) {
 	response.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(response).Encode(answerFor(decision))
+	_ = json.NewEncoder(response).Encode(answer)
 }
 
 func answerFor(decision nodelink.AgentDecision) permissionAnswer {

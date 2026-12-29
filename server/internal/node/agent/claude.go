@@ -95,6 +95,9 @@ func (c claude) launch(run run) (launch, error) {
 
 func (claude) converse(run run, write func(message any) error) conversation {
 	helpers := newClaudeHelpers(run.report)
+	if run.loops == nil {
+		run.loops = &claudeLoops{report: run.report}
+	}
 	if run.requests != nil {
 		run.requests.knows(helpers)
 	}
@@ -114,6 +117,7 @@ type claudeConversation struct {
 	write  func(message any) error
 	tools  map[string]claudeStep
 	spoke  bool
+	isHeld bool
 	goOn   bool
 	resets int64
 	tasks  claudeTasks
@@ -148,6 +152,9 @@ type claudeMessage struct {
 }
 
 func (c *claudeConversation) send(said prompt) error {
+	if !isCommand(said.text) {
+		said.preface = joined(said.preface, c.run.loops.farewell())
+	}
 	content, err := claudeContent(said)
 	if err != nil {
 		return err
@@ -159,6 +166,7 @@ func (c *claudeConversation) send(said prompt) error {
 	c.sawResult, c.sawIdleness = false, false
 	c.goals.goesOn()
 	c.report.working()
+	c.run.loops.expects(content)
 	err = c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: content}})
 	if err != nil {
 		delete(c.unanswered, id)
@@ -310,7 +318,17 @@ func (c *claudeConversation) works() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.sawIdleness = false
-	c.report.working()
+	c.isHeld = len(c.unanswered) == 0 && c.run.loops.hasStopped()
+	if !c.isHeld {
+		c.report.working()
+	}
+}
+
+func (c *claudeConversation) goesOnUnasked() {
+	if c.isHeld {
+		c.isHeld = false
+		c.report.working()
+	}
 }
 
 func (c *claudeConversation) content(event claudeEvent) {
@@ -347,6 +365,7 @@ func (c *claudeConversation) content(event claudeEvent) {
 		case block.Type == "text" && event.Type == "assistant" && event.Parent != nil:
 			c.helpers.says(*event.Parent, block.Text)
 		case block.Type == "text" && event.Type == "assistant":
+			c.goesOnUnasked()
 			c.spoke = true
 			c.run.lands(c.drafts.take(message.ID), func() { c.report.message(block.Text) })
 			c.report.answered(event.place())
@@ -379,6 +398,10 @@ func claudeOutput(content json.RawMessage) string {
 }
 
 func (c *claudeConversation) finish(result claudeResult) {
+	if c.run.loops.wasRefused() {
+		c.isHeld = false
+		return
+	}
 	spoke := c.spoke
 	c.spoke = false
 	c.checks.leave()

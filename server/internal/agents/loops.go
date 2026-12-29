@@ -35,6 +35,7 @@ const (
 type keptLoop struct {
 	nodelink.AgentLoop
 
+	Key      uuid.UUID `json:"key"`
 	Since    time.Time `json:"since"`
 	Run      int64     `json:"run"`
 	Heard    int64     `json:"heard"`
@@ -67,8 +68,15 @@ func (c *change) takeLoops(told *nodelink.AgentLoops) error {
 	if told == nil || c.session.State == stateStopped {
 		return nil
 	}
-	known, loops := keptLoops(c.session), []keptLoop{}
+	known, heard, loops := keptLoops(c.session), []nodelink.AgentLoop{}, []keptLoop{}
 	for _, loop := range told.Items[:min(len(told.Items), nodelink.MostAgentLoops)] {
+		heard = append(heard, storableLoop(loop))
+	}
+	going, err := c.takeStopped(heard)
+	if err != nil {
+		return err
+	}
+	for _, loop := range going {
 		loops = append(loops, c.heardLoop(loop, known))
 	}
 	for _, before := range known {
@@ -80,22 +88,26 @@ func (c *change) takeLoops(told *nodelink.AgentLoops) error {
 }
 
 func (c *change) heardLoop(told nodelink.AgentLoop, known []keptLoop) keptLoop {
-	loop := keptLoop{Since: c.now, Run: c.session.Run, Heard: c.session.LastSequence, AgentLoop: nodelink.AgentLoop{
-		ID:           shorten.To(storable(told.ID), loopIDLimit),
-		Prompt:       shorten.To(storable(told.Prompt), promptLimit),
-		Schedule:     shorten.Line(told.Schedule, scheduleLimit),
-		EverySeconds: max(told.EverySeconds, 0),
-		PacesItself:  told.PacesItself,
-		NextAt:       told.NextAt.UTC(),
-	}}
+	loop := keptLoop{Key: uuid.New(), Since: c.now, Run: c.session.Run, Heard: c.session.LastSequence, AgentLoop: told}
+	if loop.Runs {
+		loop.NextAt = c.now.Add(loopTriesAgain)
+	}
 	if index := slices.IndexFunc(known, loop.isSameAs); index >= 0 {
 		before := known[index]
-		loop.Since, loop.Heard = before.Since, before.Heard
+		loop.Key, loop.Since, loop.Heard = before.Key, before.Since, before.Heard
 		if before.ID == loop.ID && len(before.Prompt) > len(loop.Prompt) {
 			loop.Prompt = before.Prompt
 		}
 	}
 	return loop
+}
+
+func storableLoop(told nodelink.AgentLoop) nodelink.AgentLoop {
+	told.ID = shorten.To(storable(told.ID), loopIDLimit)
+	told.Prompt = shorten.To(storable(told.Prompt), promptLimit)
+	told.Schedule = shorten.Line(told.Schedule, scheduleLimit)
+	told.EverySeconds, told.NextAt = max(told.EverySeconds, 0), told.NextAt.UTC()
+	return told
 }
 
 func (l keptLoop) isSameAs(other keptLoop) bool {
@@ -104,7 +116,7 @@ func (l keptLoop) isSameAs(other keptLoop) bool {
 
 func (c *change) isForgottenByAgent(loop keptLoop) bool {
 	isLost := loop.PacesItself || !loop.Repeats() && !loop.NextAt.After(c.now)
-	return isLost && loop.Run < c.session.Run && loop.Begun == ""
+	return isLost && loop.Run < c.session.Run && loop.Begun == "" && !loop.Runs
 }
 
 func (l keptLoop) messageID(sessionID uuid.UUID) uuid.UUID {
@@ -125,14 +137,14 @@ func (c *change) beginRound(messageID uuid.UUID) (bool, error) {
 	if loop.Repeats() {
 		loop.AgentLoop = loop.After(c.now)
 	} else {
-		loop.NextAt = c.now.Add(loopTriesAgain)
+		loop.NextAt, loop.Runs = c.now.Add(loopTriesAgain), true
 	}
 	return true, c.keepLoops(loops)
 }
 
 func (c *change) stopRounds() error {
 	loops := keptLoops(c.session)
-	return c.keepLoops(slices.DeleteFunc(loops, func(loop keptLoop) bool { return loop.Begun != "" && !loop.Repeats() }))
+	return c.keepLoops(slices.DeleteFunc(loops, func(loop keptLoop) bool { return loop.Runs }))
 }
 
 func (c *change) forgetLoopsFrom(sequence int64) error {
@@ -153,6 +165,7 @@ func (c *change) endWithLoops(state string) error {
 	}
 	for index := range loops {
 		loops[index].Failures++
+		loops[index].Runs = false
 	}
 	if err := c.keepLoops(loops); err != nil {
 		return err
@@ -162,11 +175,16 @@ func (c *change) endWithLoops(state string) error {
 
 func (c *change) endLoops(reason string, isOver func(keptLoop) bool) error {
 	loops := keptLoops(c.session)
-	left := slices.DeleteFunc(slices.Clone(loops), isOver)
-	for range len(loops) - len(left) {
+	left, stopped := []keptLoop{}, keptStopped(c.session)
+	for _, loop := range loops {
+		if !isOver(loop) {
+			left = append(left, loop)
+			continue
+		}
+		stopped = append(stopped, stoppedLoop{AgentLoop: loop.Clipped()})
 		c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Detail: fmt.Sprintf(loopEnded, reason), At: c.now})
 	}
-	return c.keepLoops(left)
+	return errors.Join(c.keepStopped(stopped), c.keepLoops(left))
 }
 
 func (s *Service) runLoops(ctx context.Context) error {
@@ -174,6 +192,10 @@ func (s *Service) runLoops(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list agent sessions with loops: %w", err)
 	}
+	return s.eachAlone(ctx, sessions, s.runLoop)
+}
+
+func (s *Service) eachAlone(ctx context.Context, sessions []uuid.UUID, work func(ctx context.Context, sessionID uuid.UUID) error) error {
 	group := errgroup.Group{}
 	group.SetLimit(deliveriesAtOnce)
 	for _, sessionID := range sessions {
@@ -183,8 +205,8 @@ func (s *Service) runLoops(ctx context.Context) error {
 				return err
 			}
 			defer release()
-			if err := s.runLoop(context.WithoutCancel(ctx), sessionID); err != nil && !errors.Is(err, errUnknownSession) {
-				return fmt.Errorf("begin the next round in session %s: %w", sessionID, err)
+			if err := work(context.WithoutCancel(ctx), sessionID); err != nil && !errors.Is(err, errUnknownSession) {
+				return fmt.Errorf("look after the loops of session %s: %w", sessionID, err)
 			}
 			return nil
 		})

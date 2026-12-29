@@ -88,6 +88,8 @@ func perform(actor actor, script string) {
 			working.background()
 		case "timer":
 			setTimer(actor, rest)
+		case "fires":
+			fire(actor, rest)
 		case "wakes":
 			wake(actor, rest)
 		case "interrupt":

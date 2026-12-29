@@ -1,11 +1,28 @@
 package nodelink
 
-import "time"
+import (
+	"time"
 
-const MostAgentLoops = 50
+	"github.com/xicko/tsynapse/server/internal/shorten"
+)
+
+const (
+	MethodAgentStopLoops = "agent.stopLoops"
+
+	MostAgentLoops = 50
+	LoopClipMark   = "… [+"
+
+	stoppedPromptBytes = 1000
+)
 
 type AgentLoops struct {
 	Items []AgentLoop `json:"items"`
+}
+
+type AgentStopLoops struct {
+	SessionID string      `json:"sessionId"`
+	Run       int64       `json:"run"`
+	Items     []AgentLoop `json:"items"`
 }
 
 type AgentLoop struct {
@@ -15,6 +32,15 @@ type AgentLoop struct {
 	EverySeconds int64     `json:"everySeconds,omitempty"`
 	PacesItself  bool      `json:"pacesItself,omitempty"`
 	NextAt       time.Time `json:"nextAt"`
+	Runs         bool      `json:"runs,omitempty"`
+	Stopped      bool      `json:"stopped,omitempty"`
+}
+
+func (l AgentLoop) Clipped() AgentLoop {
+	if len(l.Prompt) > stoppedPromptBytes {
+		l.Prompt = shorten.Bytes(l.Prompt, stoppedPromptBytes) + LoopClipMark
+	}
+	return l
 }
 
 func (l AgentLoop) Repeats() bool {

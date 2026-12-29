@@ -126,7 +126,8 @@ SET state = $2,
     directory = $37,
     suggested_message = $38,
     rewound = $39,
-    goal = $40,
+    loops = $40,
+    stopped_loops = $41,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
@@ -140,6 +141,11 @@ ORDER BY id;
 -- name: ListRestingAgentSessionsWithLoops :many
 SELECT id FROM agent_sessions
 WHERE loops IS NOT NULL AND state IN ('idle', 'failed')
+ORDER BY id;
+
+-- name: ListAgentSessionsWithUntoldStops :many
+SELECT id FROM agent_sessions
+WHERE stopped_loops @> '[{"told": false}]' AND state NOT IN ('stopped', 'failed')
 ORDER BY id;
 
 -- name: NoteAgentContinuation :exec

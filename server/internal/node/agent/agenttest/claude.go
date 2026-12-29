@@ -82,6 +82,8 @@ type claudeUserMessage struct {
 		Role    string        `json:"role"`
 		Content claudeContent `json:"content"`
 	} `json:"message"`
+
+	fires bool
 }
 
 func runClaude(arguments []string) int {
@@ -259,8 +261,13 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	isAsked, script, answer := message.UUID != "", string(message.Message.Content), ""
 	c.answered, c.ended, c.holds = nil, false, false
 	c.turning.begin()
-	if isAsked {
+	if message.fires {
+		if !c.begins(script) {
+			return
+		}
+	} else if isAsked {
 		c.answered = []string{message.UUID}
+		c.submits(script)
 		var kept string
 		kept, script, answer = c.pursues(script)
 		c.keep(remembered{At: message.UUID, Text: kept, IsAsked: true})

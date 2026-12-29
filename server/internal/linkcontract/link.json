@@ -2243,20 +2243,14 @@
           "state": {
             "type": "string"
           },
-          "title": {
+          "runs": {
+            "type": "boolean"
+          },
+          "schedule": {
             "type": "string"
           },
-          "tools": {
-            "items": {
-              "$ref": "#/components/schemas/AgentMCPTool"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "version": {
-            "type": "string"
+          "stopped": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4266,6 +4260,15 @@
               "null"
             ]
           },
+          "stoppedLoops": {
+            "items": {
+              "$ref": "#/components/schemas/AgentLoop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "suggests": {
             "type": "boolean"
           },
@@ -4332,6 +4335,33 @@
         "required": [
           "sessionId",
           "run"
+        ],
+        "type": "object"
+      },
+      "AgentStopLoops": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentLoop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "run": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "run",
+          "items"
         ],
         "type": "object"
       },
@@ -11521,6 +11551,32 @@
         }
       }
     },
+    "/agent.stopLoops": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStopLoops"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.sync": {
       "post": {
         "requestBody": {
@@ -13544,7 +13600,7 @@
                   "works",
                   "worktree_removed",
                   "would_resize",
-                  "wrong_address"
+                  "… [+"
                 ],
                 "type": "string"
               }
