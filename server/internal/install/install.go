@@ -86,7 +86,11 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 	if !c.isFoundByName() {
 		say("a terminal does not find tsyn by its name here, because %s is not in the PATH. Write the whole path in a command, or add this folder to the PATH", c.programs)
 	}
-	return c.confirmLink(ctx, settings, started, say)
+	if err := c.confirmLink(ctx, settings, started, say); err != nil {
+		return err
+	}
+	c.offerToWake(ctx, output, say)
+	return nil
 }
 
 func (c Computer) isFoundByName() bool {

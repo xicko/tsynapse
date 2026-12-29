@@ -15,6 +15,7 @@ import (
 	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
+	"github.com/xicko/tsynapse/server/internal/node/wake"
 	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
@@ -58,6 +59,8 @@ type Computer struct {
 	patience   time.Duration
 	pause      time.Duration
 	person     func(output io.Writer) (person, bool)
+
+	stopsWaking func(ctx context.Context) []wake.Obstacle
 }
 
 func This() (Computer, error) {
@@ -97,6 +100,8 @@ func This() (Computer, error) {
 		patience:   30 * time.Second,
 		pause:      2 * time.Second,
 		person:     whoeverSits,
+
+		stopsWaking: wake.Obstacles,
 	}
 	if runtime.GOOS == "windows" {
 		computer.programs = filepath.Join(caches, "Programs", folderName)

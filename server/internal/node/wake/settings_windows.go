@@ -39,6 +39,10 @@ func readSettings(_ context.Context, wired *card) []nodelink.WakeCheck {
 	return windowsChecks(windowsHere{}, wired)
 }
 
+func obstaclesHere(wired card) []Obstacle {
+	return windowsObstacles(windowsHere{}, wired)
+}
+
 func (windowsHere) Subkeys(path string) []string {
 	key, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.ENUMERATE_SUB_KEYS)
 	if err != nil {

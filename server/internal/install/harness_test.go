@@ -17,6 +17,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/wake"
 )
 
 const (
@@ -67,6 +68,8 @@ func newMachine(t *testing.T, system string) *machine {
 		patience:   5 * time.Second,
 		pause:      5 * time.Millisecond,
 		person:     func(io.Writer) (person, bool) { return nil, false },
+
+		stopsWaking: func(context.Context) []wake.Obstacle { return nil },
 	}
 	fake.download(t, "the first version")
 	fake.answers["launchctl print gui/501/"+launchdLabel] = notFound

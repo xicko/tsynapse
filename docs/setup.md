@@ -167,6 +167,8 @@ In PowerShell, the options go before the last `}`:
 … 'http://…/api/v1/install.ps1'))) --capabilities battery,wake,adb,power,terminal }
 ```
 
+On Windows, the command also checks whether your other devices can wake the computer over its cable. If a setting prevents it, the command names the setting and offers to change it. Nothing is changed without a yes.
+
 | Capability | What it allows |
 | --- | --- |
 | `battery`, `wake` | show the battery level, and send Wake-on-LAN packets to other devices in the same network |

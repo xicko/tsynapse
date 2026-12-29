@@ -42,22 +42,29 @@ func windowsChecks(system windowsSettings, wired *card) []nodelink.WakeCheck {
 }
 
 func listensForPacket(system windowsSettings, capabilities []byte, id string) nodelink.WakeCheckState {
-	if len(capabilities) <= modernStandby || id == "" {
+	key, setting, isKnown := packetSetting(system, capabilities, id)
+	if !isKnown {
 		return nodelink.WakeCheckUnknown
 	}
-	setting := wakesFromSleep
+	value, _ := system.Text(key, setting)
+	return stateOfSwitch(value)
+}
+
+func packetSetting(system windowsSettings, capabilities []byte, id string) (key, setting string, isKnown bool) {
+	if len(capabilities) <= modernStandby || id == "" {
+		return "", "", false
+	}
+	setting = wakesFromSleep
 	if capabilities[modernStandby] != 0 {
 		setting = wakesFromStandby
 	}
 	for _, name := range system.Subkeys(networkCardsKey) {
 		key := networkCardsKey + `\` + name
-		if found, isKnown := system.Text(key, "NetCfgInstanceId"); !isKnown || !strings.EqualFold(found, id) {
-			continue
+		if found, isThere := system.Text(key, "NetCfgInstanceId"); isThere && strings.EqualFold(found, id) {
+			return key, setting, true
 		}
-		value, _ := system.Text(key, setting)
-		return stateOfSwitch(value)
 	}
-	return nodelink.WakeCheckUnknown
+	return "", "", false
 }
 
 func stateOfSwitch(value string) nodelink.WakeCheckState {
