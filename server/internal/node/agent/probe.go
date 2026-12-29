@@ -128,6 +128,9 @@ func (p probe) control(request map[string]any, result any) error {
 		if told.Response.Subtype != "success" {
 			return refusedWith(told.Response.Error)
 		}
+		if len(told.Response.Answer) == 0 {
+			return nil
+		}
 		return json.Unmarshal(told.Response.Answer, result)
 	}
 	return errors.New("claude ended without an answer")

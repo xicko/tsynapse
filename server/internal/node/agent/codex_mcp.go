@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"regexp"
 	"slices"
@@ -15,6 +16,8 @@ import (
 const (
 	readCodexSettings = "config/read"
 	listCodexServers  = "mcpServerStatus/list"
+	codexLogsIn       = "mcpServer/oauth/login"
+	codexLoggedIn     = "mcpServer/oauthLogin/completed"
 )
 
 var codexServerName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -89,6 +92,44 @@ func (codex) mcpServers(ctx context.Context, program, directory string, off []st
 		servers = append(servers, server)
 	}
 	return tidyMCPServers(servers), nil
+}
+
+func (codex) loginToMCP(ctx context.Context, program, directory string, login *mcpLogin) error {
+	wanted := visit{program: program, folder: directory, patience: mcpLoginPatience, hasOthers: true}
+	return visitCodex(ctx, wanted, nil, func(asked probe) error {
+		var begun struct {
+			Address string `json:"authorizationUrl"`
+		}
+		params := map[string]any{"name": login.name, "timeoutSecs": int(mcpLoginPatience.Seconds())}
+		if err := asked.call(2, codexLogsIn, params, &begun); err != nil {
+			return err
+		}
+		if err := login.open(begun.Address); err != nil {
+			return err
+		}
+		go login.deliver(ctx)
+		return asked.codexLoginEnds(login.name)
+	})
+}
+
+func (p probe) codexLoginEnds(name string) error {
+	for p.lines.Scan() {
+		var told struct {
+			Method string `json:"method"`
+			Params struct {
+				Name string `json:"name"`
+				IsIn bool   `json:"success"`
+			} `json:"params"`
+		}
+		if json.Unmarshal(p.lines.Bytes(), &told) != nil || told.Method != codexLoggedIn || told.Params.Name != name {
+			continue
+		}
+		if !told.Params.IsIn {
+			return errRefused
+		}
+		return nil
+	}
+	return errors.New("codex ended before the login did")
 }
 
 func (s codexMCPSettings) questions(found map[string]nodelink.AgentMCPServer, off []string) []any {

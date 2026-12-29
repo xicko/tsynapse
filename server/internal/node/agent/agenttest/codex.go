@@ -33,6 +33,10 @@ type codexParams struct {
 	TurnID       string `json:"turnId"`
 	LastTurn     string `json:"lastTurnId"`
 	ServerName   string `json:"serverName"`
+	Name         string `json:"name"`
+	BeforeTurn   string `json:"beforeTurnId"`
+	Client       string `json:"clientUserMessageId"`
+	Cursor       string `json:"cursor"`
 
 	Input []codexInput `json:"input"`
 
@@ -149,6 +153,8 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.emit(map[string]any{"id": frame.ID, "result": c.skills(params)})
 	case "config/read":
 		c.emit(map[string]any{"id": frame.ID, "result": codexMCPSettings()})
+	case "mcpServer/oauth/login":
+		c.login(frame, params.Name)
 	case "mcpServerStatus/list":
 		c.listMCP(frame, params.ServerName)
 	case "thread/compact/start":

@@ -2371,6 +2371,61 @@
       "AgentLoop": {
         "additionalProperties": false,
         "properties": {
+          "everySeconds": {
+            "description": "The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Stays the same from round to round",
+            "format": "uuid",
+            "type": "string"
+          },
+          "nextAt": {
+            "description": "When the next round is due. Missing while a round runs after which the agent sets the next",
+            "format": "date-time",
+            "type": "string"
+          },
+          "pacesItself": {
+            "description": "The agent chooses the time of the next round at the end of each one",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "What the agent does in each round, in one line and shortened",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "AgentMCPLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "The page of the server on which the owner logs in. It ends at an address of the computer, which another device cannot open",
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "host"
+        ],
+        "type": "object"
+      },
+      "AgentMCPServer": {
+        "additionalProperties": false,
+        "properties": {
           "enabled": {
             "description": "The next session gets it, as far as the owner decides here",
             "type": "boolean"
@@ -6123,6 +6178,32 @@
         ],
         "type": "object"
       },
+      "BeginAgentMCPLoginInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "provider",
+          "name"
+        ],
+        "type": "object"
+      },
       "BringBackInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -7815,6 +7896,27 @@
         },
         "required": [
           "revision"
+        ],
+        "type": "object"
+      },
+      "EndAgentMCPLoginInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Where the browser arrived at the end of the login",
+            "maxLength": 8192,
+            "minLength": 1,
+            "type": "string"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "address"
         ],
         "type": "object"
       },
@@ -17654,6 +17756,99 @@
           }
         },
         "summary": "Choose how much all agents of a computer may take of its processors together",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-mcp-logins": {
+      "post": {
+        "operationId": "begin-agent-mcp-login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginAgentMCPLoginInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMCPLogin"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Begin to log in to an MCP server on a node. Another login that waits there ends",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-mcp-logins/{loginId}/answer": {
+      "post": {
+        "operationId": "end-agent-mcp-login",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loginId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndAgentMCPLoginInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Hand the end of a login in the browser to the agent that began it",
         "tags": [
           "agents"
         ]

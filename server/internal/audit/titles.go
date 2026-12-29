@@ -52,6 +52,7 @@ var titles = map[string]wording.Text{
 	"agent.hand_over":                    wording.Say("Hand a session over to another agent"),
 	"agent.instructions":                 wording.Say("Change the instructions for agents"),
 	"agent.interrupt":                    wording.Say("Stop the turn of an agent"),
+	"agent.mcp_login":                    wording.Say("Log in to an MCP server"),
 	"agent.mcp_servers":                  wording.Say("Change the MCP servers of agents"),
 	"agent.message":                      wording.Say("Send a message to an agent"),
 	"agent.message.edit":                 wording.Say("Edit a message to an agent"),

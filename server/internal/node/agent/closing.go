@@ -20,6 +20,7 @@ func (e *Executor) Close() {
 	e.limit.stop()
 	e.sites.Shut()
 	e.requests.StopAll()
+	e.mcpLogins.replace(nil)
 	e.leftBehind.scales.Close()
 	e.leftBehind.caches.Close()
 	e.shutDown(e.running(), shutdownReason)

@@ -81,6 +81,8 @@ type claudeOrder struct {
 	Model    string `json:"model"`
 	Paused   *bool  `json:"paused"`
 	Target   string `json:"target_message_uuid"`
+	Server   string `json:"serverName"`
+	Back     string `json:"callbackUrl"`
 	Settings struct {
 		Effort string `json:"effortLevel"`
 	} `json:"settings"`
@@ -150,6 +152,10 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		refusal = "Unsupported control request subtype: get_usage"
 	case order.Subtype == "get_usage":
 		answer = told(usageSuffix, claudeUsage())
+	case order.Subtype == "mcp_authenticate":
+		answer = claudeLogin(order)
+	case order.Subtype == "mcp_oauth_callback_url":
+		refusal = claudeLogsIn(order)
 	case order.Subtype == "mcp_status":
 		answer = c.mcpStatus()
 	case order.Subtype == "get_settings" && !c.dials.stiff:

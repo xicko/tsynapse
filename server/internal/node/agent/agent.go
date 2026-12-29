@@ -94,6 +94,7 @@ type Executor struct {
 	skillAbility   *answers[bool]
 	mcpSearch      *answers[[]nodelink.AgentMCPServer]
 	mcpPatience    mcpPatience
+	mcpLogins      mcpLogins
 	meter          *processes.Meter
 	tokens         *tokens.Book
 	library        *conversations.Library

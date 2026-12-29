@@ -106,6 +106,33 @@ func (claude) mcpServers(ctx context.Context, program, directory string, off []s
 	return tidyMCPServers(found), nil
 }
 
+func (claude) loginToMCP(ctx context.Context, program, directory string, login *mcpLogin) error {
+	arguments, err := claudeMCPProbe(nil)
+	if err != nil {
+		return err
+	}
+	wanted := visit{program: program, folder: directory, arguments: arguments, patience: mcpLoginPatience, hasOthers: true}
+	return wanted.make(ctx, func(asked probe) error {
+		if err := asked.control(map[string]any{"subtype": "initialize"}, &struct{}{}); err != nil {
+			return err
+		}
+		var begun struct {
+			Address string `json:"authUrl"`
+		}
+		if err := asked.control(map[string]any{"subtype": "mcp_authenticate", "serverName": login.name}, &begun); err != nil {
+			return err
+		}
+		if err := login.open(begun.Address); err != nil {
+			return err
+		}
+		address, err := login.returned(ctx)
+		if err != nil {
+			return err
+		}
+		return asked.control(map[string]any{"subtype": "mcp_oauth_callback_url", "serverName": login.name, "callbackUrl": address}, &struct{}{})
+	})
+}
+
 func (s claudeMCPServer) told() nodelink.AgentMCPServer {
 	told := nodelink.AgentMCPServer{
 		Name: s.Name, Title: s.Info.Title, Version: s.Info.Version, State: claudeMCPStates[s.Status], From: claudeMCPScopes[s.Scope], Host: s.Host,

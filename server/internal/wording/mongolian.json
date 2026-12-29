@@ -339,6 +339,7 @@
   "Log in to Tailscale again on %s, or turn off key expiry for it on %s.": "%s дээр Tailscale-д дахин нэвтрэх эсвэл %s хуудсанд түлхүүрийн хугацааг нь унтраана уу.",
   "Log in to Tailscale there again, or turn off key expiry for it on %s.": "Тэнд Tailscale-д дахин нэвтрэх эсвэл %s хуудсанд түлхүүрийн хугацааг нь унтраана уу.",
   "Log in to Tailscale there again.": "Тэнд Tailscale-д дахин нэвтэрнэ үү.",
+  "Log in to an MCP server": "MCP серверт нэвтрэх",
   "Login on %s": "%s дээр нэвтэрлээ",
   "Login through a tunnel on %s": "%s дээр туннелээр нэвтэрлээ",
   "Login with a new key on %s": "%s дээр шинэ түлхүүрээр нэвтэрлээ",

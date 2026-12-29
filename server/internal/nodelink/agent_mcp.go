@@ -1,6 +1,10 @@
 package nodelink
 
-const MethodAgentMCPServers = "agent.mcpServers"
+const (
+	MethodAgentMCPServers   = "agent.mcpServers"
+	MethodAgentMCPLogin     = "agent.mcpLogin"
+	MethodAgentMCPLoginBack = "agent.mcpLoginBack"
+)
 
 const (
 	MCPReady    = "ready"
@@ -32,6 +36,7 @@ const (
 	LongestMCPTitle      = 200
 	LongestMCPToolAbout  = 500
 	LongestMCPServerHost = 255
+	LongestMCPAddress    = 8192
 )
 
 type AgentMCPServersWanted struct {
@@ -64,4 +69,19 @@ type AgentMCPServer struct {
 type AgentMCPServers struct {
 	Servers  []AgentMCPServer `json:"servers"`
 	Complete bool             `json:"complete"`
+}
+
+type AgentMCPLoginWanted struct {
+	Provider string `json:"provider"`
+	Name     string `json:"name"`
+}
+
+type AgentMCPLoginBegun struct {
+	ID      string `json:"id"`
+	Address string `json:"address"`
+}
+
+type AgentMCPLoginBack struct {
+	ID      string `json:"id"`
+	Address string `json:"address"`
 }

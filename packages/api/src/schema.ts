@@ -639,6 +639,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-mcp-logins': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Begin to log in to an MCP server on a node. Another login that waits there ends */
+    readonly post: operations['begin-agent-mcp-login'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-mcp-logins/{loginId}/answer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Hand the end of a login in the browser to the agent that began it */
+    readonly post: operations['end-agent-mcp-login'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-mcp-servers': {
     readonly parameters: {
       readonly query?: never;
@@ -5683,6 +5717,70 @@ export interface components {
       /** @description What the agent does in each round, in one line and shortened */
       readonly prompt: string;
     };
+    readonly AgentMCPLogin: {
+      /** @description The page of the server on which the owner logs in. It ends at an address of the computer, which another device cannot open */
+      readonly address: string;
+      readonly host: string;
+      /** Format: uuid */
+      readonly id: string;
+    };
+    readonly AgentMCPServer: {
+      /** @description The next session gets it, as far as the owner decides here */
+      readonly enabled: boolean;
+      /** @description It comes with something else, so it cannot be turned off here */
+      readonly fixed: boolean;
+      /**
+       * @description Where it comes from when the owner did not add it to the settings of the agent
+       * @enum {string}
+       */
+      readonly from?: 'plugin' | 'account' | 'organization';
+      /** @description Where it is, without its path. Missing for a program on the computer */
+      readonly host?: string;
+      /**
+       * Format: int64
+       * @description How many tools it has beyond those listed
+       */
+      readonly moreTools: number;
+      readonly name: string;
+      /**
+       * @description Why it failed. The text of the program stays on the computer, because it can hold a path or a key
+       * @enum {string}
+       */
+      readonly reason?:
+        | 'no_program'
+        | 'not_runnable'
+        | 'no_key'
+        | 'ended'
+        | 'too_slow'
+        | 'refused'
+        | 'wrong_address'
+        | 'unreachable'
+        | 'other';
+      /**
+       * @description Whether an agent that starts now can use it. login: it waits until the owner logs in
+       * @enum {string}
+       */
+      readonly state: 'ready' | 'off' | 'login' | 'failed';
+      /** @description What the server calls itself */
+      readonly title?: string;
+      readonly tools: readonly components['schemas']['AgentMCPTool'][];
+      readonly version?: string;
+    };
+    readonly AgentMCPServerList: {
+      /** @description False when the computer has more servers than are listed */
+      readonly complete: boolean;
+      readonly items: readonly components['schemas']['AgentMCPServer'][];
+    };
+    readonly AgentMCPTool: {
+      /** @description What the tool says about itself, as plain text. Only Codex tells it */
+      readonly about?: string;
+      /** @description The server says that the tool may destroy something */
+      readonly destructive: boolean;
+      readonly name: string;
+      /** @description The server says that the tool changes nothing */
+      readonly readOnly: boolean;
+      readonly title?: string;
+    };
     readonly AgentMerge: {
       /** @description The command that the project has of its own for a merge */
       readonly command?: components['schemas']['AgentMergeCommand'];
@@ -7369,6 +7467,11 @@ export interface components {
       /** Format: int64 */
       readonly level: number;
     };
+    readonly BeginAgentMCPLoginInputBody: {
+      readonly name: string;
+      readonly nodeId: string;
+      readonly provider: string;
+    };
     readonly BringBackInputBody: {
       readonly folder: string;
       readonly nodeId: string;
@@ -7983,6 +8086,11 @@ export interface components {
       readonly revision: number;
       /** @description The new text, which also replaces the attachments. Empty only together with attachments */
       readonly text?: string;
+    };
+    readonly EndAgentMCPLoginInputBody: {
+      /** @description Where the browser arrived at the end of the login */
+      readonly address: string;
+      readonly nodeId: string;
     };
     readonly EndInputBody: {
       /** @description Ends it without letting it save anything */
@@ -11212,6 +11320,10 @@ export type AgentLoadLimit = components['schemas']['AgentLoadLimit'];
 export type AgentLoadLimitList = components['schemas']['AgentLoadLimitList'];
 export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentLoop = components['schemas']['AgentLoop'];
+export type AgentMcpLogin = components['schemas']['AgentMCPLogin'];
+export type AgentMcpServer = components['schemas']['AgentMCPServer'];
+export type AgentMcpServerList = components['schemas']['AgentMCPServerList'];
+export type AgentMcpTool = components['schemas']['AgentMCPTool'];
 export type AgentMerge = components['schemas']['AgentMerge'];
 export type AgentMergeCommand = components['schemas']['AgentMergeCommand'];
 export type AgentMergeWhenReady = components['schemas']['AgentMergeWhenReady'];
@@ -11303,6 +11415,7 @@ export type Bark = components['schemas']['Bark'];
 export type Battery = components['schemas']['Battery'];
 export type BatteryHistory = components['schemas']['BatteryHistory'];
 export type BatteryMoment = components['schemas']['BatteryMoment'];
+export type BeginAgentMcpLoginInputBody = components['schemas']['BeginAgentMCPLoginInputBody'];
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type BuildCache = components['schemas']['BuildCache'];
@@ -11360,6 +11473,7 @@ export type DiskHistory = components['schemas']['DiskHistory'];
 export type DiskOverTime = components['schemas']['DiskOverTime'];
 export type DiskRoom = components['schemas']['DiskRoom'];
 export type EditMessageInputBody = components['schemas']['EditMessageInputBody'];
+export type EndAgentMcpLoginInputBody = components['schemas']['EndAgentMCPLoginInputBody'];
 export type EndInputBody = components['schemas']['EndInputBody'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
@@ -12866,6 +12980,73 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['ChangedAgentLoadLimit'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'begin-agent-mcp-login': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['BeginAgentMCPLoginInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentMCPLogin'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'end-agent-mcp-login': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly loginId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['EndAgentMCPLoginInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {
