@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.widgets
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.util.SizeF
@@ -36,8 +37,10 @@ class DevicesOfWidgetTest {
   private val test = TestServices()
   private val manager = AppWidgetManager.getInstance(context)
   private var names = listOf("desk", "laptop", "tablet")
+  private var newest = 0
 
   init {
+    shadowOf(manager).setAllowedToBindAppWidgets(true)
     test.hub.respond = { if (it.path.endsWith("/devices")) devices() else null }
   }
 
@@ -55,12 +58,12 @@ class DevicesOfWidgetTest {
   private fun timesAsked() = test.hub.requests.count { it.path.endsWith("/devices") }
 
   private fun add(): Int {
-    val id = shadowOf(manager).createWidget(DevicesWidget::class.java, R.layout.tsynapse_widget)
     val sizes = Bundle().apply {
       putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(300f, 400f)))
     }
-    manager.updateAppWidgetOptions(id, sizes)
-    return id
+    newest += 1
+    assertTrue(manager.bindAppWidgetIdIfAllowed(newest, ComponentName(context, DevicesWidget::class.java), sizes))
+    return newest
   }
 
   private fun refresh() {
