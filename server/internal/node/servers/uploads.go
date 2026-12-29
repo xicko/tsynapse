@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path"
 	"sync"
 	"syscall"
 	"time"
@@ -48,9 +49,17 @@ func (s *sftpSession) Write(full string, one Upload) error {
 		}
 	}
 	if err := errors.Join(err, file.Close()); err != nil {
+		if s.isFullFor(full, one.Size) {
+			return ErrFull
+		}
 		return asProblem(err)
 	}
 	return s.Dress(full, one.Mode, one.Changed)
+}
+
+func (s *sftpSession) isFullFor(full string, size int64) bool {
+	disk, err := s.StatVFS(path.Dir(full))
+	return err == nil && size > 0 && disk.FreeSpace() < uint64(size)
 }
 
 func (s *sftpSession) Dress(full string, mode fs.FileMode, changed time.Time) error {

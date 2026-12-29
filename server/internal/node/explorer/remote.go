@@ -68,7 +68,7 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 		err = servers.ErrUnreachable
 	}
 	known.note(server, err)
-	return answer, err
+	return answer, saidThere(err)
 }
 
 func (r remote) locate(spot nodelink.ExplorerSpot) (string, error) {

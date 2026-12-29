@@ -164,6 +164,8 @@
   "The shared clipboard is off. Turn it on in the app, under Copied.": "Хуваалцсан clipboard унтраалттай байна. Аппын “Хуулсан” хэсэгт асаана уу.",
   "The simulated phone did not show its screen.": "Загварчилсан утас дэлгэцээ харуулсангүй.",
   "it did not arrive whole, so it was not kept": "бүрэн ирээгүй тул хадгалсангүй",
+  "the server could not do it": "сервер үүнийг хийж чадсангүй",
+  "the server does not allow it": "сервер үүнийг зөвшөөрөхгүй байна",
   "the server has no free space left": "сервер дээр сул зай үлдсэнгүй",
   "the template does not exist": "ийм загвар алга",
   "The worktree of this session was removed, so there are no files to continue with.": "Энэ session-ийн worktree устгагдсан тул үргэлжлүүлэх файл алга.",

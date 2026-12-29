@@ -39,6 +39,7 @@ func askAgain[Answer any](l line, do func(far remote, hasTried bool) (Answer, er
 	for tries := 1; ; tries++ {
 		told, err := onServer(l.ctx, l.book, l.spot, func(far remote) (given, error) {
 			answer, err := do(far, tries > 1)
+			err = saidThere(err)
 			if stateOf(err) != "" {
 				return given{}, err
 			}

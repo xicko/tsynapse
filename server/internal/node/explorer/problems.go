@@ -56,6 +56,8 @@ var (
 	errNotStored    = nodelink.Errorf(nodelink.CodeExplorerFailed, "this computer could not store the server")
 	errNoLink       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "a link stays where it is, because it leads nowhere on another computer")
 	errNotWhole     = nodelink.Errorf(nodelink.CodeExplorerFailed, "it did not arrive whole, so it was not kept")
+	errDeniedThere  = nodelink.Errorf(nodelink.CodeExplorerDenied, "the server does not allow it")
+	errFailedThere  = nodelink.Errorf(nodelink.CodeExplorerFailed, "the server could not do it")
 	errNotRead      = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
 )
 
@@ -64,6 +66,17 @@ func asNewName(err error) error {
 		return errBadName
 	}
 	return err
+}
+
+func saidThere(err error) error {
+	switch explained(err) {
+	case errDenied:
+		return errors.Join(errDeniedThere, err)
+	case errNotRead:
+		return errors.Join(errFailedThere, err)
+	default:
+		return err
+	}
 }
 
 func explained(err error) error {

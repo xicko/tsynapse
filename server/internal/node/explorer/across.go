@@ -58,7 +58,7 @@ func (a arriving) Read(into []byte) (int, error) {
 	count, err := a.part.Read(into)
 	a.goesOn()
 	if err != nil && !errors.Is(err, io.EOF) {
-		err = servers.Problem(err)
+		err = saidThere(servers.Problem(err))
 	}
 	return count, err
 }
@@ -76,12 +76,12 @@ func (f farShelf) Read(name string, seen fs.FileInfo) (io.ReadCloser, error) {
 	file, err := way.Open(f.At(name))
 	if err != nil {
 		way.end()
-		return nil, servers.Problem(err)
+		return nil, saidThere(servers.Problem(err))
 	}
 	part, err := file.Part(0, seen.Size())
 	if err != nil {
 		defer way.end()
-		return nil, errors.Join(servers.Problem(err), file.Close())
+		return nil, errors.Join(saidThere(servers.Problem(err)), file.Close())
 	}
 	return arriving{transfer: way, file: file, part: part}, nil
 }
@@ -105,7 +105,7 @@ func (f farShelf) Write(name string, one servers.Upload) error {
 	}
 	defer way.end()
 	one.Content = leaving{transfer: way, content: one.Content}
-	return way.Write(f.At(name), one)
+	return saidThere(way.Write(f.At(name), one))
 }
 
 type carried struct {
