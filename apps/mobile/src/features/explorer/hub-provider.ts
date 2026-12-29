@@ -1,5 +1,6 @@
 import type { Api } from '@tsynapse/api';
 
+import { newId } from '@/features/files/transfers/transfer';
 import { unwrap } from '@/hub/unwrap';
 
 import { mostInPage, startsLargest, type Explorer } from './provider';
@@ -19,5 +20,23 @@ export const explorerOfHub = (api: Api): Explorer => ({
   },
   look: (spot, signal) =>
     unwrap(api.GET('/explorer/entry', { params: { query: { ...spot } }, signal })),
+  changes: {
+    makeFolder: (at, name) => unwrap(api.POST('/explorer/folders', { body: { at, name } })),
+    rename: (at, name) => unwrap(api.POST('/explorer/renames', { body: { at, name } })),
+    start: (job) => {
+      const header = { 'Idempotency-Key': newId('request') };
+      return unwrap(
+        api.POST('/explorer/jobs', { params: { header }, body: { whenThere: 'ask', ...job } }),
+      );
+    },
+    jobs: async (deviceId, signal) => {
+      const query = { deviceId };
+      return (await unwrap(api.GET('/explorer/jobs', { params: { query }, signal }))).items;
+    },
+    undo: (deviceId, jobId) => {
+      const params = { query: { deviceId }, path: { jobId } };
+      return unwrap(api.POST('/explorer/jobs/{jobId}/undo', { params }));
+    },
+  },
   thumbnail: undefined,
 });

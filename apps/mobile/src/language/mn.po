@@ -734,6 +734,11 @@ msgstr "{count, plural, one {# компьютерийг харсан} other {# �
 msgid "{count, plural, one {Delete # file?} other {Delete # files?}}"
 msgstr "{count, plural, one {# файл устгах уу?} other {# файл устгах уу?}}"
 
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "{count, plural, one {Delete # item?} other {Delete # items?}}"
+msgstr "{count, plural, one {# зүйлийг устгах уу?} other {# зүйлийг устгах уу?}}"
+
 #: apps/mobile/src/features/files/transfers/transfer-news.ts
 msgid "{count, plural, one {Fetching # file, {percent}%} other {Fetching # files, {percent}%}}"
 msgstr "{count, plural, one {# файл татаж байна, {percent}%} other {# файл татаж байна, {percent}%}}"
@@ -1214,6 +1219,21 @@ msgstr "{ignoredCount, plural, one {Git {names}-г алгасдаг тул ям�
 #: apps/mobile/src/features/pages/page-computer-rows.tsx
 msgid "{inUseNow}, a message opens it"
 msgstr "{inUseNow}, мессеж дээр дарж нээнэ"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {# item deleted} other {# items deleted}}"
+msgstr "{itemCount, plural, one {# зүйлийг устгалаа} other {# зүйлийг устгалаа}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {# item is back} other {# items are back}}"
+msgstr "{itemCount, plural, one {# зүйлийг буцаалаа} other {# зүйлийг буцаалаа}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {# item is in the trash} other {# items are in the trash}}"
+msgstr "{itemCount, plural, one {# зүйлийг хогийн саванд хийлээ} other {# зүйлийг хогийн саванд хийлээ}}"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "{job} fails"
@@ -1886,6 +1906,11 @@ msgstr "{port}, та бичсэн"
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "{problemAfterWhen}"
 msgstr "“{problemAfterWhen}” гэсэн асуудал гарахад"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{problemCount, plural, one {# item stayed where it was} other {# items stayed where they were}}"
+msgstr "{problemCount, plural, one {# зүйл байрандаа үлдлээ} other {# зүйл байрандаа үлдлээ}}"
 
 #: apps/mobile/src/features/devices/running/end-program.ts
 msgid "{processes, plural, one {All # of its processes end.} other {All # of its processes end.}}"
@@ -6603,9 +6628,10 @@ msgstr "Одооноос тоолно. Дуусмагц агент зогсож,
 msgid "Crates that Cargo downloaded"
 msgstr "Cargo-гийн татсан crate-ууд"
 
-#: apps/mobile/src/features/agents/owner-key/with-owner-key.tsx
-msgid "Create a new key"
-msgstr "Шинэ түлхүүр үүсгэх"
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
+#, fuzzy
+msgid "Create"
+msgstr "Үүсгэх"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Create job"
@@ -6728,6 +6754,7 @@ msgstr "Үндсэн модель"
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx
 #: apps/mobile/src/features/clipboard/search-row.tsx
+#: apps/mobile/src/features/explorer/use-changes.ts
 #: apps/mobile/src/features/files/entry-actions.tsx
 #: apps/mobile/src/features/files/use-chosen-entries.ts
 #: apps/mobile/src/features/files/use-entry-menu.ts
@@ -6746,6 +6773,11 @@ msgstr "Үндсэн модель"
 #: apps/mobile/src/features/tags/tag-row.tsx
 msgid "Delete"
 msgstr "Устгах"
+
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Delete “{name}”?"
+msgstr "“{name}”-г устгах уу?"
 
 #: apps/mobile/src/features/notifications/notification-menu.ts
 #: apps/mobile/src/features/notifications/notification-row.tsx
@@ -6918,6 +6950,7 @@ msgstr "Компьютерийн апп"
 #: apps/mobile/src/components/app-error-boundary.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
+#: apps/mobile/src/features/explorer/folder-list.tsx
 #: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Details"
@@ -7479,6 +7512,7 @@ msgid "Enter a minute from 0 to 59."
 msgstr "Минутыг 0-ээс 59 хүртэлх тоогоор оруулна уу."
 
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
 msgid "Enter a name."
 msgstr "Нэр оруулна уу."
@@ -8001,6 +8035,11 @@ msgstr "Энэ дэлгэцэд тааруулах"
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
 msgid "Folder"
 msgstr "Фолдер"
+
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
+#, fuzzy
+msgid "Folder created"
+msgstr "Фолдер үүсгэлээ"
 
 #: apps/mobile/src/features/settings/open-receive-folder.tsx
 #: apps/mobile/src/features/settings/receive-folder.tsx
@@ -10739,9 +10778,10 @@ msgstr "{name}-г харах"
 msgid "Look at Bubbles in the notification settings of tsynapse."
 msgstr "tsynapse-ийн мэдэгдлийн тохиргооноос Бөмбөлгийг шалгана уу."
 
-#: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "Look at the changes and undo the rest there."
-msgstr "Өөрчлөлтүүдийг хараад үлдсэнийг нь тэндээс буцаана уу."
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Look at it, then select again."
+msgstr "Дахин хараад, дахин сонгоно уу."
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "Look at the folder .claude/skills there."
@@ -11328,6 +11368,11 @@ msgstr "{title}: урагшлуулах"
 msgid "Move to a project"
 msgstr "Төсөл рүү зөөх"
 
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Move to the trash"
+msgstr "Хогийн саванд хийх"
+
 #: apps/mobile/src/features/agents/changes/file-fold.tsx
 #: apps/mobile/src/features/agents/projects/move-session-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/steps/diff-view.tsx
@@ -11374,6 +11419,7 @@ msgstr "Миний сануулга"
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/folders/folder-sheet.tsx
@@ -11542,6 +11588,8 @@ msgstr "Шинэ төхөөрөмж, нэвтрэлт, терминал, ута�
 msgid "New file"
 msgstr "Шинэ файл"
 
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
+#: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/folders/folders-tab.tsx
 msgid "New folder"
 msgstr "Шинэ фолдер"
@@ -12849,6 +12897,12 @@ msgstr "Хадгалах зүйл алга"
 msgid "Nothing was added"
 msgstr "Юу ч нэмэгдсэнгүй"
 
+#: apps/mobile/src/features/explorer/job-watch.tsx
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Nothing was brought back"
+msgstr "Юу ч буцаагдсангүй"
+
 #: apps/mobile/src/features/folders/folder-queries.ts
 msgid "Nothing was changed"
 msgstr "Юу ч өөрчлөгдөөгүй"
@@ -12856,6 +12910,12 @@ msgstr "Юу ч өөрчлөгдөөгүй"
 #: apps/mobile/src/features/settings/use-desktop-action.ts
 msgid "Nothing was changed."
 msgstr "Юу ч өөрчлөгдөөгүй."
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Nothing was deleted"
+msgstr "Юу ч устсангүй"
 
 #: apps/mobile/src/features/remote/apps.ts
 msgid "Nothing was done with {name}"
@@ -15115,6 +15175,8 @@ msgstr "Дууссаныг нь устгана"
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
 #: apps/mobile/src/features/devices/device-settings.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
+#: apps/mobile/src/features/explorer/use-changes.ts
 msgid "Rename"
 msgstr "Нэр өөрчлөх"
 
@@ -15129,6 +15191,7 @@ msgstr "Төслийн нэрийг өөрчлөх"
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-name-sheet.tsx
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 msgid "Renamed"
 msgstr "Нэрийг өөрчиллөө"
 
@@ -15555,6 +15618,7 @@ msgstr "Бямба"
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/devices/config-form.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/later/later-sheet.tsx
@@ -15824,6 +15888,7 @@ msgid "Seen {timeAgo}"
 msgstr "{timeAgo} харагдсан"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
+#: apps/mobile/src/features/explorer/use-changes.ts
 #: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Select"
@@ -15838,6 +15903,11 @@ msgstr "Хэсгийг сонгох"
 #: apps/mobile/src/selection/selection-bar.tsx
 msgid "Select all"
 msgstr "Бүгдийг сонгох"
+
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Select at most {mostChosen}, or all of them."
+msgstr "Хамгийн ихдээ {mostChosen}-г, эсвэл бүгдийг нь сонгоно уу."
 
 #: apps/mobile/src/features/remote/phone-choices.ts
 msgid "Select device"
@@ -18162,9 +18232,10 @@ msgstr "томорсон фолдер"
 msgid "The folder that was made for this question is deleted, too, with every file in it. Files in other places stay as they are."
 msgstr "Энэ асуултад зориулж үүсгэсэн фолдер доторх бүх файлтайгаа устана. Бусад газрын файл хэвээрээ үлдэнэ."
 
-#: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "The folder was not compared right when a turn began or ended, for example because it is large."
-msgstr "Ээлж эхлэх эсвэл дуусах үед нь фолдерыг харьцуулж амжаагүй. Жишээ нь, фолдер том бол ингэдэг."
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
+#, fuzzy
+msgid "The folder was not created"
+msgstr "Фолдер үүссэнгүй"
 
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 msgid "The folders did not load. Type the full path of one."
@@ -18551,6 +18622,7 @@ msgstr "Эрхийн дээд хязгаар"
 
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-name-sheet.tsx
+#: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 msgid "The name was not saved"
 msgstr "Нэрийг хадгалж чадсангүй"
 
@@ -19229,6 +19301,11 @@ msgstr "Эдгээр нь эхний {bytes}. Үлдсэнийг харахын 
 msgid "These are the Git worktrees in its folders for agents."
 msgstr "Эдгээр нь агентын фолдерууд дахь Git worktree-үүд."
 
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "These are too many at once"
+msgstr "Нэг дор хэт олон байна"
+
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 msgid "These came without a package manager, so the command below leaves them out."
 msgstr "Эдгээрийг багцын менежер ашиглалгүй суулгасан тул доорх command-д оруулаагүй."
@@ -19315,6 +19392,7 @@ msgid "This browser"
 msgstr "Энэ хөтөч"
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
+#: apps/mobile/src/features/explorer/use-changes.ts
 msgid "This cannot be undone."
 msgstr "Үүнийг буцаах боломжгүй."
 
@@ -19517,6 +19595,11 @@ msgstr "Энэ файл алга болсон"
 msgid "This file was changed or deleted since you chose it."
 msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
 
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "This folder has changed"
+msgstr "Энэ фолдер өөрчлөгдсөн байна"
+
 #: apps/mobile/src/features/explorer/folder-list.tsx
 #, fuzzy
 msgid "This folder is empty"
@@ -19651,6 +19734,11 @@ msgstr "энэ модельд Автомат горим алга"
 msgid "This model has no Auto."
 msgstr "Энэ модельд Автомат горим алга."
 
+#: apps/mobile/src/features/explorer/troubles.ts
+#, fuzzy
+msgid "This name is taken here."
+msgstr "Ийм нэр энд аль хэдийн байна."
+
 #: apps/mobile/src/features/files/upload-sheet.tsx
 msgid "This needs {needed}, and the hub has {free} free."
 msgstr "Үүнд {needed} хэрэгтэй, хабад {free} сул байна."
@@ -19749,6 +19837,11 @@ msgstr "Энэ утас холболтгүй байна."
 #: apps/mobile/src/features/agents/attachments/prepare.ts
 msgid "This picture cannot be read here. Save it as JPEG or PNG and add that."
 msgstr "Энэ зургийг энд уншиж чадахгүй. JPEG эсвэл PNG болгон хадгалаад нэмнэ үү."
+
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "This place has no trash, so this cannot be undone."
+msgstr "Энэ байршилд хогийн сав байхгүй тул буцаах боломжгүй."
 
 #: apps/mobile/src/features/explorer/troubles.ts
 #, fuzzy
@@ -20661,6 +20754,7 @@ msgstr "Доогуур зураас"
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #: apps/mobile/src/features/agents/todos/use-settling.ts
+#: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/panel/panel-strips.tsx
 #: apps/mobile/src/features/remote/command-history-sheet.tsx

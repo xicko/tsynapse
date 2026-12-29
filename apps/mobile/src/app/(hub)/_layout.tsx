@@ -15,6 +15,7 @@ import { WaysToSend } from '@/features/clipboard/ways-to-send';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
+import { JobWatch } from '@/features/explorer/job-watch';
 import { allPlaces, folderIdOf } from '@/features/explorer/spot';
 import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
@@ -209,6 +210,7 @@ export default function HubLayout() {
           <HearsPage>
             <TransferRunner />
             <NoteRunner />
+            <JobWatch />
             <UnsentAnswers />
             <LeftRecordings />
             <ConnectionWatch>

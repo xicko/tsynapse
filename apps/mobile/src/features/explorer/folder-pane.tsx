@@ -7,14 +7,18 @@ import { PageColumn } from '@/components/page-column';
 import { useSettled } from '@/components/use-settled';
 import { QueryView } from '@/queries/query-view';
 
+import { SelectionBar } from '@/selection/selection-bar';
+
 import { useFolder, usePlaces } from './explorer-queries';
 import { FolderBar, FolderPath } from './folder-head';
 import { FolderList } from './folder-list';
 import { useFolderLookStore } from './folder-look';
 import { openAllFilesAccess } from './phone-provider';
 import type { Place } from './provider';
-import { here, type Spot } from './spot';
+import { here as thisPhone, type Spot } from './spot';
 import { TroubleState } from './trouble-state';
+import { useFolderChanges } from './use-changes';
+import { useFolderChoice } from './use-folder-choice';
 import { mayStillShow, placeIsGone, troubleOf, troubleOfPlace } from './troubles';
 
 type WaysProps = {
@@ -38,14 +42,20 @@ function useFolderHere(spot: Spot, place: Place) {
   const hidden = useFolderLookStore((state) => state.hidden);
   const [typed, setTyped] = useState<string>();
   const search = useSettled((typed ?? '').trim());
-  const folder = useFolder({ spot, sort, hidden, search }, place.state === 'ready');
-  return { ...folder, typed, setTyped, search };
+  const wish = { spot, sort, hidden, search };
+  const { rows, folder, hasMore } = useFolder(wish, place.state === 'ready');
+  const { entries = [], total = 0, mark, canWrite = false } = folder ?? {};
+  const choice = useFolderChoice({ wish, entries, total, mark, hasMore });
+  const changes = useFolderChanges(spot, place, { canWrite, choice });
+  return { rows, total: folder?.total, typed, setTyped, search, choice, changes };
 }
 
 type OpenPlaceProps = WaysProps & { readonly place: Place; readonly onRetry: () => void };
 
 function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: OpenPlaceProps) {
-  const { rows, total, typed, setTyped, search } = useFolderHere(spot, place);
+  const here = useFolderHere(spot, place);
+  const { rows, total, typed, setTyped, search, changes } = here;
+  const { selection } = here.choice;
   const view = useFolderLookStore((state) => state.view);
   const ofPlace = troubleOfPlace(place);
   const ofFolder = rows.data && mayStillShow(rows.error) ? undefined : troubleOf(rows.error);
@@ -55,15 +65,34 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
       <PageColumn kind="list" pt="$1" {...(view === 'grid' ? { maxW: '100%' } : {})}>
         <FolderPath place={place} spot={spot} onUp={onUp} onPlaces={onPlaces} />
         {trouble ? null : (
-          <FolderBar total={total} typed={typed} onType={setTyped} onBeside={onBeside} />
+          <FolderBar
+            total={total}
+            typed={typed}
+            onType={setTyped}
+            onBeside={onBeside}
+            onNewFolder={changes.makeFolder}
+            instead={
+              selection.choosing ? (
+                <SelectionBar selection={selection} actions={changes.actions} />
+              ) : undefined
+            }
+          />
         )}
       </PageColumn>
       {trouble ? (
         <TroubleState trouble={trouble} onRetry={ofPlace ? onRetry : () => void rows.refetch()}>
-          <AllowHere place={place} isHere={spot.deviceId === here} />
+          <AllowHere place={place} isHere={spot.deviceId === thisPhone} />
         </TroubleState>
       ) : (
-        <FolderList spot={spot} query={rows} search={search} view={view} onOpen={onOpen} />
+        <FolderList
+          spot={spot}
+          query={rows}
+          search={search}
+          view={view}
+          selection={selection}
+          changes={changes}
+          onOpen={onOpen}
+        />
       )}
     </YStack>
   );

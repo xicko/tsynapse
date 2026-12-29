@@ -27,8 +27,7 @@ type SelectionBarProps = {
 };
 
 export function SelectionBar({ selection, actions }: SelectionBarProps) {
-  const { ids, hasAll, chooseAll, clear } = selection;
-  const count = ids.length;
+  const { count, hasAll, chooseAll, clear } = selection;
   useSelectionKeys({
     clear,
     chooseAll,

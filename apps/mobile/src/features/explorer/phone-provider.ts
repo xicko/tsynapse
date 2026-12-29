@@ -25,6 +25,7 @@ export const explorerOfPhone: Explorer | undefined = ofPhone
         return told(ofPhone.list({ ...request, ...more }));
       },
       look: ({ placeId, path }) => told(ofPhone.look(placeId, path)),
+      changes: undefined,
       thumbnail: ({ placeId, path }) => told(ofPhone.thumbnail(placeId, path)),
     }
   : undefined;

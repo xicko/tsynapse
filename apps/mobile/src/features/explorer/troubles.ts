@@ -10,6 +10,7 @@ const onThePhone = 'explorer.';
 
 const statuses: Readonly<Record<string, number>> = {
   missing: 404,
+  exists: 409,
   stale: 409,
   denied: 403,
   gone: 410,
@@ -28,6 +29,17 @@ export function toldLikeTheHub(error: unknown): unknown {
   const word = code.slice(onThePhone.length).replaceAll('_', '-');
   const detail = error instanceof Error ? error.message : '';
   return new ApiError(statuses[word] ?? 502, { type: `${kind}${word}`, detail });
+}
+
+export function toldAtTheName(error: unknown): unknown {
+  const code = codeOf(error);
+  if (!(error instanceof ApiError) || !(code === 'exists' || code === 'bad-name')) return error;
+  const message = code === 'exists' ? t`This name is taken here.` : sentence(error.message);
+  return new ApiError(error.status, {
+    ...error.problem,
+    type: `${kind}${code}`,
+    errors: [{ location: 'body.name', message }],
+  });
 }
 
 export type Trouble = {

@@ -41,6 +41,9 @@ export const sheets = {
   'device-name-sheet': lateSheet(
     async () => (await import('@/features/devices/device-name-sheet')).DeviceNameSheet,
   ),
+  'entry-name-sheet': lateSheet(
+    async () => (await import('@/features/explorer/entry-name-sheet')).EntryNameSheet,
+  ),
   'entry-sheet': lateSheet(
     async () => (await import('@/features/explorer/entry-sheet')).EntrySheet,
   ),

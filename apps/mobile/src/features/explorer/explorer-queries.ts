@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { withRows } from '@/queries/with-data';
@@ -9,7 +14,8 @@ import type { Entry, Explorer, FolderPage, FolderWish } from './provider';
 import { here, type Spot } from './spot';
 import { codeOf } from './troubles';
 
-const keys = {
+export const explorerKeys = {
+  jobs: (deviceId: string) => ['explorer', deviceId, 'jobs'] as const,
   places: (deviceId: string) => ['explorer', deviceId, 'places'] as const,
   folder: ({ spot, ...rest }: FolderWish) =>
     ['explorer', spot.deviceId, 'folder', spot.placeId, spot.path, rest] as const,
@@ -19,7 +25,14 @@ const keys = {
     ['explorer', deviceId, 'thumbnail', placeId, path, changedAt] as const,
 };
 
-function useExplorerOf(deviceId: string): Explorer {
+export async function readAgain(queryClient: QueryClient, deviceId: string): Promise<void> {
+  const parts = ['folder', 'places', 'entry'];
+  await Promise.all(
+    parts.map((part) => queryClient.invalidateQueries({ queryKey: ['explorer', deviceId, part] })),
+  );
+}
+
+export function useExplorerOf(deviceId: string): Explorer {
   const { api } = useHub();
   return deviceId === here && explorerOfPhone ? explorerOfPhone : explorerOfHub(api);
 }
@@ -27,7 +40,7 @@ function useExplorerOf(deviceId: string): Explorer {
 export function usePlaces(deviceId: string) {
   const explorer = useExplorerOf(deviceId);
   return useQuery({
-    queryKey: keys.places(deviceId),
+    queryKey: explorerKeys.places(deviceId),
     queryFn: ({ signal }) => explorer.places(deviceId, signal),
     staleTime: 0,
   });
@@ -39,12 +52,13 @@ const inOne = ({ pages }: Pages) => ({
   entries: pages.flatMap(({ items }) => items),
   total: pages[0]?.total ?? 0,
   canWrite: pages[0]?.canWrite ?? false,
+  mark: pages[0]?.mark,
 });
 
 export function useFolder(wish: FolderWish, isReady: boolean) {
   const explorer = useExplorerOf(wish.spot.deviceId);
   const query = useInfiniteQuery({
-    queryKey: keys.folder(wish),
+    queryKey: explorerKeys.folder(wish),
     queryFn: ({ pageParam, signal }) => explorer.list(wish, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page: FolderPage) => page.nextCursor,
@@ -74,14 +88,15 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
       },
       data?.entries,
     ),
-    total: data?.total,
+    folder: data,
+    hasMore: hasNextPage,
   };
 }
 
 export function useEntry(spot: Spot) {
   const explorer = useExplorerOf(spot.deviceId);
   return useQuery({
-    queryKey: keys.entry(spot),
+    queryKey: explorerKeys.entry(spot),
     queryFn: ({ signal }) => explorer.look(spot, signal),
     staleTime: 0,
   });
@@ -90,7 +105,7 @@ export function useEntry(spot: Spot) {
 export function useThumbnail(spot: Spot, { hasThumbnail, changedAt }: Entry): string | undefined {
   const { thumbnail } = useExplorerOf(spot.deviceId);
   const { data } = useQuery({
-    queryKey: keys.thumbnail(spot, changedAt),
+    queryKey: explorerKeys.thumbnail(spot, changedAt),
     queryFn: () => thumbnail?.(spot) ?? null,
     staleTime: Infinity,
     gcTime: 60_000,

@@ -1,4 +1,4 @@
-import type { ExplorerDetails, ExplorerEntry, ExplorerPlace } from '@tsynapse/api';
+import type { ExplorerDetails, ExplorerEntry, ExplorerJob, ExplorerPlace } from '@tsynapse/api';
 
 import type { Answer } from '@/hub/unwrap';
 
@@ -7,6 +7,7 @@ import type { Spot } from './spot';
 export type Place = Answer<ExplorerPlace>;
 export type Entry = Answer<ExplorerEntry>;
 export type EntryDetails = Answer<ExplorerDetails>;
+export type Job = Omit<Answer<ExplorerJob>, 'deviceId'>;
 export type EntryOrder = 'name' | 'changed' | 'size' | 'kind';
 
 export type FolderWish = {
@@ -20,7 +21,34 @@ export type FolderPage = {
   readonly items: readonly Entry[];
   readonly total: number;
   readonly nextCursor?: string;
+  readonly mark?: string;
   readonly canWrite: boolean;
+};
+
+type ItemOfHost = { readonly placeId: string; readonly path: string };
+
+export type ChosenEntries =
+  | { readonly items: readonly ItemOfHost[] }
+  | {
+      readonly allIn: ItemOfHost & {
+        readonly hidden: boolean;
+        readonly search?: string;
+        readonly except: readonly string[];
+        readonly mark: string;
+      };
+    };
+
+export type NewJob = ChosenEntries & {
+  readonly deviceId: string;
+  readonly kind: 'trash' | 'delete';
+};
+
+export type Changes = {
+  readonly makeFolder: (at: Spot, name: string) => Promise<Entry>;
+  readonly rename: (at: Spot, name: string) => Promise<Entry>;
+  readonly start: (job: NewJob) => Promise<Job>;
+  readonly jobs: (deviceId: string, signal: AbortSignal) => Promise<readonly Job[]>;
+  readonly undo: (deviceId: string, jobId: string) => Promise<Job>;
 };
 
 export type Explorer = {
@@ -31,6 +59,7 @@ export type Explorer = {
     signal: AbortSignal,
   ) => Promise<FolderPage>;
   readonly look: (spot: Spot, signal: AbortSignal) => Promise<EntryDetails>;
+  readonly changes: Changes | undefined;
   readonly thumbnail: ((spot: Spot) => Promise<string | null>) | undefined;
 };
 

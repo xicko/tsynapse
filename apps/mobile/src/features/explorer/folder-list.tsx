@@ -1,9 +1,12 @@
 import { t } from '@lingui/core/macro';
+import { Info } from '@tamagui/lucide-icons';
 import { scale } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 
 import { GroupedList } from '@/queries/grouped-list';
 import { QueryList } from '@/queries/query-list';
+import { selectionMenu } from '@/selection/selection-bar';
+import type { Selection } from '@/selection/use-selection';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { EntryRow, EntryTile } from './entry-look';
@@ -11,6 +14,7 @@ import type { useFolder } from './explorer-queries';
 import type { FolderView } from './folder-look';
 import type { Entry } from './provider';
 import { joined, keyOf, opensAsFolder, type Spot } from './spot';
+import type { FolderChanges } from './use-changes';
 
 const tileWidth = 104;
 
@@ -19,10 +23,20 @@ type FolderListProps = {
   readonly query: ReturnType<typeof useFolder>['rows'];
   readonly search: string;
   readonly view: FolderView;
+  readonly selection: Selection;
+  readonly changes: FolderChanges;
   readonly onOpen: (spot: Spot) => void;
 };
 
-export function FolderList({ spot, query, search, view, onOpen }: FolderListProps) {
+export function FolderList({
+  spot,
+  query,
+  search,
+  view,
+  selection,
+  changes,
+  onOpen,
+}: FolderListProps) {
   const empty = search
     ? {
         title: t`No file found`,
@@ -39,11 +53,22 @@ export function FolderList({ spot, query, search, view, onOpen }: FolderListProp
   };
   const propsOf = (entry: Entry) => {
     const own = { ...spot, path: joined(spot.path, entry.name) };
+    const row = [entry.name];
+    const seeDetails = () => void openSheet('entry-sheet', { spot: own });
+    const changing = changes.menuOf(entry);
+    const details = { name: 'details', label: t`Details`, icon: Info, run: seeDetails };
     return {
       entry,
       spot: own,
-      onOpen: () =>
-        opensAsFolder(entry) ? onOpen(own) : void openSheet('entry-sheet', { spot: own }),
+      chosen: selection.isChosen(row),
+      actions: selection.choosing
+        ? selectionMenu(selection, changes.actions)
+        : [details, ...changing],
+      onPress: (event: unknown) => {
+        if (changing.length > 0 && selection.takesPress(event, row)) return;
+        if (opensAsFolder(entry)) onOpen(own);
+        else seeDetails();
+      },
     };
   };
   if (view === 'grid') {

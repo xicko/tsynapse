@@ -1,7 +1,24 @@
 import { plural, t } from '@lingui/core/macro';
-import { ArrowDownUp, Columns2, EyeOff, LayoutGrid, List, Search } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal, SearchField, showMenu, type MenuItem } from '@tsynapse/ui';
+import {
+  ArrowDownUp,
+  Columns2,
+  EyeOff,
+  FolderPlus,
+  LayoutGrid,
+  List,
+  Search,
+} from '@tamagui/lucide-icons';
+import {
+  Button,
+  IconButton,
+  Reveal,
+  SearchField,
+  showMenu,
+  Swap,
+  type MenuItem,
+} from '@tsynapse/ui';
 import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
+import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { useFolderLookStore } from './folder-look';
@@ -41,9 +58,18 @@ type FolderBarProps = {
   readonly typed: string | undefined;
   readonly onType: (typed: string | undefined) => void;
   readonly onBeside: (() => void) | undefined;
+  readonly onNewFolder: (() => void) | undefined;
+  readonly instead: ReactNode;
 };
 
-export function FolderBar({ total, typed, onType, onBeside }: FolderBarProps) {
+export function FolderBar({
+  total,
+  typed,
+  onType,
+  onBeside,
+  onNewFolder,
+  instead,
+}: FolderBarProps) {
   const sort = useFolderLookStore((state) => state.sort);
   const view = useFolderLookStore((state) => state.view);
   const hidden = useFolderLookStore((state) => state.hidden);
@@ -67,38 +93,45 @@ export function FolderBar({ total, typed, onType, onBeside }: FolderBarProps) {
   ];
   return (
     <YStack>
-      <XStack items="center" gap="$1">
-        <Button
-          look="ghost"
-          px="$2"
-          shrink={1}
-          icon={ArrowDownUp}
-          aria-haspopup="menu"
-          aria-label={t`Sorted by ${chosen.label}. Change`}
-          onPress={(pressed) => showMenu(t`Sort by`, choices, pressed)}
-        >
-          {total
-            ? [chosen.label, plural(total, { one: '# item', other: '# items' })].join(' · ')
-            : chosen.label}
-        </Button>
-        <XStack flex={1} justify="flex-end">
-          <IconButton
-            label={searches ? t`Close the search` : t`Search in this folder`}
-            icon={Search}
-            look={searches ? 'selected' : 'ghost'}
-            aria-pressed={searches}
-            onPress={() => onType(searches ? undefined : '')}
-          />
-          <IconButton
-            label={view === 'list' ? t`Show as pictures` : t`Show as a list`}
-            icon={view === 'list' ? LayoutGrid : List}
-            onPress={() => change({ view: view === 'list' ? 'grid' : 'list' })}
-          />
-          {onBeside ? (
-            <IconButton label={t`Show a second folder`} icon={Columns2} onPress={onBeside} />
-          ) : null}
-        </XStack>
-      </XStack>
+      <Swap quick at={instead ? 'instead' : 'look'}>
+        {instead ?? (
+          <XStack items="center" gap="$1">
+            <Button
+              look="ghost"
+              px="$2"
+              shrink={1}
+              icon={ArrowDownUp}
+              aria-haspopup="menu"
+              aria-label={t`Sorted by ${chosen.label}. Change`}
+              onPress={(pressed) => showMenu(t`Sort by`, choices, pressed)}
+            >
+              {total
+                ? [chosen.label, plural(total, { one: '# item', other: '# items' })].join(' · ')
+                : chosen.label}
+            </Button>
+            <XStack flex={1} justify="flex-end">
+              <IconButton
+                label={searches ? t`Close the search` : t`Search in this folder`}
+                icon={Search}
+                look={searches ? 'selected' : 'ghost'}
+                aria-pressed={searches}
+                onPress={() => onType(searches ? undefined : '')}
+              />
+              <IconButton
+                label={view === 'list' ? t`Show as pictures` : t`Show as a list`}
+                icon={view === 'list' ? LayoutGrid : List}
+                onPress={() => change({ view: view === 'list' ? 'grid' : 'list' })}
+              />
+              {onNewFolder ? (
+                <IconButton label={t`New folder`} icon={FolderPlus} onPress={onNewFolder} />
+              ) : null}
+              {onBeside ? (
+                <IconButton label={t`Show a second folder`} icon={Columns2} onPress={onBeside} />
+              ) : null}
+            </XStack>
+          </XStack>
+        )}
+      </Swap>
       <Reveal open={searches}>
         <XStack py="$2">
           <SearchField

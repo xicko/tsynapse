@@ -89,7 +89,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
     unasked: 'Its sheet shows every change first, and the same press brings them back',
   },
   'POST /devices/{deviceId}/running-programs/stop': 'question',
-  'POST /explorer/jobs': 'question',
+  'POST /explorer/jobs': { unasked: 'The trash gives it back, and only deleting for ever asks' },
   'POST /file-deletions': 'question',
   'POST /jobs/{jobId}/runs/{runId}/stop': 'question',
   'POST /agent-projects/{projectId}/pull-requests/{number}/merge': 'question',

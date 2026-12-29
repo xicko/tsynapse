@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { RestsHidden } from '@/navigation/details/rests-hidden';
+import { HasKeyboard } from '@/navigation/details/side';
 import { leastForDetails, useFitsTwo } from '@/navigation/details/use-list-width';
 import { PaneWidth, useContentSize } from '@/navigation/layout-store';
 import { drawn, limitsOf } from '@/navigation/split/layout';
@@ -83,15 +84,17 @@ export function FolderSides({ hosts }: { readonly hosts: Hosts }) {
         const area = split.areas.get(id);
         return (
           <RestsHidden hidden={area === undefined}>
-            <PaneWidth value={(width * (area?.width ?? 100)) / 100}>
-              <FolderPane
-                key={keyOf(spot)}
-                spot={spot}
-                onOpen={go}
-                onUp={go}
-                onBeside={mayDivide ? () => showFolders(withBeside(folders, spot)) : undefined}
-              />
-            </PaneWidth>
+            <HasKeyboard value={id === folders.active}>
+              <PaneWidth value={(width * (area?.width ?? 100)) / 100}>
+                <FolderPane
+                  key={keyOf(spot)}
+                  spot={spot}
+                  onOpen={go}
+                  onUp={go}
+                  onBeside={mayDivide ? () => showFolders(withBeside(folders, spot)) : undefined}
+                />
+              </PaneWidth>
+            </HasKeyboard>
           </RestsHidden>
         );
       }}

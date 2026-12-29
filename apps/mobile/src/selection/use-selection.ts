@@ -14,6 +14,7 @@ import { heldKeys } from './held-keys';
 
 export type Selection = {
   readonly ids: RowIds;
+  readonly count: number;
   readonly choosing: boolean;
   readonly hasAll: boolean;
   readonly isChosen: (row: RowIds) => boolean | undefined;
@@ -44,6 +45,7 @@ export function useSelection(rows: readonly RowIds[], shown?: string): Selection
 
   return {
     ids,
+    count: ids.length,
     choosing,
     hasAll: ids.length === rows.flat().length,
     isChosen: (row) => (choosing ? isChosen(chosen, row) : undefined),
