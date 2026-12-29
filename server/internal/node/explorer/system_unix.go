@@ -5,7 +5,6 @@ package explorer
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -33,19 +32,6 @@ func isFull(err error) bool {
 
 func isInUse(err error) bool {
 	return errors.Is(err, unix.EBUSY) || errors.Is(err, unix.ETXTBSY)
-}
-
-func isNotKnownThere(err error) bool {
-	return errors.Is(err, unix.EINVAL)
-}
-
-func moveWithoutReplacing(folder *os.Root, from, to string) error {
-	opened, err := folder.Open(".")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = opened.Close() }()
-	return renameFresh(int(opened.Fd()), from, to)
 }
 
 func numberOf(details fs.FileInfo) uint64 {

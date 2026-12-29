@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node/freename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -104,9 +105,6 @@ func renameIn(folder *os.Root, from, to string) error {
 	case !errors.Is(err, fs.ErrNotExist):
 		return err
 	}
-	err = moveWithoutReplacing(folder, from, to)
-	if errors.Is(err, errors.ErrUnsupported) || isNotKnownThere(err) {
-		return folder.Rename(from, to)
-	}
-	return err
+	at := freename.Folder{Root: folder, Path: folder.Name()}
+	return freename.Move(at, from, at, to)
 }

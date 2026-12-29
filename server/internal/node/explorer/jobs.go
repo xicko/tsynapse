@@ -18,6 +18,8 @@ import (
 const (
 	jobDelete  = "delete"
 	jobMeasure = "measure"
+	jobMove    = "move"
+	jobTrash   = "trash"
 
 	jobWaiting = "waiting"
 	jobRunning = "running"
@@ -98,6 +100,43 @@ func (j *jobs) add(wanted nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error)
 	j.note(made)
 	poke.Send(j.hurry)
 	return made.told(), nil
+}
+
+func (j *jobs) undo(id string) (nodelink.ExplorerJob, error) {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	known := j.all[id]
+	if known == nil {
+		return nodelink.ExplorerJob{}, errNoJob
+	}
+	for _, one := range j.all {
+		if one.Undoes == id {
+			return one.told(), nil
+		}
+	}
+	if !known.CanUndo {
+		return nodelink.ExplorerJob{}, errNoUndo
+	}
+	made := &job{record: record{ID: rand.Text(), Undoes: id, Kind: jobMove, State: jobWaiting, Names: known.Names, ItemCount: known.ItemCount, StartedAt: time.Now().UTC()}}
+	if err := j.store.keep(made); err != nil {
+		return nodelink.ExplorerJob{}, err
+	}
+	j.all[made.ID] = made
+	known.CanUndo = false
+	j.save(known)
+	j.note(known)
+	j.note(made)
+	poke.Send(j.hurry)
+	return made.told(), nil
+}
+
+func (j *jobs) isNeeded(id string) bool {
+	for _, one := range j.all {
+		if one.Undoes == id && (one.isActive || !one.isOver) {
+			return true
+		}
+	}
+	return false
 }
 
 func (j *jobs) known(key string) (nodelink.ExplorerJob, bool) {
@@ -229,7 +268,7 @@ func (j *jobs) forgetOld() {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	for id, one := range j.all {
-		if one.isOver && !one.isActive && clock.Since(*one.EndedAt) > keptJobs {
+		if one.isOver && !one.isActive && clock.Since(*one.EndedAt) > keptJobs && !j.isNeeded(id) {
 			delete(j.all, id)
 			j.store.forget(id)
 		}

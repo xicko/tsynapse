@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -43,22 +42,6 @@ func isFull(err error) bool {
 
 func isInUse(err error) bool {
 	return errors.Is(err, windows.ERROR_SHARING_VIOLATION) || errors.Is(err, windows.ERROR_LOCK_VIOLATION)
-}
-
-func isNotKnownThere(error) bool {
-	return false
-}
-
-func moveWithoutReplacing(folder *os.Root, from, to string) error {
-	before, err := windows.UTF16PtrFromString(filepath.Join(folder.Name(), from))
-	if err != nil {
-		return err
-	}
-	after, err := windows.UTF16PtrFromString(filepath.Join(folder.Name(), to))
-	if err != nil {
-		return err
-	}
-	return windows.MoveFileEx(before, after, 0)
 }
 
 func numberOf(fs.FileInfo) uint64 {

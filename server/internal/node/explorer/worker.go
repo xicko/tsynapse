@@ -23,6 +23,8 @@ type worker struct {
 	job      *job
 	isAgain  bool
 	isSilent bool
+	obstacle error
+	steps    *os.File
 	closed   []string
 	ours     fs.FileInfo
 }
@@ -45,6 +47,9 @@ type stop struct {
 func (w *worker) leave() {
 	w.jobs.mutex.Lock()
 	defer w.jobs.mutex.Unlock()
+	if w.steps != nil {
+		_ = w.steps.Close()
+	}
 	w.job.isActive = false
 	w.job.cancel()
 	w.jobs.save(w.job)
@@ -85,15 +90,18 @@ func (w *worker) count(files, bytes int64) {
 	})
 }
 
-func (w *worker) did(name string, bytes int64) {
+func (w *worker) did(name string, files, bytes int64) {
 	w.change(func(told *job) {
-		told.DoneFiles++
+		told.DoneFiles += files
 		told.DoneBytes += bytes
 		told.current = nodelink.ShownExplorerName(name)
 	})
 }
 
 func (w *worker) fail(at string, err error) {
+	if w.isSilent && (errors.Is(err, errOwnFolder) || errors.Is(err, errOtherDisk)) {
+		w.obstacle = err
+	}
 	if w.isSilent || w.ctx.Err() != nil {
 		return
 	}
@@ -125,21 +133,8 @@ func (w *worker) all(do errand) {
 }
 
 func (w *worker) one(item nodelink.ExplorerSpot, do errand) {
-	at, full, err := w.locate(w.ctx, item)
-	if err != nil {
-		w.fail(item.Path, err)
-		return
-	}
-	real, err := w.reach(at, full)
-	if err != nil {
-		w.fail(item.Path, err)
-		return
-	}
-	if _, err := os.Lstat(real); w.isAgain && errors.Is(err, fs.ErrNotExist) {
-		return
-	}
-	if do.after != nil && holds(real, []string{w.home}) {
-		w.fail(item.Path, errHoldsHome)
+	real, isThere := w.find(item, do.after != nil)
+	if !isThere {
 		return
 	}
 	folder, err := os.OpenRoot(filepath.Dir(real))
@@ -154,6 +149,27 @@ func (w *worker) one(item nodelink.ExplorerSpot, do errand) {
 		return
 	}
 	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, disk: diskOf(around)}, do)
+}
+
+func (w *worker) find(item nodelink.ExplorerSpot, goesAway bool) (real string, isThere bool) {
+	at, full, err := w.locate(w.ctx, item)
+	if err == nil {
+		real, err = w.reach(at, full)
+	}
+	if err == nil && goesAway && holds(real, []string{w.home}) {
+		err = errHoldsHome
+	}
+	if err != nil {
+		w.fail(item.Path, err)
+		return "", false
+	}
+	if _, err := os.Lstat(real); err != nil {
+		if !w.isAgain || !errors.Is(err, fs.ErrNotExist) {
+			w.fail(item.Path, err)
+		}
+		return "", false
+	}
+	return real, true
 }
 
 func (w *worker) visit(at stop, do errand) (isWhole bool) {

@@ -46,6 +46,13 @@ Deleting and counting can take minutes, so they are **jobs**. The computer does 
 - **The hub hears that a job changed,** at most once a second, and passes on `explorer.job.updated` without a name. The app then asks the computer.
 - **A job is forgotten a day after its end.** When the capability is turned off, every job stops.
 
+### The trash, and bringing back
+
+- **A file goes to the trash of the system,** so the owner finds it there on the computer, too: that of the desktop on Linux with one on each disk, the one of macOS, and `$Recycle.Bin` on Windows. It only ever moves. A disk without a trash, such as a network drive, answers `explorer:unsupported`, and the app can offer to delete forever.
+- **The job writes down each step,** in a file beside it. `POST /explorer/jobs/{jobId}/undo` makes a new job that goes through them backwards. It replaces nothing: when the name is taken by then, that file stays in the trash and is among the problems.
+- **A second press gives the same job,** and after a day the steps are forgotten. The files stay in the trash.
+- **A folder that holds one of tsynapse or another disk** stays as a whole, because it would go along.
+
 A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins.
 
 ## A disk that hangs

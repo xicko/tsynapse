@@ -18,7 +18,7 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	if asked.Key == "" || (len(asked.Items) == 0) == (asked.AllIn == nil) || len(asked.Items) > nodelink.MostExplorerItems {
 		return nodelink.ExplorerJob{}, errInvalid
 	}
-	if asked.Kind != jobDelete && asked.Kind != jobMeasure {
+	if asked.Kind != jobDelete && asked.Kind != jobMeasure && asked.Kind != jobTrash {
 		return nodelink.ExplorerJob{}, errNoSuchWork
 	}
 	asked.Items = withoutInner(asked.Items)
@@ -78,9 +78,14 @@ func withoutInner(items []nodelink.ExplorerSpot) []nodelink.ExplorerSpot {
 
 func (e *Executor) work(w *worker) {
 	w.begin(e.computer)
-	if w.job.Kind == jobMeasure {
+	switch {
+	case w.job.Undoes != "":
+		w.undo()
+	case w.job.Kind == jobMeasure:
 		w.measure()
-	} else {
+	case w.job.Kind == jobTrash:
+		w.throwAway()
+	default:
 		w.delete()
 	}
 	w.finish()
@@ -89,7 +94,7 @@ func (e *Executor) work(w *worker) {
 func (w *worker) measure() {
 	w.change(func(told *job) { told.DoneFiles, told.DoneBytes, told.Problems, told.ProblemCount = 0, 0, nil, 0 })
 	w.all(errand{file: func(_ *os.Root, name string, details fs.FileInfo) error {
-		w.did(name, sizeOnDisk(details))
+		w.did(name, 1, sizeOnDisk(details))
 		return nil
 	}})
 	if w.ctx.Err() == nil {
@@ -118,7 +123,7 @@ func (w *worker) delete() {
 		file: func(folder *os.Root, name string, details fs.FileInfo) error {
 			err := folder.Remove(name)
 			if err == nil {
-				w.did(name, sizeOnDisk(details))
+				w.did(name, 1, sizeOnDisk(details))
 			}
 			return err
 		},

@@ -1,0 +1,43 @@
+package trash
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestTheTrashOfAMacGivesAFileBack(t *testing.T) {
+	if os.Getenv("TSYN_TRY_TRASH") == "" {
+		t.Skip("set TSYN_TRY_TRASH to put a file into the real trash of this account and bring it back")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := os.MkdirTemp(home, "trash-trial-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.RemoveAll(folder) }()
+	path := filepath.Join(folder, `a "quoted" é.txt`)
+	if err := os.WriteFile(path, []byte("content"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	Put(t.Context(), []string{path, filepath.Join(folder, "nothing")}, func(asked string, thrown Thrown, err error) {
+		if asked != path {
+			if err == nil {
+				t.Errorf("nothing was thrown away as %+v", thrown)
+			}
+			return
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Back(thrown); err != nil {
+			t.Errorf("%s does not come back: %v", thrown.Kept, err)
+		}
+	})
+	if content, err := os.ReadFile(path); string(content) != "content" {
+		t.Errorf("the file is %q, %v", content, err)
+	}
+}

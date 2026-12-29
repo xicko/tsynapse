@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"syscall"
 
+	"github.com/xicko/tsynapse/server/internal/node/trash"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -40,6 +41,10 @@ var (
 	errNoSuchWork  = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this computer cannot do that with files")
 	errTooMuchWork = nodelink.Errorf(nodelink.CodeExplorerBusy, "too much work with files waits on this computer already")
 	errNoJob       = nodelink.Errorf(nodelink.CodeExplorerMissing, "this job is not known here any more")
+	errNoUndo      = nodelink.Errorf(nodelink.CodeExplorerStale, "this cannot be undone any more")
+	errNoTrash     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this disk has no trash. It can only be deleted forever")
+	errInTrash     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is in the trash already")
+	errHoldsTrash  = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the trash lies in this folder, so it stays")
 	errNotRead     = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
 )
 
@@ -52,6 +57,12 @@ func explained(err error) error {
 		return errSlow
 	case errors.As(err, &known):
 		return known
+	case errors.Is(err, trash.ErrNone):
+		return errNoTrash
+	case errors.Is(err, trash.ErrHolds):
+		return errHoldsTrash
+	case errors.Is(err, trash.ErrInTrash):
+		return errInTrash
 	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ELOOP):
 		return errMissing
 	case isNotEmpty(err):

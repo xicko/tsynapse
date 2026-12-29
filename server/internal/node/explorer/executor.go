@@ -116,6 +116,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodExplorerJobs: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
 			return e.jobs.list(), nil
 		},
+		nodelink.MethodExplorerUndo: answering(func(_ context.Context, asked nodelink.ExplorerJobID) (any, error) {
+			return e.jobs.undo(asked.ID)
+		}),
 		nodelink.MethodExplorerStop: answering(func(_ context.Context, asked nodelink.ExplorerJobID) (any, error) {
 			return struct{}{}, e.jobs.stop(asked.ID)
 		}),

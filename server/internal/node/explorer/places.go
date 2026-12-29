@@ -15,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
+	"github.com/xicko/tsynapse/server/internal/node/trash"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -31,7 +32,7 @@ const (
 	spacePatience = 2 * time.Second
 )
 
-var abilities = []string{"links", "thumbnails", "write"}
+var abilities = []string{"links", "thumbnails", "trash", "write"}
 
 type place struct {
 	id   string
@@ -48,6 +49,7 @@ type computer struct {
 	own     string
 	kept    []string
 	facts   facts
+	throw   func(ctx context.Context, paths []string, tell func(path string, thrown trash.Thrown, err error))
 }
 
 func thisComputer(own string) (computer, error) {
@@ -55,7 +57,7 @@ func thisComputer(own string) (computer, error) {
 	if err != nil {
 		return computer{}, err
 	}
-	return computer{home: home, usual: usualFolders, mounts: mounts, guarded: repositories.Protected, own: own, kept: keptFolders(home, own), facts: facts{stat: os.Stat, lstat: os.Lstat}}, nil
+	return computer{home: home, usual: usualFolders, mounts: mounts, guarded: repositories.Protected, own: own, kept: keptFolders(home, own), facts: facts{stat: os.Stat, lstat: os.Lstat}, throw: trash.Put}, nil
 }
 
 func usualFolders() []place {

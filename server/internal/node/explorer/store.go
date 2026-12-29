@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,9 +20,11 @@ const (
 	storeFolder = "explorer"
 	recordEnd   = ".json"
 	itemsEnd    = ".items"
+	stepsEnd    = ".steps"
 	newEnd      = ".new"
 	storeMode   = 0o700
 	recordMode  = 0o600
+	longestStep = 1 << 20
 )
 
 type record struct {
@@ -40,12 +43,14 @@ type record struct {
 	ProblemCount int                        `json:"problemCount,omitempty"`
 	StartedAt    time.Time                  `json:"startedAt"`
 	EndedAt      *time.Time                 `json:"endedAt,omitempty"`
+	Undoes       string                     `json:"undoes,omitempty"`
+	CanUndo      bool                       `json:"canUndo,omitempty"`
 }
 
 func (j *job) told() nodelink.ExplorerJob {
 	return nodelink.ExplorerJob{
 		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
-		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
+		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
 	}
 }
 
@@ -131,8 +136,33 @@ func (s *store) write(name string, told any) error {
 	return s.root.Rename(name+newEnd, name)
 }
 
+func (s *store) follow(id string) (*os.File, error) {
+	return s.root.OpenFile(id+stepsEnd, os.O_CREATE|os.O_APPEND|os.O_WRONLY, recordMode)
+}
+
+func (s *store) steps(id string) ([]step, error) {
+	file, err := s.root.Open(id + stepsEnd)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }()
+	var steps []step
+	lines := bufio.NewScanner(file)
+	lines.Buffer(nil, longestStep)
+	for lines.Scan() {
+		var next step
+		if json.Unmarshal(lines.Bytes(), &next) == nil {
+			steps = append(steps, next)
+		}
+	}
+	return steps, lines.Err()
+}
+
 func (s *store) forget(id string) {
-	for _, end := range []string{recordEnd, itemsEnd} {
+	for _, end := range []string{recordEnd, itemsEnd, stepsEnd} {
 		_ = s.root.Remove(id + end)
 	}
 }
