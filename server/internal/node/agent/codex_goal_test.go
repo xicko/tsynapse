@@ -150,6 +150,12 @@ func TestAGoalKeepsTheSessionAtWorkBetweenItsTurns(t *testing.T) {
 		tell := func(method, params string) {
 			talk.receive([]byte(`{"method":"` + method + `","params":{"threadId":"thr",` + params + `}}`))
 		}
+		noted := func(want ...string) {
+			t.Helper()
+			talk.mutex.Lock()
+			defer talk.mutex.Unlock()
+			wantNoted(t, report, want...)
+		}
 		tell("thread/goal/updated", `"turnId":null,"goal":{"objective":"ship it","status":"active"}`)
 		for _, turn := range []string{"one", "two"} {
 			tell("turn/started", `"turn":{"id":"`+turn+`"}`)
@@ -162,14 +168,14 @@ func TestAGoalKeepsTheSessionAtWorkBetweenItsTurns(t *testing.T) {
 			}
 		}
 		stricter(errOnlyAtRest)
-		wantNoted(t, report, "goal active ship it", "working", "working")
+		noted("goal active ship it", "working", "working")
 		until.StillAfter(goalGap * slowness)
-		wantNoted(t, report, "idle")
+		noted("idle")
 		stricter(errNeedsRestart)
 		tell("turn/started", `"turn":{"id":"three"}`)
 		tell("thread/goal/updated", `"turnId":"three","goal":{"objective":"ship it","status":"blocked"}`)
 		tell("turn/completed", `"turn":{"id":"three","status":"completed"}`)
-		wantNoted(t, report, "working", "goal blocked ship it", "tells the agent needs your help to reach the goal: ship it", "idle")
+		noted("working", "goal blocked ship it", "tells the agent needs your help to reach the goal: ship it", "idle")
 		stricter(nil)
 	})
 }
