@@ -267,7 +267,7 @@ describe('closing the port', () => {
 });
 
 test('runs that start together take turns', async () => {
-  await phone.whileWaiting('/bin/sleep 0.05');
+  await phone.whileWaiting('/bin/sleep 0.5');
   const words = [1, 2, 3].flatMap(() => [['open', address, '5555'], ['close']]);
   await Promise.all(words.map((each) => start(...each).ended));
   assert.equal(phone.has('limit-was-removed-while-open'), false);
