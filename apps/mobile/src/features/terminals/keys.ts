@@ -3,6 +3,7 @@ export const terminalKeys = {
   folders: (nodeId: string, prefix: string) => ['terminals', 'folders', nodeId, prefix],
   open: ['terminals', 'open'],
   close: ['terminals', 'close'],
+  join: ['terminals', 'join'],
   change: ['terminals', 'change'],
   tmux: ['terminals', 'tmux'],
   endTmux: ['terminals', 'end-tmux'],

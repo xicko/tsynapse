@@ -157,6 +157,7 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 ### Terminals
 
 - **A terminal belongs to the login that opened it.** Another login gets 404, a tagged machine 403. Every return checks the login and the trust of the computer again. (`TestATerminalBelongsToItsLogin`)
+- **From a computer, a terminal on another one needs the phone.** See [what a computer needs the phone for](security-of-agents.md#what-a-computer-needs-the-phone-for).
 - **It goes on without a screen, so it is a shell that waits.** Unwatched it ends after an hour at its prompt, and after 24 hours while a program runs. When `terminal` is taken back it ends at once, or with the next link or at these limits when the computer is away. One that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) goes on without its node, and ends after 24 hours if none comes back. (`TestHowLongATerminalStaysAlone`, `TestAServerEndsAfterTheLastNode`)
 - **A shell never sees the settings of the node** (`TSYN_…`). (`TestAShellInTmuxHasTheSameEnvironment`, `TestLoginShellStartsInTheHomeDirectory`)
 - **What was typed or shown is never logged or stored.** It is in the memory of the node and the hub, at most 256 KiB each, and in the tmux of the node.

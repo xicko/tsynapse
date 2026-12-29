@@ -947,6 +947,7 @@
   "the request already has another answer": "хүсэлт аль хэдийн өөр хариутай болсон",
   "the request cannot be read": "хүсэлтийг унших боломжгүй",
   "the request could not be sent": "хүсэлтийг илгээж чадсангүй",
+  "the request does not exist": "ийм хүсэлт алга",
   "the request expired before this answer": "энэ хариунаас өмнө хүсэлтийн хугацаа дууссан",
   "the request for a file is not valid": "файлын хүсэлт буруу байна",
   "the request for a running page is not valid": "ажиллаж байгаа хуудасны хүсэлт буруу байна",
@@ -1088,6 +1089,7 @@
   "this command asks first, so press it in the app": "энэ command эхлээд асуудаг тул аппаас дарна уу",
   "this command is not allowed on a simulated phone": "энэ command загварчилсан утсан дээр зөвшөөрөгдөөгүй",
   "this command waits until a phone or tablet allows it": "энэ command утас эсвэл таблет зөвшөөртөл хүлээнэ",
+  "this computer asked your phone too often. Try again in 10 minutes": "энэ компьютер утаснаас хэт олон удаа асуусан байна. 10 минутын дараа дахин оролдоно уу",
   "this computer": "энэ компьютер",
   "this computer already began another change of its power": "энэ компьютер тэжээлийн өөр өөрчлөлтийг аль хэдийн эхлүүлсэн",
   "this computer already runs %d adb commands, try again when one ends": "энэ компьютер аль хэдийн %d adb command ажиллуулж байна, нэг нь дуусахад дахин оролдоно уу",
@@ -1216,6 +1218,7 @@
   "this version of macOS does not let a program lock the screen": "macOS-ийн энэ хувилбар програмд дэлгэц түгжихийг зөвшөөрдөггүй",
   "this version of the app has no such file": "аппын энэ хувилбарт ийм файл алга",
   "this version of tmux would shrink the window for whoever has it open": "tmux-ийн энэ хувилбар цонхыг нээсэн бусад хүнд жижигрүүлэх байсан",
+  "this was answered already, or it is too late": "үүнд аль хэдийн хариулсан эсвэл хугацаа нь дууссан",
   "this was settled already": "үүнийг аль хэдийн шийдсэн",
   "this way to merge is not known": "merge хийх энэ арга танигдахгүй байна",
   "tmux belongs to nodeId, and its windows have their own folders": "tmux нь nodeId-д хамаарна, цонхнууд нь өөрийн фолдертой",
@@ -1278,5 +1281,6 @@
   "you chose it": "та сонгосон",
   "you have %d terminals, close one first": "танд %d терминал байна, эхлээд нэгийг нь хаана уу",
   "you look at %d screens, close one first": "та %d дэлгэц харж байна, эхлээд нэгийг нь хаана уу",
-  "your computer": "таны компьютер"
+  "your computer": "таны компьютер",
+  "your phone said no to this": "утас үүнийг зөвшөөрсөнгүй"
 }

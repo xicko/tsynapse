@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -5,6 +6,7 @@ import { useSettled } from '@/components/use-settled';
 import { newId } from '@/features/files/transfers/transfer';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
@@ -118,6 +120,16 @@ export function useOpenTerminal() {
       queryClient.setQueryData(queryKey, (list) => withTerminal(list, opened));
     },
     onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
+  });
+}
+
+export function useJoinTerminal(terminalId: string) {
+  const { api } = useHub();
+  return useSingleMutation({
+    mutationKey: [...terminalKeys.join, terminalId],
+    mutationFn: () =>
+      api.POST('/terminals/{terminalId}/joins', { params: { path: { terminalId } } }),
+    onError: (error) => showFailure(t`Could not open the terminal`, error),
   });
 }
 

@@ -64,6 +64,9 @@ func (s *Service) goOnWith(ctx context.Context, nodeID, conversationID string, a
 			return made[0], asked.compare(made)
 		}
 	}
+	if err := s.needPhoneToStart(ctx, asked); err != nil {
+		return store.AgentSession{}, err
+	}
 	obstacle, err := s.forkObstacle(ctx, nodeID, nodelink.AgentForkCheck{Provider: kept.Provider, Fork: *asked.fork.wish})
 	if err != nil {
 		return store.AgentSession{}, err

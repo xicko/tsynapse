@@ -110,6 +110,14 @@ func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time
 	if wanted.kind != kindAgentPrompt {
 		return planned{}, nil
 	}
+	plan, err := s.plannedPrompt(ctx, wanted, now)
+	if err != nil {
+		return planned{}, err
+	}
+	return plan, s.dependencies.Prompts.NeedPhoneToSchedule(ctx, promptOf(*wanted, uuid.UUID{}, plan.maker))
+}
+
+func (s *Service) plannedPrompt(ctx context.Context, wanted *definition, now time.Time) (planned, error) {
 	maker, found := identity.FromContext(ctx)
 	if !found {
 		return planned{}, errors.New("nobody is known who makes this job")
@@ -160,9 +168,20 @@ func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current 
 	if err := wanted.keepsPolicyOf(current); err != nil {
 		return planned{}, err
 	}
-	plan, err := s.planned(ctx, wanted, now)
+	plan, err := s.plannedPrompt(ctx, wanted, now)
 	if err != nil {
 		return plan, err
+	}
+	if input.Body.Parameters != nil {
+		before, err := parametersOf(current)
+		if err != nil {
+			return plan, err
+		}
+		if before.Agent == nil || *before.Agent != *wanted.parameters.Agent {
+			if err := s.dependencies.Prompts.NeedPhoneToSchedule(ctx, promptOf(*wanted, uuid.UUID{}, plan.maker)); err != nil {
+				return plan, err
+			}
+		}
 	}
 	plan.beginsAnew = wanted.enabled && !current.Enabled
 	if most := wanted.limits.MostRuns; most != nil && !plan.beginsAnew && current.RunsMade >= *most {

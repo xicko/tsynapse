@@ -112,6 +112,9 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 	if err != nil {
 		return nil, err
 	}
+	if err := s.needPhoneForPolicies(ctx, input.Body.AgentPolicies, input.Body.AgentPolicyExceptions); err != nil {
+		return nil, err
+	}
 	updated, err := s.change(ctx, store.UpdateSettingsParams{
 		AlertsEnabled:      input.Body.AlertsEnabled,
 		WakeEnabled:        input.Body.WakeEnabled,

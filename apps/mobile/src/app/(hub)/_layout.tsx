@@ -83,6 +83,10 @@ function BackToNotifications() {
   return <BackOrTo fallback="/notifications" />;
 }
 
+function BackToSecurity() {
+  return <BackOrTo fallback="/settings/security" />;
+}
+
 function BackToComponents() {
   return <BackOrTo fallback="/settings/components" />;
 }
@@ -135,6 +139,10 @@ function HubPages() {
       />
       <Stack.Screen name="hub" options={page(t`Hub`)} />
       <Stack.Screen name="hub/backups" options={page(t`Backups`)} />
+      <Stack.Screen
+        name="consents/[consentId]"
+        options={{ ...page(t`Request`), headerLeft: BackToSecurity }}
+      />
       <Stack.Screen name="shell" options={page(t`Phone control`)} />
       <Stack.Screen name="devices/[deviceId]" options={page(t`Device`)} />
       <Stack.Screen name="devices/programs/[deviceId]" options={page(t`Installed programs`)} />

@@ -15,13 +15,22 @@ const largestSide = 1000;
 const invalidMessage = 1008;
 const openedElsewhere = 4001;
 const terminalGone = 4004;
+const needsPhoneReason = 'needs-phone';
 
 export type TerminalSize = { readonly columns: number; readonly rows: number };
 
 export type ConnectionState =
   | {
       readonly kind:
-        'idle' | 'connecting' | 'open' | 'away' | 'waiting' | 'replaced' | 'gone' | 'refused';
+        | 'idle'
+        | 'connecting'
+        | 'open'
+        | 'away'
+        | 'waiting'
+        | 'replaced'
+        | 'gone'
+        | 'refused'
+        | 'locked';
       readonly exitCode?: never;
     }
   | { readonly kind: 'exited'; readonly exitCode: number };
@@ -30,6 +39,9 @@ export const isConnected = ({ kind }: ConnectionState) => kind === 'open' || kin
 
 export const isLive = (state: ConnectionState) =>
   isConnected(state) || state.kind === 'connecting' || state.kind === 'waiting';
+
+const isHeldBack = ({ kind }: ConnectionState) =>
+  kind === 'replaced' || kind === 'refused' || kind === 'locked';
 
 export type StreamAddress = (options: { readonly takeover: boolean }) => string;
 
@@ -155,11 +167,12 @@ export function createTerminalConnection(
     else if (notice) open(notice.replay);
   }
 
-  function end(code: number | undefined) {
+  function end(code: number | undefined, reason: string | undefined) {
     if (code === openedElsewhere) finish({ kind: 'replaced' });
     else if (code === terminalGone) finish({ kind: 'gone' });
-    else if (code === invalidMessage) finish({ kind: 'refused' });
-    else lose();
+    else if (code === invalidMessage) {
+      finish({ kind: reason === needsPhoneReason ? 'locked' : 'refused' });
+    } else lose();
   }
 
   function connect() {
@@ -176,8 +189,8 @@ export function createTerminalConnection(
     socket = opened;
     opened.binaryType = 'arraybuffer';
     timer = setTimeout(lose, readyTimeout);
-    opened.onclose = ({ code }) => {
-      if (socket === opened) end(code);
+    opened.onclose = ({ code, reason }) => {
+      if (socket === opened) end(code, reason);
     };
     opened.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (socket !== opened) return;
@@ -218,7 +231,7 @@ export function createTerminalConnection(
       if (state.kind === 'connecting' || isConnected(state)) lose();
     },
     takeBack: () => {
-      if (!isLive(state) && state.kind !== 'replaced' && state.kind !== 'refused') return;
+      if (!isLive(state) && !isHeldBack(state)) return;
       takeover = true;
       connect();
     },

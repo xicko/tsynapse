@@ -3044,6 +3044,7 @@ msgstr "Доторх бүх ажлыг merge хийсэн, сүүлийн нэг
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 #: apps/mobile/src/features/agents/approvals/decision-bar.tsx
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
+#: apps/mobile/src/features/consents/consent-screen.tsx
 #: apps/mobile/src/features/devices/agent-use.ts
 #: apps/mobile/src/features/jobs/command-yes.tsx
 #: apps/mobile/src/features/nodes/trust.tsx
@@ -3137,6 +3138,10 @@ msgstr "Одоо зөвшөөрөх"
 msgid "Allow it on your phone under {itsPage}. Or: {howToTrust}"
 msgstr "Утсан дээрээ {itsPage} дотор зөвшөөрнө үү. Эсвэл: {howToTrust}"
 
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Allow it only if you started this on that computer just now. It counts once."
+msgstr "Үүнийг тэр компьютер дээр дөнгөж сая өөрөө эхлүүлсэн бол л зөвшөөрнө үү. Нэг удаа л хүчинтэй."
+
 #: apps/mobile/src/features/nodes/capabilities.ts
 msgid "Allow it under {itsPage}."
 msgstr "{itsPage} дотор зөвшөөрнө үү."
@@ -3188,6 +3193,7 @@ msgid "Allowance: {words}. Choose another"
 msgstr "Төсөв: {words}. Өөрийг сонгох"
 
 #: apps/mobile/src/features/agents/approvals/decided.ts
+#: apps/mobile/src/features/consents/consent-screen.tsx
 #: apps/mobile/src/features/services/permission-sections.tsx
 msgid "Allowed"
 msgstr "Зөвшөөрсөн"
@@ -3235,6 +3241,10 @@ msgstr "Мэдэгдэл харуулах зөвшөөрлийг өөртөө о
 #: apps/mobile/src/features/services/root/root-texts.ts
 msgid "Allowed itself to work while the phone sleeps"
 msgstr "Утас унтаж байхад ажиллах зөвшөөрлийг өөртөө олголоо"
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Allowed on {decidedBy}"
+msgstr "Зөвшөөрсөн төхөөрөмж: {decidedBy}"
 
 #: apps/mobile/src/features/services/root/root-texts.ts
 msgid "Allowed Tailscale to work while the phone sleeps"
@@ -3486,6 +3496,10 @@ msgstr "Өөр өдөр, цаг…"
 msgid "another device"
 msgstr "өөр төхөөрөмж"
 
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
+msgid "Another device opened it on another computer."
+msgstr "Өөр төхөөрөмж үүнийг өөр компьютер дээр нээсэн."
+
 #: apps/mobile/src/features/settings/receive-folder.tsx
 msgid "Another folder"
 msgstr "Өөр фолдер"
@@ -3660,6 +3674,10 @@ msgstr "Хэрэглэх"
 #: apps/mobile/src/features/agents/approvals/plan-bar.tsx
 msgid "Approve"
 msgstr "Зөвшөөрөх"
+
+#: apps/mobile/src/hub/phone-consent.ts
+msgid "Approve this on your phone"
+msgstr "Үүнийг утсан дээрээ зөвшөөрнө үү"
 
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "approved"
@@ -3851,8 +3869,17 @@ msgid "Ask the other agent for a second opinion"
 msgstr "Нөгөөгөөс нь хоёр дахь санал асуух"
 
 #: apps/mobile/src/features/approvers/ask-phone-button.tsx
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "Ask the phone"
 msgstr "Утаснаас асуух"
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Asked by"
+msgstr "Хүсэлт илгээсэн"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Asked by {deviceName}"
+msgstr "Хүсэлт илгээсэн: {deviceName}"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Asked by the agent to do"
@@ -4397,6 +4424,7 @@ msgstr "Хуулбар хадгалах боломжтой"
 #: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/features/panel/panel-question.tsx
 #: apps/mobile/src/features/tags/write-sticker.tsx
+#: apps/mobile/src/hub/phone-consent.ts
 #: packages/ui/src/components/confirm-sheet.tsx
 #: packages/ui/src/dates/picker-sheet.tsx
 #: packages/ui/src/fields/combobox-of-several.tsx
@@ -6042,6 +6070,7 @@ msgid "Could not load the pull requests"
 msgstr "Pull request-үүдийг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/agents/approvals/approval-screen.tsx
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Could not load the request"
 msgstr "Хүсэлтийг ачаалж чадсангүй"
 
@@ -6243,6 +6272,7 @@ msgid "Could not open the settings"
 msgstr "Тохиргоог нээж чадсангүй"
 
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
+#: apps/mobile/src/features/terminals/terminals-queries.ts
 msgid "Could not open the terminal"
 msgstr "Терминалыг нээж чадсангүй"
 
@@ -6639,10 +6669,16 @@ msgid "Delivery"
 msgstr "Хүргэлт"
 
 #: apps/mobile/src/features/agents/approvals/decided.ts
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Denied"
 msgstr "Татгалзсан"
 
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Denied on {decidedBy}"
+msgstr "Татгалзсан төхөөрөмж: {decidedBy}"
+
 #: apps/mobile/src/features/agents/approvals/decision-bar.tsx
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Deny"
 msgstr "Татгалзах"
 
@@ -10166,6 +10202,7 @@ msgid "Loading the projects…"
 msgstr "Төслүүдийг ачаалж байна…"
 
 #: apps/mobile/src/features/agents/approvals/approval-screen.tsx
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Loading the request…"
 msgstr "Хүсэлтийг ачаалж байна…"
 
@@ -11692,6 +11729,10 @@ msgstr "Хугацаандаа хэн ч хариулаагүй тул юу ч �
 #: apps/mobile/src/features/agents/approvals/decided.ts
 msgid "Nobody answered in time, which is a no"
 msgstr "Хугацаандаа хэн ч хариулаагүй тул татгалзсанд тооцсон"
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Nobody answered in time. The computer can ask again."
+msgstr "Хугацаандаа хэн ч хариулаагүй. Компьютер дахин асууж болно."
 
 #: apps/mobile/src/features/agents/approvals/asked-row.tsx
 msgid "Nobody answered the plan in time"
@@ -14201,6 +14242,7 @@ msgid "Read the plan to its end to approve it."
 msgstr "Зөвшөөрөхийн тулд төлөвлөгөөг төгсгөл хүртэл уншина уу."
 
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Read the request to its end to allow it."
 msgstr "Зөвшөөрөхийн тулд хүсэлтийг төгсгөл хүртэл уншина уу."
 
@@ -14565,6 +14607,7 @@ msgstr "Repository-ууд"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Request"
 msgstr "Хүсэлт"
 
@@ -21786,6 +21829,10 @@ msgstr "Хэд хэдийг сонгож болно."
 msgid "You can undo it again the same way."
 msgstr "Мөн ийм аргаар буцааж болно."
 
+#: apps/mobile/src/hub/phone-consent.ts
+msgid "You cancelled it before your phone answered."
+msgstr "Утас хариулахаас өмнө та цуцалсан."
+
 #: apps/mobile/src/features/devices/waking/wish.ts
 msgid "You changed something, so nothing starts by itself. Press again."
 msgstr "Та ямар нэг зүйл өөрчилсөн тул юу ч өөрөө эхлэхгүй. Дахин дарна уу."
@@ -21879,6 +21926,7 @@ msgid "Your answer waits for the computer"
 msgstr "Таны хариу компьютерийг хүлээж байна"
 
 #: apps/mobile/src/features/agents/approvals/failed-answer.tsx
+#: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Your answer was not confirmed"
 msgstr "Таны хариу баталгаажаагүй"
 
@@ -21965,6 +22013,10 @@ msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер �
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"
 msgstr "Таны өөрийн өөрчлөлт ч буцаж магадгүй"
+
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
+msgid "Your phone has to approve this terminal"
+msgstr "Энэ терминалыг утсан дээрээ зөвшөөрөх шаардлагатай"
 
 #: apps/mobile/src/features/approvers/phone-note.tsx
 msgid "Your phone has to approve this: {phones}."

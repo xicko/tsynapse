@@ -341,3 +341,14 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: internal/database/migrations
+    queries: internal/consents/queries.sql
+    gen:
+      go:
+        package: store
+        out: internal/consents/store
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        omit_unused_structs: true

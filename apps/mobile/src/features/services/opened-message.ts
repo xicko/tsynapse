@@ -12,7 +12,8 @@ function openedIn(pathname: '/notifications' | '/storage', itemId: string | unde
 }
 
 export function screenFor(message: OpenedMessage): Href | undefined {
-  const { chatWith, deviceId, fileId, groupId, jobId, notificationId, ruleId, shows } = message;
+  const { approvalId, chatWith, deviceId, fileId, groupId, jobId, notificationId, ruleId, shows } =
+    message;
   switch (message.category) {
     case 'computers':
     case 'devices': {
@@ -23,6 +24,9 @@ export function screenFor(message: OpenedMessage): Href | undefined {
     }
     case 'clipboard':
       return '/copied';
+    case 'consents':
+      if (!isUuid(approvalId)) return '/settings/security';
+      return { pathname: '/consents/[consentId]', params: { consentId: approvalId } };
     case 'files':
       if (isUuid(groupId)) return { pathname: '/storage', params: { open: `group-${groupId}` } };
       if (shows === 'page' && isUuid(fileId)) return filePageHref(fileId);

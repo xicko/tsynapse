@@ -42,6 +42,7 @@ const (
 	RulesUpdated          Type = "rules.updated"
 	BackupsUpdated        Type = "backups.updated"
 	FoldersUpdated        Type = "folders.updated"
+	ConsentsUpdated       Type = "consents.updated"
 	ProblemUpdated        Type = "problem.updated"
 	SecurityUpdated       Type = "security.updated"
 	TerminalsUpdated      Type = "terminals.updated"

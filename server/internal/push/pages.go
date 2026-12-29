@@ -99,6 +99,8 @@ func pageOf(about core.Message) string {
 		return cmp.Or(one("/message?show=", "chatWith"), "/message")
 	case core.CategoryNotification:
 		return cmp.Or(one("/notifications?open=", "notificationId"), "/notifications")
+	case core.CategoryConsents:
+		return cmp.Or(one("/consents/", "approvalId"), "/settings/security")
 	case core.CategoryRules:
 		return cmp.Or(one("/rules/", "ruleId"), "/crons?tab=rules")
 	case core.CategoryTest:

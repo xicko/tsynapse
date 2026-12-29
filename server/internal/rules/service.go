@@ -90,6 +90,9 @@ func (s *Service) create(ctx context.Context, input *CreateRuleInput) (*core.Cre
 	if err != nil {
 		return nil, err
 	}
+	if err := s.needPhoneToStartAgents(ctx, input.Body.Trigger, nil, input.Body.Actions); err != nil {
+		return nil, err
+	}
 	row, err := s.queries.CreateRule(ctx, store.CreateRuleParams{
 		Login:       loginOf(ctx),
 		Name:        name,
@@ -145,6 +148,15 @@ func (s *Service) update(ctx context.Context, input *UpdateRuleInput) (*core.Out
 	}
 	if len(input.Body.Actions) > 0 {
 		if change.Actions, err = s.encodeActions(ctx, input.Body.Actions); err != nil {
+			return nil, err
+		}
+	}
+	if input.Body.Trigger != nil || len(input.Body.Actions) > 0 {
+		current, err := s.find(ctx, input.RuleID)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.needPhoneToChange(ctx, current, input); err != nil {
 			return nil, err
 		}
 	}

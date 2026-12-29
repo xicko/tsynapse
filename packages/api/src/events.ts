@@ -34,6 +34,7 @@ type EventPayloads = {
   'note.delivered': AboutANote;
   'job.updated': { readonly jobId: string };
   'settings.updated': undefined;
+  'consents.updated': undefined;
   'file.created': { readonly fileId: string };
   'file.updated': { readonly fileId: string };
   'file.deleted': { readonly fileId: string };
@@ -91,6 +92,7 @@ const eventTypes: Record<HubEventType, true> = {
   'note.delivered': true,
   'job.updated': true,
   'settings.updated': true,
+  'consents.updated': true,
   'file.created': true,
   'file.updated': true,
   'file.deleted': true,

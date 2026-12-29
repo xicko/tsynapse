@@ -11,10 +11,13 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
+
+const startConsent = "rule.start_agent"
 
 func cleanName(text string) (string, error) {
 	name := strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(text, "\uFFFD"), "\x00", ""))
@@ -137,6 +140,39 @@ func (s *Service) encodeActions(ctx context.Context, wanted []core.Action) ([]by
 		return nil, refused("actions", "a rule starts one agent at most")
 	}
 	return encode(wanted)
+}
+
+func (s *Service) needPhoneToChange(ctx context.Context, row store.Rule, wanted *UpdateRuleInput) error {
+	trigger, actions, err := partsOf(row)
+	if err != nil {
+		return err
+	}
+	allowed := actions
+	if wanted.Body.Trigger != nil && *wanted.Body.Trigger != trigger {
+		trigger, allowed = *wanted.Body.Trigger, nil
+	}
+	if len(wanted.Body.Actions) > 0 {
+		actions = wanted.Body.Actions
+	}
+	return s.needPhoneToStartAgents(ctx, trigger, allowed, actions)
+}
+
+func (s *Service) needPhoneToStartAgents(ctx context.Context, trigger any, before, wanted []core.Action) error {
+	caller, _ := identity.FromContext(ctx)
+	for _, action := range wanted {
+		if action.Kind != core.ActionStartAgent || action.DeviceID == caller.DeviceID || slices.Contains(before, action) {
+			continue
+		}
+		where := wording.Say("one of your computers")
+		if action.DeviceID != "" {
+			where = wording.AsIs(core.NameOf(ctx, s.dependencies.Devices, action.DeviceID))
+		}
+		return s.dependencies.Consents.Need(ctx, core.Consent{
+			Kind: startConsent, Subject: []any{trigger, wanted}, Detail: action.Task,
+			Says: wording.Say("Add a rule that starts an agent on %s by itself", where),
+		})
+	}
+	return nil
 }
 
 func (s *Service) followProblem(ctx context.Context, deviceID string) (wording.Text, error) {

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
@@ -15,17 +14,15 @@ import (
 )
 
 const (
-	askPolicy  = "ask"
-	autoPolicy = "auto"
+	askPolicy  = core.PolicyAsk
+	autoPolicy = core.PolicyAuto
 
 	computerHasNoAuto = "computer"
 	unknownPolicy     = "the approval policy is not known"
 	againInAuto       = "runs on its own again, with the safety check of the agent"
-
-	narrowest = 0
 )
 
-var policiesByReach = []string{readOnlyPolicy, askPolicy, "edit", autoPolicy}
+var policiesByReach = core.PoliciesByReach
 
 var (
 	errNoAuto = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "work in Auto"))
@@ -39,7 +36,7 @@ var (
 )
 
 func reachOf(policy string) int {
-	return max(slices.Index(policiesByReach, policy), narrowest)
+	return core.ReachOf(policy)
 }
 
 func narrower(own, most string) string {

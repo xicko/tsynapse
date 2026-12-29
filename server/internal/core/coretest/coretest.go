@@ -53,6 +53,7 @@ type Fixture struct {
 	Contents     *Contents
 	Files        *Files
 	Accounts     *Accounts
+	Consents     *Consents
 }
 
 func New(database *pgxpool.Pool) *Fixture {
@@ -74,6 +75,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Contents: &Contents{},
 		Files:    &Files{},
 		Accounts: &Accounts{},
+		Consents: &Consents{},
 	}
 	fixture.Dependencies = core.Dependencies{
 		Database: database,
@@ -94,6 +96,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Contents: fixture.Contents,
 		Files:    fixture.Files,
 		Accounts: fixture.Accounts,
+		Consents: fixture.Consents,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,
 	}

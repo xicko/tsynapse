@@ -57,6 +57,10 @@ func ServedUntil(day string, operation huma.Operation) huma.Operation {
 	return operation
 }
 
+func ProblemAt(status int, kind, detail, instance string) error {
+	return &huma.ErrorModel{Type: ProblemType(kind), Status: status, Title: http.StatusText(status), Detail: detail, Instance: instance}
+}
+
 func Problem(status int, kind, detail string) error {
 	return &huma.ErrorModel{Type: ProblemType(kind), Status: status, Title: http.StatusText(status), Detail: detail}
 }

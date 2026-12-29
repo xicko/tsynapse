@@ -24,6 +24,7 @@ type PaneNoticeProps = {
   readonly floats: boolean;
   readonly onRetry: () => void;
   readonly onTakeBack: () => void;
+  readonly onJoin: () => void;
   readonly onReplace: (() => void) | undefined;
   readonly onLeave: () => void;
 };
@@ -48,7 +49,17 @@ const floating = {
 } as const;
 
 function noticeOf(
-  { state, computer, phone, tmux, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
+  {
+    state,
+    computer,
+    phone,
+    tmux,
+    onRetry,
+    onTakeBack,
+    onJoin,
+    onReplace,
+    onLeave,
+  }: PaneNoticeProps,
   offline: boolean,
 ): Notice | undefined {
   const endings = [
@@ -82,6 +93,15 @@ function noticeOf(
           : t`Another window or device shows this terminal now.`,
         actions: [
           { label: t`Take it back`, onPress: onTakeBack },
+          { label: t`Leave`, onPress: onLeave },
+        ],
+      };
+    case 'locked':
+      return {
+        title: t`Your phone has to approve this terminal`,
+        message: t`Another device opened it on another computer.`,
+        actions: [
+          { label: t`Ask the phone`, onPress: onJoin },
           { label: t`Leave`, onPress: onLeave },
         ],
       };

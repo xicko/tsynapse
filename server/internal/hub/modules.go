@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/backups"
 	"github.com/xicko/tsynapse/server/internal/care"
 	"github.com/xicko/tsynapse/server/internal/clipboard"
+	"github.com/xicko/tsynapse/server/internal/consents"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices"
 	"github.com/xicko/tsynapse/server/internal/devicetools"
@@ -52,6 +53,7 @@ type modules struct {
 	backups       *backups.Service
 	care          *care.Service
 	clipboard     *clipboard.Service
+	consents      *consents.Service
 	devices       *devices.Service
 	deviceTools   *devicetools.Service
 	fileRequests  *filerequests.Service
@@ -100,6 +102,8 @@ func (h *Hub) build() *modules {
 	dependencies.Security = m.security
 	m.devices = devices.New(dependencies)
 	dependencies.Devices, dependencies.Places = m.devices, m.devices
+	m.consents = consents.New(dependencies)
+	dependencies.Consents = m.consents
 	m.backups = backups.New(dependencies)
 	dependencies.Backups = m.backups
 	m.programs = programs.New(dependencies)
@@ -168,6 +172,8 @@ func (h *Hub) introduce(m *modules) {
 	m.folders.UseTrust(m.nodes)
 
 	m.agents.UseApprovers(m.nodes)
+	m.consents.UseApprovers(m.nodes)
+	m.settings.UseConsents(m.consents, m.devices)
 	m.agents.UseGivers(m.nodes)
 	m.devices.UseGivers(m.nodes)
 	m.jobs.UseGivers(m.nodes)
@@ -209,6 +215,7 @@ func (m *modules) all() []core.Module {
 		m.notifications,
 		m.notes,
 		m.clipboard,
+		m.consents,
 		m.jobs,
 		m.tags,
 		m.rules,

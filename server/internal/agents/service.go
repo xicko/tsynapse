@@ -91,6 +91,7 @@ type Service struct {
 	phones        core.TestPhones
 	givers        core.Givers
 	approvers     core.Approvers
+	consents      core.Consents
 	trust         core.Trust
 	deviceTools   core.DeviceTools
 	weeks         core.AgentWeeks
@@ -111,6 +112,7 @@ func New(dependencies core.Dependencies) *Service {
 		security:      dependencies.Security,
 		contents:      dependencies.Contents,
 		files:         dependencies.Files,
+		consents:      dependencies.Consents,
 		logger:        dependencies.Logger,
 		now:           dependencies.Now,
 		locks:         newLocks(),

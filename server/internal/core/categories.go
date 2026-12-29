@@ -9,6 +9,7 @@ const (
 	CategoryBroadcast    Category = "broadcast"
 	CategoryCommands     Category = "commands"
 	CategoryComputers    Category = "computers"
+	CategoryConsents     Category = "consents"
 	CategoryDevices      Category = "devices"
 	CategoryFiles        Category = "files"
 	CategoryHubBack      Category = "hub-back"

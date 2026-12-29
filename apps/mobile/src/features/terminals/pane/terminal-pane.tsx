@@ -16,7 +16,7 @@ import { emulatorTheme } from '../emulator/emulator-theme';
 import EmulatorView from '../emulator/emulator-view';
 import { KeyBar } from '../key-bar/key-bar';
 import { useTerminalStore } from '../terminal-store';
-import { useTerminalExists } from '../terminals-queries';
+import { useJoinTerminal, useTerminalExists } from '../terminals-queries';
 import { SizeBar } from '../tmux/size-bar';
 import { usesTouch } from '../uses-touch';
 
@@ -81,6 +81,7 @@ export function TerminalPane({
   const { api } = useHub();
   const addressOf = useStreamAddress(terminal.id);
   const stillExists = useTerminalExists(terminal.id);
+  const join = useJoinTerminal(terminal.id);
   const [session] = useState(() =>
     createTerminalSession({ addressOf, stillExists, onNews: () => onNews?.() }),
   );
@@ -147,6 +148,7 @@ export function TerminalPane({
       floats={!hasEnded}
       onRetry={connection.checkNow}
       onTakeBack={connection.takeBack}
+      onJoin={() => join.mutate(undefined, { onSuccess: connection.takeBack })}
       onReplace={onReplace}
       onLeave={onLeave}
     />

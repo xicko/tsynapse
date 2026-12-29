@@ -19,7 +19,7 @@ A name of a test behind a promise means [the same as there](security.md#for-a-fi
 - **An agent starts only inside those folders,** after symlinks are resolved. This limits where it starts, not what an allowed command can reach. (`TestALinkOutOfTheAllowedFoldersIsRefused`)
 - **Its environment has no secret of the node:** no `TSYN_` variable and no API key. The agent needs its own login. (`TestAnAgentSeesNoSecretOfTheNode`)
 - **Settings, hooks and MCP servers of a project are not loaded,** because a repository could use them to give itself permissions. The owner's own settings apply: a tool that they allow does not ask in `ask` and `edit`, and their MCP servers of Codex run in every policy. (`TestAProjectCannotRunItsOwnHelpers`)
-- **An approved command can reach the hub as that computer.** It could answer its own request or start another session, unless the computer has a tag.
+- **An approved command can reach the hub as that computer.** There it can start another session within the policies that the owner set, and write to every session. For more it [needs the phone](#what-a-computer-needs-the-phone-for). A computer with a tag can do neither.
 - **A tagged machine in `TSYN_ALLOWED_TAGS` starts no agent and loosens none.** It reads, stops an agent and denies a request. A start, a message, a policy, an approval and every other change of agents need a login. (`TestAMachineStartsAndLoosensNoAgent`, `TestAMachineMayOnlySayNo`, `TestEveryOtherChangeOfAnAgentNeedsAPerson`)
 
 ## Policies
@@ -82,6 +82,25 @@ What stays open:
 - **Before a plan is approved nothing is changed,** and an approved plan does not approve the commands in it. One gap is left: a command that the owner's own settings of Claude Code allow runs also while it plans. (`TestNothingChangesBeforeThePlanIsApproved`)
 - **A queued message and a scheduled prompt are checked again before they are sent:** the login must still be allowed and the computer still trusted. The login is also checked when a turn continues after a limit or a restart, at a hand-over, and when a manager starts a worker or writes to one. It is the login of the person who wrote to the session last. A worker, and a session that takes over, inherit it. (`TestAMessageOfALoginThatIsNoLongerAllowedIsNotDelivered`, `TestNothingGoesOnByItselfForALoginThatWasTakenAway`)
 - **An app that may read notifications can also press their buttons.** So it can send its own text to a session while the phone is unlocked and the app lock is off. It cannot allow a request.
+
+## What a computer needs the phone for
+
+A program on a computer has the login of its owner at the hub. So the hub lets it do no more there than it can do without the hub. For the following it asks a phone or tablet that [approves requests](#requests):
+
+- **A shell on another computer,** a live view of a phone, and a terminal there that another device opened. (`TestATerminalOnAnotherComputerNeedsThePhone`, `TestAnOpenTerminalOfAnotherComputerNeedsThePhone`, `TestCommandsOnAPhoneNeedThePhone`)
+- **An agent on another computer,** also one on a schedule, in a rule, or for the repair of a pull request. On its own computer it needs the phone for a looser policy than the usual one, and for a manager. (`TestAnAgentOnAnotherComputerNeedsThePhone`, `TestAScheduledAgentNeedsThePhone`, `TestARuleThatStartsAnAgentNeedsThePhone`, `TestARepairByItselfNeedsThePhone`)
+- **A looser policy** of a session or of new agents. (`TestALooserPolicyNeedsThePhone`, `TestALooserPolicyForNewAgentsNeedsThePhone`)
+- **`CLAUDE.md` and `AGENTS.md` on another computer.** (`TestInstructionsOnAnotherComputerNeedThePhone`)
+
+How the phone is asked:
+
+- **It shows the whole request,** such as the task of the agent, and which computer asks. It can allow it after its end was on the screen. (`TestAPhoneAllowsExactlyWhatWasAskedForOnce`)
+- **An approval counts once,** for exactly the same request of the same computer, within 2 minutes. A request ends after 10 minutes, and a denial holds until then. (`TestARequestAndItsApprovalEnd`, `TestANoEndsTheRequest`)
+- **A computer cannot fill the phone.** After six requests without an approval it waits. (`TestAComputerCannotFillThePhone`)
+
+Open to every device with a login: denying, stopping, deleting, reading, a message to a session, a stricter policy, and running a command or an agent that a phone approved before. A test holds a list of every route that changes something, and a new one fails until somebody decides. (`TestEveryChangeIsWeighedForThePhone`)
+
+The limit: Tailscale names the device, not the program. A program can use a terminal that the owner opened from the same computer.
 
 ## What an agent writes
 

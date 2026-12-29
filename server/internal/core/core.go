@@ -60,6 +60,7 @@ type Dependencies struct {
 	Prompts  AgentPrompts
 	Projects AgentProjects
 	Accounts AgentAccounts
+	Consents Consents
 	Logger   *slog.Logger
 	Now      func() time.Time
 }

@@ -7,6 +7,7 @@ export type ToastRequest = {
   readonly title: string;
   readonly message?: string | undefined;
   readonly tone?: ToastTone;
+  readonly stays?: boolean;
   readonly action?: {
     readonly label: string;
     readonly onPress: () => void;
@@ -25,8 +26,12 @@ const shownFor = { done: 2_500, info: 2_500, warning: 6_000, error: 6_000 } as c
 
 const toasts = shownOnTop<ShownToast>(
   (toast) => ({ ...toast, moved: true }),
-  (toast) => toast.action?.onMissed?.(),
+  (toast) => {
+    standing = undefined;
+    toast.action?.onMissed?.();
+  },
 );
+let standing: ShownToast | undefined;
 let shownSoFar = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -35,11 +40,13 @@ export const useToastOnTop = toasts.useOnTop;
 function takeAway(): ShownToast | undefined {
   const toast = toasts.shown();
   clearTimeout(timer);
-  toasts.show(undefined);
+  if (toast?.stays) standing = undefined;
+  toasts.show(standing);
   return toast;
 }
 
 export function hideToast(): void {
+  if (toasts.shown()?.stays) return;
   takeAway()?.action?.onMissed?.();
 }
 
@@ -54,7 +61,7 @@ export function holdToast(): void {
 export function countToastDown(): void {
   const toast = toasts.shown();
   clearTimeout(timer);
-  if (!toast) return;
+  if (!toast || toast.stays) return;
   const usual = toast.action ? timeToAct : shownFor[toast.tone ?? 'done'];
   timer = setTimeout(hideToast, Math.max(usual, leastTime()));
 }
@@ -68,9 +75,12 @@ export function showToast(request: ToastRequest): () => void {
   hideToast();
   shownSoFar += 1;
   const id = shownSoFar;
-  toasts.show({ ...request, id, moved: false, atTop: false });
+  const toast = { ...request, id, moved: false, atTop: false };
+  if (request.stays) standing = toast;
+  toasts.show(toast);
   countToastDown();
   return () => {
+    if (standing?.id === id) standing = undefined;
     if (toasts.shown()?.id === id) takeAway();
   };
 }

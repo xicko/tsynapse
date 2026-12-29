@@ -24,18 +24,20 @@ const (
 )
 
 type agentsStandIn struct {
-	mutex     sync.Mutex
-	away      bool
-	busy      bool
-	gone      bool
-	failure   error
-	result    core.PromptState
-	standing  string
-	sent      []core.ScheduledPrompt
-	calledOff []string
-	planned   []core.ScheduledPrompt
-	known     map[uuid.UUID]core.PromptProgress
-	moved     chan struct{}
+	mutex      sync.Mutex
+	away       bool
+	busy       bool
+	gone       bool
+	failure    error
+	result     core.PromptState
+	standing   string
+	sent       []core.ScheduledPrompt
+	calledOff  []string
+	asked      []core.ScheduledPrompt
+	needsPhone error
+	planned    []core.ScheduledPrompt
+	known      map[uuid.UUID]core.PromptProgress
+	moved      chan struct{}
 }
 
 func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledPrompt) (core.CheckedPrompt, error) {
@@ -218,4 +220,11 @@ func (h *harness) pass(span time.Duration) {
 func onPrompts(t *testing.T, test func(hub *harness)) {
 	t.Helper()
 	onFakeClock(t, "2026-07-01T20:00:00Z", test)
+}
+
+func (a *agentsStandIn) NeedPhoneToSchedule(_ context.Context, wanted core.ScheduledPrompt) error {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	a.asked = append(a.asked, wanted)
+	return a.needsPhone
 }

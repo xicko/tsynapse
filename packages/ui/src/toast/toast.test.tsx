@@ -159,6 +159,40 @@ test('a toast stays as long as the phone gives its owner to act', async () => {
   jest.useRealTimers();
 });
 
+test('a toast that stays comes back after another one, until its owner takes it away', () => {
+  jest.useFakeTimers();
+  const cancel = jest.fn();
+  const { unmount } = renderThemed(<ToastHost />);
+  let takeAway = () => {};
+  act(() => {
+    takeAway = showToast({
+      title: 'Waits',
+      stays: true,
+      action: { label: 'Cancel', onPress: cancel },
+    });
+  });
+  act(() => jest.advanceTimersByTime(10 * timeToAct));
+  fireEvent.press(screen.getByText('Waits'));
+  expect(screen.getByText('Waits')).toBeOnTheScreen();
+  show({ title: 'Saved' });
+  expect(screen.queryByText('Waits')).toBeNull();
+  act(() => jest.advanceTimersByTime(timeToAct));
+  expect(screen.getByText('Waits')).toBeOnTheScreen();
+  show({ title: 'Saved' });
+  act(takeAway);
+  act(() => jest.advanceTimersByTime(timeToAct));
+  expect(screen.queryByText('Waits')).toBeNull();
+  act(
+    () =>
+      void showToast({ title: 'Again', stays: true, action: { label: 'Cancel', onPress: cancel } }),
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByText('Again')).toBeNull();
+  expect(cancel).toHaveBeenCalledTimes(1);
+  unmount();
+  jest.useRealTimers();
+});
+
 test('a toast does not outlive the last place that could show it', () => {
   const { unmount } = renderThemed(<ToastHost />);
   show({ title: 'Saved' });

@@ -1,0 +1,192 @@
+package consents
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/humatest"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
+)
+
+const refusal = "only your phone can approve this"
+
+var (
+	phone    = identity.Caller{Login: coretest.Caller.Login, DeviceID: "phone", DeviceName: "phone.example.ts.net"}
+	desk     = identity.Caller{Login: coretest.Caller.Login, DeviceID: "desk", DeviceName: "desk.example.ts.net"}
+	stranger = identity.Caller{Login: "you@example.com", DeviceID: "phone-of-you"}
+)
+
+type onlyPhones struct{}
+
+func (onlyPhones) WhyNotApprover(_ context.Context, caller identity.Caller) (string, error) {
+	if caller.IsPerson() && strings.HasPrefix(caller.DeviceID, "phone") {
+		return "", nil
+	}
+	return refusal, nil
+}
+
+type bench struct {
+	*coretest.Fixture
+	t       *testing.T
+	service *Service
+	now     time.Time
+}
+
+func newBench(t *testing.T) *bench {
+	t.Helper()
+	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, now: time.Date(2026, 12, 29, 8, 0, 0, 0, time.UTC)}
+	made.Dependencies.Now = func() time.Time { return made.now }
+	made.service = New(made.Dependencies)
+	made.service.UseApprovers(onlyPhones{})
+	return made
+}
+
+func (b *bench) serve(caller identity.Caller) humatest.TestAPI {
+	b.t.Helper()
+	return coretest.Serve(b.t, b.service, caller)
+}
+
+func (b *bench) need(caller identity.Caller, subject string) (kind, instance string) {
+	b.t.Helper()
+	err := b.service.Need(identity.WithCaller(b.t.Context(), caller), core.Consent{
+		Kind: "terminal.open", Subject: subject, Says: wording.Say("Open a terminal on %s", "workshop"), Detail: subject,
+	})
+	if err == nil {
+		return "", ""
+	}
+	var known *huma.ErrorModel
+	if !errors.As(err, &known) {
+		b.t.Fatal(err)
+	}
+	return known.Type, known.Instance
+}
+
+func (b *bench) asks(caller identity.Caller, subject string) (path string) {
+	b.t.Helper()
+	kind, instance := b.need(caller, subject)
+	path, found := strings.CutPrefix(instance, "/api/v1")
+	if kind != core.ProblemType(core.NeedsPhone) || !found {
+		b.t.Fatalf("%s got %q at %q", caller.DeviceID, kind, instance)
+	}
+	return path
+}
+
+func (b *bench) decide(caller identity.Caller, path, decision string, status int) {
+	b.t.Helper()
+	coretest.WantStatus(b.t, b.serve(caller).Post(path+"/decision", map[string]any{"decision": decision}).Code, status)
+}
+
+func (b *bench) wantState(path, state string) {
+	b.t.Helper()
+	response := b.serve(desk).Get(path)
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	if shown := coretest.Decode[Consent](b.t, response.Body.Bytes()); shown.State != state {
+		b.t.Fatalf("the request is %s, want %s", shown.State, state)
+	}
+}
+
+func TestAPhoneAllowsExactlyWhatWasAskedForOnce(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	if kind, _ := b.need(phone, "make"); kind != "" {
+		t.Fatalf("a phone had to ask: %s", kind)
+	}
+	path := b.asks(desk, "make")
+	sent := b.Push.Sent()
+	if len(sent) != 1 || !sent[0].Urgent || "/consents/"+sent[0].Data["approvalId"] != path || sent[0].ExcludeDeviceID != desk.DeviceID {
+		t.Fatalf("the phone got %+v", sent)
+	}
+	if list := coretest.Decode[ConsentList](t, b.serve(phone).Get("/consents").Body.Bytes()); len(list.Items) != 1 || list.Items[0].Detail != "make" {
+		t.Fatalf("the phone shows %+v", list)
+	}
+	b.decide(desk, path, "allow", http.StatusForbidden)
+	b.decide(stranger, path, "allow", http.StatusNotFound)
+	b.decide(coretest.Machine, path, "allow", http.StatusForbidden)
+	b.wantState(path, "waiting")
+	b.decide(phone, path, "allow", http.StatusOK)
+	b.wantState(path, "allowed")
+	b.decide(phone, path, "deny", http.StatusConflict)
+
+	b.asks(desk, "make install")
+	b.asks(identity.Caller{Login: desk.Login, DeviceID: "laptop"}, "make")
+	if kind, _ := b.need(desk, "make"); kind != "" {
+		t.Fatalf("the approval did not count: %s", kind)
+	}
+	b.wantState(path, "used")
+	if again := b.asks(desk, "make"); again == path {
+		t.Fatal("the approval counted twice")
+	}
+}
+
+func TestANoEndsTheRequest(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	path := b.asks(desk, "make")
+	b.decide(phone, path, "deny", http.StatusOK)
+	if kind, _ := b.need(desk, "make"); kind != core.ProblemType("consents:denied") {
+		t.Fatalf("after a no the computer got %q", kind)
+	}
+	b.now = b.now.Add(waitsFor)
+	taken := b.asks(desk, "make")
+	b.decide(desk, taken, "deny", http.StatusOK)
+	if withdrawn := b.Push.Withdrawn(); len(withdrawn) != 2 {
+		t.Fatalf("the phone still shows %v", withdrawn)
+	}
+	b.asks(desk, "make")
+}
+
+func TestARequestAndItsApprovalEnd(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	path := b.asks(desk, "make")
+	b.now = b.now.Add(waitsFor)
+	b.decide(phone, path, "allow", http.StatusConflict)
+	b.wantState(path, "expired")
+	path = b.asks(desk, "make")
+	b.decide(phone, path, "allow", http.StatusOK)
+	b.now = b.now.Add(countsFor)
+	if late := b.asks(desk, "make"); late == path {
+		t.Fatal("an old approval still counts")
+	}
+}
+
+func TestAComputerCannotFillThePhone(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	first := b.asks(desk, "0")
+	if again := b.asks(desk, "0"); again != first || len(b.Push.Sent()) != 1 {
+		t.Fatalf("the same request came as %s with %d messages", again, len(b.Push.Sent()))
+	}
+	b.now = b.now.Add(pushedAgain)
+	if b.asks(desk, "0"); len(b.Push.Sent()) != 2 {
+		t.Fatalf("a repeated request sent %d messages", len(b.Push.Sent()))
+	}
+	for index := 1; index < mostUnanswered; index++ {
+		b.asks(desk, strings.Repeat("a", index))
+	}
+	if kind, _ := b.need(desk, "one more"); kind != core.ProblemType("consents:many") {
+		t.Fatalf("one more request got %q", kind)
+	}
+	b.asks(identity.Caller{Login: desk.Login, DeviceID: "laptop"}, "one more")
+	b.now = b.now.Add(waitsFor)
+	b.asks(desk, "one more")
+}
+
+func TestAMachineIsNeverAskedFor(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	kind, instance := b.need(coretest.Machine, "make")
+	if kind != core.ProblemType(core.NeedsPhone) || instance != "" || len(b.Push.Sent()) != 0 {
+		t.Fatalf("a machine got %q at %q", kind, instance)
+	}
+}

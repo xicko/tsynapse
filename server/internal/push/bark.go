@@ -126,7 +126,7 @@ func groupNameOf(category core.Category) wording.Text {
 		return wording.Say("Chat")
 	case core.CategoryNotification:
 		return wording.Say("Notifications")
-	case core.CategoryBeforeUnlock, core.CategoryBroadcast, core.CategoryCommands, core.CategoryHubBack, core.CategoryNudge, core.CategoryPage, core.CategoryProblems, core.CategoryTest, core.CategoryWithdrawal:
+	case core.CategoryBeforeUnlock, core.CategoryBroadcast, core.CategoryCommands, core.CategoryConsents, core.CategoryHubBack, core.CategoryNudge, core.CategoryPage, core.CategoryProblems, core.CategoryTest, core.CategoryWithdrawal:
 		return wording.AsIs("tsynapse")
 	}
 	return wording.AsIs("tsynapse")

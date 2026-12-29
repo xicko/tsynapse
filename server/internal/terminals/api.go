@@ -20,6 +20,7 @@ type Terminal struct {
 	NodeID    string    `json:"nodeId"`
 	DeviceID  string    `json:"deviceId,omitempty" doc:"The phone that is shown live over ADB. nodeId is the computer that reaches it"`
 	Directory string    `json:"directory,omitempty"`
+	OpenedBy  string    `json:"openedBy,omitempty" doc:"The device that opened it. On another computer, any other computer has to join it first"`
 	CreatedAt time.Time `json:"createdAt"`
 	Running   string    `json:"running,omitempty" doc:"The program in front of the shell. Absent at a prompt and when the node is too old to say"`
 	Away      bool      `json:"away,omitempty" doc:"The node is not connected, and the terminal waits there"`
@@ -80,6 +81,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-terminal-folders", http.MethodGet, "/terminal-folders", tag, "List the folders of a node that complete a typed path", http.StatusOK), s.listFolders)
 	huma.Register(api, core.Operation("list-terminal-projects", http.MethodGet, "/terminal-projects", tag, "List the commands that the projects on a node name", http.StatusOK), s.listProjects)
 	huma.Register(api, pictureOperation(), s.pastePicture)
+	s.registerJoining(api)
 	s.registerTmux(api)
 	s.registerAgents(api)
 	sockets.Get("/terminals/{terminalId}/stream", s.stream)

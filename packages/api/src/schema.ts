@@ -2214,6 +2214,57 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/consents': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what the computers of the caller ask a phone for now, the last first */
+    readonly get: operations['list-consents'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/consents/{consentId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read what a computer asks a phone for, and the answer */
+    readonly get: operations['get-consent'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/consents/{consentId}/decision': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Allow a computer exactly this once, or deny it. Only a device that may approve can allow it */
+    readonly post: operations['decide-consent'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/desktop-updates/{os}/{arch}/{bundle}': {
     readonly parameters: {
       readonly query?: never;
@@ -4435,6 +4486,23 @@ export interface paths {
     readonly head?: never;
     /** Choose the tmux window that a terminal shows, and its size */
     readonly patch: operations['change-terminal'];
+    readonly trace?: never;
+  };
+  readonly '/terminals/{terminalId}/joins': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Let this device show a terminal that another device opened on another computer. A phone has to allow it */
+    readonly post: operations['join-terminal'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
     readonly trace?: never;
   };
   readonly '/terminals/{terminalId}/pictures': {
@@ -7739,6 +7807,31 @@ export interface components {
        */
       readonly way: 'direct' | 'relay' | 'peer-relay' | 'idle';
     };
+    readonly Consent: {
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** @description The name of the device that answered */
+      readonly decidedBy?: string;
+      /** @description The complete text that goes with it, such as the task of an agent */
+      readonly detail?: string;
+      /** @description The computer that asks */
+      readonly deviceId: string;
+      readonly deviceName: string;
+      /** Format: date-time */
+      readonly expiresAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description What it wants to do, for a person to read */
+      readonly says: string;
+      /**
+       * @description allowed counts for one more try of exactly the same, until expiresAt
+       * @enum {string}
+       */
+      readonly state: 'waiting' | 'allowed' | 'denied' | 'used' | 'expired';
+    };
+    readonly ConsentList: {
+      readonly items: readonly components['schemas']['Consent'][];
+    };
     readonly ContinueConversationInputBody: {
       /**
        * @description Without it the session gets what the settings say for its node or its agent, and ask if they say nothing
@@ -7851,6 +7944,10 @@ export interface components {
       /** @description When the computer does not listen now, keep the answer and hand it over once it asks the same again, at the latest at expiresAt. Without it a yes is refused with 503 then */
       readonly keep?: boolean;
       readonly reason?: string;
+    };
+    readonly DecideConsentInputBody: {
+      /** @enum {string} */
+      readonly decision: 'allow' | 'deny';
     };
     readonly DeliveryTarget: {
       /** @description Absent for ntfy, which does not say who reads a topic */
@@ -10673,6 +10770,8 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       readonly nodeId: string;
+      /** @description The device that opened it. On another computer, any other computer has to join it first */
+      readonly openedBy?: string;
       /** @description The program in front of the shell. Absent at a prompt and when the node is too old to say */
       readonly running?: string;
       /** @description The tmux session that this terminal shows. It goes on when the terminal is closed */
@@ -11446,6 +11545,8 @@ export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
 export type ComputerVitals = components['schemas']['ComputerVitals'];
 export type Connection = components['schemas']['Connection'];
+export type Consent = components['schemas']['Consent'];
+export type ConsentList = components['schemas']['ConsentList'];
 export type ContinueConversationInputBody = components['schemas']['ContinueConversationInputBody'];
 export type CreateFolderInputBody = components['schemas']['CreateFolderInputBody'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
@@ -11457,6 +11558,7 @@ export type CreateTagInputBody = components['schemas']['CreateTagInputBody'];
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
+export type DecideConsentInputBody = components['schemas']['DecideConsentInputBody'];
 export type DeliveryTarget = components['schemas']['DeliveryTarget'];
 export type DesktopUpdate = components['schemas']['DesktopUpdate'];
 export type Device = components['schemas']['Device'];
@@ -16711,6 +16813,101 @@ export interface operations {
       };
     };
   };
+  readonly 'list-consents': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ConsentList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-consent': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly consentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Consent'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'decide-consent': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly consentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['DecideConsentInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Consent'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'get-desktop-update': {
     readonly parameters: {
       readonly query?: never;
@@ -21895,6 +22092,35 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Terminal'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'join-terminal': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly terminalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

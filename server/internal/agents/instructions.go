@@ -91,6 +91,9 @@ func (s *Service) saveInstructions(ctx context.Context, input *SaveAgentInstruct
 	if err := instructionsAllowed(ctx); err != nil {
 		return nil, err
 	}
+	if err := s.needPhoneToInstruct(ctx, input); err != nil {
+		return nil, err
+	}
 	wanted := input.Body
 	var answer nodelink.AgentInstructionsSaved
 	err := s.call(ctx, listTimeout, wanted.NodeID, nodelink.MethodAgentSaveInstructions, nodelink.AgentInstructionsChange{

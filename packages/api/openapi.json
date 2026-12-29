@@ -6958,6 +6958,78 @@
         ],
         "type": "object"
       },
+      "Consent": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedBy": {
+            "description": "The name of the device that answered",
+            "type": "string"
+          },
+          "detail": {
+            "description": "The complete text that goes with it, such as the task of an agent",
+            "type": "string"
+          },
+          "deviceId": {
+            "description": "The computer that asks",
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "says": {
+            "description": "What it wants to do, for a person to read",
+            "type": "string"
+          },
+          "state": {
+            "description": "allowed counts for one more try of exactly the same, until expiresAt",
+            "enum": [
+              "waiting",
+              "allowed",
+              "denied",
+              "used",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "deviceName",
+          "says",
+          "state",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "ConsentList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Consent"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "ContinueConversationInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -7281,6 +7353,22 @@
           },
           "reason": {
             "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "DecideConsentInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "allow",
+              "deny"
+            ],
             "type": "string"
           }
         },
@@ -14358,6 +14446,10 @@
             "type": "string"
           },
           "nodeId": {
+            "type": "string"
+          },
+          "openedBy": {
+            "description": "The device that opened it. On another computer, any other computer has to join it first",
             "type": "string"
           },
           "running": {
@@ -23660,6 +23752,131 @@
         ]
       }
     },
+    "/consents": {
+      "get": {
+        "operationId": "list-consents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what the computers of the caller ask a phone for now, the last first",
+        "tags": [
+          "consents"
+        ]
+      }
+    },
+    "/consents/{consentId}": {
+      "get": {
+        "operationId": "get-consent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read what a computer asks a phone for, and the answer",
+        "tags": [
+          "consents"
+        ]
+      }
+    },
+    "/consents/{consentId}/decision": {
+      "post": {
+        "operationId": "decide-consent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideConsentInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Allow a computer exactly this once, or deny it. Only a device that may approve can allow it",
+        "tags": [
+          "consents"
+        ]
+      }
+    },
     "/desktop-updates/{os}/{arch}/{bundle}": {
       "get": {
         "operationId": "get-desktop-update",
@@ -30988,6 +31205,41 @@
           }
         },
         "summary": "Choose the tmux window that a terminal shows, and its size",
+        "tags": [
+          "terminals"
+        ]
+      }
+    },
+    "/terminals/{terminalId}/joins": {
+      "post": {
+        "operationId": "join-terminal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "terminalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let this device show a terminal that another device opened on another computer. A phone has to allow it",
         "tags": [
           "terminals"
         ]

@@ -42,6 +42,9 @@ func (s *Service) openAs(ctx context.Context, owner string, input *OpenTerminalI
 	if err != nil {
 		return Terminal{}, err
 	}
+	if err := s.needPhoneToOpen(ctx, wanted); err != nil {
+		return Terminal{}, err
+	}
 	return s.open(ctx, owner, wanted)
 }
 

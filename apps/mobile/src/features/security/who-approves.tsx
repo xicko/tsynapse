@@ -1,8 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { Approvers } from '@tsynapse/api';
-import { Group, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { Group, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
+import { useWaitingConsents } from '@/features/consents/consent-queries';
 import { useApprovers } from '@/features/approvers/use-approvers';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
 
@@ -16,6 +18,26 @@ function inWords({ because, items, refusal }: Approvers, computersMay: boolean):
   return names ? t`Only your phone approves what agents ask for: ${names}.` : (refusal ?? '');
 }
 
+function AskedByComputers() {
+  const items = useWaitingConsents().data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <Group>
+      {items.map(({ id, says, deviceName }) => (
+        <Row
+          key={id}
+          title={says}
+          detail={t`Asked by ${deviceName}`}
+          icon="computer"
+          onPress={() =>
+            router.push({ pathname: '/consents/[consentId]', params: { consentId: id } })
+          }
+        />
+      ))}
+    </Group>
+  );
+}
+
 export function WhoApproves() {
   const approvers = useApprovers();
   const { settings, unsaved, waits } = useSettings();
@@ -26,6 +48,7 @@ export function WhoApproves() {
   return (
     <Section label={t`Who approves`}>
       <Text px="$1">{inWords(approvers, computersMay)}</Text>
+      <AskedByComputers />
       {computersMay || mayTurnOn ? (
         <Group>
           <SwitchRow

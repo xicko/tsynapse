@@ -22,6 +22,7 @@ import { rememberHeard } from './last-heard';
 import { triedAgainLater } from './let-pass';
 import { followAppLifecycle } from './lifecycle';
 import { watchNetwork, type NetworkHandlers } from './network';
+import { createPhoneConsents } from './phone-consent';
 import { createQueryClient } from './query-client';
 import { ownDeviceId } from '@/features/devices/device-options';
 import { unwrap } from './unwrap';
@@ -48,15 +49,17 @@ const eventsPath = Platform.OS === 'web' ? '/events?heartbeat=5' : '/events';
 const HubContext = createContext<HubSession | null>(null);
 
 function createSession(hubUrl: string): HubSession {
+  let over = false;
   const route = createHubRoute(hubUrl);
   const api = createApi({ hubUrl: route.address, fetch: hubFetch, language: chosenLanguage });
+  const consents = createPhoneConsents(api, () => over);
+  api.use(consents.waitForPhone);
   const queryClient = createQueryClient(hubUrl);
   restoreQueries(queryClient, hubUrl);
   const turns = createTurns();
   const refresher = createQueryRefresher(queryClient, turns);
   const readSessionNews = createSessionNews({ api, queryClient, refresher, turns });
   const listeners = new Set<HubListener>();
-  let over = false;
   const learnRoute = () =>
     unwrap(api.GET('/me')).then((me) => {
       if (!over) route.learn(me);
@@ -72,6 +75,7 @@ function createSession(hubUrl: string): HubSession {
     },
     onEvent: (event) => {
       forgetDeleted(queryClient, event);
+      if (event.type === 'consents.updated') consents.look();
       if (event.type === 'agent.session.updated') readSessionNews(event.data, staleQueries(event));
       else refresher.refresh(staleQueries(event, ownDeviceId(api, queryClient)), restAfter(event));
       for (const { onEvent } of listeners) onEvent(event);

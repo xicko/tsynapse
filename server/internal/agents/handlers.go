@@ -93,7 +93,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		}
 		wanted.allowance = *input.Body.Allowance
 	}
-	sessions, err := s.start(ctx, wanted)
+	sessions, err := s.startOnce(ctx, wanted)
 	s.noteStart(ctx, sessions...)
 	if err != nil {
 		return nil, problem(err)

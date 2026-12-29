@@ -1,4 +1,5 @@
 import type {
+  Consent,
   AdbConnection,
   Device,
   DevicePackages,
@@ -102,6 +103,17 @@ const nodeOf = (id: string, os: string, more: Partial<Node> = {}): Node => ({
   update: { state: 'current' },
   ...more,
 });
+
+const consent: Consent = {
+  id: idOf(1),
+  deviceId: 'desk',
+  deviceName: 'desk',
+  says: 'Open a terminal on server',
+  detail: 'make deploy',
+  state: 'waiting',
+  createdAt: at(-1),
+  expiresAt: at(9),
+};
 
 const nodes: readonly Node[] = [
   nodeOf('laptop', 'macos'),
@@ -260,6 +272,8 @@ export const deviceAnswers = {
     because: 'phone',
     items: [{ deviceId: 'phone', name: 'phone' }],
   },
+  '/consents': { items: [consent] },
+  '/consents/{consentId}': consent,
   '/nodes': { items: nodes },
   '/nodes/{nodeId}/disk-history': {
     from: at(-10_080),

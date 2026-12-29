@@ -4,6 +4,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { agentKeys } from '@/features/agents/keys';
 import { approverKeys } from '@/features/approvers/keys';
 import { clipKeys } from '@/features/clipboard/keys';
+import { consentKeys } from '@/features/consents/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
 import { fileKeys } from '@/features/files/keys';
@@ -105,6 +106,8 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
         jobKeys.runs(event.data.jobId),
         tagKeys.list,
       ];
+    case 'consents.updated':
+      return [consentKeys.all];
     case 'settings.updated':
       return [
         settingsKeys.current,

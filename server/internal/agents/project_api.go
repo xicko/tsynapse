@@ -127,6 +127,9 @@ func (s *Service) changeProject(ctx context.Context, input *ChangeProjectInput) 
 		if err != nil {
 			return nil, err
 		}
+		if err := s.needPhoneToLead(ctx, managerID); err != nil {
+			return nil, problem(err)
+		}
 		wanted.manager = &managerID
 	}
 	err = s.reshape(ctx, projectID, wanted)

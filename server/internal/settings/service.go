@@ -17,17 +17,23 @@ type Service struct {
 	events    events.Publisher
 	audit     core.Audit
 	givers    core.Givers
+	consents  core.Consents
+	devices   core.Devices
 	clipboard core.Clipboard
 	suggested core.Suggestions
 	logger    *slog.Logger
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{queries: store.New(dependencies.Database), events: dependencies.Events, audit: dependencies.Audit, logger: dependencies.Logger}
+	return &Service{consents: dependencies.Consents, devices: dependencies.Devices, queries: store.New(dependencies.Database), events: dependencies.Events, audit: dependencies.Audit, logger: dependencies.Logger}
 }
 
 func (s *Service) UseGivers(givers core.Givers) {
 	s.givers = givers
+}
+
+func (s *Service) UseConsents(consents core.Consents, devices core.Devices) {
+	s.consents, s.devices = consents, devices
 }
 
 func (s *Service) UseClipboard(clipboard core.Clipboard) {

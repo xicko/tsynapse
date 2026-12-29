@@ -92,6 +92,9 @@ func (s *Service) changeSettings(ctx context.Context, input *ChangeAgentSettings
 	if err != nil {
 		return nil, err
 	}
+	if err := s.needPhoneToLoosen(ctx, sessionID, input.Body.ApprovalPolicy); err != nil {
+		return nil, problem(err)
+	}
 	session, err := s.adjust(ctx, sessionID, settings{model: storable(input.Body.Model), effort: input.Body.Effort, policy: input.Body.ApprovalPolicy})
 	s.recordOutcome(ctx, settingsAction, sessionID, err)
 	if err != nil {

@@ -3,6 +3,7 @@ import { QueryClient, type InfiniteData, type QueryKey } from '@tanstack/react-q
 
 import { agentKeys } from '@/features/agents/keys';
 import { clipKeys } from '@/features/clipboard/keys';
+import { consentKeys } from '@/features/consents/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
@@ -25,6 +26,8 @@ import { forgetDeleted, staleQueries } from './event-queries';
 
 const everyKey = {
   devices: deviceKeys.list,
+  consent: consentKeys.one('a'),
+  waitingConsents: consentKeys.waiting,
   device: deviceKeys.detail('a'),
   otherDevice: deviceKeys.detail('b'),
   nodes: nodeKeys.list,
@@ -112,6 +115,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   ready: [],
   heartbeat: [],
   'device.updated': ['devices', 'device', 'nodes', 'senders', 'deviceNames'],
+  'consents.updated': ['consent', 'waitingConsents'],
   'devices.synced': ['devices', 'device', 'otherDevice'],
   'node.updated': [
     'nodes',

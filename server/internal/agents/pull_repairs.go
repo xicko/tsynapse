@@ -156,6 +156,12 @@ func (s *Service) repairByItself(ctx context.Context, input *RepairPullRequestIn
 	if policy == readOnlyPolicy {
 		policy = askPolicy
 	}
+	err = s.needPhoneFor(ctx, repairConsent, order{caller: caller, prompt: storable(read.PullRequest.Title), policy: policy, targets: []AgentTarget{{
+		NodeID: asked.NodeID, Provider: asked.Provider, Directory: asked.Directory, Model: asked.Model, Effort: asked.Effort,
+	}}})
+	if err != nil {
+		return nil, err
+	}
 	err = s.queries.RepairAgentPullByItself(ctx, store.RepairAgentPullByItselfParams{
 		ProjectID: projectID, Number: input.Number, Title: shorten.To(storable(read.PullRequest.Title), pullRequestTitleMax),
 		NodeID: asked.NodeID, Directory: asked.Directory, Provider: asked.Provider, Model: storable(asked.Model), Effort: asked.Effort, ApprovalPolicy: policy,

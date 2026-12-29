@@ -28,6 +28,7 @@ type session struct {
 	owner     string
 	key       string
 	openedBy  string
+	openedTo  []string
 	isKept    bool
 	running   context.Context
 	stop      context.CancelCauseFunc
@@ -74,6 +75,7 @@ func (s *session) describe() Terminal {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	described := s.terminal
+	described.OpenedBy = s.openedBy
 	described.Running = s.program
 	described.Tmux = s.tmux
 	described.Away = s.isAway()

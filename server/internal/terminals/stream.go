@@ -15,6 +15,11 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 		httperror.Report(response, request, err)
 		return
 	}
+	whyNot, err := s.whyNotShown(request.Context(), joined)
+	if err != nil {
+		httperror.Report(response, request, err)
+		return
+	}
 	arriving, err := arrivalOf(request)
 	if err != nil {
 		httperror.Report(response, request, err)
@@ -28,6 +33,10 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 	connection, err := websocket.Accept(response, request, &websocket.AcceptOptions{InsecureSkipVerify: true})
 	if err != nil {
 		s.dependencies.Logger.Debug("accept a terminal socket", "error", err)
+		return
+	}
+	if whyNot != "" {
+		_ = connection.Close(websocket.StatusPolicyViolation, whyNot)
 		return
 	}
 	connection.SetReadLimit(messageLimit)

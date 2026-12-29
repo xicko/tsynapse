@@ -56,3 +56,32 @@ func TestTheOwnerChoosesWhatNewAgentsMayDo(t *testing.T) {
 		t.Fatalf("the audit log has %q", got)
 	}
 }
+
+func TestALooserPolicyForNewAgentsNeedsThePhone(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	change := func(byAgent, byNode map[string]string, status int) {
+		t.Helper()
+		body := map[string]any{}
+		if byAgent != nil {
+			body["agentPolicies"] = byAgent
+		}
+		if byNode != nil {
+			body["agentPolicyExceptions"] = byNode
+		}
+		coretest.WantStatus(t, api.Patch("/settings", body).Code, status)
+	}
+	change(map[string]string{"claude": "auto", "codex": "read_only"}, map[string]string{"n7": "ask"}, http.StatusOK)
+	fixture.Consents.Phones = []string{"phone"}
+	change(map[string]string{"claude": "edit"}, nil, http.StatusOK)
+	change(map[string]string{"claude": "auto"}, nil, http.StatusForbidden)
+	change(map[string]string{"codex": "default"}, nil, http.StatusForbidden)
+	change(nil, map[string]string{"n7": "default"}, http.StatusForbidden)
+	change(nil, map[string]string{"n8": "ask"}, http.StatusForbidden)
+	change(nil, map[string]string{"n8": "read_only", "n7": "read_only"}, http.StatusOK)
+	change(nil, map[string]string{"n9": "default"}, http.StatusOK)
+	change(map[string]string{"claude": "default", "codex": "read_only"}, nil, http.StatusOK)
+	change(nil, map[string]string{"n7": "default"}, http.StatusForbidden)
+}
