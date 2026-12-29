@@ -53,7 +53,7 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
       await query.refetch();
       return idle;
     };
-    const rows = query.data && overviewRows(query.data, tmuxAgents, columns);
+    const rows = query.data && overviewRows(query.data, hasNextPage ? [] : tmuxAgents, columns);
     return {
       ...allAgents,
       listId: `all ${columns}`,

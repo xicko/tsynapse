@@ -1,7 +1,6 @@
 import { Button, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { WatchOffer } from '@/features/terminals/watch/watch-offer';
 import type { ShownItem } from '@/navigation/details/shown-item';
 
 import { ApprovalCard } from '../approvals/approval-card';
@@ -18,6 +17,7 @@ import { ListedSession } from './listed-session';
 import type { OverviewRow } from './overview-rows';
 import { SessionCard } from './session-card';
 import { TmuxAgentCard } from './tmux-agent-card';
+import { TmuxPart } from './tmux-part';
 
 export type RowProps = {
   readonly row: OverviewRow;
@@ -82,7 +82,6 @@ export function OverviewRowView({
             {row.note}
           </Text>
         ) : null}
-        {row.watched ? <WatchOffer nodeIds={row.watched} /> : null}
       </YStack>
     );
   }
@@ -111,6 +110,10 @@ export function OverviewRowView({
         ))}
       </CardRow>
     );
+  }
+  if (row.kind === 'tmux part') {
+    const { rows, watched, isAlone } = row;
+    return <TmuxPart {...{ rows, watched, isAlone, columns, now }} />;
   }
   if (row.kind === 'tmux') {
     return (

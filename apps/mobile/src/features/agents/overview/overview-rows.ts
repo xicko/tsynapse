@@ -13,7 +13,6 @@ export type OverviewRow =
       readonly key: string;
       readonly title: string;
       readonly note?: string;
-      readonly watched?: readonly string[];
     }
   | { readonly kind: 'approvals'; readonly key: string; readonly items: readonly AgentApproval[] }
   | { readonly kind: 'questions'; readonly key: string }
@@ -31,6 +30,13 @@ export type OverviewRow =
       readonly words: string;
     }
   | { readonly kind: 'tmux'; readonly key: string; readonly items: readonly TmuxAgent[] }
+  | {
+      readonly kind: 'tmux part';
+      readonly key: 'tmux';
+      readonly rows: readonly (readonly TmuxAgent[])[];
+      readonly watched: readonly string[];
+      readonly isAlone: boolean;
+    }
   | {
       readonly kind: 'projects';
       readonly key: string;
@@ -69,17 +75,20 @@ const telling = ['claude', 'codex'];
 const canTell = ({ agent, session }: TmuxAgent) =>
   telling.includes(agent.name) && !session.isSilent;
 
-function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly OverviewRow[] {
+function tmuxPart(
+  agents: readonly TmuxAgent[],
+  columns: number,
+  isAlone: boolean,
+): readonly OverviewRow[] {
   if (agents.length === 0) return [];
   return [
     {
-      kind: 'heading',
+      kind: 'tmux part',
       key: 'tmux',
-      title: t`In tmux`,
-      note: t`Started on the computer, not by tsynapse.`,
+      rows: inRowsOf(columns, agents),
       watched: [...new Set(agents.filter(canTell).map(({ session }) => session.nodeId))],
+      isAlone,
     },
-    ...tmuxCards(agents, columns),
   ];
 }
 
@@ -109,7 +118,7 @@ export function overviewRows(
     key: items.map(({ id }) => id).join(),
     items,
   }));
-  return [
+  const rows: readonly OverviewRow[] = [
     ...(approvals.length > 0
       ? [{ kind: 'heading' as const, key: 'approvals', title: t`Needs your answer` }]
       : []),
@@ -119,7 +128,7 @@ export function overviewRows(
     ...projectRows(t`No progress`, still, columns),
     ...projectRows(t`Working now`, running, columns),
     ...projectRows(t`Since you looked`, news, columns),
-    ...tmuxRows(tmuxAgents, columns),
     ...projectRows(t`Earlier`, earlier, columns),
   ];
+  return [...rows, ...tmuxPart(tmuxAgents, columns, rows.length === 0)];
 }

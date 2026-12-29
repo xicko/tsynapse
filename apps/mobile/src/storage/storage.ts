@@ -20,6 +20,7 @@ export const storageKeys = {
   agentsWhen: 'agents-when',
   agentsLastLooks: 'agents-last-looks',
   agentsShownWork: 'agents-shown-work',
+  agentsInTmuxOpen: 'agents-in-tmux-open',
   terminalTextSize: 'terminal-text-size',
   terminalScreenReader: 'terminal-screen-reader',
   terminalFolders: 'terminal-folders',

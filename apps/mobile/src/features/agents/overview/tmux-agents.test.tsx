@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { screenFor } from '@/features/services/opened-message';
 import { desk, createTerminal } from '@/features/terminals/testing/open-terminals';
 import { tmuxSession, tmuxWindow } from '@/features/terminals/testing/tmux-session';
+import { storage, storageKeys } from '@/storage/storage';
 import { json, problem } from '@/testing/fake-hub';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
@@ -39,23 +40,27 @@ beforeEach(() => {
 const sent = (method: string) =>
   hub.requests.filter((request) => request.method === method).map(({ body }) => body);
 
-test('an agent that was started in tmux has its own part, apart from the sessions', async () => {
+test('agents that were started in tmux are folded at the very bottom, and stay as they were left', async () => {
   agents.session({ title: 'title running', state: 'working' });
   agents.session({ title: 'title old', state: 'idle' });
   agents.known.nodes.push(computer(desk.id));
   await agents.open('/agents');
+  const head = await screen.findByRole('button', { name: 'In tmux, 1' });
+  expect(screen.queryByRole('button', { name: card })).toBeNull();
+  fireEvent.press(head);
   expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
+  expect(storage.getBoolean(storageKeys.agentsInTmuxOpen)).toBe(true);
   const shown = within(screen.getByTestId('agents-list'))
     .getAllByText(/^(Working now|In tmux|Earlier|title .*|Fix the build|tmux work)$/)
     .map(({ props }) => String(props['children']));
   expect(shown).toEqual([
     'Working now',
     'title running',
+    'Earlier',
+    'title old',
     'In tmux',
     'tmux work',
     'Fix the build',
-    'Earlier',
-    'title old',
   ]);
 });
 
@@ -142,6 +147,7 @@ test('an agent in tmux cannot be pinned or archived', async () => {
   agents.session({ title: 'title old', state: 'idle', kept: false });
   agents.known.nodes.push(computer(desk.id));
   await agents.open('/agents');
+  fireEvent.press(await screen.findByRole('button', { name: 'In tmux, 1' }));
   const inTmux = await screen.findByRole('button', { name: card });
   const session = screen.getByRole('button', { name: /^title old/ });
   const pin: unknown = expect.objectContaining({ label: 'Pin' });

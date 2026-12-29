@@ -5,10 +5,10 @@ import { useSessionChange } from '../sessions/session-queries';
 
 export function useRemoveGoal(sessionId: string) {
   const { api } = useHub();
-  return useSessionChange<string>({
+  return useSessionChange({
     sessionId,
     mutationKey: agentKeys.removeGoal(sessionId),
-    mutationFn: () =>
+    mutationFn: (_goal: string) =>
       api.DELETE('/agent-sessions/{sessionId}/goal', { params: { path: { sessionId } } }),
   });
 }
