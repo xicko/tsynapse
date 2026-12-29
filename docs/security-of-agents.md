@@ -120,7 +120,7 @@ A program on a computer has the login of its owner at the hub. So the hub lets i
 
 How the phone is asked:
 
-- **It shows the whole request,** such as the task of the agent, and which computer asks. It can allow it after its end was on the screen. (`TestAPhoneAllowsExactlyWhatWasAskedForOnce`)
+- **It shows the whole request,** such as the task of the agent, its folder and the conversation that it goes on with, and which computer asks. It can allow it after its end was on the screen. (`TestAPhoneAllowsExactlyWhatWasAskedForOnce`, `TestThePhoneReadsWhichConversationGoesOn`)
 - **An approval counts once,** for exactly the same request of the same computer, within 2 minutes. A request ends after 10 minutes, and a denial holds until then. (`TestARequestAndItsApprovalEnd`, `TestANoEndsTheRequest`)
 - **No approval comes from a phone that tsynapse controls** from another device, until a minute after that ends. A program could press **Allow** there. (`TestAPhoneUnderRemoteControlAllowsNothing`)
 - **A computer cannot fill the phone.** After six requests without an approval it waits. (`TestAComputerCannotFillThePhone`)

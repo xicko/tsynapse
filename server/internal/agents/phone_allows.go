@@ -49,7 +49,12 @@ func (s *Service) needPhoneFor(ctx context.Context, kind string, wanted order) e
 		if target.NodeID != wanted.caller.DeviceID || core.ReachOf(policies[index]) > core.ReachOf(within[index]) {
 			isWithin = false
 		}
-		starts = append(starts, wording.Say("%s on %s, and %s", nameOf(target.Provider), core.NameOf(ctx, s.devices, target.NodeID), core.WhatItDoes(policies[index])))
+		agent, computer, does := nameOf(target.Provider), core.NameOf(ctx, s.devices, target.NodeID), core.WhatItDoes(policies[index])
+		if target.Directory == "" {
+			starts = append(starts, wording.Say("%s on %s, and %s", agent, computer, does))
+		} else {
+			starts = append(starts, wording.Say("%s on %s, in %s, and %s", agent, computer, target.Directory, does))
+		}
 	}
 	if isWithin {
 		return nil
@@ -62,6 +67,9 @@ func (s *Service) needPhoneFor(ctx context.Context, kind string, wanted order) e
 		says = wording.Say("Repair a pull request by itself: %s", wording.Join(starts, "; "))
 	case wanted.asManager:
 		says = wording.Say("%s. It may start other agents on your computers", says)
+	}
+	if wanted.fork.conversation != "" {
+		says = wording.Say("%s. It goes on with the conversation “%s”", says, shorten.Line(wanted.title, questionTitleLimit))
 	}
 	if count := len(wanted.attachments); count > 0 {
 		says = wording.Counted(count, wording.Say("%s, with a file", says), wording.Say("%s, with %d files", says, count))

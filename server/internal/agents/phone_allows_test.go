@@ -42,7 +42,7 @@ func TestAnAgentOnAnotherComputerNeedsThePhone(t *testing.T) {
 	coretest.WantStatus(t, b.laptop.Post("/agent-sessions", start(nil, target(workshop))).Code, http.StatusForbidden)
 	b.wantAsked(startConsent, "fix the bug")
 	coretest.WantStatus(t, there.Post("/agent-sessions", start(nil, target(workshop), target(attic))).Code, http.StatusForbidden)
-	b.wantAsked(startConsent, "on "+attic)
+	b.wantAsked(startConsent, "on "+attic+", in /work/app, and it asks")
 	coretest.WantStatus(t, there.Post("/agent-sessions", start(map[string]any{"approvalPolicy": autoPolicy}, target(workshop))).Code, http.StatusForbidden)
 	b.wantAsked(startConsent, core.WhatItDoes(autoPolicy).String())
 	coretest.WantStatus(t, there.Post("/agent-sessions", start(map[string]any{"asManager": true}, target(workshop))).Code, http.StatusForbidden)
@@ -57,6 +57,19 @@ func TestAnAgentOnAnotherComputerNeedsThePhone(t *testing.T) {
 	if asked := b.fixture.Consents.Asked(); len(asked) != before {
 		t.Fatalf("the phone was asked for %+v", asked[before:])
 	}
+}
+
+func TestThePhoneReadsWhichConversationGoesOn(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.onlyPhoneAllows()
+	b.linked(workshop)
+	b.answerWith(nodelink.MethodAgentReadConversation, nodelink.AgentConversationPart{
+		AgentKeptConversation: nodelink.AgentKeptConversation{Provider: "claude", Conversation: "c1", Title: "Sums", Directory: "/work/shop"},
+	}, nil)
+	response := b.laptop.Post("/agent-conversations/c1/sessions", map[string]any{"nodeId": workshop, "prompt": "go on"})
+	coretest.WantStatus(t, response.Code, http.StatusForbidden)
+	b.wantAsked(startConsent, "in /work/shop, and it asks before each change. It goes on with the conversation “Sums”")
 }
 
 func TestALooserPolicyNeedsThePhone(t *testing.T) {
