@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestClaudeGoesOnAfterAHelperWithoutAMessage(t *testing.T) {
@@ -32,6 +33,29 @@ func TestClaudeGoesOnAfterAHelperWithoutAMessage(t *testing.T) {
 	if !slices.Equal(noted, want) {
 		t.Fatalf("noted %q, want %q", noted, want)
 	}
+}
+
+func TestALateWordOfTheLastTurnDoesNotEndTheNextOne(t *testing.T) {
+	t.Parallel()
+	report, talk, _ := converseWithClaude(t)
+	if err := talk.send(prompt{text: "one"}); err != nil {
+		t.Fatal(err)
+	}
+	talk.receive([]byte(`{"type":"result","subtype":"success","result":"first"}`))
+	wantNoted(t, report, "working", "message first", "idle")
+	isTold := make(chan struct{})
+	taken := func() error {
+		go func() {
+			defer close(isTold)
+			talk.receive([]byte(`{"type":"system","subtype":"session_state_changed","state":"idle"}`))
+		}()
+		return nil
+	}
+	if err := talk.send(prompt{text: "two", taken: taken}); err != nil {
+		t.Fatal(err)
+	}
+	until.Received(t, isTold)
+	wantNoted(t, report, "working")
 }
 
 func hasStates(want ...string) func(nodelink.AgentEvent) bool {

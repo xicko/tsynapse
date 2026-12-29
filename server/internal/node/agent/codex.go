@@ -235,6 +235,9 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 func (c *codexConversation) send(said prompt) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if err := said.take(); err != nil {
+		return err
+	}
 	if len(c.queue) >= codexQueueLength {
 		return nodelink.Errorf(nodelink.CodeUnavailable, "%d messages already wait for the agent", codexQueueLength)
 	}

@@ -55,6 +55,14 @@ type prompt struct {
 	messageID string
 	afterTurn bool
 	preface   string
+	taken     func() error
+}
+
+func (p prompt) take() error {
+	if p.taken == nil {
+		return nil
+	}
+	return p.taken()
 }
 
 func (p prompt) ids() []string {

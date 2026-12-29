@@ -157,6 +157,11 @@ type claudeMessage struct {
 }
 
 func (c *claudeConversation) send(said prompt) error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if err := said.take(); err != nil {
+		return err
+	}
 	if !isCommand(said.text) {
 		said.preface = joined(said.preface, c.run.loops.farewell())
 	}
@@ -165,8 +170,6 @@ func (c *claudeConversation) send(said prompt) error {
 		return err
 	}
 	id := cmp.Or(said.id, uuid.NewString())
-	c.mutex.Lock()
-	defer c.mutex.Unlock()
 	c.unanswered[id] = true
 	c.sawResult, c.sawIdleness = false, false
 	c.goals.goesOn()

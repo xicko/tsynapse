@@ -140,27 +140,31 @@ func (s *session) noteTurn(isOn bool) {
 
 func (s *session) hand(said prompt) error {
 	s.mutex.Lock()
-	if s.ending != "" || s.conversation == nil {
-		s.mutex.Unlock()
+	talk := s.conversation
+	s.mutex.Unlock()
+	if talk == nil {
 		return errNotRunning
 	}
-	if s.halted != "" {
-		s.mutex.Unlock()
+	said.taken = func() error { return s.takes(talk, said) }
+	return talk.send(said)
+}
+
+func (s *session) takes(talk conversation, said prompt) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	switch {
+	case s.ending != "":
+		return errNotRunning
+	case s.halted != "":
 		return errHalting
-	}
-	if s.stopping != nil {
-		s.mutex.Unlock()
+	case s.stopping != nil:
 		return errStopping
-	}
-	if said.afterTurn && !s.isAtRest() {
-		s.mutex.Unlock()
+	case said.afterTurn && !s.isAtRest():
 		return errWorking
 	}
-	talk := s.conversation
 	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids(), MessageID: said.messageID, Said: &nodelink.AgentPromptPlace{ID: said.id, Begins: said.begins}, SetsLoop: setsLoop(talk, said)}, true)
 	s.enter(stateWorking)
-	s.mutex.Unlock()
-	return talk.send(said)
+	return nil
 }
 
 func (s *session) withFiles(ctx context.Context, decision nodelink.AgentDecision) nodelink.AgentDecision {
