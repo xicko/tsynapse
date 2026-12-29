@@ -85,3 +85,12 @@ Uploads, downloads, groups of files and the way to a computer or a phone.
 | Each joining of a computer has a number | Syncthing remembers what was in a folder. Without the number, a computer that was away while it was removed and added again would report its emptied folder as deleted files |
 | The hub decides whether a folder is in sync, from what every computer of it tells about its own list and the lists of the others | Each Syncthing alone says "linked" and "nothing is missing" already before it has heard of the files of the other, and still after it was cut off. The length of a list that was read is the proof. Older computers do not tell it, and then the app claims nothing |
 | A folder without its mark is not made again | An empty folder in the place of a lost one would delete the files on every other computer |
+
+## The file explorer
+
+| Decision | Reason |
+| --- | --- |
+| Every device shows its files in the same shapes: a place, a path in it, a folder in pages, and a job for long work. A server is a place of the computer that connects to it | The app has one explorer and knows no protocol. A new kind of place needs no new page |
+| Servers are reached with four small libraries: [pkg/sftp](https://github.com/pkg/sftp) 1.13.13 (BSD-2), [go-smb2](https://github.com/cloudsoda/go-smb2) in the fork that rclone uses, September 2026 (BSD-2), [jlaffaye/ftp](https://github.com/jlaffaye/ftp), November 2026 (ISC), and [gowebdav](https://github.com/studio-b12/gowebdav) 0.13.0 (BSD-3) | Measured on Linux in December 2026, on the disk and in an update: `tsyn` has 38.6 and 14.1 MB. These four add 0.9 and 0.4 MB, `rclone` 1.76.1 with the same four kinds 13.3 and 4.8 MB, for something that a few computers use. Our jobs ask, undo and use the trash, which `rclone` does not |
+| `rclone` never works on the disk of a computer for us | It skips links, or it follows them everywhere. Tried with 1.76.1: `rclone -L purge` of a folder with a link in it deleted all files behind the link, outside of the folder |
+| When somebody wants S3 or a cloud, the finished `rclone` comes beside the node, as Syncthing does | It knows about 70 of them, has 32 MB to load and 85 MB on the disk, and takes 67 MB of memory while it runs. So only a computer that needs it gets it |
