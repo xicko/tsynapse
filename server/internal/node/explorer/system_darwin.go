@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"io/fs"
+	"os"
 	"syscall"
 	"time"
 
@@ -23,4 +24,8 @@ func madeAt(_ string, details fs.FileInfo) time.Time {
 		return time.Time{}
 	}
 	return time.Unix(told.Birthtimespec.Unix())
+}
+
+func isMounted(*os.Root) bool {
+	return false
 }

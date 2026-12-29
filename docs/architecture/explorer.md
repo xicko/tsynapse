@@ -54,16 +54,7 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **A second press gives the same job,** and after a day the steps are forgotten. The files stay in the trash.
 - **A folder that holds one of tsynapse or another disk** stays as a whole, because it would go along.
 
-### Copying and moving
-
-- **A file gets its name when it is whole.** Until then it is `.tsynapse-<job>.part` beside its place. A stop, an error or a full disk takes that part away, and after a restart the job removes it first and begins this file again. The files before it stay. A source that changes while it is read is not taken.
-- **A taken name** is replaced, skipped or numbered. With `whenThere: ask` the job has the state `asks` and says what is on both sides. It then takes no turn, does not keep the computer awake, and waits for `POST /explorer/jobs/{jobId}/answers`, for one or for all. A copy beside its source always gets a number.
-- **Two folders of the same name are joined.** Replacing counts for each file in them, never for the folder. A file does not replace a folder, nor a folder a file.
-- **On the same disk a move is only a new name,** also for a large folder. When something closed is below, or on another disk, each file goes alone. There its source goes only after the copy is on the disk.
-- **Bringing back** takes away what was made and is still as it was. What somebody changed since stays and is among the problems. A job that replaced something, or that moved to another disk, cannot be undone (`canUndo`).
-- **A copy keeps** the time, the permissions and a link as a link. It does not keep the owner, extended attributes and tags of the Finder.
-
-A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins.
+A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins. A folder of the same disk that is mounted a second time (`mount --bind`, as for a `chroot`) has the same number of its disk, so Linux is asked for that, too.
 
 ## A disk that hangs
 

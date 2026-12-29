@@ -47,3 +47,7 @@ func isInUse(err error) bool {
 func numberOf(fs.FileInfo) uint64 {
 	return 0
 }
+
+func isMounted(*os.Root) bool {
+	return false
+}

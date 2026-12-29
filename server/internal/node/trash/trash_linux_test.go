@@ -83,6 +83,32 @@ func TestTheTrashTakesOnlyWhatItCanKeep(t *testing.T) {
 	}
 }
 
+func TestATrashBehindALinkKnowsWhatItHolds(t *testing.T) {
+	t.Parallel()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "home")
+	if err := os.Symlink(home, link); err != nil {
+		t.Fatal(err)
+	}
+	can := filepath.Join(link, "share", "Trash")
+	thrown, err := throw(write(t, filepath.Join(home, "a.txt"), "a"), can, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := throw(filepath.Join(home, "share", "Trash", filesFolder, "a.txt"), can, time.Now()); !errors.Is(err, ErrInTrash) {
+		t.Errorf("a file in the trash gives %v", err)
+	}
+	if _, err := throw(filepath.Join(home, "share"), can, time.Now()); !errors.Is(err, ErrHolds) {
+		t.Errorf("the folder around the trash gives %v", err)
+	}
+	if err := Back(thrown); err != nil || read(t, filepath.Join(home, "a.txt")) != "a" {
+		t.Errorf("it does not come back: %v", err)
+	}
+}
+
 func TestTheBinOfWindowsGetsItsNote(t *testing.T) {
 	t.Parallel()
 	bin, path := t.TempDir(), write(t, filepath.Join(t.TempDir(), "a é.txt"), "content")

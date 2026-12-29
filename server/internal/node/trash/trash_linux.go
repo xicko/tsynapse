@@ -108,6 +108,10 @@ func canFor(path, home string) (can, error) {
 	if err := prepare(home); err != nil {
 		return can{}, err
 	}
+	home, err = filepath.EvalSymlinks(home)
+	if err != nil {
+		return can{}, err
+	}
 	if at, err := diskOf(home); err == nil && at == disk {
 		return can{folder: home}, nil
 	}

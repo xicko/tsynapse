@@ -239,6 +239,10 @@ func (w *worker) visitFolder(at stop, details fs.FileInfo, do errand) (isWhole b
 		return false
 	}
 	defer func() { _ = inside.Close() }()
+	if do.staysOnADisk && isMounted(inside) {
+		w.fail(at.path, errOtherDisk)
+		return false
+	}
 	names, err := namesIn(inside)
 	if err != nil {
 		w.fail(at.path, err)
