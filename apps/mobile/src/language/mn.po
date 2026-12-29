@@ -153,6 +153,11 @@ msgstr "{0, plural, one {Өмнө нь # минут болсон.} other {Өмн
 msgid "{0, plural, one {Last time this took # second.} other {Last time this took # seconds.}}"
 msgstr "{0, plural, one {Өмнө нь # секунд болсон.} other {Өмнө нь # секунд болсон.}}"
 
+#. placeholder {0}: loops.length
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "{0, plural, one {Loop} other {# loops}}"
+msgstr "{0, plural, one {Loop} other {# loop}}"
+
 #. placeholder {0}: problems.length
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "{0, plural, one {Not saved to Files} other {Nothing was saved to Files}}"
@@ -7133,9 +7138,9 @@ msgstr "Байршуулахын тулд энд тавина уу"
 msgid "Drop to upload. {name} takes no files itself"
 msgstr "Байршуулахын тулд энд тавина уу. {name} өөрөө файл авдаггүй"
 
-#: apps/mobile/src/features/agents/dangers/danger-notice.tsx
-msgid "Drops changes that were not saved in Git"
-msgstr "Git-д хадгалаагүй өөрчлөлтийг устгана"
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "due now"
+msgstr "одоо эхлэх ёстой"
 
 #: apps/mobile/src/features/files/search/search-screen.tsx
 msgid "Each computer that is on searches its own files."
@@ -8345,6 +8350,10 @@ msgstr "Дэлгэрэнгүйг нуух"
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
 msgid "Hide the goal"
 msgstr "Зорилгыг нуух"
+
+#: apps/mobile/src/features/agents/loops/session-loops.tsx
+msgid "Hide the loops"
+msgstr "Loop-уудыг нуух"
 
 #: apps/mobile/src/features/agents/tasks/session-tasks.tsx
 msgid "Hide the tasks"
@@ -11288,6 +11297,10 @@ msgstr "Ажилтнуудын мэдээ"
 msgid "next {time}"
 msgstr "дараагийнх {time}"
 
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "next at {comingTime}"
+msgstr "дараагийнх нь {comingTime}"
+
 #: packages/ui/src/content/pagination.tsx
 msgid "Next page"
 msgstr "Дараагийн хуудас"
@@ -11299,6 +11312,10 @@ msgstr "Дараагийн хүсэлт"
 #: apps/mobile/src/features/agents/approvals/outcome-bar.tsx
 msgid "Next request ({count} wait)"
 msgstr "Дараагийн хүсэлт ({count} хүлээж байна)"
+
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "next round at {comingTime}"
+msgstr "дараагийн удаа нь {comingTime}"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Next run: {time}"
@@ -12802,6 +12819,10 @@ msgstr "Таны компьютерууд дээр"
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 msgid "On your phone, choose “Always…” when an agent asks for one, and it appears here."
 msgstr "Агент зөвшөөрөл хүсэхэд утсан дээрээ “Үргэлж…” гэдгийг сонговол энд нэмэгдэнэ."
+
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "Once"
+msgstr "Нэг удаа"
 
 #: apps/mobile/src/explained/facts.ts
 msgid "Once a day, each computer removes the Git worktrees of agents that are surely done. Not on Windows."
@@ -15027,6 +15048,10 @@ msgstr "Байршил: {host}."
 msgid "Runs commands without asking. Its safety check can be wrong."
 msgstr "Command-ыг асуухгүйгээр ажиллуулна. Аюулгүй байдлын шалгалтын дүн буруу байж магадгүй."
 
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "runs now"
+msgstr "одоо ажиллаж байна"
+
 #: apps/mobile/src/features/agents/steering/session-settings-sheet.tsx
 msgid "Runs now"
 msgstr "Одоо ажиллаж байна"
@@ -15163,6 +15188,10 @@ msgstr "Юун дээр ажиллаж байгаагаа хэлж байна: {
 #: apps/mobile/src/palette/entry-row.web.tsx
 msgid "Schedule"
 msgstr "Хуваарь"
+
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "Scheduled prompt"
+msgstr "Төлөвлөсөн prompt"
 
 #: apps/mobile/src/features/hub-status/status-facts.ts
 #: apps/mobile/src/navigation/tabs.ts
@@ -15946,6 +15975,10 @@ msgstr "Төхөөрөмжийг харуулах: {title}"
 msgid "Show the goal"
 msgstr "Зорилгыг харуулах"
 
+#: apps/mobile/src/features/agents/loops/session-loops.tsx
+msgid "Show the loops"
+msgstr "Loop-уудыг харуулах"
+
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Show the next or the previous one beside it"
 msgstr "Дараагийн эсвэл өмнөхийг хажууд нь харуулах"
@@ -16677,6 +16710,10 @@ msgstr "{name} дээрх агентыг зогсоох"
 msgid "Stop the agent on the phone"
 msgstr "Утсан дээрх агентыг зогсоох"
 
+#: apps/mobile/src/features/agents/loops/session-loops.tsx
+msgid "Stop the loop: {prompt}"
+msgstr "Loop-ийг зогсоох: {prompt}"
+
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "Stop the recording"
 msgstr "Бичлэгийг зогсоох"
@@ -17157,6 +17194,10 @@ msgstr "Хаяг http:// эсвэл https://-ээр эхлэх ёстой."
 #: apps/mobile/src/features/agents/always/always-words.ts
 msgid "The agent can change what this runs, so this allows anything it writes here."
 msgstr "Агент үүнийг ажиллуулахад юу гүйцэтгэхийг өөрчилж чадна. Иймээс энд бичсэн бүхнийг нь зөвшөөрнө гэсэн үг."
+
+#: apps/mobile/src/features/agents/loops/loop-words.ts
+msgid "The agent chooses when"
+msgstr "Хэзээ гэдгийг агент сонгоно"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
 msgid "The agent continues with it when you send a message."
@@ -17906,6 +17947,10 @@ msgstr "Шууд харагдац дууслаа"
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "The live view ended with code {code}"
 msgstr "Шууд харагдац {code} кодтой дууслаа"
+
+#: apps/mobile/src/features/agents/loops/session-loops.tsx
+msgid "The loop was not stopped"
+msgstr "Loop-ийг зогсоож чадсангүй"
 
 #: apps/mobile/src/features/agents/sessions/letters/letter-sheet.tsx
 #: apps/mobile/src/features/agents/todos/todo-words.ts

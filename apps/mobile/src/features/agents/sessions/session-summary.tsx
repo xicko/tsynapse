@@ -31,6 +31,7 @@ import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { ShownChoice } from '../shown/shown-choice';
 import { RunningSites } from '../sites/running-sites';
+import { SessionLoops } from '../loops/session-loops';
 import { SessionTasks } from '../tasks/session-tasks';
 import { howFar } from '../tasks/task-words';
 import { TokensFact } from '../tokens/tokens-fact';
@@ -138,6 +139,7 @@ function FoldedParts({ session, computer }: FoldedPartsProps) {
     <InTheDetails>
       <ProjectLine session={session} />
       <SessionGoal session={session} />
+      <SessionLoops session={session} />
       <SessionTasks
         inDetails
         tasks={session.tasks}

@@ -5,6 +5,8 @@ import { View, XStack } from 'tamagui';
 
 import { comingTime } from '@/time/format-time';
 
+import { nextRound } from './loops/loop-words';
+
 const states = {
   starting: { label: t`Starting`, color: '$infoText' },
   working: { label: t`Working`, color: '$infoText' },
@@ -39,11 +41,12 @@ function limitLabel(resetsAt: string | undefined, now: number): string {
     : t`Usage limit, continues at ${{ comingTime: comingTime(resetsAt, now) }}`;
 }
 
-function idleState({ background = 0, role }: AgentSession) {
+function idleState({ background = 0, role, loops = [] }: AgentSession, now: number) {
   const idle = role === 'worker' ? rests : states.idle;
-  if (background === 0) return idle;
-  const goingOn = plural(background, { one: '# task runs on', other: '# tasks run on' });
-  return { ...idle, label: `${idle.label}, ${goingOn}` };
+  const goingOn =
+    background > 0 && plural(background, { one: '# task runs on', other: '# tasks run on' });
+  const label = [idle.label, goingOn, nextRound(loops, now)].filter(Boolean).join(', ');
+  return { ...idle, label };
 }
 
 function stateOf({ session, standstill, now }: SessionStateProps) {
@@ -55,7 +58,7 @@ function stateOf({ session, standstill, now }: SessionStateProps) {
   }
   if (session.state === 'stopped' && session.allowance?.usedUp) return usedUp;
   if (session.state !== 'idle') return states[session.state];
-  return session.unanswered ? unanswered : idleState(session);
+  return session.unanswered ? unanswered : idleState(session, now);
 }
 
 export function stateLabel(props: SessionStateProps): string {

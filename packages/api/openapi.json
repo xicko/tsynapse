@@ -2379,7 +2379,7 @@
         "additionalProperties": false,
         "properties": {
           "everySeconds": {
-            "description": "The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once",
+            "description": "The time between the next two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once",
             "format": "int64",
             "type": "integer"
           },
@@ -2399,6 +2399,10 @@
           },
           "prompt": {
             "description": "What the agent does in each round, in one line and shortened",
+            "type": "string"
+          },
+          "schedule": {
+            "description": "The times of the rounds as a cron expression, in the time zone of the computer, for a loop that has one",
             "type": "string"
           }
         },

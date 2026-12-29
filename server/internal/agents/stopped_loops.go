@@ -30,7 +30,8 @@ const (
 type AgentLoop struct {
 	ID           string     `json:"id" format:"uuid" doc:"Stays the same from round to round"`
 	Prompt       string     `json:"prompt" doc:"What the agent does in each round, in one line and shortened"`
-	EverySeconds int64      `json:"everySeconds,omitempty" doc:"The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once"`
+	EverySeconds int64      `json:"everySeconds,omitempty" doc:"The time between the next two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once"`
+	Schedule     string     `json:"schedule,omitempty" doc:"The times of the rounds as a cron expression, in the time zone of the computer, for a loop that has one"`
 	PacesItself  bool       `json:"pacesItself,omitempty" doc:"The agent chooses the time of the next round at the end of each one"`
 	NextAt       *time.Time `json:"nextAt,omitempty" doc:"When the next round is due. Missing while a round runs after which the agent sets the next"`
 }
@@ -216,7 +217,7 @@ func loopsOf(row store.AgentSession) []AgentLoop {
 	kept := keptLoops(row)
 	slices.SortStableFunc(kept, func(left, right keptLoop) int { return left.NextAt.Compare(right.NextAt) })
 	for _, loop := range kept {
-		shown := AgentLoop{ID: loop.Key.String(), Prompt: shorten.Line(loop.Prompt, shownLoopLimit), EverySeconds: loop.EverySeconds, PacesItself: loop.PacesItself}
+		shown := AgentLoop{ID: loop.Key.String(), Prompt: shorten.Line(loop.Prompt, shownLoopLimit), EverySeconds: loop.EverySeconds, Schedule: loop.Schedule, PacesItself: loop.PacesItself}
 		if !loop.Runs {
 			shown.NextAt = &loop.NextAt
 		}

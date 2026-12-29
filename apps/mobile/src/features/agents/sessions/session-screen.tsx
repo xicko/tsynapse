@@ -36,6 +36,7 @@ import { QueuedMessages } from '../queue/queued-messages';
 import { addressWith } from '../sides/shown-sides';
 import { RunningSites } from '../sites/running-sites';
 import { SuggestionArea } from '../suggestions/suggestion-area';
+import { SessionLoops } from '../loops/session-loops';
 import { RoomToRead, roomToRead, useFoldingHead } from '../room/room-to-read';
 import { SessionTasks } from '../tasks/session-tasks';
 import { QuoteInto } from '../text/quote/quote-into';
@@ -109,6 +110,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                       />
                       <ProjectLine session={session} />
                       <SessionGoal session={session} />
+                      <SessionLoops session={session} />
                       <SessionTasks
                         tasks={session.tasks}
                         rests={session.state !== 'working' || session.continues !== undefined}

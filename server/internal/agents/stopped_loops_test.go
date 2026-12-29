@@ -41,7 +41,7 @@ func TestASessionShowsItsLoops(t *testing.T) {
 	later, first := b.hourly("later", 2*time.Hour), b.ownPace("first", time.Hour)
 	id := b.asleep(later, first)
 	loops := b.session(id).Loops
-	if len(loops) != 2 || loops[0].Prompt != first.Prompt || !loops[0].PacesItself || !loops[0].NextAt.Equal(first.NextAt) || loops[1].EverySeconds != 3600 {
+	if len(loops) != 2 || loops[0].Prompt != first.Prompt || !loops[0].PacesItself || !loops[0].NextAt.Equal(first.NextAt) || loops[1].Schedule != later.Schedule {
 		t.Fatalf("the session shows %+v", loops)
 	}
 	first.Runs = true

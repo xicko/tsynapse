@@ -5820,7 +5820,7 @@ export interface components {
       readonly host?: string;
       /**
        * Format: int64
-       * @description The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once
+       * @description The time between the next two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once
        */
       readonly everySeconds?: number;
       /**
@@ -5837,6 +5837,8 @@ export interface components {
       readonly pacesItself?: boolean;
       /** @description What the agent does in each round, in one line and shortened */
       readonly prompt: string;
+      /** @description The times of the rounds as a cron expression, in the time zone of the computer, for a loop that has one */
+      readonly schedule?: string;
     };
     readonly AgentMCPLogin: {
       /** @description The page of the server on which the owner logs in. It ends at an address of the computer, which another device cannot open */

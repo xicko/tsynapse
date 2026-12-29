@@ -47,6 +47,21 @@ export const session = sessionOf(ids.session, 'Fix the checkout', {
   opinions: 1,
   helpers: 1,
   artifacts: { count: 4, toReview: 2 },
+  loops: [
+    {
+      id: idOf(71),
+      prompt: 'Look at the build, and repair what broke since the last look',
+      everySeconds: 1_800,
+      schedule: '*/30 * * * *',
+      nextAt: at(18),
+    },
+    {
+      id: idOf(72),
+      prompt: '/loop go through the open reviews',
+      pacesItself: true,
+      nextAt: at(95),
+    },
+  ],
   tasks: {
     total: 3,
     done: 1,

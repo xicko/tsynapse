@@ -21,6 +21,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | manager, worker | manager, crew | an agent that leads a project, and one that it started |
 | helper | subagent | an agent inside of a session, started by the agent itself |
 | goal | goal | what an agent works toward over many turns, until it is reached or you remove it |
+| loop | loop | a prompt that Claude Code repeats by itself in its session, until you stop it |
 | usage limit | limit | how much of a subscription an agent has used |
 | allowance | allowance | how much one session may use before it stops, in tokens or in minutes of work. The owner sets it |
 | job | job | something that the hub does at a time or when you press it: a reminder, a check, a command, a prompt. The page is called **Schedules** |
