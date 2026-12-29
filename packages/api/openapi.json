@@ -7162,6 +7162,10 @@
             "description": "True when its owner may not use this hub. The hub does nothing to such a device by itself",
             "type": "boolean"
           },
+          "cannotWakeOthers": {
+            "description": "Its system does not let its node use the local network, so it can send no signal that wakes another computer. Only a Mac has this, and only after its node said it",
+            "type": "boolean"
+          },
           "config": {
             "$ref": "#/components/schemas/DeviceConfig"
           },

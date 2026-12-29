@@ -8465,7 +8465,7 @@ msgid "In the terminals"
 msgstr "Терминал дотор"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/agents/overview/overview-rows.ts
+#: apps/mobile/src/features/agents/overview/tmux-part.tsx
 msgid "In tmux"
 msgstr "tmux дотор"
 
@@ -8692,6 +8692,10 @@ msgstr "Эндээс дуусгах боломжгүй."
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "It cannot be reached"
 msgstr "Холбогдож чадахгүй байна"
+
+#: apps/mobile/src/features/devices/waking/readiness-section.tsx
+msgid "It cannot wake other computers"
+msgstr "Бусад компьютерыг асааж чадахгүй"
 
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "It changed since the agent sent it, so this is the newer version."
@@ -10393,6 +10397,11 @@ msgstr "MAC хаягийг хадгаллаа"
 #: apps/mobile/src/features/devices/network-section.tsx
 msgid "MAC from"
 msgstr "MAC-ийн эх сурвалж"
+
+
+#: apps/mobile/src/features/devices/waking/readiness-section.tsx
+msgid "macOS does not let tsynapse use the local network. Allow {program} under System Settings > Privacy & Security > Local Network."
+msgstr "macOS tsynapse-д дотоод сүлжээг ашиглахыг зөвшөөрөхгүй байна. System Settings > Privacy & Security > Local Network хэсэгт {program}-г зөвшөөрнө үү."
 
 #: apps/mobile/src/features/devices/running/largest-programs.tsx
 msgid "macOS only shows the programs of this account."
@@ -15776,6 +15785,12 @@ msgstr "Ур чадвар"
 msgid "Skills and helpers"
 msgstr "Ур чадвар ба туслахууд"
 
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+#: apps/mobile/src/features/settings/agent-settings-screen.tsx
+msgid "Skills and MCP servers"
+msgstr "Ур чадвар ба MCP сервер"
+
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Skills in the folder .claude/skills of this computer appear here."
 msgstr "Энэ компьютерийн .claude/skills фолдер доторх ур чадвар энд гарна."
@@ -15965,7 +15980,7 @@ msgstr "Ажилтан эхлүүлсэн"
 msgid "Started again {clockTime}, not read since"
 msgstr "{clockTime}-д дахин эхэлсэн, түүнээс хойш уншаагүй"
 
-#: apps/mobile/src/features/agents/overview/overview-rows.ts
+#: apps/mobile/src/features/agents/overview/tmux-part.tsx
 msgid "Started on the computer, not by tsynapse."
 msgstr "Компьютер дээр tsynapse-г ашиглалгүй эхлүүлсэн."
 
@@ -20911,6 +20926,11 @@ msgstr "Юу зай эзэлж байна"
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйлийг асуухгүй, зөвхөн унших эрхтэй бол асууна."
+
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "What you and the agent wrote"
+msgstr "Та хоёрын бичсэн зүйл"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "What you changed by hand while the agent worked counts as the agent's."

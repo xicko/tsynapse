@@ -8,16 +8,11 @@ import (
 	"net"
 	"net/netip"
 	"slices"
-	"syscall"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const (
-	discardPort = 9
-	macSystem   = "darwin"
-	macRefusal  = "macOS does not let tsyn use the local network. Allow tsyn under System Settings > Privacy & Security > Local Network"
-)
+const discardPort = 9
 
 func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.WakeSend
@@ -45,6 +40,7 @@ func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.S
 		sent = true
 	}
 	failed := errors.Join(failures...)
+	e.noteSending(sent, failed)
 	switch {
 	case sent:
 		if failed != nil {
@@ -75,26 +71,10 @@ func (e *Executor) sendInto(ctx context.Context, target outlet, packets [][]byte
 }
 
 func (e *Executor) explain(err error) string {
-	if e.system == macSystem && errors.Is(err, syscall.EHOSTUNREACH) {
+	if isRefusedByMac(e.system, err) {
 		return macRefusal
 	}
 	return fmt.Sprintf("the wake-on-LAN packet could not be sent: %v", err)
-}
-
-func (e *Executor) askForLocalNetwork(ctx context.Context) {
-	if e.system != macSystem {
-		return
-	}
-	found, err := e.look(ctx)
-	if err != nil {
-		return
-	}
-	for _, target := range found.outlets() {
-		if err := e.sendInto(ctx, target, nil); err != nil {
-			e.logger.Warn("prepare to wake other computers", "error", e.explain(err))
-			return
-		}
-	}
 }
 
 func openBroadcast(ctx context.Context, target outlet) (net.Conn, error) {

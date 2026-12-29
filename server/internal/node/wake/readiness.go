@@ -25,7 +25,10 @@ func (e *Executor) reportReadiness(ctx context.Context, hub node.Caller) error {
 
 func (e *Executor) readiness(ctx context.Context, cards []card) nodelink.WakeReadiness {
 	cable, wired := checkCable(e.system, cards)
-	return nodelink.WakeReadiness{Checks: append([]nodelink.WakeCheck{cable}, e.read(ctx, wired)...)}
+	return nodelink.WakeReadiness{
+		Checks:           append([]nodelink.WakeCheck{cable}, e.read(ctx, wired)...),
+		CannotWakeOthers: e.isRefused.Load(),
+	}
 }
 
 func checkCable(system string, cards []card) (nodelink.WakeCheck, *card) {

@@ -234,7 +234,8 @@ type WakeCheck struct {
 }
 
 type WakeReadiness struct {
-	Checks []WakeCheck `json:"checks"`
+	Checks           []WakeCheck `json:"checks"`
+	CannotWakeOthers bool        `json:"cannotWakeOthers,omitempty"`
 }
 
 type WakeSend struct {

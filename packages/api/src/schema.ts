@@ -7610,6 +7610,8 @@ export interface components {
       readonly battery?: components['schemas']['Battery'];
       /** @description True when its owner may not use this hub. The hub does nothing to such a device by itself */
       readonly belongsToOther?: boolean;
+      /** @description Its system does not let its node use the local network, so it can send no signal that wakes another computer. Only a Mac has this, and only after its node said it */
+      readonly cannotWakeOthers?: boolean;
       readonly config: components['schemas']['DeviceConfig'];
       /** @description How the hub reaches it. Only for a caller of its owner, and while it is online */
       readonly connection?: components['schemas']['Connection'];

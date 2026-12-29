@@ -74,6 +74,9 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 		FoundADBPort: toFoundADBPort(row),
 		LastWake:     toWake(row, s.dependencies.Now()),
 		HostsHub:     s.hostsHub(row.Device.ID),
+
+		CannotWakeOthers: s.cannotWake.has(row.Device.ID),
+
 		Power:        s.toPower(row.Device.ID, help.Chance),
 		PowerChange:  s.toPowerChange(row.Device.ID),
 		NetworkCards: toCards(cards),

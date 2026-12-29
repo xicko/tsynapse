@@ -23,9 +23,12 @@ const (
 )
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
-	e.askForLocalNetwork(ctx)
 	cards := reporter{executor: e, hub: hub}
 	var reports sync.WaitGroup
+	if e.system == macSystem {
+		e.tryLocalNetwork(ctx)
+		reports.Go(func() { e.followLocalNetwork(ctx, hub) })
+	}
 	reports.Go(func() { e.keepReporting(ctx, "the network cards", lookInterval, cards.report) })
 	reports.Go(func() {
 		e.keepReporting(ctx, "whether this computer can be woken", readInterval, func(ctx context.Context) error {

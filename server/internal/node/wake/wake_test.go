@@ -262,30 +262,3 @@ func TestSendFailures(t *testing.T) {
 		}
 	}
 }
-
-func TestMacOSIsAskedWithoutSending(t *testing.T) {
-	t.Parallel()
-	home := outletOf("home", "192.0.2.17/24", "")
-	for system, want := range map[string]int{"darwin": 1, "linux": 0, "windows": 0} {
-		networks := newNetworks(t, "home")
-		opened := 0
-		executor := networks.executor(system, home)
-		executor.open = func(ctx context.Context, target outlet) (net.Conn, error) {
-			opened++
-			return networks.open(ctx, target)
-		}
-		executor.askForLocalNetwork(t.Context())
-		if opened != want || networks.received("home") != nil {
-			t.Errorf("%s: opened %d connections, want %d and no packet", system, opened, want)
-		}
-	}
-	networks := newNetworks(t)
-	networks.broken["home"] = syscall.EHOSTUNREACH
-	var log strings.Builder
-	executor := networks.executor("darwin", home)
-	executor.logger = slog.New(slog.NewTextHandler(&log, nil))
-	executor.askForLocalNetwork(t.Context())
-	if !strings.Contains(log.String(), "Local Network") {
-		t.Errorf("log = %q", log.String())
-	}
-}

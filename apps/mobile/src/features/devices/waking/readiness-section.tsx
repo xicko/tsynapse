@@ -19,6 +19,7 @@ const looks = {
 } as const;
 
 const firmware = t`Nobody can see from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.`;
+const program = 'tsyn';
 const afterShutdown = t`A Mac wakes from sleep, but not after it was shut down.`;
 
 type FixRowProps = {
@@ -74,12 +75,33 @@ function Checks({
   );
 }
 
+function WakesNobody() {
+  return (
+    <YStack gap="$1">
+      <Text fontSize="$3" fontWeight="600">
+        {t`It cannot wake other computers`}
+      </Text>
+      <Text fontSize="$2" color="$textMuted">
+        {t`macOS does not let tsynapse use the local network. Allow ${{ program }} under System Settings > Privacy & Security > Local Network.`}
+      </Text>
+    </YStack>
+  );
+}
+
 type ReadinessSectionProps = { readonly device: Device; readonly now: number };
 
 export function ReadinessSection({ device, now }: ReadinessSectionProps) {
-  const { wakeReadiness: readiness, wakeHelp, hostsHub } = device;
+  const { wakeReadiness: readiness, wakeHelp, hostsHub, cannotWakeOthers } = device;
   const node = useNode(device.id);
-  if (!isComputer(device) || hostsHub || !wakeHelp) return null;
+  if (!isComputer(device) || hostsHub || !wakeHelp) {
+    return cannotWakeOthers ? (
+      <Section label={t`Waking`}>
+        <Card>
+          <WakesNobody />
+        </Card>
+      </Section>
+    ) : null;
+  }
   const { icon: Icon, color, title } = looks[readiness?.state ?? 'unknown'];
   const isMac = readiness?.checks.some(({ name }) => name === 'network-access');
   return (
@@ -104,6 +126,7 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
             {isMac ? afterShutdown : firmware}
           </Text>
         ) : null}
+        {cannotWakeOthers ? <WakesNobody /> : null}
       </Card>
     </Section>
   );

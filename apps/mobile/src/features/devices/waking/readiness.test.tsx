@@ -143,3 +143,18 @@ test('the doubt before a wake names the first thing that is missing', () => {
   );
   expect(doubtAbout({ os: 'windows' })).toBeUndefined();
 });
+
+test.each([
+  { which: 'a Mac', overrides: read('ready', check('network-access', 'ok')) },
+  { which: 'a Mac that runs the hub', overrides: { hostsHub: true } },
+])('$which that may not use the local network names the way to allow it', async ({ overrides }) => {
+  await openDevice({ os: 'macOS', cannotWakeOthers: true, ...overrides });
+  expect(screen.getByText('It cannot wake other computers')).toBeOnTheScreen();
+  expect(screen.getByText(/Privacy & Security > Local Network/)).toBeOnTheScreen();
+});
+
+test('a Mac that wakes others says nothing about it', async () => {
+  await openDevice({ os: 'macOS', ...read('ready', check('network-access', 'ok')) });
+  expect(screen.getByText('Ready to wake')).toBeOnTheScreen();
+  expect(screen.queryByText('It cannot wake other computers')).not.toBeOnTheScreen();
+});

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -63,7 +64,7 @@ func (s *Service) readinessHandler(nodeID string) nodelink.Handler {
 		if err != nil {
 			return nil, fmt.Errorf("store whether a device can be woken: %w", err)
 		}
-		if hasChanged {
+		if s.cannotWake.see(nodeID, report.CannotWakeOthers) || hasChanged {
 			s.publishUpdate(nodeID)
 		}
 		return struct{}{}, nil
@@ -115,4 +116,28 @@ func readinessOf(checks []WakeCheck) string {
 	default:
 		return wakeReady
 	}
+}
+
+type marked struct {
+	mutex sync.Mutex
+	ids   map[string]bool
+}
+
+func (m *marked) see(deviceID string, isMarked bool) (isNews bool) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	if m.ids[deviceID] == isMarked {
+		return false
+	}
+	if m.ids == nil {
+		m.ids = map[string]bool{}
+	}
+	m.ids[deviceID] = isMarked
+	return true
+}
+
+func (m *marked) has(deviceID string) bool {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	return m.ids[deviceID]
 }

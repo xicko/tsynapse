@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/netip"
 	"runtime"
+	"sync/atomic"
 
 	"tailscale.com/client/local"
 
@@ -21,6 +22,8 @@ type Executor struct {
 	open   func(ctx context.Context, target outlet) (net.Conn, error)
 	pathTo func(ctx context.Context, address netip.Addr) (directPath, error)
 	logger *slog.Logger
+
+	isRefused atomic.Bool
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {

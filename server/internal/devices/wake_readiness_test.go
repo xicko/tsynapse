@@ -19,6 +19,35 @@ func (b *bench) tellReadiness(nodeID string, checks ...nodelink.WakeCheck) error
 	return err
 }
 
+func TestAMacThatMayNotUseTheLocalNetworkSaysSo(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	tell := func(isRefused bool) {
+		t.Helper()
+		body, err := json.Marshal(nodelink.WakeReadiness{CannotWakeOthers: isRefused, Checks: []nodelink.WakeCheck{checkOf(nodelink.WakeCheckCable, nodelink.WakeCheckOK)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := bench.service.LinkHandlers(laptopID)[nodelink.MethodWakeReadiness](t.Context(), body, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := bench.device(laptopID).CannotWakeOthers; got != isRefused {
+			t.Errorf("the page says %v, not %v", got, isRefused)
+		}
+	}
+	tell(false)
+	bench.events.take()
+	tell(true)
+	bench.wantEvents(updated(laptopID))
+	tell(true)
+	bench.wantEvents()
+	tell(false)
+	bench.wantEvents(updated(laptopID))
+	if bench.device(phoneID).CannotWakeOthers {
+		t.Error("another device says it too")
+	}
+}
+
 func (b *bench) wantReadiness(deviceID, state string, checks ...WakeCheck) {
 	b.t.Helper()
 	found := b.device(deviceID).WakeReadiness

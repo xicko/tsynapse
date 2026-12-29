@@ -8422,6 +8422,9 @@
       "WakeReadiness": {
         "additionalProperties": true,
         "properties": {
+          "cannotWakeOthers": {
+            "type": "boolean"
+          },
           "checks": {
             "items": {
               "$ref": "#/components/schemas/WakeCheck"

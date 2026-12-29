@@ -15,6 +15,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
+const wakesNobody = ", wakes nobody"
+
 type hubOfReports struct {
 	mutex           sync.Mutex
 	reports         []nodelink.WakeCards
@@ -31,7 +33,12 @@ func (h *hubOfReports) Call(_ context.Context, method string, parameters, _ any)
 		h.reports = append(h.reports, parameters.(nodelink.WakeCards))
 		return h.answer
 	case nodelink.MethodWakeReadiness:
-		h.readiness = append(h.readiness, wordsOf(parameters.(nodelink.WakeReadiness).Checks))
+		report := parameters.(nodelink.WakeReadiness)
+		words := wordsOf(report.Checks)
+		if report.CannotWakeOthers {
+			words += wakesNobody
+		}
+		h.readiness = append(h.readiness, words)
 		return h.readinessAnswer
 	default:
 		return errors.New("unexpected method " + method)
