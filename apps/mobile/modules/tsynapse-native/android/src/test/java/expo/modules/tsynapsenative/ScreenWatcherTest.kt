@@ -48,6 +48,7 @@ class ScreenWatcherTest {
     screenIsThere.countDown()
     holder.join()
     assertFalse(gaveUp)
+    waitUntil("the services know that the app is in front") { services.rest.isInFront }
   }
 
   @Test

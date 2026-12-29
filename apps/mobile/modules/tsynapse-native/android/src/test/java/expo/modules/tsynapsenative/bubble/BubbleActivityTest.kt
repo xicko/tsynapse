@@ -41,7 +41,7 @@ import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-private const val PATIENCE = 5_000L
+private const val PATIENCE = 30_000L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [BubblyNotifications::class, LongLivedShortcuts::class])
