@@ -32,10 +32,10 @@ func share(room nodelink.AgentRoom) int64 {
 	return room.Used * 100 / room.Size
 }
 
-func (s *session) shortened() {
+func (s *session) tells(detail string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	s.add(nodelink.AgentEvent{Kind: "state", Detail: shortenedDetail}, true)
+	s.add(nodelink.AgentEvent{Kind: "state", Detail: detail}, true)
 }
 
 type claudeUsage struct {
@@ -86,7 +86,7 @@ func (c *claudeConversation) compacted(line []byte) {
 	if json.Unmarshal(line, &told) != nil {
 		return
 	}
-	c.report.shortened()
+	c.report.tells(shortenedDetail)
 	if told.Details.After != nil {
 		c.room.used = *told.Details.After
 		c.room.tell(c.report)

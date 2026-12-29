@@ -116,6 +116,11 @@ func perform(actor actor, script string) {
 			}
 		case "settings", "spend", "stiff", compactPrompt:
 			steer(actor, verb, rest)
+		case "reach":
+			pursue(actor, rest)
+		case "Continue":
+			_, goal, _ := strings.Cut(rest, ": ")
+			perform(actor, goal)
 		case "tasks":
 			listTasks(actor, json.RawMessage(rest))
 		case "skills":

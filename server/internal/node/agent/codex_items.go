@@ -116,7 +116,7 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage, helper string
 		ends(codexSearchStep(item), stepResult{})
 	case "contextCompaction":
 		if helper == "" {
-			report.shortened()
+			report.tells(shortenedDetail)
 		}
 	}
 }

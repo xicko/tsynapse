@@ -188,6 +188,7 @@ func (c *codexConversation) leave() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.supersede()
+	c.aim.leave()
 }
 
 func (c *codexConversation) leaveDrafts(isInterrupted bool) {

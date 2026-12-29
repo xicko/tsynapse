@@ -55,6 +55,7 @@ type fakeCodex struct {
 	stiff    bool
 	shelves  []string
 	aside    *codexAside
+	aim      codexAim
 }
 
 func runCodex(arguments []string) int {
@@ -183,6 +184,9 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.steered <- scriptIn(params.Input)
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turnId": c.turnID}})
 	default:
+		if c.directs(frame) {
+			return
+		}
 		c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32601, "message": "unknown method"}})
 	}
 }
@@ -256,6 +260,9 @@ func (c *fakeCodex) turn(turnID, script string) {
 	}
 	c.turnID = ""
 	c.emit(map[string]any{"method": "turn/completed", "params": map[string]any{"threadId": c.threadID, "turn": turn}})
+	if turn["status"] == "completed" {
+		c.continues()
+	}
 }
 
 func (c *fakeCodex) item(method string, item map[string]any) {

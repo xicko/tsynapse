@@ -21,6 +21,12 @@ A session is one conversation with an agent in one folder of one computer. The h
 - **A scheduled prompt** is a job (`jobs` handles the time, `agents` the start). It is sent once, can wait for its computer, a turn or a folder, and can wake the computer.
 - **Pictures and files are transferred before the prompt.** The hub detects their type from the content, and the node downloads them before the agent gets the message.
 
+### A goal
+
+`/goal` gives a session a goal, and the agent then works turn after turn until it is reached. Claude Code has the command itself. For Codex the node translates it into `thread/goal/set`, `get` and `clear`, with the same words as in Claude Code: `/goal <text>`, `/goal` to show it and `/goal clear`. `/goal pause` and `/goal resume` exist only for Codex.
+
+Codex begins the next turn by itself, some milliseconds after the last one. So the session stays "working" between two turns of a goal, and nobody gets a message after each of them. A stop that arrives between two turns stops the next one. After a stop the goal stays, and the next message continues it. A new goal starts with an ordinary turn, because only that carries a model or an approval policy that was chosen since.
+
 ### The suggested message
 
 Some seconds after an answer, Claude Code can suggest the next message of the owner in one line. The node enables this only if the switch in Settings > Agents is on and the installed version supports it. When the switch is turned off, the hub deletes the current suggestions and notifies running agents. Claude Code marks that request as internal, so a process that rejects it or keeps suggesting is stopped when it is idle, and the next message starts it again.

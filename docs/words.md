@@ -18,6 +18,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | project | project | the sessions that work in one repository or folder |
 | manager, worker | manager, crew | an agent that leads a project, and one that it started |
 | helper | subagent | an agent inside of a session, started by the agent itself |
+| goal | goal | what an agent works toward over many turns, until it is reached or you remove it |
 | usage limit | limit | how much of a subscription an agent has used |
 | job | job | something that the hub does at a time or when you press it: a reminder, a check, a command, a prompt. The page is called **Schedules** |
 | cache of builds | build cache | files that a tool such as Go or Gradle keeps, so that the next build is faster. It belongs to the whole computer, and deleting it loses no work |

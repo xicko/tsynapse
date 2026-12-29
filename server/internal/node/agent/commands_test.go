@@ -32,6 +32,7 @@ func TestTheCommandsOfAnAgentInAFolder(t *testing.T) {
 		},
 		codexName: {
 			{Name: "compact", About: "Shorten the conversation to make room", Insert: "/compact"},
+			{Name: "goal", About: "Work until a goal is reached", Hint: "[goal | pause | resume | clear]", Insert: "/goal"},
 			{Name: "only-app", Insert: "$only-app"},
 			{Name: "review", About: "Look at the last change", Insert: "$review"},
 		},

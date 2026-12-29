@@ -105,7 +105,7 @@ type reporter interface {
 	rests(until time.Time)
 	fail(reason string)
 	room(used, size int64)
-	shortened()
+	tells(detail string)
 	suggested(text string)
 	runs(model, effort string)
 	acts(policy, because string)
