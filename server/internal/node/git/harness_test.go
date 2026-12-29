@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type bench struct {
@@ -43,6 +45,7 @@ func newBench(t *testing.T) *bench {
 		}
 	}
 	b.program = New(path, b.environment())
+	b.program.signInPatience = until.Patience()
 	b.write(filepath.Join("..", "home", ".gitconfig"), "[credential]\n\thelper =\n")
 	return b
 }

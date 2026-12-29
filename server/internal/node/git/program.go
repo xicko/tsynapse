@@ -138,7 +138,7 @@ func (p Program) run(ctx context.Context, asked call, output io.Writer) error {
 		return errTooMuch
 	case errors.As(err, &exited):
 		return &failure{command: asked.arguments[0], code: exited.ExitCode(), reason: reason.text.String()}
-	case err != nil:
+	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
 		return fmt.Errorf("run git %s: %w", asked.arguments[0], err)
 	}
 	return nil

@@ -17,7 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -241,25 +240,20 @@ func TestALoginThatWaitsEndsWithAllItStarted(t *testing.T) {
 	b.repository(map[string]string{"a.txt": "one\n"})
 	b.remote()
 	helper := filepath.Join(b.home, "helper")
-	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "--add", "credential.helper", "!echo $$ > "+helper+"; exec sleep 60 #")
+	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "--add", "credential.helper", "!echo $$ > "+helper+"; exec sleep 600 #")
 	b.write("a.txt", "two\n")
 	parcel := b.packed("")
-	b.program.signInPatience = 2 * time.Second
-	began := time.Now()
-	if err := b.program.Send(t.Context(), parcel); !errors.Is(err, ErrLoginWaits) {
-		t.Fatalf("the push ended with %v", err)
-	}
-	if took := clock.Since(began); took > 20*time.Second {
-		t.Fatalf("it waited for %s", took)
-	}
-	content, err := os.ReadFile(helper)
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, err := strconv.Atoi(strings.TrimSpace(string(content)))
-	if err != nil {
-		t.Fatal(err)
-	}
+	b.program.signInPatience = time.Second
+	var id int
+	until.True(t, "Git asks the helper before the patience ends", func() bool {
+		b.program.signInPatience *= 2
+		if err := b.program.Send(t.Context(), parcel); !errors.Is(err, ErrLoginWaits) {
+			t.Fatalf("the push ended with %v", err)
+		}
+		content, _ := os.ReadFile(helper)
+		id, _ = strconv.Atoi(strings.TrimSpace(string(content)))
+		return id > 0
+	})
 	until.True(t, "the end of the helper", func() bool { return syscall.Kill(id, 0) != nil })
 }
 

@@ -387,3 +387,15 @@ func TestAChangeInTheSameMomentIsSeen(t *testing.T) {
 	}
 	b.expect(baseline, "changed a.txt +1 -1")
 }
+
+func TestAnAnswerOfGitCountsAlsoWhenItsOutputStaysOpen(t *testing.T) {
+	t.Parallel()
+	standIn := filepath.Join(t.TempDir(), "git")
+	if err := executabletest.WriteFile(standIn, []byte("#!/bin/sh\nsleep 15 &\necho answered\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	answer, err := New(standIn, nil).read(t.Context(), call{folder: t.TempDir(), arguments: []string{"push"}})
+	if err != nil || string(answer) != "answered\n" {
+		t.Fatalf("the answer is %q, %v", answer, err)
+	}
+}
