@@ -7,7 +7,8 @@ import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub, json } from '@/testing/fake-hub';
-import { phone, resetPhone, rooted, rootIs } from '@/testing/fake-phone';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { rooted, rootIs } from '@/testing/phone-states';
 import { startApp } from '@/testing/open-app';
 
 jest.mock('expo-local-authentication', () => ({

@@ -1761,7 +1761,7 @@ msgstr "{name}-г зөвшөөрч чадсангүй"
 #: apps/mobile/src/features/devices/lock-app-row.tsx
 #, fuzzy
 msgid "{name} was not asked to lock tsynapse"
-msgstr "{name}-д tsynapse-ийг түгжих хүсэлт очсонгүй"
+msgstr "{name}-д tsynapse-г түгжих хүсэлт очсонгүй"
 
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
@@ -11005,7 +11005,7 @@ msgstr "Түгжээ ашиглах боломжгүй"
 #: apps/mobile/src/features/devices/lock-app-row.tsx
 #, fuzzy
 msgid "Lock tsynapse there"
-msgstr "Тэнд tsynapse-ийг түгжих"
+msgstr "Тэнд tsynapse-г түгжих"
 
 #: apps/mobile/src/lock/lock-gate.tsx
 msgid "Lock turned off"

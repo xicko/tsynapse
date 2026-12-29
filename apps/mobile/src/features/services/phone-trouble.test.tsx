@@ -3,7 +3,8 @@ import { focusManager } from '@tanstack/react-query';
 import { router } from 'expo-router';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { rootIs } from '@/testing/phone-states';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { useHiddenTroublesStore } from './hidden-troubles';

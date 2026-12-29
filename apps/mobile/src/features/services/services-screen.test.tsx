@@ -2,7 +2,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { changeTailnet, phone, resetPhone, rootIs } from '@/testing/fake-phone';
+import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
+import { rootIs } from '@/testing/phone-states';
 import { changeTailscaleCheck } from '@/testing/fake-tailscale-check';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { clockTime } from '@/time/format-time';

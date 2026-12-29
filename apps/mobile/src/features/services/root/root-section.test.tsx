@@ -3,7 +3,8 @@ import { tamaguiConfig } from '@tsynapse/ui';
 import type { RootDeed, RootState } from 'tsynapse-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { rootIs } from '@/testing/phone-states';
 import { createGate } from '@/testing/gate';
 import { paintedText } from '@/testing/painted-text';
 import { renderWithHub } from '@/testing/render-with-hub';

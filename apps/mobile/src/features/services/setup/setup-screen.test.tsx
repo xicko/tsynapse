@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { rootIs } from '@/testing/phone-states';
 import { openApp } from '@/testing/open-app';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));

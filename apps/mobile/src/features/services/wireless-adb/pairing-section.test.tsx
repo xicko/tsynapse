@@ -4,7 +4,8 @@ import type { WirelessAdbState } from 'tsynapse-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone, rooted, rootIs } from '@/testing/fake-phone';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { rooted, rootIs } from '@/testing/phone-states';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ServicesScreen } from '../services-screen';
