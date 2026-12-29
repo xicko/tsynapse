@@ -1,4 +1,4 @@
-import { refusedByPhone } from '../all-pages/rules.mjs';
+import { helpersAreDone, refusedByPhone } from '../all-pages/rules.mjs';
 
 const details = /^Show the details/;
 const command = ['Terminal', /^Model and/, 'Send command'];
@@ -10,13 +10,16 @@ export const sheets = [
   { on: 'agent', button: /^Change this session/ },
   { on: 'agent', button: /of the conversation is used$/ },
   { on: 'agent', button: 'Continue from here in a new session' },
+  { on: 'agent', button: 'Rewind to here', rule: helpersAreDone },
   { on: 'agent', button: /^News from / },
   { on: 'agent', button: [details, 'Send later'] },
   { on: 'agent', button: [details, 'Rename'] },
   { on: 'agent', button: [details, 'Move to a project'] },
+  { on: 'agent', button: [details, 'Export as Markdown'] },
   { on: 'agents', button: 'Connected', size: 'window' },
   { on: 'agents', key: '?', size: 'window' },
   { on: 'agents', button: ['Ask anything', /^Change who answers/] },
+  { on: 'agents-found', button: 'Filter' },
   { on: 'agents-left', button: /^Ask me later: / },
   { on: 'agents-library', button: 'Filter' },
   { on: 'agents-library', button: /^More for How/ },
@@ -37,6 +40,7 @@ export const sheets = [
   { on: 'computer', button: 'Add a command' },
   { on: 'computer-settings', button: /^MAC address, / },
   { on: 'computer-settings', button: /^Stop allowing .* to run coding agents/ },
+  { on: 'computer-settings', button: /^Dangerous steps/ },
   { on: 'copied', button: 'Delete all' },
   { on: 'copied', button: /^About / },
   { on: 'crons', button: /^Run / },
@@ -68,6 +72,9 @@ export const sheets = [
   { on: 'settings-messages', button: /^In the morning, / },
   { on: 'settings-this-device', button: 'Bottom bar' },
   { on: 'settings-agents', button: /^How Codex works/ },
+  { on: 'instructions', button: /^Edit CLAUDE/ },
+  { on: 'instructions', button: /^What was learned 0/ },
+  { on: 'start', button: ['Template', /^Review the last/, 'Save as template'] },
   { on: 'shell', button: /^Device: / },
   { on: 'shell', button: [...command, 'Pair it'], rule: refusedByPhone('unpaired') },
   { on: 'shell', button: [...command, 'How to open it'], rule: refusedByPhone('refused') },
@@ -81,6 +88,7 @@ export const sheets = [
 ];
 
 export const onlyOnPhones = {
+  'everything-sheet': 'needs the key behind the fingerprint of a phone',
   'menu-sheet': 'a browser shows a menu at the place of the press',
   'note-text-sheet': 'in a browser one selects a part of a message where it stands',
   'share-sheet': 'opens when another app of the phone shares something',

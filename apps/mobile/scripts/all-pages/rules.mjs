@@ -25,3 +25,8 @@ export const refusedByPhone = (kind) =>
   only('/devices/{deviceId}/adb/commands', () =>
     problem(502, 'The phone did not answer.', `urn:tsynapse:adb:${kind}`),
   );
+
+export const helpersAreDone = only('/agent-sessions/{sessionId}', (request) => {
+  const answer = good(request);
+  return { ...answer, body: JSON.stringify({ ...JSON.parse(answer.body), helpers: 0 }) };
+});
