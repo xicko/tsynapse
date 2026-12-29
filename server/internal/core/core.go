@@ -99,6 +99,10 @@ type Pauses interface {
 	PausedNodes(ctx context.Context) ([]string, error)
 }
 
+type AgentLoads interface {
+	LoadOf(ctx context.Context, nodeID string) (nodelink.AgentLoad, error)
+}
+
 type TrustedNode struct {
 	ID          string
 	Name        string

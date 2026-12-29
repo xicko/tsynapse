@@ -71,11 +71,11 @@ type AgentCrewRole struct {
 }
 
 type CrewStart struct {
-	Computer    string `json:"computer" jsonschema:"the name of the computer, as list_computers gives it"`
+	Computer    string `json:"computer,omitempty" jsonschema:"only when the task needs a certain computer: its name, as list_computers gives it. Without it, the hub takes the computer with the most room"`
 	Task        string `json:"task" jsonschema:"the whole task: the worker knows nothing of this conversation"`
 	Name        string `json:"name" jsonschema:"a short name for the worker, such as login page"`
 	Agent       string `json:"agent,omitempty" jsonschema:"claude or codex. Without it, the same as you"`
-	Branch      string `json:"branch,omitempty" jsonschema:"the branch that its worktree begins from. Without it, the branch that the main folder is on"`
+	Branch      string `json:"branch,omitempty" jsonschema:"the branch that its worktree begins from. Without it, the branch that the main folder is on. When you name a branch and no computer, the hub takes a computer that has the branch"`
 	Model       string `json:"model,omitempty" jsonschema:"only when the owner asked for a certain model"`
 	Effort      string `json:"effort,omitempty" jsonschema:"only when the owner asked for a certain effort"`
 	Permissions string `json:"permissions,omitempty" jsonschema:"read_only, ask, edit or auto. It never gets more than you have"`

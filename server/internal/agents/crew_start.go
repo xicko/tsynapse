@@ -39,26 +39,19 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 	if len(wanted.Model) > modelLimit || len(wanted.Effort) > effortLimit {
 		return "", crewRefusalError("There is no such model or effort.")
 	}
-	computer, err := s.computerNamed(ctx, asking, wanted.Computer)
-	if err != nil {
-		return "", err
-	}
 	provider := cmp.Or(strings.ToLower(strings.TrimSpace(wanted.Agent)), asking.session.Provider)
-	if err := s.offersAgent(computer, provider); err != nil {
-		return "", err
-	}
-	policy := s.policyOfWorker(ctx, asking.session, provider, computer.nodeID, wanted.Permissions)
-	branch, err := s.branchFor(ctx, computer, policy, strings.TrimSpace(wanted.Branch))
+	place, err := s.placeFor(ctx, asking, wanted, provider)
 	if err != nil {
 		return "", err
 	}
+	defer place.release()
 	ctx = context.WithoutCancel(ctx)
 	asker := askerOf(asking.session)
 	asker.DeviceID = asking.session.CreatedBy
 	created, err := s.createWorker(ctx, order{
-		caller: asker, prompt: fromManager(taskOpening, task), title: wanted.Name, titleBy: titleByManager, policy: policy,
+		caller: asker, prompt: fromManager(taskOpening, task), title: wanted.Name, titleBy: titleByManager, policy: place.policy,
 		begunBy: begunByManager, attachments: []uuid.UUID{}, manager: &asking.session.ID,
-		targets: []AgentTarget{{NodeID: computer.nodeID, Provider: provider, Directory: computer.folder, Model: wanted.Model, Effort: wanted.Effort, WorktreeFrom: branch}},
+		targets: []AgentTarget{{NodeID: place.computer.nodeID, Provider: provider, Directory: place.computer.folder, Model: wanted.Model, Effort: wanted.Effort, WorktreeFrom: place.branch}},
 	})
 	if err != nil {
 		return "", err
@@ -66,7 +59,11 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 	if err := s.openLate(ctx, created.ID); err != nil {
 		return "", err
 	}
-	return s.saidOfStart(ctx, computer, created.ID)
+	said, err := s.saidOfStart(ctx, place.computer, created.ID)
+	if err != nil {
+		return "", err
+	}
+	return said + place.why, nil
 }
 
 func (s *Service) offersAgent(computer crewComputer, name string) error {

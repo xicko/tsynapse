@@ -60,7 +60,7 @@ func (s *Service) read(ctx context.Context, input *loadInput) (*core.Output[Agen
 			continue
 		}
 		group.Go(func() {
-			told, err := s.ask(ctx, nodeID)
+			told, err := s.LoadOf(ctx, nodeID)
 			mutex.Lock()
 			defer mutex.Unlock()
 			if err != nil {
@@ -104,7 +104,7 @@ func (s *Service) nameProjects(ctx context.Context, computers []ComputerLoad) er
 	return nil
 }
 
-func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.AgentLoad, err error) {
+func (s *Service) LoadOf(ctx context.Context, nodeID string) (told nodelink.AgentLoad, err error) {
 	ctx, cancel := context.WithTimeout(ctx, askTimeout)
 	defer cancel()
 	err = s.nodes.Call(ctx, nodeID, nodelink.MethodAgentLoad, struct{}{}, &told)

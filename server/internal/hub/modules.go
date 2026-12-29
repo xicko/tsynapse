@@ -150,6 +150,7 @@ func (h *Hub) introduce(m *modules) {
 	m.agents.UseWeeks(m.accounts)
 	m.agents.UseRooms(m.accounts)
 	m.agents.UsePauses(m.load)
+	m.agents.UseLoads(m.load)
 	m.agents.UsePhones(m.testPhones)
 	m.agents.UseDeviceTools(m.deviceTools)
 	m.nodes.UseTestPhones(m.testPhones)

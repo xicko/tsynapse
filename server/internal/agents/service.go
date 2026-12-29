@@ -87,6 +87,7 @@ type Service struct {
 	mayUse        func(caller identity.Caller) bool
 	tell          core.TellMoment
 	pauses        core.Pauses
+	loads         core.AgentLoads
 	phones        core.TestPhones
 	givers        core.Givers
 	trust         core.Trust

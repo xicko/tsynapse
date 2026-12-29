@@ -22,6 +22,8 @@ const (
 )
 
 type crewBoard struct {
+	places crewPlaces
+
 	mutex sync.Mutex
 	bells map[uuid.UUID]chan struct{}
 	roles map[uuid.UUID]toldRole
@@ -39,7 +41,7 @@ type toldRole struct {
 }
 
 func newCrewBoard() *crewBoard {
-	return &crewBoard{bells: map[uuid.UUID]chan struct{}{}, roles: map[uuid.UUID]toldRole{}, full: map[uuid.UUID]time.Time{}}
+	return &crewBoard{places: crewPlaces{taken: map[string]int{}, patience: choosingPatience}, bells: map[uuid.UUID]chan struct{}{}, roles: map[uuid.UUID]toldRole{}, full: map[uuid.UUID]time.Time{}}
 }
 
 func (b *crewBoard) bell(projectID uuid.UUID) <-chan struct{} {

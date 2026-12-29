@@ -5359,7 +5359,6 @@
           }
         },
         "required": [
-          "computer",
           "task",
           "name"
         ],

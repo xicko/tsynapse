@@ -22,10 +22,15 @@ type crewComputer struct {
 	providers []nodelink.AgentProvider
 	isLinked  bool
 	isSilent  bool
+	crewRoom
 }
 
 func (c *crewComputer) holdsRepository() bool {
 	return c.kind != nodelink.PlaceFolder
+}
+
+func (c *crewComputer) takesWorkers() bool {
+	return c.isLinked && !c.isSilent && c.folder != "" && len(c.providers) > 0
 }
 
 func (s *Service) crewComputers(ctx context.Context, asking seat) ([]crewComputer, error) {
@@ -53,10 +58,12 @@ func (s *Service) crewComputers(ctx context.Context, asking seat) ([]crewCompute
 			computers[index].prefer(places, asking.session.Directory)
 		}
 	}
-	slices.SortFunc(computers, func(left, right crewComputer) int {
-		return cmp.Or(strings.Compare(left.name, right.name), strings.Compare(left.nodeID, right.nodeID))
-	})
+	slices.SortFunc(computers, byName)
 	return computers, nil
+}
+
+func byName(left, right crewComputer) int {
+	return cmp.Or(strings.Compare(left.name, right.name), strings.Compare(left.nodeID, right.nodeID))
 }
 
 func (c *crewComputer) prefer(places []store.ListAgentProjectPlacesRow, directory string) {
@@ -67,6 +74,17 @@ func (c *crewComputer) prefer(places []store.ListAgentProjectPlacesRow, director
 			return
 		}
 	}
+}
+
+func (s *Service) study(ctx context.Context, asking seat, computer *crewComputer) error {
+	var group sync.WaitGroup
+	var load *nodelink.AgentLoad
+	group.Go(func() { load = s.loadOf(ctx, computer.nodeID) })
+	err := s.lookAt(ctx, asking, computer)
+	group.Wait()
+	computer.load = load
+	computer.isPaused = computer.isPaused || load != nil && load.Limit != nil && load.Limit.Percent == 0
+	return err
 }
 
 func (s *Service) lookAt(ctx context.Context, asking seat, computer *crewComputer) error {
@@ -140,15 +158,19 @@ func (s *Service) listCrewComputers(ctx context.Context, asking seat, _ struct{}
 	if err != nil {
 		return "", err
 	}
-	failures := make([]error, len(computers))
+	failures, paused := make([]error, len(computers)), s.pausedNodes(ctx)
 	var group sync.WaitGroup
 	for index := range computers {
+		computers[index].isPaused = slices.Contains(paused, computers[index].nodeID)
 		if computers[index].isLinked {
-			group.Go(func() { failures[index] = s.lookAt(ctx, asking, &computers[index]) })
+			group.Go(func() { failures[index] = s.study(ctx, asking, &computers[index]) })
 		}
 	}
 	group.Wait()
 	if err := errors.Join(failures...); err != nil {
+		return "", err
+	}
+	if err := s.countAgents(ctx, computers); err != nil {
 		return "", err
 	}
 	lines := []string{"Computers for the project " + projectName(asking.project) + ":"}
@@ -157,7 +179,11 @@ func (s *Service) listCrewComputers(ctx context.Context, asking seat, _ struct{}
 		if computer.nodeID == asking.session.NodeID {
 			line += " (you work here)"
 		}
-		lines = append(lines, line+": "+s.computerSays(computer))
+		line += ": " + s.computerSays(computer)
+		if computer.takesWorkers() {
+			line += ". Now: " + computer.says()
+		}
+		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n"), nil
 }
@@ -204,10 +230,6 @@ func (s *Service) troubleOf(provider nodelink.AgentProvider) string {
 }
 
 func (s *Service) computerNamed(ctx context.Context, asking seat, name string) (crewComputer, error) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return crewComputer{}, crewRefusalError("Name the computer, as list_computers gives it.")
-	}
 	computers, err := s.crewComputers(ctx, asking)
 	if err != nil {
 		return crewComputer{}, err
