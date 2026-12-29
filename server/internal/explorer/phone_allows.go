@@ -112,6 +112,9 @@ func addressOf(server nodelink.ExplorerServer) string {
 	if server.Port != nil {
 		parts = append(parts, fmt.Sprintf("port: %d", *server.Port))
 	}
+	if server.IsEncrypted != nil && !*server.IsEncrypted {
+		parts = append(parts, "without encryption")
+	}
 	if server.TrustFingerprint != "" {
 		parts = append(parts, "key: "+server.TrustFingerprint)
 	}

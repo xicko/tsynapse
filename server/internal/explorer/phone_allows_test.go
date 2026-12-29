@@ -128,6 +128,22 @@ func TestOneYesCoversTheStepsToAServer(t *testing.T) {
 	}
 }
 
+func TestThePhoneReadsThatAServerIsNotEncrypted(t *testing.T) {
+	t.Parallel()
+	b, computer := newGuarded(t)
+	for change, want := range map[string]string{
+		`POST /explorer/servers {"deviceId":"HOST","server":"ftp","host":"attic","isEncrypted":false}`: "kind: ftp\nhost: attic\nwithout encryption",
+		`POST /explorer/servers {"deviceId":"HOST","server":"ftp","host":"attic","isEncrypted":true}`:  "kind: ftp\nhost: attic",
+		`PATCH /explorer/servers/server:a?deviceId=HOST {"isEncrypted":false}`:                         "without encryption",
+	} {
+		coretest.WantStatus(t, send(computer, atHost(desk, change)).Code, http.StatusForbidden)
+		asked := b.fixture.Consents.Asked()
+		if last := asked[len(asked)-1]; last.Detail != want {
+			t.Errorf("%s showed %q, want %q", change, last.Detail, want)
+		}
+	}
+}
+
 func TestAKeyOfAnotherComputerNeedsThePhone(t *testing.T) {
 	t.Parallel()
 	b, computer := newGuarded(t)
