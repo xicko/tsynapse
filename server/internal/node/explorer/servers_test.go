@@ -4,6 +4,7 @@ package explorer
 
 import (
 	"context"
+	"errors"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -12,12 +13,18 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/node/servers/serverstest"
+	"github.com/xicko/tsynapse/server/internal/node/slowdisk"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (b *bench) attic(shown *serverstest.SFTP) nodelink.ExplorerServer {
@@ -208,6 +215,7 @@ func TestAPasswordGoesToNoOtherAddress(t *testing.T) {
 	for name, asked := range map[string]nodelink.ExplorerServer{
 		"another port":  {Port: &other.Port, TrustFingerprint: other.Fingerprint},
 		"another login": {Login: &login},
+		"another key":   {TrustFingerprint: other.Fingerprint},
 	} {
 		asked.PlaceID = place.ID
 		for _, method := range []string{nodelink.MethodExplorerKeepServer, nodelink.MethodExplorerCheckServer} {
@@ -266,7 +274,8 @@ func TestAServerWithAnotherKeyIsLeftAlone(t *testing.T) {
 	if told, err := ask[nodelink.ExplorerServerCheck](b, nodelink.MethodExplorerCheckServer, nodelink.ExplorerServer{PlaceID: place.ID}); err != nil || told.State != stateChangedKey || told.Fingerprint != other.Fingerprint {
 		t.Errorf("the check is %+v, %v", told, err)
 	}
-	b.keep(nodelink.ExplorerServer{PlaceID: place.ID, TrustFingerprint: other.Fingerprint})
+	password := serverstest.Password
+	b.keep(nodelink.ExplorerServer{PlaceID: place.ID, TrustFingerprint: other.Fingerprint, Password: &password})
 	if _, err := b.listAt(place.ID, ""); err != nil || b.servers()[0].State != stateReady {
 		t.Errorf("a key that is trusted now is refused: %v", err)
 	}
@@ -296,4 +305,122 @@ func TestAPartOfAFileComesFromAServer(t *testing.T) {
 	}
 	_, err = ask[struct{}](b, nodelink.MethodExplorerRead, nodelink.ExplorerRead{ExplorerSpot: spot, Version: "older", Length: 3, Ticket: "t"})
 	b.wantRefused("a file that changed", err, nodelink.CodeExplorerStale)
+}
+
+func TestAQuestionThatNobodyWaitsForCutsNoOther(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.write("far/a.txt")
+	shown := serverstest.ServeSFTP(t, filepath.Join(b.home, "far"))
+	place := b.keep(b.attic(shown))
+	spot := nodelink.ExplorerSpot{PlaceID: place.ID, Path: "a.txt"}
+	opened, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, spot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	begins, goesOn, got := make(chan struct{}), make(chan struct{}), make(chan string, 1)
+	b.executor.sender = newSender(func(_ context.Context, call node.Call) (*http.Response, error) {
+		close(begins)
+		<-goesOn
+		content, err := io.ReadAll(call.Body)
+		got <- string(content)
+		return &http.Response{Body: http.NoBody}, err
+	}, slog.New(slog.DiscardHandler))
+	if _, err := ask[struct{}](b, nodelink.MethodExplorerRead, nodelink.ExplorerRead{ExplorerSpot: spot, Version: opened.Version, Length: opened.SizeBytes, Ticket: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	<-begins
+	left, leave := context.WithCancel(t.Context())
+	leave()
+	for range 2 * slowdisk.MostAtOnce {
+		_, _ = onServer(left, b.executor.book, spot, func(far remote) (nodelink.ExplorerDetails, error) { return far.look(spot) })
+	}
+	var many sync.WaitGroup
+	for range 3 * slowdisk.MostAtOnce {
+		many.Go(func() {
+			_, _ = b.executor.Handlers(nil)[nodelink.MethodExplorerLook](t.Context(), []byte(`{"placeId":"`+place.ID+`","path":"a.txt"}`), nil)
+		})
+	}
+	many.Wait()
+	close(goesOn)
+	if content := <-got; content != "far/a.txt" {
+		t.Errorf("the file came as %q", content)
+	}
+	if told := b.servers()[0]; told.State != stateReady {
+		t.Errorf("the place is %+v", told)
+	}
+}
+
+func TestAFileThatNobodyTakesIsClosed(t *testing.T) {
+	t.Parallel()
+	closed := 0
+	content := func() lent {
+		return lent{File: unread{}, done: func() { closed++ }}
+	}
+	var late handover
+	late.leave()
+	if _, err := late.offer(content()); err == nil || closed != 1 {
+		t.Errorf("after the end the answer is %v, and %d are closed", err, closed)
+	}
+	var missed handover
+	if _, err := missed.offer(content()); err != nil || closed != 1 {
+		t.Errorf("the answer is %v, and %d are closed", err, closed)
+	}
+	if missed.leave(); closed != 2 {
+		t.Errorf("%d are closed", closed)
+	}
+}
+
+type unread struct{ servers.File }
+
+func (unread) Close() error { return nil }
+
+type frozen struct {
+	servers.Session
+
+	ends     chan struct{}
+	isClosed sync.Once
+}
+
+func (f *frozen) Look(string) (fs.FileInfo, error) {
+	<-f.ends
+	return nil, servers.ErrUnreachable
+}
+
+func (f *frozen) Root() string    { return "/" }
+func (f *frozen) IsWindows() bool { return false }
+func (f *frozen) Wait()           { <-f.ends }
+
+func (f *frozen) Close() error {
+	f.isClosed.Do(func() { close(f.ends) })
+	return nil
+}
+
+func TestAServerThatHangsIsCutAlsoWhenNobodyWaits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var connections atomic.Int32
+		pool := servers.NewPool(func(context.Context, servers.Server) (servers.Session, error) {
+			connections.Add(1)
+			return &frozen{ends: make(chan struct{})}, nil
+		})
+		known := &book{pool: pool, all: []servers.Server{{ID: "frozen"}}, problems: map[string]error{}}
+		spot := nodelink.ExplorerSpot{PlaceID: serverPrefix + "frozen", Path: "a.txt"}
+		look := func(patience time.Duration) error {
+			ctx, cancel := context.WithTimeout(t.Context(), patience)
+			defer cancel()
+			_, err := onServer(ctx, known, spot, func(far remote) (nodelink.ExplorerDetails, error) { return far.look(spot) })
+			return err
+		}
+		for range slowdisk.MostAtOnce {
+			_ = look(time.Second)
+		}
+		if err := look(time.Minute); !nodelink.HasCode(err, nodelink.CodeExplorerUnreachable) || connections.Load() != 1 {
+			t.Errorf("one question too many gets %v after %d connections", err, connections.Load())
+		}
+		until.StillAfter(diskPatience)
+		if err := look(time.Minute); !errors.Is(err, servers.ErrUnreachable) || connections.Load() != 2 {
+			t.Errorf("later the answer is %v after %d connections", err, connections.Load())
+		}
+		pool.Close()
+	})
 }

@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -46,7 +47,11 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 	if err != nil {
 		return none, err
 	}
+	var hasBegun atomic.Bool
 	answer, err := through(ctx, spot, diskPatience, func() (Answer, error) {
+		hasBegun.Store(true)
+		hangs := time.AfterFunc(diskPatience, func() { known.pool.Drop(server.ID) })
+		defer hangs.Stop()
 		session, done, err := known.pool.Use(ctx, server)
 		if err != nil {
 			return none, err
@@ -54,6 +59,9 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 		defer done()
 		return ask(remote{Session: session, ctx: ctx})
 	})
+	if err != nil && ctx.Err() != nil || errors.Is(err, errSlow) && !hasBegun.Load() {
+		return none, err
+	}
 	if errors.Is(err, errSlow) {
 		known.pool.Drop(server.ID)
 		err = servers.ErrUnreachable
@@ -389,11 +397,37 @@ func (l lent) Close() error {
 	return l.File.Close()
 }
 
+type handover struct {
+	mutex  sync.Mutex
+	isLeft bool
+	ready  *lent
+}
+
+func (h *handover) offer(content lent) (lent, error) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	if h.isLeft {
+		return lent{}, errors.Join(errSlow, content.Close())
+	}
+	h.ready = &content
+	return content, nil
+}
+
+func (h *handover) leave() {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.isLeft = true
+	if h.ready != nil {
+		_ = h.ready.Close()
+	}
+}
+
 func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) error {
 	server, err := e.book.find(asked.PlaceID)
 	if err != nil {
 		return err
 	}
+	var given handover
 	content, err := onServer(ctx, e.book, asked.ExplorerSpot, func(remote) (lent, error) {
 		session, done, err := e.book.pool.Use(ctx, server)
 		if err != nil {
@@ -408,9 +442,10 @@ func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) 
 			done()
 			return lent{}, errors.Join(errChanged, opened.Close())
 		}
-		return lent{File: opened, done: done}, nil
+		return given.offer(lent{File: opened, done: done})
 	})
 	if err != nil {
+		given.leave()
 		return err
 	}
 	return e.sender.send(content, bufio.NewReaderSize(io.NewSectionReader(content, asked.Offset, asked.Length), readAhead), asked)

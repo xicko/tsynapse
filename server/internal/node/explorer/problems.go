@@ -51,7 +51,7 @@ var (
 	errChangedSince = nodelink.Errorf(nodelink.CodeExplorerStale, "it changed since then, so it stays")
 	errTooLarge     = nodelink.Errorf(nodelink.CodeExplorerTooLarge, "this disk takes no file of this size")
 	errNoAddress    = nodelink.Errorf(nodelink.CodeExplorerBadName, "this is no address of a server")
-	errOldPassword  = nodelink.Errorf(nodelink.CodeExplorerLogin, "the password was given for another address or name. Type it again")
+	errOldPassword  = nodelink.Errorf(nodelink.CodeExplorerLogin, "the password was given for another address, name or key. Type it again")
 	errManyServers  = nodelink.Errorf(nodelink.CodeExplorerBusy, "this computer knows %d servers already", mostServers)
 	errNotStored    = nodelink.Errorf(nodelink.CodeExplorerFailed, "this computer could not store the server")
 	errNotRead      = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")

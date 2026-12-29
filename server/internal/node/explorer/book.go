@@ -164,6 +164,9 @@ func (b *book) merged(asked nodelink.ExplorerServer) (made servers.Server, isOth
 	isOtherwise = changed(&made.Password, asked.Password) || isElsewhere
 	isOtherwise = changed(&made.Folder, asked.Folder) || isOtherwise
 	if trusted := asked.TrustFingerprint; trusted != "" && trusted != made.Fingerprint {
+		if hadPassword && asked.Password == nil {
+			return made, false, errOldPassword
+		}
 		made.Fingerprint, made.KeyType, isOtherwise = trusted, "", true
 	}
 	made.Host = strings.TrimSuffix(strings.TrimPrefix(made.Host, "["), "]")

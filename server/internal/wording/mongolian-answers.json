@@ -937,7 +937,7 @@
   "the owner continued the session before": "эзэмшигч өмнөх session-ийг үргэлжлүүлсэн",
   "the owner stopped it": "эзэмшигч зогсоосон",
   "the parameters could not be read": "параметрүүдийг уншиж чадсангүй",
-  "the password was given for another address or name. Type it again": "нууц үгийг өөр хаяг эсвэл нэрэнд өгсөн байсан. Дахин бичнэ үү",
+  "the password was given for another address, name or key. Type it again": "нууц үгийг өөр хаяг, нэр эсвэл түлхүүрт өгсөн байсан. Дахин бичнэ үү",
   "the path is not a file of this session": "энэ зам нь энэ session-ийн файл биш байна",
   "the path is not valid": "зам буруу байна",
   "the phone could not start its video encoder": "утас видео кодлогчоо эхлүүлж чадсангүй",

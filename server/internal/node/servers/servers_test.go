@@ -188,3 +188,28 @@ func TestAConnectionIsSharedAndMadeAnew(t *testing.T) {
 		t.Errorf("the server was asked with %d passwords", len(got))
 	}
 }
+
+func TestAChangedServerGetsAConnectionOfItsOwn(t *testing.T) {
+	t.Parallel()
+	before, after := serverstest.ServeSFTP(t, t.TempDir()), serverstest.ServeSFTP(t, t.TempDir())
+	pool := NewPool(Connect)
+	t.Cleanup(pool.Close)
+	use := func(shown *serverstest.SFTP) Session {
+		t.Helper()
+		session, done, err := pool.Use(t.Context(), serverAt(shown))
+		if err != nil {
+			t.Fatal(err)
+		}
+		done()
+		return session
+	}
+	pool.Drop("one")
+	old := use(before)
+	if use(after) == old || len(after.Passwords()) != 1 {
+		t.Error("the changed server got the old connection")
+	}
+	pool.Drop("one")
+	if use(before) == old || use(after) == old {
+		t.Error("a connection goes on after the server was dropped")
+	}
+}

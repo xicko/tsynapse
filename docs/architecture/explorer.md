@@ -72,10 +72,9 @@ A folder is opened from the one above it, and its number on the disk is compared
 A server is a place of the **computer** that connects to it (`node/servers`). So the app needs no way to it, only the computer does. The kinds are SFTP and SMB 2 and 3.
 
 - **Adding connects first.** `POST /explorer/server-checks` tries it and stores nothing. `POST /explorer/servers` stores only what worked, and the same server twice is one.
-- **SFTP: the key comes before the password.** When `known_hosts` of the account has the key, nobody is asked. Otherwise the check answers `unknown_key` with the fingerprint, the owner compares it, and it comes back as `trustFingerprint`. From then on only that key is taken, and another one is `changed_key`.
-- **SFTP without a password:** the SSH keys of the account, those of its agent and `id_ed25519`, `id_ecdsa` and `id_rsa` without a passphrase.
-- **SMB:** the first part of a path is the share, and a place without a folder shows the shares that the server names. Without a login it is a guest. With a password every message is signed, and a server that answers with a guest instead is refused.
-- **One connection for each server** serves everything, and ends after 2 minutes without a question. When the server does not answer for 15 seconds it is cut, and the next question makes a new one.
+- **The key comes before the password.** When `known_hosts` of the account has the key, nobody is asked. Otherwise the check answers `unknown_key` with the fingerprint, the owner compares it, and it comes back as `trustFingerprint`. From then on only that key is taken, and another one is `changed_key`.
+- **Without a password** the SSH keys of the account are used, those of its agent and `id_ed25519`, `id_ecdsa` and `id_rsa` without a passphrase.
+- **One connection for each server** serves everything, and ends after 2 minutes without a question. When the server does not answer for 15 seconds it is cut, also when nobody waits for the answer any more, and the next question makes a new one. A question that is given up, or refused because too many wait, leaves the connection alone, because a file may come over it. A server that was changed gets a new one.
 - **The list of places connects to nothing.** The state of a server is that of its last question.
 - **Links are resolved one by one,** from the root on, because not every server resolves a path itself.
 - **There are no small pictures,** because the whole picture would have to come over the network first.

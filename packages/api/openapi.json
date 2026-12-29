@@ -9061,7 +9061,7 @@
             "type": "string"
           },
           "password": {
-            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind",
+            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login, kind or trusted key",
             "maxLength": 1024,
             "type": "string",
             "writeOnly": true
@@ -15036,7 +15036,7 @@
             "type": "string"
           },
           "password": {
-            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind",
+            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login, kind or trusted key",
             "maxLength": 1024,
             "type": "string",
             "writeOnly": true
@@ -15108,7 +15108,7 @@
             "type": "string"
           },
           "password": {
-            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind",
+            "description": "It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login, kind or trusted key",
             "maxLength": 1024,
             "type": "string",
             "writeOnly": true

@@ -8991,7 +8991,7 @@ export interface components {
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
-      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind */
+      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login, kind or trusted key */
       readonly password?: string;
       /**
        * Format: int64
@@ -11378,7 +11378,7 @@ export interface components {
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
-      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind */
+      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login, kind or trusted key */
       readonly password?: string;
       /** @description A server that the computer has. What is missing in the body is taken from it */
       readonly placeId?: string;
@@ -11408,7 +11408,7 @@ export interface components {
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
-      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login or kind */
+      /** @description It stays on the computer and never comes back. Without one, SFTP uses the SSH keys of the account. It has to be typed again for another host, port, login, kind or trusted key */
       readonly password?: string;
       /**
        * Format: int64
