@@ -33,6 +33,7 @@ on:
       - 'server/internal/hubproof/**'
       - 'server/internal/identity/**'
       - 'server/internal/installed/**'
+      - 'server/internal/jobs/cron/**'
       - 'server/internal/livetext/**'
       - 'server/internal/logfile/**'
       - 'server/internal/node/**'
