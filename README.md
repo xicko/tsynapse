@@ -72,11 +72,11 @@ also in there: reminders, health checks, nightly backups and signed updates.
 
 ## why
 
-building mobile apps means testing on everything, so my desk filled up: macs, a windows pc, linux boxes, androids old and new, an iphone. i also just like having one of each.
+building for mobile, web or desktop means owning a bit of everything: a mac, a windows pc, a linux box, a few phones. each one is useful, but they don't work together. every device has its own files, its own notifications and its own way in, and a coding agent only sees the machine it runs on.
 
-every one of them was useful. together, they were a mess. each had its own way in, its own files and its own notifications. then coding agents came along, and they could only see the machine they ran on.
+[tailscale](https://tailscale.com) already solves the hard part: it puts all of them on one private network, wherever they are. tsynapse builds on that and turns the network into one workspace.
 
-tsynapse makes it one setup. an agent on one computer can use the others, build where there's room and test on a real phone, with tools like [argent](https://github.com/software-mansion/argent), [maestro](https://maestro.dev), [simslim](https://github.com/MobAI-App/simslim) and [apksim](https://github.com/aglose/apksim). i ship apps faster this way, and tsynapse itself is built like this.
+an agent on one computer can use the others, build where there's room, and test on a real browser or phone. it works well next to tools like [argent](https://github.com/software-mansion/argent), [maestro](https://maestro.dev), [simslim](https://github.com/MobAI-App/simslim) and [apksim](https://github.com/aglose/apksim). tsynapse itself is built this way.
 
 ---
 
