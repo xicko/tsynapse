@@ -414,76 +414,87 @@ func (c *codexConversation) notice(message codexMessage) {
 	}
 	helper, isKnown := c.sourceOf(params.ThreadID)
 	switch message.Method {
-	case "item/started", "item/completed", "error":
-		if !isKnown {
-			return
-		}
-	}
-	switch message.Method {
 	case "item/started":
-		c.itemStarted(params.Item, helper)
-		if c.isOwnTurn(params.ThreadID) {
-			c.drafts.begin(params.Item)
+		if isKnown {
+			c.itemStarted(params.Item, helper)
+			if c.isOwnTurn(params.ThreadID) {
+				c.drafts.begin(params.Item)
+			}
 		}
-		return
 	case "item/completed":
-		c.run.lands(c.drafts.take(params.Item), func() { c.itemCompleted(params.Item, helper) })
-		c.notePlan(params.ThreadID, params.Item)
-		return
+		if isKnown {
+			c.run.lands(c.drafts.take(params.Item), func() { c.itemCompleted(params.Item, helper) })
+			c.notePlan(params.ThreadID, params.Item)
+		}
 	case "error":
-		if !params.WillRetry && params.Error.Message != "" && helper == "" {
+		if helper == "" && !params.WillRetry && params.Error.Message != "" {
 			c.run.report.problem(params.Error.Message)
 		}
-		return
-	}
-	switch message.Method {
 	case "account/rateLimits/updated":
 		c.allows(message.Params)
-		return
 	case codexReviewed:
 		c.wasReviewed(message.Params)
-		return
 	case codexReviewWarning:
 		c.warns(message.Params)
-		return
+	case "serverRequest/resolved":
+		c.withdraw(params.RequestID)
+	default:
+		if helper == "" {
+			c.noticeOwn(message, params.Turn)
+		} else {
+			c.noticeHelper(message, helper, params.Turn)
+		}
 	}
-	own := helper == ""
+}
+
+func (c *codexConversation) withdraw(request json.RawMessage) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	switch {
-	case message.Method == "turn/started" && !own:
+	if withdraw := c.asked[string(request)]; withdraw != nil {
+		withdraw()
+	}
+}
+
+func (c *codexConversation) noticeHelper(message codexMessage, helper string, turn codexTurn) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	switch message.Method {
+	case "turn/started":
 		c.helpers.goesOn(helper)
 		c.tellsBehind()
-	case message.Method == "turn/completed" && !own:
-		c.helpers.completes(helper, params.Turn)
+	case "turn/completed":
+		c.helpers.completes(helper, turn)
 		c.tellsBehind()
-	case message.Method == "turn/started" && own:
-		c.running = params.Turn.ID
+	}
+}
+
+func (c *codexConversation) noticeOwn(message codexMessage, turn codexTurn) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	switch message.Method {
+	case "turn/started":
+		c.running = turn.ID
 		c.compacted()
-		c.follow(params.Turn.ID)
+		c.follow(turn.ID)
 		c.stopTurn()
-	case message.Method == "turn/completed" && own:
-		c.complete(params.Turn)
-	case message.Method == "thread/compacted" && own:
+	case "turn/completed":
+		c.complete(turn)
+	case "thread/compacted":
 		c.compacted()
 		c.rest()
-	case message.Method == "thread/goal/updated" && own:
+	case "thread/goal/updated":
 		c.goalChanged(message.Params)
-	case message.Method == "thread/goal/cleared" && own:
-		c.hears(nil, true)
-	case message.Method == "thread/tokenUsage/updated" && own:
+	case "thread/goal/cleared":
+		c.goalCleared()
+	case "thread/tokenUsage/updated":
 		c.spends(message.Params)
-	case message.Method == "thread/settings/updated" && own:
+	case "thread/settings/updated":
 		c.settled(message.Params)
 		c.isReviewedNow(message.Params)
-	case message.Method == "turn/plan/updated" && own:
+	case "turn/plan/updated":
 		c.lists(message.Params)
-	case message.Method == "model/rerouted" && own:
+	case "model/rerouted":
 		c.rerouted(message.Params)
-	case message.Method == "serverRequest/resolved":
-		if withdraw := c.asked[string(params.RequestID)]; withdraw != nil {
-			withdraw()
-		}
 	}
 }
 
