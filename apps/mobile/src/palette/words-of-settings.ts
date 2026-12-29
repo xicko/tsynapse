@@ -3,7 +3,7 @@ export const wordsOfThisDevice = [
   'background services nfc tags wireless adb',
   'connect this computer to the hub receive files folder',
   'wake others control phones through this computer',
-  'sleep and shut down from other devices shell on this computer agents sync folders',
+  'sleep and shut down from other devices shell on this computer agents sync folders show all files',
   'stay awake while working send show notifications share the clipboard',
   'keys for the open the panel copied texts shortcut paste a chosen text at once when start at login tray icon',
 ].join(' ');

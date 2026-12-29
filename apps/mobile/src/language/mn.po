@@ -3689,6 +3689,11 @@ msgid "Any time"
 msgstr "Бүх хугацаа"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
+#, fuzzy
+msgid "Anyone on this hub can change them"
+msgstr "Энэ хабыг ашигладаг хэн ч өөрчилж болно"
+
+#: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Anyone on this hub can run any command"
 msgstr "Энэ хабыг ашигладаг хэн ч ямар ч command ажиллуулж болно"
 
@@ -16119,6 +16124,11 @@ msgstr "Бүх {count}-г харуулах"
 #: apps/mobile/src/features/agents/conversations/on-computers.tsx
 msgid "Show all {count} on {computer}"
 msgstr "{computer} дээрх бүх {count}-г харуулах"
+
+#: apps/mobile/src/features/settings/desktop-settings.tsx
+#, fuzzy
+msgid "Show all files"
+msgstr "Бүх файлыг харуулах"
 
 #: apps/mobile/src/features/rules/rule-screen.tsx
 msgid "Show all rules"

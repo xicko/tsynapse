@@ -128,6 +128,7 @@ pub struct Allowed {
     pub terminal: bool,
     pub agent: bool,
     pub folders: bool,
+    pub explorer: bool,
     pub receive_folder: Option<String>,
     pub mirror: bool,
     pub paste: bool,
@@ -153,6 +154,7 @@ impl Allowed {
             terminal,
             agent,
             folders,
+            explorer,
             receive_folder,
             mirror,
             paste,
@@ -162,6 +164,7 @@ impl Allowed {
             (*terminal, rights.terminal),
             (*agent, rights.agents),
             (*folders, rights.folders),
+            (*explorer, rights.explorer),
             (*mirror, rights.mirror),
             (*paste, rights.paste),
             (*wake, rights.wake),
@@ -359,6 +362,7 @@ mod tests {
                 terminal: true,
                 agent: true,
                 folders: true,
+                explorer: true,
                 receive_folder: Some("/work/received".into()),
                 mirror: true,
                 paste: true,
@@ -376,7 +380,8 @@ mod tests {
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::of_a_new_computer());
         assert!(!settings.allowed.terminal && !settings.allowed.agent && !settings.allowed.mirror);
-        assert!(!settings.allowed.folders && !settings.allowed.paste);
+        assert!(!settings.allowed.folders && !settings.allowed.explorer);
+        assert!(!settings.allowed.paste);
         assert_eq!(settings.allowed.receive_folder, None);
     }
 

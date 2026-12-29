@@ -150,6 +150,7 @@ fn run() -> tauri::Result<()> {
             commands::set_terminal,
             commands::set_agent,
             commands::set_folders,
+            commands::set_explorer,
             commands::set_mirror,
             commands::add_agent_folder,
             commands::remove_agent_folder,

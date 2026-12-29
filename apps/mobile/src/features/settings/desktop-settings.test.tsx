@@ -90,6 +90,13 @@ test.each([
   await waitFor(() => expect(shell.calls[call]).toHaveBeenCalledWith(false));
 });
 
+test('all files are shown only when that is on', async () => {
+  await open();
+  expect(button('Show all files')).not.toBeChecked();
+  fireEvent.press(button('Show all files'));
+  await waitFor(() => expect(shell.calls.setExplorer).toHaveBeenCalledWith(true));
+});
+
 test('folders are synced only when that is on, and the switch says what a deletion does', async () => {
   await open();
   expect(button('Sync folders')).not.toBeChecked();

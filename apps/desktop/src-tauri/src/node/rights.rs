@@ -34,6 +34,7 @@ impl Rights {
             terminal,
             agent,
             folders,
+            explorer,
             receive_folder,
             mirror,
             paste: _,
@@ -69,6 +70,9 @@ impl Rights {
         }
         if *folders {
             rights.capabilities.push("folders");
+        }
+        if *explorer {
+            rights.capabilities.push("explorer");
         }
         if *mirror {
             rights.capabilities.push(NOTIFICATIONS);

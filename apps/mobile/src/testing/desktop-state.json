@@ -13,6 +13,7 @@
   "agent": false,
   "agentFolders": [],
   "folders": false,
+  "explorer": false,
   "receiveFolder": null,
   "mirror": false,
   "stayAwake": true,

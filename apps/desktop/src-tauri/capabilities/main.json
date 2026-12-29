@@ -20,6 +20,7 @@
     "allow-set-terminal",
     "allow-set-agent",
     "allow-set-folders",
+    "allow-set-explorer",
     "allow-set-mirror",
     "allow-add-agent-folder",
     "allow-remove-agent-folder",

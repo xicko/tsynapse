@@ -102,6 +102,16 @@ pub const ENGLISH: Words = Words {
             )
         },
     },
+    explorer: Asks {
+        title: "Show all files of this computer?",
+        text: |hub| {
+            format!(
+                "Everyone who can use the hub at {hub} will be able to open, change and delete \
+                 all your files on this computer, from any of their devices, also while nobody \
+                 sits here."
+            )
+        },
+    },
     mirror: Asks {
         title: "Send the notifications of this computer?",
         text: |hub| {
@@ -202,6 +212,7 @@ pub const ENGLISH: Words = Words {
         terminal: "a shell",
         agents: "agents",
         folders: "synced folders",
+        explorer: "all its files",
         mirror: "its notifications",
         paste: "pasting from the panel",
         wake: "waking other devices",

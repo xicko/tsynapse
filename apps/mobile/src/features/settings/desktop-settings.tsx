@@ -111,6 +111,15 @@ function OfThisComputer({ shell, state }: DesktopProps) {
           onInfo={explains('folders')}
         />
       )}
+      {state.explorer === undefined ? null : (
+        <DesktopSwitch
+          label={t`Show all files`}
+          icon="folder"
+          hint={t`Anyone on this hub can change them`}
+          value={state.explorer}
+          change={shell.setExplorer}
+        />
+      )}
       <DesktopSwitch
         label={t`Awake while working`}
         icon="stayAwake"

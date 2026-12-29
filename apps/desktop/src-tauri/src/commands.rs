@@ -215,6 +215,25 @@ pub async fn set_folders(
 }
 
 #[tauri::command]
+pub async fn set_explorer(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.allowed.explorer = on;
+        Ok(())
+    };
+    if on {
+        let question = &words().explorer;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn set_mirror(
     app: AppHandle,
     desktop: App<'_>,

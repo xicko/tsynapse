@@ -67,6 +67,7 @@ pub struct Words {
     pub terminal: Asks,
     pub agents: Asks,
     pub folders: Asks,
+    pub explorer: Asks,
     pub mirror: Asks,
     pub paste: Asks,
     pub folder_for_agents: &'static str,
@@ -164,6 +165,7 @@ pub struct Rights {
     pub terminal: &'static str,
     pub agents: &'static str,
     pub folders: &'static str,
+    pub explorer: &'static str,
     pub mirror: &'static str,
     pub paste: &'static str,
     pub wake: &'static str,
@@ -213,6 +215,7 @@ mod tests {
                 &words.terminal,
                 &words.agents,
                 &words.folders,
+                &words.explorer,
                 &words.mirror,
                 &words.paste,
             ] {

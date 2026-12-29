@@ -1,6 +1,8 @@
 use super::*;
 use crate::settings::Allowed;
 
+mod files;
+
 fn settings() -> Settings {
     Settings {
         hub: Some("http://hub.test:7420".into()),
@@ -254,31 +256,6 @@ fn the_hub_of_today_keeps_what_the_app_offered_before_the_update() {
 }
 
 #[test]
-fn folders_are_only_synced_when_that_is_on_and_agreed_to() {
-    let capabilities = |settings: Settings| {
-        let environment = Launch::node(&settings).unwrap().environment([], None);
-        value(&environment, "TSYN_NODE_CAPABILITIES").unwrap()
-    };
-    let on = Settings {
-        allowed: Allowed {
-            folders: true,
-            ..Allowed::default()
-        },
-        ..settings()
-    };
-    assert_eq!(capabilities(settings()), "battery");
-    assert_eq!(capabilities(on.clone()), "battery,folders");
-    assert_eq!(
-        capabilities(Settings {
-            hub_device: None,
-            ..on
-        }),
-        "battery",
-        "nobody knows which hub was agreed to"
-    );
-}
-
-#[test]
 fn the_node_is_told_when_the_computer_may_sleep() {
     let told = |stay_awake| {
         let launch = Launch::node(&Settings {
@@ -292,37 +269,6 @@ fn the_node_is_told_when_the_computer_may_sleep() {
     };
     assert_eq!(told(true), None);
     assert_eq!(told(false).as_deref(), Some("false"));
-}
-
-#[test]
-fn files_are_only_received_into_a_chosen_folder() {
-    let folder = |settings: Settings| {
-        let environment = Launch::node(&settings).unwrap().environment([], None);
-        (
-            value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
-            value(&environment, "TSYN_RECEIVE_DIR"),
-        )
-    };
-    let on = Settings {
-        allowed: Allowed {
-            receive_folder: Some("/work/in, out".into()),
-            ..Allowed::default()
-        },
-        ..settings()
-    };
-    assert_eq!(folder(settings()), ("battery".into(), None));
-    assert_eq!(
-        folder(on.clone()),
-        ("battery,files".into(), Some("/work/in, out".into()))
-    );
-    assert_eq!(
-        folder(Settings {
-            hub_device: None,
-            ..on
-        }),
-        ("battery".into(), None),
-        "nobody knows which hub was agreed to"
-    );
 }
 
 #[test]
@@ -350,6 +296,13 @@ fn a_right_is_only_for_the_hub_that_was_agreed_to() {
         Settings {
             allowed: Allowed {
                 folders: true,
+                ..Allowed::default()
+            },
+            ..off.clone()
+        },
+        Settings {
+            allowed: Allowed {
+                explorer: true,
                 ..Allowed::default()
             },
             ..off.clone()
@@ -421,6 +374,7 @@ fn a_running_node_hears_everything_that_can_change() {
             adb: true,
             agent: true,
             folders: true,
+            explorer: true,
             mirror: true,
             receive_folder: Some("/work/in".into()),
             ..Allowed::default()
@@ -436,7 +390,7 @@ fn a_running_node_hears_everything_that_can_change() {
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&change).unwrap(),
         serde_json::json!({
-            "capabilities": ["battery", "wake", "adb", "files", "agent", "folders", "notifications"],
+            "capabilities": ["battery", "wake", "adb", "files", "agent", "folders", "explorer", "notifications"],
             "agentRoots": ["/work/one, two"],
             "receiveDir": "/work/in",
             "hubDevice": "nHUB1CNTRL",
