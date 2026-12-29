@@ -20,6 +20,7 @@ A name of a test behind a promise means [the same as there](security.md#for-a-fi
 - **Its environment has no secret of the node:** no `TSYN_` variable and no API key. The agent needs its own login. (`TestAnAgentSeesNoSecretOfTheNode`)
 - **Settings, hooks and MCP servers of a project are not loaded,** because a repository could use them to give itself permissions. The owner's own settings apply: a tool that they allow does not ask in `ask` and `edit`, and their MCP servers of Codex run in every policy. (`TestAProjectCannotRunItsOwnHelpers`)
 - **An approved command can reach the hub as that computer.** There it can start another session within the policies that the owner set, and write to every session. For more it [needs the phone](#what-a-computer-needs-the-phone-for). A computer with a tag can do neither.
+- **A computer that may run agents says itself how busy it is and which repositories it has.** So a program on it can draw workers of a project to it, and read their tasks. It gets no more permissions by that, and the manager reads which computer was taken. Take back the trust in a computer that you no longer rely on. (`TestAComputerCannotSayThatItHasMoreThanAll`)
 - **A tagged machine in `TSYN_ALLOWED_TAGS` starts no agent and loosens none.** It reads, stops an agent and denies a request. A start, a message, a policy, an approval and every other change of agents need a login. (`TestAMachineStartsAndLoosensNoAgent`, `TestAMachineMayOnlySayNo`, `TestEveryOtherChangeOfAnAgentNeedsAPerson`)
 
 ## Policies

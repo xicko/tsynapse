@@ -205,7 +205,7 @@ func (s *Service) ableComputers(ctx context.Context, asking seat, provider strin
 		refusals = append(refusals, name+" did not answer in time.")
 	}
 	slices.SortFunc(able, byName)
-	return able, refusals, nil
+	return s.withoutFailing(ctx, able, refusals)
 }
 
 func (s *Service) whyUnfit(computer crewComputer, provider string) error {

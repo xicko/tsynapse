@@ -42,6 +42,11 @@ func (s *Service) UseLoads(loads core.AgentLoads) {
 	s.loads = loads
 }
 
+const (
+	mostProcessors = 256
+	mostMemory     = 4 << 40
+)
+
 func (s *Service) loadOf(ctx context.Context, nodeID string) *nodelink.AgentLoad {
 	if s.loads == nil {
 		return nil
@@ -50,6 +55,10 @@ func (s *Service) loadOf(ctx context.Context, nodeID string) *nodelink.AgentLoad
 	if err != nil {
 		return nil
 	}
+	load.Processors = min(max(load.Processors, 1), mostProcessors)
+	load.Busy = min(max(load.Busy, 0), 100)
+	load.Memory = min(max(load.Memory, 0), mostMemory)
+	load.MemoryInUse = min(max(load.MemoryInUse, 0), load.Memory)
 	return &load
 }
 

@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"sync"
@@ -201,4 +202,41 @@ func TestTheListSaysHowMuchRoomThereIs(t *testing.T) {
 		"Now: processor 35% busy, 12 GB of 32 GB memory free, 1 agent at work, heavy work: 1 running and 2 waiting, agents may take 50% of the processor",
 		"Now: all agents are paused there, processor 0% busy",
 		"Now: 0 agents at work, it does not say how busy it is")
+}
+
+func TestAComputerWhereNoWorkerStartsDoesNotGetThemAll(t *testing.T) {
+	t.Parallel()
+	b, _ := newPlaceBench(t, map[string]nodelink.AgentLoad{workshop: loaded(80, 20), attic: loaded(1, 20), cellar: loaded(70, 20)})
+	starts := b.fixture.Nodes.Handlers[nodelink.MethodAgentStartWorktree]
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentStartWorktree] = func(nodeID string, asked any) (any, error) {
+		if nodeID == attic {
+			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the disk is full")
+		}
+		return starts(nodeID, asked)
+	}
+	b.refused(nodelink.CrewStartWorker, nodelink.CrewStart{Name: "one", Task: "x"}, "The worker did not start on attic: the disk is full.")
+	if nodeID := b.placed("two", "of the 2 computers"); nodeID != cellar {
+		t.Fatalf("the next worker went to %s", nodeID)
+	}
+	b.clock.advance(startsAgainAfter)
+	b.refused(nodelink.CrewStartWorker, nodelink.CrewStart{Name: "three", Task: "x"}, "did not start on attic")
+	b.service.UsePauses(&pausedNodes{workshop, cellar})
+	b.refused(nodelink.CrewStartWorker, nodelink.CrewStart{Name: "four", Task: "x"}, "did not start on attic")
+}
+
+func TestAComputerCannotSayThatItHasMoreThanAll(t *testing.T) {
+	t.Parallel()
+	for name, told := range map[string]nodelink.AgentLoad{
+		"less than nothing to do": {Processors: 1, Busy: -9000, Memory: 32 * gigabyte},
+		"endless processors":      {Processors: math.MaxInt32, Busy: 99, Memory: 32 * gigabyte},
+		"less than no memory":     {Processors: 1, Busy: 99, Memory: gigabyte, MemoryInUse: -64 * gigabyte},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b, _ := newPlaceBench(t, map[string]nodelink.AgentLoad{workshop: loaded(80, 20), attic: told, cellar: loaded(10, 20)})
+			if nodeID := b.placed("fix", "most room"); nodeID != cellar {
+				t.Fatalf("the worker went to %s", nodeID)
+			}
+		})
+	}
 }

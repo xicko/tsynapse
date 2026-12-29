@@ -52,6 +52,10 @@ SELECT * FROM agent_sessions
 WHERE state IN ('starting', 'working', 'waiting') AND NOT is_question AND opinion_of IS NULL
 ORDER BY created_at, id;
 
+-- name: ListNodesWhereWorkersFail :many
+SELECT DISTINCT node_id FROM agent_sessions
+WHERE is_worker AND state = 'failed' AND ended_at > sqlc.arg('since')::timestamptz AND ended_at < created_at + interval '1 minute';
+
 -- name: ListAgentSessionsToStop :many
 SELECT id FROM agent_sessions
 WHERE state IN ('starting', 'working', 'waiting') OR continues <> '' OR (loops IS NOT NULL AND state <> 'stopped') OR (state = 'idle' AND (background > 0 OR helpers > 0 OR EXISTS (

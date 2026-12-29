@@ -6611,6 +6611,31 @@ func (q *Queries) ListNamedAgentSessions(ctx context.Context, ids []uuid.UUID) (
 	return items, nil
 }
 
+const listNodesWhereWorkersFail = `-- name: ListNodesWhereWorkersFail :many
+SELECT DISTINCT node_id FROM agent_sessions
+WHERE is_worker AND state = 'failed' AND ended_at > $1::timestamptz AND ended_at < created_at + interval '1 minute'
+`
+
+func (q *Queries) ListNodesWhereWorkersFail(ctx context.Context, since time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, listNodesWhereWorkersFail, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var node_id string
+		if err := rows.Scan(&node_id); err != nil {
+			return nil, err
+		}
+		items = append(items, node_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenAgentApprovals = `-- name: ListOpenAgentApprovals :many
 SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers, helper, kept_answer, command, rule_id, dangers FROM agent_approvals
 WHERE status = 'pending' AND kept_answer IS NULL AND expires_at > $1

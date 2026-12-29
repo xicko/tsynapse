@@ -145,7 +145,7 @@ func TestAWorkerBeginsWhereItIsTold(t *testing.T) {
 	b.refused(nodelink.CrewStartWorker, nodelink.CrewStart{Computer: "attic", Name: "two", Task: "x"}, "the repository has no commit yet")
 	b.answerWith(nodelink.MethodAgentStartWorktree, nil, nodelink.Errorf(nodelink.CodeInvalid, "the model is not known"))
 	b.answerWith(nodelink.MethodAgentBranches, nodelink.AgentBranches{Branches: []nodelink.AgentBranch{{Name: "main", Current: true}}}, nil)
-	b.refused(nodelink.CrewStartWorker, nodelink.CrewStart{Computer: "attic", Name: "two", Task: "x"}, "The worker did not start: the model is not known.")
+	b.refused(nodelink.CrewStartWorker, nodelink.CrewStart{Computer: "attic", Name: "two", Task: "x"}, "The worker did not start on attic: the model is not known.")
 	b.rests()
 	b.tells()
 	if sent := b.sentTo(b.manager); len(sent) != 0 {
