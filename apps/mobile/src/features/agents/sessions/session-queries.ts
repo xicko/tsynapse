@@ -28,19 +28,19 @@ export function useSession(sessionId: string, enabled = true) {
   });
 }
 
-type SessionChange<Input> = {
+type SessionChange<Input, Data> = {
   readonly sessionId: string;
   readonly mutationKey: MutationKey;
-  readonly mutationFn: (input: Input) => Promise<unknown>;
+  readonly mutationFn: (input: Input) => Promise<Data>;
   readonly onDone?: (input: Input) => void;
 };
 
-export function useSessionChange<Input>({
+export function useSessionChange<Input, Data>({
   sessionId,
   mutationKey,
   mutationFn,
   onDone,
-}: SessionChange<Input>) {
+}: SessionChange<Input, Data>) {
   const queryClient = useQueryClient();
   return useSingleMutation({
     mutationKey,
@@ -106,7 +106,7 @@ export function useAskAgain({ id: sessionId, lastSequence }: AgentSession, onAsk
 
 export function useStopSession(sessionId: string) {
   const { api } = useHub();
-  return useSessionChange<undefined>({
+  return useSessionChange({
     sessionId,
     mutationKey: agentKeys.stop(sessionId),
     mutationFn: () =>
@@ -116,10 +116,10 @@ export function useStopSession(sessionId: string) {
 
 export function useInterruptTurn(sessionId: string) {
   const { api } = useHub();
-  return useSessionChange<number>({
+  return useSessionChange({
     sessionId,
     mutationKey: agentKeys.interrupt(sessionId),
-    mutationFn: (seenThrough) =>
+    mutationFn: (seenThrough: number) =>
       api.POST('/agent-sessions/{sessionId}/interrupt', {
         params: { path: { sessionId } },
         body: { seenThrough },

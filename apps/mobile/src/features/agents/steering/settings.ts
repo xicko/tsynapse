@@ -47,7 +47,7 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
 }
 
 export function inShort(session: AgentSession, provider: AgentProvider | undefined): string {
-  const instead = insteadOfAutoInShort(session);
+  const instead = session.withoutChecks ? t`Everything allowed` : insteadOfAutoInShort(session);
   return [
     instead,
     modelOf(session, provider) || t`Default model`,

@@ -45,6 +45,7 @@ import { InstructionsSheet } from '@/features/agents/instructions/instructions-s
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { LetterSheet } from '@/features/agents/sessions/letters/letter-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
+import { EverythingSheet } from '@/features/agents/everything/everything-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { TakeBackSheet } from '@/features/agents/take-back/take-back-sheet';
 import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
@@ -89,6 +90,7 @@ export const sheets = {
   'join-project-sheet': JoinProjectSheet,
   'hand-over-sheet': HandOverSheet,
   'later-sheet': LaterSheet,
+  'everything-sheet': EverythingSheet,
   'letter-sheet': LetterSheet,
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,

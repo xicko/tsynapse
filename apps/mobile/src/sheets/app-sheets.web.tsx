@@ -69,6 +69,9 @@ export const sheets = {
     async () => (await import('@/features/agents/hand-over/hand-over-sheet')).HandOverSheet,
   ),
   'later-sheet': lateSheet(async () => (await import('@/features/later/later-sheet')).LaterSheet),
+  'everything-sheet': lateSheet(
+    async () => (await import('@/features/agents/everything/everything-sheet')).EverythingSheet,
+  ),
   'letter-sheet': lateSheet(
     async () => (await import('@/features/agents/sessions/letters/letter-sheet')).LetterSheet,
   ),

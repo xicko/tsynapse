@@ -25,6 +25,7 @@ import { ChatAndArtifacts } from '../artifacts/chat-and-artifacts';
 import { AttachArea } from '../attachments/attach-area';
 import { AboveBar, FieldBar, PageWithBar } from '../bottom-bar';
 import { NextMessageArea } from '../next-message/next-message-area';
+import { EverythingAllowed } from '../everything/everything-allowed';
 import { PagesOf } from '../pages/pages-of';
 import { ProjectLine } from '../projects/project-line';
 import { SharedTask } from '../hand-over/session-hand-over';
@@ -125,6 +126,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         urgent={<WaitingCard approval={approval} />}
                         above={
                           <>
+                            <EverythingAllowed session={session} />
                             <PhoneOfSession session={session} />
                             <RunningSites session={session} computer={name} />
                             {away ? (

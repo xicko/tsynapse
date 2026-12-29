@@ -420,6 +420,10 @@ msgstr "{computer}-тэй холбогдож чадахгүй байна."
 msgid "{computer} did not answer in time"
 msgstr "{computer} хугацаандаа хариулсангүй"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "{computer} does not know this phone yet. Run this there once, in a terminal:"
+msgstr "{computer} энэ утсыг хараахан танихгүй байна. Тэнд терминалд нэг удаа үүнийг ажиллуулна уу:"
+
 #: apps/mobile/src/features/services/screenshots/screenshot-texts.ts
 msgid "{computer} does not take files any more."
 msgstr "{computer} файл хүлээж авахаа больсон."
@@ -3050,6 +3054,18 @@ msgstr "Хандалт зөвшөөрөх"
 msgid "Allow ADB again"
 msgstr "ADB-г дахин нэвтрүүлэх"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Allow everything"
+msgstr "Бүгдийг зөвшөөрөх"
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Allow everything?"
+msgstr "Бүгдийг зөвшөөрөх үү?"
+
+#: apps/mobile/src/features/agents/everything/offer-everything.tsx
+msgid "Allow everything…"
+msgstr "Бүгдийг зөвшөөрөх…"
+
 #: apps/mobile/src/features/agents/approvals/wider-answers.tsx
 msgid "Allow for this session"
 msgstr "Session-д зөвшөөрөх"
@@ -3718,6 +3734,10 @@ msgstr "Ажиллуулахын өмнө асуух"
 msgid "Ask for root again"
 msgstr "Root-г дахин хүсэх"
 
+#: apps/mobile/src/features/agents/everything/everything-allowed.tsx
+msgid "Ask me again"
+msgstr "Надаас дахин асуудаг болгох"
+
 #: apps/mobile/src/features/agents/names.ts
 #: apps/mobile/src/features/devices/agent-use.ts
 msgid "Ask me first"
@@ -3782,6 +3802,7 @@ msgid "Asking GitHub…"
 msgstr "GitHub-аас асууж байна…"
 
 #: apps/mobile/src/features/agents/conversations/conversation-screen.tsx
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 msgid "Asking the computer…"
 msgstr "Компьютерээс асууж байна…"
 
@@ -4266,6 +4287,7 @@ msgstr "Хуулбар хадгалах боломжтой"
 
 #: apps/mobile/src/components/form-buttons.tsx
 #: apps/mobile/src/features/agents/changes/comment-form.tsx
+#: apps/mobile/src/features/agents/everything/everything-queries.ts
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/connect/use-hub-change.tsx
 #: apps/mobile/src/features/devices/waking/waking-note.tsx
@@ -5053,6 +5075,7 @@ msgstr "Гэртээ ирэхэд"
 msgid "Comma"
 msgstr "Таслал"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 #: apps/mobile/src/features/agents/publish/git-hub-help.tsx
 #: apps/mobile/src/features/agents/pulls/merge-button.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
@@ -5584,6 +5607,7 @@ msgid "Copy the branch"
 msgstr "Branch-ийг хуулах"
 
 #: apps/mobile/src/components/copy-button.tsx
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 #: apps/mobile/src/features/agents/publish/git-hub-help.tsx
 #: apps/mobile/src/features/agents/pulls/merge-button.tsx
 #: apps/mobile/src/features/devices/power/turn-on-power.tsx
@@ -6140,6 +6164,10 @@ msgstr "Фолдерыг уншиж чадсангүй."
 msgid "Could not read the instructions"
 msgstr "Зааврыг уншиж чадсангүй"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Could not read the key"
+msgstr "Түлхүүрийг уншиж чадсангүй"
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Could not read the limits: {reason}."
 msgstr "Хязгаарыг уншиж чадсангүй: {reason}."
@@ -6224,9 +6252,17 @@ msgstr "Тоолж эхлэх өдөр"
 msgid "Crates that Cargo downloaded"
 msgstr "Cargo-гийн татсан crate-ууд"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Create a new key"
+msgstr "Шинэ түлхүүр үүсгэх"
+
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Create job"
 msgstr "Ажил үүсгэх"
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Create the key"
+msgstr "Түлхүүр үүсгэх"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "Created {file}"
@@ -7197,9 +7233,17 @@ msgstr "Бүгд"
 msgid "Everything after turn {lastLook}"
 msgstr "{lastLook}-р ээлжээс хойших бүх зүйл"
 
+#: apps/mobile/src/features/agents/steering/settings.ts
+msgid "Everything allowed"
+msgstr "Бүгдийг зөвшөөрсөн"
+
 #: apps/mobile/src/features/agents/load/division-bar.tsx
 msgid "Everything else"
 msgstr "Бусад"
+
+#: apps/mobile/src/features/agents/everything/everything-allowed.tsx
+msgid "Everything is allowed"
+msgstr "Бүгдийг зөвшөөрсөн байна"
 
 #: apps/mobile/src/features/folders/folder-state.ts
 msgid "Everything is here. Another computer is not done yet."
@@ -8154,6 +8198,10 @@ msgstr "Хаски"
 msgid "Hyphen"
 msgstr "Дундуур зураас"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "I ran it"
+msgstr "Ажиллуулсан"
+
 #: apps/mobile/src/features/jobs/command-fields.tsx
 msgid "Icon"
 msgstr "Дүрс"
@@ -8503,6 +8551,10 @@ msgstr "Их олон байж магадгүй."
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 msgid "It can be merged when its conflicts are solved."
 msgstr "Зөрчлийг нь шийдсэний дараа merge хийж болно."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "It can delete, send and change whatever you can on {computer}, also because of a text that it reads."
+msgstr "{computer} дээр таны устгаж, илгээж, өөрчилж чадах бүхнийг хийж чадна. Уншсан бичвэрээсээ болж ч ингэж магадгүй."
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-sheet.tsx
 msgid "It can never do more than the session that stopped."
@@ -10084,6 +10136,10 @@ msgstr "Терминалыг нь хайж байна…"
 #: apps/mobile/src/features/connect/connect-screen.tsx
 msgid "Looking for the hub…"
 msgstr "Хабыг хайж байна…"
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Looking for the key…"
+msgstr "Түлхүүрийг хайж байна…"
 
 #: apps/mobile/src/features/agents/beside/terminal-beside.tsx
 msgid "Looking for the terminal…"
@@ -13674,6 +13730,10 @@ msgstr "Асуултын тэмдэг"
 msgid "Questions"
 msgstr "Асуултууд"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Questions and plans still come to you. It ends at a usage limit, and whenever you want on any device."
+msgstr "Асуулт, төлөвлөгөө танд ирсэн хэвээр. Хэрэглээний хязгаарт хүрэхэд дуусна. Та ч аль ч төхөөрөмжөөс хүссэн үедээ зогсоож болно."
+
 #: apps/mobile/src/features/agents/questions/questions-card.tsx
 msgid "Questions, {count}"
 msgstr "Асуултууд, {count}"
@@ -15089,6 +15149,7 @@ msgstr "Хаб дээр hub.sh trust-аар тохируулсан"
 msgid "Set the ADB port"
 msgstr "ADB порт тохируулах"
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 #: apps/mobile/src/lock/authenticate.ts
 msgid "Set up a fingerprint or face on this device first."
 msgstr "Эхлээд энэ төхөөрөмжид хурууны хээ эсвэл царайгаа бүртгүүлнэ үү."
@@ -16525,6 +16586,10 @@ msgstr "Агент үүнийг уншаад дахин төлөвлөнө."
 msgid "The agent reports it after its next answer."
 msgstr "Агент дараагийн хариугаа өгсний дараа үүнийг хэлнэ."
 
+#: apps/mobile/src/features/agents/everything/everything-allowed.tsx
+msgid "The agent runs every command and changes every file without asking you."
+msgstr "Агент танаас асуухгүйгээр бүх command-ыг ажиллуулж, бүх файлыг өөрчилнө."
+
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
 msgid "The agent sums up the conversation. Details can get lost."
 msgstr "Агент яриаг товчилно. Зарим нарийн ширийн зүйл орхигдож магадгүй."
@@ -16657,6 +16722,10 @@ msgstr "Clipboard хоосон байна."
 msgid "The command ends with a backslash."
 msgstr "Command урвуу налуу зураасаар төгссөн байна."
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "The command has to show this code"
+msgstr "Command энэ кодыг харуулах ёстой"
+
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
 msgid "The comment is not confirmed"
 msgstr "Сэтгэгдэл батлагдаагүй"
@@ -16676,6 +16745,10 @@ msgstr "Компьютер"
 #: apps/mobile/src/features/folders/folder-state.ts
 msgid "The computer answers, but Syncthing does not listen there."
 msgstr "Компьютер хариулж байгаа ч Syncthing холболт хүлээж авахгүй байна."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "The computer asked for something else, so nothing was signed."
+msgstr "Компьютер өөр зүйл хүссэн тул юунд ч гарын үсэг зураагүй."
 
 #: apps/mobile/src/features/agents/pulls/keep-known.ts
 msgid "The computer did not answer in time."
@@ -16768,6 +16841,14 @@ msgstr "Файлууд бүх компьютер дээр үлдэнэ. Түүн
 #: apps/mobile/src/features/files/sent/sent-tab.tsx
 msgid "The files stay where they are. The list is cleared for every device."
 msgstr "Файлууд байрандаа үлдэнэ. Жагсаалт бүх төхөөрөмжид арилна."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "The fingerprint reader is locked. Unlock the phone with its PIN, then try again."
+msgstr "Хурууны хээ уншигч түгжигдсэн байна. Утсаа PIN кодоор нээгээд дахин оролдоно уу."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "The fingerprints of this phone were changed, so its key no longer counts."
+msgstr "Энэ утасны хурууны хээ өөрчлөгдсөн тул түлхүүр нь хүчингүй болсон."
 
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 msgid "The finished worktree of an agent is deleted after a day without changes. Everything else stays."
@@ -18084,6 +18165,10 @@ msgstr "Энэ нөөцлөлт биш"
 msgid "This is not an address."
 msgstr "Энэ хаяг биш байна."
 
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "This is not possible now"
+msgstr "Одоо боломжгүй байна"
+
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "This is not set up for waking."
 msgstr "Асаахад тохируулагдаагүй байна."
@@ -18117,6 +18202,10 @@ msgstr "Энэ ажлыг нэг ч удаа ажиллуулаагүй"
 #: apps/mobile/src/features/jobs/job-screen.tsx
 msgid "This job no longer exists"
 msgstr "Энэ ажил алга болсон"
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "This key no longer counts. Create a new one."
+msgstr "Энэ түлхүүр хүчингүй болсон. Шинийг үүсгэнэ үү."
 
 #: apps/mobile/src/features/services/wireless-adb/root-questions.ts
 msgid "This limits port {port} to your tailnet and starts ADB again."
@@ -18165,6 +18254,14 @@ msgstr "Энэ модельд Автомат горим алга."
 #: apps/mobile/src/features/files/upload-sheet.tsx
 msgid "This needs {needed}, and the hub has {free} free."
 msgstr "Үүнд {needed} хэрэгтэй, хабад {free} сул байна."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "This needs a key that never leaves this phone. Each use of it asks for your fingerprint."
+msgstr "Үүнд энэ утаснаас хэзээ ч гардаггүй түлхүүр хэрэгтэй. Ашиглах бүрд хурууны хээ асууна."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "This needs Android 12 and a phone that keeps keys in its hardware."
+msgstr "Үүнд Android 12 болон түлхүүрийг төхөөрөмж дотроо хадгалдаг утас хэрэгтэй."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 msgid "This needs Magisk, which was not found on this phone."

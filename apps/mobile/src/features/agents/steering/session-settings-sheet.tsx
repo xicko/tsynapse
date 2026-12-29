@@ -11,6 +11,7 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { effortsFor, fittingEffort } from '../efforts';
+import { OfferEverything } from '../everything/offer-everything';
 import { choiceOf } from '../hand-over/hand-over-words';
 import { LimitChoice } from '../hand-over/session-hand-over';
 import { isInTurn } from '../live/in-turn';
@@ -114,6 +115,7 @@ function SettingsForm({ session }: SettingsRequest) {
               : undefined
           }
         />
+        <OfferEverything session={session} />
         <LimitChoice session={session} choice={atLimit} onChange={setAtLimit} />
       </YStack>
       <Reveal open={isLater} inGap="$4">
