@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone } from '@/testing/fake-phone';
+import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
 import { createFakeShells } from '@/testing/fake-shells';
 import { FakeSocket } from '@/testing/fake-socket';
 
@@ -64,6 +64,16 @@ test('is offered while the hub does not answer', async () => {
   hub.fail('get', '/terminals', 500);
   hub.fail('get', '/nodes', 500);
   await openOne();
+});
+
+test('is offered at once without a tailnet, and stays while the hub is looked for again', async () => {
+  phone.tailnet = 'off';
+  hub.silentAddresses.add(hub.url);
+  await openOne();
+  act(() => changeTailnet('ok'));
+  expect(screen.getByLabelText('Terminal on This phone')).toBeOnTheScreen();
+  act(() => shells.print('here-1', 'hello'));
+  expect(written()).toEqual(['$ ', 'hello']);
 });
 
 test('stands in the list with the others and is closed there', async () => {

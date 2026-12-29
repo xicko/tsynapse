@@ -1,8 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { Device, Node } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { useSettled } from '@/components/use-settled';
+import { useReach } from '@/events/use-reach';
 import { newId } from '@/features/files/transfers/transfer';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
@@ -74,13 +76,17 @@ export function useTerminals(watched: boolean) {
 export function useAllTerminals(watched: boolean) {
   const here = useTerminalsHere();
   const { data, error, isPaused, isLoading, dataUpdatedAt, refetch } = useTerminals(watched);
-  const isMissing = data === undefined && (error !== null || isPaused);
+  const [standsAlone, setStandsAlone] = useState(false);
+  const isAway = useReach() !== 'ok' || error !== null || isPaused;
+  const isMissing = data === undefined && canOpenHere();
+  if (isMissing && isAway && !standsAlone) setStandsAlone(true);
+  const showsOnlyHere = isMissing && standsAlone;
   return {
     dataUpdatedAt,
     isLoading,
     refetch,
-    data: data || (isMissing && canOpenHere()) ? [...(data ?? []), ...here] : undefined,
-    error: isMissing && canOpenHere() ? null : error,
+    data: data || showsOnlyHere ? [...(data ?? []), ...here] : undefined,
+    error: showsOnlyHere ? null : error,
   };
 }
 
