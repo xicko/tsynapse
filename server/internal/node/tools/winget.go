@@ -2,14 +2,24 @@ package tools
 
 import (
 	"context"
-	"os"
 	"os/exec"
 	"path/filepath"
 )
 
+const wingetName = "winget"
+
 func FindWinget(ctx context.Context) (string, error) {
-	if path, err := Find(ctx, "winget"); err == nil {
+	return usual().findWinget(ctx)
+}
+
+func (f *finder) findWinget(ctx context.Context) (string, error) {
+	if path, err := f.locate(ctx, wingetName); err == nil {
 		return path, nil
 	}
-	return exec.LookPath(filepath.Join(os.Getenv("LOCALAPPDATA"), "Microsoft", "WindowsApps", "winget.exe"))
+	aliases := filepath.Join(f.variable("LOCALAPPDATA"), "Microsoft", "WindowsApps")
+	path, err := exec.LookPath(filepath.Join(aliases, wingetName+".exe"))
+	if err != nil {
+		f.tellMissing(wingetName, []string{aliases})
+	}
+	return path, err
 }

@@ -5,6 +5,7 @@ package tools
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -233,5 +234,26 @@ func TestTheLogNamesNoProgramThatSomebodyTyped(t *testing.T) {
 	wantFound(t, finder, filepath.Join(t.TempDir(), tool), "")
 	if log.Len() != 0 {
 		t.Fatalf("the log says %q about a full path", log.String())
+	}
+}
+
+func TestTheLogMissesWingetOnlyWhenItIsNowhere(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("PATH", t.TempDir())
+	var log bytes.Buffer
+	finder := newFinder(t.TempDir(), "windows", func(name string) string { return map[string]string{"LOCALAPPDATA": data}[name] }, func(context.Context) []string { return nil })
+	finder.logger = slog.New(slog.NewTextHandler(&log, nil))
+	alias := filepath.Join(data, "Microsoft", "WindowsApps", "winget.exe")
+	if err := errors.Join(os.MkdirAll(filepath.Dir(alias), 0o700), executabletest.WriteFile(alias, []byte("#!/bin/sh\n"), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	if path, err := finder.findWinget(t.Context()); path != alias || err != nil || log.Len() != 0 {
+		t.Fatalf("findWinget() = %q, %v, the log says %q", path, err, log.String())
+	}
+	if err := os.Remove(alias); err != nil {
+		t.Fatal(err)
+	}
+	if path, err := finder.findWinget(t.Context()); err == nil || strings.Count(log.String(), filepath.Dir(alias)) != 1 {
+		t.Fatalf("findWinget() = %q, %v, the log says %q", path, err, log.String())
 	}
 }
