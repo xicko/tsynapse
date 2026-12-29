@@ -24,6 +24,7 @@ on:
       - 'eslint.config.mjs'
       - 'scripts/lint/**'
       - '.github/workflows/apps.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
