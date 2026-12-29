@@ -20,12 +20,12 @@ const key = { state: 'there', publicKey: 'a2V5', code: 'e404 bcda b955 e94e aff3
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const sent = (path: string) => hub.requests.filter((request) => request.path.endsWith(path));
 
-function statementFor(subject: string): OwnerQuestion {
+function statementFor(subject: string, words = about): OwnerQuestion {
   return {
     statement: {
       action: 'agent.without-checks',
       subject,
-      about,
+      about: words,
       computer: 'desk',
       computerName: 'desk',
       number: 'AQ==',
@@ -104,6 +104,21 @@ test('a statement about something else is not signed', async () => {
   const session = begin();
   hub.answer('post', '/agent-sessions/{sessionId}/without-checks/question', statementFor('other'));
   await openSheet(session);
+  await allow();
+  expect(await screen.findByText(/^The computer asked for something else/)).toBeOnTheScreen();
+  expect(phone.signed).toEqual([]);
+});
+
+test('words that changed after the page showed them are not signed', async () => {
+  phone.ownerKey = key;
+  const session = begin();
+  await openSheet(session);
+  expect(await screen.findByText(about)).toBeOnTheScreen();
+  hub.answer(
+    'post',
+    '/agent-sessions/{sessionId}/without-checks/question',
+    statementFor(session.id, 'Another agent will run every command.'),
+  );
   await allow();
   expect(await screen.findByText(/^The computer asked for something else/)).toBeOnTheScreen();
   expect(phone.signed).toEqual([]);

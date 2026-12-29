@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { AgentSession, OwnerQuestion } from '@tsynapse/api';
+import type { AgentSession } from '@tsynapse/api';
 import { Copy, Fingerprint } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -22,6 +22,7 @@ import {
   useOwnerKey,
   useQuestion,
   type Outcome,
+  type Statement,
 } from './everything-queries';
 
 const sheetId = 'everything-sheet';
@@ -101,11 +102,11 @@ function UnknownKey({ publicKey, code, computer, program, onDone }: UnknownKeyPr
 
 type AgreeProps = EverythingRequest & {
   readonly publicKey: string;
-  readonly statement: NonNullable<OwnerQuestion['statement']>;
+  readonly statement: Statement;
 };
 
 function Agree({ session, publicKey, statement }: AgreeProps) {
-  const { mutate, data, isPending, error } = useAllowEverything(session.id, publicKey);
+  const { mutate, data, isPending, error } = useAllowEverything(session.id, publicKey, statement);
   const ready = useOpenFor(doubleTap);
   const problem = data && outcomes[data];
   const allow = () => {

@@ -16,7 +16,7 @@ export const { ownerKey } = tsynapseNative;
 const action = 'agent.without-checks';
 const ownerKeyKey = ['owner-key'] as const;
 
-type Statement = NonNullable<OwnerQuestion['statement']>;
+export type Statement = NonNullable<OwnerQuestion['statement']>;
 export type Outcome = 'allowed' | 'cancelled' | 'blocked' | 'invalid' | 'unknown' | 'foreign';
 
 export function useOwnerKey() {
@@ -73,7 +73,13 @@ async function sign(statement: Statement) {
   }
 }
 
-export function useAllowEverything(sessionId: string, publicKey: string) {
+function isAsShown(statement: Statement, shown: Statement): boolean {
+  return (['about', 'computer', 'computerName'] as const).every(
+    (part) => statement[part] === shown[part],
+  );
+}
+
+export function useAllowEverything(sessionId: string, publicKey: string, shown: Statement) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useSessionChange({
@@ -86,6 +92,7 @@ export function useAllowEverything(sessionId: string, publicKey: string) {
         return 'unknown';
       }
       if (statement.action !== action || statement.subject !== sessionId) return 'foreign';
+      if (!isAsShown(statement, shown)) return 'foreign';
       const { outcome, signature } = await sign(statement);
       if (outcome === 'invalid') await queryClient.invalidateQueries({ queryKey: ownerKeyKey });
       if (outcome !== 'signed' || !signature) return outcome === 'signed' ? 'invalid' : outcome;
