@@ -7,7 +7,7 @@ pnpm --filter @tsynapse/desktop dev          # the app on Metro, with reload
 pnpm --filter @tsynapse/desktop app          # the installer in src-tauri/target/release/bundle
 pnpm --filter @tsynapse/desktop app:debug    # the same without optimizations, with the web inspector
 pnpm --filter @tsynapse/desktop test
-pnpm --filter @tsynapse/desktop rust:check   # fmt, clippy and cargo test
+pnpm --filter @tsynapse/desktop rust:check   # tsyn, fmt, clippy and cargo test
 ```
 
 `dev` needs a hub that accepts `http://localhost:8081`, which the development hub does (`pnpm server:hub`).

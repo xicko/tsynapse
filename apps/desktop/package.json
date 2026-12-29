@@ -12,7 +12,7 @@
     "lint": "eslint --max-warnings 0 scripts",
     "minimum:check": "node scripts/check-minimum.mjs",
     "node:build": "node scripts/build-node.mjs",
-    "rust:check": "node ../../scripts/need.mjs cargo && cd src-tauri && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
+    "rust:check": "node ../../scripts/need.mjs go cargo && node scripts/build-node.mjs && cd src-tauri && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "tauri": "tauri",
     "test": "node --test scripts/*.test.mjs"
   },
