@@ -3,9 +3,9 @@ package adb
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"maps"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -73,7 +73,7 @@ func (e *Executor) Available(ctx context.Context) error {
 func (e *Executor) Program(ctx context.Context) (string, error) {
 	path, err := tools.Find(ctx, e.settings.ADBPath)
 	if err != nil {
-		return "", fmt.Errorf("%w. Install the Android platform tools, or set TSYN_ADB_PATH", err)
+		return "", howToInstall(runtime.GOOS, e.settings.ADBPath, err, isFound(ctx))
 	}
 	return path, nil
 }

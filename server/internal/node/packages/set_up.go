@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -37,7 +38,7 @@ func SetUp(settings string) nodelink.Handler {
 		settings: settings,
 		brew:     func() string { return findBrew(homebrewFolders) },
 		apt:      findAPT,
-		winget:   findWinget,
+		winget:   tools.FindWinget,
 	}.handle
 }
 

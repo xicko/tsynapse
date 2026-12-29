@@ -42,6 +42,7 @@
   "%s. It continues afterwards": "%s. Дараа нь үргэлжилнэ",
   "%s:%s is not allowed yet": "%s:%s хараахан зөвшөөрөгдөөгүй байна",
   "%s=none on the hub turns this off": "хаб дээрх %s=none үүнийг унтраасан байна",
+  "%w. Install it with “%s”, or set TSYN_ADB_PATH": "%w. “%s” command-аар суулгах эсвэл TSYN_ADB_PATH-ийг тохируулна уу",
   "%w. Install the Android platform tools, or set TSYN_ADB_PATH": "%w. Android platform tools-ийг суулгах эсвэл TSYN_ADB_PATH-ийг тохируулна уу",
   "1 background task": "арын горимын 1 ажил",
   "A build of this app that was signed with another key is on the phone. Sign yours with the same key, or ask the owner to uninstall the other one. Its data is lost then.": "Утсанд энэ аппын өөр түлхүүрээр гарын үсэг зурсан build байна. Өөрийн build-д ижил түлхүүрээр гарын үсэг зурах эсвэл эзэмшигчээс нь утсан дээрх аппыг устгахыг хүснэ үү. Аппыг устгавал өгөгдөл нь мөн устана.",
