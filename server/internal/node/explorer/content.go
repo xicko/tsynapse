@@ -93,7 +93,7 @@ func (e *Executor) read(ctx context.Context, asked nodelink.ExplorerRead) (any, 
 	if asked.Offset < 0 || asked.Length < 1 || asked.Ticket == "" || strings.Contains(asked.Ticket, "/") {
 		return nil, errInvalid
 	}
-	opened, err := through(ctx, asked.PlaceID, diskPatience, func() (*os.File, error) {
+	opened, err := through(ctx, asked.ExplorerSpot, diskPatience, func() (*os.File, error) {
 		opened, details, err := e.computer.openFile(ctx, asked.ExplorerSpot)
 		if err == nil && (versionOf(details) != asked.Version || details.Size()-asked.Offset < asked.Length) {
 			return nil, errors.Join(errChanged, opened.Close())

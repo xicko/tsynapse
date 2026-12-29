@@ -46,6 +46,7 @@ type computer struct {
 	mounts  func(ctx context.Context) []string
 	guarded func() []string
 	own     string
+	facts   facts
 }
 
 func thisComputer(own string) (computer, error) {
@@ -53,7 +54,7 @@ func thisComputer(own string) (computer, error) {
 	if err != nil {
 		return computer{}, err
 	}
-	return computer{home: home, usual: usualFolders, mounts: mounts, guarded: repositories.Protected, own: own}, nil
+	return computer{home: home, usual: usualFolders, mounts: mounts, guarded: repositories.Protected, own: own, facts: facts{stat: os.Stat, lstat: os.Lstat}}, nil
 }
 
 func usualFolders() []place {
@@ -68,18 +69,26 @@ func usualFolders() []place {
 	}
 }
 
+func (c computer) isUsual(one place) bool {
+	return one.root != "" && filepath.Clean(one.root) != filepath.Clean(c.home)
+}
+
+func diskAt(folder string) place {
+	name := strings.TrimRight(filepath.Base(folder), `\/`)
+	return place{id: diskPrefix + folder, kind: kindDisk, name: cmp.Or(name, filepath.VolumeName(folder)), root: folder}
+}
+
 func (c computer) places(ctx context.Context) []place {
 	all := []place{{id: kindHome, kind: kindHome, root: c.home}}
 	for _, one := range c.usual() {
-		if one.root != "" && filepath.Clean(one.root) != filepath.Clean(c.home) && isFolder(one.root) {
+		if c.isUsual(one) {
 			all = append(all, one)
 		}
 	}
 	disks := c.mounts(ctx)
 	slices.Sort(disks)
 	for _, folder := range slices.Compact(disks) {
-		name := strings.TrimRight(filepath.Base(folder), `\/`)
-		all = append(all, place{id: diskPrefix + folder, kind: kindDisk, name: cmp.Or(name, filepath.VolumeName(folder)), root: folder})
+		all = append(all, diskAt(folder))
 	}
 	if runtime.GOOS != "windows" {
 		all = append(all, place{id: kindSystem, kind: kindSystem, root: systemRoot})
@@ -87,14 +96,23 @@ func (c computer) places(ctx context.Context) []place {
 	return all
 }
 
-func isFolder(path string) bool {
-	entry, err := os.Stat(path)
+func (c computer) isFolder(path string) bool {
+	entry, err := c.facts.stat(path)
 	return err == nil && entry.IsDir()
 }
 
 func (c computer) find(ctx context.Context, id string) (place, error) {
-	for _, one := range c.places(ctx) {
-		if one.id == id {
+	folder, isDisk := strings.CutPrefix(id, diskPrefix)
+	switch {
+	case id == kindHome:
+		return place{id: id, kind: kindHome, root: c.home}, nil
+	case id == kindSystem && runtime.GOOS != "windows":
+		return place{id: id, kind: kindSystem, root: systemRoot}, nil
+	case isDisk && slices.Contains(c.mounts(ctx), folder):
+		return diskAt(folder), nil
+	}
+	for _, one := range c.usual() {
+		if one.id == id && c.isUsual(one) {
 			return one, nil
 		}
 	}
@@ -105,23 +123,33 @@ func (c computer) describe(ctx context.Context) []nodelink.ExplorerPlace {
 	all := c.places(ctx)
 	guarded := c.guarded()
 	shown := make([]nodelink.ExplorerPlace, len(all))
-	var measured sync.WaitGroup
+	isMissing := make([]bool, len(all))
+	var looked sync.WaitGroup
 	for index, one := range all {
 		shown[index] = nodelink.ExplorerPlace{ID: one.id, Kind: one.kind, Name: one.name, Folder: one.root, State: stateReady, Can: abilities}
 		if repositories.IsProtected(guarded, one.root) {
 			shown[index].State, shown[index].Reason = stateNeedsRight, errGuarded.Message
 			continue
 		}
-		if one.kind != kindHome && one.kind != kindDisk && one.kind != kindSystem {
-			continue
-		}
-		measured.Go(func() {
-			space, err := through(ctx, one.id, spacePatience, func() (diskspace.Space, error) { return diskspace.Measure(one.root) })
+		at := nodelink.ExplorerSpot{PlaceID: one.id}
+		looked.Go(func() {
+			if one.kind != kindHome && one.kind != kindDisk && one.kind != kindSystem {
+				isFolder, err := through(ctx, at, spacePatience, func() (bool, error) { return c.isFolder(one.root), nil })
+				isMissing[index] = err == nil && !isFolder
+				return
+			}
+			space, err := through(ctx, at, spacePatience, func() (diskspace.Space, error) { return diskspace.Measure(one.root) })
 			if err == nil && space.Total > 0 {
 				shown[index].FreeBytes, shown[index].TotalBytes = &space.Free, &space.Total
 			}
 		})
 	}
-	measured.Wait()
-	return shown
+	looked.Wait()
+	there := make([]nodelink.ExplorerPlace, 0, len(shown))
+	for index, one := range shown {
+		if !isMissing[index] {
+			there = append(there, one)
+		}
+	}
+	return there
 }

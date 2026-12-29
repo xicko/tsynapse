@@ -8685,7 +8685,10 @@ export interface components {
       readonly type: string;
     };
     readonly ExplorerDetails: {
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description Missing when the disk did not answer in time
+       */
       readonly changedAt?: string;
       /** Format: date-time */
       readonly createdAt?: string;
@@ -8700,7 +8703,7 @@ export interface components {
        */
       readonly kind: 'folder' | 'file' | 'link' | 'other';
       /**
-       * @description Only for a link
+       * @description Only for a link. Missing when its target did not answer in time
        * @enum {string}
        */
       readonly leadsTo?: 'folder' | 'file' | 'nothing';
@@ -8715,7 +8718,10 @@ export interface components {
       readonly target?: string;
     };
     readonly ExplorerEntry: {
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description Missing when the disk did not answer in time
+       */
       readonly changedAt?: string;
       readonly hasThumbnail?: boolean;
       readonly isHidden?: boolean;
@@ -8726,7 +8732,7 @@ export interface components {
        */
       readonly kind: 'folder' | 'file' | 'link' | 'other';
       /**
-       * @description Only for a link
+       * @description Only for a link. Missing when its target did not answer in time
        * @enum {string}
        */
       readonly leadsTo?: 'folder' | 'file' | 'nothing';

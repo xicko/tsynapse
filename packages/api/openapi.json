@@ -8466,6 +8466,7 @@
         "additionalProperties": false,
         "properties": {
           "changedAt": {
+            "description": "Missing when the disk did not answer in time",
             "format": "date-time",
             "type": "string"
           },
@@ -8497,7 +8498,7 @@
             "type": "string"
           },
           "leadsTo": {
-            "description": "Only for a link",
+            "description": "Only for a link. Missing when its target did not answer in time",
             "enum": [
               "folder",
               "file",
@@ -8529,6 +8530,7 @@
         "additionalProperties": false,
         "properties": {
           "changedAt": {
+            "description": "Missing when the disk did not answer in time",
             "format": "date-time",
             "type": "string"
           },
@@ -8552,7 +8554,7 @@
             "type": "string"
           },
           "leadsTo": {
-            "description": "Only for a link",
+            "description": "Only for a link. Missing when its target did not answer in time",
             "enum": [
               "folder",
               "file",

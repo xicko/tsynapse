@@ -31,4 +31,6 @@ If the node, the disk or the app breaks off, the other side ends, too, and the a
 
 ## A disk that hangs
 
-A network drive whose server is gone blocks every program that touches it. So each question ends after 15 seconds, and at most 8 wait for the same place (`node/slowdisk`). The next one is refused immediately, and other places are not affected. The free space of a disk has 2 seconds, then it is left out.
+A network drive whose server is gone blocks every program that touches it. So a question touches only the place that it names, ends after 15 seconds, and at most 8 wait for the same place and the same folder directly in it (`node/slowdisk`). The next one is refused immediately.
+
+A folder can hold a drive or a link to one. Each folder and each link in a list has 1 second of its own. Then the folder is shown without its time, and the link without saying where it leads. After 2 slow links to the same disk, the others are not asked. The free space of a disk has 2 seconds, then it is left out.

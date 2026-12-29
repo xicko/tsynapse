@@ -62,20 +62,20 @@ func (e *Executor) Holds() string {
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodExplorerPlaces: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return through(ctx, allPlaces, diskPatience, func() (nodelink.ExplorerPlaces, error) {
+			return through(ctx, nodelink.ExplorerSpot{}, diskPatience, func() (nodelink.ExplorerPlaces, error) {
 				return nodelink.ExplorerPlaces{Items: e.computer.describe(ctx)}, nil
 			})
 		},
 		nodelink.MethodExplorerList: answering(e.list),
 		nodelink.MethodExplorerOpen: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
-			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerOpened, error) { return e.computer.describeFile(ctx, spot) })
+			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerOpened, error) { return e.computer.describeFile(ctx, spot) })
 		}),
 		nodelink.MethodExplorerRead: answering(e.read),
 		nodelink.MethodExplorerThumbnail: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
-			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
+			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
 		}),
 		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
-			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
+			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
 		}),
 	}
 }
@@ -103,7 +103,7 @@ func (e *Executor) list(ctx context.Context, asked nodelink.ExplorerList) (any, 
 		page.NextCursor = cursorAt(id, next, page.Total)
 		return page, nil
 	}
-	made, err := through(ctx, asked.PlaceID, diskPatience, func() (*list, error) { return e.computer.list(ctx, asked) })
+	made, err := through(ctx, asked.ExplorerSpot, diskPatience, func() (*list, error) { return e.computer.list(ctx, asked) })
 	if err != nil {
 		return nil, err
 	}

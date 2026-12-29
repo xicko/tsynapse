@@ -375,11 +375,12 @@ A computer accepts files only with `files`, which is off at first.
 
 ### The file explorer
 
-- **It is as strong as a shell of that account,** so it has the rules of one: off at first, a computer that is trusted with `explorer`, and a caller with a login. Agents get no tool for it.
-- **The folder where tsynapse keeps its keys and passwords stays closed,** on every computer, and so does the folder of the hub on its own computer. A shell can read them, but a page should not make it one tap. The node looks at the real folder after all links and compares it with its own by the number that the disk gives it, so a link, another way to write the path or another place that holds it does not help. It cannot tell a second name of a single file (a hard link), which only a program on that computer can make.
-- **A link is followed only to open it.**
-- **On a Mac** a folder that macOS guards is never touched without full disk access, because macOS would ask in a window that nobody sees.
-- **No log and no event has the name of a file.** The audit log has one line for each change, with the computer and what was done.
+- **It is as strong as a shell of that account,** so it has the rules of one: off at first, a computer that is trusted with `explorer`, and a caller with a login. Agents get no tool for it. (`TestOnlyAPersonLooksAtFiles`)
+- **The folder where tsynapse keeps its keys and passwords stays closed,** on every computer, and so does every other folder with a `hub.env` or a `node.env`, such as that of Windows as seen from WSL, the folder of the desktop app and `~/.tsynapse-release`. A shell can read them, but a page should not make it one tap. The node looks at the real folder after all links and compares it with its own by the number that the disk gives it, so a link, another way to write the path or another place that holds it does not help. It cannot tell a second name of a single file (a hard link), which only a program on that computer can make, nor a mount that shows only a folder inside of a closed one, which needs root. (`TestTheFolderOfTsynapseStaysClosed`, `TestTheFoldersOfAnotherTsynapseStayClosed`)
+- **A link is followed only to open it,** and a path never leads out of its place. (`TestAPathNeverLeavesItsPlace`, `TestAPathOfTheExplorerStaysInItsPlace`, `TestTheDetailsOfALinkAreItsOwn`)
+- **On a Mac** a folder that macOS guards is never touched without full disk access, because macOS would ask in a window that nobody sees. (`TestThePlacesOfAComputer`)
+- **A file is sent only to the hub, and once for each ticket.** (`TestATicketIsGoodForOneDeviceAndOneFile`)
+- **No log and no event has the name of a file.** The audit log has one line for each change, with the computer and what was done. It says when a computer did not answer, so the change may have been made. (`TestAChangeIsInTheAuditLogWithoutANameOfAFile`, `TestTheAuditLogTellsWhoRefusedAndWhoOnlyDidNotAnswer`)
 
 ### Synced folders
 

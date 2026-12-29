@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/slowdisk"
@@ -10,12 +11,12 @@ import (
 
 const (
 	diskPatience = 15 * time.Second
-	allPlaces    = "places"
 )
 
-func through[Answer any](ctx context.Context, placeID string, patience time.Duration, ask func() (Answer, error)) (Answer, error) {
+func through[Answer any](ctx context.Context, at nodelink.ExplorerSpot, patience time.Duration, ask func() (Answer, error)) (Answer, error) {
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	answer, err := slowdisk.Ask(ctx, string(nodelink.CapabilityExplorer)+" "+placeID, ask)
+	branch, _, _ := strings.Cut(at.Path, "/")
+	answer, err := slowdisk.Ask(ctx, strings.Join([]string{string(nodelink.CapabilityExplorer), at.PlaceID, branch}, " "), ask)
 	return answer, explained(err)
 }

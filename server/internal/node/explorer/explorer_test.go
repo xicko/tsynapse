@@ -44,6 +44,7 @@ func newBench(t *testing.T) *bench {
 		mounts:  func(context.Context) []string { return b.disks },
 		guarded: func() []string { return nil },
 		own:     filepath.Join(home, ".config", "tsynapse"),
+		facts:   facts{stat: os.Stat, lstat: os.Lstat},
 	}
 	t.Cleanup(b.executor.Close)
 	return b
@@ -225,6 +226,26 @@ func TestTheFolderOfTsynapseStaysClosed(t *testing.T) {
 	throughSystem := nodelink.ExplorerList{ExplorerSpot: nodelink.ExplorerSpot{PlaceID: kindSystem, Path: strings.TrimPrefix(b.home, "/") + "/.config/tsynapse"}, Limit: 1}
 	_, err = ask[nodelink.ExplorerFolder](b, nodelink.MethodExplorerList, throughSystem)
 	b.wantRefused("from the root of the disk", err, nodelink.CodeExplorerDenied)
+}
+
+func TestTheFoldersOfAnotherTsynapseStayClosed(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.write("windows/tsynapse/node.env", "windows/tsynapse/old/node.env.1", "windows/com.xicko.tsynapse.desktop/settings.json", ".tsynapse-release/signing-key.pem", ".TSYNAPSE-RELEASE.a1/key", "windows/open.txt")
+	b.link("windows/tsynapse/old", "old")
+	b.link(".tsynapse-release", "keys")
+	for _, path := range []string{"windows/tsynapse", "windows/tsynapse/old", "old", "windows/com.xicko.tsynapse.desktop", ".tsynapse-release", ".TSYNAPSE-RELEASE.a1", "keys"} {
+		_, err := b.list(in(path))
+		b.wantRefused("list "+path, err, nodelink.CodeExplorerDenied)
+	}
+	for _, path := range []string{"windows/tsynapse/node.env", "old/node.env.1", "windows/com.xicko.tsynapse.desktop/settings.json", "keys/signing-key.pem"} {
+		_, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, home(path))
+		b.wantRefused("open "+path, err, nodelink.CodeExplorerDenied)
+	}
+	beside, err := b.list(nodelink.ExplorerList{ExplorerSpot: nodelink.ExplorerSpot{Path: "windows"}, Hidden: true})
+	if err != nil || !slices.Equal(namesOf(beside), []string{"tsynapse", "open.txt"}) {
+		t.Errorf("beside them lies %q, %v", namesOf(beside), err)
+	}
 }
 
 func TestWhatIsNoFolderSaysSo(t *testing.T) {

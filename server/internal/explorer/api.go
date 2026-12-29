@@ -36,9 +36,9 @@ type ExplorerPlaceList struct {
 type ExplorerEntry struct {
 	Name         string     `json:"name" doc:"As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits"`
 	Kind         string     `json:"kind" enum:"folder,file,link,other" doc:"other: a pipe, a socket or a device"`
-	LeadsTo      string     `json:"leadsTo,omitempty" enum:"folder,file,nothing" doc:"Only for a link"`
+	LeadsTo      string     `json:"leadsTo,omitempty" enum:"folder,file,nothing" doc:"Only for a link. Missing when its target did not answer in time"`
 	SizeBytes    *int64     `json:"sizeBytes,omitempty" doc:"Missing for a folder, and when nobody knows"`
-	ChangedAt    *time.Time `json:"changedAt,omitempty"`
+	ChangedAt    *time.Time `json:"changedAt,omitempty" doc:"Missing when the disk did not answer in time"`
 	IsHidden     bool       `json:"isHidden,omitempty"`
 	IsReadOnly   bool       `json:"isReadOnly,omitempty"`
 	HasThumbnail bool       `json:"hasThumbnail,omitempty"`
