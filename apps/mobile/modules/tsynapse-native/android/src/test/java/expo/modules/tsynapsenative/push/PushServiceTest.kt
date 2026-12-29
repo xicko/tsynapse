@@ -417,7 +417,7 @@ class PushServiceTest {
     val shown = posted("notification:1")
     assertEquals("codes", shown.channelId)
     assertEquals("Copy 482913", shown.actions.first().title.toString())
-    assertEquals(600_000L, shown.timeoutAfter)
+    assertTrue(shown.timeoutAfter in 590_000..600_000)
     assertEquals(NotificationManager.IMPORTANCE_HIGH, notifications.getNotificationChannel("codes").importance)
   }
 

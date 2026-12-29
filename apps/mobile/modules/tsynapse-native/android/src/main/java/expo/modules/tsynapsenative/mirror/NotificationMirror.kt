@@ -97,7 +97,11 @@ internal class NotificationMirror(
       }
       notStored.removeFirst()
     }
-    if (hurries) deliverNow() else if (hasNews) deliverSoon()
+    if (hurries) {
+      deliverNow()
+    } else if (hasNews) {
+      deliverSoon()
+    }
   }
 
   private fun keep(seen: SeenNotification): Boolean = try {
