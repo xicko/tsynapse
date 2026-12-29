@@ -312,6 +312,8 @@ internal class Services(
   val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
   val rest = Rest(transfers.engine::isMoving)
   val explorer = Explorer(PhoneStorage(context), ::asPeopleCount, ::typeByEnding, scope)
+  val explorerJobs = ExplorerJobs(explorer, PartNotes(File(context.noBackupFilesDir, "explorer-parts")), scope)
+  val rest = Rest({ transfers.engine.isMoving || explorerJobs.isBusy })
   val failures = AppFailures(context, database)
   val updates = Updates(
     context = context,
