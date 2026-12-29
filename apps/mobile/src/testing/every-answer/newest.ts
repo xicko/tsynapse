@@ -21,6 +21,16 @@ export const newestAnswers = {
         text: words.repeat(3),
         tokens,
       },
+      {
+        sessionId: idOf(461),
+        provider: 'claude',
+        state: 'done',
+        createdAt: at(-30),
+        sequence: 23,
+        changes: true,
+        text: words.repeat(2),
+        tokens,
+      },
     ],
   },
 } as const;
