@@ -55,7 +55,7 @@ func disksOf(row store.Node) ([]NodeDisk, error) {
 	for _, disk := range kept {
 		disks = append(disks, NodeDisk{
 			Name: disk.Name, HoldsLinux: disk.Role == nodelink.DiskHost,
-			FreeBytes: disk.FreeBytes, TotalBytes: disk.TotalBytes, FullInSeconds: disk.FullInSeconds,
+			FreeBytes: disk.FreeBytes, TotalBytes: disk.TotalBytes, FullInSeconds: disk.FullInSeconds, HasGrown: disk.HasGrown,
 		})
 	}
 	return disks, nil
@@ -154,6 +154,9 @@ func aboutDisk(finding core.Finding, computer string, disk nodelink.Disk) core.F
 		finding.Detail = outlook.Pace()
 		finding.Action = wording.Say("Check what grows, such as a log or the cache of builds.")
 		finding.Over = wording.Say("%s no longer fills up, %s are free.", drive, free)
+	}
+	if disk.HasGrown {
+		finding.Action = wording.Say("Open its page to see which folder grew.")
 	}
 	if disk.Role == nodelink.DiskHost {
 		finding.Detail = sentences(finding.Detail, stopsLinux)

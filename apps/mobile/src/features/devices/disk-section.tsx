@@ -9,6 +9,7 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { timeAgo } from '@/time/format-time';
 
 import { fullSoon, isOld, nameOfDisk, roomOn } from './disk-facts';
+import { GrownFolder } from './grown-folder';
 import { FactFold, FactRow, FactSection } from './fact-section';
 import { DiskChart } from './history/disk-chart';
 import { useIsOwn } from './history/use-is-own';
@@ -45,6 +46,7 @@ export function DiskSection({ device, now }: DiskSectionProps) {
           return (
             <Fragment key={disk.name ?? ''}>
               <DiskRow device={device} disk={disk} name={nameOfDisk(disk, disks.length === 1)} />
+              {disk.hasGrown ? <GrownFolder device={device} now={now} /> : null}
               {soon ? <FactRow label={t`Full at this speed`} icon="fullSoon" value={soon} /> : null}
             </Fragment>
           );

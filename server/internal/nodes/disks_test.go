@@ -79,8 +79,15 @@ func TestAComputerWhoseDiskIsNearlyFullIsFound(t *testing.T) {
 		t.Fatalf("two disks that are low give %+v", found)
 	}
 
+	grown := diskWith(12, 0)
+	grown.HasGrown = true
+	node.has(grown, driveOfWindows(1, 0))
+	if action := h.disksOf(laptop.DeviceID)[""].Action.String(); action != "Open its page to see which folder grew." {
+		t.Errorf("with a folder that grew the message says %q", action)
+	}
+
 	listed := h.node(laptop)
-	want := []NodeDisk{{FreeBytes: 12 * gigabyte, TotalBytes: 932 * gigabyte}, {Name: "C:", HoldsLinux: true, FreeBytes: gigabyte, TotalBytes: 932 * gigabyte}}
+	want := []NodeDisk{{FreeBytes: 12 * gigabyte, TotalBytes: 932 * gigabyte, HasGrown: true}, {Name: "C:", HoldsLinux: true, FreeBytes: gigabyte, TotalBytes: 932 * gigabyte}}
 	if !slices.Equal(listed.Disks, want) || listed.DisksAt == nil || !listed.DisksAt.Equal(now.Truncate(time.Microsecond)) {
 		t.Fatalf("the list shows %+v from %v", listed.Disks, listed.DisksAt)
 	}

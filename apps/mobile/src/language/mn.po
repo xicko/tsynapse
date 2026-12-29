@@ -868,6 +868,10 @@ msgstr "{day}, {start} цагаас хойш"
 msgid "{days, plural, =1 {Key expires within a day} one {Key expires in # day} other {Key expires in # days}}"
 msgstr "{days, plural, =1 {Түлхүүрийн хугацаа нэг өдрийн дотор дуусна} one {Түлхүүрийн хугацаа # өдрийн дараа дуусна} other {Түлхүүрийн хугацаа # өдрийн дараа дуусна}}"
 
+#: apps/mobile/src/features/devices/grown-folder.tsx
+msgid "{days, plural, one {{size} of it came in the last day.} other {{size} of it came in the last # days.}}"
+msgstr "{days, plural, one {Үүний {size} нь сүүлийн нэг өдөрт нэмэгдсэн.} other {Үүний {size} нь сүүлийн # өдөрт нэмэгдсэн.}}"
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #: apps/mobile/src/features/jobs/when-away.tsx
 #: apps/mobile/src/features/settings/history-time.tsx
@@ -8076,6 +8080,10 @@ msgstr "Их тэмдэг"
 #: apps/mobile/src/theme/theme-store.ts
 msgid "Green"
 msgstr "Ногоон"
+
+#: apps/mobile/src/features/devices/grown-folder.tsx
+msgid "Grew most"
+msgstr "Хамгийн их томорсон"
 
 #: apps/mobile/src/features/services/permission-sections.tsx
 msgid "Greyed out? App info, top right: Allow restricted settings"
@@ -17358,6 +17366,10 @@ msgstr "Фолдер харьцуулахад хэт том байна"
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "The folder no longer exists"
 msgstr "Фолдер алга болсон"
+
+#: apps/mobile/src/features/devices/grown-folder.tsx
+msgid "the folder that grew"
+msgstr "томорсон фолдер"
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "The folder that was made for this question is deleted, too, with every file in it. Files in other places stay as they are."

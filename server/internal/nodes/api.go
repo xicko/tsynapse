@@ -49,6 +49,7 @@ type NodeDisk struct {
 	FreeBytes     int64  `json:"freeBytes"`
 	TotalBytes    int64  `json:"totalBytes"`
 	FullInSeconds int64  `json:"fullInSeconds,omitempty" doc:"When it is full at the pace of the last hours. Absent when it does not fill up"`
+	HasGrown      bool   `json:"hasGrown,omitempty" doc:"True when little is left and this computer knows which folder grew. Its owner can ask for it"`
 }
 
 type WithheldCapability struct {

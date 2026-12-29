@@ -390,6 +390,7 @@
   "Open a web page that an agent runs": "Агентын ажиллуулж байгаа вэб хуудсыг нээх",
   "Open an app on a phone": "Утсан дээр апп нээх",
   "Open its page to see what is missing.": "Юу дутуу байгааг хуудсаас нь үзнэ үү.",
+  "Open its page to see which folder grew.": "Аль фолдер томорсныг хуудсаас нь үзнэ үү.",
   "Open the page of an app on a phone": "Утсан дээрх апп-ын хуудсыг нээх",
   "Open the screen of a phone": "Утасны дэлгэцийг нээх",
   "Open tsynapse there and see if version %s starts. Until then your other phone keeps the version it has.": "Тэнд tsynapse-г нээж, %s хувилбар ажиллаж байгаа эсэхийг шалгана уу. Тэр хүртэл нөгөө утас тань одоогийн хувилбартайгаа үлдэнэ.",

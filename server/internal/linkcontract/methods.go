@@ -98,6 +98,7 @@ var methods = map[string]method{
 	nodelink.MethodPackages:        call(nothing{}, nodelink.PackageLists{}),
 	nodelink.MethodRunningPrograms: call(nothing{}, nodelink.RunningPrograms{}),
 	nodelink.MethodNotBackList:     call(nothing{}, nodelink.NotBackList{}),
+	nodelink.MethodGrownFolder:     call(nothing{}, nodelink.GrownFolder{}),
 	nodelink.MethodStartAgain:      call(nodelink.NotBackChoice{}, nothing{}),
 	nodelink.MethodLeaveOff:        call(nodelink.NotBackChoice{}, nothing{}),
 	nodelink.MethodEndProgram:      call(nodelink.EndProgram{}, nodelink.ProgramEnded{}),

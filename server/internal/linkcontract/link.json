@@ -5566,6 +5566,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasGrown": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -6277,26 +6280,21 @@
         ],
         "type": "object"
       },
-      "GraphicsVitals": {
+      "GrownFolder": {
         "additionalProperties": true,
         "properties": {
-          "asleep": {
-            "type": "boolean"
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
           },
-          "busyPercent": {
-            "format": "double",
-            "type": "number"
+          "folder": {
+            "type": "string"
           },
-          "memory": {
-            "$ref": "#/components/schemas/MemoryVitals"
-          },
-          "name": {
+          "since": {
+            "format": "date-time",
             "type": "string"
           }
         },
-        "required": [
-          "name"
-        ],
         "type": "object"
       },
       "Hello": {
@@ -12817,6 +12815,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TerminalFolderList"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.grownFolder": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrownFolder"
                 }
               }
             },

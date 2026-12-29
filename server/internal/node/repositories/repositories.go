@@ -89,7 +89,7 @@ func Find(ctx context.Context, roots []string, limits Limits) Found {
 }
 
 func Protected() []string {
-	if mayReadAll() {
+	if MayReadAll() {
 		return nil
 	}
 	return guardedFolders()
@@ -107,7 +107,7 @@ func guardedFolders() []string {
 	return guarded
 }
 
-func mayReadAll() bool {
+func MayReadAll() bool {
 	home, err := os.UserHomeDir()
 	if err != nil || runtime.GOOS != "darwin" {
 		return err == nil

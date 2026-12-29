@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"path/filepath"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/occupied"
 )
 
 type Weight struct {
@@ -16,11 +18,11 @@ type Weight struct {
 type scale struct {
 	Weight
 
-	shared map[inode]uint64
+	shared map[occupied.Inode]uint64
 }
 
 func Weigh(ctx context.Context, folder string) (Weight, error) {
-	on := scale{shared: map[inode]uint64{}}
+	on := scale{shared: map[occupied.Inode]uint64{}}
 	err := filepath.WalkDir(folder, func(_ string, entry fs.DirEntry, err error) error {
 		if err == nil {
 			on.put(entry)
@@ -42,7 +44,7 @@ func (s *scale) put(entry fs.DirEntry) {
 	if changedAt := details.ModTime(); changedAt.After(s.ChangedAt) {
 		s.ChangedAt = changedAt
 	}
-	bytes, place, names := roomOf(details)
+	bytes, place, names := occupied.By(details)
 	if names > 1 && !details.IsDir() {
 		s.shared[place]++
 		if s.shared[place] < names {

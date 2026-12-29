@@ -21,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/packages"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/projects"
+	"github.com/xicko/tsynapse/server/internal/node/room"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -45,6 +46,7 @@ type Executor struct {
 	programs processes.Programs
 	agents   func(ctx context.Context) (agenthooks.Agents, error)
 	before   atomic.Pointer[comeback.Keeper]
+	disks    atomic.Pointer[room.Watcher]
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -139,6 +141,9 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		},
 		nodelink.MethodNotBackList: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
 			return e.notBack()
+		},
+		nodelink.MethodGrownFolder: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
+			return e.grownFolder(), nil
 		},
 		nodelink.MethodStartAgain: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return nil, e.chooseNotBack(ctx, body, func(ctx context.Context, before *comeback.Keeper, id string) error { return before.StartAgain(ctx, id) })

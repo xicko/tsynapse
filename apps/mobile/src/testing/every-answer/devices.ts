@@ -106,7 +106,7 @@ const nodeOf = (id: string, os: string, more: Partial<Node> = {}): Node => ({
 const nodes: readonly Node[] = [
   nodeOf('laptop', 'macos'),
   nodeOf('server', 'linux', {
-    disks: [{ freeBytes: 2.3e11, totalBytes: 9.3e11 }],
+    disks: [{ freeBytes: 2.3e11, totalBytes: 9.3e11, hasGrown: true }],
     disksAt: at(-20),
     withheldCapabilities: [{ capability: 'terminal', reason: 'Turned off on this computer.' }],
   }),
@@ -267,6 +267,11 @@ export const deviceAnswers = {
         })),
       },
     ],
+  },
+  '/devices/{deviceId}/grown-folder': {
+    folder: '~/Library/Application Support/Browser/Crash Reports',
+    bytes: 7.2e10,
+    since: at(-60 * 24 * 7),
   },
   '/package-lists': { items: remembered },
   '/presence': { state: 'home', deviceId: 'phone', since: at(-120) },

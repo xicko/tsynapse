@@ -27,10 +27,14 @@ type Watcher struct {
 
 	mutex  sync.Mutex
 	trends map[string]*diskspace.Trend
+	growth growth
 }
 
 func New() *Watcher {
-	return &Watcher{places: places, measure: diskspace.Measure, freeable: freeable, trends: map[string]*diskspace.Trend{}}
+	return &Watcher{
+		places: places, measure: diskspace.Measure, freeable: freeable, trends: map[string]*diskspace.Trend{},
+		growth: growth{search: searchHome, wake: make(chan struct{}, 1)},
+	}
 }
 
 func (w *Watcher) Look(ctx context.Context) ([]nodelink.Disk, error) {
@@ -57,9 +61,15 @@ func (w *Watcher) Look(ctx context.Context) ([]nodelink.Disk, error) {
 			w.trends[place.name] = trend
 		}
 		outlook := trend.Note(space, time.Now())
+		hasGrown := false
+		if place.role == nodelink.DiskHome {
+			_, keeps := outlook.Levels()
+			w.growth.note(keeps > 0)
+			hasGrown = w.growth.found.Bytes > 0
+		}
 		disks = append(disks, nodelink.Disk{
 			Name: place.name, Role: place.role,
-			FreeBytes: space.Free, TotalBytes: space.Total, FullInSeconds: int64(outlook.FullIn / time.Second),
+			FreeBytes: space.Free, TotalBytes: space.Total, FullInSeconds: int64(outlook.FullIn / time.Second), HasGrown: hasGrown,
 		})
 	}
 	return disks, errors.Join(problems...)

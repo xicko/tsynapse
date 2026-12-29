@@ -82,7 +82,7 @@ Names that do not say what is inside:
 | `livetext`, `scrollback` | the text that an agent is still writing, and the last output of a terminal |
 | `secrecy` | finds one-time codes, keys and passwords in a text that must not leave |
 | `node/seat`, `node/bell` | lets only one node work on a computer, and asks a running one for its active work |
-| `node/straight`, `node/room` | the port for direct file transfers, and the free disk space |
+| `node/straight`, `node/room` | the port for direct file transfers, and the free disk space with the folder that grew |
 | `node/comeback`, `node/leftovers`, `node/unfinished` | programs after a restart, finished worktrees, and work that was never pushed |
 | `node/throttle`, `node/heavy` | holds agents under a limit, and lets heavy commands wait for each other |
 | `node/agent/crew` | gives an agent the tools of tsynapse |

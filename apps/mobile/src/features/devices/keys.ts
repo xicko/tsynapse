@@ -21,6 +21,7 @@ export const deviceKeys = {
   runningPrograms: (deviceId: string) => ['devices', 'running-programs', deviceId],
   endProgram: (deviceId: string) => ['devices', 'end-program', deviceId],
   notBack: (deviceId: string) => ['devices', 'not-back', deviceId],
+  grownFolder: (deviceId: string) => ['devices', 'grown-folder', deviceId],
   leftByAgents: (deviceId: string) => ['devices', 'left-by-agents', deviceId],
   bringBack: (deviceId: string) => ['devices', 'bring-back', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],

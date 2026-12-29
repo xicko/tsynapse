@@ -111,9 +111,16 @@ type followsRestarts interface {
 	FollowRestarts(before *comeback.Keeper)
 }
 
+type followsDisks interface {
+	FollowDisks(disks *room.Watcher)
+}
+
 func (n *Node) offer(executor Executor, isNew bool) *offer {
 	if follows, cares := executor.(followsRestarts); cares {
 		follows.FollowRestarts(n.before)
+	}
+	if follows, cares := executor.(followsDisks); cares {
+		follows.FollowDisks(n.disks)
 	}
 	made := newOffer(n.context, executor, n.logger, n.tell)
 	made.isNew = isNew
@@ -156,6 +163,9 @@ func (n *Node) Run(ctx context.Context) error {
 	watching.Go(func() { n.logins.Run(ctx) })
 	watching.Go(func() { n.lookout.Run(ctx) })
 	watching.Go(func() { n.before.Run(ctx) })
+	watching.Go(func() {
+		n.disks.FindWhatGrew(ctx, func() bool { return n.find(nodelink.CapabilityTerminal) != nil })
+	})
 	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
 	watching.Wait()
 	n.adapting.Lock()

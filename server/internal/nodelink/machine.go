@@ -32,6 +32,7 @@ type Disk struct {
 	FreeBytes     int64    `json:"freeBytes"`
 	TotalBytes    int64    `json:"totalBytes"`
 	FullInSeconds int64    `json:"fullInSeconds,omitempty"`
+	HasGrown      bool     `json:"hasGrown,omitempty"`
 }
 
 type Disks struct {

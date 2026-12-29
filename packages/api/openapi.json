@@ -8824,6 +8824,25 @@
         ],
         "type": "object"
       },
+      "GrownFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "What the files that were made there since then take on the disk",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder": {
+            "description": "Where most of the new files are. Missing when no folder stands out",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "HeavyWork": {
         "additionalProperties": false,
         "properties": {
@@ -10263,6 +10282,10 @@
             "description": "When it is full at the pace of the last hours. Absent when it does not fill up",
             "format": "int64",
             "type": "integer"
+          },
+          "hasGrown": {
+            "description": "True when little is left and this computer knows which folder grew. Its owner can ask for it",
+            "type": "boolean"
           },
           "holdsLinux": {
             "description": "A drive of Windows with the disk file of this Linux, which runs in WSL. When it is full, every program in Linux stops",
@@ -24254,6 +24277,48 @@
           }
         },
         "summary": "Report what the calling device is",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/grown-folder": {
+      "get": {
+        "operationId": "get-grown-folder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrownFolder"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a connected computer with little free space which folder grew most in the last days. Needs a computer that allows terminals. Only for its owner",
         "tags": [
           "devices"
         ]

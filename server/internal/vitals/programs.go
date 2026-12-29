@@ -69,11 +69,13 @@ func (s *Service) askToEnd(ctx context.Context, deviceID string, wanted nodelink
 	return s.nodes.Call(ctx, deviceID, nodelink.MethodEndProgram, wanted, told)
 }
 
-func shortName(told string) string {
+func shortName(told string) string { return printable(told, nodelink.LongestProgramName) }
+
+func printable(told string, most int) string {
 	return shorten.First(strings.TrimSpace(strings.Map(func(character rune) rune {
 		if !unicode.IsPrint(character) {
 			return -1
 		}
 		return character
-	}, told)), nodelink.LongestProgramName)
+	}, told)), most)
 }

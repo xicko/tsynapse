@@ -86,3 +86,28 @@ test('each disk shows how its room went', async () => {
   const plot = await screen.findByRole('slider', { name: 'C: of Windows in the last 7 days' });
   expect(plot.props['aria-valuetext']).toMatch(/Free 54 GB$/);
 });
+
+test('a disk with little room names the folder that grew', async () => {
+  let asked = 0;
+  hub.answer('get', '/devices/{deviceId}/grown-folder', () => {
+    asked += 1;
+    return { folder: '~/reports', bytes: 72 * gigabyte, since: ago(7 * 24) };
+  });
+  const part: Partial<Node> = {
+    capabilities: ['terminal'],
+    disks: [disk(11, { hasGrown: true })],
+    disksAt: ago(1),
+  };
+  await openComputer(part);
+  expect(await screen.findByText('~/reports')).toBeOnTheScreen();
+  expect(screen.getByText('72 GB of it came in the last 7 days.')).toBeOnTheScreen();
+  expect(asked).toBe(1);
+});
+
+test('a disk where nothing stands out asks for no folder', async () => {
+  const ask = jest.fn(() => ({}));
+  hub.answer('get', '/devices/{deviceId}/grown-folder', ask);
+  await openComputer({ capabilities: ['terminal'], disks: [disk(11)], disksAt: ago(1) });
+  expect(await screen.findByText('11 GB of 932 GB')).toBeOnTheScreen();
+  expect(ask).not.toHaveBeenCalled();
+});

@@ -2461,6 +2461,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/grown-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask a connected computer with little free space which folder grew most in the last days. Needs a computer that allows terminals. Only for its owner */
+    readonly get: operations['get-grown-folder'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/neighbours': {
     readonly parameters: {
       readonly query?: never;
@@ -8374,6 +8391,17 @@ export interface components {
       /** @description The same for every file of the group */
       readonly name: string;
     };
+    readonly GrownFolder: {
+      /**
+       * Format: int64
+       * @description What the files that were made there since then take on the disk
+       */
+      readonly bytes?: number;
+      /** @description Where most of the new files are. Missing when no folder stands out */
+      readonly folder?: string;
+      /** Format: date-time */
+      readonly since?: string;
+    };
     readonly HeavyWork: {
       /** @description The first words of it */
       readonly command: string;
@@ -9015,6 +9043,8 @@ export interface components {
        * @description When it is full at the pace of the last hours. Absent when it does not fill up
        */
       readonly fullInSeconds?: number;
+      /** @description True when little is left and this computer knows which folder grew. Its owner can ask for it */
+      readonly hasGrown?: boolean;
       /** @description A drive of Windows with the disk file of this Linux, which runs in WSL. When it is full, every program in Linux stops */
       readonly holdsLinux?: boolean;
       /** @description The letter of a drive, such as C:. Absent for the disk with the home folder on Linux and macOS */
@@ -11305,6 +11335,7 @@ export type GiveAppInputBody = components['schemas']['GiveAppInputBody'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GraphicsVitals = components['schemas']['GraphicsVitals'];
 export type GroupMembership = components['schemas']['GroupMembership'];
+export type GrownFolder = components['schemas']['GrownFolder'];
 export type HeavyWork = components['schemas']['HeavyWork'];
 export type HeldLimit = components['schemas']['HeldLimit'];
 export type HubComputer = components['schemas']['HubComputer'];
@@ -17049,6 +17080,37 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-grown-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['GrownFolder'];
+        };
       };
       /** @description Error */
       readonly default: {

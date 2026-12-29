@@ -117,6 +117,12 @@ type NotBackThing struct {
 	CanStart bool     `json:"canStart" doc:"True for a service that the account of tsynapse may start, and for a tmux session. Its windows open in their folders, and what ran in them does not start"`
 }
 
+type GrownFolder struct {
+	Folder string     `json:"folder,omitempty" doc:"Where most of the new files are. Missing when no folder stands out"`
+	Bytes  int64      `json:"bytes,omitempty" doc:"What the files that were made there since then take on the disk"`
+	Since  *time.Time `json:"since,omitempty"`
+}
+
 type notBackInput struct {
 	DeviceID string `path:"deviceId" maxLength:"200"`
 	Body     struct {
@@ -130,6 +136,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-running-programs", http.MethodGet, "/devices/{deviceId}/running-programs", tag, "Ask a connected computer which programs take the most of it now. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.programs)
 	huma.Register(api, core.Operation("stop-running-program", http.MethodPost, "/devices/{deviceId}/running-programs/stop", tag, "End all processes of one program of the account that tsynapse runs with. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.endProgram)
 	huma.Register(api, core.Operation("list-not-back", http.MethodGet, "/devices/{deviceId}/not-back", tag, "Ask a connected computer what ran before its restart and does not run now. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.listNotBack)
+	huma.Register(api, core.Operation("get-grown-folder", http.MethodGet, "/devices/{deviceId}/grown-folder", tag, "Ask a connected computer with little free space which folder grew most in the last days. Needs a computer that allows terminals. Only for its owner", http.StatusOK), s.grownFolder)
 	huma.Register(api, core.Operation("start-again", http.MethodPost, "/devices/{deviceId}/not-back/start", tag, "Start one thing that did not come back after a restart. Needs a computer that allows terminals. Only for its owner", http.StatusNoContent), s.startAgain)
 	huma.Register(api, core.Operation("leave-off", http.MethodPost, "/devices/{deviceId}/not-back/leave", tag, "Miss one thing no longer that did not come back after a restart. Only for the owner of the computer", http.StatusNoContent), s.leaveOff)
 }
