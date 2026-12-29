@@ -15,8 +15,8 @@ import { deletionQuestion } from './entry-text';
 import { groupIdOf, nameOf, type StoredEntry } from './file-entries';
 import { useDeleteFiles } from './file-removal';
 import { useBrowserDownload } from './files-queries';
-import { downloadStore } from './on-device/downloads';
 import { openFilePage } from './page/open-file-page';
+import { fetchesHere } from './transfers/fetch-with-shell';
 import { usePhoneDownload } from './transfers/use-phone-download';
 
 export function openEntry(entryId: string): void {
@@ -94,7 +94,7 @@ export function useEntryMenu(
   const { askAndRemove } = useEntryRemoval(entry);
   const name = nameOf(entry);
   const fetchFiles = async () => {
-    if (!downloadStore) return download({});
+    if (!fetchesHere()) return download({});
     await phone
       .mutateAsync([entry])
       .catch((error: unknown) => showFailure(t`${name} was not downloaded`, error));

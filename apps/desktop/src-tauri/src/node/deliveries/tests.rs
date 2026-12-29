@@ -1,8 +1,10 @@
 use std::{
     fs,
-    net::TcpListener,
+    io::{BufRead, BufReader, Write},
+    net::{TcpListener, TcpStream},
     sync::{Arc, mpsc::channel},
     thread,
+    time::Instant,
 };
 
 use tauri::async_runtime::block_on;
@@ -13,11 +15,16 @@ use crate::{node::sidecar, settings::Settings};
 const PAGE: &str = "main";
 
 fn launch(hub: &str) -> Launch {
-    Launch::deliveries(&Settings {
+    launch_into(hub, None)
+}
+
+fn launch_into(hub: &str, downloads: Option<&Path>) -> Launch {
+    let settings = Settings {
         hub: Some(hub.into()),
         ..Settings::default()
-    })
-    .unwrap()
+    };
+    let downloads = downloads.map(|folder| folder.to_string_lossy().into_owned());
+    Launch::deliveries(&settings, downloads).unwrap()
 }
 
 fn wish(id: &str) -> Wish {
@@ -33,6 +40,19 @@ fn wish(id: &str) -> Wish {
             name: "Trip".into(),
             count: 2,
         }),
+    }
+}
+
+fn order(id: &str) -> Order {
+    Order {
+        id: id.into(),
+        request: "download-1".into(),
+        file_id: "01987654-3210-7000-8000-000000000001".into(),
+        name: "a.txt".into(),
+        size_bytes: 10,
+        sha256: "84d89877f0d4041efb6bf91a16f0248f2fd573e6af05c19f96bedb9f882f7882".into(),
+        folder: None,
+        group: None,
     }
 }
 
@@ -97,10 +117,90 @@ fn the_real_program_understands_the_app() {
     block_on(deliveries.end());
 }
 
+#[test]
+fn a_download_is_asked_for_and_forgotten_in_one_line() {
+    let line = serde_json::to_value(Said::Fetch(&order("one"))).unwrap();
+    assert_eq!(
+        line,
+        serde_json::json!({"fetch": {
+            "id": "one", "request": "download-1", "fileId": "01987654-3210-7000-8000-000000000001",
+            "name": "a.txt", "sizeBytes": 10, "folder": null, "group": null,
+            "sha256": "84d89877f0d4041efb6bf91a16f0248f2fd573e6af05c19f96bedb9f882f7882",
+        }})
+    );
+    let said = Said::Forget {
+        id: "two",
+        request: "download-1",
+    };
+    assert_eq!(
+        serde_json::to_string(&said).unwrap(),
+        r#"{"forget":{"id":"two","request":"download-1"}}"#
+    );
+}
+
+fn answer_from(hub: &TcpListener, content: &[u8], start: usize, end: usize) -> (String, TcpStream) {
+    let (mut caller, _) = hub.accept().unwrap();
+    let mut asked = String::new();
+    let mut lines = BufReader::new(caller.try_clone().unwrap());
+    while !asked.ends_with("\r\n\r\n") {
+        assert!(lines.read_line(&mut asked).unwrap() > 0);
+    }
+    let (last, size) = (content.len() - 1, content.len());
+    let head = format!(
+        "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{last}/{size}\r\n\
+         Content-Length: {}\r\n\r\n",
+        size - start
+    );
+    caller.write_all(head.as_bytes()).unwrap();
+    caller.write_all(&content[start..end]).unwrap();
+    (asked.to_lowercase(), caller)
+}
+
+#[test]
+fn a_download_goes_on_at_its_byte_when_the_app_is_open_again() {
+    let hub = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", hub.local_addr().unwrap());
+    let (home, downloads) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let fetch = |id: &'static str| {
+        let deliveries = Arc::new(Deliveries::new(sidecar()));
+        let launch = launch_into(&address, Some(downloads.path())).at_home_in(home.path());
+        let carrier = Arc::clone(&deliveries);
+        let fetching =
+            thread::spawn(move || block_on(carrier.fetch(launch, PAGE, &order(id), |_| {})));
+        (deliveries, fetching)
+    };
+    let left = || {
+        let files = fs::read_dir(downloads.path()).unwrap();
+        files.map(|file| file.unwrap().path()).collect::<Vec<_>>()
+    };
+
+    let (first, fetching) = fetch("one");
+    let (asked, _caller) = answer_from(&hub, b"0123456789", 0, 6);
+    assert!(asked.contains("range: bytes=0-\r\n"), "{asked}");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !left()
+        .iter()
+        .any(|part| fs::read(part).unwrap() == b"012345")
+    {
+        assert!(Instant::now() < deadline, "the first bytes never came");
+        thread::yield_now();
+    }
+    assert!(first.is_fetching());
+    block_on(first.end());
+    assert!(fetching.join().unwrap().is_err());
+
+    let (second, fetching) = fetch("two");
+    let (asked, _caller) = answer_from(&hub, b"0123456789", 6, 10);
+    assert!(asked.contains("range: bytes=6-\r\n"), "{asked}");
+    assert_eq!(fetching.join().unwrap().unwrap(), "fetched");
+    assert!(!second.is_fetching());
+    assert_eq!(left(), [downloads.path().join("a.txt")]);
+    assert_eq!(fs::read(&left()[0]).unwrap(), b"0123456789");
+    block_on(second.end());
+}
+
 #[cfg(unix)]
 mod scripts {
-    use std::time::Instant;
-
     use tempfile::TempDir;
 
     use super::*;

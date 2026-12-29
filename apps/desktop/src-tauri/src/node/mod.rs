@@ -9,7 +9,7 @@ mod supervisor;
 #[cfg(unix)]
 #[cfg(test)]
 pub use child::install_program;
-pub use deliveries::{Deliveries, Progress, Wish};
+pub use deliveries::{Deliveries, Order, Progress, Wish};
 pub use launch::{Launch, inherited};
 pub use search::{FoundHub, find_hubs};
 pub use supervisor::Supervisor;

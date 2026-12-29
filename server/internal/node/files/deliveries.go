@@ -3,16 +3,9 @@ package files
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
-	"log/slog"
 	"maps"
-	"net/http"
-	"strings"
 	"sync"
 	"time"
-
-	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -20,22 +13,10 @@ import (
 )
 
 const (
-	mostAttempts    = 5
-	restBetween     = 2 * time.Second
 	shortestSetback = 15 * time.Minute
 	longestSetback  = 24 * time.Hour
 	hubSource       = "hub"
 )
-
-var (
-	errGone     = errors.New("the hub does not have the file any more")
-	errNoRange  = errors.New("the hub did not continue at the asked offset")
-	errNoAnswer = errors.New("the hub did not send the file")
-)
-
-type contentSource interface {
-	FileContent(ctx context.Context, fileID string, offset int64) (*http.Response, error)
-}
 
 type setback struct {
 	delay time.Duration
@@ -43,12 +24,10 @@ type setback struct {
 }
 
 type deliveries struct {
+	puller
+
 	reception *reception
-	ledger    *ledger
 	announcer *announcer
-	content   contentSource
-	silent    time.Duration
-	logger    *slog.Logger
 
 	mutex    sync.Mutex
 	setbacks map[string]setback
@@ -124,100 +103,13 @@ func (d *deliveries) fetch(ctx context.Context, file nodelink.WaitingFile) error
 	if d.ledger.has(wanted.key, wanted.sum) || d.ledger.has(wanted.storedAs, wanted.sum) {
 		return nil
 	}
-	name, resumed, err := d.take(ctx, file, wanted)
-	if resumed && errors.Is(err, errDamaged) {
-		d.logger.Warn("start a file again, because what was left of it is damaged", "file", file.FileID)
-		name, _, err = d.take(ctx, file, wanted)
+	pulled, err := d.pull(ctx, file.FileID, file.Name, wanted, func(int64) {})
+	if pulled.received > 0 && (isRefused(err) || errors.Is(err, errGone)) {
+		d.setBack(file.FileID)
 	}
 	if err == nil {
 		d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
-		d.announcer.addFile(d.ledger, wanted.place, arrived{name: name, senderID: file.SenderID, senderName: file.SenderName})
+		d.announcer.addFile(d.ledger, wanted.place, arrived{name: pulled.name, senderID: file.SenderID, senderName: file.SenderName})
 	}
 	return err
-}
-
-func (d *deliveries) take(ctx context.Context, file nodelink.WaitingFile, wanted transfer) (name string, resumed bool, err error) {
-	taken, err := d.ledger.take(ctx, wanted)
-	if err != nil {
-		return "", false, err
-	}
-	resumed = taken.received > 0
-	if err = d.download(ctx, taken, file); err == nil {
-		name, err = taken.keep(file.Name)
-	}
-	if err == nil {
-		return name, resumed, nil
-	}
-	finish := taken.pause
-	if isRefused(err) || errors.Is(err, errGone) {
-		finish = func() error { return taken.giveUp(err) }
-		if taken.received > 0 && (!resumed || !errors.Is(err, errDamaged)) {
-			d.setBack(file.FileID)
-		}
-	}
-	if problem := finish(); problem != nil {
-		d.logger.Warn("put an unfinished file aside", "file", file.FileID, "error", problem)
-	}
-	return "", resumed, err
-}
-
-func (d *deliveries) download(ctx context.Context, taken *part, file nodelink.WaitingFile) error {
-	failures := 0
-	for taken.received < file.SizeBytes {
-		before := taken.received
-		err := d.fetchRest(ctx, taken, file)
-		if ctx.Err() != nil || isRefused(err) || errors.Is(err, errGone) {
-			return err
-		}
-		if taken.received > before {
-			failures = 0
-			continue
-		}
-		failures++
-		if failures == mostAttempts {
-			return errors.Join(errNoAnswer, err)
-		}
-		if !tstime.Sleep(ctx, restBetween) {
-			return ctx.Err()
-		}
-	}
-	return nil
-}
-
-func (d *deliveries) fetchRest(ctx context.Context, taken *part, file nodelink.WaitingFile) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	offset := taken.received
-	response, err := d.content.FileContent(ctx, file.FileID, offset)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode == http.StatusNotFound {
-		return errGone
-	}
-	expected := fmt.Sprintf("bytes %d-%d/%d", offset, file.SizeBytes-1, file.SizeBytes)
-	if response.StatusCode != http.StatusPartialContent {
-		return fmt.Errorf("%w: status %d", errNoRange, response.StatusCode)
-	}
-	if !strings.EqualFold(response.Header.Get("Content-Range"), expected) {
-		return errNoRange
-	}
-	silence := time.AfterFunc(d.silent, cancel)
-	defer silence.Stop()
-	rest := io.LimitReader(response.Body, file.SizeBytes-offset)
-	return taken.copyFrom(noisyReader{body: rest, heard: func() { silence.Reset(d.silent) }})
-}
-
-type noisyReader struct {
-	body  io.Reader
-	heard func()
-}
-
-func (r noisyReader) Read(target []byte) (int, error) {
-	count, err := r.body.Read(target)
-	if count > 0 {
-		r.heard()
-	}
-	return count, err
 }

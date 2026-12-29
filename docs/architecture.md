@@ -17,34 +17,34 @@ There is one server program, `tsyn`. The desktop app carries it without the hub,
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
 - **`tsyn node`** runs on every computer that should do something. It dials the hub. A computer opens a port only on its Tailscale address and only on demand: for a direct file transfer, for a web page that an agent runs, and for synced folders.
 - **`tsyn news`** tells the desktop app what is new, also while its page is closed.
-- **`tsyn deliver`** sends files of the desktop app to phones. It runs only while one is on its way.
+- **`tsyn deliver`** sends files of the desktop app to phones and downloads files for it. It runs only while one is on its way.
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
 Each larger part has a page: what it is made of, what it promises, and what other programs demand of it. What a function does is in the code, and `pnpm map <word>` finds the folders, pages and documents of a part. Why something was chosen is in [decisions.md](decisions.md), and what must stay safe in [security.md](security.md) and [security-of-agents.md](security-of-agents.md).
 
-| Page | About |
-| --- | --- |
-| [words.md](words.md) | which word the app uses for each thing, and which one the code uses |
-| [places.md](architecture/places.md) | which page a part of the app belongs to, and whether it is a sheet, a menu or a screen |
-| [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
-| [devices.md](architecture/devices.md) | devices, places, waking and turning off |
-| [rules.md](architecture/rules.md) | actions that the hub runs when something happens |
-| [saved-commands.md](architecture/saved-commands.md) | what a saved command does while its computer is away |
-| [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
-| [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
-| [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
-| [panel.md](architecture/panel.md) | the small window beside the icon of the desktop app |
-| [files.md](architecture/files.md) | uploads and their way to a device, the search on every computer |
-| [folders.md](architecture/folders.md) | synced folders |
-| [terminals.md](architecture/terminals.md) | terminals and `tmux` |
-| [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, and phones for tests by agents |
-| [agents.md](architecture/agents.md) | sessions of coding agents, their limits and the queue for heavy work |
-| [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
-| [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |
-| [projects.md](architecture/projects.md) | projects, and agents that lead others |
-| [left-for-the-owner.md](architecture/left-for-the-owner.md) | what agents leave to the owner |
-| [operation.md](architecture/operation.md) | installation, backups and how the hub monitors itself |
+| Page                                                        | About                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [words.md](words.md)                                        | which word the app uses for each thing, and which one the code uses                    |
+| [places.md](architecture/places.md)                         | which page a part of the app belongs to, and whether it is a sheet, a menu or a screen |
+| [node-link.md](architecture/node-link.md)                   | the link between hub and computers, updates of `tsyn` and the apps                     |
+| [devices.md](architecture/devices.md)                       | devices, places, waking and turning off                                                |
+| [rules.md](architecture/rules.md)                           | actions that the hub runs when something happens                                       |
+| [saved-commands.md](architecture/saved-commands.md)         | what a saved command does while its computer is away                                   |
+| [notifications.md](architecture/notifications.md)           | notifications that come from phones and computers                                      |
+| [push.md](architecture/push.md)                             | messages that the hub sends, widgets and bubbles                                       |
+| [clipboard.md](architecture/clipboard.md)                   | what is copied on one device and pasted on another                                     |
+| [panel.md](architecture/panel.md)                           | the small window beside the icon of the desktop app                                    |
+| [files.md](architecture/files.md)                           | uploads and their way to a device, the search on every computer                        |
+| [folders.md](architecture/folders.md)                       | synced folders                                                                         |
+| [terminals.md](architecture/terminals.md)                   | terminals and `tmux`                                                                   |
+| [phone-control.md](architecture/phone-control.md)           | ADB, the screen of a phone, and phones for tests by agents                             |
+| [agents.md](architecture/agents.md)                         | sessions of coding agents, their limits and the queue for heavy work                   |
+| [agent-pages.md](architecture/agent-pages.md)               | how the app shows a session and takes messages                                         |
+| [shown-pages.md](architecture/shown-pages.md)               | pages and pictures that an agent shows, and web pages that it runs                     |
+| [projects.md](architecture/projects.md)                     | projects, and agents that lead others                                                  |
+| [left-for-the-owner.md](architecture/left-for-the-owner.md) | what agents leave to the owner                                                         |
+| [operation.md](architecture/operation.md)                   | installation, backups and how the hub monitors itself                                  |
 
 ## How a request travels
 
@@ -65,27 +65,27 @@ The code is in `server/internal`, one folder for each part.
 
 Names that do not say what is inside:
 
-| Package | Job |
-| --- | --- |
-| `accounts`, `load` | the usage limits of the accounts of coding agents, and the limit for agents on a computer |
-| `vitals`, `packages` | CPU, memory, disk and temperature of a computer, and the programs that are installed on it |
-| `programs`, `release`, `installed` | downloads of `tsyn` and the apps, the signature of a release, and where the installed binary is |
-| `backup`, `backups`, `backuplink` | one backup, the schedule of backups, and their copies on other computers |
-| `lockedpage`, `papers` | shows an HTML file without network access, and finds the title of a document |
-| `wording`, `gathering` | texts of the hub in the language of the reader, and one message for many events |
-| `care`, `security`, `audit` | problems that the hub detects, what happened to a device that matters for its security, and who did what |
-| `lookout`, `node/lookout` | which computer watches over the hub, and how that one tells the phones when the hub is away |
-| `apptrials` | which phone tries a new Android app before the others |
-| `devicetools`, `testphones` | what an agent may do with devices, and which phones it may use for tests |
-| `actions` | the list of what an NFC tag or a rule can do |
-| `hubproof`, `node/succession` | how a hub proves on a new server that it is the same one, and how a node believes it |
-| `livetext`, `scrollback` | the text that an agent is still writing, and the last output of a terminal |
-| `secrecy` | finds one-time codes, keys and passwords in a text that must not leave |
-| `node/seat`, `node/bell` | lets only one node work on a computer, and asks a running one for its active work |
-| `node/straight`, `node/room` | the port for direct file transfers, and the free disk space |
-| `node/comeback`, `node/leftovers`, `node/unfinished` | programs after a restart, finished worktrees, and work that was never pushed |
-| `node/throttle`, `node/heavy` | holds agents under a limit, and lets heavy commands wait for each other |
-| `node/agent/crew` | gives an agent the tools of tsynapse |
+| Package                                              | Job                                                                                                      |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `accounts`, `load`                                   | the usage limits of the accounts of coding agents, and the limit for agents on a computer                |
+| `vitals`, `packages`                                 | CPU, memory, disk and temperature of a computer, and the programs that are installed on it               |
+| `programs`, `release`, `installed`                   | downloads of `tsyn` and the apps, the signature of a release, and where the installed binary is          |
+| `backup`, `backups`, `backuplink`                    | one backup, the schedule of backups, and their copies on other computers                                 |
+| `lockedpage`, `papers`                               | shows an HTML file without network access, and finds the title of a document                             |
+| `wording`, `gathering`                               | texts of the hub in the language of the reader, and one message for many events                          |
+| `care`, `security`, `audit`                          | problems that the hub detects, what happened to a device that matters for its security, and who did what |
+| `lookout`, `node/lookout`                            | which computer watches over the hub, and how that one tells the phones when the hub is away              |
+| `apptrials`                                          | which phone tries a new Android app before the others                                                    |
+| `devicetools`, `testphones`                          | what an agent may do with devices, and which phones it may use for tests                                 |
+| `actions`                                            | the list of what an NFC tag or a rule can do                                                             |
+| `hubproof`, `node/succession`                        | how a hub proves on a new server that it is the same one, and how a node believes it                     |
+| `livetext`, `scrollback`                             | the text that an agent is still writing, and the last output of a terminal                               |
+| `secrecy`                                            | finds one-time codes, keys and passwords in a text that must not leave                                   |
+| `node/seat`, `node/bell`                             | lets only one node work on a computer, and asks a running one for its active work                        |
+| `node/straight`, `node/room`                         | the port for direct file transfers, and the free disk space                                              |
+| `node/comeback`, `node/leftovers`, `node/unfinished` | programs after a restart, finished worktrees, and work that was never pushed                             |
+| `node/throttle`, `node/heavy`                        | holds agents under a limit, and lets heavy commands wait for each other                                  |
+| `node/agent/crew`                                    | gives an agent the tools of tsynapse                                                                     |
 
 Folders that end in `test`, `apart` and `until` are only for tests. Folders named `store` are generated by sqlc.
 

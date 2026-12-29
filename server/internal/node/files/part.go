@@ -43,6 +43,7 @@ type part struct {
 	dirty    int64
 	owed     int64
 	ended    bool
+	tell     func(received int64)
 }
 
 func newDigest(state []byte) (resumableHash, error) {
@@ -60,7 +61,7 @@ func newDigest(state []byte) (resumableHash, error) {
 }
 
 func (l *ledger) begin(wanted transfer) (*part, error) {
-	return l.start(wanted, record{Part: partPrefix + rand.Text() + partSuffix}, os.O_CREATE|os.O_EXCL)
+	return l.start(wanted, record{Part: l.folder.newPart()}, os.O_CREATE|os.O_EXCL)
 }
 
 func (l *ledger) resume(ctx context.Context, known record, wanted transfer) (*part, error) {
@@ -153,6 +154,9 @@ func (p *part) Write(content []byte) (int, error) {
 	settled := min(int64(written), p.owed)
 	p.owed -= settled
 	p.ledger.folder.settle(settled)
+	if p.tell != nil {
+		p.tell(p.received)
+	}
 	if err != nil {
 		return written, storageError(err)
 	}

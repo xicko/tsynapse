@@ -16,8 +16,8 @@ import { entryOfFile, groupEntryId } from './file-entries';
 import { deliveryDetails, formatBytes } from './file-facts';
 import { FileRow } from './file-row';
 import { useDeviceName, useFile, useFileGroup } from './files-queries';
-import { downloadStore } from './on-device/downloads';
 import { DownloadActions } from './transfers/download-actions';
+import { fetchesHere } from './transfers/fetch-with-shell';
 import { isRunning } from './transfers/transfer';
 import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
 import { openEntry } from './use-entry-menu';
@@ -107,7 +107,7 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
       <FileRow name={name} mediaType={mediaType} detail={formatBytes(sizeBytes)} whole />
       <FileView key={file.id} file={file} inRow={inRow} />
       <Actions gap={inRow ? '$2' : '$3'} flexWrap={inRow ? 'wrap' : 'nowrap'}>
-        {downloadStore ? (
+        {fetchesHere() ? (
           <PhoneDownload file={file} inRow={inRow} onStarted={onStarted} />
         ) : (
           <BrowserDownload entry={entry} onStarted={onStarted} />

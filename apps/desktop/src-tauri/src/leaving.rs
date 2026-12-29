@@ -37,6 +37,7 @@ pub enum Way {
 struct Held {
     pages: bool,
     downloads: bool,
+    fetches: bool,
 }
 
 #[derive(Default)]
@@ -109,6 +110,7 @@ async fn held_by_pages(app: &AppHandle) -> Held {
     Held {
         pages,
         downloads: app.state::<Downloads>().are_running(),
+        fetches: app.state::<Arc<Desktop>>().deliveries.is_fetching(),
     }
 }
 
@@ -163,6 +165,9 @@ fn with_files(
     }
     if held.downloads {
         ends.push(leaving.downloads.into());
+    }
+    if held.fetches {
+        ends.push(leaving.fetches.into());
     }
     if held.pages {
         ends.push(leaving.pages.into());
@@ -228,7 +233,11 @@ mod tests {
     fn what_a_page_holds_is_named_too() {
         let leaving = &Language::English.words().leaving;
         let named = |pages, downloads| {
-            let held = Held { pages, downloads };
+            let held = Held {
+                pages,
+                downloads,
+                fetches: downloads,
+            };
             with_files(Some(Vec::new()), 0, held, leaving).unwrap()
         };
         assert!(named(false, false).is_empty());
@@ -236,6 +245,7 @@ mod tests {
             named(true, true),
             [
                 "a file is being downloaded",
+                "a download, which goes on when the app is open again",
                 "typed text or an upload in the app"
             ]
         );

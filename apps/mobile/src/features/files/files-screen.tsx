@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Folder, FolderSync, Inbox, Send } from '@tamagui/lucide-icons';
+import { Download, Folder, FolderSync, Inbox, Send } from '@tamagui/lucide-icons';
 import { PageTabs, type PageTab } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -23,6 +23,7 @@ import { useFiles } from './files-queries';
 import type { FileOrder } from './keys';
 import { downloadStore } from './on-device/downloads';
 import { SentTab } from './sent/sent-tab';
+import { fetchesHere } from './transfers/fetch-with-shell';
 import { newsOf, underWay, type FilesTabName } from './transfers/transfer-news';
 import { useTransfers } from './transfers/use-transfers';
 import { useChosenEntries } from './use-chosen-entries';
@@ -31,11 +32,13 @@ import { openEntry } from './use-entry-menu';
 function useFilesTabs(newArrivals: number): readonly PageTab<FilesTabName>[] {
   const sending = underWay(useTransfers()).filter(({ record }) => record.kind === 'upload').length;
   const syncsFolders = !isMissing(useFolders().error);
-  const arrived = { name: 'arrived', label: t`Arrived`, icon: Inbox, count: newArrivals } as const;
+  const arrived = downloadStore
+    ? ({ name: 'arrived', label: t`Arrived`, icon: Inbox, count: newArrivals } as const)
+    : ({ name: 'arrived', label: t`Downloads`, icon: Download } as const);
   const folders = { name: 'folders', label: t`Synced folders`, icon: FolderSync } as const;
   return [
     { name: 'files', label: t`Files`, icon: Folder },
-    ...(downloadStore ? [arrived] : []),
+    ...(fetchesHere() ? [arrived] : []),
     { name: 'sent', label: t`Sent`, icon: Send, count: sending },
     ...(syncsFolders ? [folders] : []),
   ];

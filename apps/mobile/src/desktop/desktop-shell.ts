@@ -128,6 +128,20 @@ export type DeliveryProgress = {
 
 export type DeliveredWay = 'direct' | 'hub' | 'earlier';
 
+export type FetchOrder = {
+  readonly id: string;
+  readonly request: string;
+  readonly fileId: string;
+  readonly name: string;
+  readonly sizeBytes: number;
+  readonly sha256: string;
+  readonly folder?: string | undefined;
+  readonly group?:
+    { readonly key: string; readonly name: string; readonly count: number } | undefined;
+};
+
+export type FetchEnd = 'fetched' | 'gone' | 'damaged' | 'full' | 'shut' | 'away';
+
 export type FoundHub = {
   readonly name: string;
   readonly address: string;
@@ -178,6 +192,12 @@ export type DesktopShell = {
     onProgress: (progress: DeliveryProgress) => void,
   ) => Promise<DeliveredWay>;
   readonly stopDelivery: (id: string) => Promise<void>;
+  readonly fetchFile: (
+    order: FetchOrder,
+    onProgress: (progress: DeliveryProgress) => void,
+  ) => Promise<FetchEnd>;
+  readonly forgetDownload: (id: string, request: string) => Promise<void>;
+  readonly tellDownload: (name: string) => Promise<void>;
   readonly readFileToSend: (id: number, start: number, end: number) => Promise<ArrayBuffer>;
   readonly forgetFilesToSend: (ids: readonly number[]) => Promise<void>;
   readonly ignoreNextCopy: (on: boolean) => Promise<void>;

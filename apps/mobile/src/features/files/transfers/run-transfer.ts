@@ -1,3 +1,5 @@
+import { findShell } from '@/desktop/shell';
+
 import { downloadStore } from '../on-device/downloads';
 import { dropSource, findSource } from '../on-device/sources';
 import { UnreadableFileError } from '../on-device/types';
@@ -5,6 +7,7 @@ import { UnreadableFileError } from '../on-device/types';
 import { discardUpload } from './discard-upload';
 import type { EngineOptions } from './engine';
 import { fetchDownload } from './fetch-download';
+import { fetchWithShell } from './fetch-with-shell';
 import { createPatience, type Alarm } from './patience';
 import { downloadStop, FileNeededError, isGone, isMismatch, uploadStop } from './problems';
 import { forgetTransfer } from './saved-transfers';
@@ -83,15 +86,17 @@ export function createRunner(options: RunnerOptions) {
   }
 
   async function runDownload(job: Job, record: DownloadRecord, signal: AbortSignal) {
-    if (!downloadStore) return;
-    await fetchDownload({
-      ...partsFor(job, signal),
-      record,
-      store: downloadStore,
-      save: (change) => jobs.save(job, change),
-    });
-    jobs.save(job, { finished: true });
-    jobs.show(job, { name: 'finished' });
+    const shell = findShell();
+    const save = (change: Partial<DownloadRecord>) => jobs.save(job, change);
+    if (downloadStore) {
+      await fetchDownload({ ...partsFor(job, signal), record, store: downloadStore, save });
+      save({ finished: true });
+      jobs.show(job, { name: 'finished' });
+    } else if (shell) {
+      await fetchWithShell({ ...partsFor(job, signal), record, shell, save });
+      jobs.forget(job);
+      if (record.group && jobs.isGroupDone(record)) void shell.tellDownload(record.group.name);
+    } else return;
     if (!record.group) onDownloaded(record.name);
     else if (jobs.isGroupDone(record)) onDownloaded(record.group.name);
   }

@@ -21,7 +21,7 @@ import { formatBytes } from './file-facts';
 import { useDeviceName, useFileGroup, useGroupFiles } from './files-queries';
 import { GroupBadge } from './group-badge';
 import { filesByFolder } from './group-folders';
-import { downloadStore } from './on-device/downloads';
+import { fetchesHere } from './transfers/fetch-with-shell';
 import { isRunning } from './transfers/transfer';
 import { usePhoneDownload } from './transfers/use-phone-download';
 import { useTransfers } from './transfers/use-transfers';
@@ -96,7 +96,7 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
         </YStack>
       </XStack>
       <Actions gap={inRow ? '$2' : '$3'} flexWrap={inRow ? 'wrap' : 'nowrap'}>
-        {downloadStore ? (
+        {fetchesHere() ? (
           <PhoneDownload entry={entry} onStarted={onStarted} />
         ) : (
           <BrowserDownload entry={entry} onStarted={onStarted} />

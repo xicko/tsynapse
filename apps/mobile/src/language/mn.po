@@ -2408,6 +2408,10 @@ msgstr "Файл {bytes} хүртэл байж болно. “{name}” түүн
 msgid "A file can have up to 50 MB."
 msgstr "Файл 50 MB хүртэл байж болно."
 
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+msgid "A finished file is in the Downloads folder of this computer."
+msgstr "Татаж дууссан файл энэ компьютерийн Downloads фолдерт байна."
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "A health check counts when its result changes."
 msgstr "Ажиллагааны шалгалтын үр дүн өөрчлөгдсөн үед л шалгалтыг тооцно."
@@ -6918,6 +6922,10 @@ msgstr "Илгээгчээс шууд татаж байна"
 #: apps/mobile/src/features/files/group-details.tsx
 msgid "Downloading…"
 msgstr "Татаж байна…"
+
+#: apps/mobile/src/features/files/files-screen.tsx
+msgid "Downloads"
+msgstr "Таталт"
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "draft"
@@ -12146,6 +12154,10 @@ msgstr "Архивласан зүйл алга"
 msgid "Nothing is at its address"
 msgstr "Хаяг дээр нь юу ч алга"
 
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+msgid "Nothing is being downloaded"
+msgstr "Татаж буй файл алга"
+
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 msgid "Nothing is blocked"
 msgstr "Юу ч блоклоогүй"
@@ -16997,6 +17009,10 @@ msgstr "{app} апп үүнийг {place} дээр авна. Тэнд юу хи�
 msgid "The app can wake it again"
 msgstr "Апп түүнийг дахин асааж чадна"
 
+#: apps/mobile/src/features/files/transfers/problems.ts
+msgid "The app cannot write to the folder for downloads of this computer."
+msgstr "Апп энэ компьютерийн Downloads фолдерт бичиж чадахгүй байна."
+
 #: apps/mobile/src/releases/update-offer.ts
 msgid "The app closes and opens again by itself."
 msgstr "Апп өөрөө хаагдаад дахин нээгдэнэ."
@@ -18448,6 +18464,10 @@ msgstr "Энэ компьютер"
 msgid "This computer · {since}"
 msgstr "Энэ компьютер · {since}"
 
+#: apps/mobile/src/features/files/transfers/problems.ts
+msgid "This computer could not download the file."
+msgstr "Энэ компьютер файлыг татаж чадсангүй."
+
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "This computer does not reach its address. Check the address and the network."
 msgstr "Энэ компьютер хаягт нь холбогдож чадахгүй байна. Хаяг болон сүлжээг шалгана уу."
@@ -18459,6 +18479,10 @@ msgstr "Энэ компьютерт энд харагдаж байгаагаас
 #: apps/mobile/src/features/agents/auto-at-night.ts
 msgid "This computer has no Auto."
 msgstr "Энэ компьютерт Автомат горим алга."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+msgid "This computer has no space for the file. Free some space, then continue."
+msgstr "Энэ компьютерт файлын зай алга. Зай гаргаад үргэлжлүүлнэ үү."
 
 #: apps/mobile/src/features/settings/node-status.tsx
 msgid "This computer is connected by another tsynapse app, to {hub}."

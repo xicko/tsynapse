@@ -314,7 +314,7 @@ func forgetEverything(path string, logger *slog.Logger) error {
 }
 
 func ForgetEverything(logger *slog.Logger) error {
-	path, err := usualArchive()
+	path, err := archiveCalled(arrivals)
 	if err != nil {
 		return err
 	}

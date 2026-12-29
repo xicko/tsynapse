@@ -27,6 +27,13 @@ export class ShortPieceError extends Error {
   }
 }
 
+export class StoppedDownloadError extends Error {
+  constructor(readonly stop: Stop) {
+    super(stop.problem);
+    this.name = 'StoppedDownloadError';
+  }
+}
+
 function statusOf(error: unknown): number | undefined {
   return error instanceof ApiError ? error.status : undefined;
 }
@@ -107,6 +114,18 @@ export const stops = {
     problem: t`This phone has no space for the file. Free some space, then continue.`,
     remedy: 'continue',
   },
+  computerFull: {
+    problem: t`This computer has no space for the file. Free some space, then continue.`,
+    remedy: 'continue',
+  },
+  noDownloadFolder: {
+    problem: t`The app cannot write to the folder for downloads of this computer.`,
+    remedy: 'continue',
+  },
+  notFetched: {
+    problem: t`This computer could not download the file.`,
+    remedy: 'continue',
+  },
 } as const satisfies Record<string, Stop>;
 
 export function uploadStop(error: unknown): Stop {
@@ -119,6 +138,7 @@ export function uploadStop(error: unknown): Stop {
 }
 
 export function downloadStop(error: unknown): Stop {
+  if (error instanceof StoppedDownloadError) return error.stop;
   if (isGone(error)) return stops.fileGone;
   if (error instanceof DamagedDownloadError || error instanceof UnreadableFileError) {
     return stops.damaged;

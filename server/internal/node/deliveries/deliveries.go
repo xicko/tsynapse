@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/applines"
+	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 )
 
@@ -22,8 +23,14 @@ type sender interface {
 	SendTelling(ctx context.Context, parcel send.Parcel, report func(send.Progress)) (send.Way, error)
 }
 
+type Fetcher interface {
+	Fetch(ctx context.Context, order files.Order, tell func(received int64)) files.End
+	Forget(request string) files.End
+}
+
 type desk struct {
 	sender sender
+	fetch  func() (Fetcher, error)
 	app    *applines.Speaker
 	giveUp context.CancelFunc
 	logger *slog.Logger
@@ -34,11 +41,12 @@ type desk struct {
 	open     sync.WaitGroup
 }
 
-func Run(ctx context.Context, sender sender, input io.Reader, output io.Writer, logger *slog.Logger) {
+func Run(ctx context.Context, sender sender, fetch func() (Fetcher, error), input io.Reader, output io.Writer, logger *slog.Logger) {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	d := &desk{
 		sender: sender,
+		fetch:  fetch,
 		app:    applines.NewSpeaker(output),
 		giveUp: stop,
 		logger: logger,
@@ -65,23 +73,31 @@ func (d *desk) hear(ctx context.Context, line said) {
 	if stop, isOpen := d.stops[line.Stop]; isOpen {
 		stop()
 	}
-	if line.Begin == nil || d.isClosed {
-		return
+	switch {
+	case d.isClosed:
+	case line.Begin != nil:
+		d.begin(ctx, line.Begin.ID, func(ctx context.Context) ending { return d.deliver(ctx, *line.Begin) })
+	case line.Fetch != nil:
+		d.begin(ctx, line.Fetch.ID, func(ctx context.Context) ending { return d.download(ctx, *line.Fetch) })
+	case line.Forget != nil:
+		d.begin(ctx, line.Forget.ID, func(context.Context) ending { return d.forget(line.Forget.Request) })
 	}
-	wish := *line.Begin
-	if _, isOpen := d.stops[wish.ID]; isOpen {
-		d.say(endLine{ID: wish.ID, Ended: ending{Problem: running}})
+}
+
+func (d *desk) begin(ctx context.Context, id string, work func(ctx context.Context) ending) {
+	if _, isOpen := d.stops[id]; isOpen {
+		d.say(endLine{ID: id, Ended: ending{Problem: running}})
 		return
 	}
 	ctx, stop := context.WithCancel(ctx)
-	d.stops[wish.ID] = stop
+	d.stops[id] = stop
 	d.open.Go(func() {
 		defer stop()
-		ended := d.deliver(ctx, wish)
+		ended := work(ctx)
 		d.mutex.Lock()
-		delete(d.stops, wish.ID)
+		delete(d.stops, id)
 		d.mutex.Unlock()
-		d.say(endLine{ID: wish.ID, Ended: ended})
+		d.say(endLine{ID: id, Ended: ended})
 	})
 }
 
@@ -91,8 +107,48 @@ func (d *desk) say(line any) {
 	}
 }
 
+func (d *desk) tellerOf(id string) *teller {
+	return &teller{say: func(now progress) { d.say(progressLine{ID: id, Progress: now}) }}
+}
+
+func (d *desk) download(ctx context.Context, order order) ending {
+	fetcher, err := d.fetch()
+	if err != nil {
+		d.logger.Warn("the folder for downloads cannot be used", "error", err)
+		return ending{Fetched: string(files.Shut)}
+	}
+	teller := d.tellerOf(order.ID)
+	end := fetcher.Fetch(ctx, order.files(), func(received int64) {
+		teller.tell(send.Progress{Way: send.Through, Done: received, Size: order.SizeBytes})
+	})
+	if ctx.Err() != nil && end != files.Fetched {
+		return ending{Problem: stopped}
+	}
+	return ending{Fetched: string(end)}
+}
+
+func (d *desk) forget(request string) ending {
+	fetcher, err := d.fetch()
+	if err != nil {
+		return ending{Fetched: string(files.Shut)}
+	}
+	return ending{Fetched: string(fetcher.Forget(request))}
+}
+
+func (o order) files() files.Order {
+	return files.Order{
+		Request:   o.Request,
+		FileID:    o.FileID,
+		Name:      o.Name,
+		SizeBytes: o.SizeBytes,
+		SHA256:    o.SHA256,
+		Folder:    o.Folder,
+		Group:     o.Group,
+	}
+}
+
 func (d *desk) deliver(ctx context.Context, wish wish) ending {
-	teller := &teller{say: func(now progress) { d.say(progressLine{ID: wish.ID, Progress: now}) }}
+	teller := d.tellerOf(wish.ID)
 	way, err := d.sender.SendTelling(ctx, wish.parcel(), teller.tell)
 	if ctx.Err() != nil {
 		return ending{Problem: stopped}

@@ -1,3 +1,4 @@
+import { downloadStore } from '../on-device/downloads';
 import type { SentGroup, Transfer } from './transfer';
 
 export type TransferEntry = {
@@ -37,7 +38,7 @@ export function progressOf(group: SentGroup, transfers: readonly Transfer[]): Gr
     leftBytes += record.sizeBytes - record.doneBytes;
   }
   const finished = transfers.length - left;
-  if (transfers[0]?.record.kind === 'download') {
+  if (downloadStore && transfers[0]?.record.kind === 'download') {
     return { files: finished, doneBytes: Math.max(0, group.sizeBytes - leftBytes) };
   }
   return {

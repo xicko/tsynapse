@@ -173,7 +173,7 @@ func TestTheFolderIsChecked(t *testing.T) {
 		filepath.Join(directory, "missing"): "there is no folder",
 		file:                                "not a folder",
 	} {
-		if _, err := openFolder(configured); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := openFolder(configured, partSuffix); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("openFolder(%q) = %v, want %q", configured, err, want)
 		}
 	}

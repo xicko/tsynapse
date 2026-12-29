@@ -133,13 +133,10 @@ func respond(status int, contentRange string, body io.ReadCloser) *http.Response
 
 func (h *harness) deliveriesFrom(hub *fakeHub) *deliveries {
 	return &deliveries{
+		puller:    puller{ledger: h.ledger, content: hub, silent: usualPatience.silent, logger: h.logger},
 		reception: h.reception,
-		ledger:    h.ledger,
 		announcer: h.announcer,
-		content:   hub,
-		silent:    usualPatience.silent,
 		setbacks:  map[string]setback{},
-		logger:    h.logger,
 	}
 }
 

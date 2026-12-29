@@ -51,7 +51,7 @@ func (e *Executor) Capability() nodelink.Capability {
 }
 
 func (e *Executor) Available(context.Context) error {
-	received, err := openFolder(e.settings.ReceiveDir)
+	received, err := openFolder(e.settings.ReceiveDir, partSuffix)
 	if err != nil {
 		return err
 	}
@@ -83,13 +83,10 @@ func (e *Executor) Available(context.Context) error {
 		arrivals:  map[string]*arrival{},
 	}
 	e.deliveries = &deliveries{
+		puller:    puller{ledger: kept, content: requests, silent: e.patience.silent, logger: e.logger},
 		reception: e.reception,
-		ledger:    kept,
 		announcer: announcer,
-		content:   requests,
-		silent:    e.patience.silent,
 		setbacks:  map[string]setback{},
-		logger:    e.logger,
 	}
 	return nil
 }
@@ -138,7 +135,7 @@ func (e *Executor) archivePath() (string, error) {
 	if e.archive != "" {
 		return e.archive, nil
 	}
-	return usualArchive()
+	return archiveCalled(arrivals)
 }
 
 func (e *Executor) SwitchedOff() {

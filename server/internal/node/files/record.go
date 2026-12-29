@@ -23,6 +23,9 @@ const (
 	recordMode    = 0o600
 	archiveMode   = 0o700
 
+	arrivals  = "files"
+	downloads = "downloads"
+
 	keptDirect = 24 * time.Hour
 	keptForHub = 7 * 24 * time.Hour
 	remembered = 7 * 24 * time.Hour
@@ -96,12 +99,12 @@ func openArchive(path string) (archive, error) {
 	return archive{root: root}, nil
 }
 
-func usualArchive() (string, error) {
+func archiveCalled(name string) (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("find the settings folder: %w", err)
 	}
-	return filepath.Join(base, "tsynapse", "files"), nil
+	return filepath.Join(base, "tsynapse", name), nil
 }
 
 func (a archive) load() ([]record, error) {

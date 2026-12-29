@@ -6,6 +6,7 @@ import type {
   DesktopShell,
   DesktopState,
   Errand,
+  FetchEnd,
   FilesToSend,
   FoundHub,
 } from './desktop-shell';
@@ -66,6 +67,10 @@ const shell: DesktopShell = {
       told: new Channel<DeliveryProgress>(onProgress),
     }),
   stopDelivery: (id) => call('stop_delivery', { id }),
+  fetchFile: (order, onProgress) =>
+    call<FetchEnd>('fetch_file', { order, told: new Channel<DeliveryProgress>(onProgress) }),
+  forgetDownload: (id, request) => call('forget_download', { id, request }),
+  tellDownload: (name) => call('tell_download', { name }),
   readFileToSend: (id, start, end) => call<ArrayBuffer>('read_file_to_send', { id, start, end }),
   forgetFilesToSend: (ids) => call('forget_files_to_send', { ids }),
   ignoreNextCopy: (on) => call('ignore_next_copy', { on }),

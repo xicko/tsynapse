@@ -8,12 +8,17 @@ use tauri::{
 
 use super::App;
 use crate::{
+    desktop::Desktop,
     error::{Error, Result},
-    node::{Launch, Progress, Wish},
+    node::{Launch, Order, Progress, Wish},
+    notify::show,
     to_send::{self, Chosen, Kind, Limits, ToSend},
+    window,
+    words::words,
 };
 
 const COPY: &str = "copy";
+const FETCHED: &str = "fetched";
 
 #[tauri::command]
 pub async fn take_files_to_send(
@@ -78,16 +83,74 @@ pub async fn deliver_file(
     told: Channel<Progress>,
 ) -> Result<String> {
     let page = window.label().to_owned();
+    let launch = launch(&app, &desktop)?;
     let place = move || app.state::<ToSend>().place_of(window.label(), file);
     let path = spawn_blocking(place).await??;
-    let tell = move |progress| {
+    let deliveries = &desktop.deliveries;
+    deliveries
+        .deliver(launch, &page, &wish, &path, telling(told))
+        .await
+}
+
+fn telling(told: Channel<Progress>) -> impl Fn(Progress) + Send + 'static {
+    move |progress| {
         if let Err(error) = told.send(progress) {
             log::warn!("the page did not hear how far a file is: {error}");
         }
-    };
-    let launch = Launch::deliveries(&desktop.settings()).ok_or(Error::NotLinked)?;
+    }
+}
+
+fn launch(app: &AppHandle, desktop: &Desktop) -> Result<Launch> {
+    let downloads = app.path().download_dir().ok();
+    let downloads = downloads.and_then(|folder| folder.into_os_string().into_string().ok());
+    Launch::deliveries(&desktop.settings(), downloads).ok_or(Error::NotLinked)
+}
+
+#[tauri::command]
+pub async fn fetch_file(
+    app: AppHandle,
+    window: WebviewWindow,
+    desktop: App<'_>,
+    order: Order,
+    told: Channel<Progress>,
+) -> Result<String> {
+    let launch = launch(&app, &desktop)?;
     let deliveries = &desktop.deliveries;
-    deliveries.deliver(launch, &page, &wish, &path, tell).await
+    let end = deliveries
+        .fetch(launch, window.label(), &order, telling(told))
+        .await?;
+    if end == FETCHED
+        && let Some(name) = order.alone()
+        && let Err(error) = tell_download(app, name.to_owned())
+    {
+        log::error!("the end of a download could not be shown: {error}");
+    }
+    Ok(end)
+}
+
+#[tauri::command]
+pub async fn forget_download(
+    app: AppHandle,
+    window: WebviewWindow,
+    desktop: App<'_>,
+    id: String,
+    request: String,
+) -> Result<()> {
+    let launch = launch(&app, &desktop)?;
+    let deliveries = &desktop.deliveries;
+    deliveries
+        .forget(launch, window.label(), &id, &request)
+        .await?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn tell_download(app: AppHandle, name: String) -> Result<()> {
+    if window::in_front(&app).is_some() {
+        return Ok(());
+    }
+    let words = &words().download;
+    show(&app, words.finished, &(words.is_there)(&name))
 }
 
 #[tauri::command]

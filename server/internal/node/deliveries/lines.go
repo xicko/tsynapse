@@ -1,8 +1,28 @@
 package deliveries
 
+import "github.com/xicko/tsynapse/server/internal/nodelink"
+
 type said struct {
-	Begin *wish  `json:"begin"`
-	Stop  string `json:"stop"`
+	Begin  *wish   `json:"begin"`
+	Fetch  *order  `json:"fetch"`
+	Forget *forget `json:"forget"`
+	Stop   string  `json:"stop"`
+}
+
+type order struct {
+	ID        string              `json:"id"`
+	Request   string              `json:"request"`
+	FileID    string              `json:"fileId"`
+	Name      string              `json:"name"`
+	SizeBytes int64               `json:"sizeBytes"`
+	SHA256    string              `json:"sha256"`
+	Folder    string              `json:"folder"`
+	Group     *nodelink.FileGroup `json:"group"`
+}
+
+type forget struct {
+	ID      string `json:"id"`
+	Request string `json:"request"`
 }
 
 type wish struct {
@@ -43,6 +63,7 @@ type progressLine struct {
 
 type ending struct {
 	Way     string `json:"way,omitempty"`
+	Fetched string `json:"fetched,omitempty"`
 	Problem string `json:"problem,omitempty"`
 }
 

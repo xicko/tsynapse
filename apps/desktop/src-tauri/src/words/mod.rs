@@ -135,6 +135,7 @@ pub struct Leaving {
     pub ends: &'static str,
     pub sends: fn(usize) -> String,
     pub downloads: &'static str,
+    pub fetches: &'static str,
     pub pages: &'static str,
     pub unchecked: &'static str,
 }

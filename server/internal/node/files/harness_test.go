@@ -88,7 +88,7 @@ func newHarness(t *testing.T) *harness {
 
 func startIn(t *testing.T, directory, state string) *harness {
 	t.Helper()
-	received, err := openFolder(directory)
+	received, err := openFolder(directory, partSuffix)
 	if err != nil {
 		t.Fatal(err)
 	}

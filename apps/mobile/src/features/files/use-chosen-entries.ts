@@ -9,7 +9,7 @@ import { deletionQuestion, filesIn } from './entry-text';
 import { nameOf, type StoredEntry } from './file-entries';
 import { useDeleteFiles } from './file-removal';
 import { useBrowserDownload } from './files-queries';
-import { downloadStore } from './on-device/downloads';
+import { fetchesHere } from './transfers/fetch-with-shell';
 import { usePhoneDownload } from './transfers/use-phone-download';
 
 const betweenDownloads = 400;
@@ -47,7 +47,7 @@ export function useChosenEntries(
   };
   const download = () => {
     selection.clear();
-    if (!downloadStore) {
+    if (!fetchesHere()) {
       void downloadWithBrowser();
       return;
     }

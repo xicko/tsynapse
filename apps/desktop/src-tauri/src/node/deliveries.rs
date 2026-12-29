@@ -38,6 +38,19 @@ pub struct Group {
     count: usize,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Order {
+    id: String,
+    request: String,
+    file_id: String,
+    name: String,
+    size_bytes: u64,
+    sha256: String,
+    folder: Option<String>,
+    group: Option<Group>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
@@ -54,6 +67,11 @@ enum Said<'a> {
         #[serde(flatten)]
         wish: &'a Wish,
     },
+    Fetch(&'a Order),
+    Forget {
+        id: &'a str,
+        request: &'a str,
+    },
     Stop(&'a str),
 }
 
@@ -67,6 +85,7 @@ struct Told {
 #[derive(Deserialize)]
 struct Ending {
     way: Option<String>,
+    fetched: Option<String>,
     problem: Option<String>,
 }
 
@@ -92,6 +111,7 @@ enum Word {
 pub struct Deliveries {
     words: mpsc::UnboundedSender<Word>,
     under_way: AtomicUsize,
+    fetching: AtomicUsize,
 }
 
 struct UnderWay<'a>(&'a AtomicUsize);
@@ -109,6 +129,12 @@ impl Drop for UnderWay<'_> {
     }
 }
 
+impl Order {
+    pub fn alone(&self) -> Option<&str> {
+        self.group.is_none().then_some(&self.name)
+    }
+}
+
 impl Deliveries {
     pub fn new(binary: PathBuf) -> Self {
         let (words, said) = mpsc::unbounded_channel();
@@ -122,6 +148,7 @@ impl Deliveries {
         Self {
             words,
             under_way: AtomicUsize::new(0),
+            fetching: AtomicUsize::new(0),
         }
     }
 
@@ -134,13 +161,42 @@ impl Deliveries {
         tell: impl Fn(Progress) + Send + 'static,
     ) -> Outcome {
         let _under_way = UnderWay::begin(&self.under_way);
-        let line = serde_json::to_string(&Said::Begin { path, wish })
-            .map_err(|error| Error::NotDelivered(error.to_string()))?;
+        let said = Said::Begin { path, wish };
+        self.begin(launch, page, &wish.id, &said, tell).await
+    }
+
+    pub async fn fetch(
+        &self,
+        launch: Launch,
+        page: &str,
+        order: &Order,
+        tell: impl Fn(Progress) + Send + 'static,
+    ) -> Outcome {
+        let _fetching = UnderWay::begin(&self.fetching);
+        let said = Said::Fetch(order);
+        self.begin(launch, page, &order.id, &said, tell).await
+    }
+
+    pub async fn forget(&self, launch: Launch, page: &str, id: &str, request: &str) -> Outcome {
+        let said = Said::Forget { id, request };
+        self.begin(launch, page, id, &said, |_| {}).await
+    }
+
+    async fn begin(
+        &self,
+        launch: Launch,
+        page: &str,
+        id: &str,
+        said: &Said<'_>,
+        tell: impl Fn(Progress) + Send + 'static,
+    ) -> Outcome {
+        let line =
+            serde_json::to_string(said).map_err(|error| Error::NotDelivered(error.to_string()))?;
         let (end, ended) = oneshot::channel();
         self.say(Word::Begin(Box::new(Delivery {
             launch,
             page: page.to_owned(),
-            id: wish.id.clone(),
+            id: id.to_owned(),
             line,
             tell: Box::new(tell),
             end,
@@ -152,6 +208,10 @@ impl Deliveries {
 
     pub fn under_way(&self) -> usize {
         self.under_way.load(Ordering::SeqCst)
+    }
+
+    pub fn is_fetching(&self) -> bool {
+        self.fetching.load(Ordering::SeqCst) > 0
     }
 
     pub fn stop(&self, id: String) {
@@ -288,10 +348,16 @@ fn hear(open: &mut HashMap<String, Box<Delivery>>, line: &str) {
     if let (Some(progress), Some(delivery)) = (told.progress, open.get(&told.id)) {
         (delivery.tell)(progress);
     }
-    if let Some(Ending { way, problem }) = told.ended
+    if let Some(Ending {
+        way,
+        fetched,
+        problem,
+    }) = told.ended
         && let Some(delivery) = open.remove(&told.id)
     {
-        let outcome = way.ok_or_else(|| Error::NotDelivered(problem.unwrap_or_default()));
+        let outcome = way
+            .or(fetched)
+            .ok_or_else(|| Error::NotDelivered(problem.unwrap_or_default()));
         let _ = delivery.end.send(outcome);
     }
 }

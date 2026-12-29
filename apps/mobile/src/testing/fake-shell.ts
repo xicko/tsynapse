@@ -6,6 +6,8 @@ import type {
   DesktopShell,
   DesktopState,
   Errand,
+  FetchEnd,
+  FetchOrder,
   FilesToSend,
   FileWish,
   KindOfChoice,
@@ -26,6 +28,7 @@ type Answering =
   | 'chooseFilesToSend'
   | 'beginCopy'
   | 'deliverFile'
+  | 'fetchFile'
   | 'readFileToSend';
 type ActionName = Exclude<keyof DesktopShell, Answering>;
 
@@ -94,6 +97,11 @@ function createShell(): jest.Mocked<DesktopShell> {
         Promise.resolve<DeliveredWay>('direct'),
     ),
     stopDelivery: jest.fn((_id: string) => Promise.resolve()),
+    fetchFile: jest.fn((_order: FetchOrder, _onProgress: (progress: DeliveryProgress) => void) =>
+      Promise.resolve<FetchEnd>('fetched'),
+    ),
+    forgetDownload: jest.fn((_id: string, _request: string) => Promise.resolve()),
+    tellDownload: jest.fn((_name: string) => Promise.resolve()),
     readFileToSend: jest.fn((_id: number, _start: number, _end: number) =>
       Promise.resolve(new ArrayBuffer(0)),
     ),

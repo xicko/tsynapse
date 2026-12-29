@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/licenses"
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node/deliveries"
+	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 	"github.com/xicko/tsynapse/server/internal/node/send"
@@ -32,7 +34,7 @@ Usage:
   tsyn hub            run the hub
   tsyn node           run a node that links this computer to the hub
   tsyn news           print what is new from other devices, for the desktop app
-  tsyn deliver        send what the desktop app hands over, for the desktop app
+  tsyn deliver        send and download files for the desktop app
   tsyn send           send files to a device, or to all of them
   tsyn copy           share a text with the clipboards of all your devices
   tsyn paste          print what was copied last on any of them
@@ -158,7 +160,16 @@ func runDeliver(ctx context.Context, input io.Reader, output io.Writer) error {
 	if err != nil {
 		return err
 	}
-	deliveries.Run(ctx, sender, input, output, logger)
+	var opened *files.Fetcher
+	open := sync.OnceValues(func() (deliveries.Fetcher, error) {
+		var err error
+		opened, err = files.OpenFetcher(settings, logger)
+		return opened, err
+	})
+	deliveries.Run(ctx, sender, open, input, output, logger)
+	if opened != nil {
+		opened.Close()
+	}
 	return nil
 }
 

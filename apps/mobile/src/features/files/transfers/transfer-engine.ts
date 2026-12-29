@@ -1,3 +1,5 @@
+import { findShell } from '@/desktop/shell';
+
 import { downloadStore } from '../on-device/downloads';
 import { dropUnknownSources } from '../on-device/sources';
 import { openTabClaims } from '../on-device/tab-claims';
@@ -9,6 +11,7 @@ import {
   type EngineOptions,
   type TransferEngine,
 } from './engine';
+import { forgetInShell } from './fetch-with-shell';
 import { createAlarm } from './patience';
 import { anotherFile } from './problems';
 import { createRunner } from './run-transfer';
@@ -148,7 +151,9 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       jobs.forget(job);
       return;
     }
-    if (job.transfer.record.kind === 'upload') {
+    const { record } = job.transfer;
+    const shell = findShell();
+    if (record.kind === 'upload') {
       jobs.save(job, { cancelled: true });
       run(job);
       await job.run?.ended;
@@ -157,7 +162,8 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     jobs.forget(job);
     job.run?.controller.abort();
     await job.run?.ended;
-    downloadStore?.drop(job.transfer.record.id);
+    downloadStore?.drop(record.id);
+    if (shell) await forgetInShell(shell, record);
   }
 
   return {

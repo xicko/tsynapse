@@ -27,15 +27,15 @@ The content is stored on the disk of the hub in `TSYN_FILES_DIR`, the metadata i
 
 ## To a computer
 
-| From | To | How |
-| --- | --- | --- |
-| any app | an online computer that receives files | directly, otherwise through the hub |
-| any app | such a computer that is offline | the hub stores the file for it |
-| a page opened over https | a computer | through the hub, because a browser blocks requests of such a page to an http address |
-| a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that receives files | directly, otherwise through the hub |
-| the desktop app | such a phone | directly, otherwise through the hub |
-| any other app, and a page | such a phone | through the hub, which wakes the phone |
-| any device | every device | through the hub, and each device downloads it manually |
+| From                                                      | To                                     | How                                                                                  |
+| --------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
+| any app                                                   | an online computer that receives files | directly, otherwise through the hub                                                  |
+| any app                                                   | such a computer that is offline        | the hub stores the file for it                                                       |
+| a page opened over https                                  | a computer                             | through the hub, because a browser blocks requests of such a page to an http address |
+| a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that receives files   | directly, otherwise through the hub                                                  |
+| the desktop app                                           | such a phone                           | directly, otherwise through the hub                                                  |
+| any other app, and a page                                 | such a phone                           | through the hub, which wakes the phone                                               |
+| any device                                                | every device                           | through the hub, and each device downloads it manually                               |
 
 **Direct transfer to a computer:** the hub sets up the connection. It tells the node who will send what, and gives the sender the address, an ID and two keys, one that authenticates the sender and one that authenticates the computer. The port of the computer is only open during the transfer. The content never passes through the hub.
 
@@ -57,6 +57,16 @@ For all transfers to a computer:
 - **An undelivered file is never deleted silently.** It is kept for 30 days. Every device gets a message a day before and when it is deleted.
 - **Received files** are listed for 30 days, without content.
 
+## Downloads of the desktop app
+
+The page passes the ID, the name, the size and the SHA-256 of a file to the app, and `tsyn deliver` downloads it into the folder for downloads of the system.
+
+- **A download resumes at its last byte** after a pause, a crash or a restart of the app. The part, the offset and the state of the hash are saved every 64 MB and when the program ends. The page keeps the list of its downloads and asks for them again when it opens.
+- **The part is a hidden file** next to the finished one, `.tsynapse-….download`. A cancelled download removes it at once, and one that nobody continues is removed by the next download after 7 days. The node uses another ending, so neither removes the files of the other, also in the same folder.
+- **A group arrives as a folder,** and each of its files resumes separately. A browser still downloads it as a zip, which cannot resume.
+- **A running download keeps the page open** while the window is hidden. If the hub is offline for longer than 10 minutes, the hidden page closes and the download continues when the window opens again.
+- **Before the app quits,** it names a running download. An update on its own waits for its end.
+
 ## On a phone
 
 - **Android transfers files in the native module,** also while the app is closed. The app only shows its state. The engine needs a host: the visible app, a user-initiated job (Android 14 and newer) or a worker.
@@ -72,12 +82,12 @@ For all transfers to a computer:
 
 The app asks each computer that is online. `node/filesearch` queries the existing index of the system on demand, and the hub stores neither queries nor names.
 
-| System | Index | Limitation |
-| --- | --- | --- |
-| macOS | Spotlight, with `mdfind` | |
-| Windows | Windows Search | folders that Windows does not index |
-| Linux | `plocate` or `locate` | files that are newer than the index, which is updated once a day |
-| if these do not respond or find nothing | a scan of the home folder for 3 seconds | everything outside of it |
+| System                                  | Index                                   | Limitation                                                       |
+| --------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
+| macOS                                   | Spotlight, with `mdfind`                |                                                                  |
+| Windows                                 | Windows Search                          | folders that Windows does not index                              |
+| Linux                                   | `plocate` or `locate`                   | files that are newer than the index, which is updated once a day |
+| if these do not respond or find nothing | a scan of the home folder for 3 seconds | everything outside of it                                         |
 
 **macOS must not show a permission dialog that nobody sees.** Without full disk access for `tsyn`, the node excludes the folders for which macOS would ask.
 

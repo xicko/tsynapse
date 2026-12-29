@@ -17,10 +17,11 @@ import (
 )
 
 const (
-	partPrefix    = ".tsynapse-"
-	partSuffix    = ".part"
-	largestFile   = 64 << 30
-	reservedBytes = 1 << 30
+	partPrefix     = ".tsynapse-"
+	partSuffix     = ".part"
+	downloadSuffix = ".download"
+	largestFile    = 64 << 30
+	reservedBytes  = 1 << 30
 )
 
 var (
@@ -48,6 +49,7 @@ func describe(err error) string {
 
 type folder struct {
 	path       string
+	suffix     string
 	measure    func(directory string) (diskspace.Space, error)
 	flushEvery int64
 	arriving   *atomic.Int64
@@ -56,7 +58,7 @@ type folder struct {
 	promised int64
 }
 
-func openFolder(configured string) (*folder, error) {
+func openFolder(configured, suffix string) (*folder, error) {
 	if strings.TrimSpace(configured) == "" {
 		return nil, errNoFolder
 	}
@@ -64,15 +66,19 @@ func openFolder(configured string) (*folder, error) {
 	if err != nil {
 		return nil, fmt.Errorf("TSYN_RECEIVE_DIR: %w", err)
 	}
-	opened := &folder{path: path, measure: diskspace.Measure, flushEvery: flushEvery, arriving: new(atomic.Int64)}
+	opened := &folder{path: path, suffix: suffix, measure: diskspace.Measure, flushEvery: flushEvery, arriving: new(atomic.Int64)}
 	if err := opened.probe(); err != nil {
 		return nil, fmt.Errorf("TSYN_RECEIVE_DIR: %w", err)
 	}
 	return opened, nil
 }
 
+func (f *folder) newPart() string {
+	return partPrefix + rand.Text() + f.suffix
+}
+
 func (f *folder) probe() error {
-	name := partPrefix + rand.Text() + partSuffix
+	name := f.newPart()
 	root, file, err := f.open(name, os.O_CREATE|os.O_EXCL, 0)
 	if err != nil {
 		return err
@@ -138,7 +144,7 @@ func (f *folder) tidy(wanted map[string]bool) error {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if !entry.Type().IsRegular() || !isPart(name) || wanted[name] {
+		if !entry.Type().IsRegular() || !isPart(name) || !strings.HasSuffix(name, f.suffix) || wanted[name] {
 			continue
 		}
 		if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -149,7 +155,7 @@ func (f *folder) tidy(wanted map[string]bool) error {
 }
 
 func isPart(name string) bool {
-	return strings.HasPrefix(name, partPrefix) && strings.HasSuffix(name, partSuffix)
+	return strings.HasPrefix(name, partPrefix) && (strings.HasSuffix(name, partSuffix) || strings.HasSuffix(name, downloadSuffix))
 }
 
 func removePart(directory, name string) error {

@@ -147,6 +147,7 @@ pub const ENGLISH: Words = Words {
             _ => format!("{files} files are being sent"),
         },
         downloads: "a file is being downloaded",
+        fetches: "a download, which goes on when the app is open again",
         pages: "typed text or an upload in the app",
         unchecked: "What runs on this computer could not be checked. Agents, terminals and \
                     transfers end.",

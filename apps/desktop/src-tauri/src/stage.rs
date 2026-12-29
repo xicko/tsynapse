@@ -156,7 +156,9 @@ pub async fn in_use(app: &AppHandle) -> Option<Reason> {
 }
 
 pub async fn holds_something(app: &AppHandle, window: &WebviewWindow) -> bool {
-    app.state::<Downloads>().are_running() || !may_leave(window).await
+    app.state::<Downloads>().are_running()
+        || app.state::<Arc<Desktop>>().deliveries.is_fetching()
+        || !may_leave(window).await
 }
 
 pub async fn may_leave(window: &WebviewWindow) -> bool {

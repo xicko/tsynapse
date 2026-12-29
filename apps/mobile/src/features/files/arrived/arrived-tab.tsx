@@ -16,6 +16,7 @@ import { useMovingRows } from '@/queries/use-moving-rows';
 import { useNow } from '@/time/use-now';
 
 import { ListCaption } from '../list-caption';
+import { downloadStore } from '../on-device/downloads';
 import { useTransferListRows, type TransferListRow } from '../transfers/transfer-list-rows';
 import type { Transfer } from '../transfers/transfer';
 import { useTransfers } from '../transfers/use-transfers';
@@ -81,10 +82,17 @@ export function ArrivedTab() {
           ) : undefined
         }
         ListEmptyComponent={
-          <EmptyPage
-            title={t`Nothing arrived`}
-            message={t`Files that were sent to this device, or that you download here, are listed here.`}
-          />
+          downloadStore ? (
+            <EmptyPage
+              title={t`Nothing arrived`}
+              message={t`Files that were sent to this device, or that you download here, are listed here.`}
+            />
+          ) : (
+            <EmptyPage
+              title={t`Nothing is being downloaded`}
+              message={t`A finished file is in the Downloads folder of this computer.`}
+            />
+          )
         }
         renderItem={({ item: { key, row, moves } }) => (
           <MovingRowView moves={moves} onClosed={() => markClosed(key)}>

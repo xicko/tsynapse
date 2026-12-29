@@ -8,11 +8,14 @@ import (
 	"io"
 	"log/slog"
 	"reflect"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/send"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -37,12 +40,35 @@ type app struct {
 
 func start(t *testing.T, sender fakeSender) *app {
 	t.Helper()
+	return startWith(t, sender, noDownloads)
+}
+
+func noDownloads() (Fetcher, error) {
+	return nil, errors.New("there is no folder for downloads")
+}
+
+type fakeFetcher struct {
+	fetch     func(ctx context.Context, order files.Order, tell func(int64)) files.End
+	forgotten []string
+}
+
+func (f *fakeFetcher) Fetch(ctx context.Context, order files.Order, tell func(int64)) files.End {
+	return f.fetch(ctx, order, tell)
+}
+
+func (f *fakeFetcher) Forget(request string) files.End {
+	f.forgotten = append(f.forgotten, request)
+	return files.Forgotten
+}
+
+func startWith(t *testing.T, sender fakeSender, fetch func() (Fetcher, error)) *app {
+	t.Helper()
 	input, said := io.Pipe()
 	told, output := io.Pipe()
 	a := &app{t: t, input: said, lines: bufio.NewScanner(told), ended: make(chan struct{})}
 	go func() {
 		defer close(a.ended)
-		Run(t.Context(), sender, input, output, slog.New(slog.DiscardHandler))
+		Run(t.Context(), sender, fetch, input, output, slog.New(slog.DiscardHandler))
 		_ = output.Close()
 	}()
 	return a
@@ -200,7 +226,7 @@ func TestNothingIsLeftWhenTheProgramEndsAsAFileBegins(t *testing.T) {
 			_ = said.Close()
 		}()
 		go end()
-		Run(ctx, sender, input, io.Discard, slog.New(slog.DiscardHandler))
+		Run(ctx, sender, noDownloads, input, io.Discard, slog.New(slog.DiscardHandler))
 		if left != 0 {
 			t.Fatal("a file is still on its way")
 		}
@@ -222,4 +248,51 @@ func TestQuickProgressIsToldAFewTimesASecond(t *testing.T) {
 			t.Fatalf("told %d times: %+v", len(told), told)
 		}
 	})
+}
+
+func TestAFileIsDownloadedAsTheAppSays(t *testing.T) {
+	t.Parallel()
+	var asked files.Order
+	fetcher := &fakeFetcher{fetch: func(ctx context.Context, order files.Order, tell func(int64)) files.End {
+		if order.FileID == "f2" {
+			<-ctx.Done()
+			return files.Away
+		}
+		asked = order
+		tell(4)
+		tell(9)
+		return files.Fetched
+	}}
+	app := startWith(t, nil, func() (Fetcher, error) { return fetcher, nil })
+	app.say(`{"fetch":{"id":"one","request":"r1","fileId":"f1","name":"a.jpg","sizeBytes":9,"sha256":"5e","folder":"day","group":{"key":"k","name":"Trip","count":2}}}`)
+	for _, done := range []int64{4, 9} {
+		if line := app.hears(); line.ID != "one" || line.Progress == nil || *line.Progress != (progress{Step: through, DoneBytes: done}) {
+			t.Fatalf("heard %+v, want %d bytes", line, done)
+		}
+	}
+	app.hearsEnd("one", ending{Fetched: "fetched"})
+	want := files.Order{
+		Request: "r1", FileID: "f1", Name: "a.jpg", SizeBytes: 9, SHA256: "5e", Folder: "day",
+		Group: &nodelink.FileGroup{Key: "k", Name: "Trip", Count: 2},
+	}
+	if !reflect.DeepEqual(asked, want) {
+		t.Fatalf("asked for %+v, want %+v", asked, want)
+	}
+	app.say(`{"fetch":{"id":"two","fileId":"f2"}}`)
+	app.say(`{"stop":"two"}`)
+	app.hearsEnd("two", ending{Problem: stopped})
+	app.say(`{"forget":{"id":"three","request":"r2"}}`)
+	app.hearsEnd("three", ending{Fetched: "forgotten"})
+	app.leave()
+	if !slices.Equal(fetcher.forgotten, []string{"r2"}) {
+		t.Fatalf("forgot %q", fetcher.forgotten)
+	}
+}
+
+func TestADownloadWithoutAFolderSaysSo(t *testing.T) {
+	t.Parallel()
+	app := start(t, nil)
+	app.say(`{"fetch":{"id":"one"}}`)
+	app.hearsEnd("one", ending{Fetched: "shut"})
+	app.leave()
 }

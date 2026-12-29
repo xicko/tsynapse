@@ -45,9 +45,12 @@ impl Launch {
         })
     }
 
-    pub fn deliveries(settings: &Settings) -> Option<Self> {
+    pub fn deliveries(settings: &Settings, downloads: Option<String>) -> Option<Self> {
         let hub = settings.hub.clone()?;
-        Some(Self::new("deliver", hub, agreed_device(settings), None))
+        Some(Self {
+            receive_folder: downloads,
+            ..Self::new("deliver", hub, agreed_device(settings), None)
+        })
     }
 
     fn new(
