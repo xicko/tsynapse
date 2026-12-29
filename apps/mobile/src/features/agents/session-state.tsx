@@ -45,7 +45,7 @@ function idleState({ background = 0, role, loops = [] }: AgentSession, now: numb
   const idle = role === 'worker' ? rests : states.idle;
   const goingOn =
     background > 0 && plural(background, { one: '# task runs on', other: '# tasks run on' });
-  const label = [idle.label, goingOn, nextRound(loops, now)].filter(Boolean).join(', ');
+  const label = [nextRound(loops, now) ?? idle.label, goingOn].filter(Boolean).join(', ');
   return { ...idle, label };
 }
 

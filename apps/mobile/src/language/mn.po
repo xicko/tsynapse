@@ -11314,8 +11314,8 @@ msgid "Next request ({count} wait)"
 msgstr "Дараагийн хүсэлт ({count} хүлээж байна)"
 
 #: apps/mobile/src/features/agents/loops/loop-words.ts
-msgid "next round at {comingTime}"
-msgstr "дараагийн удаа нь {comingTime}"
+msgid "Next round at {comingTime}"
+msgstr "Дараагийн удаа нь {comingTime}"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Next run: {time}"

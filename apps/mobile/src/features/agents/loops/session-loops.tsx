@@ -86,7 +86,7 @@ function LoopRow({ loop, sessionId, isAlone }: StopButtonProps & { readonly isAl
 
 function LoopList({ sessionId, loops }: LoopsProps) {
   return (
-    <PageColumn kind="text" role="list" pr="$2" pb="$3" gap="$2">
+    <PageColumn kind="text" role="list" pr="$2" pt="$2" pb="$3" gap="$3">
       {loops.map((loop) => (
         <LoopRow key={loop.id} sessionId={sessionId} loop={loop} isAlone={loops.length === 1} />
       ))}

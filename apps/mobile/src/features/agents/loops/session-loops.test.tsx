@@ -32,6 +32,7 @@ async function openWith(loops: AgentSession['loops']) {
 
 test('a session shows what repeats and when next, on every device at once', async () => {
   const session = await openWith([build, tests]);
+  expect(await screen.findByText(`Next round at ${at(build.nextAt)}`)).toBeOnTheScreen();
   fireEvent.press(
     await button(`Show the loops. 2 loops, next at ${at(build.nextAt)}: Look at the build`),
   );

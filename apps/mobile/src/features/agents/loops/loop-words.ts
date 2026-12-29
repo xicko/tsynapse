@@ -21,7 +21,7 @@ export function whenNext({ nextAt }: Loop, now: number): string {
 
 export function nextRound([first]: readonly Loop[], now: number): string | undefined {
   if (!first?.nextAt || Date.parse(first.nextAt) <= now) return undefined;
-  return t`next round at ${{ comingTime: comingTime(first.nextAt, now) }}`;
+  return t`Next round at ${{ comingTime: comingTime(first.nextAt, now) }}`;
 }
 
 export function loopsInShort(loops: readonly Loop[]): string {
