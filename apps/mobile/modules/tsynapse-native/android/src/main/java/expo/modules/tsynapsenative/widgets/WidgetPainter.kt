@@ -15,7 +15,12 @@ import expo.modules.tsynapsenative.push.openAppIntent
 private const val HEADER_HEIGHT = 60f
 private const val ROW_HEIGHT = 48f
 private const val NOTE_HEIGHT = 32f
+private const val AROUND_NOTE = 6f
+private const val TITLE_HEIGHT = 48f
+private const val NOTE_LINE = 17f
+private const val TITLE_LINE = 19f
 private const val WIDE = 220f
+private const val ROOM_FOR_TITLE_AND_SUMMARY = 200f
 private const val TWO_LINES = 37f
 private const val AROUND_LINES = 10f
 
@@ -65,7 +70,7 @@ internal class WidgetPainter(
     val takenAt = (state as? WidgetState.Known)?.listing?.takenAt?.takeIf { it > 0 }
     return layout(R.layout.tsynapse_widget).apply {
       setTextViewText(R.id.tsynapse_widget_title, text(title))
-      setTextViewText(R.id.tsynapse_widget_time, takenAt?.takeIf { size.width >= WIDE }?.let(::clock).orEmpty())
+      setTextViewText(R.id.tsynapse_widget_time, takenAt?.takeIf { widthForWords(size) >= WIDE }?.let(::clock).orEmpty())
       setOnClickPendingIntent(R.id.tsynapse_widget_refresh, refreshIntent(context, source))
       setOnClickPendingIntent(android.R.id.background, openAppIntent(context, "widget-$source", pageOf(source)))
     }
@@ -90,13 +95,37 @@ internal class WidgetPainter(
       hidden > 0 && shown.isNotEmpty() -> text(R.string.tsynapse_widget_more, hidden)
       else -> null
     }
-    if (problem != null && room < NOTE_HEIGHT) setTextViewText(R.id.tsynapse_widget_summary, problem)
     removeAllViews(R.id.tsynapse_widget_rows)
     shown.forEach { addView(R.id.tsynapse_widget_rows, it) }
-    setTextViewText(R.id.tsynapse_widget_note, note)
-    setViewVisibility(R.id.tsynapse_widget_note, if (note == null) View.GONE else View.VISIBLE)
+    when {
+      note == null -> setViewVisibility(R.id.tsynapse_widget_note, View.GONE)
+
+      room < NOTE_HEIGHT -> sayInTheHeader(note, size)
+
+      else -> {
+        show(R.id.tsynapse_widget_note, note)
+        setInt(R.id.tsynapse_widget_note, "setMaxLines", linesIn(room - shown.size * rowHeight - AROUND_NOTE, NOTE_LINE))
+      }
+    }
     return this
   }
+
+  internal fun RemoteViews.sayInTheHeader(words: String, size: SizeF) {
+    setViewVisibility(R.id.tsynapse_widget_note, View.GONE)
+    if (hasRoomForSummary(size)) {
+      setTextViewText(R.id.tsynapse_widget_summary, words)
+    } else {
+      setTextViewText(R.id.tsynapse_widget_title, words)
+      setInt(R.id.tsynapse_widget_title, "setMaxLines", linesIn(TITLE_HEIGHT, TITLE_LINE))
+    }
+  }
+
+  internal fun hasRoomForSummary(size: SizeF): Boolean = widthForWords(size) >= ROOM_FOR_TITLE_AND_SUMMARY
+
+  internal fun widthForWords(size: SizeF): Float = size.width / maxOf(1f, context.resources.configuration.fontScale)
+
+  private fun linesIn(height: Float, line: Float): Int =
+    (height / (line * context.resources.configuration.fontScale)).toInt().coerceIn(1, 2)
 
   private fun problemOf(state: WidgetState): String? = when (state) {
     WidgetState.NoHub -> text(R.string.tsynapse_widget_no_hub)

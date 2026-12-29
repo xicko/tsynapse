@@ -16,7 +16,7 @@ import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.testing.context
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,6 +42,7 @@ private const val PRESSED_EASILY = 48
 class WidgetPicturesTest {
   private val now = System.currentTimeMillis()
   private val folder = File("build/outputs/widget-pictures").apply { mkdirs() }
+  private val problems = mutableListOf<String>()
 
   private val agents = listOf(
     agent("Fix the login page", "laptop", minutes = 3, waits = true),
@@ -70,7 +71,7 @@ class WidgetPicturesTest {
     )
   }
 
-  private fun everywhere(name: String, paint: (WidgetPainter, SizeF) -> Map<String, RemoteViews>) =
+  private fun everywhere(name: String, paint: (WidgetPainter, SizeF) -> Map<String, RemoteViews>) {
     looks.forEach { (look, qualifiers) ->
       listOf(1f, 1.5f).forEach { fontScale ->
         RuntimeEnvironment.setQualifiers(qualifiers)
@@ -84,6 +85,12 @@ class WidgetPicturesTest {
         }
       }
     }
+    assertEquals(emptyList<String>(), problems)
+  }
+
+  private fun expect(isRight: Boolean, problem: String) {
+    if (!isRight) problems += problem
+  }
 
   private fun draw(views: RemoteViews, size: SizeF, name: String) {
     val density = context.resources.displayMetrics.density
@@ -101,12 +108,12 @@ class WidgetPicturesTest {
   private fun ViewGroup.check(name: String, density: Float) {
     (0 until childCount).map(::getChildAt).filter { it.visibility == View.VISIBLE }.forEach { child ->
       val what = "$name: ${describe(child)}"
-      assertTrue("$what leaves its place", child.left >= 0 && child.right <= width && child.top >= 0 && child.bottom <= height)
+      expect(child.left >= 0 && child.right <= width && child.top >= 0 && child.bottom <= height, "$what leaves its place")
       if (child is TextView && child.text.isNotEmpty()) {
-        assertTrue("$what is cut", child.width > 0 && (child.layout?.height ?: 0) <= child.height)
+        expect(child.width > 0 && (child.layout?.height ?: 0) <= child.height, "$what is cut")
       }
       if (child is ImageView && child.hasOnClickListeners()) {
-        assertTrue("$what is too small to press", child.width >= PRESSED_EASILY * density && child.height >= PRESSED_EASILY * density)
+        expect(child.width >= PRESSED_EASILY * density && child.height >= PRESSED_EASILY * density, "$what is too small to press")
       }
       if (child is ViewGroup) child.check(name, density)
     }

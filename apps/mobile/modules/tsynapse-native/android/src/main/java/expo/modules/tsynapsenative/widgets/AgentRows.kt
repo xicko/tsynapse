@@ -6,7 +6,6 @@ import android.widget.RemoteViews
 import expo.modules.tsynapsenative.R
 
 private const val ROOM_FOR_TWO_BUTTONS = 220f
-private const val ROOM_FOR_TITLE_AND_SUMMARY = 200f
 private const val ROOM_FOR_A_BUTTON = 150f
 
 internal fun WidgetPainter.agents(state: WidgetState, size: SizeF): RemoteViews {
@@ -17,13 +16,13 @@ internal fun WidgetPainter.agents(state: WidgetState, size: SizeF): RemoteViews 
     val start = open("start", "agent", mapOf("category" to "agents", "shows" to "start"))
     frame.setOnClickPendingIntent(R.id.tsynapse_widget_start, start)
   }
-  if (size.width < ROOM_FOR_TWO_BUTTONS) frame.setViewVisibility(R.id.tsynapse_widget_refresh, View.GONE)
+  if (widthForWords(size) < ROOM_FOR_TWO_BUTTONS) frame.setViewVisibility(R.id.tsynapse_widget_refresh, View.GONE)
+  if (!hasRoomForSummary(size)) frame.setViewVisibility(R.id.tsynapse_widget_summary, View.GONE)
   if (agents.isNotEmpty()) {
     val waiting = agents.count { it.waits }
     val summary =
       if (waiting > 0) text(R.string.tsynapse_widget_waiting, waiting) else text(R.string.tsynapse_widget_working, agents.size)
-    val isNarrow = size.width < ROOM_FOR_TITLE_AND_SUMMARY
-    frame.setTextViewText(if (isNarrow) R.id.tsynapse_widget_title else R.id.tsynapse_widget_summary, summary)
+    frame.sayInTheHeader(summary, size)
   }
   return frame.fill(agents.map(::row), state, size, R.string.tsynapse_widget_no_agents, heightOfTwoLines)
 }
