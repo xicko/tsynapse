@@ -317,9 +317,10 @@ type Suggestions interface {
 type Outcome string
 
 const (
-	Succeeded Outcome = "succeeded"
-	Failed    Outcome = "failed"
-	Refused   Outcome = "refused"
+	Succeeded  Outcome = "succeeded"
+	Failed     Outcome = "failed"
+	Refused    Outcome = "refused"
+	Unanswered Outcome = "unanswered"
 )
 
 type Audit interface {

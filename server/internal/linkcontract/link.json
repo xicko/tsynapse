@@ -5971,6 +5971,9 @@
               "null"
             ]
           },
+          "mark": {
+            "type": "string"
+          },
           "nextCursor": {
             "type": "string"
           },
@@ -5982,6 +5985,7 @@
         "required": [
           "items",
           "total",
+          "mark",
           "canWrite"
         ],
         "type": "object"
@@ -6335,6 +6339,9 @@
           "hidden": {
             "type": "boolean"
           },
+          "mark": {
+            "type": "string"
+          },
           "path": {
             "type": "string"
           },
@@ -6343,14 +6350,10 @@
           },
           "search": {
             "type": "string"
-          },
-          "seenAt": {
-            "format": "date-time",
-            "type": "string"
           }
         },
         "required": [
-          "seenAt",
+          "mark",
           "placeId",
           "path"
         ],

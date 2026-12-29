@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -62,13 +63,13 @@ func TestAFolderIsAskedFromItsDevice(t *testing.T) {
 	t.Parallel()
 	size := int64(12)
 	b := newBench(t, map[string]any{nodelink.MethodExplorerList: nodelink.ExplorerFolder{
-		Items: []nodelink.ExplorerEntry{{Name: "deep", Kind: "folder"}, {Name: "a & b.txt", Kind: "file", SizeBytes: &size}}, Total: 7, NextCursor: "next", CanWrite: true,
+		Items: []nodelink.ExplorerEntry{{Name: "deep", Kind: "folder"}, {Name: "a & b.txt", Kind: "file", SizeBytes: &size}}, Total: 7, NextCursor: "next", Mark: "made-by-n7", CanWrite: true,
 	}})
 	query := "?deviceId=" + desk + "&placeId=home&path=" + url.QueryEscape("Holiday/2026") + "&sort=size&descending=true&hidden=true&search=a+b&limit=2&cursor=now"
 	response := coretest.Serve(t, b.service, coretest.Caller).Get("/explorer/entries" + query)
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	folder := coretest.Decode[ExplorerFolder](t, response.Body.Bytes())
-	if len(folder.Items) != 2 || *folder.Items[1].SizeBytes != size || folder.Total != 7 || folder.NextCursor != "next" || !folder.CanWrite {
+	if len(folder.Items) != 2 || *folder.Items[1].SizeBytes != size || folder.Total != 7 || folder.NextCursor != "next" || folder.Mark != "made-by-n7" || !folder.CanWrite {
 		t.Errorf("the folder is %s", response.Body)
 	}
 	b.onlyAsked(asked{desk, nodelink.MethodExplorerList, nodelink.ExplorerList{
@@ -83,7 +84,7 @@ func TestAPathNeverLeavesItsPlace(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, map[string]any{nodelink.MethodExplorerList: nodelink.ExplorerFolder{}, nodelink.MethodExplorerRename: nodelink.ExplorerEntry{}})
 	served := coretest.Serve(t, b.service, coretest.Caller)
-	for _, path := range []string{"/etc", "..", "a/../../b", "a//b", "a/"} {
+	for _, path := range []string{"/etc", "..", "a/../../b", "a//b", "a/", "‛2E‛2E/‛2E‛2E/etc", "a‛2Fb", "a‛00", "‛"} {
 		response := served.Get("/explorer/entries?deviceId=" + desk + "&placeId=home&path=" + url.QueryEscape(path))
 		if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), "urn:tsynapse:explorer:bad-name") {
 			t.Errorf("%q = %d %s", path, response.Code, response.Body)
@@ -153,24 +154,50 @@ func TestAChangeIsInTheAuditLogWithoutANameOfAFile(t *testing.T) {
 	}
 }
 
+func TestTheAuditLogTellsWhoRefusedAndWhoOnlyDidNotAnswer(t *testing.T) {
+	t.Parallel()
+	body := `{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":"a"}]}`
+	for want, step := range map[core.Outcome]struct {
+		caller identity.Caller
+		answer any
+	}{
+		core.Refused:    {identity.Caller{DeviceID: "n9", Tags: []string{"tag:server"}}, nodelink.ExplorerJob{ID: "j1"}},
+		core.Failed:     {coretest.Caller, nodelink.Errorf(nodelink.CodeExplorerDenied, "the account may not do it")},
+		core.Unanswered: {coretest.Caller, context.DeadlineExceeded},
+	} {
+		b := newBench(t, map[string]any{nodelink.MethodExplorerStart: step.answer})
+		coretest.Serve(t, b.service, step.caller).Post("/explorer/jobs", "Content-Type: application/json", "Idempotency-Key: made-up-key", strings.NewReader(body))
+		if entries := b.fixture.Audit.Entries(); len(entries) != 1 || entries[0].Outcome != want {
+			t.Errorf("the audit log has %+v, want %s", entries, want)
+		}
+	}
+	b := newBench(t, map[string]any{nodelink.MethodExplorerStart: nodelink.ErrDisconnected})
+	b.post("/explorer/jobs", body)
+	if entries := b.fixture.Audit.Entries(); len(entries) != 1 || entries[0].Outcome != core.Unanswered {
+		t.Errorf("a computer that went away leaves %+v", entries)
+	}
+}
+
 func TestAJobNamesAFolderOnlyWhenItNeedsOne(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, map[string]any{nodelink.MethodExplorerStart: nodelink.ExplorerJob{ID: "j1", Kind: "copy", State: "waiting"}})
 	const items, to = `"items":[{"placeId":"home","path":"a"}]`, `"to":{"deviceId":"n7","placeId":"home","path":""}`
 	for body, status := range map[string]int{
-		`{"deviceId":"n7","kind":"copy",` + items + `,` + to + `}`:                                                             http.StatusAccepted,
-		`{"deviceId":"n7","kind":"zip","name":"a.zip",` + items + `,` + to + `}`:                                               http.StatusAccepted,
-		`{"deviceId":"n7","kind":"zip",` + items + `,` + to + `}`:                                                              http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"copy",` + items + `}`:                                                                        http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"delete",` + items + `,` + to + `}`:                                                           http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"copy",` + items + `,"to":{"deviceId":"n8","placeId":"home","path":""}}`:                      http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":"","except":["a"],"seenAt":"2026-01-02T03:04:05Z"}}`: http.StatusAccepted,
-		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":""}}`:                                                http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"trash",` + items + `,"allIn":{"placeId":"home","path":"","seenAt":"2026-01-02T03:04:05Z"}}`:  http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"trash"}`:                                                                                     http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"trash","items":[]}`:                                                                          http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":""}]}`:                                              http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":"../b"}]}`:                                          http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"copy",` + items + `,` + to + `}`:                                                    http.StatusAccepted,
+		`{"deviceId":"n7","kind":"zip","name":"a.zip",` + items + `,` + to + `}`:                                      http.StatusAccepted,
+		`{"deviceId":"n7","kind":"zip",` + items + `,` + to + `}`:                                                     http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"copy",` + items + `}`:                                                               http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"delete",` + items + `,` + to + `}`:                                                  http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"copy",` + items + `,"to":{"deviceId":"n8","placeId":"home","path":""}}`:             http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":"","except":["a"],"mark":"made-by-n7"}}`:    http.StatusAccepted,
+		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":""}}`:                                       http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash",` + items + `,"allIn":{"placeId":"home","path":"","mark":"made-by-n7"}}`:     http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":"","except":["../x"],"mark":"made-by-n7"}}`: http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":"","seenAt":"2099-01-02T03:04:05Z"}}`:       http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash"}`:                                                                            http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","items":[]}`:                                                                 http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":""}]}`:                                     http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"trash","items":[{"placeId":"home","path":"../b"}]}`:                                 http.StatusUnprocessableEntity,
 	} {
 		if response := b.post("/explorer/jobs", body); response.Code != status {
 			t.Errorf("%s = %d %s, want %d", body, response.Code, response.Body, status)

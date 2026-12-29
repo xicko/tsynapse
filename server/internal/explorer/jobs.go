@@ -2,7 +2,9 @@ package explorer
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,12 +19,12 @@ type ExplorerItem struct {
 }
 
 type ExplorerWholeFolder struct {
-	PlaceID string    `json:"placeId" minLength:"1" maxLength:"200"`
-	Path    string    `json:"path" maxLength:"4096"`
-	Hidden  bool      `json:"hidden,omitempty" doc:"Hidden entries, too"`
-	Search  string    `json:"search,omitempty" maxLength:"200" doc:"Only what this search shows"`
-	Except  []string  `json:"except,omitempty" nullable:"false" maxItems:"1000" doc:"Names that stay out"`
-	SeenAt  time.Time `json:"seenAt" doc:"When the app read the folder. What changed later stays out, because nobody chose it"`
+	PlaceID string   `json:"placeId" minLength:"1" maxLength:"200"`
+	Path    string   `json:"path" maxLength:"4096"`
+	Hidden  bool     `json:"hidden,omitempty" doc:"Hidden entries, too"`
+	Search  string   `json:"search,omitempty" maxLength:"200" doc:"Only what this search shows"`
+	Except  []string `json:"except,omitempty" nullable:"false" maxItems:"1000" doc:"Names that stay out"`
+	Mark    string   `json:"mark" minLength:"1" maxLength:"200" doc:"The mark that came with the list. When anything in the folder is different by now, the device answers stale and does nothing"`
 }
 
 type ExplorerNewJobInput struct {
@@ -114,7 +116,10 @@ func (s *Service) start(ctx context.Context, input *ExplorerNewJobInput) (*core.
 		if err != nil {
 			return nil, err
 		}
-		wanted.AllIn = &nodelink.ExplorerWholeFolder{ExplorerSpot: spot, Hidden: all.Hidden, Search: all.Search, Except: all.Except, SeenAt: all.SeenAt}
+		if index := slices.IndexFunc(all.Except, func(name string) bool { return !nodelink.IsExplorerName(name) }); index >= 0 {
+			return nil, badName(fmt.Sprintf("body.allIn.except[%d]", index), "expected a name without a slash")
+		}
+		wanted.AllIn = &nodelink.ExplorerWholeFolder{ExplorerSpot: spot, Hidden: all.Hidden, Search: all.Search, Except: all.Except, Mark: all.Mark}
 	}
 	needsFolder := input.Body.Kind == "copy" || input.Body.Kind == "move" || input.Body.Kind == "zip" || input.Body.Kind == "unzip"
 	if needsFolder != (input.Body.To != nil) {
@@ -138,9 +143,7 @@ func (s *Service) start(ctx context.Context, input *ExplorerNewJobInput) (*core.
 
 func (s *Service) work(ctx context.Context, deviceID, action, method string, parameters any) (*core.Output[ExplorerJob], error) {
 	var job nodelink.ExplorerJob
-	err := s.ask(ctx, deviceID, method, parameters, &job)
-	s.note(ctx, action, deviceID, err)
-	if err != nil {
+	if err := s.change(ctx, deviceID, action, method, parameters, &job); err != nil {
 		return nil, err
 	}
 	return &core.Output[ExplorerJob]{Body: jobFrom(deviceID, job)}, nil
@@ -167,7 +170,7 @@ func (s *Service) undo(ctx context.Context, input *JobInput) (*core.Output[Explo
 }
 
 func (s *Service) stop(ctx context.Context, input *JobInput) (*core.Empty, error) {
-	return nil, s.change(ctx, input.DeviceID, nodelink.MethodExplorerStop, nodelink.ExplorerJobID{ID: input.JobID}, nil)
+	return nil, s.change(ctx, input.DeviceID, nodelink.MethodExplorerStop, nodelink.MethodExplorerStop, nodelink.ExplorerJobID{ID: input.JobID}, nil)
 }
 
 func jobFrom(deviceID string, told nodelink.ExplorerJob) ExplorerJob {

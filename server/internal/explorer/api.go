@@ -44,6 +44,7 @@ type ExplorerFolder struct {
 	Items      []ExplorerEntry `json:"items" nullable:"false" doc:"Folders first"`
 	Total      int             `json:"total" doc:"How many entries the folder has with this choice of hidden"`
 	NextCursor string          `json:"nextCursor,omitempty" doc:"Good for 2 minutes"`
+	Mark       string          `json:"mark" doc:"Stands for exactly these entries, as they are now. A job for the whole folder names it"`
 	CanWrite   bool            `json:"canWrite"`
 }
 

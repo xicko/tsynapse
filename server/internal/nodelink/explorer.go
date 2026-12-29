@@ -1,12 +1,6 @@
 package nodelink
 
-import (
-	"strings"
-	"time"
-	"unicode/utf8"
-
-	"github.com/xicko/tsynapse/server/internal/filename"
-)
+import "time"
 
 const CapabilityExplorer Capability = "explorer"
 
@@ -98,6 +92,7 @@ type ExplorerFolder struct {
 	Items      []ExplorerEntry `json:"items"`
 	Total      int             `json:"total"`
 	NextCursor string          `json:"nextCursor,omitempty"`
+	Mark       string          `json:"mark"`
 	CanWrite   bool            `json:"canWrite"`
 }
 
@@ -118,10 +113,10 @@ type ExplorerNamed struct {
 type ExplorerWholeFolder struct {
 	ExplorerSpot
 
-	Hidden bool      `json:"hidden,omitempty"`
-	Search string    `json:"search,omitempty"`
-	Except []string  `json:"except,omitempty"`
-	SeenAt time.Time `json:"seenAt"`
+	Hidden bool     `json:"hidden,omitempty"`
+	Search string   `json:"search,omitempty"`
+	Except []string `json:"except,omitempty"`
+	Mark   string   `json:"mark"`
 }
 
 type ExplorerNewJob struct {
@@ -177,18 +172,4 @@ type ExplorerAnswer struct {
 	ID        string `json:"id"`
 	WhenThere string `json:"whenThere"`
 	ForAll    bool   `json:"forAll,omitempty"`
-}
-
-func IsExplorerPath(path string) bool {
-	if path == "" {
-		return true
-	}
-	if len(path) > LongestExplorerPath || !utf8.ValidString(path) || strings.Contains(path, "\x00") {
-		return false
-	}
-	return filename.IsFolder(path)
-}
-
-func IsExplorerName(name string) bool {
-	return name != "" && len([]rune(name)) <= LongestExplorerName && !strings.Contains(name, "/") && IsExplorerPath(name)
 }

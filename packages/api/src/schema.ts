@@ -7827,8 +7827,11 @@ export interface components {
       readonly deviceId: string;
       /** Format: uuid */
       readonly id: string;
-      /** @enum {string} */
-      readonly outcome: 'succeeded' | 'failed' | 'refused';
+      /**
+       * @description unanswered: the computer did not say what became of it, so it may have been done
+       * @enum {string}
+       */
+      readonly outcome: 'succeeded' | 'failed' | 'refused' | 'unanswered';
       readonly target: string;
       /** @description What the action is, for a person to read */
       readonly title: string;
@@ -8705,6 +8708,8 @@ export interface components {
       readonly canWrite: boolean;
       /** @description Folders first */
       readonly items: readonly components['schemas']['ExplorerEntry'][];
+      /** @description Stands for exactly these entries, as they are now. A job for the whole folder names it */
+      readonly mark: string;
       /** @description Good for 2 minutes */
       readonly nextCursor?: string;
       /**
@@ -8865,15 +8870,12 @@ export interface components {
       readonly except?: readonly string[];
       /** @description Hidden entries, too */
       readonly hidden?: boolean;
+      /** @description The mark that came with the list. When anything in the folder is different by now, the device answers stale and does nothing */
+      readonly mark: string;
       readonly path: string;
       readonly placeId: string;
       /** @description Only what this search shows */
       readonly search?: string;
-      /**
-       * Format: date-time
-       * @description When the app read the folder. What changed later stays out, because nobody chose it
-       */
-      readonly seenAt: string;
     };
     readonly File: {
       /** Format: date-time */

@@ -6232,10 +6232,12 @@
             "type": "string"
           },
           "outcome": {
+            "description": "unanswered: the computer did not say what became of it, so it may have been done",
             "enum": [
               "succeeded",
               "failed",
-              "refused"
+              "refused",
+              "unanswered"
             ],
             "type": "string"
           },
@@ -8587,6 +8589,10 @@
             },
             "type": "array"
           },
+          "mark": {
+            "description": "Stands for exactly these entries, as they are now. A job for the whole folder names it",
+            "type": "string"
+          },
           "nextCursor": {
             "description": "Good for 2 minutes",
             "type": "string"
@@ -8600,6 +8606,7 @@
         "required": [
           "items",
           "total",
+          "mark",
           "canWrite"
         ],
         "type": "object"
@@ -9040,6 +9047,12 @@
             "description": "Hidden entries, too",
             "type": "boolean"
           },
+          "mark": {
+            "description": "The mark that came with the list. When anything in the folder is different by now, the device answers stale and does nothing",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
           "path": {
             "maxLength": 4096,
             "type": "string"
@@ -9053,17 +9066,12 @@
             "description": "Only what this search shows",
             "maxLength": 200,
             "type": "string"
-          },
-          "seenAt": {
-            "description": "When the app read the folder. What changed later stays out, because nobody chose it",
-            "format": "date-time",
-            "type": "string"
           }
         },
         "required": [
           "placeId",
           "path",
-          "seenAt"
+          "mark"
         ],
         "type": "object"
       },

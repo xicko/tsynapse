@@ -25,7 +25,7 @@ type AuditEntry struct {
 	Action     string    `json:"action"`
 	Title      string    `json:"title" doc:"What the action is, for a person to read"`
 	Target     string    `json:"target"`
-	Outcome    string    `json:"outcome" enum:"succeeded,failed,refused"`
+	Outcome    string    `json:"outcome" enum:"succeeded,failed,refused,unanswered" doc:"unanswered: the computer did not say what became of it, so it may have been done"`
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {

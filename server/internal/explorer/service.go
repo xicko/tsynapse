@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"context"
+	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -20,7 +21,7 @@ func New(dependencies core.Dependencies) *Service {
 
 func (s *Service) Run(context.Context) error { return nil }
 
-func (s *Service) ask(ctx context.Context, deviceID, method string, parameters, result any) error {
+func admit(ctx context.Context) error {
 	caller, found := identity.FromContext(ctx)
 	if !found {
 		return huma.Error401Unauthorized("the caller is unknown")
@@ -28,24 +29,47 @@ func (s *Service) ask(ctx context.Context, deviceID, method string, parameters, 
 	if caller.Login == "" {
 		return huma.Error403Forbidden("the files of a device belong to a person, and this device has no login")
 	}
+	return nil
+}
+
+func (s *Service) ask(ctx context.Context, deviceID, method string, parameters, result any) error {
+	if err := admit(ctx); err != nil {
+		return err
+	}
+	return problemOf(s.call(ctx, deviceID, method, parameters, result))
+}
+
+func (s *Service) call(ctx context.Context, deviceID, method string, parameters, result any) error {
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	return problemOf(s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result))
+	return s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result)
 }
 
-func (s *Service) change(ctx context.Context, deviceID, method string, parameters, result any) error {
-	err := s.ask(ctx, deviceID, method, parameters, result)
-	s.note(ctx, method, deviceID, err)
-	return err
-}
-
-func (s *Service) note(ctx context.Context, action, deviceID string, err error) {
-	outcome := core.Succeeded
-	if err != nil {
-		outcome = core.Failed
+func (s *Service) change(ctx context.Context, deviceID, action, method string, parameters, result any) error {
+	if err := admit(ctx); err != nil {
+		s.note(ctx, action, deviceID, core.Refused)
+		return err
 	}
-	if auditErr := s.dependencies.Audit.Record(context.WithoutCancel(ctx), action, deviceID, outcome); auditErr != nil {
-		s.dependencies.Logger.Error("record a change of files", "device", deviceID, "action", action, "error", auditErr)
+	err := s.call(ctx, deviceID, method, parameters, result)
+	s.note(ctx, action, deviceID, outcomeOf(err))
+	return problemOf(err)
+}
+
+func outcomeOf(err error) core.Outcome {
+	var told *nodelink.Error
+	switch {
+	case err == nil:
+		return core.Succeeded
+	case errors.As(err, &told):
+		return core.Failed
+	default:
+		return core.Unanswered
+	}
+}
+
+func (s *Service) note(ctx context.Context, action, deviceID string, outcome core.Outcome) {
+	if err := s.dependencies.Audit.Record(context.WithoutCancel(ctx), action, deviceID, outcome); err != nil {
+		s.dependencies.Logger.Error("record a change of files", "device", deviceID, "action", action, "error", err)
 	}
 }
 
@@ -91,7 +115,7 @@ func (s *Service) entries(ctx context.Context, input *EntriesInput) (*core.Outpu
 	}, &answer); err != nil {
 		return nil, err
 	}
-	page := ExplorerFolder{Items: make([]ExplorerEntry, 0, len(answer.Items)), Total: answer.Total, NextCursor: answer.NextCursor, CanWrite: answer.CanWrite}
+	page := ExplorerFolder{Items: make([]ExplorerEntry, 0, len(answer.Items)), Total: answer.Total, NextCursor: answer.NextCursor, Mark: answer.Mark, CanWrite: answer.CanWrite}
 	for _, one := range answer.Items {
 		page.Items = append(page.Items, ExplorerEntry(one))
 	}
@@ -131,7 +155,7 @@ func (s *Service) name(ctx context.Context, method string, input *ExplorerNamedI
 		return nil, badName("body.name", "expected a name without a slash")
 	}
 	var made nodelink.ExplorerEntry
-	if err := s.change(ctx, input.Body.At.DeviceID, method, nodelink.ExplorerNamed{ExplorerSpot: spot, Name: input.Body.Name}, &made); err != nil {
+	if err := s.change(ctx, input.Body.At.DeviceID, method, method, nodelink.ExplorerNamed{ExplorerSpot: spot, Name: input.Body.Name}, &made); err != nil {
 		return nil, err
 	}
 	return &core.Output[ExplorerEntry]{Body: ExplorerEntry(made)}, nil

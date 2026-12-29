@@ -135,7 +135,7 @@ export const manyPictures = (count = 10_000): readonly ExplorerEntry[] =>
 
 export const explorerAnswers = {
   '/explorer/places': { items: places },
-  '/explorer/entries': { items: entries, total: entries.length, canWrite: true },
+  '/explorer/entries': { items: entries, total: entries.length, mark: 'made-up', canWrite: true },
   '/explorer/entry': {
     ...entryOf('plan-of-the-garden.pdf', 'file', { sizeBytes: 1_200_000 }),
     folder: home,
