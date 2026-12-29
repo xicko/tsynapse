@@ -309,3 +309,14 @@ test.each([
   const joining = screen.queryByRole('button', { name: 'Join the folders' });
   expect(joining === null).toBe(wanted === undefined);
 });
+
+test('a folder that does not know its running work says so, and asks again', async () => {
+  offerFolders({ '': [folder('Trips')] });
+  hub.fail('get', '/explorer/jobs', 500);
+  await openApp(hub, pageOf());
+  expect(await screen.findByText('Did not load: what is being copied or moved')).toBeOnTheScreen();
+  expect(await row(/^Trips/)).toBeOnTheScreen();
+  hub.answer('get', '/explorer/jobs', { items: [] });
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.queryByText(/^Did not load/)).not.toBeOnTheScreen());
+});

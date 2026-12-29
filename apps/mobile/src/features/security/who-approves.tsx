@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
 import { useOpenConsents } from '@/features/consents/consent-queries';
-import { useApprovers } from '@/features/approvers/use-approvers';
+import { useApproversQuery } from '@/features/approvers/use-approvers';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
@@ -23,7 +23,9 @@ function inWords({ because, items, refusal }: Approvers, computersMay: boolean):
 
 function AskedByComputers() {
   const now = useNow();
-  const items = useOpenConsents().data?.items ?? [];
+  const query = useOpenConsents();
+  useTellMissing(query, t`requests of computers`);
+  const items = query.data?.items ?? [];
   if (items.length === 0) return null;
   return (
     <Group>

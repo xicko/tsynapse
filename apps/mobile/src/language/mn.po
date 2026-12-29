@@ -22637,6 +22637,10 @@ msgstr "Түүнийг яах вэ"
 msgid "What has a star in it is deleted, too."
 msgstr "Доторх одоор тэмдэглэсэн зүйлс ч устана."
 
+#: apps/mobile/src/features/explorer/job-line.tsx
+msgid "what is being copied or moved"
+msgstr "хуулж эсвэл зөөж байгаа зүйлс"
+
 #: apps/mobile/src/features/agents/todos/put-away.tsx
 msgid "what is hidden until later"
 msgstr "хойшлуулсан зүйлс"

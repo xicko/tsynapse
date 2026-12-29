@@ -5,6 +5,7 @@ import { use } from 'react';
 
 import { showFailure } from '@/hub/show-failure';
 import { HasKeyboard } from '@/navigation/details/side';
+import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { useLate } from '@/time/use-late';
 
@@ -51,7 +52,11 @@ function OneJob({ deviceId, job, others }: OneJobProps) {
 
 export function JobLine({ deviceId }: { readonly deviceId: string }) {
   const isActive = use(HasKeyboard);
-  const { data, error } = useJobs(deviceId);
+  const { data, error, refetch, isLoading } = useJobs(deviceId);
+  useTellMissing(
+    { data, error, refetch, isLoading, holdsPage: false },
+    t`what is being copied or moved`,
+  );
   const running = error ? [] : (data ?? []).filter((job) => !hasEnded(job));
   const job = firstOf(running);
   const lasting = useLate(job?.id, job ? quickWork : 0);
