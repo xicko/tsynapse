@@ -12,7 +12,7 @@ catalog:
   '@tamagui/radio-headless': 1.127.1
   '@tamagui/roving-focus': 1.127.1
   '@tamagui/use-direction': 1.127.1
-  '@testing-library/react-native': ^13.3.3
+  '@testing-library/react-native': ^14.1.1
   '@types/jest': ^30.0.0
   '@types/react': ~19.3.4
   '@types/react-dom': ~19.3.0
