@@ -30,7 +30,7 @@ func ask(ctx context.Context, program string, arguments ...string) (string, erro
 		return "", fmt.Errorf("start %s: %w", filepath.Base(program), err)
 	}
 	stepBack(command.Process)
-	if err := command.Wait(); err != nil {
+	if err := printed.Ended(command.Wait()); err != nil {
 		return "", fmt.Errorf("ask %s: %w", filepath.Base(program), err)
 	}
 	return said.String(), nil

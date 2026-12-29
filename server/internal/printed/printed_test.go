@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 func shell(t *testing.T, script string) *exec.Cmd {
@@ -72,6 +73,25 @@ func TestEverySizeOfAPieceKeepsTheSameEnds(t *testing.T) {
 			}
 			if said.String() != want {
 				t.Fatalf("%d bytes in pieces of %d are kept as %d bytes", length, size, len(said.String()))
+			}
+		}
+	}
+}
+
+func TestAnAnswerCountsAlsoWhenItsOutputStaysOpen(t *testing.T) {
+	t.Parallel()
+	for name, ask := range map[string]func(*exec.Cmd) (string, error){
+		"answer": func(command *exec.Cmd) (string, error) {
+			said, err := Answer(command)
+			return string(said), err
+		},
+		"words": Words,
+	} {
+		for script, isWell := range map[string]bool{"sleep 6 & echo said": true, "sleep 6 & echo said; exit 3": false} {
+			command := shell(t, script)
+			command.WaitDelay = time.Second
+			if said, err := ask(command); said != "said\n" || (err == nil) != isWell {
+				t.Errorf("%s of %q is %q, %v", name, script, said, err)
 			}
 		}
 	}

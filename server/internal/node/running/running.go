@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/printed"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
@@ -70,7 +71,7 @@ func prepare(ctx context.Context, program string, arguments, environment []strin
 func resultOf(err error) error {
 	ended, isEnd := errors.AsType[*exec.ExitError](err)
 	switch {
-	case err == nil, errors.Is(err, exec.ErrWaitDelay):
+	case printed.Ended(err) == nil:
 		return nil
 	case !isEnd:
 		return fmt.Errorf("run the command: %w", err)

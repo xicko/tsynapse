@@ -114,7 +114,7 @@ func (p Program) run(command *exec.Cmd, ended func() error, input io.Reader) ([]
 	command.Stdin = input
 	command.Stdout = output
 	command.WaitDelay = pipeGrace
-	failure := command.Run()
+	failure := printed.Ended(command.Run())
 	var exited *exec.ExitError
 	if output.IsCut() {
 		return nil, errors.Join(ErrUnreachable, printed.ErrTooMuch)

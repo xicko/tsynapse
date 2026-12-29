@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -129,7 +130,7 @@ func (p Program) run(ctx context.Context, asked call, output io.Writer) error {
 	command.Stdin = bytes.NewReader(asked.input)
 	command.Stdout, command.Stderr = output, reason
 	command.WaitDelay = pipeGrace
-	err := command.Run()
+	err := printed.Ended(command.Run())
 	var exited *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
@@ -138,7 +139,7 @@ func (p Program) run(ctx context.Context, asked call, output io.Writer) error {
 		return errTooMuch
 	case errors.As(err, &exited):
 		return &failure{command: asked.arguments[0], code: exited.ExitCode(), reason: reason.text.String()}
-	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
+	case err != nil:
 		return fmt.Errorf("run git %s: %w", asked.arguments[0], err)
 	}
 	return nil

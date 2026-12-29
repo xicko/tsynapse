@@ -53,7 +53,7 @@ func (d docker) run(ctx context.Context, patience time.Duration, arguments ...st
 	}
 	said, complained := &printed.Whole{Limit: longestAnswer}, &printed.Ends{}
 	command := newCommand(limited, path, said, complained, arguments...)
-	err = command.Run()
+	err = printed.Ended(command.Run())
 	switch {
 	case ctx.Err() != nil:
 		return "", ctx.Err()

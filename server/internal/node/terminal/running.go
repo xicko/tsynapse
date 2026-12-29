@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -126,7 +127,7 @@ func runToEnd(ctx context.Context, plan launch, limit time.Duration, output *las
 		}
 		tree.Kill()
 	})
-	err = command.Wait()
+	err = printed.Ended(command.Wait())
 	close(exited)
 	if !mayRest() {
 		<-killed
@@ -135,7 +136,7 @@ func runToEnd(ctx context.Context, plan launch, limit time.Duration, output *las
 	switch {
 	case ctx.Err() != nil:
 		return nodelink.TerminalRan{}, ctx.Err()
-	case err != nil && !errors.As(err, &ended) && !errors.Is(err, exec.ErrWaitDelay):
+	case err != nil && !errors.As(err, &ended):
 		return nodelink.TerminalRan{}, fmt.Errorf("run a command: %w", err)
 	}
 	ran := nodelink.TerminalRan{Folder: plan.directory, ExitCode: command.ProcessState.ExitCode(), TimedOut: limited.Err() != nil, Milliseconds: clock.AwakeSince(began).Milliseconds()}

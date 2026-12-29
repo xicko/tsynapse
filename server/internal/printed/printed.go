@@ -18,17 +18,24 @@ var ErrTooMuch = errors.New("the program printed more than expected")
 func Answer(command *exec.Cmd) ([]byte, error) {
 	said := &Whole{Limit: longestAnswer}
 	command.Stdout = said
-	err := command.Run()
+	err := Ended(command.Run())
 	if said.IsCut() {
 		return nil, ErrTooMuch
 	}
 	return said.Bytes(), err
 }
 
+func Ended(problem error) error {
+	if errors.Is(problem, exec.ErrWaitDelay) {
+		return nil
+	}
+	return problem
+}
+
 func Words(command *exec.Cmd) (string, error) {
 	said := &Ends{}
 	command.Stdout, command.Stderr = said, said
-	err := command.Run()
+	err := Ended(command.Run())
 	return said.String(), err
 }
 

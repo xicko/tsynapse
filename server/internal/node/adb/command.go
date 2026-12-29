@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const pipeGrace = 10 * time.Second
@@ -35,11 +36,11 @@ func (e *Executor) execute(ctx context.Context, serial string, timeout time.Dura
 		command.Stdin = strings.NewReader(input)
 	}
 
-	err = command.Run()
+	err = printed.Ended(command.Run())
 	timedOut := false
 	var exited *exec.ExitError
 	switch {
-	case err == nil, errors.Is(err, exec.ErrWaitDelay):
+	case err == nil:
 	case ctx.Err() != nil:
 		return nodelink.ADBResult{}, ctx.Err()
 	case limited.Err() != nil:

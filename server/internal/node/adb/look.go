@@ -155,7 +155,7 @@ func (e *Executor) capture(ctx context.Context, serial string, timeout time.Dura
 	defer release()
 	command := newCommand(limited, environment, program, toPhone(serial, arguments))
 	command.Stdout = output
-	err = command.Run()
+	err = printed.Ended(command.Run())
 	switch {
 	case ctx.Err() != nil:
 		return nil, ctx.Err()
@@ -163,7 +163,7 @@ func (e *Executor) capture(ctx context.Context, serial string, timeout time.Dura
 		return nil, errTooMuch
 	case limited.Err() != nil:
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
-	case err == nil, errors.Is(err, exec.ErrWaitDelay), errors.As(err, new(*exec.ExitError)):
+	case err == nil, errors.As(err, new(*exec.ExitError)):
 		return output.Bytes(), nil
 	default:
 		return nil, fmt.Errorf("run adb: %w", err)
