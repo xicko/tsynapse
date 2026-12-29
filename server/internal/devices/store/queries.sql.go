@@ -296,6 +296,10 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
+    device_phone_states.free_bytes AS phone_free_bytes,
+    device_phone_states.total_bytes AS phone_total_bytes,
+    device_phone_states.started_at AS phone_started_at,
+    device_phone_states.measured_at AS phone_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
     coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
@@ -322,6 +326,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_phone_states ON device_phone_states.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
@@ -345,6 +350,10 @@ type GetDeviceRow struct {
 	BatteryCharging    *bool
 	BatteryHolding     *bool
 	BatteryMeasuredAt  *time.Time
+	PhoneFreeBytes     *int64
+	PhoneTotalBytes    *int64
+	PhoneStartedAt     *time.Time
+	PhoneMeasuredAt    *time.Time
 	WakeStartedAt      *time.Time
 	WakeFinishedAt     *time.Time
 	WakeCameOnline     bool
@@ -404,6 +413,10 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.BatteryCharging,
 		&i.BatteryHolding,
 		&i.BatteryMeasuredAt,
+		&i.PhoneFreeBytes,
+		&i.PhoneTotalBytes,
+		&i.PhoneStartedAt,
+		&i.PhoneMeasuredAt,
 		&i.WakeStartedAt,
 		&i.WakeFinishedAt,
 		&i.WakeCameOnline,
@@ -748,6 +761,10 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
+    device_phone_states.free_bytes AS phone_free_bytes,
+    device_phone_states.total_bytes AS phone_total_bytes,
+    device_phone_states.started_at AS phone_started_at,
+    device_phone_states.measured_at AS phone_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
     coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
@@ -774,6 +791,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_phone_states ON device_phone_states.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
@@ -798,6 +816,10 @@ type ListDevicesRow struct {
 	BatteryCharging    *bool
 	BatteryHolding     *bool
 	BatteryMeasuredAt  *time.Time
+	PhoneFreeBytes     *int64
+	PhoneTotalBytes    *int64
+	PhoneStartedAt     *time.Time
+	PhoneMeasuredAt    *time.Time
 	WakeStartedAt      *time.Time
 	WakeFinishedAt     *time.Time
 	WakeCameOnline     bool
@@ -863,6 +885,10 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.BatteryCharging,
 			&i.BatteryHolding,
 			&i.BatteryMeasuredAt,
+			&i.PhoneFreeBytes,
+			&i.PhoneTotalBytes,
+			&i.PhoneStartedAt,
+			&i.PhoneMeasuredAt,
 			&i.WakeStartedAt,
 			&i.WakeFinishedAt,
 			&i.WakeCameOnline,
@@ -1715,6 +1741,40 @@ WHERE NOT places.home_chosen
 
 func (q *Queries) StoreFoundHome(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, storeFoundHome, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const storePhoneState = `-- name: StorePhoneState :execrows
+INSERT INTO device_phone_states (device_id, free_bytes, total_bytes, started_at, measured_at)
+SELECT devices.id, $1, $2, $3, $4
+FROM devices
+WHERE devices.id = $5 AND devices.removed_at IS NULL
+ON CONFLICT (device_id) DO UPDATE
+SET free_bytes = excluded.free_bytes,
+    total_bytes = excluded.total_bytes,
+    started_at = excluded.started_at,
+    measured_at = excluded.measured_at
+`
+
+type StorePhoneStateParams struct {
+	FreeBytes  int64
+	TotalBytes int64
+	StartedAt  time.Time
+	MeasuredAt time.Time
+	DeviceID   string
+}
+
+func (q *Queries) StorePhoneState(ctx context.Context, arg StorePhoneStateParams) (int64, error) {
+	result, err := q.db.Exec(ctx, storePhoneState,
+		arg.FreeBytes,
+		arg.TotalBytes,
+		arg.StartedAt,
+		arg.MeasuredAt,
+		arg.DeviceID,
+	)
 	if err != nil {
 		return 0, err
 	}

@@ -7058,6 +7058,10 @@
           "ownerLogin": {
             "type": "string"
           },
+          "phoneState": {
+            "$ref": "#/components/schemas/PhoneState",
+            "description": "The storage of a phone and since when it runs. Missing until its app told it. Only for a caller of its owner"
+          },
           "place": {
             "$ref": "#/components/schemas/Place",
             "description": "The real network it is on, or was on last while it is off. Only for a caller of its owner"
@@ -11410,6 +11414,37 @@
         ],
         "type": "object"
       },
+      "PhoneState": {
+        "additionalProperties": false,
+        "properties": {
+          "freeBytes": {
+            "description": "What an app can still use, as the settings of the phone count it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "measuredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "Since when it runs without a restart",
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalBytes": {
+            "description": "The whole storage inside of the phone",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "freeBytes",
+          "totalBytes",
+          "startedAt",
+          "measuredAt"
+        ],
+        "type": "object"
+      },
       "PhoneUse": {
         "additionalProperties": false,
         "properties": {
@@ -12448,6 +12483,33 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ReportPhoneStateInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "freeBytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalBytes": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "uptimeSeconds": {
+            "description": "The time since its last start, also while it slept",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "freeBytes",
+          "totalBytes",
+          "uptimeSeconds"
         ],
         "type": "object"
       },
@@ -24343,6 +24405,51 @@
           }
         },
         "summary": "Read which programs are installed on a computer, as the hub remembers them",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/phone-state": {
+      "put": {
+        "operationId": "report-phone-state",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportPhoneStateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Report the storage of the calling phone and how long it runs",
         "tags": [
           "devices"
         ]

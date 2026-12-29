@@ -19,6 +19,8 @@ import expo.modules.tsynapsenative.connection.TailnetLink
 import expo.modules.tsynapsenative.connection.Tailscale
 import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
+import expo.modules.tsynapsenative.device.PhoneState
+import expo.modules.tsynapsenative.device.PhoneStateReporter
 import expo.modules.tsynapsenative.documents.Documents
 import expo.modules.tsynapsenative.failures.AppFailures
 import expo.modules.tsynapsenative.hub.HubApi
@@ -179,6 +181,7 @@ internal class Services(
   val seal = PushSeal(settings)
   val push = PushRegistration(settings, hub, pushTokens, seal, showsWork = atWork::isOn)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
+  val phoneState = PhoneStateReporter(settings, hub) { PhoneState.read(context) }
   val use = UseReporter(settings, PhoneScreen(context), scope, MirrorListener::isConnected, hub::tellUse)
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
@@ -368,11 +371,8 @@ internal class Services(
     settings.messagesLostSince = null
   }
 
-  val worksWhileThePhoneSleeps: Boolean
-    get() = phoneSetup.worksWhileThePhoneSleeps()
-
-  val hasNews: Boolean
-    get() = delivery.isDue
+  val worksWhileThePhoneSleeps: Boolean get() = phoneSetup.worksWhileThePhoneSleeps()
+  val hasNews: Boolean get() = delivery.isDue
 
   fun keepListening() = MirrorListener.bindIfAway(context)
 

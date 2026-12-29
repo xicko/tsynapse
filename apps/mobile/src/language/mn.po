@@ -7675,10 +7675,12 @@ msgstr "Утасны сүлжээгээр тодорхойлсон. Байрши
 #: apps/mobile/src/features/agents/load/division-bar.tsx
 #: apps/mobile/src/features/devices/disk-facts.ts
 #: apps/mobile/src/features/devices/history/disk-history.ts
+#: apps/mobile/src/features/devices/phone-storage.tsx
 msgid "Free"
 msgstr "Сул"
 
 #: apps/mobile/src/features/devices/disk-section.tsx
+#: apps/mobile/src/features/devices/phone-storage.tsx
 msgid "Free space"
 msgstr "Сул зай"
 
@@ -10377,6 +10379,7 @@ msgid "May sync folders"
 msgstr "Фолдер синк хийж болно"
 
 #: apps/mobile/src/features/devices/disk-section.tsx
+#: apps/mobile/src/features/devices/phone-storage.tsx
 msgid "Measured"
 msgstr "Хэмжсэн"
 
@@ -14490,6 +14493,7 @@ msgstr "Өөр компьютер дээр command ажиллуулж байна
 msgid "Running apps"
 msgstr "Ажиллаж буй аппууд"
 
+#: apps/mobile/src/features/devices/device-facts-tab.tsx
 #: apps/mobile/src/features/devices/vitals/vital-section.tsx
 msgid "Running for"
 msgstr "Ажилласан хугацаа"

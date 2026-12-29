@@ -25,6 +25,7 @@ import { useIsOwn } from './history/use-is-own';
 import { LostLineNote } from './lost-line-note';
 import { NotBackSection } from './not-back/not-back-section';
 import { macAddressOf } from './mac-address';
+import { PhoneStorage } from './phone-storage';
 import { MoreWithProgram, NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { offersPower } from './power/power-view';
@@ -157,6 +158,7 @@ export function DeviceNow({ device, now }: NowProps) {
       <VitalSection device={device} onlyIf="in time" />
       {device.battery || !isComputer(device) ? <BatterySection device={device} now={now} /> : null}
       <DiskSection device={device} now={now} />
+      <PhoneStorage device={device} now={now} />
       <NotBackSection device={device} now={now} onlyIf="late" />
       <VitalSection device={device} onlyIf="late" />
       <ComputerCommands deviceId={device.id} now={now} onlyIf="late" />

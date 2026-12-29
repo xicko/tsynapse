@@ -149,6 +149,7 @@ class ScheduleTest {
     assertEquals(Result.success(), worker.doWork())
     assertEquals(1, hub.mirrored.size)
     assertEquals(1, hub.requests.count { it.path.endsWith("/battery") })
+    assertEquals(1, hub.requests.count { it.path.endsWith("/phone-state") })
   }
 
   @Test

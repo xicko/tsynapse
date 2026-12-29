@@ -13,6 +13,10 @@ SELECT sqlc.embed(devices),
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
+    device_phone_states.free_bytes AS phone_free_bytes,
+    device_phone_states.total_bytes AS phone_total_bytes,
+    device_phone_states.started_at AS phone_started_at,
+    device_phone_states.measured_at AS phone_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
     coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
@@ -39,6 +43,7 @@ SELECT sqlc.embed(devices),
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_phone_states ON device_phone_states.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
@@ -65,6 +70,10 @@ SELECT sqlc.embed(devices),
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
+    device_phone_states.free_bytes AS phone_free_bytes,
+    device_phone_states.total_bytes AS phone_total_bytes,
+    device_phone_states.started_at AS phone_started_at,
+    device_phone_states.measured_at AS phone_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
     coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
@@ -91,6 +100,7 @@ SELECT sqlc.embed(devices),
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_phone_states ON device_phone_states.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
@@ -210,6 +220,17 @@ SET level = excluded.level,
 WHERE excluded.measured_at >= device_batteries.measured_at
     AND (excluded.level, excluded.charging, excluded.holding, excluded.measured_at)
         IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.holding, device_batteries.measured_at);
+
+-- name: StorePhoneState :execrows
+INSERT INTO device_phone_states (device_id, free_bytes, total_bytes, started_at, measured_at)
+SELECT devices.id, @free_bytes, @total_bytes, @started_at, @measured_at
+FROM devices
+WHERE devices.id = @device_id AND devices.removed_at IS NULL
+ON CONFLICT (device_id) DO UPDATE
+SET free_bytes = excluded.free_bytes,
+    total_bytes = excluded.total_bytes,
+    started_at = excluded.started_at,
+    measured_at = excluded.measured_at;
 
 -- name: KeepBatteryLevel :exec
 WITH latest AS (

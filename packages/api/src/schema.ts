@@ -2637,6 +2637,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/phone-state': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Report the storage of the calling phone and how long it runs */
+    readonly put: operations['report-phone-state'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/power': {
     readonly parameters: {
       readonly query?: never;
@@ -7548,6 +7565,8 @@ export interface components {
       readonly online: boolean;
       readonly os: string;
       readonly ownerLogin?: string;
+      /** @description The storage of a phone and since when it runs. Missing until its app told it. Only for a caller of its owner */
+      readonly phoneState?: components['schemas']['PhoneState'];
       /** @description The real network it is on, or was on last while it is off. Only for a caller of its owner */
       readonly place?: components['schemas']['Place'];
       /** @description What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on */
@@ -9267,6 +9286,25 @@ export interface components {
     readonly PatchBarkInputBody: {
       readonly mirrored: boolean;
     };
+    readonly PhoneState: {
+      /**
+       * Format: int64
+       * @description What an app can still use, as the settings of the phone count it
+       */
+      readonly freeBytes: number;
+      /** Format: date-time */
+      readonly measuredAt: string;
+      /**
+       * Format: date-time
+       * @description Since when it runs without a restart
+       */
+      readonly startedAt: string;
+      /**
+       * Format: int64
+       * @description The whole storage inside of the phone
+       */
+      readonly totalBytes: number;
+    };
     readonly PhoneUse: {
       /** @description The computer on which the session runs */
       readonly nodeId: string;
@@ -9653,6 +9691,17 @@ export interface components {
     };
     readonly ReportNeighboursInputBody: {
       readonly items: readonly components['schemas']['FoundCard'][];
+    };
+    readonly ReportPhoneStateInputBody: {
+      /** Format: int64 */
+      readonly freeBytes: number;
+      /** Format: int64 */
+      readonly totalBytes: number;
+      /**
+       * Format: int64
+       * @description The time since its last start, also while it slept
+       */
+      readonly uptimeSeconds: number;
     };
     readonly RequestFileInputBody: {
       /**
@@ -11136,6 +11185,7 @@ export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage']
 export type PairAdbInputBody = components['schemas']['PairADBInputBody'];
 export type PastedPicture = components['schemas']['PastedPicture'];
 export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
+export type PhoneState = components['schemas']['PhoneState'];
 export type PhoneUse = components['schemas']['PhoneUse'];
 export type PinnedClip = components['schemas']['PinnedClip'];
 export type Place = components['schemas']['Place'];
@@ -11172,6 +11222,7 @@ export type RepairPullRequestInputBody = components['schemas']['RepairPullReques
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
+export type ReportPhoneStateInputBody = components['schemas']['ReportPhoneStateInputBody'];
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
 export type ReviewArtifactsInputBody = components['schemas']['ReviewArtifactsInputBody'];
 export type RewindInputBody = components['schemas']['RewindInputBody'];
@@ -17104,6 +17155,39 @@ export interface operations {
       readonly cookie?: never;
     };
     readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'report-phone-state': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReportPhoneStateInputBody'];
+      };
+    };
     readonly responses: {
       /** @description No Content */
       readonly 204: {

@@ -44,7 +44,7 @@ internal abstract class ServiceWorker(context: Context, parameters: WorkerParame
 internal class BatteryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     services.keepListening()
-    val reached = services.battery.report() && services.facts.report()
+    val reached = services.battery.report() && services.phoneState.report() && services.facts.report()
     services.widgets.refreshNow()
     if (reached) {
       services.deliver()

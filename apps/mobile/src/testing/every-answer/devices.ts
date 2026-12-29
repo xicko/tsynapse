@@ -24,6 +24,12 @@ const phone = createDevice({
   id: 'phone',
   current: true,
   battery: { level: 80, charging: false, measuredAt: at(-3) },
+  phoneState: {
+    freeBytes: 21_400_000_000,
+    totalBytes: 128_000_000_000,
+    startedAt: at(-7_000),
+    measuredAt: at(-3),
+  },
   config: { adbPort: 5555, character: 'corgi' },
   place: { ...home, address: '192.0.2.20', seenAt: at(-1) },
   facts: { ...computer, kind: 'phone', model: 'Example Phone 9', system: 'Android 17' },

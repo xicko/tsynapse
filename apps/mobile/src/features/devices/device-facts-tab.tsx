@@ -6,9 +6,10 @@ import { YStack } from 'tamagui';
 
 import { CopyButton } from '@/components/copy-button';
 import { useNode } from '@/features/nodes/nodes-queries';
-import { fullTime, sinceTime, timeAgo } from '@/time/format-time';
+import { fullTime, sinceTime, spanUntil, timeAgo } from '@/time/format-time';
 
 import { systemOf } from './device-facts';
+import { isOld } from './disk-facts';
 import { FactRow, FactSection } from './fact-section';
 import { NetworkSection } from './network-section';
 import { SenderSection } from './sender-section';
@@ -36,7 +37,8 @@ function RawDevice({ device }: DeviceProps) {
 
 export function DeviceFactsTab({ device, now }: DeviceProps & { readonly now: number }) {
   const hasOwnSection = useNode(device.id) !== undefined;
-  const { facts, inUseSince } = device;
+  const { facts, inUseSince, online, phoneState } = device;
+  const isStillOn = online && phoneState && !isOld({ disksAt: phoneState.measuredAt }, now);
   return (
     <YStack gap="$5">
       <FactSection title={t`Device`}>
@@ -56,6 +58,13 @@ export function DeviceFactsTab({ device, now }: DeviceProps & { readonly now: nu
           <FactRow label="tsynapse" icon="version" value={facts.appVersion} />
         ) : null}
         <FactRow label={t`Last seen`} icon="lastSeen" value={lastSeen(device, now)} />
+        {isStillOn ? (
+          <FactRow
+            label={t`Running for`}
+            icon="since"
+            value={spanUntil(new Date(now).toISOString(), Date.parse(phoneState.startedAt))}
+          />
+        ) : null}
         {inUseSince ? (
           <FactRow label={t`In use since`} icon="inUse" value={sinceTime(inUseSince, now)} />
         ) : null}

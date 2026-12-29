@@ -41,6 +41,9 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   suspend fun reportBattery(hubUrl: String, deviceId: String, battery: Battery): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "battery")) { put(json(battery.toJson())) }
 
+  suspend fun reportPhoneState(hubUrl: String, deviceId: String, state: String): HubAnswer =
+    send(hubUrl, listOf("devices", deviceId, "phone-state")) { put(json(state)) }
+
   suspend fun reportUse(hubUrl: String, deviceId: String, inUse: Boolean, holdsSeconds: Int): HubAnswer {
     val body = JSONObject().put("inUse", inUse).put("seconds", holdsSeconds).put("phonesRing", true)
     return send(hubUrl, listOf("devices", deviceId, "activity")) { put(json(body.toString())) }

@@ -59,6 +59,8 @@ Two devices are at the same place if they are on the same physical network, such
 
 The app detects fast drops in it: 10 points or more within an hour, and at least one and a half times the usual rate of the battery. For a computer it shows the CPU usage during that time. The battery use of single apps on a phone is not available to other apps on Android and iOS.
 
+**An Android phone also reports its storage and its uptime,** in the same background run as its battery, so that it never wakes up for them. The storage is counted as in the settings of the phone. The hub calculates the start from the uptime, so a wrong clock on the phone does not matter. Only the owner can read both.
+
 ## The state of a computer
 
 The hub asks each connected node once a minute for CPU, memory, disk and temperature. The node returns counters since its start, so that the hub can calculate the average of any period. **Not available is never shown as zero.** Only the owner can read the values, because they show when somebody works there. In WSL and in a virtual machine they are those of that system.
