@@ -44,7 +44,7 @@ func (s *Service) roomForTurn(ctx context.Context, managerID uuid.UUID, worker s
 		computer.isPaused = computer.isPaused || nodeID == worker.NodeID
 	}
 	if !computer.isPaused {
-		computer.load = s.loadOf(ctx, worker.NodeID)
+		computer.load, computer.isMute = s.loadOf(ctx, worker.NodeID)
 	}
 	taken, release, err := s.takeRoom(ctx, managerID, computer)
 	if err != nil {

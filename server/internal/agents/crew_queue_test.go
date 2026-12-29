@@ -14,6 +14,12 @@ func (f *fakeLoads) set(nodeID string, load nodelink.AgentLoad) {
 	f.loads[nodeID] = load
 }
 
+func (f *fakeLoads) silence(nodeID string) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.mute = nodeID
+}
+
 func (b *crewBench) delivers() {
 	b.t.Helper()
 	if err := b.service.deliverQueuedToCrew(b.t.Context()); err != nil {

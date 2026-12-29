@@ -79,10 +79,11 @@ func (c *crewComputer) prefer(places []store.ListAgentProjectPlacesRow, director
 func (s *Service) study(ctx context.Context, asking seat, computer *crewComputer) error {
 	var group sync.WaitGroup
 	var load *nodelink.AgentLoad
-	group.Go(func() { load = s.loadOf(ctx, computer.nodeID) })
+	var isMute bool
+	group.Go(func() { load, isMute = s.loadOf(ctx, computer.nodeID) })
 	err := s.lookAt(ctx, asking, computer)
 	group.Wait()
-	computer.load = load
+	computer.load, computer.isMute = load, isMute
 	computer.isPaused = computer.isPaused || load != nil && load.Limit != nil && load.Limit.Percent == 0
 	return err
 }

@@ -24,6 +24,7 @@ type fakeLoads struct {
 	mutex sync.Mutex
 	loads map[string]nodelink.AgentLoad
 	late  string
+	mute  string
 
 	isRoomy bool
 }
@@ -35,6 +36,9 @@ func (f *fakeLoads) LoadOf(ctx context.Context, nodeID string) (nodelink.AgentLo
 	}
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
+	if nodeID == f.mute {
+		return nodelink.AgentLoad{}, context.DeadlineExceeded
+	}
 	load, isMeasured := f.loads[nodeID]
 	if !isMeasured {
 		return load, nodelink.Errorf(nodelink.CodeUnknownMethod, "agent.load is not supported here")
@@ -239,4 +243,15 @@ func TestAComputerCannotSayThatItHasMoreThanAll(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAComputerThatDoesNotAnswerHowBusyItIsHasNoRoom(t *testing.T) {
+	t.Parallel()
+	b, known, worker := newFullBench(t)
+	known.silence(attic)
+	b.manage(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "And the tests."}, "it does not answer how busy it is, with 1 agent at work", "waits in the hub")
+	known.silence("")
+	known.set(attic, loaded(10, 30))
+	b.delivers()
+	b.wantSent(worker, "> And the tests.")
 }

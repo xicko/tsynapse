@@ -36,6 +36,7 @@ type crewRoom struct {
 	others    int
 	newcomers int
 	isPaused  bool
+	isMute    bool
 }
 
 func (s *Service) UseLoads(loads core.AgentLoads) {
@@ -47,19 +48,19 @@ const (
 	mostMemory     = 4 << 40
 )
 
-func (s *Service) loadOf(ctx context.Context, nodeID string) *nodelink.AgentLoad {
+func (s *Service) loadOf(ctx context.Context, nodeID string) (known *nodelink.AgentLoad, isMute bool) {
 	if s.loads == nil {
-		return nil
+		return nil, false
 	}
 	load, err := s.loads.LoadOf(ctx, nodeID)
 	if err != nil {
-		return nil
+		return nil, isAway(err)
 	}
 	load.Processors = min(max(load.Processors, 1), mostProcessors)
 	load.Busy = min(max(load.Busy, 0), 100)
 	load.Memory = min(max(load.Memory, 0), mostMemory)
 	load.MemoryInUse = min(max(load.MemoryInUse, 0), load.Memory)
-	return &load
+	return &load, false
 }
 
 func (s *Service) countAgents(ctx context.Context, computers []crewComputer, managerID uuid.UUID) error {
@@ -122,6 +123,8 @@ func (r crewRoom) lacks() string {
 		return "the owner paused all agents there"
 	case r.others == 0:
 		return ""
+	case r.isMute:
+		return "it does not answer how busy it is, with " + r.agentsSay()
 	case r.isShortOnMemory():
 		return fmt.Sprintf("it is short on memory, with %s of %s free and %s", gigabytes(r.freeMemory()), gigabytes(r.load.Memory), r.agentsSay())
 	case r.others >= r.mostAgents():
