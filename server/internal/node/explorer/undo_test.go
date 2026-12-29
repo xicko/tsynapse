@@ -119,6 +119,61 @@ func TestAnUndoGoesOnAfterARestart(t *testing.T) {
 	}
 }
 
+func TestAnUndoWaitsUntilTheJobItselfIsOver(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.throwsInto()
+	throw := b.executor.computer.throw
+	halfway, goesOn := make(chan struct{}), make(chan struct{})
+	b.executor.computer.throw = func(ctx context.Context, paths []string, tell func(path string, thrown trash.Thrown, err error)) {
+		throw(ctx, paths[:1], tell)
+		close(halfway)
+		<-goesOn
+		throw(ctx, paths[1:], tell)
+	}
+	b.write("a.txt", "b.txt")
+	b.works()
+	id := b.start(jobTrash, "a.txt", "b.txt").ID
+	<-halfway
+	if told := b.jobNow(id); told.CanUndo {
+		t.Errorf("a job that still runs is %+v", told)
+	}
+	_, err := b.undo(id)
+	b.wantRefused("the undo of a job that still runs", err, nodelink.CodeExplorerBusy)
+	if _, err := ask[struct{}](b, nodelink.MethodExplorerStop, nodelink.ExplorerJobID{ID: id}); err != nil {
+		t.Fatal(err)
+	}
+	back, err := b.undo(id)
+	if err != nil || b.jobNow(back.ID).State != jobWaiting {
+		t.Fatalf("the undo is %+v, %v", back, err)
+	}
+	close(goesOn)
+	if back = b.ended(back.ID); back.DoneFiles != 2 || b.content("a.txt") != "a.txt" || b.content("b.txt") != "b.txt" {
+		t.Errorf("the undo ended as %+v", back)
+	}
+}
+
+func TestAnUndoWithoutItsStepsSaysSo(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.throwsInto()
+	b.write("a.txt")
+	b.works()
+	id := b.ended(b.start(jobTrash, "a.txt").ID).ID
+	if err := os.Truncate(filepath.Join(b.state, storeFolder, id+stepsEnd), 0); err != nil {
+		t.Fatal(err)
+	}
+	back, err := b.undo(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back = b.ended(back.ID); back.State != jobFailed || back.Problems[0].Code != nodelink.CodeExplorerStale {
+		t.Errorf("the undo ended as %+v", back)
+	}
+	_, err = ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, nodelink.ExplorerNewJob{Kind: jobDelete, Items: []nodelink.ExplorerSpot{home("b.txt")}})
+	b.wantRefused("a job without a key", err, nodelink.CodeInvalid)
+}
+
 func TestAStepThatWasCutOffLosesOnlyItself(t *testing.T) {
 	t.Parallel()
 	kept, err := openStore(t.TempDir())

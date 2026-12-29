@@ -1233,6 +1233,7 @@
   "this is no longer on the hub, or there is a newer version of it": "энэ нь хаб дээр байхгүй болсон, эсвэл илүү шинэ хувилбартай",
   "this is not an absolute path: %s": "энэ бүтэн зам биш: %s",
   "this job is not known here any more": "энэ ажил энд байхгүй болсон",
+  "this job is not over yet": "энэ ажил хараахан дуусаагүй байна",
   "this key belongs to another file": "энэ түлхүүр өөр файлд хамаарна",
   "this key belongs to another group of files": "энэ түлхүүр өөр бүлэг файлд хамаарна",
   "this kind of job does not use it": "ийм төрлийн ажил үүнийг ашигладаггүй",

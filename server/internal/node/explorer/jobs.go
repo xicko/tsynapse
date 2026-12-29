@@ -96,7 +96,7 @@ func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen) (nodelink.Exp
 		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(items), ItemCount: len(items), StartedAt: time.Now().UTC()},
 		items:  items,
 	}
-	if err := j.store.keep(made); err != nil {
+	if err := j.store.keep(made); err != nil && (made.Kind != jobDelete || !isFull(err)) {
 		return nodelink.ExplorerJob{}, err
 	}
 	j.all[made.ID] = made
@@ -117,6 +117,9 @@ func (j *jobs) undo(id string) (nodelink.ExplorerJob, error) {
 			return one.told(), nil
 		}
 	}
+	if !known.isOver {
+		return nodelink.ExplorerJob{}, errNotOver
+	}
 	if !known.CanUndo {
 		return nodelink.ExplorerJob{}, errNoUndo
 	}
@@ -131,6 +134,11 @@ func (j *jobs) undo(id string) (nodelink.ExplorerJob, error) {
 	j.note(made)
 	poke.Send(j.hurry)
 	return made.told(), nil
+}
+
+func (j *jobs) mayBegin(one *job) bool {
+	undone := j.all[one.Undoes]
+	return !one.isOver && !one.isActive && (undone == nil || !undone.isActive)
 }
 
 func (j *jobs) isNeeded(id string) bool {
@@ -250,7 +258,7 @@ func (j *jobs) next(ctx context.Context) *worker {
 		if one.isActive && one.question == nil {
 			active++
 		}
-		if !one.isOver && !one.isActive && (first == nil || one.StartedAt.Before(first.StartedAt)) {
+		if j.mayBegin(one) && (first == nil || one.StartedAt.Before(first.StartedAt)) {
 			first = one
 		}
 	}

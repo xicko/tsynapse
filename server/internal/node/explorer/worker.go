@@ -61,6 +61,7 @@ func (w *worker) leave() {
 	w.job.isActive = false
 	w.job.cancel()
 	w.jobs.save(w.job)
+	w.jobs.note(w.job)
 }
 
 func (w *worker) finish() {

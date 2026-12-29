@@ -54,7 +54,7 @@ type record struct {
 func (j *job) told() nodelink.ExplorerJob {
 	return nodelink.ExplorerJob{
 		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
-		Current: j.current, Question: j.question, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
+		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo && j.isOver, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
 	}
 }
 

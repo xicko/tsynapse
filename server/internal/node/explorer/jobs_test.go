@@ -52,16 +52,21 @@ func (b *bench) start(kind string, paths ...string) nodelink.ExplorerJob {
 	return told
 }
 
+func (b *bench) jobNow(id string) nodelink.ExplorerJob {
+	b.Helper()
+	told, err := ask[nodelink.ExplorerJobs](b, nodelink.MethodExplorerJobs, struct{}{})
+	index := slices.IndexFunc(told.Items, func(one nodelink.ExplorerJob) bool { return one.ID == id })
+	if err != nil || index < 0 {
+		b.Fatalf("the job is not known: %+v, %v", told, err)
+	}
+	return told.Items[index]
+}
+
 func (b *bench) ended(id string) nodelink.ExplorerJob {
 	b.Helper()
 	var last nodelink.ExplorerJob
 	until.True(b.T, "the job to end", func() bool {
-		told, err := ask[nodelink.ExplorerJobs](b, nodelink.MethodExplorerJobs, struct{}{})
-		index := slices.IndexFunc(told.Items, func(one nodelink.ExplorerJob) bool { return one.ID == id })
-		if err != nil || index < 0 {
-			b.Fatalf("the job is not known: %+v, %v", told, err)
-		}
-		last = told.Items[index]
+		last = b.jobNow(id)
 		return last.EndedAt != nil
 	})
 	return last

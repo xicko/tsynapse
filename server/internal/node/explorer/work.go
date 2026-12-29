@@ -13,7 +13,7 @@ import (
 )
 
 func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error) {
-	if known, isKnown := e.jobs.known(asked.Key); isKnown {
+	if known, isKnown := e.jobs.known(asked.Key); isKnown && asked.Key != "" {
 		return known, nil
 	}
 	if asked.Key == "" || (len(asked.Items) == 0) == (asked.AllIn == nil) || len(asked.Items) > nodelink.MostExplorerItems {

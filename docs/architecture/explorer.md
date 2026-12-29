@@ -51,6 +51,8 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 
 - **A file goes to the trash of the system,** so the owner finds it there on the computer, too: that of the desktop on Linux with one on each disk, the one of macOS, and `$Recycle.Bin` on Windows. It only ever moves. A disk without a trash, such as a network drive, answers `explorer:unsupported`, and the app can offer to delete forever.
 - **The job writes down each step,** in a file beside it. `POST /explorer/jobs/{jobId}/undo` makes a new job that goes through them backwards. It replaces nothing: when the name is taken by then, that file stays in the trash and is among the problems.
+- **Only a job that is over can be undone.** After a stop the undo waits until the file in work is done, so it knows every step. The steps are written through to the disk at the end. When they are lost all the same, the undo fails and says so, and the files stay in the trash.
+- **Deleting works on a full disk, too.** The job then lives only in memory until there is room again, so a restart before that ends it.
 - **A second press gives the same job,** and after a day the steps are forgotten. The files stay in the trash.
 - **A folder that holds one of tsynapse or another disk** stays as a whole, because it would go along.
 

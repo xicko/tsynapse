@@ -111,10 +111,19 @@ func (w *worker) throwAway() {
 		w.remember(one.step)
 		w.did(filepath.Base(path), one.Files, one.Bytes)
 	})
+	if w.steps == nil {
+		return
+	}
+	if err := w.steps.Sync(); err != nil {
+		w.jobs.logger.Warn("the steps of a job with files may not outlast a power cut", "reason", err)
+	}
 }
 
 func (w *worker) undo() {
 	steps, err := w.jobs.store.steps(w.job.Undoes)
+	if err == nil && len(steps) == 0 {
+		err = errNoUndo
+	}
 	if err != nil {
 		w.fail("", err)
 		return
