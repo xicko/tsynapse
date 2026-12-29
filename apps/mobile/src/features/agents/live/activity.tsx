@@ -17,7 +17,7 @@ import { View, XStack, YStack } from 'tamagui';
 import { PlainText } from '@/components/plain-text-view';
 import { PageIsShown } from '@/events/shown-age';
 
-import { useIsCramped } from '../room/room-to-read';
+import { roomAtTheEnd, useIsCramped } from '../room/room-to-read';
 import { useShownWorkStore, type ShownWork } from '../shown/shown-work';
 
 import { lastLines } from './last-lines';
@@ -28,7 +28,6 @@ import { openBlock, useWork, type Work, type WorkOptions } from './use-work';
 
 const lineHeight = scale.size.true;
 const leastBelow = scale.space[3];
-const roomBelow = scale.size[11];
 const shownLines = 6;
 const calmBefore = 300;
 
@@ -163,7 +162,7 @@ export function Activity({ live, isSeen, ...options }: ActivityProps) {
         {output === undefined ? null : <LastOutput blocks={live.blocks} id={output} />}
       </Reveal>
       <Reveal open={!isCramped} follows>
-        <View height={roomBelow} />
+        <View testID="room at the end" height={roomAtTheEnd} />
       </Reveal>
     </View>
   );

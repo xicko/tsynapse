@@ -37,7 +37,7 @@ import { addressWith } from '../sides/shown-sides';
 import { RunningSites } from '../sites/running-sites';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionLoops } from '../loops/session-loops';
-import { RoomToRead, roomToRead, useFoldingHead } from '../room/room-to-read';
+import { RoomToRead, roomToRead, useTellHeight } from '../room/room-to-read';
 import { SessionTasks } from '../tasks/session-tasks';
 import { QuoteInto } from '../text/quote/quote-into';
 import { useComputers } from '../use-computers';
@@ -56,7 +56,7 @@ import { WaitingMessages } from './waiting-messages';
 import { useWaitingMessages } from './waiting-queries';
 
 function Conversation({ children }: { readonly children: ReactNode }) {
-  const head = useFoldingHead();
+  const tellHeight = useTellHeight();
   return (
     <View
       grow={1}
@@ -64,7 +64,7 @@ function Conversation({ children }: { readonly children: ReactNode }) {
       flexBasis={roomToRead()}
       minH={0}
       testID="conversation"
-      onLayout={({ nativeEvent }) => head?.conversation(nativeEvent.layout.height)}
+      onLayout={({ nativeEvent }) => tellHeight?.(nativeEvent.layout.height)}
     >
       {children}
     </View>

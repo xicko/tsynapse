@@ -1,5 +1,5 @@
 import { growthOfLetters, hasLargeLetters, scale, UnseenWhile, useUnseen } from '@tsynapse/ui';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
 import { useIsLow } from '../room-for-field';
@@ -9,17 +9,22 @@ import { createFoldingHead, type FoldingHead, type Hold, type Part } from './fol
 const linesToRead = 5;
 const arrivesWithin = 300;
 
+export const roomAtTheEnd = scale.size[11];
 export const roomToRead = () => linesToRead * scale.lineHeight[4] * growthOfLetters();
 
 const Head = createContext<FoldingHead | undefined>(undefined);
 const IsFolded = createContext(false);
+const IsShort = createContext(false);
+const TellsHeight = createContext<((height: number) => void) | undefined>(undefined);
 
 export const useIsHeadFolded = () => use(IsFolded);
 export const useFoldingHead = () => use(Head);
+export const useTellHeight = () => use(TellsHeight);
 
 export function useIsCramped(): boolean {
   const isFolded = useIsHeadFolded();
-  return useIsLow() || isFolded;
+  const isShort = use(IsShort);
+  return useIsLow() || isFolded || isShort;
 }
 
 export function useHoldsHead(why: Hold, isHeld: boolean): void {
@@ -49,6 +54,7 @@ export function RoomToRead({ hasRequest, children }: RoomToReadProps) {
   const [isFolded, setIsFolded] = useState(false);
   const [head] = useState(() => createFoldingHead({ least: roomToRead, onChange: setIsFolded }));
   const [hasArrived, setHasArrived] = useState(false);
+  const [isShort, setIsShort] = useState(false);
   const mayFold = hasRequest || hasLargeLetters();
   const isLow = useIsLow();
   const isArriving = useUnseen() || !hasArrived;
@@ -64,11 +70,23 @@ export function RoomToRead({ hasRequest, children }: RoomToReadProps) {
     };
   }, [head]);
 
+  const tellHeight = useCallback(
+    (height: number) => {
+      head.conversation(height);
+      setIsShort(height < roomToRead() + roomAtTheEnd);
+    },
+    [head],
+  );
+
   return (
     <Head value={head}>
-      <IsFolded value={isFolded}>
-        <UnseenWhile unseen={!hasArrived}>{children}</UnseenWhile>
-      </IsFolded>
+      <TellsHeight value={tellHeight}>
+        <IsFolded value={isFolded}>
+          <IsShort value={isShort}>
+            <UnseenWhile unseen={!hasArrived}>{children}</UnseenWhile>
+          </IsShort>
+        </IsFolded>
+      </TellsHeight>
     </Head>
   );
 }

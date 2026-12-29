@@ -38,6 +38,8 @@ async function openBusy({ asks = true } = {}) {
   layOut(400);
 }
 
+const roomAtTheEnd = () => screen.queryByTestId('room at the end', { includeHiddenElements: true });
+
 beforeEach(() => jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1));
 afterEach(() => jest.restoreAllMocks());
 
@@ -60,6 +62,19 @@ test('without room the tasks go into the details, and come back with the room', 
   await agents.wait(unfoldsAfter + settles);
   expect(tasksLine()).toBeOnTheScreen();
   expect(details()).not.toHaveAccessibleName(/done$/);
+});
+
+test('a short conversation gives up the empty room at its end, and gets it back', async () => {
+  await openBusy();
+  await agents.wait(settles);
+  expect(roomAtTheEnd()).toBeOnTheScreen();
+  layOut(160);
+  await agents.wait(settles);
+  expect(roomAtTheEnd()).toBeNull();
+  expect(tasksLine()).toBeOnTheScreen();
+  layOut(400);
+  await agents.wait(settles);
+  expect(roomAtTheEnd()).toBeOnTheScreen();
 });
 
 test('nothing folds while somebody types', async () => {
