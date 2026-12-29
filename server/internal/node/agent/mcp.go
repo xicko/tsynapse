@@ -10,9 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
+
+var errBadServerChoice = nodelink.Errorf(nodelink.CodeInvalid, "the choice of MCP servers is not valid")
 
 type mcpPatience struct {
 	start time.Duration
@@ -41,15 +44,16 @@ func newMCPServers() *answers[[]nodelink.AgentMCPServer] {
 
 func (e *Executor) mcpServers(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.AgentMCPServersWanted
-	if err := json.Unmarshal(body, &request); err != nil {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the request for MCP servers is not valid")
+	if err := json.Unmarshal(body, &request); err != nil || len(request.Off) > nodelink.MostMCPServersOff {
+		return nil, errBadServerChoice
 	}
 	provider, program, err := e.providerFor(ctx, request.Provider)
 	if err != nil {
 		return nil, err
 	}
-	found, err := e.mcpSearch.get(ctx, provider.name()+"\x00"+program, func(ctx context.Context) ([]nodelink.AgentMCPServer, error) {
-		return provider.mcpServers(ctx, program, os.TempDir(), e.mcpPatience)
+	question := strings.Join(append([]string{provider.name(), program}, request.Off...), "\x00")
+	found, err := e.mcpSearch.get(ctx, question, func(ctx context.Context) ([]nodelink.AgentMCPServer, error) {
+		return provider.mcpServers(ctx, program, os.TempDir(), othersThanOurs(request.Off), e.mcpPatience)
 	})
 	switch {
 	case errors.Is(err, errTooOld):
@@ -59,6 +63,10 @@ func (e *Executor) mcpServers(ctx context.Context, body json.RawMessage, _ *node
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s does not list its MCP servers", provider.name())
 	}
 	return nodelink.AgentMCPServers{Servers: found[:min(len(found), nodelink.MostMCPServers)], Complete: len(found) <= nodelink.MostMCPServers}, nil
+}
+
+func othersThanOurs(names []string) []string {
+	return slices.DeleteFunc(slices.Clone(names), func(name string) bool { return name == crew.Name })
 }
 
 func mcpReason(problem string) string {

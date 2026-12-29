@@ -2,6 +2,8 @@ package agent
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -31,21 +33,30 @@ func joined(paragraphs ...string) string {
 	return strings.Join(said, "\n\n")
 }
 
-func (c *codexConversation) learnInstructions(then func()) {
+func (c *codexConversation) learnSettings(then func()) {
 	about := joined(c.run.aboutComputers(), c.run.aboutHeavyWork())
-	if about == "" {
+	if about == "" && len(c.run.serversOff) == 0 {
 		then()
 		return
 	}
-	c.call("config/read", map[string]any{"includeLayers": false}, func(result json.RawMessage, failure error) {
+	c.call(readCodexSettings, map[string]any{"includeLayers": false}, func(result json.RawMessage, failure error) {
 		var answer struct {
 			Config *struct {
 				Own string `json:"developer_instructions"`
 			} `json:"config"`
 		}
-		if failure == nil && json.Unmarshal(result, &answer) == nil && answer.Config != nil {
+		var settings codexMCPSettings
+		if failure == nil {
+			failure = errors.Join(json.Unmarshal(result, &answer), json.Unmarshal(result, &settings))
+		}
+		if failure != nil && len(c.run.serversOff) > 0 {
+			c.run.report.fail(fmt.Sprintf("codex cannot leave out the MCP servers that are turned off: %s", failure))
+			return
+		}
+		if failure == nil && answer.Config != nil {
 			c.instructions = joined(answer.Config.Own, about)
 		}
+		c.withoutServers = settings.without(c.run.serversOff)
 		then()
 	})
 }

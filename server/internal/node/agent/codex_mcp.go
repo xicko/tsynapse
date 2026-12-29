@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -14,6 +16,8 @@ const (
 	readCodexSettings = "config/read"
 	listCodexServers  = "mcpServerStatus/list"
 )
+
+var codexServerName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
 type codexMCPSettings struct {
 	Config struct {
@@ -52,14 +56,14 @@ func isOn(enabled *bool) bool {
 	return enabled == nil || *enabled
 }
 
-func (codex) mcpServers(ctx context.Context, program, directory string, patience mcpPatience) ([]nodelink.AgentMCPServer, error) {
+func (codex) mcpServers(ctx context.Context, program, directory string, off []string, patience mcpPatience) ([]nodelink.AgentMCPServer, error) {
 	found := map[string]nodelink.AgentMCPServer{}
 	err := visitCodex(ctx, visit{program: program, folder: directory, patience: patience.start, hasOthers: true}, nil, func(asked probe) error {
 		var settings codexMCPSettings
 		if err := asked.call(2, readCodexSettings, struct{}{}, &settings); err != nil {
 			return err
 		}
-		questions := settings.questions(found)
+		questions := settings.questions(found, off)
 		return asked.gather(3, listCodexServers, questions, func(result json.RawMessage) {
 			var answer struct {
 				Servers []codexMCPServer `json:"data"`
@@ -87,12 +91,15 @@ func (codex) mcpServers(ctx context.Context, program, directory string, patience
 	return tidyMCPServers(servers), nil
 }
 
-func (s codexMCPSettings) questions(found map[string]nodelink.AgentMCPServer) []any {
+func (s codexMCPSettings) questions(found map[string]nodelink.AgentMCPServer, off []string) []any {
 	const onlyTools = "toolsAndAuthOnly"
 	var questions []any
 	for name, server := range s.Config.Servers {
 		found[name] = nodelink.AgentMCPServer{Name: name, State: nodelink.MCPOff}
-		if isOn(server.IsEnabled) {
+		switch {
+		case slices.Contains(off, name):
+			found[name] = nodelink.AgentMCPServer{Name: name, State: nodelink.MCPOff, TurnedOff: true}
+		case isOn(server.IsEnabled):
 			found[name] = nodelink.AgentMCPServer{Name: name, State: nodelink.MCPStarting}
 			questions = append(questions, map[string]any{"detail": onlyTools, "serverName": name})
 		}
@@ -105,10 +112,20 @@ func (s codexMCPSettings) questions(found map[string]nodelink.AgentMCPServer) []
 	return questions
 }
 
+func (s codexMCPSettings) without(off []string) map[string]any {
+	left := map[string]any{}
+	for _, name := range off {
+		if server, isThere := s.Config.Servers[name]; isThere && isOn(server.IsEnabled) && codexServerName.MatchString(name) {
+			left["mcp_servers."+name+".enabled"] = false
+		}
+	}
+	return left
+}
+
 func (s codexMCPServer) told() nodelink.AgentMCPServer {
 	told := nodelink.AgentMCPServer{Name: s.Name, State: nodelink.MCPReady}
 	if s.PluginID != "" {
-		told.From = nodelink.MCPFromPlugin
+		told.From, told.Fixed = nodelink.MCPFromPlugin, true
 	}
 	if address, err := url.Parse(s.Origin); err == nil {
 		told.Host = address.Host

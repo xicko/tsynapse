@@ -383,6 +383,8 @@ type AgentStart struct {
 
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
+	MCPServersOff []string `json:"mcpServersOff,omitempty"`
+
 	Crew   string `json:"crew,omitempty"`
 	Phones bool   `json:"phones,omitempty"`
 	Pages  bool   `json:"pages,omitempty"`

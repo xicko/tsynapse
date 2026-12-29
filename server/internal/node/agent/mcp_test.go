@@ -12,13 +12,14 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func (b *bench) mcpServers(provider string) nodelink.AgentMCPServers {
+func (b *bench) mcpServers(provider string, off ...string) nodelink.AgentMCPServers {
 	b.t.Helper()
 	var answer nodelink.AgentMCPServers
-	if err := b.call(nodelink.MethodAgentMCPServers, nodelink.AgentMCPServersWanted{Provider: provider}, &answer); err != nil {
+	if err := b.call(nodelink.MethodAgentMCPServers, nodelink.AgentMCPServersWanted{Provider: provider, Off: off}, &answer); err != nil {
 		b.t.Fatal(err)
 	}
 	return answer
@@ -59,6 +60,47 @@ func TestTheMCPServersOfAComputer(t *testing.T) {
 	if strings.Contains(b.log.String(), agenttest.SecretKey) {
 		t.Error("the log holds a key")
 	}
+}
+
+func TestASessionLeavesOutTheMCPServersThatAreOff(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	b.computer.MCPServer("weather", agenttest.MCPGood)
+	b.computer.MCPServer("tickets", agenttest.MCPGood)
+	for _, provider := range []string{claudeName, codexName} {
+		request := b.request(provider, b.computer.Folder("app"), "servers")
+		request.MCPServersOff = []string{"tickets", "gone", crew.Name}
+		b.start(request)
+		b.wantSaid(request.SessionID, "servers: weather")
+		whole := b.start(b.request(provider, b.computer.Folder("other"), "servers"))
+		b.wantSaid(whole, "servers: tickets weather")
+	}
+	request := b.request(claudeName, b.computer.Folder("app"), "servers")
+	request.MCPServersOff = make([]string, nodelink.MostMCPServersOff+1)
+	if err := b.call(nodelink.MethodAgentStart, request, nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		t.Errorf("a choice without an end is %v", err)
+	}
+}
+
+func TestAnMCPServerThatIsOffIsNotStarted(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	b.computer.MCPServer("weather", agenttest.MCPGood)
+	b.computer.MCPServer("stuck", agenttest.MCPSilent)
+	for _, provider := range []string{claudeName, codexName} {
+		answer := b.mcpServers(provider, "stuck")
+		if len(answer.Servers) != 2 || !reflect.DeepEqual(answer.Servers[0], nodelink.AgentMCPServer{Name: "stuck", State: nodelink.MCPOff, TurnedOff: true}) {
+			t.Errorf("%s has %+v", provider, answer.Servers)
+		}
+	}
+}
+
+func TestCodexDoesNotStartWhenItCannotLeaveAnMCPServerOut(t *testing.T) {
+	t.Parallel()
+	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work", serversOff: []string{"tickets"}})
+	b.receive(`{"id":1,"result":{}}`)
+	b.receive(`{"id":2,"error":{"code":-32601,"message":"unknown method"}}`)
+	wantNoted(t, b.report, "fail codex cannot leave out the MCP servers that are turned off: unknown method")
 }
 
 func TestAnMCPServerThatNeverAnswersIsNotLeftBehind(t *testing.T) {

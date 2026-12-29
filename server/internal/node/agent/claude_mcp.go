@@ -2,6 +2,8 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -10,11 +12,12 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const claudePlugin = "plugin:"
+const (
+	claudePlugin = "plugin:"
+	claudeDenies = "deniedMcpServers"
+)
 
 var (
-	claudeMCPProbe = slices.DeleteFunc(slices.Clone(claudeProbe), func(option string) bool { return option == "--strict-mcp-config" })
-
 	claudeMCPStates = map[string]string{
 		"connected": nodelink.MCPReady, "disabled": nodelink.MCPOff, "needs-auth": nodelink.MCPLogin, "pending": nodelink.MCPStarting,
 	}
@@ -43,12 +46,39 @@ type claudeMCPServer struct {
 	} `json:"tools"`
 }
 
-func (claude) mcpServers(ctx context.Context, program, directory string, patience mcpPatience) ([]nodelink.AgentMCPServer, error) {
+type claudeDenied struct {
+	Name string `json:"serverName"`
+}
+
+func deniedByClaude(names []string) []claudeDenied {
+	denied := make([]claudeDenied, 0, len(names))
+	for _, name := range names {
+		denied = append(denied, claudeDenied{Name: name})
+	}
+	return denied
+}
+
+func claudeMCPProbe(off []string) ([]string, error) {
+	settings, err := json.Marshal(map[string]any{"disableAllHooks": true, claudeDenies: deniedByClaude(off)})
+	if err != nil {
+		return nil, fmt.Errorf("encode the settings for the agent: %w", err)
+	}
+	return []string{
+		"--print", "--verbose", "--input-format", "stream-json", "--output-format", "stream-json",
+		"--setting-sources", "user", "--settings", string(settings), "--no-session-persistence",
+	}, nil
+}
+
+func (claude) mcpServers(ctx context.Context, program, directory string, off []string, patience mcpPatience) ([]nodelink.AgentMCPServer, error) {
+	arguments, err := claudeMCPProbe(off)
+	if err != nil {
+		return nil, err
+	}
 	var answer struct {
 		Servers []claudeMCPServer `json:"mcpServers"`
 	}
-	wanted := visit{program: program, folder: directory, arguments: claudeMCPProbe, patience: patience.start + probeTimeout, hasOthers: true}
-	err := wanted.make(ctx, func(asked probe) error {
+	wanted := visit{program: program, folder: directory, arguments: arguments, patience: patience.start + probeTimeout, hasOthers: true}
+	err = wanted.make(ctx, func(asked probe) error {
 		if err := asked.control(map[string]any{"subtype": "initialize"}, &struct{}{}); err != nil {
 			return err
 		}
@@ -69,6 +99,9 @@ func (claude) mcpServers(ctx context.Context, program, directory string, patienc
 	found := make([]nodelink.AgentMCPServer, 0, len(answer.Servers))
 	for _, server := range answer.Servers {
 		found = append(found, server.told())
+	}
+	for _, name := range off {
+		found = append(found, nodelink.AgentMCPServer{Name: name, State: nodelink.MCPOff, TurnedOff: true})
 	}
 	return tidyMCPServers(found), nil
 }

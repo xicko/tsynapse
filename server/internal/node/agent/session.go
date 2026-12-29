@@ -223,6 +223,7 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 		live:        s,
 		limits:      s.limits,
 		skills:      s.skills,
+		serversOff:  othersThanOurs(request.MCPServersOff),
 		decide:      s.decide,
 		crew:        s.openCrew(request),
 

@@ -981,6 +981,20 @@ ON CONFLICT DO NOTHING;
 -- name: TurnAgentSkillsOn :exec
 DELETE FROM agent_skills_off WHERE node_id = sqlc.arg('node_id') AND skill = ANY(sqlc.arg('skills')::text[]);
 
+-- name: ListAgentMCPServersOff :many
+SELECT name FROM agent_mcp_servers_off
+WHERE node_id = $1 AND provider = $2
+ORDER BY name LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: TurnAgentMCPServersOff :exec
+INSERT INTO agent_mcp_servers_off (node_id, provider, name)
+SELECT sqlc.arg('node_id'), sqlc.arg('provider'), unnest(sqlc.arg('names')::text[])
+ON CONFLICT DO NOTHING;
+
+-- name: TurnAgentMCPServersOn :exec
+DELETE FROM agent_mcp_servers_off
+WHERE node_id = sqlc.arg('node_id') AND provider = sqlc.arg('provider') AND name = ANY(sqlc.arg('names')::text[]);
+
 -- name: MayChangeGitHub :one
 SELECT EXISTS (SELECT 1 FROM agent_github_changes WHERE node_id = $1);
 

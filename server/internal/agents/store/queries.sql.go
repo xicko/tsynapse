@@ -3968,6 +3968,38 @@ func (q *Queries) ListAgentHelpers(ctx context.Context, arg ListAgentHelpersPara
 	return items, nil
 }
 
+const listAgentMCPServersOff = `-- name: ListAgentMCPServersOff :many
+SELECT name FROM agent_mcp_servers_off
+WHERE node_id = $1 AND provider = $2
+ORDER BY name LIMIT $3::bigint
+`
+
+type ListAgentMCPServersOffParams struct {
+	NodeID   string
+	Provider string
+	RowLimit int64
+}
+
+func (q *Queries) ListAgentMCPServersOff(ctx context.Context, arg ListAgentMCPServersOffParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAgentMCPServersOff, arg.NodeID, arg.Provider, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentManagers = `-- name: ListAgentManagers :many
 SELECT manager_id::uuid AS manager_id FROM agent_projects WHERE manager_id = ANY($1::uuid[])
 `
@@ -9604,6 +9636,39 @@ func (q *Queries) TellAgentArtifacts(ctx context.Context, arg TellAgentArtifacts
 		return nil, err
 	}
 	return items, nil
+}
+
+const turnAgentMCPServersOff = `-- name: TurnAgentMCPServersOff :exec
+INSERT INTO agent_mcp_servers_off (node_id, provider, name)
+SELECT $1, $2, unnest($3::text[])
+ON CONFLICT DO NOTHING
+`
+
+type TurnAgentMCPServersOffParams struct {
+	NodeID   string
+	Provider string
+	Names    []string
+}
+
+func (q *Queries) TurnAgentMCPServersOff(ctx context.Context, arg TurnAgentMCPServersOffParams) error {
+	_, err := q.db.Exec(ctx, turnAgentMCPServersOff, arg.NodeID, arg.Provider, arg.Names)
+	return err
+}
+
+const turnAgentMCPServersOn = `-- name: TurnAgentMCPServersOn :exec
+DELETE FROM agent_mcp_servers_off
+WHERE node_id = $1 AND provider = $2 AND name = ANY($3::text[])
+`
+
+type TurnAgentMCPServersOnParams struct {
+	NodeID   string
+	Provider string
+	Names    []string
+}
+
+func (q *Queries) TurnAgentMCPServersOn(ctx context.Context, arg TurnAgentMCPServersOnParams) error {
+	_, err := q.db.Exec(ctx, turnAgentMCPServersOn, arg.NodeID, arg.Provider, arg.Names)
+	return err
 }
 
 const turnAgentSkillsOff = `-- name: TurnAgentSkillsOff :exec

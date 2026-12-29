@@ -8,6 +8,8 @@ const { hub } = agents;
 
 const server = (name: string, fields: Partial<AgentMcpServer> = {}): AgentMcpServer => ({
   name,
+  enabled: true,
+  fixed: false,
   state: 'ready',
   tools: [],
   moreTools: 0,

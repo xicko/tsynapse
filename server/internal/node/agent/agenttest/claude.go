@@ -56,6 +56,9 @@ type fakeClaude struct {
 }
 
 type claudeSettings struct {
+	Denied []struct {
+		Name string `json:"serverName"`
+	} `json:"deniedMcpServers"`
 	DisableAutoMode string `json:"disableAutoMode"`
 	Permissions     struct {
 		DisableBypass string   `json:"disableBypassPermissionsMode"`

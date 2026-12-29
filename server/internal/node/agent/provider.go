@@ -22,7 +22,7 @@ type provider interface {
 	name() string
 	models(ctx context.Context, program, version string) (offered, error)
 	commands(ctx context.Context, program, directory string, skillFolders []string) ([]nodelink.AgentCommand, error)
-	mcpServers(ctx context.Context, program, directory string, patience mcpPatience) ([]nodelink.AgentMCPServer, error)
+	mcpServers(ctx context.Context, program, directory string, off []string, patience mcpPatience) ([]nodelink.AgentMCPServer, error)
 	account(ctx context.Context, program string) (accountFound, error)
 	answer(ctx context.Context, wanted aside) (string, error)
 	takesSkills() bool
@@ -73,6 +73,7 @@ type run struct {
 	planning    *atomic.Bool
 	attachments string
 	skills      givenSkills
+	serversOff  []string
 	report      reporter
 	live        liveText
 	limits      *limitBoard

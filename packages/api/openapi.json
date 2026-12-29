@@ -2308,8 +2308,29 @@
       "AgentLoop": {
         "additionalProperties": false,
         "properties": {
-          "everySeconds": {
-            "description": "The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once",
+          "enabled": {
+            "description": "The next session gets it, as far as the owner decides here",
+            "type": "boolean"
+          },
+          "fixed": {
+            "description": "It comes with something else, so it cannot be turned off here",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "Where it comes from when the owner did not add it to the settings of the agent",
+            "enum": [
+              "plugin",
+              "account",
+              "organization"
+            ],
+            "type": "string"
+          },
+          "host": {
+            "description": "Where it is, without its path. Missing for a program on the computer",
+            "type": "string"
+          },
+          "moreTools": {
+            "description": "How many tools it has beyond those listed",
             "format": "int64",
             "type": "integer"
           },
@@ -2333,8 +2354,61 @@
           }
         },
         "required": [
-          "id",
-          "prompt"
+          "name",
+          "enabled",
+          "fixed",
+          "state",
+          "tools",
+          "moreTools"
+        ],
+        "type": "object"
+      },
+      "AgentMCPServerList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when the computer has more servers than are listed",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMCPServer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "AgentMCPTool": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "What the tool says about itself, as plain text. Only Codex tells it",
+            "type": "string"
+          },
+          "destructive": {
+            "description": "The server says that the tool may destroy something",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "The server says that the tool changes nothing",
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "readOnly",
+          "destructive"
         ],
         "type": "object"
       },
@@ -6330,6 +6404,24 @@
           "id",
           "body",
           "postedAt"
+        ],
+        "type": "object"
+      },
+      "ChooseAgentMCPServersInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Changes only the servers that it names. It counts from the next start of an agent",
+            "maxProperties": 200,
+            "minProperties": 1,
+            "type": "object"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "type": "object"
       },
@@ -17418,6 +17510,62 @@
           }
         },
         "summary": "Start the MCP servers of the owner on a node once and list them with their tools",
+        "tags": [
+          "agents"
+        ]
+      },
+      "patch": {
+        "operationId": "choose-agent-mcp-servers",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseAgentMCPServersInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose which MCP servers of the owner on a node its next sessions get",
         "tags": [
           "agents"
         ]

@@ -46,6 +46,7 @@ type fakeCodex struct {
 	threadID string
 	turnID   string
 	limits   codexParams
+	servers  []string
 	steered  chan string
 	answers  map[string]chan json.RawMessage
 	failure  string
@@ -224,6 +225,10 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 	}
 	if refusal := c.refusesReviewer(params); refusal != "" {
 		c.emit(codexRefusal(frame.ID, refusal))
+		return
+	}
+	if name := c.leavesOut(params.Config); name != "" {
+		c.emit(codexRefusal(frame.ID, "failed to load configuration: invalid transport in `mcp_servers."+name+"`"))
 		return
 	}
 	directory := homeOf(".codex")

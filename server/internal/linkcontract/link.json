@@ -2224,6 +2224,9 @@
       "AgentMCPServer": {
         "additionalProperties": true,
         "properties": {
+          "fixed": {
+            "type": "boolean"
+          },
           "from": {
             "type": "string"
           },
@@ -2249,8 +2252,20 @@
           "schedule": {
             "type": "string"
           },
-          "stopped": {
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMCPTool"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "turnedOff": {
             "type": "boolean"
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -2284,6 +2299,15 @@
       "AgentMCPServersWanted": {
         "additionalProperties": true,
         "properties": {
+          "off": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "provider": {
             "type": "string"
           }
@@ -4204,6 +4228,15 @@
           },
           "leaves": {
             "type": "boolean"
+          },
+          "mcpServersOff": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "messageId": {
             "type": "string"
@@ -13615,6 +13648,7 @@
                   "terminal",
                   "tools",
                   "try",
+                  "tsynapse",
                   "turn_over",
                   "type_text",
                   "unavailable",

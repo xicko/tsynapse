@@ -42,6 +42,9 @@ func (c claude) launch(run run) (launch, error) {
 		"useAutoModeDuringPlan": false,
 		"permissions":           run.claudePermissions(),
 	}
+	if len(run.serversOff) > 0 {
+		settings[claudeDenies] = deniedByClaude(run.serversOff)
+	}
 	if run.isClaudeAuto() {
 		variables = append(variables, claudeUnchecked)
 	} else {

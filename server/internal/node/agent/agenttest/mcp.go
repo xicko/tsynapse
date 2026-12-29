@@ -4,12 +4,16 @@ package agenttest
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -66,9 +70,46 @@ func mcpServers() map[string]string {
 	return servers
 }
 
-func claudeMCPStatus() map[string]any {
+func (c *fakeClaude) offered() map[string]string {
+	servers := mcpServers()
+	for _, denied := range c.settings.Denied {
+		delete(servers, denied.Name)
+	}
+	return servers
+}
+
+func (c *fakeCodex) leavesOut(config map[string]json.RawMessage) (unknown string) {
+	servers := mcpServers()
+	for key, value := range config {
+		name, isServer := strings.CutPrefix(key, "mcp_servers.")
+		name, isSwitch := strings.CutSuffix(name, ".enabled")
+		switch _, isThere := servers[name]; {
+		case key == "mcp_servers":
+			must(errors.New("codex would forget the servers of its options"))
+		case isServer && isSwitch && !isThere:
+			return name
+		case isServer && isSwitch && string(value) == "false":
+			delete(servers, name)
+		}
+	}
+	c.servers = slices.Sorted(maps.Keys(servers))
+	return ""
+}
+
+func reciteServers(actor actor) {
+	var names []string
+	switch agent := actor.(type) {
+	case *fakeClaude:
+		names = slices.Sorted(maps.Keys(agent.offered()))
+	case *fakeCodex:
+		names = agent.servers
+	}
+	actor.tell("servers: " + strings.Join(names, " "))
+}
+
+func (c *fakeClaude) mcpStatus() map[string]any {
 	servers := []map[string]any{}
-	for name, kind := range mcpServers() {
+	for name, kind := range c.offered() {
 		server := map[string]any{"name": name, "scope": "user", "config": map[string]any{"headers": map[string]any{"X-Key": SecretKey}}}
 		switch kind {
 		case MCPGood:

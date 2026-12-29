@@ -127,6 +127,8 @@ func perform(actor actor, script string) {
 			perform(actor, goal)
 		case "tasks":
 			listTasks(actor, json.RawMessage(rest))
+		case "servers":
+			reciteServers(actor)
 		case "skills":
 			reciteSkills(actor)
 		case "recall":

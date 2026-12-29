@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"sync"
 
@@ -118,8 +119,8 @@ type codexConversation struct {
 	chosen   choices
 	uses     nodelink.AgentRunning
 
-	instructions  string
-	namesMessages bool
+	instructions   string
+	withoutServers map[string]any
 
 	hasNewPolicy bool
 	compacting   bool
@@ -171,7 +172,7 @@ func (c *codexConversation) initialized(result json.RawMessage, failure error) {
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 		return
 	}
-	c.learnInstructions(func() { c.takeSkills(func() { c.settlesGoal(c.openThread) }) })
+	c.learnSettings(func() { c.takeSkills(c.openThread) })
 }
 
 func (c *codexConversation) openThread() {
@@ -186,8 +187,13 @@ func (c *codexConversation) openThread() {
 	if c.run.model != "" {
 		params["model"] = c.run.model
 	}
+	settings := map[string]any{}
+	maps.Copy(settings, c.withoutServers)
 	if c.run.asks {
-		params["config"] = map[string]bool{codexAsks: true}
+		settings[codexAsks] = true
+	}
+	if len(settings) > 0 {
+		params["config"] = settings
 	}
 	if c.instructions != "" {
 		params["developerInstructions"] = c.instructions

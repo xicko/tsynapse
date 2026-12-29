@@ -636,7 +636,8 @@ export interface paths {
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
-    readonly patch?: never;
+    /** Choose which MCP servers of the owner on a node its next sessions get */
+    readonly patch: operations['choose-agent-mcp-servers'];
     readonly trace?: never;
   };
   readonly '/agent-morning': {
@@ -5508,7 +5509,18 @@ export interface components {
       /** @description The connected computers that did not */
       readonly problems: readonly components['schemas']['ComputerLoadProblem'][];
     };
-    readonly AgentLoop: {
+    readonly AgentMCPServer: {
+      /** @description The next session gets it, as far as the owner decides here */
+      readonly enabled: boolean;
+      /** @description It comes with something else, so it cannot be turned off here */
+      readonly fixed: boolean;
+      /**
+       * @description Where it comes from when the owner did not add it to the settings of the agent
+       * @enum {string}
+       */
+      readonly from?: 'plugin' | 'account' | 'organization';
+      /** @description Where it is, without its path. Missing for a program on the computer */
+      readonly host?: string;
       /**
        * Format: int64
        * @description The time between two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once
@@ -7334,6 +7346,12 @@ export interface components {
       /** Format: date-time */
       readonly postedAt: string;
       readonly sender?: string;
+    };
+    readonly ChooseAgentMCPServersInputBody: {
+      /** @description Changes only the servers that it names. It counts from the next start of an agent */
+      readonly enabled: {
+        readonly [key: string]: boolean;
+      };
     };
     readonly ChooseAgentSkillsInputBody: {
       /** @description Changes only the skills that it names, by their id. It counts from the next start of an agent */
@@ -11106,6 +11124,8 @@ export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit
 export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
 export type Chat = components['schemas']['Chat'];
 export type ChatLine = components['schemas']['ChatLine'];
+export type ChooseAgentMcpServersInputBody =
+  components['schemas']['ChooseAgentMCPServersInputBody'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type ChosenList = components['schemas']['ChosenList'];
@@ -12651,6 +12671,40 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentMCPServerList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'choose-agent-mcp-servers': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        readonly provider: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChooseAgentMCPServersInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

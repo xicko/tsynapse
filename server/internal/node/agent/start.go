@@ -95,6 +95,8 @@ func checkStart(request nodelink.AgentStart) error {
 		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
 	case len(request.SkillsOff) > nodelink.MostSkillsTurnedOff:
 		return errBadSkillChoice
+	case len(request.MCPServersOff) > nodelink.MostMCPServersOff:
+		return errBadServerChoice
 	case request.Fork != nil && (request.ResumeToken != "" || !isForkable(*request.Fork)):
 		return errBadFork
 	case request.Question && request.Worktree != nil:

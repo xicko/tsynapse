@@ -210,6 +210,10 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 	if err != nil {
 		return session, err
 	}
+	serversOff, err := s.mcpServersOff(ctx, session.NodeID, session.Provider)
+	if err != nil {
+		return session, err
+	}
 	given := s.roleAtStart(ctx, session)
 	hasForgotten, err := s.goesOnFromEarlier(ctx, session)
 	if err != nil {
@@ -241,6 +245,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Fork:           asked.fork,
 		Question:       asked.question,
 		SkillsOff:      skillsOff,
+		MCPServersOff:  serversOff,
 		Crew:           given.role,
 		Phones:         given.phones,
 		Devices:        given.devices,

@@ -23,7 +23,10 @@ const (
 	MCPFromAccount = "account"
 	MCPFromManager = "organization"
 
+	OwnMCPServer = "tsynapse"
+
 	MostMCPServers       = 200
+	MostMCPServersOff    = 200
 	MostMCPTools         = 200
 	LongestMCPName       = 200
 	LongestMCPTitle      = 200
@@ -32,7 +35,8 @@ const (
 )
 
 type AgentMCPServersWanted struct {
-	Provider string `json:"provider"`
+	Provider string   `json:"provider"`
+	Off      []string `json:"off,omitempty"`
 }
 
 type AgentMCPTool struct {
@@ -48,6 +52,8 @@ type AgentMCPServer struct {
 	Title     string         `json:"title,omitempty"`
 	Version   string         `json:"version,omitempty"`
 	State     string         `json:"state"`
+	TurnedOff bool           `json:"turnedOff,omitempty"`
+	Fixed     bool           `json:"fixed,omitempty"`
 	Reason    string         `json:"reason,omitempty"`
 	From      string         `json:"from,omitempty"`
 	Host      string         `json:"host,omitempty"`
