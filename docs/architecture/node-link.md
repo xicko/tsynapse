@@ -11,7 +11,7 @@ Each node has one WebSocket connection to the hub. `tsyn node` opens it, and the
 
 ## Capabilities
 
-The part of a method name before the dot is its **capability**. A node offers the capabilities that its owner enabled and that work. `battery`, `files`, `notifications`, `power` and `wake` are available on every node, the others need [approval](../security.md#nodes).
+The part of a method name before the dot is its **capability**. A node offers the capabilities that its owner enabled and that work. `battery`, `files`, `notifications`, `power` and `wake` need no approval on the hub, the others [do](../security.md#nodes).
 
 - **Capabilities change at runtime:** a tool that is installed later is detected within a minute, or within an hour if only the login shell knows its folder. This does not interrupt active work. `GET /nodes` lists each enabled capability that does not work, with the reason.
 - **Opening a folder can block.** macOS can show a permission dialog, and nobody may be there to answer. The link never waits for such a check.

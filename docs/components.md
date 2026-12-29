@@ -1,6 +1,6 @@
 # Shared components
 
-The rules for every shared component, and where it is. The tokens are in `packages/ui/src/theme`. **Settings > About > Components** in the app shows all of them, by category and with a search.
+The rules for every shared component, and where it is. The tokens are in `packages/ui/src/theme`. The [gallery](#the-gallery) in the app shows all of them.
 
 ## Where a component is
 
@@ -20,19 +20,19 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 
 ## What every component does
 
-- **It builds on a library** or on a part of Tamagui. Only the styling is our own.
+- **It builds on a library** or on a part of Tamagui. Only the styling belongs to tsynapse.
 - **It has every state:** disabled, busy, error, focus, pressed, and empty where that can happen. A state that cannot happen has its reason in the gallery.
 - **It keeps the focus.** A button that is disabled by its own press, such as the arrow at the last page, takes `keepsFocus`. A busy button does it automatically. Otherwise a browser starts again at the top of the page.
 - **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and in a browser the keys of the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/). Text that appears automatically belongs into `Spoken`, otherwise a phone does not read it out.
 - **It shows errors in `FieldNote`,** also when a sentence replaces the field because there is nothing to choose. The submit button of a form in a sheet, `FormButtons`, scrolls to the topmost error.
-- **It is large enough to tap:** the touch target is 48 dp, also when the component looks smaller.
+- **It is large enough to tap:** the touch target is 48 dp on a phone, also when the component looks smaller.
 - **It works with any content:** text at 200 %, long names, and right-to-left layout. `useDirection` returns the direction. Use the names with `Inline`, such as `marginInlineStart` and `insetInlineEnd`, instead of left and right. The short forms `marginStart` and `start` do nothing in a browser, and a border with such a name also needs `borderStyle: 'solid'`. The linter finds the short forms and says what they need. It does not check for a missing `borderStyle`.
 - **Text in a field has at least 16 px** (`typedLook`). Safari on an iPhone zooms into a field with smaller text. The maximum height of a field is given in lines (`mostLines`), so the same number of lines fits with large text.
 - **It takes its values from the tokens,** and works in the light and the dark theme. The focus ring, the opacity of faded content and the easing curve have names, too: `focusRing`, `faded` and `settleCurve`. Code and paths take `codeStyle`. The linter also finds a number in a calculation and one that is imported from another file. A page that runs in a web view, such as the terminal, imports them from `@tsynapse/ui/plain`, which contains no components.
 
 ## Looks
 
-- **Buttons, tabs and choices have small corners,** `$4` like our buttons, and are never pill-shaped. The track of a switch, a round mark and a badge may be round.
+- **Buttons, tabs and choices have small corners,** `$4`, and are never pill-shaped. The track of a switch, a round mark and a badge may be round.
 - **A button shows its shape:** a fill, or the variant `outline`. The variant `ghost` is only for rows that open or collapse something, titles in a header, and buttons with only an icon. Those are an `IconButton` with a name for screen readers, which appears as a tooltip on a computer.
 - **The end of a row wraps below its text** when both do not fit next to each other. `Row` does this, and `endGoesBelow` with `textBeforeAnEnd` do it for a custom row. That text must not get a `flexShrink`: on phones, the only element that both grows and shrinks counts as 0 wide, so the row would never wrap there, but would in a browser. Custom lines below the title, such as those of a device, are the children of `Row`.
 - **Large text gets more space and is never made smaller.** With a text size above 120 % a `Button` grows with its label, and a `Text` with a limit of two or more lines gets more lines. A detail with one line takes `oneLineOrTwo()`. The titles of pages stay as large as the native ones, which do not grow.

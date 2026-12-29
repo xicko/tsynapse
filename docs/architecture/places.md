@@ -10,7 +10,7 @@ Read this before you add something that can be seen. The questions of the pull r
 - **A page is at most two steps from the bar or from Settings.** The test follows the links in the code and names each page that is farther away, or that nothing leads to.
 - **The bar at the bottom has at most eight places.** What shows one device opens from that device.
 - **What the hub happens to know is no reason to show it.** Say which question of a person it answers.
-- **A text is about the user:** what they have and what they can do. It never tells how far our own work is, such as unchecked, untested or "for now". This holds for the app, the hub, its messages, the desktop app and the widgets. [words.md](../words.md) has the word for each thing.
+- **A text is about the user:** what they have and what they can do. It never says how finished tsynapse is, such as "untested" or "for now". This holds for the app, the hub, its messages, the desktop app and the widgets. [words.md](../words.md) has the word for each thing.
 
 ## The kind
 

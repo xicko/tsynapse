@@ -12,7 +12,7 @@ The owner chooses a few small folders and the computers that share them. A chang
 
 ## Whether a folder is in sync
 
-**The app only shows "In sync" when it is proven.** The hub asks every computer and combines the answers, because one computer alone cannot know it: right after two Syncthing instances connect, both report "connected" and "nothing missing", since neither has received the index of the other. The proof is that each has processed the index of the other up to its latest sequence number.
+**The app only shows "In sync" when it is proven.** One computer alone cannot know it: right after two Syncthing instances connect, both report "connected" and "nothing missing", since neither has received the index of the other. So the hub asks every computer. Each must have processed the index of the others up to its latest sequence number.
 
 - **A missing answer means unknown.** The app claims nothing if a computer has an older version, does not answer, or if its answer is older than 25 seconds.
 - **Not reached** means that the other computer is online but not reachable, mostly because of a firewall. An offline computer is not a problem. The owner gets one message after a day.

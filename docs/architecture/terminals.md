@@ -79,12 +79,12 @@ The Android app opens `/system/bin/sh` on its own phone, without a computer and 
 A node with the capability `terminal` also lists the sessions of the user's own `tmux`. Attaching opens a terminal, and closing that only detaches.
 
 - **Sessions are addressed by `tmux` IDs,** never by name, and no option or key binding is changed.
-- **Agents in them** are detected by the foreground program of a pane. They have no requests and no timeline, because the hub did not start them. They can [report that they wait](#an-agent-that-somebody-started-by-hand).
+- **Agents in them** are detected by the foreground program of a pane. The app shows no requests and no history for them, because the hub did not start them. They can [report that they wait](#an-agent-that-somebody-started-by-hand).
 - **`tmux` has one window size for all clients.** A terminal of tsynapse adapts while another client has the same session open. "Fit to this screen" takes the size anyway.
 
 ## An agent that somebody started by hand
 
-Claude Code and Codex can notify your devices when they wait for an answer or have finished, also in an ordinary terminal. There are three ways to enable this: "Tell me when they wait" next to the agents in `tmux`, the switch in the settings of the computer in the app, or `tsyn watch-agents on`. This adds hooks to the user settings of both programs. The switch and `off` remove them and keep everything else in the file.
+Claude Code and Codex can notify your devices when they wait for an answer or have finished, also in an ordinary terminal. [How to turn it on](../computers.md#notify-when-an-agent-in-a-terminal-waits). This adds hooks to the user settings of both programs. The switch and `off` remove them and keep everything else in the file.
 
 | Hook of Claude Code | Message on your devices |
 | --- | --- |
@@ -110,7 +110,7 @@ Codex runs both hooks immediately, also when somebody sits there. So `tsyn` impl
 - **Codex uses them after its next start,** and asks then: "Hooks need review". Without that confirmation it reports nothing. The node reads from the Codex settings whether it was given, and the switch in the app shows when it is missing. Another version of `tsyn` at the same path needs no new confirmation.
 - **Not supported:** errors of Codex, because it has no hook for them, and Codex on Windows.
 - **An agent that is installed later** needs the switch to be turned off and on again. The app says so.
-- **The `tmux` window of Codex** has to be detected by `tsyn agent-hook`, because all sessions of Codex share one service with one environment. It is the only window with Codex in the folder of the session. If there are two, the message names no window.
+- **The `tmux` window of Codex** is found by its folder, because all sessions of Codex share one service with one environment. `tsyn agent-hook` looks for the only window with Codex in the folder of the session. If there are two, the message names no window.
 - **A press on the message opens the `tmux` window** in a terminal of the app. For an agent in another terminal it opens the page Agents.
 - **The node repairs hooks that call a missing program** when it connects, for example after the desktop app was moved.
 - **The hub keeps this only in memory,** at most 100 agents per computer, for 12 hours.

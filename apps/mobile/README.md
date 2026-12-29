@@ -1,6 +1,6 @@
 # Mobile app
 
-The Expo app for Android and iOS. Its web export is served by the hub and shown by the desktop app.
+The Expo app for Android and the web. The hub serves its web export, and the desktop app shows it. The project is also configured for iOS, but there is no iPhone app yet.
 
 ```bash
 pnpm --filter @tsynapse/mobile start    # Metro, for a development build or the browser
@@ -20,7 +20,7 @@ pnpm look messages --language mn                       # in Mongolian
 pnpm look crons --press "New job" --press "Name" --type "Stretch"
 ```
 
-It opens the real app in the installed Chrome with the mock data of `scripts/all-pages`, and saves each screenshot and an overview of all of them in `.look/`. It exits with 1 and says what is wrong when the page crashes, logs an error to the console, sends a request without a mocked answer, is wider than the window or does not show its text. The web export is built only when the app has changed.
+`crons` is the page **Schedules**. The command opens the real app in the installed Chrome with the mock data of `scripts/all-pages`, and saves each screenshot and an overview of all of them in `.look/`. It exits with 1 and says what is wrong when the page crashes, logs an error to the console, sends a request without a mocked answer, is wider than the window or does not show its text. The web export is built only when the app has changed.
 
 ## Pictures
 
@@ -63,7 +63,7 @@ They show the real app with the mock data in `src/testing/pictured-home.ts`, at 
 
 Add it to `src/navigation/tabs.ts` and give it a route in `src/app/(hub)/(tabs)/`. The bar does the rest: it scrolls when not every tab fits, cuts one in half at the edge so that users see this, and puts the most used tabs first. `bar-places.ts` calculates their widths, `rank-tabs.ts` their order.
 
-The types allow eight tabs. Keep a title short, in Mongolian too: a long one pushes another tab out of the visible area.
+The types allow eight tabs, and there are eight, so a new one has to replace another. Keep a title short, in Mongolian too: a long one pushes another tab out of the visible area.
 
 ## Opening a page from a notification
 
@@ -75,7 +75,7 @@ A message about one item needs a function of its feature that turns the data int
 
 A read fails after 20 seconds and a change after 60. The app cannot know whether a change without an answer was made, so `failureMessage` says that. A call that needs another limit, such as a long command or an upload, passes `fetch: hubFetchWithin(milliseconds)`. The contents of a file are only limited until they start to arrive.
 
-A component that mounts repeats a read that failed before. A page that hides the component while that read runs must wait only for the first answer (`isLoading && !isFetched`), or keep its decision. Otherwise the component mounts and unmounts in an endless loop, and each time the hub gets another request.
+Do not hide a component while its own first read runs. When it mounts again, it repeats a read that failed, and this can loop without end, with a request to the hub each time. Wait only for the first answer (`isLoading && !isFetched`), or keep the decision.
 
 ## Testing a screen
 
@@ -171,13 +171,13 @@ pnpm --filter @tsynapse/mobile test:android
 
 `format:android` fixes most of the findings of ktlint. Its settings are in the `.editorconfig` of the repository.
 
-A debug build writes to the log when its main thread reads a file or the network, and when something was not closed. `adb logcat -s StrictMode` shows it. The time of an entry counts from there to the end of all the work that the main thread had in hand, and Android names at most ten in one go.
+A debug build writes to the log when its main thread reads a file or the network, and when something was not closed. `adb logcat -s StrictMode` shows it. The time of an entry includes everything that the main thread did after it until it was idle, and Android names at most ten at a time.
 
 An error of Android Lint fails `test:android`. Older warnings are in `lint-baseline.xml` of `tsynapse-native`. After you fix some of them, run `android/gradlew -p android :tsynapse-native:updateLintBaselineDebug` in this folder to update the file.
 
 ### Permissions
 
-Notification access, notifications and unrestricted battery use are granted on that screen. Android 13 and newer refuse notification access to an app that was installed from a file: open App info, then the menu at the top right, and choose **Allow restricted settings**.
+Notification access, notifications and unrestricted battery use are granted on that screen. [Setup](../../docs/setup.md#android) says what to do when Android refuses one of them.
 
 ### Wireless ADB on a rooted phone
 
@@ -191,12 +191,12 @@ After a change in that folder:
 2. Run `test:android`. `BootModuleTest` fails and shows the new SHA-256. Put it into `BootModule.kt`.
 3. A phone that has the module says that it is outdated until the owner turns the switch off and on.
 
-`wireless-adb.test.mjs` and `wireless-adb-restart.test.mjs` run the script against a fake phone in `testing/`, and check which connections its firewall accepts. They need no Android SDK and run with `test`. The fake phone follows the sources of Android and Magisk. On a real phone, with Android 17 and Magisk 31, only opening, limiting and closing the port were tested, **but not a restart.** After a change, test all of these on a rooted phone:
+`wireless-adb.test.mjs` and `wireless-adb-restart.test.mjs` run the script against a fake phone in `testing/`, and check which connections its firewall accepts. They need no Android SDK and run with `test`. The fake phone follows the sources of Android and Magisk. They do not replace a real phone, on which a restart was never tested. After a change, test all of these on a rooted phone:
 
-1. Open the port, then connect from a computer of the tailnet and from one on the same Wi-Fi without Tailscale. Only the first may get an answer.
+1. Turn on **Open to your tailnet**, then connect from a computer of the tailnet and from one on the same Wi-Fi without Tailscale. Only the first may get an answer.
 2. Restart Android without the phone, for example with `stop; start` as root, and try both again.
-3. Turn on **Open it again after a restart**, restart the phone and try both again.
-4. Close the port and restart once more. The port stays closed and Magisk no longer lists the module.
+3. Restart the phone and try both again. The port opens by itself.
+4. Turn the switch off and restart once more. The port stays closed and Magisk no longer lists the module.
 
 ### Push messages
 

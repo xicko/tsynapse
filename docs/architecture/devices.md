@@ -22,8 +22,7 @@ Each device has a small animated animal, so that devices are easy to tell apart.
 
 - **The hub assigns it** and stores it with the device, so every app shows the same one, also after other devices were added or removed. Two devices only share one if there are not enough. The owner can select another one, or none.
 - **Its name is a string, not an enum.** An app shows a fallback picture for an unknown name. A new character needs its sprite sheet and its name in the hub and in the app. A test compares both.
-- **A character with more frames has additional animations** (`goofy.ts`), currently the chinchilla. It sleeps in one of five poses, selected by the second in which the device was last seen, so every screen shows the same one and nothing is stored. While idle it plays a short animation now and then, but only in large sizes, because a list can show it twenty times.
-- **Pixel-perfect scaling:** a pixel of the sprite is always a whole number of screen pixels, so the size depends on the screen and is at most the requested one. Small sizes next to a name are smoothed instead, because integer scaling would change their size too much.
+- **A pixel of the sprite is always a whole number of screen pixels,** so the size depends on the screen and is at most the requested one. Small sizes next to a name are smoothed instead.
 - **All animations run at the same moment and then stop.** Between two moments no frame is requested. An offline character is a static picture without a timer. Nothing animates outside of the viewport, below another page or tab, in the background, with reduced motion or in battery saver mode.
 - **On Android** a release build has the sprites as named resources, and a development build as files. The view (`modules/sprite`) supports both. None of its props may have the name of a style, because React Native would apply it to the layout.
 
@@ -54,7 +53,7 @@ Two devices are at the same place if they are on the same physical network, such
 
 ## Batteries
 
-`charging` means on every system that the device has external power, also when it is full. `holding` additionally means that the battery is not charging although it is not full, for example because of a charge limit. An iPhone can only report while the app is open. The battery level of a silent Android device is read over ADB if it has allowed a computer before. It never shows a dialog for this.
+`charging` means on every system that the device has external power, also when it is full. `holding` additionally means that the battery is not charging although it is not full, for example because of a charge limit. The battery level of a silent Android device is read over ADB if it has allowed a computer before. It never shows a dialog for this.
 
 **The battery history is kept for 7 days,** from the reports that devices send anyway. A row is stored after a change and once an hour, so that a phone never wakes up for it. Only the owner can read it, because it shows when somebody is awake. When a device stops sharing its battery level, the rows are deleted.
 
@@ -143,4 +142,4 @@ A session that is not read-only has tools to list devices, wake one, send a file
 
 ## NFC tags
 
-A person holds the unlocked phone on a sticker, and the hub wakes a computer, runs a job or starts [rules](rules.md). The sticker only contains a code and the package name of the app, so Android opens it without a dialog. Waking and jobs use `core.Actions`. Rules receive each tap from the tag itself. A tag that starts an agent asks to unlock the app first. A tag without a custom name is named after its action, one that only starts rules is a "Sticker", in the language of the reader, like a [rule](rules.md). An iPhone and the web can neither write nor read tags.
+A person holds the unlocked phone on a sticker, and the hub wakes a computer, runs a job or starts [rules](rules.md). The sticker only contains a code and the package name of the app, so Android opens it without a dialog. Waking and jobs use `core.Actions`. Rules receive each tap from the tag itself. A tag that starts an agent asks to unlock the app first. A tag without a custom name is named after its action, one that only starts rules is a "Sticker", in the language of the reader, like a [rule](rules.md). A browser can neither write nor read tags.

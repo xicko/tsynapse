@@ -1,6 +1,6 @@
 # Control of Android phones
 
-How commands, a shell and the screen of a phone work over ADB. The reasons are in [phones.md](../decisions/phones.md) of the decisions.
+How commands, a shell and the screen of a phone work over ADB, the Android Debug Bridge. The reasons are in [phones.md](../decisions/phones.md) of the decisions.
 
 ## ADB ports
 
@@ -38,7 +38,7 @@ scrcpy server  -- ADB -->  node/screen  -- adb.screen -->  screens  -- socket --
 
 ## Test phones for agents
 
-The owner can mark a phone as **for tests by agents**. No phone is marked by default. Sessions that are not read-only then have tools to reserve it, install a build, look at it and control it.
+The owner can turn on **For tests by agents** for a phone. It is off by default. Sessions that are not read-only then have tools to reserve it, install a build, look at it and control it.
 
 - **One session reserves a phone, and a session reserves one phone.** The reservation ends when the phone is given back, when the session ends, after 10 minutes without use, or immediately when the owner takes it back.
 - **Each response contains a screenshot and the UI elements with short names.** An agent taps `e7` instead of coordinates from a screenshot.

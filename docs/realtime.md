@@ -7,7 +7,7 @@ One WebSocket at `GET /api/v1/events` pushes changes to clients. It is a layer o
 1. **Optional.** The app works fully with the socket down. An event only updates or invalidates a query that already has a REST source.
 2. **Server to client only.** A client changes something over REST, the hub stores it, then the hub publishes. The hub never relays a client's payload.
 3. **Published after the write commits.** Never before.
-4. **Signals for anything sensitive.** Notification bodies, note text, shell output and agent output are not in event payloads. The event carries ids and the client fetches.
+4. **Signals for anything sensitive.** Notification bodies, note text, shell output and agent output are not in event payloads. The event contains IDs and the client fetches.
 5. **Every event is in the catalogue.** No undocumented events.
 6. **A stream is not an event.** The output of a terminal, the text that an agent is still writing and the screen of a phone have separate sockets, `/terminals/{terminalId}/stream`, `/agent-sessions/{sessionId}/live` and `/screens/{screenId}/stream`. Only a client with the page open gets them.
 
@@ -32,7 +32,7 @@ Working agents cause dozens of events a minute, and every open window gets all o
 
 - **A value that is not sensitive goes into the event** when it changes often and nothing else does. The client writes it into its cache.
 - **A session that changed is fetched alone,** because agents cause most of the events. The client updates it in the cached lists, and only fetches a list again when the event changes what the list counts. The other events fetch their lists again.
-- **Bursts of events are merged.** The first one is handled at once, the ones within the next 2 seconds together.
+- **Bursts of the most frequent events are merged** (`crowds` in `event-queries.ts`). The first one is handled at once, the ones within the next 2 seconds together.
 - **A page that nobody sees fetches nothing.** The web and desktop app only mark queries as stale, and fetch them when the page is visible again. The phone apps close the socket in the background.
 
 `apps/mobile/src/events/requests-of-events.test.tsx` counts the requests that an event causes on the main pages and fails above the limits.
@@ -49,14 +49,14 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `devices.synced` | the tailnet sync adds or removes a device, several devices change their location, a place gets a name or becomes home, a node reports other networks, or the list becomes older than 2 minutes or is up to date again |
 | `node.updated` | a node connects, disconnects or offers other capabilities than before, its update continues, or its approvals change |
 | `presence.updated` | the owner came home or left, the state became unknown, or the owner carries another phone now |
-| `notification.created` | mirrored notifications are stored. One event stands for a whole batch and names the last shown. The client requests the first page again, and only gets what is new or changed |
-| `notification.deleted` | a mirrored notification is deleted from the list |
+| `notification.created` | notifications of one device, which the others show, are stored. One event stands for a whole batch and names the last shown. The client requests the first page again, and only gets what is new or changed |
+| `notification.deleted` | such a notification is deleted from the list |
 | `notification.dismissed` | notifications were opened or removed on that device |
 | `note.created` | a message is stored. `recipientId` only when it is for one device |
 | `note.deleted` | a message is deleted |
 | `note.delivered` | messages for one device arrived there. `noteId` is the newest of them |
 | `job.updated` | a job changes or a run finishes |
-| `settings.updated` | settings change, also which computer watches the hub, the skills of agents, the rules for a hand-over, and the apps of a summary |
+| `settings.updated` | settings change, also which computer watches the hub, the skills and MCP servers of agents, the rules for handing a session to another agent at a usage limit, and the apps of a summary |
 | `file.created` | an upload completes and its hash matches, or "Save to Files" created a copy |
 | `file.updated` | a computer received a file that was sent to it, or says why it cannot |
 | `file.deleted` | a file is deleted or expires |

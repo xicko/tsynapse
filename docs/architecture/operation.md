@@ -5,7 +5,7 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 ## Installation and updates
 
 - **A release is one archive** with the hub, the web app and `tsyn` for every system, built by `pnpm release` from a commit of `main` that passed `pnpm verify --all`. The manifest of its binaries is signed with a key that is stored outside of the repository. The binaries and the Android app are stored compressed, in the archive and on the hub, which only decompresses them for clients without gzip support. The binaries for macOS 12 are built from the same source with the older modules in `server/monterey`. `pnpm release --publish` also uploads the release to GitHub, where [`install.sh`](../security.md#the-command-from-github) downloads it.
-- **The macOS app can be older than the release,** because it can only be built on a Mac. It is stored in `~/tsynapse/macos` with its own signed manifest. `pnpm release --only-macos` adds a newer one while the hub runs.
+- **The macOS app can be older than the release,** because it can only be built on a Mac. It is stored in `~/tsynapse/macos` with its own signed manifest. `pnpm release --only-macos --install` adds a newer one while the hub runs.
 - **The hub runs in Docker with host networking,** because it has to see the Tailscale address of every caller. It exits when that address or its name changes, or when Tailscale does not respond for 20 seconds, and Docker restarts it with the current values.
 - **Its image is created with `docker import`.** Each `docker build` left about 1.6 GB in a build cache that all projects on that computer share. Only the current release and the previous one are kept.
 - **Postgres has no network access.** The hub connects through a Unix socket in a shared volume, with a password that the first installation generates.
@@ -14,8 +14,8 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 - **An update of the hub** creates a backup, runs `tsyn migrate` and then switches the version. If a step before that switch fails or is interrupted, `hub.sh` starts the old version again, with the restored data if the database had already changed. If only the new version does not start, `hub.sh` says so, and `hub.sh back` returns to the old one.
 - **A rollback keeps the data,** because most migrations only add something. A migration that is not backward compatible writes its number to `breaking_migrations`, and an older hub then refuses that database.
 - **A new major version of Postgres** cannot read the data of the previous one. `hub.sh` rejects such a release. The first release that contains one has to include its own migration path.
-- **A new Android app is rolled out in stages** (`internal/apptrials`): the other phones only get it after one phone has run it successfully. The first phone is a test phone if there is one, and the one that the owner carries is the last. Some minutes in the foreground without an error are enough, or half a day without one. Two errors stop the rollout with a message, and the others keep their version. A phone that installs the new app and stays silent counts as failed, too, because an app that cannot start cannot report it.
-- **No phone waits forever.** If the first phone does not finish, the next one follows. A phone whose own app keeps failing always installs the newest version. A press on the phone or "Give it to all now" on the page of the hub ends the wait. With only one phone there is no rollout.
+- **A new Android app goes to one phone first** (`internal/apptrials`): a test phone if there is one, and last the one that the owner carries. The others get it when it ran there without an error for 5 minutes on the screen, or for 12 hours. Two errors stop the rollout with a message, and the others keep their version. A phone that installs the new app and stays silent counts as failed, too, because an app that cannot start cannot report it.
+- **Ways around the wait:** a phone whose own app keeps failing always installs the newest version. A press on the phone or "Give it to all now" on the page of the hub ends the wait. With only one phone there is no rollout.
 - **An open page** downloads the files of the new version in the background and stays usable. Then it reloads, or offers this if unsaved input would be lost or a file could not be downloaded.
 
 ## Backups
@@ -26,7 +26,9 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 - **Schedule:** once a day at the selected hour. A missed backup is made up for. After a failure the hub retries, first after 10 minutes and later every 2 hours.
 - **Verification:** new contents are read again immediately, all others once a week. Once a week the newest backup is restored into a temporary database. A corrupt content is quarantined, and the next backup saves it again if the hub still has it.
 - **Disk space:** a backup leaves at least 512 MiB free, and uploads leave 1 GiB, so there is still space for a backup on a disk that uploads have filled. If a backup or an upload does not fit, the oldest backups are deleted, but never the last two good ones, and never the last one from before an update until it is 14 days old.
-- **A restore** fills a second database, verifies everything, migrates it, and only then swaps the two databases. If the power fails during a restore, the previous data stays intact, and the hub deletes the remains of the restore at its next start. A backup of an older version works. From a backup of a newer version, the restore skips data that this hub does not know, and lists it. Rows that only the newer version allows are restored, too. A damaged or missing file affects only itself: the restore takes it from the hub if the hub still has it with the same SHA-256, and names the others, which `--without-missing` skips. The tables come before the files in a full backup, so this also works with one that was cut off. A damaged table stops the restore. If the newer version contains a breaking migration, the hub refuses the backup.
+- **A restore can be interrupted.** It fills a second database, verifies everything, migrates it, and only then swaps the two databases. If the power fails, the previous data stays intact, and the hub deletes the remains of the restore at its next start.
+- **Backups of other versions:** one of an older version works. From one of a newer version, the restore skips data that this hub does not know, and lists it. Rows that only the newer version allows are restored, too. If the newer version contains a breaking migration, the hub refuses the backup.
+- **Damaged backups:** a damaged or missing file affects only itself. The restore takes it from the hub if the hub still has it with the same SHA-256, and names the others, which `--without-missing` skips. The tables come before the files in a full backup, so this also works with one that was cut off. A damaged table stops the restore.
 - **[Previews of files](files.md)** never block a backup. A missing one is skipped and does not count as a lost file.
 
 **A second location.** A computer that is [allowed](../security.md#copies-of-the-backups) to keep copies downloads the newest backup automatically, after each one and once an hour, so that it catches up after it was off. Interrupted downloads resume. It keeps the last 14 copies and verifies them like the hub. The computer keeps 2 to 5 GB of its disk free and deletes older copies for that, but never the last two. If a content arrives corrupt, the hub verifies its file and creates a new backup immediately. `tsyn copies --export` creates the full backup file that `hub.sh restore` reads.
@@ -56,7 +58,7 @@ With 300 notifications a day, 30 agents a month and 1,500 files this is about 25
 
 ```bash
 cd server
-go test -trimpath -run Room -v ./internal/agents ./internal/jobs ./internal/notifications
+go test -trimpath -run 'LittleMoreRoom|RoomOfAFewPages' -v ./internal/agents ./internal/jobs ./internal/notifications
 ```
 
 ### On the other devices
@@ -87,7 +89,7 @@ Some things on a computer are large, and tsynapse does not delete them, or not a
 | Kind | Where | Size | Who removes it | By hand |
 | --- | --- | --- | --- | --- |
 | Image of the [simulated phone](phone-control.md#test-phones-for-agents) | in Docker, on Linux, after somebody loaded it | 1.8 GB for each version | nobody, also when a new `tsyn` needs another version | `docker image rm $(docker image ls --quiet ghcr.io/aglose/apksim)` and `docker network rm tsynapse-phones`, while no simulated phone runs |
-| Worktree that an agent created itself with Git | where the agent put it. `git worktree list` in the repository shows it | the files of the project, and often some GB in `node_modules` or `target` | the node, when it is [surely done](agents.md#what-changed) and in a folder for agents. Never on Windows, or with `removeDoneWorktrees` turned off | on the page *Left by agents* see what is only there, then `git worktree remove <folder>`. Git refuses when a file is changed or new, but not because of a file that it ignores |
+| Worktree that an agent created itself with Git | where the agent put it. `git worktree list` in the repository shows it | the files of the project, and often some GB in `node_modules` or `target` | the node, when it is [surely done](agents.md#what-changed) and in a folder for agents. Never on Windows, or with **Tidy worktrees** turned off in Settings > Agents | on the page *Left by agents* see what is only there, then `git worktree remove <folder>`. Git refuses when a file is changed or new, but not because of a file that it ignores |
 | What Go compiled | `go env GOCACHE` | several GB, without a limit | Go, after 5 days without use | `go clean -cache` |
 | Modules that Go downloaded | `go env GOMODCACHE` | several GB | nobody | `go clean -modcache` |
 | Cache of Gradle | `~/.gradle/caches` | several GB | Gradle, 7 days after the last use, and after 30 days what it downloaded | `./gradlew --stop` in a project, then delete the folder |
@@ -111,7 +113,7 @@ To write a check:
 How `care` processes findings:
 
 - **Two consecutive checks** open or close a problem. A finding with `Sure` opens it immediately.
-- **Each problem causes one message,** another one when it gets worse or after 7 days, and one when it is solved. Kinds with `Once`, such as an expiring key or an offline computer, cause no message after 7 days. A problem that returns within a day is only listed, unless it is urgent.
+- **Each problem causes one message,** another one when it gets worse or after 7 days, and one when it is solved. Kinds with `Once`, such as an expiring key or an offline computer, cause no message after 7 days. A problem that returns within a day is only listed, unless it is urgent or a nearly empty battery.
 - **Messages about solved problems are removed from the phones.** Several problems at a time are combined into one message, an urgent one is sent separately.
 - **A muted kind** is listed but never sent. The switches are under **Settings > Messages**.
 
@@ -174,7 +176,7 @@ Limitations:
 
 Security-relevant events of the devices are collected in a short list. It is not a copy of a log, and it never blocks anything. A feature reports an event, and `security` decides whether it is stored, combined or sent as a message. In the app it is **Settings > Security**. A row opens its device, and **What is noted** there has the setting for each kind and shows what each computer can detect. The app does not store the list for offline use, because it contains addresses.
 
-- **Each kind has three settings:** message, only listed, or off. `security/kinds.go` contains all kinds with their defaults. The two that say that somebody reduced a setting cannot be disabled.
+- **Each kind has three settings:** message, only listed, or off. `security/kinds.go` contains the kinds that can be changed, with their defaults. The two that say that somebody reduced a setting cannot be disabled.
 - **A login is unknown** if it came from an address that belongs to none of the devices, or if one of your computers used a key there for the first time. A login of a computer to itself, as with `ssh -R`, is a separate kind, because its real origin is unknown.
 - **Failed logins have three kinds,** because every open port on the internet is attacked all day, and a local address is not.
 - **Repeated events within 24 hours are one row,** with a count and the first and last time. Logins from new addresses cause up to 3 messages a day per computer and kind.
@@ -191,11 +193,17 @@ Security-relevant events of the devices are collected in a short list. It is not
 - **SSH** from `/var/run/utmpx`, the list of open terminals, which every account may read. It names the address and the time. A connection without a terminal, such as `scp` or a single command, is not in it, and the SSH server writes neither failed logins nor keys into the system log.
 - **Screen sharing** from the system log, which `log stream` follows and filters. Only the line that the screen sharing service of macOS writes after a successful login counts, and only its address and time are used. It has the name of the account too, which stays on the computer. Whoever chooses that name cannot forge the address, because the last one in the line counts. macOS shows its log only to administrators. For another account only SSH is seen.
 
-Windows is still missing.
+Logins on Windows are not read.
 
-**The SSH key identifies the computer behind a shared address.** The journal contains the fingerprint of the key that the SSH server accepted, and each node reports the fingerprints of its own keys: the `.pub` files in `~/.ssh` that have a private key next to them, which `tsyn` never opens. A login only counts as one from that computer if both match, the key and the public address from which Tailscale sees it at that time. So using a stolen key elsewhere causes a message, and so does a stranger at the same address. The first login with a key also causes a message. The login stays unknown without permission to read the journal, with a certificate, and with a key that only exists in an SSH agent.
+**The SSH key identifies the computer behind a shared address.** The journal contains the fingerprint of the key that the SSH server accepted. Each node reports the fingerprints of its own keys: the `.pub` files in `~/.ssh` that have a private key next to them, which `tsyn` never opens.
 
-**Failed logins** are read from the system journal, the only place that has them. `tsyn` does not change its permissions: it needs one of the groups `adm`, `systemd-journal` or `wheel`. `tsyn install` prints the command for that if the computer has an SSH server and the journal is not readable. The page shows which computer cannot see failed logins, also if the journal does not respond within 30 seconds. **Log injection is prevented.** Whoever tries to log in chooses the user name, and the SSH server writes it into its log lines and truncates them at 500 characters. The journal then removes trailing spaces and stores the original line in `SYSLOG_RAW`. So an address is only accepted at the fixed end of a line that has fewer than 390 characters and no `SYSLOG_RAW`. Other lines are counted without an address.
+- A login only counts as one from that computer if both match, the key and the public address from which Tailscale sees it at that time. So using a stolen key elsewhere causes a message, and so does a stranger at the same address.
+- The first login with a key also causes a message.
+- The login stays unknown without permission to read the journal, with a certificate, and with a key that only exists in an SSH agent.
+
+**Failed logins** are read from the system journal, the only place that has them. `tsyn` does not change its permissions: it needs one of the groups `adm`, `systemd-journal` or `wheel`. `tsyn install` prints the command for that if the computer has an SSH server and the journal is not readable. The page shows which computer cannot see failed logins, also if the journal does not respond within 30 seconds.
+
+**Nobody can fake an address in the log.** Whoever tries to log in chooses the user name, and the SSH server writes it into its log lines and truncates them at 500 characters. The journal then removes trailing spaces and stores the original line in `SYSLOG_RAW`. So an address is only accepted at the fixed end of a line that has fewer than 390 characters and no `SYSLOG_RAW`. Other lines are counted without an address.
 
 ## Status of the hub
 

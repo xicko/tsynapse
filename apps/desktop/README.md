@@ -59,7 +59,7 @@ A message that was read, answered or deleted on another device is removed from t
 
 ## Notifications on Windows
 
-`UserNotificationListener` is documented for apps with a package, and the installer of this app creates none. On Windows 10 (build 19045) it works without one. On some computers Windows grants the access and returns an empty list. The app detects that when the switch is turned on, and the switch then stays off. These computers would need:
+`UserNotificationListener` is documented for apps with a package, and the installer of this app creates none. It often works without one, but some installations of Windows grant the access and return an empty list. The app detects that when the switch is turned on, and the switch then stays off. These computers would need:
 
 1. A certificate that those computers trust.
 2. A [package with an external location](https://learn.microsoft.com/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps) signed with it, whose manifest names `tsynapse.exe` and `uap3:Capability Name="userNotificationListener"`.
@@ -77,7 +77,7 @@ The app gets its updates from the hub when it was built with `pnpm release --des
 
 ## Memory
 
-With an open page the app uses about as much memory as an Electron app. Without one, the app, `tsyn news` and `tsyn node` use about 28 MB together. To measure it on a Mac, close Safari and other apps that use WebKit, and run this command. It needs no password, unlike `footprint`:
+With an open page the app uses about as much memory as an Electron app. Without one, only the app, `tsyn news` and `tsyn node` run. To measure it on a Mac, close Safari and other apps that use WebKit, and run this command. It needs no password, unlike `footprint`:
 
 ```bash
 top -l 1 -stats mem,command | grep -E 'tsyn|com.apple.WebKit'

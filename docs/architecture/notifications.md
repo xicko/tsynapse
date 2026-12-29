@@ -8,7 +8,7 @@ A device queues its notifications and sends them in batches, a phone over REST a
 
 - **None is lost while the hub is offline, and none is stored twice.** They are queued for up to 14 days. Each queue has an ID and numbers its entries, so a lost response does no harm. When the queue is full, the app with the most entries loses its oldest ones.
 - **One invalid notification does not block the others.**
-- **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, these are kept: the queue, unsent answers, transfers and what the owner enabled for this hub, that is the tiles, the apps that may copy, screenshots, answers from other devices and the in-use status. Otherwise all of it is disabled, the queue and the answers are deleted, and the transfers stay with the old address.
+- **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, the queue, unsent answers, transfers and everything that the owner enabled for this hub are kept. For a different hub all of that is turned off, the queue and the answers are deleted, and the transfers stay with the old address.
 - **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
 - **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, ongoing ones such as music, and transient notifications. The hub also recognizes its own push messages when they come back.
 - **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked.
@@ -27,7 +27,7 @@ A device queues its notifications and sends them in batches, a phone over REST a
 The list contains all notifications. `notifications/announcer.go` decides which ones are pushed.
 
 - **New ones** are pushed individually, up to a limit per device. Delayed ones, and those above the limit, are pushed as up to three messages and then combined into one that is updated. Only the first can ring, and only if it is recent.
-- **One message on several devices is pushed once,** regardless of which phone or clone of the app shows it. A device that already shows it gets no copy. Only the beginning of a long text is compared, because newer versions of Android truncate it at 1,024 characters. This needs no configuration. `TSYN_APP_ALIASES` joins apps manually.
+- **One message on several devices is pushed once,** regardless of which phone shows it, or which copy of the app, since some phones can install an app twice. A device that already shows it gets no copy. Only the beginning of a long text is compared, because newer versions of Android truncate it at 1,024 characters. This needs no configuration. `TSYN_APP_ALIASES` joins apps manually.
 - **The lines of one chat are one message,** as on the phone itself, with the last lines. Only the phone knows which lines it shows as one entry, and the name of that entry can contain a phone number. So the hub gives them an ID of its own, `chatId`, until the chat is opened or removed on the phone. `tsyn news` on a computer uses it (`node/news/chats.go`): the lines that nobody read yet stay in the message.
 - **Notifications with low priority or without a sound,** and those that the owner had dismissed, are stored but not pushed.
 - **If a device can no longer read its notifications,** the owner gets one push message. There is none for a device that is completely silent, because the hub cannot distinguish a phone without the app from a sleeping one. The apps then show since when nothing was received, and a phone that is online and silent for half a day is reported as a [problem](operation.md#problems).
@@ -52,7 +52,7 @@ If the owner enables it, an agent on one of their computers summarizes what arri
 
 - **The plain message is sent immediately.** The summary replaces its text later, silently, and does not restore messages that were read.
 - **It has no extra cost:** only accounts with a usage limit and enough usage left are used, a few times a day at most. An account with an API key is never used.
-- **It is not a session** and is not stored. Claude Code runs without tools, and the node rejects an answer from a process that has one. Codex needs 0.179.0 for the same.
+- **It is not a session** and is not stored. Claude Code runs without tools, and the node rejects an answer from a process that has one.
 - **The hub decides which notifications are included,** see [security.md](../security-of-agents.md#notifications-that-an-agent-sums-up).
 
 ## Access for agents

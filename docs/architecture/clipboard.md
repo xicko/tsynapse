@@ -19,7 +19,7 @@ Text that is copied on one device can be pasted on every other one. This is off 
 - **By default they are sent manually:** with **Send what I copied here**, or with Ctrl+V on the page in a browser.
 - **New pictures, too** is a separate switch, off by default, so that an update never sends more than before. With it, a computer with the desktop app shares pictures like text, with the same exclusion markers, and copies pictures of other devices into its clipboard. Each computer shows a message when it starts to do this. The hub only offers a picture as the newest copy while the switch is on.
 - **If a copy contains text and a picture,** such as cells of a table, only the text is shared. If that text cannot be read, nothing is shared, because it could not be checked for a password. If the clipboard contains a copied file, nothing is shared either.
-- **A picture that the page copies into the clipboard comes back in another encoding** if the desktop app runs there, too. The page requests it with `copying=true`, and for a minute the hub compares it with what that device sends. It compares the pixels of the two thumbnails, because the encoded files always differ.
+- **A picture that the page copies is not shared a second time.** The desktop app on the same computer sees it in the clipboard, too, in another encoding. So the page announces it with `copying=true`, and for a minute the hub compares what that device sends with it. It compares the pixels of the two thumbnails, because the encoded files always differ.
 - **The app and `tsyn news` exchange pictures as base64 in a line,** never through a file. While the hub is offline, only the newest one is kept.
 
 ## Supported platforms
@@ -36,7 +36,7 @@ Programs mark text that should not be stored, with the markers of [nspasteboard.
 ## Sending from Android
 
 - **The entry in the text selection menu and the tile are only available while the clipboard is shared.** The app enables and disables them when the hub reports a change.
-- **The owner is asked for each app** until they select **Do not ask again**, because every app can open the window behind the menu with its own text. **Ask again** in the settings revokes this. It is also revoked when that app is reinstalled, or for another hub.
+- **The owner is asked for each app** until they select **Do not ask again for** this app, because every app can open the window behind the menu with its own text. **Ask again** in the settings revokes this. It is also revoked when that app is reinstalled, or for another hub.
 - **Android only names an app that waits for a result,** as Chrome does and Firefox does not. For an unknown app the question appears every time.
 - **Android truncates selected text at 100,000 characters** without notice. Such text is not sent.
 - **A picture is sent with the tile, or with Clipboard in the share menu** when a single PNG or JPEG is shared. A picture that its app marked as private stays on the phone, because the list could not hide it.

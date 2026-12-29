@@ -46,7 +46,7 @@ The content is stored on the disk of the hub in `TSYN_FILES_DIR`, the metadata i
 - **The offer and the upload have the same ID,** so the phone resumes at its last byte with either method.
 - **The sender asks the hub whether the file arrived.** An offer closes when it is accepted or withdrawn, or at most 5 minutes after the last request of its sender.
 - **An older app or hub** does not support offers, so all transfers go through the hub.
-- **An Android phone that sends** opens no port and uses the hub. Direct transfer to another phone is implemented but disabled (`HANDS_OUT_FILES`).
+- **An Android phone that sends** opens no port and uses the hub. The code for a direct transfer to another phone is turned off (`HANDS_OUT_FILES`).
 - **The desktop app** passes the path of the file to `tsyn deliver`, which sends it like `tsyn send` and reports the progress. The app knows the path of files from Explorer, Finder and its own dialog, so nothing is copied and the page reads nothing. For a file that was dropped on the window or pasted, the page only has the content. It passes that to the app, which keeps a copy until the transfer is finished or cancelled, if 5 GB of the disk stay free. If `tsyn deliver` fails, the page sends the file through the hub itself.
 
 For all transfers to a computer:
@@ -73,7 +73,7 @@ The page passes the ID, the name, the size and the SHA-256 of a file to the app,
 - **Transfers with more than 100 MB left wait on a metered network,** unless the owner allows it.
 - **A phone downloads the files that are addressed to it,** from the hub or from the computer that offers them. A push message without a text wakes it, and it also polls every 15 minutes. The list of the hub is authoritative.
 - **A finished download** is moved to Pictures, Movies or Download, each in a folder `tsynapse`. Before Android 10 it stays in the app, because writing there needs a permission for all files.
-- **An iPhone and a web page** only transfer files while the app is open.
+- **A web page** only transfers files while it is open.
 - **PDF files open inside of the app** with pdf.js in a web view (`view/document`). The web view requests ranges of the file from the app, and the app reads them from the hub. Browsers and the desktop app have their own PDF viewer.
 - **The share sheet** only sends after a press. Selecting a device in its top row is such a press.
 - **Screenshots** can be sent to one computer automatically. Android gives the app access to this one folder and to no photos. They are sent directly to the computer and never through the hub. Nothing is deleted there.

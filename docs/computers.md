@@ -34,7 +34,7 @@ The command runs as usual. Afterwards you get one message with its result, its d
 tsyn watch-agents on
 ```
 
-Or press **Tell me when they wait** in the app, next to the agents in tmux. From then on, your devices get a message when a Claude Code or Codex session that you started yourself on this computer waits for your answer or has finished. The message is only sent if nobody answers there within some seconds. The command adds hooks to the settings of both programs. Codex asks once at its next start whether to trust them. `tsyn watch-agents off` removes the hooks. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
+Or press **Tell me when they wait** in the app, next to the agents in tmux, or use the switch in the settings of the computer. From then on, your devices get a message when a Claude Code or Codex session that you started yourself on this computer waits for your answer or has finished. The message is only sent if nobody answers there within some seconds. The command adds hooks to the settings of both programs. Codex asks once at its next start whether to trust them. `tsyn watch-agents off` removes the hooks. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
 
 ## More about nodes
 
