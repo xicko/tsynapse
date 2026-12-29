@@ -11,7 +11,10 @@ import (
 	"slices"
 )
 
-const WithoutChecks = "agent.without-checks"
+const (
+	WithoutChecks = "agent.without-checks"
+	DangerousStep = "agent.dangerous-step"
+)
 
 const (
 	newFolderMode = 0o750
@@ -65,6 +68,17 @@ func (p Place) KeysFor(action string) ([]PublicKey, error) {
 		return nil, err
 	}
 	return kept.keysFor(action)
+}
+
+func (p Place) IsOn(action string) bool {
+	if p.User == 0 {
+		return false
+	}
+	kept, err := p.read()
+	if errors.Is(err, ErrNotAllowed) {
+		return false
+	}
+	return err != nil || slices.ContainsFunc(kept.Keys, func(permit Permit) bool { return slices.Contains(permit.For, action) })
 }
 
 func (k permits) keysFor(action string) ([]PublicKey, error) {

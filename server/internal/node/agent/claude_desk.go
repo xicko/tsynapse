@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/loopback"
@@ -18,6 +19,7 @@ const (
 	deskVariable    = "AGENT_APPROVAL_TOKEN"
 	deskBodyLimit   = 8 << 20
 	permissionEvent = "PermissionRequest"
+	toolEvent       = "PreToolUse"
 	stopEvent       = "Stop"
 	promptEvent     = "UserPromptSubmit"
 	hookPatience    = 5 * time.Second
@@ -50,11 +52,15 @@ func (d *desk) variable() string {
 func (d *desk) hooks() map[string]any {
 	asks := d.hook(d.run.patience + answerMargin)
 	asks["onFailure"] = "block"
-	return map[string]any{
+	hooks := map[string]any{
 		permissionEvent: []any{map[string]any{"hooks": []any{asks}}},
 		stopEvent:       []any{map[string]any{"hooks": []any{d.hook(hookPatience)}}},
 		promptEvent:     []any{map[string]any{"hooks": []any{d.hook(hookPatience)}}},
 	}
+	if d.run.decideStep != nil {
+		hooks[toolEvent] = []any{map[string]any{"matcher": strings.Join(claudeStepTools, "|"), "hooks": []any{asks}}}
+	}
+	return hooks
 }
 
 func (d *desk) hook(patience time.Duration) map[string]any {
@@ -117,6 +123,12 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 			return
 		}
 		d.run.report.working()
+		return
+	}
+	if err == nil && request.Event == toolEvent && d.run.decideStep != nil {
+		if answer, isDangerous := d.run.requests.steps(received.Context(), request, d.run); isDangerous {
+			respond(response, answer)
+		}
 		return
 	}
 	if err == nil && (request.Event != permissionEvent || request.Tool == "") {

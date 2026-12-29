@@ -26,6 +26,7 @@ type claudeRequests struct {
 	mutex   sync.Mutex
 	open    []*claudeRequest
 	settled []claudeIdentity
+	signed  []claudeIdentity
 }
 
 type claudeIdentity struct {
@@ -185,7 +186,10 @@ func (c *claudeRequests) rings(opened *claudeRequest) {
 	if isOver {
 		return
 	}
-	decision := c.consent(opened.context, asked)
+	decision := nodelink.AgentDecision{Allowed: true}
+	if !c.wasSigned(opened.claudeIdentity) {
+		decision = c.consent(opened.context, asked)
+	}
 	c.mutex.Lock()
 	opened.decision, opened.isDecided = decision, true
 	close(opened.decided)

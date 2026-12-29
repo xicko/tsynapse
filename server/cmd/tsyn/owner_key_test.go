@@ -156,3 +156,29 @@ func TestNoKeyIsAllowedWhereAnAgentCanBecomeRoot(t *testing.T) {
 		t.Errorf("the owner accepted it: %v", err)
 	}
 }
+
+func TestAKeyForStepsSaysWhatItGuardsAndEndsAlone(t *testing.T) {
+	t.Parallel()
+	folder := ownerkeytest.Folder(t)
+	given, _ := givenKey(t)
+	run := func(answer string, arguments ...string) (string, error) {
+		return ownerKeyCommand(t, folder, ownerkeytest.Administrator, answer, arguments...)
+	}
+	if _, err := run("yes\n", "--allow", given, "--for", "nothing"); !errors.Is(err, errPurpose) {
+		t.Fatalf("another purpose: %v", err)
+	}
+	if said, err := run("yes\n", "--allow", given); err != nil || strings.Contains(said, "mistakes") {
+		t.Fatalf("%q, %v", said, err)
+	}
+	said, err := run("yes\n", "--allow", given, "--for", "steps")
+	if err != nil || !strings.Contains(said, "guards against mistakes") || !strings.Contains(said, `Codex works in "edit"`) {
+		t.Fatalf("%q, %v", said, err)
+	}
+	if _, err := run("", "--forget", "--for", "steps"); err != nil {
+		t.Fatal(err)
+	}
+	node := ownerkeytest.Place(folder, ownerkeytest.SomeUser)
+	if _, err := node.KeysFor(ownerkey.WithoutChecks); err != nil || node.IsOn(ownerkey.DangerousStep) {
+		t.Errorf("the other permission is gone, or the protection is still on: %v", err)
+	}
+}

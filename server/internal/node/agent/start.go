@@ -63,7 +63,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 }
 
 func (e *Executor) equip(ctx context.Context, opened *session, provider provider, program string, request nodelink.AgentStart, directory string) {
-	opened.attachments, opened.limits, opened.limit = e.attachments, e.limits, e.limit
+	opened.attachments, opened.limits, opened.limit, opened.consent = e.attachments, e.limits, e.limit, e.consent
 	if !request.Question {
 		opened.copy = e.workingCopyOf(ctx, directory)
 	}

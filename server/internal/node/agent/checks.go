@@ -22,6 +22,7 @@ const (
 	skippedDetail     = "allowed by this computer, because this session may do everything"
 	checksAgainDetail = "goes by its approval policy again"
 	limitEndsSkipping = "goes by its approval policy again, because the usage limit is reached"
+	guardEndsSkipping = "goes by its approval policy again, because this computer protects dangerous steps now"
 	endOfSkipping     = "goes by its approval policy again, because the program of the agent ended"
 )
 
@@ -35,17 +36,63 @@ var (
 	errUnknownWishes = nodelink.Errorf(nodelink.CodeInvalid, "the request is not valid")
 )
 
+var errGuardedSince = nodelink.Errorf(nodelink.CodeUnavailable, "this computer protects dangerous steps now, so nothing was changed. Try it again")
+
 type ownerConsent struct {
 	place func() (ownerkey.Place, error)
 	self  func(ctx context.Context) (id, name string, err error)
 }
 
-func (c *ownerConsent) keys() ([]ownerkey.PublicKey, error) {
+func (c *ownerConsent) keys(action string) ([]ownerkey.PublicKey, error) {
 	place, err := c.place()
 	if err != nil {
 		return nil, err
 	}
-	return place.KeysFor(ownerkey.WithoutChecks)
+	return place.KeysFor(action)
+}
+
+func (c *ownerConsent) guardsSteps() bool {
+	place, err := c.place()
+	return err == nil && place.IsOn(ownerkey.DangerousStep)
+}
+
+func (e *Executor) questionFor(ctx context.Context, publicKey []byte, wanted ownerkey.Statement) (nodelink.AgentOwnerAsked, error) {
+	keys, err := e.consent.keys(wanted.Action)
+	if err != nil && !errors.Is(err, ownerkey.ErrNotAllowed) {
+		e.logger.Warn("the keys of the owner cannot be used", "error", err)
+		return nodelink.AgentOwnerAsked{}, nodelink.Errorf(nodelink.CodeUnavailable, "%s", whyNoKey(err))
+	}
+	if !isAmong(keys, publicKey) {
+		program, err := os.Executable()
+		return nodelink.AgentOwnerAsked{Program: program}, err
+	}
+	id, name, err := e.consent.self(ctx)
+	if err != nil || id == "" || name == "" {
+		e.logger.Warn("this computer does not know its own name", "error", err)
+		return nodelink.AgentOwnerAsked{}, errNoComputerID
+	}
+	wanted.Computer, wanted.ComputerName = id, name
+	asked := e.consent.asker.Ask(wanted)
+	return nodelink.AgentOwnerAsked{Statement: &asked}, nil
+}
+
+func isAmong(keys []ownerkey.PublicKey, publicKey []byte) bool {
+	return slices.ContainsFunc(keys, func(key ownerkey.PublicKey) bool { return bytes.Equal(key.Encoded(), publicKey) })
+}
+
+func (e *Executor) isAgreed(action, subject string, signature []byte) error {
+	keys, err := e.consent.keys(action)
+	if err == nil {
+		err = e.consent.asker.Agreed(action, subject, signature, keys)
+	}
+	if err == nil {
+		return nil
+	}
+	e.logger.Warn("a signature does not count", "action", action, "subject", subject, "error", err)
+	if errors.Is(err, ownerkey.ErrNotAsked) {
+		return errAskedTooLate
+	}
+	return errBadSignature
 }
 
 func (e *Executor) askOwner(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -60,29 +107,15 @@ func (e *Executor) askOwner(ctx context.Context, body json.RawMessage, _ *nodeli
 	if err := running.whyNotSkipChecks(); err != nil {
 		return nil, err
 	}
-	keys, err := e.consent.keys()
-	if err != nil && !errors.Is(err, ownerkey.ErrNotAllowed) {
-		e.logger.Warn("the keys of the owner cannot be used", "error", err)
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s", whyNoKey(err))
+	isGuarded := e.consent.guardsSteps()
+	running.stepsWereNamed.Store(isGuarded)
+	about := wording.Say("%s in the folder %s will run every command and change every file without asking you, until its program ends.", running.title, filepath.Base(running.directory))
+	if isGuarded {
+		about = wording.Say("%s in the folder %s will run every command and change every file without asking you, until its program ends. Only dangerous steps still ask for your fingerprint.", running.title, filepath.Base(running.directory))
 	}
-	if !slices.ContainsFunc(keys, func(key ownerkey.PublicKey) bool { return bytes.Equal(key.Encoded(), request.PublicKey) }) {
-		program, err := os.Executable()
-		if err != nil {
-			return nil, err
-		}
-		return nodelink.AgentOwnerAsked{Program: program}, nil
-	}
-	id, name, err := e.consent.self(ctx)
-	if err != nil || id == "" || name == "" {
-		e.logger.Warn("this computer does not know its own name", "error", err)
-		return nil, errNoComputerID
-	}
-	folder := shorten.Line(visible(filepath.Base(running.directory)), shownFolder)
-	about := wording.Say("Every command and every change to a file without asking you: %s in the folder “%s”, until its program ends.", running.title, folder)
-	asked := running.owner.Ask(ownerkey.Statement{
-		Action: ownerkey.WithoutChecks, Subject: running.id, About: about.In(wording.Nearest(request.Language)), Computer: id, ComputerName: name,
+	return e.questionFor(ctx, request.PublicKey, ownerkey.Statement{
+		Action: ownerkey.WithoutChecks, Subject: running.id, About: about.In(wording.Nearest(request.Language)),
 	})
-	return nodelink.AgentOwnerAsked{Statement: &asked}, nil
 }
 
 func whyNoKey(err error) string {
@@ -103,18 +136,14 @@ func (e *Executor) skipChecks(ctx context.Context, body json.RawMessage, _ *node
 	if err != nil {
 		return nil, err
 	}
-	keys, err := e.consent.keys()
-	if err == nil {
-		err = running.owner.Agreed(ownerkey.WithoutChecks, running.id, request.Signature, keys)
+	if err := e.isAgreed(ownerkey.WithoutChecks, running.id, request.Signature); err != nil {
+		return nil, err
 	}
-	if err != nil {
-		e.logger.Warn("a session keeps its checks", "session", running.id, "error", err)
-		if errors.Is(err, ownerkey.ErrNotAsked) {
-			return nil, errAskedTooLate
-		}
-		return nil, errBadSignature
+	withSteps := running.stepsWereNamed.Load()
+	if e.consent.guardsSteps() && !withSteps {
+		return nil, errGuardedSince
 	}
-	event, err := running.skipChecks(ctx)
+	event, err := running.skipChecks(ctx, withSteps)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +186,7 @@ func (s *session) whyNotSkipChecks() error {
 	return nil
 }
 
-func (s *session) skipChecks(ctx context.Context) (event int64, err error) {
+func (s *session) skipChecks(ctx context.Context, withSteps bool) (event int64, err error) {
 	s.taking.Lock()
 	defer s.taking.Unlock()
 	if err := s.whyNotSkipChecks(); err != nil {
@@ -171,10 +200,7 @@ func (s *session) skipChecks(ctx context.Context) (event int64, err error) {
 	if s.ending != "" {
 		return 0, errNotRunning
 	}
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
-	s.skipsChecks = true
+	s.skipsChecks, s.skipsSteps = true, !withSteps
 	return s.add(nodelink.AgentEvent{Kind: "state", Detail: skipsChecksDetail}, true), nil
 }
 
@@ -211,8 +237,13 @@ func (s *session) stopSkippingAtLimit() {
 
 func (s *session) maySkip(asked asking) bool {
 	isForTheOwner := asked.kind != "" || asked.id != ""
+	isGuarded := s.guardsSteps()
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	if isGuarded && s.skipsChecks && s.skipsSteps {
+		s.stopSkipping(guardEndsSkipping)
+		go s.returnToAuto(s.context)
+	}
 	if isForTheOwner || !s.skipsChecks || s.planning.Load() || s.ending != "" || s.isHalting() {
 		return false
 	}

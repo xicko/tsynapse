@@ -78,6 +78,7 @@ func (codex) converse(run run, write func(message any) error) conversation {
 		drafts:   codexDrafts{live: run.live},
 		helpers:  newCodexHelpers(run.report),
 		chosen:   run.choices(),
+		review:   codexReview{missing: run.withoutAuto},
 	}
 	talk.mutex.Lock()
 	defer talk.mutex.Unlock()

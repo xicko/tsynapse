@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -13,16 +14,28 @@ import (
 )
 
 const (
-	ownerKeyDescription = `Usage: sudo tsyn owner-key --allow key
+	ownerKeyDescription = `Usage: sudo tsyn owner-key --allow key [--for steps]
 
-Lets the key of your phone allow a session without checks on this computer. The
-app shows the whole command. Without an option it says what is allowed now.
+Lets the key of your phone allow a session without checks on this computer. With
+"--for steps", an agent here needs that key for each dangerous step, such as sudo or
+a deletion outside of its folder. The app shows the whole command. Without an option
+it says what is allowed now.
 
 `
-	ownerKeyMeaning = `With a key, a phone can let an agent on this computer work without any check. Each
+	ownerKeyForSteps = `From now on each dangerous step of an agent on this computer needs a fingerprint on
+a phone with an allowed key: sudo, a deletion outside of its folder, a forced push
+and others. This guards against mistakes. It does not stop an agent that wants to
+get around it.
+
+Codex works in "edit" here instead of "auto". This ends the protection:
+  sudo tsyn owner-key --forget --for steps
+
+`
+	ownerKeyForEverything = `With a key, a phone can let an agent on this computer work without any check. Each
 time it needs a fingerprint.
 
-The user %s runs tsynapse here. If it is another one, stop and name it with --user.
+`
+	ownerKeyMeaning = `The user %s runs tsynapse here. If it is another one, stop and name it with --user.
 
 From now on these keys count:
 
@@ -38,10 +51,24 @@ Does the app on your phone show the code of this key, and do you know all others
 If not, "--forget" forgets every key. Type yes: `
 
 	acceptRiskOption = "accept-risk"
+
+	everythingPurpose = "everything"
+	stepsPurpose      = "steps"
 )
+
+type ownerKeyPurpose struct {
+	action  string
+	meaning string
+}
+
+var ownerKeyPurposes = map[string]ownerKeyPurpose{
+	everythingPurpose: {ownerkey.WithoutChecks, ownerKeyForEverything},
+	stepsPurpose:      {ownerkey.DangerousStep, ownerKeyForSteps},
+}
 
 var (
 	errOtherCode = errors.New("nothing was allowed")
+	errPurpose   = errors.New("--for takes \"everything\" or \"steps\"")
 	errOpenRoot  = errors.New("an agent could allow a key of its own on this computer, so nothing was allowed")
 )
 
@@ -59,6 +86,7 @@ type ownerKeys struct {
 type allowing struct {
 	key         string
 	user        string
+	purpose     string
 	acceptsRisk bool
 }
 
@@ -77,7 +105,8 @@ func (k ownerKeys) change(arguments []string, input io.Reader, output io.Writer)
 	options.StringVar(&wanted.key, "allow", "", "the `key` that the app on your phone shows")
 	options.StringVar(&wanted.user, "user", "", "the `name` of the user that runs tsynapse here. Without it, the one that called sudo")
 	options.BoolVar(&wanted.acceptsRisk, acceptRiskOption, false, "allow the key although programs of that user can become root without a password")
-	forget := options.Bool("forget", false, "forget every key, so nothing can be allowed any more")
+	options.StringVar(&wanted.purpose, "for", "", "what the key is `for`: everything (a session without checks) or steps (each dangerous step)")
+	forget := options.Bool("forget", false, "forget every key, so nothing can be allowed any more. With --for only for that")
 	options.Usage = func() {
 		_, _ = io.WriteString(output, ownerKeyDescription)
 		options.PrintDefaults()
@@ -85,13 +114,19 @@ func (k ownerKeys) change(arguments []string, input io.Reader, output io.Writer)
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
-	if *forget {
+	if *forget && wanted.purpose == "" {
 		return k.place.ForgetAll()
 	}
-	if wanted.key != "" {
-		return k.allow(wanted, input, output)
+	purpose, isKnown := ownerKeyPurposes[cmp.Or(wanted.purpose, everythingPurpose)]
+	switch {
+	case !isKnown:
+		return errPurpose
+	case *forget:
+		return k.place.Forget(purpose.action)
+	case wanted.key != "":
+		return k.allow(wanted, purpose, input, output)
 	}
-	keys, err := k.place.KeysFor(ownerkey.WithoutChecks)
+	keys, err := k.place.KeysFor(purpose.action)
 	if err != nil {
 		return err
 	}
@@ -103,7 +138,7 @@ func (k ownerKeys) change(arguments []string, input io.Reader, output io.Writer)
 	return nil
 }
 
-func (k ownerKeys) allow(wanted allowing, input io.Reader, output io.Writer) error {
+func (k ownerKeys) allow(wanted allowing, purpose ownerKeyPurpose, input io.Reader, output io.Writer) error {
 	encoded, err := base64.StdEncoding.DecodeString(wanted.key)
 	if err != nil {
 		return ownerkey.ErrNoKey
@@ -123,14 +158,14 @@ func (k ownerKeys) allow(wanted allowing, input io.Reader, output io.Writer) err
 		return err
 	}
 	k.place.Look = node.See
-	before, err := k.place.AllowedBefore(ownerkey.WithoutChecks)
+	before, err := k.place.AllowedBefore(purpose.action)
 	if errors.Is(err, ownerkey.ErrWritable) {
 		return fmt.Errorf(ownerKeyChanged, err)
 	}
 	if err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(output, ownerKeyMeaning+"%s"+ownerKeyQuestion, node.Name(), codesOf(key, before)); err != nil {
+	if _, err := fmt.Fprintf(output, purpose.meaning+ownerKeyMeaning+"%s"+ownerKeyQuestion, node.Name(), codesOf(key, before)); err != nil {
 		return err
 	}
 	answer, err := bufio.NewReader(input).ReadString('\n')
@@ -140,7 +175,7 @@ func (k ownerKeys) allow(wanted allowing, input io.Reader, output io.Writer) err
 	if strings.TrimSpace(answer) != "yes" {
 		return errOtherCode
 	}
-	return k.place.Allow(key, ownerkey.WithoutChecks)
+	return k.place.Allow(key, purpose.action)
 }
 
 func checkRoot(node account, acceptsRisk bool) error {

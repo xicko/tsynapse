@@ -20,6 +20,7 @@ const (
 	AgentModelHasNoAuto   = "model"
 	AgentProgramHasNoAuto = "program"
 	AgentRefusesAuto      = "refused"
+	AgentGuardsSteps      = "steps"
 )
 
 const AgentWithoutEffort = "none"

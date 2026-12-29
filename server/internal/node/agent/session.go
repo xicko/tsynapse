@@ -56,6 +56,7 @@ type session struct {
 	answerSeconds int64
 	attachments   *attachments
 	limits        *limitBoard
+	consent       *ownerConsent
 	tracker       *tracker
 	withoutAuto   string
 	suggests      bool
@@ -84,6 +85,8 @@ type session struct {
 	live    *livetext.Board
 	blocks  int64
 	landing string
+
+	stepsWereNamed atomic.Bool
 
 	taking sync.Mutex
 	taken  []string
@@ -115,7 +118,8 @@ type session struct {
 	repeats      map[string]string
 	planning     *atomic.Bool
 	skipsChecks  bool
-	owner        ownerkey.Asker
+	skipsSteps   bool
+	steps        map[string]*dangerousStep
 	halted       string
 	haltTimer    *pausable
 	stopping     chan struct{}
@@ -487,10 +491,11 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	if isStopping {
 		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
 	}
-	if s.mayRepeat(asked) {
-		return nodelink.AgentDecision{Allowed: true}
+	dangers := s.dangersOf(asked)
+	if because := s.whyNoStep(asked, dangers); because != "" {
+		return nodelink.AgentDecision{Reason: because}
 	}
-	if s.maySkip(asked) {
+	if len(dangers) == 0 && (s.mayRepeat(asked) || s.maySkip(asked)) {
 		return nodelink.AgentDecision{Allowed: true}
 	}
 	select {
@@ -510,10 +515,22 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 		}
 		approvalID = made
 	}
-	decision, err := s.hub.ask(ctx, s.box, nodelink.AgentApproval{
+	request := nodelink.AgentApproval{
 		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",
 		Kind: asked.kind, Questions: asked.questions, Helper: asked.helper, Command: s.copy.tells(asked.command),
-	})
+	}
+	if len(dangers) > 0 {
+		request.Repeatable, request.Command, request.Dangers = false, nil, dangerNames(dangers)
+		defer s.opensStep(approvalID, asked)()
+	}
+	decision, err := s.hub.ask(ctx, s.box, request)
+	if err == nil && decision.Allowed && len(dangers) > 0 {
+		if step, _ := s.step(approvalID); !step.isSigned {
+			s.logger.Warn("a dangerous step was allowed without a signature, so it does not run", "session", s.id)
+			return nodelink.AgentDecision{Reason: unsignedStep}
+		}
+		return nodelink.AgentDecision{Allowed: true}
+	}
 	if err == nil {
 		if decision.Expired {
 			s.halt(tool)

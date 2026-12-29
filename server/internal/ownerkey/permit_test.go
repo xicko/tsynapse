@@ -139,3 +139,37 @@ func TestTheRealOwnersAreRead(t *testing.T) {
 		t.Errorf("a file that is not there: %v", err)
 	}
 }
+
+func TestAnActionIsOnUntilItsLastKeyIsForgotten(t *testing.T) {
+	t.Parallel()
+	folder := ownerkeytest.Folder(t)
+	owner, other := ownerkeytest.NewPhone(t).Key, ownerkeytest.NewPhone(t).Key
+	node, administrator := placeIn(folder, ownerkeytest.SomeUser), placeIn(folder, ownerkeytest.Administrator)
+	if err := administrator.Forget(action); err != nil || node.IsOn(action) {
+		t.Fatalf("without a file: %v", err)
+	}
+	allow(t, folder, owner, "test.other")
+	if node.IsOn(action) {
+		t.Error("a key for something else turned it on")
+	}
+	allow(t, folder, owner, action)
+	allow(t, folder, other, action)
+	if !node.IsOn(action) || administrator.IsOn(action) {
+		t.Error("it is not on, or it is on for an administrator")
+	}
+	if err := node.Forget(action); !errors.Is(err, ownerkey.ErrNeedsAdministrator) || !node.IsOn(action) {
+		t.Errorf("without sudo: %v", err)
+	}
+	if err := administrator.Forget(action); err != nil || node.IsOn(action) {
+		t.Errorf("after it was forgotten: %v", err)
+	}
+	if keys, err := node.KeysFor("test.other"); err != nil || len(keys) != 1 || keys[0].Code() != owner.Code() {
+		t.Errorf("the key for something else: %v, %v", keys, err)
+	}
+	if err := os.WriteFile(node.File, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !node.IsOn(action) {
+		t.Error("a file that cannot be read turned it off")
+	}
+}

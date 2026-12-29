@@ -65,6 +65,30 @@ func (p Place) ForgetAll() error {
 	return nil
 }
 
+func (p Place) Forget(action string) error {
+	if err := p.MayChange(); err != nil {
+		return err
+	}
+	kept, err := p.trusted()
+	if errors.Is(err, ErrNotAllowed) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var left permits
+	for _, permit := range kept.Keys {
+		permit.For = slices.DeleteFunc(permit.For, func(allowed string) bool { return allowed == action })
+		if len(permit.For) > 0 {
+			left.Keys = append(left.Keys, permit)
+		}
+	}
+	if len(left.Keys) == 0 {
+		return p.ForgetAll()
+	}
+	return p.write(left)
+}
+
 func (p Place) write(kept permits) (err error) {
 	content, err := json.MarshalIndent(kept, "", "  ")
 	if err != nil {

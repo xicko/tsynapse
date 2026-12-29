@@ -65,7 +65,8 @@ type claudeSettings struct {
 		Allow         []string `json:"allow"`
 	} `json:"permissions"`
 	Hooks map[string][]struct {
-		Hooks []claudeHook `json:"hooks"`
+		Matcher string       `json:"matcher"`
+		Hooks   []claudeHook `json:"hooks"`
 	} `json:"hooks"`
 }
 
@@ -391,6 +392,9 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 
 func (c *fakeClaude) permitted(asked claudeAsked) (bool, string) {
 	mode := c.dial().Mode
+	if answer := c.askBefore(asked); answer.Decision != "" {
+		return answer.Decision == "allow", answer.Reason
+	}
 	switch tool, input := asked.tool, asked.input; {
 	case slices.Contains(taskTools, tool), mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
 		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):

@@ -37,6 +37,9 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 		queueProgram: s.queueProgram,
 		fork:         request.Fork,
 	}
+	if s.guardsSteps() {
+		settings.decideStep = s.decideStep
+	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	settings.loops = &claudeLoops{report: s}
 	return settings

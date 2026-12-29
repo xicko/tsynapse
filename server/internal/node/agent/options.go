@@ -35,6 +35,9 @@ func (o *options) lastOf(program string) (last offered, isKnown bool) {
 }
 
 func (e *Executor) startsWith(ctx context.Context, provider provider, program string, request nodelink.AgentStart) (withoutAuto string, suggests bool) {
+	if provider.name() == codexName && e.consent.guardsSteps() {
+		return nodelink.AgentGuardsSteps, false
+	}
 	isAuto := request.ApprovalPolicy == policyAuto
 	if provider.name() != claudeName || !isAuto && !request.Suggests {
 		return "", false

@@ -79,6 +79,7 @@ type run struct {
 	live        liveText
 	limits      *limitBoard
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
+	decideStep  func(ctx context.Context, asked asking) (nodelink.AgentDecision, bool)
 	requests    *claudeRequests
 	loops       *claudeLoops
 	crew        *crew.Desk
