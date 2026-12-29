@@ -6,7 +6,13 @@ import { FlatList, RefreshControl } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
 import { EmptyPage, type EmptyWords } from '@/components/empty-page';
-import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
+import {
+  type ColumnKind,
+  columnStyle,
+  columnWidths,
+  pageEdge,
+  spaceBelow,
+} from '@/components/page-column';
 import { useTellEmpty } from '@/navigation/details/tell-empty';
 import { useContentSize } from '@/navigation/layout-store';
 
@@ -115,6 +121,8 @@ export function QueryList<Item>({
   const { data, error, dataUpdatedAt, refetch, isFetchNextPageError } = query;
   const { fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
+  const inside = Math.min(width, column ? columnWidths[column] : width) - 2 * pageEdge;
+  const mostForOne = (inside - (columns - 1) * gap) / columns;
   const loadNextPage = () =>
     void loadMore({ fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage, refetch });
   const listError = isFetchNextPageError ? null : error;
@@ -149,7 +157,7 @@ export function QueryList<Item>({
       numColumns={columns}
       keyExtractor={({ key }) => key}
       renderItem={({ item }) => (
-        <View {...(columns > 1 ? equalShare : {})} maxW={`${100 / columns}%`}>
+        <View {...(columns > 1 ? { ...equalShare, maxW: mostForOne } : {})}>
           <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
             {renderItem(item.row)}
           </MovingRowView>
