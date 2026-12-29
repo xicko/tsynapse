@@ -48,6 +48,7 @@ Usage:
   tsyn status         print how the hub on this computer is doing
   tsyn tell           run a command and tell your devices when it has ended
   tsyn watch-agents   let agents in terminals tell your devices when they wait or are done
+  tsyn owner-key      let the key of your phone allow what an agent may never allow itself
   tsyn heavy          run a heavy command when it is its turn on this computer
   tsyn try-limit      start a load, limit it like an agent and print what it took
   tsyn openapi        print the API description

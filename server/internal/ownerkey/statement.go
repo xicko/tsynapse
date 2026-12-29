@@ -28,7 +28,7 @@ type Statement struct {
 	Until        int64  `json:"until" doc:"Seconds since 1970 by the clock of the computer that asks"`
 }
 
-func (s Statement) signedBytes() []byte {
+func (s Statement) SignedBytes() []byte {
 	var signed []byte
 	for _, part := range [][]byte{
 		[]byte(purpose), []byte(s.Action), []byte(s.Subject), []byte(s.About), []byte(s.Computer),
@@ -68,7 +68,7 @@ func (a *Asker) Agreed(action, subject string, signature []byte, keys []PublicKe
 	if !isOpen {
 		return ErrNotAsked
 	}
-	if !slices.ContainsFunc(keys, func(key PublicKey) bool { return key.signed(asked, signature) }) {
+	if !slices.ContainsFunc(keys, func(key PublicKey) bool { return key.Signed(asked, signature) }) {
 		return ErrNotSigned
 	}
 	return nil

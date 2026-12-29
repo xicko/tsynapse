@@ -339,7 +339,7 @@ export const tsynapseNative: TsynapseNative = {
   ownerKey: {
     read: () => ownerKey.read(),
     create: () => ownerKey.create(),
-    sign: (statement, words) => ownerKey.sign(statement, words),
+    sign: (statement, cancel) => ownerKey.sign(statement, cancel),
   },
   tiles: {
     chosen: () => tiles.chosen(),

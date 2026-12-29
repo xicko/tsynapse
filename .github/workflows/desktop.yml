@@ -37,6 +37,7 @@ on:
       - 'server/internal/logfile/**'
       - 'server/internal/node/**'
       - 'server/internal/nodelink/**'
+      - 'server/internal/ownerkey/**'
       - 'server/internal/papers/**'
       - 'server/internal/poke/**'
       - 'server/internal/release/**'

@@ -22,8 +22,5 @@ export type SignedStatement = {
 export type OwnerKey = {
   readonly read: () => Promise<OwnerKeyState>;
   readonly create: () => Promise<OwnerKeyState>;
-  readonly sign: (
-    statement: OwnerStatement,
-    words: { readonly title: string; readonly description: string; readonly cancel: string },
-  ) => Promise<SignedStatement>;
+  readonly sign: (statement: OwnerStatement, cancel: string) => Promise<SignedStatement>;
 };

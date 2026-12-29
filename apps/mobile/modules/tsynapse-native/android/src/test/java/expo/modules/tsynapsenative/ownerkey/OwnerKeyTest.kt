@@ -1,8 +1,10 @@
 package expo.modules.tsynapsenative.ownerkey
 
+import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import expo.modules.tsynapsenative.testing.context
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -46,6 +48,15 @@ class OwnerKeyTest {
   @Test
   fun `the phone shows the code that the computer shows`() {
     assertEquals(example.getString("code"), codeOf(publicKey))
+  }
+
+  @Test
+  fun `Android shows the words that are signed`() {
+    val prompt = promptFor(context, statement, "Cancel") {}
+    assertEquals(statement.computerName, prompt.title)
+    assertEquals(statement.about, prompt.description)
+    assertEquals("Cancel", prompt.negativeButtonText)
+    assertEquals(Authenticators.BIOMETRIC_STRONG, prompt.allowedAuthenticators)
   }
 
   @Test

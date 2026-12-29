@@ -284,10 +284,9 @@ test('the key of the owner signs the statement that the page shows', async () =>
     ...{ action: 'test.action', subject: 'session-1', about: 'Fix the tests' },
     ...{ computer: 'nDESK1CNTRL', computerName: 'desk', number: 'AAgQ', until: 1_767_323_045 },
   };
-  const words = { title: 'desk', description: 'Fix the tests', cancel: 'Cancel' };
   await ownerKey?.read();
   expect(called('read')).toHaveBeenCalledTimes(1);
   expect(await ownerKey?.create()).toEqual({ state: 'there' });
-  expect(await ownerKey?.sign(statement, words)).toEqual({ outcome: 'cancelled' });
-  expect(called('sign')?.mock.calls).toEqual([[statement, words]]);
+  expect(await ownerKey?.sign(statement, 'Cancel')).toEqual({ outcome: 'cancelled' });
+  expect(called('sign')?.mock.calls).toEqual([[statement, 'Cancel']]);
 });

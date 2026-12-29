@@ -100,10 +100,19 @@ For an action that must never come from an agent, "a device of the owner" is not
 
 - **The private part never leaves the hardware of the phone.** A phone without such hardware, or older than Android 12, gets no key.
 - **Each signature needs a fingerprint or face of the strongest class.** The PIN of the phone does not count. When a fingerprint is added, the key stops working. (`each use needs a fingerprint, no PIN is enough, and a new fingerprint ends the key`)
-- **It counts for one thing:** this action, for this session or whatever it is about, with the words that the phone shows, on this computer, within two minutes, once. (`TestASignatureCountsOnceAndOnlyForWhatWasAsked`, `TestOnlyTheNewestQuestionCountsAndNotForLong`)
+- **It counts for one thing:** this action, for this session or whatever it is about, with the words that the phone shows, on this computer, within two minutes, once. What Android shows above the finger is taken from the signed text itself. (`Android shows the words that are signed`, `TestASignatureCountsOnceAndOnlyForWhatWasAsked`, `TestOnlyTheNewestQuestionCountsAndNotForLong`)
 - **The algorithms are the usual ones:** ECDSA on P-256 with SHA-256, from Android and from the standard library of Go. (`TestThePhoneSignsWhatTheComputerChecks`)
 
-What it does not stop: somebody who confirms without reading. And on a rooted phone, another program can change what the app shows before the finger is asked for.
+- **A computer believes only a key that an administrator allowed there,** with `sudo tsyn owner-key --allow`, and only for the action that it was allowed for. The command shows a short code of the key, and the app shows the same one, so a key that somebody slipped in is noticed. (`TestOnlyTheSameCodeAllowsAKey`, `TestAKeyIsAllowedForOneActionAndNotForOthers`)
+- **The node refuses the file when its own user could have written it,** or a folder above it, when one of them is a link, and when the node itself runs as an administrator. The file is `/Library/Application Support/tsynapse/owner-keys.json` on macOS and `/etc/tsynapse/owner-keys.json` on Linux. On Windows no key can be allowed. (`TestOnlyWhatAnAdministratorWroteAllowsAKey`, `TestTheNodeCannotChangeTheKeys`)
+- **`sudo tsyn owner-key --forget`** forgets every key of the computer. (`TestForgettingTakesEveryKeyAway`)
+
+What it does not stop:
+
+- **An agent on a computer where `sudo` asks for no password.** It can allow a key of its own. Do not allow any key there.
+- **A program that was changed before.** The node and `tsyn` belong to your user, and an agent with a yes to the right command can replace them, or what your shell calls `sudo`. This is the same as with every other command that you start with `sudo`.
+- **Somebody who confirms without reading.**
+- **Another program on a rooted phone.** It can change what the app shows before the finger is asked for.
 
 ### The computer that watches over the hub
 

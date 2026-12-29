@@ -55,7 +55,7 @@ func (k PublicKey) Code() string {
 	return strings.Join(groups, " ")
 }
 
-func (k PublicKey) signed(statement Statement, signature []byte) bool {
-	digest := sha256.Sum256(statement.signedBytes())
+func (k PublicKey) Signed(statement Statement, signature []byte) bool {
+	digest := sha256.Sum256(statement.SignedBytes())
 	return k.key != nil && ecdsa.VerifyASN1(k.key, digest[:], signature)
 }

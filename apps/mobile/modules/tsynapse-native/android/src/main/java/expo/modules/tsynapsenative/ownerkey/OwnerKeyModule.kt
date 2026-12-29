@@ -25,9 +25,9 @@ class OwnerKeyModule : Module() {
 
     AsyncFunction("create") Coroutine { -> withContext(Dispatchers.IO) { create() } }
 
-    AsyncFunction("sign") Coroutine { statement: Statement, words: PromptWords ->
+    AsyncFunction("sign") Coroutine { statement: Statement, cancel: String ->
       val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
-      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) outcome("invalid") else sign(activity, statement, words)
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) outcome("invalid") else sign(activity, statement, cancel)
     }
   }
 
@@ -46,9 +46,9 @@ class OwnerKeyModule : Module() {
   }
 
   @RequiresApi(Build.VERSION_CODES.S)
-  private suspend fun sign(activity: Activity, statement: Statement, words: PromptWords): Map<String, String?> {
+  private suspend fun sign(activity: Activity, statement: Statement, cancel: String): Map<String, String?> {
     val signature = withContext(Dispatchers.IO) { OwnerKey().signature() } ?: return outcome("invalid")
-    val recognition = withContext(Dispatchers.Main) { askForFingerprint(activity, words, signature) }
+    val recognition = withContext(Dispatchers.Main) { askForFingerprint(activity, statement, cancel, signature) }
     return when (recognition) {
       Recognition.Cancelled -> outcome("cancelled")
 

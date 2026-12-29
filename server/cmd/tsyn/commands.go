@@ -41,6 +41,7 @@ var commands = map[string]command{
 	"paste":     runPaste,
 	"heavy":     runHeavy,
 	"tell":      runTell,
+	"owner-key": runOwnerKey,
 	"try-limit": runTryLimit,
 
 	"watch-agents":     runWatchAgents,
