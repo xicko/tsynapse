@@ -67,8 +67,10 @@ jest.mock('expo', () => {
     useLock: jest.fn(),
     unsentAnswers: jest.fn(() => Promise.resolve([])),
     takeAnswer: jest.fn(() => true),
-    create: jest.fn(() => Promise.resolve({ state: 'there' })),
-    sign: jest.fn(() => Promise.resolve({ outcome: 'cancelled' })),
+    places: jest.fn(() => Promise.resolve([])),
+    addressOf: jest.fn(() => Promise.resolve('file:///a.jpg')),
+    thumbnail: jest.fn(() => Promise.resolve(null)),
+    openAllFilesAccess: jest.fn(() => true),
   };
   return { requireNativeModule: () => android };
 });
@@ -278,15 +280,17 @@ test('the update of the app is asked, watched and pressed on the phone', async (
   expect(called('setUnfinishedWork')?.mock.calls).toEqual([[true]]);
 });
 
-test('the key of the owner signs the statement that the page shows', async () => {
-  const { ownerKey } = tsynapseNative;
-  const statement = {
-    ...{ action: 'test.action', subject: 'session-1', about: 'Fix the tests' },
-    ...{ computer: 'nDESK1CNTRL', computerName: 'desk', number: 'AAgQ', until: 1_767_323_045 },
-  };
-  await ownerKey?.read();
-  expect(called('read')).toHaveBeenCalledTimes(1);
-  expect(await ownerKey?.create()).toEqual({ state: 'there' });
-  expect(await ownerKey?.sign(statement, 'Cancel')).toEqual({ outcome: 'cancelled' });
-  expect(called('sign')?.mock.calls).toEqual([[statement, 'Cancel']]);
+test('the files of the phone are asked by place and path', async () => {
+  const { explorer } = tsynapseNative;
+  const request = { placeId: 'storage', path: 'Download', sort: 'size' } as const;
+  await expect(explorer?.places()).resolves.toEqual([]);
+  await explorer?.list(request);
+  await explorer?.look('storage', 'a.jpg');
+  await expect(explorer?.addressOf('storage', 'a.jpg')).resolves.toBe('file:///a.jpg');
+  await expect(explorer?.thumbnail('storage', 'a.jpg', 256)).resolves.toBeNull();
+  expect(explorer?.openAllFilesAccess()).toBe(true);
+  expect(called('list')?.mock.calls).toEqual([[request]]);
+  expect(called('look')?.mock.calls).toEqual([['storage', 'a.jpg']]);
+  expect(called('addressOf')?.mock.calls).toEqual([['storage', 'a.jpg']]);
+  expect(called('thumbnail')?.mock.calls).toEqual([['storage', 'a.jpg', 256]]);
 });

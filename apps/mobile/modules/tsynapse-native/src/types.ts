@@ -1,5 +1,6 @@
-import type { OwnerKey } from './owner-key';
-import type { PhoneShells } from './phone-shells';
+import type { PhoneExplorer } from './explorer';
+
+export type * from './explorer';
 
 export type HubAddressStore = {
   readonly get: () => string | null;
@@ -541,4 +542,5 @@ export type TsynapseNative = {
   readonly commandTile: CommandTile | null;
   readonly clipboard: PhoneClipboard | null;
   readonly updates: AppUpdates | null;
+  readonly explorer: PhoneExplorer | null;
 };

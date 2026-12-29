@@ -13,6 +13,7 @@ import type {
   NfcTags,
   OpenedMessage,
   PhoneClipboard,
+  PhoneExplorer,
   PhoneRoot,
   RootResult,
   Screenshots,
@@ -86,6 +87,15 @@ declare class DocumentsModule extends NativeModule {
   pick: Documents['pick'];
   pickFolder: Documents['pickFolder'];
   putDown: Documents['putDown'];
+}
+
+declare class ExplorerModule extends NativeModule {
+  places: PhoneExplorer['places'];
+  list: PhoneExplorer['list'];
+  look: PhoneExplorer['look'];
+  addressOf: PhoneExplorer['addressOf'];
+  thumbnail: PhoneExplorer['thumbnail'];
+  openAllFilesAccess: PhoneExplorer['openAllFilesAccess'];
 }
 
 declare class ShareModule extends NativeModule<{ onShared: () => void }> {
@@ -193,6 +203,7 @@ const ownerKey = requireNativeModule<OwnerKeyModule>('TsynapseOwnerKey');
 const tiles = requireNativeModule<TilesModule>('TsynapseTiles');
 const clipboard = requireNativeModule<ClipboardModule>('TsynapseClipboard');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
+const explorer = requireNativeModule<ExplorerModule>('TsynapseExplorer');
 
 async function allowNotifications(): Promise<void> {
   const { granted, canAskAgain } = await android.askForNotifications();
@@ -377,5 +388,13 @@ export const tsynapseNative: TsynapseNative = {
     pageFailed: () => updates.pageFailed(),
     appFailed: () => updates.appFailed(),
     openInstallPermission: () => updates.openInstallPermission(),
+  },
+  explorer: {
+    places: () => explorer.places(),
+    list: (request) => explorer.list(request),
+    look: (placeId, path) => explorer.look(placeId, path),
+    addressOf: (placeId, path) => explorer.addressOf(placeId, path),
+    thumbnail: (placeId, path, size) => explorer.thumbnail(placeId, path, size),
+    openAllFilesAccess: () => explorer.openAllFilesAccess(),
   },
 };

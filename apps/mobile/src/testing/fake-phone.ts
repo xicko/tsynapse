@@ -2,9 +2,8 @@ import type {
   AppUpdateState,
   BubbleOutcome,
   OpenedMessage,
-  OwnerKeyState,
-  OwnerStatement,
-  PhoneShells,
+  PhoneEntry,
+  PhonePlace,
   RootResult,
   RootState,
   ScreenshotState,
@@ -115,6 +114,8 @@ export const phone = {
   bubbleCalls: [] as string[],
   bubbleLock: undefined as number | null | undefined,
   unsentAnswers: [] as readonly UnsentAnswer[],
+  places: [] as readonly PhonePlace[],
+  folders: {} as Readonly<Record<string, readonly PhoneEntry[]>>,
   nfc: 'missing' as 'missing' | 'off' | 'on',
   sticker: [] as StickerResult[],
   stickerCalls: [] as string[],
@@ -170,6 +171,8 @@ export function resetPhone() {
   phone.bubbleCalls = [];
   phone.bubbleLock = undefined;
   phone.unsentAnswers = [];
+  phone.places = [];
+  phone.folders = {};
   phone.nfc = 'missing';
   phone.sticker = [];
   phone.stickerCalls = [];
@@ -468,6 +471,23 @@ export const tsynapseNative: TsynapseNative = {
       return Promise.resolve();
     },
     openSettings: () => open('nfc settings'),
+  },
+  explorer: {
+    places: () => Promise.resolve(phone.places),
+    list: ({ path }) => {
+      const items = phone.folders[path];
+      if (!items) return Promise.reject(new Error('missing'));
+      return Promise.resolve({ items, total: items.length, canWrite: true });
+    },
+    look: (_placeId, path) => {
+      const folder = path.slice(0, Math.max(path.lastIndexOf('/'), 0));
+      const entry = phone.folders[folder]?.find(({ name }) => path.endsWith(name));
+      if (!entry) return Promise.reject(new Error('missing'));
+      return Promise.resolve({ ...entry, folder: `/storage/${folder}`, canWrite: true });
+    },
+    addressOf: (placeId, path) => Promise.resolve(`file:///${placeId}/${path}`),
+    thumbnail: () => Promise.resolve(null),
+    openAllFilesAccess: () => open('all files'),
   },
   updates: {
     read: () => Promise.resolve(phone.update),

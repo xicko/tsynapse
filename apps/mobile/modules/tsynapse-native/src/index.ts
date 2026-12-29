@@ -29,4 +29,5 @@ export const tsynapseNative: TsynapseNative = {
   commandTile: null,
   clipboard: null,
   updates: null,
+  explorer: null,
 };
