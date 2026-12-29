@@ -71,6 +71,16 @@ test('a file that cannot be started is not a program', async (t) => {
   assert.equal((await findMissing(['make'], { PATH: folder })).length, 1);
 });
 
+test('docker needs its Compose plugin', async (t) => {
+  const folder = newFolder(t);
+  const missing = () => findMissing(['docker', 'compose'], { PATH: folder });
+  assert.deepEqual(await missing(), ['docker is not installed, or not on the PATH']);
+  program(folder, 'docker', `echo "unknown command: docker $1" >&2; exit 1`);
+  assert.match((await missing())[0], /no Compose plugin, see https/);
+  program(folder, 'docker', '[ "$*" = "compose version" ]');
+  assert.deepEqual(await missing(), []);
+});
+
 test('Java has to be there, to answer and to be new enough', async (t) => {
   const home = newFolder(t);
   const missing = (environment) => findMissing(['java'], { PATH: '', ...environment });

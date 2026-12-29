@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { accessSync, constants, existsSync } from 'node:fs';
 import { connect } from 'node:net';
 import { homedir } from 'node:os';
@@ -89,6 +90,14 @@ function missingCompiler(environment) {
   return `the C compiler ${compiler} is not installed, or not on the PATH`;
 }
 
+function missingCompose(environment) {
+  const docker = findProgram('docker', environment);
+  if (!docker) return undefined;
+  const { status } = spawnSync(docker, ['compose', 'version'], { env: environment });
+  if (status === 0) return undefined;
+  return 'docker has no Compose plugin, see https://docs.docker.com/compose/install';
+}
+
 function missingDatabase({ setting, usual }, environment) {
   const address = environment[setting] || usual;
   const { hostname, port } = URL.canParse(address) ? new URL(address) : {};
@@ -116,6 +125,7 @@ const special = {
   android: missingAndroid,
   chrome: missingChrome,
   compiler: missingCompiler,
+  compose: missingCompose,
   database: (environment) => missingDatabase(databases.database, environment),
   java: missingJava,
   postgres: (environment) => missingDatabase(databases.postgres, environment),

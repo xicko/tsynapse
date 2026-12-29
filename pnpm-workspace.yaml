@@ -39,6 +39,7 @@ overrides:
 allowBuilds:
   '@parcel/watcher': false
 
+engineStrict: true
 minimumReleaseAge: 1440
 trustPolicyExclude:
   - '@vvo/tzdb@6.212.0'

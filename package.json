@@ -29,7 +29,7 @@
     "reason": "node scripts/reason.mjs",
     "release": "node deploy/release/build.mjs",
     "release:keys": "node deploy/release/keys-command.mjs",
-    "server:db": "node scripts/need.mjs docker && docker compose -f server/compose.dev.yml up -d --wait",
+    "server:db": "node scripts/need.mjs docker compose && docker compose -f server/compose.dev.yml up -d --wait",
     "server:hub": "node scripts/need.mjs make go database && make -C server hub",
     "server:lint": "node scripts/need.mjs make go && make -C server lint",
     "server:test": "node scripts/need.mjs make go compiler postgres && make -C server test",
