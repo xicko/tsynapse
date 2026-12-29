@@ -35,10 +35,11 @@ internal class ShellService : Service() {
     return START_NOT_STICKY
   }
 
-  private suspend fun follow(shells: Shells) =
+  private suspend fun follow(shells: Shells) {
     shells.open.collect { open ->
       if (open.isEmpty()) stopSelf(lastStart) else postNotice(this, null, SHELLS_OPEN) { noticeOf(open) }
     }
+  }
 
   private fun noticeOf(open: List<PhoneShell>) =
     shellNotice(this, open.size.coerceAtLeast(1), withRoot = open.count { it.here == Here.ROOT })
