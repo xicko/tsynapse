@@ -9,9 +9,11 @@ import (
 )
 
 var asksThePhone = []string{
-	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
-	"decide-agent-approval", "join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "request-file", "run-adb", "save-agent-instructions", "start-agent-sessions",
-	"update-folder", "update-job", "update-rule", "update-settings",
+	"add-explorer-server", "answer-explorer-job", "ask-to-open-explorer-files", "change-explorer-server", "check-explorer-server",
+	"make-explorer-folder", "rename-explorer-entry", "start-explorer-job", "undo-explorer-job",
+	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-job", "create-rule", "decide-agent-approval",
+	"join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "save-agent-instructions", "start-agent-sessions",
+	"update-job", "update-rule", "update-settings",
 }
 
 var onlyFromThePhone = []string{
@@ -23,11 +25,11 @@ var openToComputers = map[string][]string{
 	"it says no, stops, ends or deletes": {
 		"cancel-upload", "clear-file-arrivals", "close-agent-site", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
 		"delete-bark", "delete-clip", "delete-clips", "delete-file", "delete-file-group", "delete-files", "delete-job", "delete-note", "delete-notification",
-		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-tmux-session", "forbid-test-phone",
+		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-consent", "end-tmux-session", "forbid-test-phone",
 		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
-		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-folder", "remove-node", "remove-notifications",
-		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-job-run", "stop-ringing",
-		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "take-device-access", "unpin-clip",
+		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-explorer-server", "remove-folder", "remove-node", "remove-notifications",
+		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-explorer-job", "stop-job-run", "stop-ringing",
+		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "unpin-clip",
 		"withdraw-file-offer", "withdraw-node",
 	},
 	"a message to an agent, which keeps its policy": {

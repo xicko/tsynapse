@@ -1,6 +1,7 @@
 package consents
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -22,15 +23,16 @@ import (
 const tag = "consents"
 
 type Consent struct {
-	ID         string    `json:"id" format:"uuid"`
-	DeviceID   string    `json:"deviceId" doc:"The computer that asks"`
-	DeviceName string    `json:"deviceName"`
-	Says       string    `json:"says" doc:"What it wants to do, for a person to read"`
-	Detail     string    `json:"detail,omitempty" doc:"The complete text that goes with it, such as the task of an agent"`
-	State      string    `json:"state" enum:"waiting,allowed,denied,used,expired" doc:"allowed counts for one more try of exactly the same, until expiresAt"`
-	DecidedBy  string    `json:"decidedBy,omitempty" doc:"The name of the device that answered"`
-	CreatedAt  time.Time `json:"createdAt"`
-	ExpiresAt  time.Time `json:"expiresAt"`
+	ID           string    `json:"id" format:"uuid"`
+	DeviceID     string    `json:"deviceId" doc:"The computer that asks"`
+	DeviceName   string    `json:"deviceName"`
+	Says         string    `json:"says" doc:"What it wants to do, for a person to read"`
+	Detail       string    `json:"detail,omitempty" doc:"The complete text that goes with it, such as the task of an agent"`
+	State        string    `json:"state" enum:"waiting,allowed,denied,used,expired,over" doc:"allowed counts until expiresAt: for one more try of exactly the same, or with lastsSeconds as often as it is needed. over: it was allowed and does not count any more"`
+	LastsSeconds int64     `json:"lastsSeconds,omitempty" doc:"How long an approval counts. Missing when it counts once"`
+	DecidedBy    string    `json:"decidedBy,omitempty" doc:"The name of the device that answered"`
+	CreatedAt    time.Time `json:"createdAt"`
+	ExpiresAt    time.Time `json:"expiresAt"`
 }
 
 type ConsentList struct {
@@ -50,15 +52,16 @@ type DecideConsentInput struct {
 
 func (s *Service) Register(parent huma.API, _ chi.Router) {
 	api := core.ChangedByAPerson(parent, "only a person can approve this, and this device has no owner")
-	huma.Register(api, core.Operation("list-consents", http.MethodGet, "/consents", tag, "List what the computers of the caller ask a phone for now, the last first", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("list-consents", http.MethodGet, "/consents", tag, "List what the computers of the caller ask a phone for now, and the approvals that still count, the last first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-consent", http.MethodGet, "/consents/{consentId}", tag, "Read what a computer asks a phone for, and the answer", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("decide-consent", http.MethodPost, "/consents/{consentId}/decision", tag, "Allow a computer exactly this once, or deny it. Only a device that may approve can allow it", http.StatusOK), s.decide)
+	huma.Register(api, core.Operation("end-consent", http.MethodDelete, "/consents/{consentId}", tag, "End an approval that lasts. What it began goes on", http.StatusNoContent), s.end)
 }
 
 func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[ConsentList], error) {
 	caller, _ := identity.FromContext(ctx)
 	now := s.dependencies.Now()
-	rows, err := s.queries.ListWaitingConsents(ctx, store.ListWaitingConsentsParams{Login: caller.Login, Now: now})
+	rows, err := s.queries.ListOpenConsents(ctx, store.ListOpenConsentsParams{Login: caller.Login, Now: now})
 	if err != nil {
 		return nil, fmt.Errorf("list the requests of computers: %w", err)
 	}
@@ -103,7 +106,7 @@ func (s *Service) decide(ctx context.Context, input *DecideConsentInput) (*core.
 	expiry := row.ExpiresAt
 	switch {
 	case isAllowed:
-		expiry = now.Add(countsFor)
+		expiry = now.Add(cmp.Or(time.Duration(row.LastsSeconds)*time.Second, countsFor))
 	case caller.DeviceID == row.DeviceID:
 		expiry = now
 	}
@@ -121,6 +124,22 @@ func (s *Service) decide(ctx context.Context, input *DecideConsentInput) (*core.
 	s.dependencies.Push.Withdraw(keyOf(row.ID))
 	s.publish()
 	return s.answer(ctx, decided)
+}
+
+func (s *Service) end(ctx context.Context, input *PathInput) (*core.Empty, error) {
+	row, err := s.find(ctx, input.ConsentID)
+	if err != nil {
+		return nil, err
+	}
+	ended, err := s.queries.EndConsent(ctx, store.EndConsentParams{ID: row.ID, Login: row.Login, Now: s.dependencies.Now()})
+	if err != nil {
+		return nil, fmt.Errorf("end an approval: %w", err)
+	}
+	if ended > 0 {
+		s.record(ctx, endAction, row.ID, core.Succeeded)
+		s.publish()
+	}
+	return nil, nil
 }
 
 func (s *Service) find(ctx context.Context, name string) (store.Consent, error) {
@@ -153,7 +172,7 @@ func toConsent(ctx context.Context, row store.Consent, now time.Time) (Consent, 
 		return Consent{}, fmt.Errorf("read what a computer asks for: %w", err)
 	}
 	return Consent{
-		ID: row.ID.String(), DeviceID: row.DeviceID, DeviceName: row.DeviceName, Says: says.In(wording.OfReader(ctx)), Detail: row.Detail,
+		ID: row.ID.String(), DeviceID: row.DeviceID, DeviceName: row.DeviceName, Says: says.In(wording.OfReader(ctx)), Detail: row.Detail, LastsSeconds: row.LastsSeconds,
 		State: stateOf(row, now), DecidedBy: row.DecidedBy, CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt,
 	}, nil
 }
@@ -164,6 +183,8 @@ func stateOf(row store.Consent, now time.Time) string {
 		return "used"
 	case row.Allowed != nil && !*row.Allowed:
 		return "denied"
+	case !now.Before(row.ExpiresAt) && row.Allowed != nil:
+		return "over"
 	case !now.Before(row.ExpiresAt):
 		return "expired"
 	case row.Allowed != nil:

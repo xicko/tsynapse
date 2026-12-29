@@ -90,6 +90,7 @@ var titles = map[string]wording.Text{
 	"backups.change":                     wording.Say("Change the backups"),
 	"consent.allow":                      wording.Say("Allow a computer what it asked for"),
 	"consent.ask":                        wording.Say("Ask the phone for a computer"),
+	"consent.end":                        wording.Say("End an approval of the phone"),
 	"consent.deny":                       wording.Say("Deny a computer what it asked for"),
 	"device.access.give":                 wording.Say("Give the access of a phone back"),
 	"device.access.take":                 wording.Say("Take the access of a phone away"),

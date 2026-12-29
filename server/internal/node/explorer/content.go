@@ -21,6 +21,7 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/private"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/picture"
 )
@@ -86,7 +87,7 @@ func (c computer) describeFile(ctx context.Context, spot nodelink.ExplorerSpot) 
 		return nodelink.ExplorerOpened{}, err
 	}
 	name := nodelink.ShownExplorerName(filepath.Base(spot.Path))
-	return nodelink.ExplorerOpened{Name: name, SizeBytes: details.Size(), Version: versionOf(details), Start: start[:read]}, nil
+	return nodelink.ExplorerOpened{Name: name, SizeBytes: details.Size(), Version: versionOf(details), Start: start[:read], IsPrivate: private.IsPrivate(opened.Name())}, nil
 }
 
 func (e *Executor) read(ctx context.Context, asked nodelink.ExplorerRead) (any, error) {
@@ -195,5 +196,5 @@ func (c computer) draw(ctx context.Context, spot nodelink.ExplorerSpot) (nodelin
 	if err != nil {
 		return nodelink.ExplorerThumbnail{}, errNoDrawing
 	}
-	return nodelink.ExplorerThumbnail{JPEG: drawn}, nil
+	return nodelink.ExplorerThumbnail{JPEG: drawn, IsPrivate: private.IsPrivate(opened.Name())}, nil
 }

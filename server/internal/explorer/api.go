@@ -55,9 +55,10 @@ type ExplorerFolder struct {
 type ExplorerDetails struct {
 	ExplorerEntry
 
-	Folder    string     `json:"folder,omitempty" doc:"The whole path on the device of the folder that holds it"`
-	Target    string     `json:"target,omitempty" doc:"Where a link leads, as it is written in the link"`
-	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Folder     string     `json:"folder,omitempty" doc:"The whole path on the device of the folder that holds it"`
+	Target     string     `json:"target,omitempty" doc:"Where a link leads, as it is written in the link"`
+	NeedsPhone bool       `json:"needsPhone,omitempty" doc:"It can hold a key or a login. A phone has to allow this device to open it, see ask-to-open-explorer-files"`
+	CreatedAt  *time.Time `json:"createdAt,omitempty"`
 }
 
 type HostInput struct {
@@ -95,6 +96,12 @@ type ExplorerNamedInput struct {
 	}
 }
 
+type ExplorerPermissionInput struct {
+	Body struct {
+		DeviceID string `json:"deviceId" minLength:"1" maxLength:"64"`
+	}
+}
+
 func (s *Service) Register(api huma.API, raw chi.Router) {
 	raw.Post(ticketRoute, s.takeContent)
 	huma.Register(api, core.Operation("list-explorer-places", http.MethodGet, "/explorer/places", tag, "List the places of a device whose files can be looked at", http.StatusOK), s.places)
@@ -102,6 +109,7 @@ func (s *Service) Register(api huma.API, raw chi.Router) {
 	huma.Register(api, core.Operation("get-explorer-entry", http.MethodGet, "/explorer/entry", tag, "Read the details of one file or folder", http.StatusOK), s.entry)
 	huma.Register(api, core.Operation("make-explorer-folder", http.MethodPost, "/explorer/folders", tag, "Make a new folder", http.StatusCreated), s.makeFolder)
 	huma.Register(api, core.Operation("rename-explorer-entry", http.MethodPost, "/explorer/renames", tag, "Give a file or a folder another name in the same folder. It never replaces another one", http.StatusOK), s.rename)
+	huma.Register(api, core.Operation("ask-to-open-explorer-files", http.MethodPost, "/explorer/permissions", tag, "Let this device change files on a device for one hour, and open those that can hold a key or a login. A phone has to allow it", http.StatusNoContent), s.askToChange)
 	huma.Register(api, contentOperation(), s.content)
 	huma.Register(api, thumbnailOperation(), s.thumbnail)
 	s.registerJobs(api)

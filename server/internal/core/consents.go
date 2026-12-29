@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/wording"
@@ -17,6 +18,8 @@ type Consent struct {
 	Says    wording.Text
 	Detail  string
 	Quiet   bool
+
+	LastsFor time.Duration
 }
 
 type Consents interface {

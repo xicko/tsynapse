@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/filename"
+	"github.com/xicko/tsynapse/server/internal/node/private"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -122,8 +123,11 @@ func (c computer) look(ctx context.Context, spot nodelink.ExplorerSpot) (nodelin
 	if err != nil {
 		return nodelink.ExplorerDetails{}, err
 	}
-	told := nodelink.ExplorerDetails{ExplorerEntry: c.glance(ctx).entry(filepath.Dir(real), details), Folder: nodelink.ShownExplorerName(filepath.Dir(full))}
+	told := nodelink.ExplorerDetails{ExplorerEntry: c.glance(ctx).entry(filepath.Dir(real), details), Folder: nodelink.ShownExplorerName(filepath.Dir(full)), IsPrivate: private.IsPrivate(real)}
 	if told.Kind == kindLink {
+		if end, err := c.follow(at, full); err == nil {
+			told.IsPrivate = private.IsPrivate(end)
+		}
 		if target, err := os.Readlink(real); err == nil {
 			told.Target = nodelink.ShownExplorerName(target)
 		}

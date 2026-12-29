@@ -155,6 +155,11 @@ func (s *Service) start(ctx context.Context, input *ExplorerNewJobInput) (*core.
 	if input.Body.Kind == "zip" && !nodelink.IsExplorerName(input.Body.Name) {
 		return nil, badName("body.name", "expected a name without a slash")
 	}
+	if input.Body.Kind != "measure" {
+		if err := s.needPhoneToChange(ctx, input.Body.DeviceID, placesOf(wanted)...); err != nil {
+			return nil, err
+		}
+	}
 	return s.work(ctx, input.Body.DeviceID, nodelink.MethodExplorerStart+"."+input.Body.Kind, nodelink.MethodExplorerStart, wanted)
 }
 
@@ -179,10 +184,18 @@ func (s *Service) jobs(ctx context.Context, input *HostInput) (*core.Output[Expl
 }
 
 func (s *Service) answer(ctx context.Context, input *ExplorerJobAnswerInput) (*core.Output[ExplorerJob], error) {
+	if input.Body.WhenThere != "skip" {
+		if err := s.needPhoneToChange(ctx, input.DeviceID); err != nil {
+			return nil, err
+		}
+	}
 	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerAnswer, nodelink.ExplorerAnswer{ID: input.JobID, WhenThere: input.Body.WhenThere, ForAll: input.Body.ForAll})
 }
 
 func (s *Service) undo(ctx context.Context, input *JobInput) (*core.Output[ExplorerJob], error) {
+	if err := s.needPhoneToChange(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
 	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerUndo, nodelink.MethodExplorerUndo, nodelink.ExplorerJobID{ID: input.JobID})
 }
 

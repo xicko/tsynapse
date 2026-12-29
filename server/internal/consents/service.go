@@ -31,6 +31,7 @@ const (
 	refuseAction = "consent.ask"
 	allowAction  = "consent.allow"
 	denyAction   = "consent.deny"
+	endAction    = "consent.end"
 )
 
 type Service struct {
@@ -71,10 +72,24 @@ func (s *Service) Need(ctx context.Context, wanted core.Consent) error {
 	if refusal == "" {
 		return nil
 	}
+	subject, err := json.Marshal([]any{wanted.Kind, wanted.Subject})
+	if err != nil {
+		return fmt.Errorf("write down what a computer asks for: %w", err)
+	}
+	digest := sha256.Sum256(subject)
+	if wanted.LastsFor > 0 {
+		isCounting, err := s.queries.IsConsentCounting(ctx, store.IsConsentCountingParams{DeviceID: caller.DeviceID, Login: caller.Login, Digest: digest[:], Now: s.dependencies.Now()})
+		if err != nil {
+			return fmt.Errorf("look for an approval that lasts: %w", err)
+		}
+		if isCounting {
+			return nil
+		}
+	}
 	if wanted.Quiet || !caller.IsPerson() || caller.DeviceID == "" {
 		return core.Problem(http.StatusForbidden, core.NeedsPhone, refusal)
 	}
-	asked, isGiven, err := s.ask(ctx, caller, wanted)
+	asked, isGiven, err := s.ask(ctx, caller, wanted, digest[:])
 	switch {
 	case err != nil:
 		return err
@@ -86,12 +101,7 @@ func (s *Service) Need(ctx context.Context, wanted core.Consent) error {
 	return core.ProblemAt(http.StatusForbidden, core.NeedsPhone, refusal, httpx.BasePath+"/consents/"+asked.ID.String())
 }
 
-func (s *Service) ask(ctx context.Context, caller identity.Caller, wanted core.Consent) (asked store.Consent, isGiven bool, err error) {
-	subject, err := json.Marshal([]any{wanted.Kind, wanted.Subject})
-	if err != nil {
-		return store.Consent{}, false, fmt.Errorf("write down what a computer asks for: %w", err)
-	}
-	digest := sha256.Sum256(subject)
+func (s *Service) ask(ctx context.Context, caller identity.Caller, wanted core.Consent, digest []byte) (asked store.Consent, isGiven bool, err error) {
 	now := s.dependencies.Now()
 	isNew := false
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
@@ -99,14 +109,14 @@ func (s *Service) ask(ctx context.Context, caller identity.Caller, wanted core.C
 		if err := queries.LockConsentsOf(ctx, caller.DeviceID); err != nil {
 			return fmt.Errorf("wait for another request of a computer: %w", err)
 		}
-		used, err := queries.UseConsent(ctx, store.UseConsentParams{Now: now, DeviceID: caller.DeviceID, Login: caller.Login, Digest: digest[:]})
+		used, err := queries.UseConsent(ctx, store.UseConsentParams{Now: now, DeviceID: caller.DeviceID, Login: caller.Login, Digest: digest})
 		if err != nil {
 			return fmt.Errorf("use an approval of a phone: %w", err)
 		}
 		if isGiven = used > 0; isGiven {
 			return nil
 		}
-		asked, err = queries.FindOpenConsent(ctx, store.FindOpenConsentParams{DeviceID: caller.DeviceID, Login: caller.Login, Digest: digest[:], Now: now})
+		asked, err = queries.FindOpenConsent(ctx, store.FindOpenConsentParams{DeviceID: caller.DeviceID, Login: caller.Login, Digest: digest, Now: now})
 		if err == nil {
 			return nil
 		}
@@ -127,7 +137,7 @@ func (s *Service) ask(ctx context.Context, caller identity.Caller, wanted core.C
 		isNew = true
 		asked, err = queries.CreateConsent(ctx, store.CreateConsentParams{
 			Login: caller.Login, DeviceID: caller.DeviceID, DeviceName: core.CallerName(ctx, s.dependencies.Devices, caller),
-			Digest: digest[:], Says: says, Detail: wanted.Detail, CreatedAt: now, ExpiresAt: now.Add(waitsFor),
+			Digest: digest, Says: says, Detail: wanted.Detail, LastsSeconds: int64(wanted.LastsFor / time.Second), CreatedAt: now, ExpiresAt: now.Add(waitsFor),
 		})
 		if err != nil {
 			return fmt.Errorf("store a request of a computer: %w", err)

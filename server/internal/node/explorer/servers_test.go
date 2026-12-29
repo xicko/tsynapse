@@ -77,6 +77,10 @@ func TestTheFilesOfAServerLookLikeAllOthers(t *testing.T) {
 	if err != nil || opened.Name != "b.txt" || string(opened.Start) != "far/deep/b.txt" || opened.Version == "" {
 		t.Errorf("the file is %+v, %v", opened, err)
 	}
+	hidden, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, nodelink.ExplorerSpot{PlaceID: place.ID, Path: ".hidden"})
+	if err != nil || !hidden.IsPrivate || opened.IsPrivate {
+		t.Errorf("a hidden file is %+v, %v", hidden, err)
+	}
 	_, err = b.listAt(place.ID, "missing")
 	b.wantRefused("a folder that is not there", err, nodelink.CodeExplorerMissing)
 	_, err = b.listAt(place.ID, "../far")

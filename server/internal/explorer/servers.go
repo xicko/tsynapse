@@ -70,8 +70,14 @@ func (one ExplorerServer) forNode(placeID string) nodelink.ExplorerServer {
 }
 
 func (s *Service) checkServer(ctx context.Context, input *ServerCheckInput) (*core.Output[ExplorerServerCheck], error) {
+	server := input.Body.forNode(input.Body.PlaceID)
+	if !isOwn(ctx, input.Body.DeviceID) {
+		if err := s.needPhoneForServer(ctx, input.Body.DeviceID, server); err != nil {
+			return nil, err
+		}
+	}
 	var answer nodelink.ExplorerServerCheck
-	if err := s.ask(ctx, input.Body.DeviceID, nodelink.MethodExplorerCheckServer, input.Body.forNode(input.Body.PlaceID), &answer); err != nil {
+	if err := s.ask(ctx, input.Body.DeviceID, nodelink.MethodExplorerCheckServer, server, &answer); err != nil {
 		return nil, err
 	}
 	return &core.Output[ExplorerServerCheck]{Body: ExplorerServerCheck(answer)}, nil
@@ -86,6 +92,9 @@ func (s *Service) changeServer(ctx context.Context, input *ServerChangeInput) (*
 }
 
 func (s *Service) keepServer(ctx context.Context, deviceID string, server nodelink.ExplorerServer) (*core.Output[ExplorerPlace], error) {
+	if err := s.needPhoneForServer(ctx, deviceID, server); err != nil {
+		return nil, err
+	}
 	var kept nodelink.ExplorerPlace
 	if err := s.change(ctx, deviceID, nodelink.MethodExplorerKeepServer, nodelink.MethodExplorerKeepServer, server, &kept); err != nil {
 		return nil, err

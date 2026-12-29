@@ -94,6 +94,24 @@ func TestWhatIsNoFileIsNotOpened(t *testing.T) {
 	}
 }
 
+func TestTheComputerSaysWhatCanHoldAKey(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.write("plans/notes.txt", "plans/server.pem", ".ssh/id_ed25519")
+	b.link("../.ssh/id_ed25519", "plans/short")
+	b.link("plans/notes.txt", ".hidden")
+	for path, want := range map[string]bool{"plans/notes.txt": false, "plans/server.pem": true, ".ssh/id_ed25519": true, "plans/short": true, ".hidden": false} {
+		opened, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, home(path))
+		if err != nil || opened.IsPrivate != want {
+			t.Errorf("%s opens as %+v, %v", path, opened, err)
+		}
+		details, err := ask[nodelink.ExplorerDetails](b, nodelink.MethodExplorerLook, home(path))
+		if err != nil || details.IsPrivate != want {
+			t.Errorf("%s looks as %+v, %v", path, details, err)
+		}
+	}
+}
+
 func TestOnlyAPictureGetsASmallOne(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

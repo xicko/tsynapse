@@ -132,6 +132,7 @@ type ExplorerDetails struct {
 	Folder    string     `json:"folder,omitempty"`
 	Target    string     `json:"target,omitempty"`
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	IsPrivate bool       `json:"isPrivate,omitempty"`
 }
 
 type ExplorerOpened struct {
@@ -139,6 +140,7 @@ type ExplorerOpened struct {
 	SizeBytes int64  `json:"sizeBytes"`
 	Version   string `json:"version"`
 	Start     []byte `json:"start,omitempty"`
+	IsPrivate bool   `json:"isPrivate,omitempty"`
 }
 
 type ExplorerRead struct {
@@ -151,7 +153,8 @@ type ExplorerRead struct {
 }
 
 type ExplorerThumbnail struct {
-	JPEG []byte `json:"jpeg"`
+	JPEG      []byte `json:"jpeg"`
+	IsPrivate bool   `json:"isPrivate,omitempty"`
 }
 
 type ExplorerNamed struct {

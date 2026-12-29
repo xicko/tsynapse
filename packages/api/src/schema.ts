@@ -2358,7 +2358,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List what the computers of the caller ask a phone for now, the last first */
+    /** List what the computers of the caller ask a phone for now, and the approvals that still count, the last first */
     readonly get: operations['list-consents'];
     readonly put?: never;
     readonly post?: never;
@@ -2379,7 +2379,8 @@ export interface paths {
     readonly get: operations['get-consent'];
     readonly put?: never;
     readonly post?: never;
-    readonly delete?: never;
+    /** End an approval that lasts. What it began goes on */
+    readonly delete: operations['end-consent'];
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -3319,6 +3320,23 @@ export interface paths {
     readonly put?: never;
     /** Bring back what a job changed, as a new job */
     readonly post: operations['undo-explorer-job'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/explorer/permissions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Let this device change files on a device for one hour, and open those that can hold a key or a login. A phone has to allow it */
+    readonly post: operations['ask-to-open-explorer-files'];
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -8312,13 +8330,18 @@ export interface components {
       readonly expiresAt: string;
       /** Format: uuid */
       readonly id: string;
+      /**
+       * Format: int64
+       * @description How long an approval counts. Missing when it counts once
+       */
+      readonly lastsSeconds?: number;
       /** @description What it wants to do, for a person to read */
       readonly says: string;
       /**
-       * @description allowed counts for one more try of exactly the same, until expiresAt
+       * @description allowed counts until expiresAt: for one more try of exactly the same, or with lastsSeconds as often as it is needed. over: it was allowed and does not count any more
        * @enum {string}
        */
-      readonly state: 'waiting' | 'allowed' | 'denied' | 'used' | 'expired';
+      readonly state: 'waiting' | 'allowed' | 'denied' | 'used' | 'expired' | 'over';
     };
     readonly ConsentList: {
       readonly items: readonly components['schemas']['Consent'][];
@@ -8761,6 +8784,8 @@ export interface components {
       readonly leadsTo?: 'folder' | 'file' | 'nothing';
       /** @description As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits */
       readonly name: string;
+      /** @description It can hold a key or a login. A phone has to allow this device to open it, see ask-to-open-explorer-files */
+      readonly needsPhone?: boolean;
       /**
        * Format: int64
        * @description Missing for a folder, and when nobody knows
@@ -8892,6 +8917,9 @@ export interface components {
        * @enum {string}
        */
       readonly whenThere: 'ask' | 'skip' | 'replace' | 'both';
+    };
+    readonly ExplorerPermissionInputBody: {
+      readonly deviceId: string;
     };
     readonly ExplorerPlace: {
       /** @description What works there at all */
@@ -12457,6 +12485,7 @@ export type ExplorerJobAnswerInputBody = components['schemas']['ExplorerJobAnswe
 export type ExplorerJobList = components['schemas']['ExplorerJobList'];
 export type ExplorerNamedInputBody = components['schemas']['ExplorerNamedInputBody'];
 export type ExplorerNewJobInputBody = components['schemas']['ExplorerNewJobInputBody'];
+export type ExplorerPermissionInputBody = components['schemas']['ExplorerPermissionInputBody'];
 export type ExplorerPlace = components['schemas']['ExplorerPlace'];
 export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];
 export type ExplorerProblem = components['schemas']['ExplorerProblem'];
@@ -18065,6 +18094,35 @@ export interface operations {
       };
     };
   };
+  readonly 'end-consent': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly consentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'decide-consent': {
     readonly parameters: {
       readonly query?: never;
@@ -20163,6 +20221,37 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['ExplorerJob'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ask-to-open-explorer-files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ExplorerPermissionInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

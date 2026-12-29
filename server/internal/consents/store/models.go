@@ -11,17 +11,18 @@ import (
 )
 
 type Consent struct {
-	ID         uuid.UUID
-	Login      string
-	DeviceID   string
-	DeviceName string
-	Digest     []byte
-	Says       []byte
-	Detail     string
-	CreatedAt  time.Time
-	PushedAt   time.Time
-	ExpiresAt  time.Time
-	Allowed    *bool
-	DecidedBy  string
-	UsedAt     *time.Time
+	ID           uuid.UUID
+	Login        string
+	DeviceID     string
+	DeviceName   string
+	Digest       []byte
+	Says         []byte
+	Detail       string
+	CreatedAt    time.Time
+	PushedAt     time.Time
+	ExpiresAt    time.Time
+	Allowed      *bool
+	DecidedBy    string
+	UsedAt       *time.Time
+	LastsSeconds int64
 }

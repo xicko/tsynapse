@@ -5894,6 +5894,9 @@
           "isHidden": {
             "type": "boolean"
           },
+          "isPrivate": {
+            "type": "boolean"
+          },
           "isReadOnly": {
             "type": "boolean"
           },
@@ -6203,6 +6206,9 @@
       "ExplorerOpened": {
         "additionalProperties": true,
         "properties": {
+          "isPrivate": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -6453,6 +6459,9 @@
       "ExplorerThumbnail": {
         "additionalProperties": true,
         "properties": {
+          "isPrivate": {
+            "type": "boolean"
+          },
           "jpeg": {
             "contentEncoding": "base64",
             "type": "string"

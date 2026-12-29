@@ -63,6 +63,9 @@ func (s *Service) content(ctx context.Context, input *ContentInput) (*huma.Strea
 	if !versions.MatchString(opened.Version) || opened.SizeBytes < 0 {
 		return nil, core.Problem(http.StatusBadGateway, kindOf(nodelink.CodeExplorerFailed), "The hub could not read the answer of the device")
 	}
+	if err := s.needPhoneToOpen(ctx, input.DeviceID, opened.IsPrivate); err != nil {
+		return nil, err
+	}
 	etag := `"` + opened.Version + `"`
 	header := fileanswer.ToSave(opened.Name)
 	if input.View {
@@ -122,6 +125,9 @@ func (s *Service) thumbnail(ctx context.Context, input *ThumbnailInput) (*Thumbn
 	}
 	var drawn nodelink.ExplorerThumbnail
 	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerThumbnail, spot, &drawn); err != nil {
+		return nil, err
+	}
+	if err := s.needPhoneToOpen(ctx, input.DeviceID, drawn.IsPrivate); err != nil {
 		return nil, err
 	}
 	if len(drawn.JPEG) > largestDrawing || !bytes.HasPrefix(drawn.JPEG, []byte{0xFF, 0xD8, 0xFF}) {

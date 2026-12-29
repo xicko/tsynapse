@@ -12,6 +12,7 @@ import (
 
 type Consents struct {
 	Phones []string
+	Lasts  bool
 
 	mutex sync.Mutex
 	asked []core.Consent
@@ -19,7 +20,7 @@ type Consents struct {
 
 func (c *Consents) Need(ctx context.Context, wanted core.Consent) error {
 	caller, _ := identity.FromContext(ctx)
-	if len(c.Phones) == 0 || slices.Contains(c.Phones, caller.DeviceID) {
+	if len(c.Phones) == 0 || slices.Contains(c.Phones, caller.DeviceID) || c.Lasts && wanted.LastsFor > 0 {
 		return nil
 	}
 	c.mutex.Lock()

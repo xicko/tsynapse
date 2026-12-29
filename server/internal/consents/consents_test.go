@@ -190,3 +190,57 @@ func TestAMachineIsNeverAskedFor(t *testing.T) {
 		t.Fatalf("a machine got %q at %q", kind, instance)
 	}
 }
+
+func TestAnApprovalThatLastsCountsUntilItEnds(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	need := func(caller identity.Caller, subject string, quiet bool) string {
+		t.Helper()
+		err := b.service.Need(identity.WithCaller(t.Context(), caller), core.Consent{
+			Kind: "explorer.change", Subject: subject, Says: wording.Say("Change files on %s", subject), LastsFor: time.Hour, Quiet: quiet,
+		})
+		if err == nil {
+			return "allowed"
+		}
+		var known *huma.ErrorModel
+		if !errors.As(err, &known) {
+			t.Fatal(err)
+		}
+		return strings.TrimPrefix(known.Instance, "/api/v1")
+	}
+	if need(desk, "attic", true) != "" || len(b.Push.Sent()) != 0 {
+		t.Fatal("a quiet question reached the phone")
+	}
+	allow := func() string {
+		t.Helper()
+		path := need(desk, "attic", false)
+		b.decide(phone, path, "allow", http.StatusOK)
+		return path
+	}
+	path := allow()
+	for range 3 {
+		if need(desk, "attic", false) != "allowed" || need(desk, "attic", true) != "allowed" {
+			t.Fatal("the approval does not last")
+		}
+	}
+	if need(desk, "cellar", true) == "allowed" || need(identity.Caller{Login: desk.Login, DeviceID: "laptop"}, "attic", true) == "allowed" {
+		t.Fatal("the approval counts for another computer")
+	}
+	if list := coretest.Decode[ConsentList](t, b.serve(phone).Get("/consents").Body.Bytes()); len(list.Items) != 1 || list.Items[0].LastsSeconds != 3600 || list.Items[0].State != "allowed" {
+		t.Fatalf("the phone shows %+v", list)
+	}
+	coretest.WantStatus(t, b.serve(stranger).Delete(path).Code, http.StatusNotFound)
+	coretest.WantStatus(t, b.serve(desk).Delete(path).Code, http.StatusNoContent)
+	coretest.WantStatus(t, b.serve(desk).Delete(path).Code, http.StatusNoContent)
+	b.wantState(path, "over")
+	if need(desk, "attic", true) == "allowed" {
+		t.Fatal("the approval counts after its end")
+	}
+
+	path = allow()
+	b.now = b.now.Add(time.Hour)
+	b.wantState(path, "over")
+	if need(desk, "attic", true) == "allowed" {
+		t.Fatal("the approval counts after an hour")
+	}
+}

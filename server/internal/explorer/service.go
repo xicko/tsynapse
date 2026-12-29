@@ -127,7 +127,11 @@ func (s *Service) entry(ctx context.Context, input *SpotInput) (*core.Output[Exp
 	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerLook, spot, &answer); err != nil {
 		return nil, err
 	}
-	details := ExplorerDetails{ExplorerEntry: ExplorerEntry(answer.ExplorerEntry), Folder: answer.Folder, Target: answer.Target, CreatedAt: answer.CreatedAt}
+	needsPhone, err := s.staysClosed(ctx, input.DeviceID, answer.IsPrivate)
+	if err != nil {
+		return nil, err
+	}
+	details := ExplorerDetails{ExplorerEntry: ExplorerEntry(answer.ExplorerEntry), Folder: answer.Folder, Target: answer.Target, NeedsPhone: needsPhone, CreatedAt: answer.CreatedAt}
 	return &core.Output[ExplorerDetails]{Body: details}, nil
 }
 
@@ -149,6 +153,9 @@ func (s *Service) name(ctx context.Context, method string, input *ExplorerNamedI
 	}
 	if !nodelink.IsExplorerName(input.Body.Name) {
 		return nil, badName("body.name", "expected a name without a slash")
+	}
+	if err := s.needPhoneToChange(ctx, input.Body.At.DeviceID, spot.PlaceID); err != nil {
+		return nil, err
 	}
 	var made nodelink.ExplorerEntry
 	if err := s.change(ctx, input.Body.At.DeviceID, method, method, nodelink.ExplorerNamed{ExplorerSpot: spot, Name: input.Body.Name}, &made); err != nil {

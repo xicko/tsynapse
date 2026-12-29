@@ -18,6 +18,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/xicko/tsynapse/server/internal/node/private"
 	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -314,8 +315,11 @@ func (r remote) look(spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, erro
 	if err != nil {
 		return nodelink.ExplorerDetails{}, err
 	}
-	told := nodelink.ExplorerDetails{ExplorerEntry: remoteEntry(details), Folder: nodelink.ShownExplorerName(path.Dir(full))}
+	told := nodelink.ExplorerDetails{ExplorerEntry: remoteEntry(details), Folder: nodelink.ShownExplorerName(path.Dir(full)), IsPrivate: private.IsPrivate(real)}
 	if told.Kind == kindLink {
+		if end, err := r.follow(full); err == nil {
+			told.IsPrivate = private.IsPrivate(end)
+		}
 		if target, err := r.Target(real); err == nil {
 			told.Target = nodelink.ShownExplorerName(target)
 		}
@@ -324,29 +328,35 @@ func (r remote) look(spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, erro
 	return told, nil
 }
 
-func (r remote) openFile(spot nodelink.ExplorerSpot) (servers.File, fs.FileInfo, error) {
+type farFile struct {
+	servers.File
+
+	real string
+}
+
+func (r remote) openFile(spot nodelink.ExplorerSpot) (farFile, fs.FileInfo, error) {
 	full, err := r.locate(spot)
 	if err != nil {
-		return nil, nil, err
+		return farFile{}, nil, err
 	}
 	real, err := r.follow(full)
 	if err != nil {
-		return nil, nil, err
+		return farFile{}, nil, err
 	}
 	if details, err := r.Look(real); err != nil {
-		return nil, nil, err
+		return farFile{}, nil, err
 	} else if !details.Mode().IsRegular() {
-		return nil, nil, errNoFile
+		return farFile{}, nil, errNoFile
 	}
 	opened, err := r.Open(real)
 	if err != nil {
-		return nil, nil, err
+		return farFile{}, nil, err
 	}
 	details, err := opened.Stat()
 	if err != nil {
-		return nil, nil, errors.Join(err, opened.Close())
+		return farFile{}, nil, errors.Join(err, opened.Close())
 	}
-	return opened, details, nil
+	return farFile{File: opened, real: real}, details, nil
 }
 
 func remoteVersion(details fs.FileInfo) string {
@@ -365,7 +375,7 @@ func (r remote) describeFile(spot nodelink.ExplorerSpot) (nodelink.ExplorerOpene
 	if err != nil && !errors.Is(err, io.EOF) {
 		return nodelink.ExplorerOpened{}, err
 	}
-	return nodelink.ExplorerOpened{Name: nodelink.ShownExplorerName(path.Base(spot.Path)), SizeBytes: details.Size(), Version: remoteVersion(details), Start: start[:read]}, nil
+	return nodelink.ExplorerOpened{Name: nodelink.ShownExplorerName(path.Base(spot.Path)), SizeBytes: details.Size(), Version: remoteVersion(details), Start: start[:read], IsPrivate: private.IsPrivate(opened.real)}, nil
 }
 
 type lent struct {

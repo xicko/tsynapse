@@ -7330,18 +7330,24 @@
             "format": "uuid",
             "type": "string"
           },
+          "lastsSeconds": {
+            "description": "How long an approval counts. Missing when it counts once",
+            "format": "int64",
+            "type": "integer"
+          },
           "says": {
             "description": "What it wants to do, for a person to read",
             "type": "string"
           },
           "state": {
-            "description": "allowed counts for one more try of exactly the same, until expiresAt",
+            "description": "allowed counts until expiresAt: for one more try of exactly the same, or with lastsSeconds as often as it is needed. over: it was allowed and does not count any more",
             "enum": [
               "waiting",
               "allowed",
               "denied",
               "used",
-              "expired"
+              "expired",
+              "over"
             ],
             "type": "string"
           }
@@ -8510,6 +8516,10 @@
             "description": "As on the disk. A byte that is not UTF-8 is written as ‛ and two hex digits",
             "type": "string"
           },
+          "needsPhone": {
+            "description": "It can hold a key or a login. A phone has to allow this device to open it, see ask-to-open-explorer-files",
+            "type": "boolean"
+          },
           "sizeBytes": {
             "description": "Missing for a folder, and when nobody knows",
             "format": "int64",
@@ -8856,6 +8866,20 @@
         "required": [
           "deviceId",
           "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerPermissionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId"
         ],
         "type": "object"
       },
@@ -25517,13 +25541,46 @@
             "description": "Error"
           }
         },
-        "summary": "List what the computers of the caller ask a phone for now, the last first",
+        "summary": "List what the computers of the caller ask a phone for now, and the approvals that still count, the last first",
         "tags": [
           "consents"
         ]
       }
     },
     "/consents/{consentId}": {
+      "delete": {
+        "operationId": "end-consent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End an approval that lasts. What it began goes on",
+        "tags": [
+          "consents"
+        ]
+      },
       "get": {
         "operationId": "get-consent",
         "parameters": [
@@ -28678,6 +28735,40 @@
           }
         },
         "summary": "Bring back what a job changed, as a new job",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/permissions": {
+      "post": {
+        "operationId": "ask-to-open-explorer-files",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerPermissionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let this device change files on a device for one hour, and open those that can hold a key or a login. A phone has to allow it",
         "tags": [
           "explorer"
         ]
