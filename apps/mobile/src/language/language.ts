@@ -9,7 +9,7 @@ const choices = ['device', ...languages] as const;
 export type Language = (typeof languages)[number];
 export type LanguageChoice = (typeof choices)[number];
 
-const atFirst: Language = 'en';
+const atFirst: LanguageChoice = 'device';
 
 const known = (code: string | null | undefined): Language | undefined =>
   languages.find((language) => language === code);

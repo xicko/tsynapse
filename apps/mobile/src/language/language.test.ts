@@ -13,15 +13,23 @@ function deviceSpeaks(...codes: string[]) {
   jest.mocked(getLocales).mockReturnValue(codes.map((languageCode) => ({ languageCode })) as never);
 }
 
-test('the app is English until somebody chooses, also on a device in Mongolian', () => {
-  deviceSpeaks('mn');
-  expect([languageChoice(), chosenLanguage()]).toEqual(['en', 'en']);
+test.each([
+  ['mn', 'mn'],
+  ['en', 'en'],
+  ['de', 'en'],
+])('until somebody chooses, a device in "%s" starts the app in "%s"', (device, language) => {
+  deviceSpeaks(device);
+  expect([languageChoice(), chosenLanguage()]).toEqual(['device', language]);
 });
 
 test('a choice counts more than the device, until the device decides', () => {
   deviceSpeaks('en');
   saveLanguage('mn');
   expect([languageChoice(), chosenLanguage()]).toEqual(['mn', 'mn']);
+  deviceSpeaks('mn');
+  saveLanguage('en');
+  expect([languageChoice(), chosenLanguage()]).toEqual(['en', 'en']);
+  deviceSpeaks('en');
   saveLanguage('device');
   expect([languageChoice(), chosenLanguage()]).toEqual(['device', 'en']);
 });
@@ -40,9 +48,9 @@ describe('on a phone that keeps a language for each app', () => {
     deviceSpeaks('mn');
   });
 
-  test('the phone hears that the app begins in English', () => {
+  test('the app begins in the language of the phone and leaves the choice there open', () => {
     tellPhoneAtFirst();
-    expect([phone.language, languageChoice()]).toEqual(['en', 'en']);
+    expect([phone.language, languageChoice(), chosenLanguage()]).toEqual([null, 'device', 'mn']);
   });
 
   test('a language chosen in the settings of the phone before the first start stays', () => {

@@ -12,7 +12,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole('radio', { name
 
 test('another language starts the interface again, the same one does not', () => {
   renderInApp(<LanguageSetting />);
-  press('English');
+  press('System');
   expect(reload).not.toHaveBeenCalled();
   press('Монгол');
   expect(reload).toHaveBeenCalledTimes(1);
