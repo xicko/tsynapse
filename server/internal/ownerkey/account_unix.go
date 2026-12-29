@@ -20,13 +20,21 @@ import (
 )
 
 const (
-	shell        = "/bin/sh"
-	sudo         = "/usr/bin/sudo"
-	kernelName   = "/proc/sys/kernel/osrelease"
-	kernelOfWSL  = "microsoft"
-	testsWriting = `test -w "$1"`
-	askingTime   = 10 * time.Second
-	plainFolders = "PATH=/usr/bin:/bin:/usr/sbin:/sbin"
+	shell          = "/bin/sh"
+	sudo           = "/usr/bin/sudo"
+	kernelName     = "/proc/sys/kernel/osrelease"
+	kernelOfWSL    = "microsoft"
+	testsWriting   = `test -w "$1"`
+	askingTime     = 10 * time.Second
+	plainFolders   = "PATH=/usr/bin:/bin:/usr/sbin:/sbin"
+	throughSudo    = "sudo asks this user for no password, at least for some commands"
+	throughWindows = "in WSL every program becomes root with \"wsl.exe -u root\""
+	throughGroup   = "this user is in the group %s, whose members can become root without a password"
+)
+
+var (
+	groupsLikeRoot    = []string{"disk", "docker", "incus-admin", "lxd"}
+	signsOfNoPassword = []string{"NOPASSWD:", "!authenticate", "exempt_group"}
 )
 
 func (a Account) See(path string) (Found, error) {
@@ -129,4 +137,8 @@ func (a Account) credential() (*syscall.Credential, error) {
 		credential.Groups = append(credential.Groups, uint32(group))
 	}
 	return credential, nil
+}
+
+func asksForNoPassword(rights string) bool {
+	return slices.ContainsFunc(signsOfNoPassword, func(sign string) bool { return strings.Contains(rights, sign) })
 }

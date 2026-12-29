@@ -4,23 +4,15 @@ import (
 	"errors"
 	"os"
 	"os/user"
-	"slices"
-	"strings"
 )
 
 const (
-	sudoPutsHere   = "SUDO_UID"
-	throughSudo    = "sudo asks this user for no password, at least for some commands"
-	throughWindows = "in WSL every program becomes root with \"wsl.exe -u root\""
-	throughGroup   = "this user is in the group %s, whose members can become root without a password"
+	sudoPutsHere = "SUDO_UID"
 )
 
 var (
 	ErrWhichUser = errors.New("say with --user which user runs tsynapse here")
 	ErrIsRoot    = errors.New("tsynapse runs as root here, so no key can protect anything")
-
-	groupsLikeRoot    = []string{"disk", "docker", "incus-admin", "lxd"}
-	signsOfNoPassword = []string{"NOPASSWD:", "!authenticate", "exempt_group"}
 )
 
 type Account struct {
@@ -44,8 +36,4 @@ func AccountNamed(name string) (Account, error) {
 		return Account{}, ErrIsRoot
 	}
 	return Account{user: found}, nil
-}
-
-func asksForNoPassword(rights string) bool {
-	return slices.ContainsFunc(signsOfNoPassword, func(sign string) bool { return strings.Contains(rights, sign) })
 }
