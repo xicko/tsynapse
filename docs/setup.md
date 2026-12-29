@@ -205,11 +205,12 @@ In PowerShell, the options go before the last `}`:
 | `agent` | run Claude Code and Codex, in the folders that `--agent-roots` names |
 | `files` | receive files into the folder that `--receive-dir` names |
 | `folders` | [sync folders](architecture/folders.md) between your computers |
+| `explorer` | show all files of your account on this computer |
 | `notifications` | show the notifications of this computer on your other devices. Only on Linux. On Windows, turn it on in the desktop app. macOS does not let programs read them |
 
 **The list replaces the previous one,** so include every capability that the node should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the full command. On Windows, run `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" install --capabilities …` as administrator.
 
-**Then approve it on the hub.** `adb`, `terminal`, `agent` and `folders` also need your approval for each computer. Do that on your phone, in its browser or in the app after step 4: open the computer under **Devices**, choose **Settings** and press **Allow**. This button is not available on a computer. Without a phone, run the command below on the computer of the hub. The install command printed it, with the device ID:
+**Then approve it on the hub.** `adb`, `terminal`, `agent`, `folders` and `explorer` also need your approval for each computer. Do that on your phone, in its browser or in the app after step 4: open the computer under **Devices**, choose **Settings** and press **Allow**. This button is not available on a computer. Without a phone, run the command below on the computer of the hub. The install command printed it, with the device ID:
 
 ```bash
 ~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL

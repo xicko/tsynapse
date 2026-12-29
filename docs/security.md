@@ -67,7 +67,7 @@ A name in brackets is an automated test that fails when the main part of the sen
 | `power` | in a new installation, never by an update | no. Its owner decides at the computer |
 | `files`, `notifications` | no | no |
 | `adb` | in a new installation | yes |
-| `terminal`, `agent`, `folders` | no | yes |
+| `terminal`, `agent`, `folders`, `explorer` | no | yes |
 | `backup` | offered by every node | yes |
 
 - **Without trust the hub does not use a capability,** and refuses what the node sends about it. (`TestTheHubDoesNotListenToWhatItDoesNotUse`, `TestAFreshSetupTrustsNobody`)
@@ -372,6 +372,14 @@ A computer accepts files only with `files`, which is off at first.
 - **A PDF on a phone is read in a web view of its own,** because a PDF can be made to break its reader. The page has no address of the hub and gets only parts of this one file. Scripts inside a PDF do not run. A link has no address in the page: the app opens it, after a question that shows the address.
 - **That page locks itself,** because the web view of Expo cannot keep it from files of the app or from other pages. A content security policy lets it load only its own scripts and styles, and the Navigation API refuses every other page, both before it reads the PDF. An iPhone before iOS 26.2 lacks the second lock. Neither holds against a PDF that breaks out of the web engine itself.
 - **A small picture costs little, whoever made the large one.** Before a picture is drawn, on the hub or on a computer, its size is read. It has at most 65,535 pixels on a side and 160 MB in memory, and a JPEG has at most 100 scans. A larger one is shown without a small picture. (`TestAPictureThatCostsTooMuchIsNotDrawn`)
+
+### The file explorer
+
+- **It is as strong as a shell of that account,** so it has the rules of one: off at first, a computer that is trusted with `explorer`, and a caller with a login. Agents get no tool for it.
+- **The folder where tsynapse keeps its keys and passwords stays closed,** on every computer, and so does the folder of the hub on its own computer. A shell can read them, but a page should not make it one tap. The node looks at the real folder after all links and compares it with its own by the number that the disk gives it, so a link, another way to write the path or another place that holds it does not help. It cannot tell a second name of a single file (a hard link), which only a program on that computer can make.
+- **A link is followed only to open it.**
+- **On a Mac** a folder that macOS guards is never touched without full disk access, because macOS would ask in a window that nobody sees.
+- **No log and no event has the name of a file.** The audit log has one line for each change, with the computer and what was done.
 
 ### Synced folders
 

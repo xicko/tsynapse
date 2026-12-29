@@ -9963,7 +9963,8 @@
               "terminal",
               "agent",
               "backup",
-              "folders"
+              "folders",
+              "explorer"
             ],
             "type": "string"
           },
@@ -30933,7 +30934,8 @@
                 "terminal",
                 "agent",
                 "backup",
-                "folders"
+                "folders",
+                "explorer"
               ],
               "type": "string"
             }
@@ -30981,7 +30983,8 @@
                 "terminal",
                 "agent",
                 "backup",
-                "folders"
+                "folders",
+                "explorer"
               ],
               "type": "string"
             }

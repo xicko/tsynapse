@@ -37,6 +37,7 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 | [panel.md](architecture/panel.md) | the small window beside the icon of the desktop app |
 | [files.md](architecture/files.md) | uploads and their way to a device, the search on every computer |
 | [folders.md](architecture/folders.md) | synced folders |
+| [explorer.md](architecture/explorer.md) | all files of a device, in one explorer |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
 | [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, and phones for tests by agents |
 | [agents.md](architecture/agents.md) | sessions of coding agents, their limits and the queue for heavy work |

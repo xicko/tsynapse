@@ -88,6 +88,13 @@ func Find(ctx context.Context, roots []string, limits Limits) Found {
 	return found
 }
 
+func IsProtected(guarded []string, path string) bool {
+	return slices.ContainsFunc(guarded, func(folder string) bool {
+		inside := strings.ToLower(filepath.Clean(path)) + string(filepath.Separator)
+		return strings.HasPrefix(inside, strings.ToLower(folder)+string(filepath.Separator))
+	})
+}
+
 func Protected() []string {
 	if MayReadAll() {
 		return nil

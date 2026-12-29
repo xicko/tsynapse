@@ -9256,7 +9256,7 @@ export interface components {
       /** @description The name of the device that allowed it in the app */
       readonly by?: string;
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders';
+      readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer';
       /**
        * @description What the setting of the hub allows can only be changed there
        * @enum {string}
@@ -21753,7 +21753,7 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders';
+        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer';
       };
       readonly cookie?: never;
     };
@@ -21783,7 +21783,7 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders';
+        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer';
       };
       readonly cookie?: never;
     };

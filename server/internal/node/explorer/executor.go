@@ -1,0 +1,100 @@
+package explorer
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type Executor struct {
+	settings config.Node
+	logger   *slog.Logger
+	computer computer
+	lists    *lists
+}
+
+func New(settings config.Node, logger *slog.Logger) *Executor {
+	return &Executor{settings: settings, logger: logger.With("capability", nodelink.CapabilityExplorer), lists: newLists()}
+}
+
+func (e *Executor) Capability() nodelink.Capability {
+	return nodelink.CapabilityExplorer
+}
+
+func (e *Executor) Available(context.Context) error {
+	here, err := thisComputer(e.settings.StateDir)
+	if err != nil {
+		return fmt.Errorf("find the home folder: %w", err)
+	}
+	e.computer = here
+	return nil
+}
+
+func (e *Executor) Run(ctx context.Context, _ node.Caller) error {
+	<-ctx.Done()
+	return nil
+}
+
+func (e *Executor) Close() {
+	e.lists.clear()
+}
+
+func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
+		nodelink.MethodExplorerPlaces: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return through(ctx, allPlaces, diskPatience, func() (nodelink.ExplorerPlaces, error) {
+				return nodelink.ExplorerPlaces{Items: e.computer.describe(ctx)}, nil
+			})
+		},
+		nodelink.MethodExplorerList: answering(e.list),
+		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			return through(ctx, spot.PlaceID, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
+		}),
+	}
+}
+
+func answering[Asked any](answer func(ctx context.Context, asked Asked) (any, error)) nodelink.Handler {
+	return func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+		var asked Asked
+		if json.Unmarshal(body, &asked) != nil {
+			return nil, errInvalid
+		}
+		return answer(ctx, asked)
+	}
+}
+
+func (e *Executor) list(ctx context.Context, asked nodelink.ExplorerList) (any, error) {
+	if asked.Limit < 1 || asked.Limit > nodelink.MostExplorerEntries {
+		return nil, errInvalid
+	}
+	if asked.Cursor != "" {
+		id, known, from, isKnown := e.lists.next(asked.ExplorerSpot, asked.Cursor)
+		if !isKnown {
+			return nil, errStale
+		}
+		page, next := known.page(from, asked.Limit)
+		page.NextCursor = cursorAt(id, next, page.Total)
+		return page, nil
+	}
+	made, err := through(ctx, asked.PlaceID, diskPatience, func() (*list, error) { return e.computer.list(ctx, asked) })
+	if err != nil {
+		return nil, err
+	}
+	page, next := made.page(0, asked.Limit)
+	if next < page.Total {
+		page.NextCursor = cursorAt(e.lists.keep(made), next, page.Total)
+	}
+	return page, nil
+}
+
+func cursorAt(id string, next, total int) string {
+	if next >= total {
+		return ""
+	}
+	return fmt.Sprint(id, cursorSplit, next)
+}

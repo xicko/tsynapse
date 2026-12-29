@@ -56,6 +56,13 @@ const said: Readonly<Record<TrustedCapability, Said>> = {
     withheld: t`Not allowed to sync folders yet`,
     takeBack: (name) => t`Stop allowing ${name} to sync folders`,
   },
+  explorer: {
+    allow: (name) => t`Allow ${name} to show all its files`,
+    ask: (name) => t`Allow ${name} to show all its files?`,
+    allowed: t`May show all its files`,
+    withheld: t`Not allowed to show its files yet`,
+    takeBack: (name) => t`Stop allowing ${name} to show its files`,
+  },
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {
@@ -64,6 +71,7 @@ const consequences: Readonly<Record<TrustedCapability, string>> = {
   agent: t`Everyone on this hub can then start agents there, in the chosen folders.`,
   backup: t`It gets everything on the hub, not encrypted. Whoever can read its disk can read it all.`,
   folders: t`Everyone on this hub can then sync folders of its home folder. What is deleted elsewhere is deleted there, too.`,
+  explorer: t`Everyone on this hub can then open, change and delete all files of its user account there.`,
 };
 
 type Ending = { readonly ask: (name: string) => string; readonly message: string };

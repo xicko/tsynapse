@@ -24,7 +24,7 @@ func TestEachActionHasATitle(t *testing.T) {
 		}
 		for _, match := range recorded.FindAllStringSubmatch(string(source), -1) {
 			found++
-			if action := match[1]; titleOf(action).String() == action {
+			if action := match[1]; TitleOf(action).String() == action {
 				t.Errorf("%s: add a title for %q to internal/audit/titles.go", path, action)
 			}
 		}
@@ -46,8 +46,8 @@ func TestTheRestOfAnActionIsNoPartOfItsTitle(t *testing.T) {
 		"device.power.lock":   "Lock a computer",
 		"an.action.from.2025": "an.action.from.2025",
 	} {
-		if got := titleOf(action).String(); got != want {
-			t.Errorf("titleOf(%q) = %q, want %q", action, got, want)
+		if got := TitleOf(action).String(); got != want {
+			t.Errorf("TitleOf(%q) = %q, want %q", action, got, want)
 		}
 	}
 }

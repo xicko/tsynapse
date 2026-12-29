@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/audit"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -205,5 +206,19 @@ func TestAJobNamesAFolderOnlyWhenItNeedsOne(t *testing.T) {
 	}
 	if len(b.asked) != 3 {
 		t.Errorf("the device was asked %d times, want 3", len(b.asked))
+	}
+}
+
+func TestEachChangeHasATitleInTheAuditLog(t *testing.T) {
+	t.Parallel()
+	actions := []string{nodelink.MethodExplorerMakeFolder, nodelink.MethodExplorerRename, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerUndo, nodelink.MethodExplorerStop}
+	kinds, _ := reflect.TypeFor[ExplorerJob]().FieldByName("Kind")
+	for kind := range strings.SplitSeq(kinds.Tag.Get("enum"), ",") {
+		actions = append(actions, nodelink.MethodExplorerStart+"."+kind)
+	}
+	for _, action := range actions {
+		if audit.TitleOf(action).String() == action {
+			t.Errorf("%s has no title in internal/audit/titles.go", action)
+		}
 	}
 }

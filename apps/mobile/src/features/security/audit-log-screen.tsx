@@ -31,6 +31,7 @@ const iconOf = (action: string): PictureName => icons[action.split('.')[0] ?? ''
 const outcomes: Readonly<Partial<Record<string, string>>> = {
   refused: t`Refused`,
   failed: t`Did not work`,
+  unanswered: t`No answer, so it may have worked`,
 };
 
 type EntryProps = {

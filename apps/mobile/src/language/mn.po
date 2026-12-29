@@ -3055,6 +3055,11 @@ msgstr "Бүх компьютер"
 msgid "All its agents move to {target}. You can move single agents back, but not split the projects again."
 msgstr "Бүх агент нь {target} төсөл рүү шилжинэ. Агентуудыг нэг нэгээр нь буцааж болно. Харин нэгтгэсэн төслүүдийг салгах боломжгүй."
 
+#: apps/mobile/src/features/nodes/capabilities.ts
+#, fuzzy
+msgid "all its files"
+msgstr "бүх файл нь"
+
 #: apps/mobile/src/features/agents/artifacts/artifact-choice.ts
 msgid "All kinds"
 msgstr "Бүх төрөл"
@@ -3134,6 +3139,16 @@ msgstr "{name}-д код бичдэг агент ажиллуулахыг зөв
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Allow {name} to run coding agents?"
 msgstr "{name}-д код бичдэг агент ажиллуулахыг зөвшөөрөх үү?"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+#, fuzzy
+msgid "Allow {name} to show all its files"
+msgstr "{name}-д бүх файлаа харуулахыг зөвшөөрөх"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+#, fuzzy
+msgid "Allow {name} to show all its files?"
+msgstr "{name}-д бүх файлаа харуулахыг зөвшөөрөх үү?"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Allow {name} to sync folders"
@@ -7538,6 +7553,11 @@ msgid "Everyone"
 msgstr "Бүгд"
 
 #: apps/mobile/src/features/nodes/trust.tsx
+#, fuzzy
+msgid "Everyone on this hub can then open, change and delete all files of its user account there."
+msgstr "Ингэснээр энэ хабыг ашигладаг хэн ч тэндхийн хэрэглэгчийн бүх файлыг нээж, өөрчилж, устгаж чадна."
+
+#: apps/mobile/src/features/nodes/trust.tsx
 msgid "Everyone on this hub can then run any command there."
 msgstr "Ингэснээр энэ хабыг ашигладаг хэн ч тэнд ямар ч command ажиллуулж чадна."
 
@@ -10894,6 +10914,11 @@ msgid "May run coding agents"
 msgstr "Код бичдэг агент ажиллуулж болно"
 
 #: apps/mobile/src/features/nodes/trust.tsx
+#, fuzzy
+msgid "May show all its files"
+msgstr "Бүх файлаа харуулж болно"
+
+#: apps/mobile/src/features/nodes/trust.tsx
 msgid "May sync folders"
 msgstr "Фолдер синк хийж болно"
 
@@ -11561,6 +11586,11 @@ msgstr "Одоогоор Android төхөөрөмж алга"
 msgid "No answer"
 msgstr "Хариу алга"
 
+#: apps/mobile/src/features/security/audit-log-screen.tsx
+#, fuzzy
+msgid "No answer, so it may have worked"
+msgstr "Хариу ирээгүй тул хийгдсэн байж магадгүй"
+
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "No app has this name."
 msgstr "Ийм нэртэй апп алга."
@@ -12103,6 +12133,11 @@ msgstr "Терминал нээхийг хараахан зөвшөөрөөгү�
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Not allowed to run coding agents yet"
 msgstr "Код бичдэг агент ажиллуулахыг хараахан зөвшөөрөөгүй"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+#, fuzzy
+msgid "Not allowed to show its files yet"
+msgstr "Файлаа харуулахыг хараахан зөвшөөрөөгүй"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Not allowed to sync folders yet"
@@ -16873,6 +16908,11 @@ msgstr "{name}-ийн агент ажиллуулах эрхийг буцааж 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Stop allowing {name} to run coding agents?"
 msgstr "{name}-ийн агент ажиллуулах эрхийг буцааж авах уу?"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+#, fuzzy
+msgid "Stop allowing {name} to show its files"
+msgstr "{name}-ийн файлаа харуулах эрхийг буцааж авах"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Stop allowing {name} to sync folders"

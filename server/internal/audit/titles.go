@@ -107,6 +107,18 @@ var titles = map[string]wording.Text{
 	"device.ring":                        wording.Say("Let a device ring"),
 	"device.start-again":                 wording.Say("Start again what did not start after a restart"),
 	"device.wake":                        wording.Say("Wake a device"),
+	"explorer.answer":                    wording.Say("Choose what happens with a name that is taken"),
+	"explorer.makeFolder":                wording.Say("Make a new folder"),
+	"explorer.rename":                    wording.Say("Rename a file or a folder"),
+	"explorer.start.copy":                wording.Say("Copy files"),
+	"explorer.start.delete":              wording.Say("Delete files"),
+	"explorer.start.measure":             wording.Say("Count the size of files"),
+	"explorer.start.move":                wording.Say("Move files"),
+	"explorer.start.trash":               wording.Say("Move files to the trash"),
+	"explorer.start.unzip":               wording.Say("Unpack files"),
+	"explorer.start.zip":                 wording.Say("Pack files"),
+	"explorer.stop":                      wording.Say("Stop work on files"),
+	"explorer.undo":                      wording.Say("Undo a change of files"),
 	"file.introduce":                     wording.Say("Send a file straight to a computer"),
 	"file.offer":                         wording.Say("Send a file straight to a phone"),
 	"file.request":                       wording.Say("Get a file from a computer"),
@@ -149,7 +161,7 @@ var titles = map[string]wording.Text{
 	"tmux.end":                           wording.Say("End a tmux session"),
 }
 
-func titleOf(action string) wording.Text {
+func TitleOf(action string) wording.Text {
 	for known := action; known != ""; {
 		if title, isKnown := titles[known]; isKnown {
 			return title

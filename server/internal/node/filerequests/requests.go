@@ -7,8 +7,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"path/filepath"
-	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -138,21 +136,15 @@ func (r *Requests) refuseGuarded(path string) error {
 		return nil
 	}
 	target := filepath.Clean(path)
-	if !isGuarded(guarded, target) {
+	if !repositories.IsProtected(guarded, target) {
 		if resolved, err := filepath.EvalSymlinks(target); err == nil {
 			target = resolved
 		}
 	}
-	if isGuarded(guarded, target) {
+	if repositories.IsProtected(guarded, target) {
 		return nodelink.Errorf(nodelink.CodeInvalid, "macOS protects this folder. Allow full disk access for tsyn in the settings of that Mac first")
 	}
 	return nil
-}
-
-func isGuarded(guarded []string, path string) bool {
-	return slices.ContainsFunc(guarded, func(folder string) bool {
-		return strings.HasPrefix(strings.ToLower(path), strings.ToLower(folder)+string(filepath.Separator))
-	})
 }
 
 func Explain(err error) error {

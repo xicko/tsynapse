@@ -64,7 +64,7 @@ type NodeTrust struct {
 }
 
 type GivenTrust struct {
-	Capability string     `json:"capability" enum:"adb,terminal,agent,backup,folders"`
+	Capability string     `json:"capability" enum:"adb,terminal,agent,backup,folders,explorer"`
 	Source     string     `json:"source" enum:"setting,app" doc:"What the setting of the hub allows can only be changed there"`
 	By         string     `json:"by,omitempty" doc:"The name of the device that allowed it in the app"`
 	At         *time.Time `json:"at,omitempty"`

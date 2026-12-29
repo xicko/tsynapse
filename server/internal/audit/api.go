@@ -56,7 +56,7 @@ func entryFor(spoken wording.Language) func(store.AuditEntry) AuditEntry {
 			ActorLogin: row.ActorLogin,
 			DeviceID:   row.ActorDeviceID,
 			Action:     row.Action,
-			Title:      titleOf(row.Action).In(spoken),
+			Title:      TitleOf(row.Action).In(spoken),
 			Target:     row.Target,
 			Outcome:    row.Outcome,
 		}

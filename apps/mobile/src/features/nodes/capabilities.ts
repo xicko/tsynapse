@@ -15,6 +15,7 @@ const capabilityNames: Readonly<Record<string, string>> = {
   notifications: t`its notifications`,
   backup: t`copies of the backups`,
   folders: t`synced folders`,
+  explorer: t`all its files`,
 };
 
 const capabilityIcons: Readonly<Record<string, RowIcon>> = {
@@ -28,6 +29,7 @@ const capabilityIcons: Readonly<Record<string, RowIcon>> = {
   notifications: 'notifications',
   backup: 'backup',
   folders: 'syncFolders',
+  explorer: 'folder',
 };
 
 export type TrustedCapability = NonNullable<Node['trust']>['given'][number]['capability'];

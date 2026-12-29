@@ -1,0 +1,48 @@
+package explorer
+
+import (
+	"errors"
+	"io/fs"
+	"syscall"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const mostInFolder = 200_000
+
+var (
+	errInvalid   = nodelink.Errorf(nodelink.CodeInvalid, "the question about files is not valid")
+	errStale     = nodelink.Errorf(nodelink.CodeExplorerStale, "the list of this folder is too old. Read it again")
+	errBadName   = nodelink.Errorf(nodelink.CodeExplorerBadName, "this computer has no such name")
+	errGone      = nodelink.Errorf(nodelink.CodeExplorerGone, "this disk or folder is not there any more")
+	errMissing   = nodelink.Errorf(nodelink.CodeExplorerMissing, "it is not there any more")
+	errDenied    = nodelink.Errorf(nodelink.CodeExplorerDenied, "the account of tsynapse on this computer may not open it")
+	errOwnFolder = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords there, so it stays closed here")
+	errGuarded   = nodelink.Errorf(nodelink.CodeExplorerDenied, "macOS protects this folder. Allow full disk access for tsyn in the settings of that Mac first")
+	errNoFolder  = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a folder")
+	errTooMany   = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this folder has more than %d entries", mostInFolder)
+	errSlow      = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "this disk answers too slowly")
+	errNotRead   = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
+)
+
+func explained(err error) error {
+	var known *nodelink.Error
+	switch {
+	case err == nil:
+		return nil
+	case nodelink.HasCode(err, nodelink.CodeUnavailable):
+		return errSlow
+	case errors.As(err, &known):
+		return known
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ELOOP):
+		return errMissing
+	case errors.Is(err, fs.ErrPermission):
+		return errDenied
+	case errors.Is(err, syscall.ENOTDIR):
+		return errNoFolder
+	case errors.Is(err, syscall.ENAMETOOLONG):
+		return errBadName
+	default:
+		return errNotRead
+	}
+}

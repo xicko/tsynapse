@@ -36,12 +36,13 @@ var permissions = map[nodelink.Capability]wording.Text{
 	nodelink.CapabilityTerminal: wording.Say("offer a shell"),
 	nodelink.CapabilityAgent:    wording.Say("run coding agents"),
 	nodelink.CapabilityFolders:  wording.Say("sync folders with your other computers"),
+	nodelink.CapabilityExplorer: wording.Say("show and change all its files"),
 	backuplink.Capability:       wording.Say("keep copies of everything on the hub"),
 }
 
 type TrustInput struct {
 	NodeID     string `path:"nodeId" maxLength:"64"`
-	Capability string `path:"capability" enum:"adb,terminal,agent,backup,folders"`
+	Capability string `path:"capability" enum:"adb,terminal,agent,backup,folders,explorer"`
 }
 
 func (i TrustInput) target() string {
