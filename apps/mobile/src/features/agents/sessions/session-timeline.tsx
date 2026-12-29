@@ -5,6 +5,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { View } from 'tamagui';
 
+import { useAwaited } from '@/queries/awaited-parts';
 import { QueryView } from '@/queries/query-view';
 import { useToday } from '@/time/use-now';
 
@@ -192,6 +193,7 @@ export function SessionTimeline({ session, standsStill, from, isShown }: Session
   const { newest, full } = timeline;
   const { refetch } = newest;
   const mayGoOn = end.following && full;
+  useAwaited(newest.isLoading);
 
   useEffect(() => {
     if (mayGoOn) void refetch();

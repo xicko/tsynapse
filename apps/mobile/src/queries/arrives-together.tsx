@@ -12,9 +12,9 @@ const page = { flex: 1, minHeight: 0 } as const;
 
 const TakesNoMore = createContext(true);
 
-function useHold(isHere: boolean, still: boolean) {
+function useHold(isHere: boolean) {
   const { parts, count } = useAwaitedParts();
-  const [isOver, setOver] = useState(still);
+  const [isOver, setOver] = useState(false);
   const [wasHeld, setWasHeld] = useState(false);
   const [takesNoMore, setTakesNoMore] = useState(false);
   const mayHold = isHere && !isOver;
@@ -41,7 +41,7 @@ function useHold(isHere: boolean, still: boolean) {
   useTellSeen(isHere && isOver);
 
   const isHeld = mayHold && wasHeld;
-  return { parts, isHeld, takesNoMore: takesNoMore || !isHeld };
+  return { parts, isHeld, wasHeld, takesNoMore: takesNoMore || !isHeld };
 }
 
 type ArrivesTogetherProps = {
@@ -53,14 +53,15 @@ type ArrivesTogetherProps = {
 
 export function ArrivesTogether({ loading, shape, still = false, children }: ArrivesTogetherProps) {
   const isHere = children !== undefined;
-  const { parts, isHeld, takesNoMore } = useHold(isHere, still);
+  const { parts, isHeld, wasHeld, takesNoMore } = useHold(isHere);
+  const isStill = shape !== undefined || (still && !wasHeld);
   return (
     <View style={page}>
       {isHere ? (
         <AwaitedParts value={parts}>
           <TakesNoMore value={takesNoMore}>
             <UnseenWhile unseen={isHeld}>
-              <FadeIn still={still || shape !== undefined} waits={isHeld} style={page}>
+              <FadeIn still={isStill} waits={isHeld} style={page}>
                 {children}
               </FadeIn>
             </UnseenWhile>

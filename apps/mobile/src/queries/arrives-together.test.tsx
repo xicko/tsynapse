@@ -57,6 +57,37 @@ test('waits for a part that is on its way, and then shows all of it at once', as
   expect(screen.getByText('All computers')).toBeOnTheScreen();
 });
 
+test('a page that was known before waits for its parts too', async () => {
+  const gate = createGate();
+  hub.answer('get', '/nodes', async () => {
+    await gate.pass();
+    return { items: [] };
+  });
+  renderWithHub(
+    hub,
+    <ArrivesTogether still loading={loading}>
+      <Above />
+    </ArrivesTogether>,
+  );
+  await pass(200);
+  expect(screen.getByText(loading)).toBeOnTheScreen();
+  gate.open();
+  await pass(100);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(screen.getByText('All computers')).toBeOnTheScreen();
+});
+
+test('a page that was known before and has all of its parts is there at once', () => {
+  renderWithHub(
+    hub,
+    <ArrivesTogether still loading={loading}>
+      <Text>Everything</Text>
+    </ArrivesTogether>,
+  );
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(screen.getByText('Everything')).toBeOnTheScreen();
+});
+
 function UnderALine() {
   const awaited = useWhatIsAwaited();
   return (
