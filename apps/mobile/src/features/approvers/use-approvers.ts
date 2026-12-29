@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useAwaited } from '@/queries/awaited-parts';
 
 import { approverKeys } from './keys';
 
@@ -10,10 +11,12 @@ const needsPhone = 'urn:tsynapse:needs-phone';
 
 export function useApprovers() {
   const { api } = useHub();
-  return useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: approverKeys.all,
     queryFn: ({ signal }) => unwrap(api.GET('/approvers', { signal })),
-  }).data;
+  });
+  useAwaited(isLoading);
+  return data;
 }
 
 export function useNeedsPhone() {
