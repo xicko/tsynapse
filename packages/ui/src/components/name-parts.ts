@@ -10,6 +10,10 @@ export const isBlank = (name: string): boolean => name.trim() === '';
 
 export const orNoName = (name: string): string => (isBlank(name) ? noName : name);
 
+const lineBreaks = /[\t\n\r\u2028\u2029]+/g;
+
+export const onOneLine = (name: string): string => name.replace(lineBreaks, ' ');
+
 const hyphenInside = /-(?=[^\s-])/g;
 const placeToBreak = '\u200B';
 

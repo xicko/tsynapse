@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { breakingAtHyphens, isBlank, noName } from './name-parts';
+import { breakingAtHyphens, isBlank, noName, onOneLine } from './name-parts';
 import type { NameProps } from './name-props';
 import { Text } from './text';
 
@@ -21,7 +21,7 @@ export function Name({ children, lines, ...look }: NameProps) {
   }
   return (
     <Text {...look} {...cutAfter(lines)}>
-      {knowsHyphens || lines === 1 ? children : breakingAtHyphens(children)}
+      {lines === 1 ? onOneLine(children) : knowsHyphens ? children : breakingAtHyphens(children)}
     </Text>
   );
 }

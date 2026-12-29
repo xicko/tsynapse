@@ -4,7 +4,7 @@ import { XStack, type TamaguiTextElement } from 'tamagui';
 
 import { cutHintName } from '../hint/watch-hints';
 
-import { inTwoParts, isBlank, noName } from './name-parts';
+import { inTwoParts, isBlank, noName, onOneLine } from './name-parts';
 import type { NameProps } from './name-props';
 import { useClosedCut } from './rest-of-a-cut';
 import { Text } from './text';
@@ -13,7 +13,7 @@ const exact = { whiteSpace: 'pre' } as const;
 const startsAtTheLeft = { direction: 'ltr' } as const;
 
 function InOneLine({ children, ...look }: Omit<NameProps, 'lines'>) {
-  const [start, end] = inTwoParts(children);
+  const [start, end] = inTwoParts(onOneLine(children));
   const isMirrored = useDirection() === 'rtl';
   const startPart = useRef<TamaguiTextElement>(null);
   const endPart = useRef<TamaguiTextElement>(null);

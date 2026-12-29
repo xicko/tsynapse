@@ -1,4 +1,4 @@
-import { breakingAtHyphens, inTwoParts, isBlank } from './name-parts';
+import { breakingAtHyphens, inTwoParts, isBlank, onOneLine } from './name-parts';
 
 test.each([
   ['Q3 Board Deck — FINAL (revised) v12.pdf', 'Q3 Board Deck — FINAL (revised)', ' v12.pdf'],
@@ -29,4 +29,9 @@ test.each([
 
 test('only spaces are no name', () => {
   expect(['', '  ', 'J'].map(isBlank)).toEqual([true, true, false]);
+});
+
+test('a line break inside of a name takes no second line', () => {
+  expect(onOneLine('line\nbreak.txt')).toBe('line break.txt');
+  expect(onOneLine('two\r\n\tparts')).toBe('two parts');
 });
