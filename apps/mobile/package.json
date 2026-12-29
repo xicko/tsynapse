@@ -129,7 +129,7 @@
     "expo-doctor": "1.21.9",
     "jest": "catalog:",
     "jest-expo": "catalog:",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "playwright-core": "1.66.1",
     "react-test-renderer": "19.3.0",
     "typescript": "catalog:",
