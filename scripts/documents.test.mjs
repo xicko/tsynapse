@@ -19,13 +19,10 @@ const notOurs = {
   'apps/mobile/google-services.json': 'the owner puts it there',
   'google-services.json': 'the owner gets it from Firebase',
   'libs.versions.toml': 'a file of React Native',
-  'org.json': 'a part of Android',
   'release-keys.json': 'made on the computer that builds',
   'removed-worktrees.json': 'the node writes it',
   'sdk.d.ts': 'a file of the Claude Agent SDK',
   'settings.json': 'the desktop app writes it',
-  useCheckbox: 'React Aria has it',
-  useComboBoxState: 'React Aria has it',
 };
 
 const documents = files

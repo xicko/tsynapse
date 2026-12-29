@@ -16,9 +16,9 @@ Before a change reaches a device or an agent, read what the map names under `kee
 
 ## Code
 
-- **Libraries and standards first.** Check the license, last release and size of a library, and whether it runs on Safari 15.6 and macOS 12. Own code for a solved problem needs a row in `docs/decisions` that says what the library cannot do.
-- **Code reads like its language and its framework.** We differ on purpose in three things: no comments, full names also in Go (`deviceID`, not `did`), and `type` instead of `interface` in TypeScript. Unusual code for speed needs a measurement and such a row.
-- **The reason for a change** goes into the commit or `docs/`. A document changes with a part, a promise, a reason or a step for the owner, not with each behaviour.
+- **Libraries and standards first.** Check the license, last release and size of a library, and whether it runs on Safari 15.6 and macOS 12. For own code instead, the commit says what the library cannot do.
+- **Code reads like its language and its framework.** We differ on purpose in three things: no comments, full names also in Go (`deviceID`, not `did`), and `type` instead of `interface` in TypeScript. Unusual code for speed needs a measurement in the commit.
+- **The reason for a change** goes into the commit or `docs/`. A document changes with a part, a promise or a step for the owner, not with each behaviour. `docs/decisions.md` says when a choice gets a row.
 - **An error carries context and is handled once:** returned or logged, never both.
 - **Never log** a PIN, password, token, notification body, shell input or agent prompt.
 - **Test what can really break:** rules, data, security, a race. Wait for the thing itself, never for a time.

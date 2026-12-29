@@ -1,6 +1,6 @@
 # Where a part of the app belongs
 
-Read this before you add something that can be seen. The questions of the pull request template ask for it. The reasons are in [apps.md](../decisions/apps.md) of the decisions.
+Read this before you add something that can be seen. The questions of the pull request template ask for it.
 
 ## The place
 

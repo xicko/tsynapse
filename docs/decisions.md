@@ -1,6 +1,8 @@
 # Decisions
 
-Settled choices with the reason. Do not reopen one without a new reason. The change that makes a decision adds a row to the file of its topic. When a decision replaces another one, change the old row. The owner is whoever runs the hub.
+Settled choices with the reason. Do not reopen one without a new reason.
+
+**A row is for a choice that somebody would otherwise undo by mistake, and do harm:** to safety, data, privacy, cost or compatibility, or by walking into a trap that was found by trying. Looks, wording, the comparison of libraries, and everything that the code, a check or another page says already stay in the commit, where `pnpm reason <file>:<line>` finds them. A row that depends on another program names the version that was tried. The change that makes a row untrue changes it or takes it out. The owner is whoever runs the hub.
 
 | File | About |
 | --- | --- |
@@ -18,5 +20,5 @@ Settled choices with the reason. Do not reopen one without a new reason. The cha
 | [schedules.md](decisions/schedules.md) | Jobs, reminders, checks and prompts for later. |
 | [rules.md](decisions/rules.md) | Actions that run automatically after an event. |
 | [operation.md](decisions/operation.md) | Releases, the hub in Docker, updates of every program, backups, and problems that the hub detects. |
-| [apps.md](decisions/apps.md) | Looks, lists, offline use and what the Android app does in the background. |
+| [apps.md](decisions/apps.md) | Whose data shows up where, what a phone and a browser cannot do, and what we patch. |
 | [desktop.md](decisions/desktop.md) | The window, its page, its messages and old versions of macOS. |
