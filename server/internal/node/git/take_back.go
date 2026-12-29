@@ -18,6 +18,8 @@ const isMissing = " missing"
 var (
 	ErrChangedSince = errors.New("the folder has changed in the meantime")
 	ErrStateGone    = errors.New("an old state of the folder is no longer complete")
+
+	errNothingTurned = errors.New("no turn was named")
 )
 
 type Return struct {
@@ -32,14 +34,22 @@ func (r *Return) IsNothing() bool {
 	return r.Now.Tree == r.Wanted.Tree
 }
 
-func (p Program) PlanReturn(ctx context.Context, directory string, baseline Baseline, from Snapshot, to *Snapshot) (Return, error) {
+type Turned struct {
+	From Snapshot
+	To   *Snapshot
+}
+
+func (p Program) PlanReturn(ctx context.Context, directory string, baseline Baseline, turns ...Turned) (Return, error) {
+	if len(turns) == 0 {
+		return Return{}, errNothingTurned
+	}
 	now, err := p.Snapshot(ctx, directory, baseline)
 	if err != nil {
 		return Return{}, err
 	}
 	inside := p.following(directory, baseline).fromTop()
-	reached := cmp.Or(to, &now)
-	turned, err := inside.between(ctx, from.Tree, reached.Tree)
+	from, reached := turns[0].From, cmp.Or(turns[len(turns)-1].To, &now)
+	turned, between, err := inside.turned(ctx, turns, reached)
 	if err != nil {
 		return Return{}, asGone(err)
 	}
@@ -56,7 +66,7 @@ func (p Program) PlanReturn(ctx context.Context, directory string, baseline Base
 		return Return{}, asGone(err)
 	}
 	plan := Return{Now: now, Commits: commits}
-	for _, large := range largeOnes(from.Large, reached.Large, now.Large) {
+	for _, large := range largeOnes(turns, now) {
 		if arrived[baseline.Prefix+large.Path] {
 			plan.Arrived++
 		} else {
@@ -68,7 +78,7 @@ func (p Program) PlanReturn(ctx context.Context, directory string, baseline Base
 			plan.Arrived++
 			return true
 		}
-		reason, stays := reasonToStay(one, baseline.Prefix, later, from.Large, reached.Large, now.Large)
+		reason, stays := reasonToStay(one, baseline.Prefix, slices.Concat(later, between), from.Large, reached.Large, now.Large)
 		if stays {
 			plan.stay(strings.TrimPrefix(one.path, baseline.Prefix), reason)
 		}
@@ -105,13 +115,43 @@ func (r *Return) stay(path string, reason Reason) {
 	}
 }
 
-func largeOnes(before, after, now map[string]Mark) []Omitted {
+func (p private) turned(ctx context.Context, turns []Turned, reached *Snapshot) (turned, between []entry, err error) {
+	turned, err = p.between(ctx, turns[0].From.Tree, reached.Tree)
+	if err != nil || len(turns) == 1 {
+		return turned, nil, err
+	}
+	isTouched := map[string]bool{}
+	for index, turn := range turns {
+		touched, err := p.between(ctx, turn.From.Tree, cmp.Or(turn.To, reached).Tree)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, one := range touched {
+			isTouched[one.path] = true
+		}
+		if index == 0 || turns[index-1].To == nil {
+			continue
+		}
+		others, err := p.between(ctx, turns[index-1].To.Tree, turn.From.Tree)
+		if err != nil {
+			return nil, nil, err
+		}
+		between = append(between, others...)
+	}
+	return slices.DeleteFunc(turned, func(one entry) bool { return !isTouched[one.path] }), between, nil
+}
+
+func largeOnes(turns []Turned, now Snapshot) []Omitted {
+	before := turns[0].From.Large
 	var stays []Omitted
-	for _, file := range withLarge(nil, before, after) {
-		was, wasLarge := before[file.Path]
-		is, isLarge := now[file.Path]
-		if wasLarge != isLarge || !was.isSame(is) {
-			stays = append(stays, Omitted{Path: file.Path, Why: TooLarge})
+	for _, turn := range turns {
+		for _, file := range withLarge(nil, turn.From.Large, cmp.Or(turn.To, &now).Large) {
+			was, wasLarge := before[file.Path]
+			is, isLarge := now.Large[file.Path]
+			isKnown := slices.ContainsFunc(stays, func(known Omitted) bool { return known.Path == file.Path })
+			if !isKnown && (wasLarge != isLarge || !was.isSame(is)) {
+				stays = append(stays, Omitted{Path: file.Path, Why: TooLarge})
+			}
 		}
 	}
 	return stays

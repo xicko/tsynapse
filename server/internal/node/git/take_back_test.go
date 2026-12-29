@@ -16,7 +16,7 @@ import (
 
 func (b *bench) plan(baseline Baseline, from Snapshot, to *Snapshot) Return {
 	b.t.Helper()
-	plan, err := b.program.PlanReturn(b.t.Context(), b.directory, baseline, from, to)
+	plan, err := b.program.PlanReturn(b.t.Context(), b.directory, baseline, Turned{From: from, To: to})
 	if err != nil {
 		b.t.Fatalf("plan: %v", explained(err))
 	}
@@ -217,7 +217,7 @@ func TestAStateThatIsNotCompleteIsNotPutBack(t *testing.T) {
 	if err := os.Remove(filepath.Join(b.directory, "objects", content[:2], content[2:])); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.program.PlanReturn(t.Context(), b.directory, baseline, from, &to); !errors.Is(err, ErrStateGone) {
+	if _, err := b.program.PlanReturn(t.Context(), b.directory, baseline, Turned{From: from, To: &to}); !errors.Is(err, ErrStateGone) {
 		t.Fatalf("the plan gives %v", err)
 	}
 }
@@ -318,5 +318,46 @@ func TestWithoutAJournalEveryCommitBelongsToTheTurn(t *testing.T) {
 	to := b.snapshot(baseline)
 	if plan := b.plan(baseline, from, &to); plan.Arrived != 0 || plan.Commits.Made != 1 || plan.IsNothing() {
 		t.Fatalf("the plan is %+v", plan)
+	}
+}
+
+func TestSeveralTurnsAreTakenBackWithoutWhatHappenedBetweenThem(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "one\n", "both.txt": "one\n", "mine.txt": "one\n", "gone.txt": "one\n", "again.txt": "one\n"})
+	baseline := b.begin()
+	first := Turned{From: b.snapshot(baseline)}
+	b.write("a.txt", "two\n")
+	b.write("again.txt", "two\n")
+	b.write("new.txt", "of the agent\n")
+	first.To = new(b.snapshot(baseline))
+	b.write("mine.txt", "of the owner\n")
+	b.write("both.txt", "of the owner\n")
+	second := Turned{From: b.snapshot(baseline)}
+	b.write("a.txt", "three\n")
+	b.write("both.txt", "of the agent\n")
+	b.write("again.txt", "one\n")
+	b.remove("gone.txt")
+	second.To = new(b.snapshot(baseline))
+	b.write("after.txt", "of the owner\n")
+
+	plan, err := b.program.PlanReturn(t.Context(), b.directory, baseline, first, second)
+	if err != nil {
+		t.Fatalf("plan: %v", explained(err))
+	}
+	if !reflect.DeepEqual(plan.Stays, []Omitted{{Path: "both.txt", Why: ChangedLater}}) {
+		t.Fatalf("%+v stay", plan.Stays)
+	}
+	if err := b.program.Return(t.Context(), b.directory, baseline, plan); err != nil {
+		t.Fatalf("return: %v", explained(err))
+	}
+	for name, wanted := range map[string]string{
+		"a.txt": "one\n", "gone.txt": "one\n", "again.txt": "one\n", "both.txt": "of the agent\n", "mine.txt": "of the owner\n", "after.txt": "of the owner\n",
+	} {
+		if content, err := os.ReadFile(filepath.Join(b.folder, name)); err != nil || string(content) != wanted {
+			t.Errorf("%s holds %q, %v", name, content, err)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(b.folder, "new.txt")); !os.IsNotExist(err) {
+		t.Errorf("a file of the first turn stays: %v", err)
 	}
 }
