@@ -12,6 +12,7 @@ import { answersOfOneDevice, deviceAnswers } from './devices.ts';
 import { fileAnswers } from './files.ts';
 import { hubAnswers } from './hub.ts';
 import { leftoverAnswers } from './leftovers.ts';
+import { answersOfLogin } from './login.ts';
 import { lookoutAnswers } from './lookout.ts';
 import { messageAnswers } from './messages.ts';
 import { newestAnswers } from './newest.ts';
@@ -27,6 +28,7 @@ export const answersOfOne: Readonly<Record<string, unknown>> = {
   ...answersOfOneChat,
   ...answersOfOneDevice,
   ...answersOfSaving,
+  ...answersOfLogin,
 };
 
 export const everyAnswer: EveryAnswer = {
