@@ -41,11 +41,12 @@ func (s *session) beginsRound(at time.Time) {
 		return
 	}
 	left := slices.Clone(s.rounds)
-	if left[due].Repeats() {
+	switch {
+	case left[due].Repeats():
 		left[due] = left[due].After(at.Add(loopSlack))
-	} else if left[due].Stopped {
+	case left[due].Stopped:
 		left = slices.Delete(left, due, due+1)
-	} else {
+	default:
 		left[due].Runs = true
 	}
 	s.setLoops(left)
