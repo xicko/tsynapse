@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	windowsNames    = "windows"
 	mostLinks       = 40
 	mostLinksShown  = 500
 	questionsAtOnce = 16
@@ -62,7 +63,7 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 
 func (r remote) locate(spot nodelink.ExplorerSpot) (string, error) {
 	inside, isPath := nodelink.ExplorerPathOnDisk(spot.Path)
-	if !isPath || r.IsWindows() && !isPossibleOnWindows(inside) {
+	if !isPath || r.IsWindows() && !isPossibleOn(windowsNames, inside) {
 		return "", errBadName
 	}
 	return path.Join(r.Root(), inside), nil
@@ -107,7 +108,7 @@ func (r remote) target(link string) (string, error) {
 		target = strings.TrimPrefix(strings.ReplaceAll(target, `\`, "/"), "//?/")
 		drive := windowsDrive.FindString(target)
 		inside := strings.Trim(strings.TrimPrefix(target, drive), "/")
-		if strings.HasPrefix(target, "//") || !isPossibleOnWindows(withoutDots(inside)) {
+		if strings.HasPrefix(target, "//") || !isPossibleOn(windowsNames, withoutDots(inside)) {
 			return "", errMissing
 		}
 		if drive != "" && drive[0] != '/' {
