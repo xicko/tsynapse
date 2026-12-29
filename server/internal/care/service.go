@@ -68,13 +68,13 @@ func (s *Service) Look(ctx context.Context) error {
 		if err != nil {
 			continue
 		}
-		for _, problem := range s.counts.weigh(check.Kind, known, findings, s.dependencies.Now()) {
+		for _, problem := range s.counts.weigh(check, known, findings, s.dependencies.Now()) {
 			if err := s.queries.StoreProblem(ctx, store.StoreProblemParams(problem)); err != nil {
 				return fmt.Errorf("store a problem: %w", err)
 			}
 			s.log(known[problem.Subject], problem)
 			before := known[problem.Subject]
-			if after.add(before, problem) && !isBack(before, problem, s.dependencies.Now()) {
+			if after.add(before, problem) && !isBack(check, before, problem, s.dependencies.Now()) {
 				s.tellRules(core.Moment{Kind: core.MomentProblem, DeviceID: problem.DeviceID, Problem: problem.Kind})
 			}
 			known[problem.Subject] = problem

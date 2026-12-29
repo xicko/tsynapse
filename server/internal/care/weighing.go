@@ -29,7 +29,8 @@ func newCounts() counts {
 	return counts{seen: map[place]int{}, gone: map[place]int{}}
 }
 
-func (c counts) weigh(kind string, known map[string]store.Problem, findings []core.Finding, now time.Time) []store.Problem {
+func (c counts) weigh(check core.Check, known map[string]store.Problem, findings []core.Finding, now time.Time) []store.Problem {
+	kind := check.Kind
 	var changed []store.Problem
 	named := map[string]bool{}
 	for _, finding := range findings {
@@ -39,7 +40,7 @@ func (c counts) weigh(kind string, known map[string]store.Problem, findings []co
 		before, isKnown := known[finding.Subject]
 		if !isKnown || before.SolvedAt != nil {
 			if c.isThere(at, finding) {
-				changed = append(changed, opened(kind, before, finding, now))
+				changed = append(changed, opened(check, before, finding, now))
 			}
 			continue
 		}
@@ -90,17 +91,17 @@ func (c counts) isGone(at place) bool {
 	return true
 }
 
-func opened(kind string, before store.Problem, finding core.Finding, now time.Time) store.Problem {
-	after := worded(store.Problem{Kind: kind, Subject: finding.Subject, Since: now}, finding)
-	if isBack(before, after, now) {
+func opened(check core.Check, before store.Problem, finding core.Finding, now time.Time) store.Problem {
+	after := worded(store.Problem{Kind: check.Kind, Subject: finding.Subject, Since: now}, finding)
+	if isBack(check, before, after, now) {
 		after.ToldAt = before.ToldAt
 		after.ToldLevel = min(before.ToldLevel, after.Level)
 	}
 	return after
 }
 
-func isBack(before, after store.Problem, now time.Time) bool {
-	return before.SolvedAt != nil && now.Sub(*before.SolvedAt) < sameProblem && !after.Urgent
+func isBack(check core.Check, before, after store.Problem, now time.Time) bool {
+	return !check.AgainEachTime && before.SolvedAt != nil && now.Sub(*before.SolvedAt) < sameProblem && !after.Urgent
 }
 
 func updated(before store.Problem, finding core.Finding, level int32) store.Problem {

@@ -7,6 +7,7 @@ const topics: Readonly<Record<string, Topic>> = {
   'agent-messages': { title: t`Unknown messages`, icon: 'agents' },
   backup: { title: t`Backups`, icon: 'backup' },
   'backup-copies': { title: t`Copies of backups`, icon: 'copyElsewhere' },
+  battery: { title: t`Batteries`, icon: 'level' },
   'computer-disk': { title: t`Disk of a computer`, icon: 'disk' },
   'computer-gone': { title: t`Missing computers`, icon: 'computer' },
   'computer-heat': { title: t`Heat`, icon: 'heat' },

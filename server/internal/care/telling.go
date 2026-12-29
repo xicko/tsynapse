@@ -20,8 +20,9 @@ const (
 )
 
 type story struct {
-	problem store.Problem
-	isMuted bool
+	problem       store.Problem
+	isMuted       bool
+	onlyElsewhere bool
 }
 
 type outcome struct {
@@ -63,7 +64,7 @@ func (s *Service) untold(check core.Check, known map[string]store.Problem, isMut
 			isDue = !isMuted && (problem.Level > problem.ToldLevel || isLate)
 		}
 		if isDue {
-			news = append(news, story{problem: problem, isMuted: isMuted})
+			news = append(news, story{problem: problem, isMuted: isMuted, onlyElsewhere: check.OnlyElsewhere})
 		}
 	}
 	slices.SortFunc(news, func(a, b story) int { return strings.Compare(a.problem.Title, b.problem.Title) })
@@ -72,6 +73,7 @@ func (s *Service) untold(check core.Check, known map[string]store.Problem, isMut
 
 func (s *Service) tell(ctx context.Context, after outcome) error {
 	var opened, over []store.Problem
+	var notOn string
 	for _, one := range after.news {
 		switch {
 		case one.isMuted:
@@ -86,9 +88,16 @@ func (s *Service) tell(ctx context.Context, after outcome) error {
 			}
 		default:
 			opened = append(opened, one.problem)
+			if one.onlyElsewhere {
+				notOn = one.problem.DeviceID
+			}
 		}
 	}
-	if err := s.send(ctx, messageAbout(opened...), opened...); err != nil {
+	message := messageAbout(opened...)
+	if len(opened) == 1 {
+		message.ExcludeDeviceID = notOn
+	}
+	if err := s.send(ctx, message, opened...); err != nil {
 		return err
 	}
 	ending := messageAfter(over...)

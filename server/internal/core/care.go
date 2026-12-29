@@ -30,8 +30,10 @@ type ProblemTexts struct {
 }
 
 type Check struct {
-	Kind  string
-	Label wording.Text
-	Once  bool
-	Look  func(ctx context.Context) ([]Finding, error)
+	Kind          string
+	Label         wording.Text
+	Once          bool
+	AgainEachTime bool
+	OnlyElsewhere bool
+	Look          func(ctx context.Context) ([]Finding, error)
 }

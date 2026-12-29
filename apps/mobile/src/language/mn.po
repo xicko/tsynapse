@@ -4072,6 +4072,10 @@ msgstr "Bark болон Apple мэдэгдлийг уншиж чадна. Хая
 msgid "Bark shows it on its first page. The text behind the key does not matter."
 msgstr "Bark үүнийг эхний хуудсандаа харуулдаг. Түлхүүрийн араас орсон текст хамаагүй."
 
+#: apps/mobile/src/features/problems/problem-topics.ts
+msgid "Batteries"
+msgstr "Батарей"
+
 #: apps/mobile/src/features/devices/battery/battery-chart.tsx
 #: apps/mobile/src/features/devices/device-now.tsx
 #: apps/mobile/src/features/remote/command-kinds.ts
@@ -12334,6 +12338,10 @@ msgstr "Холбогдсон"
 #: apps/mobile/src/features/devices/device-facts-tab.tsx
 msgid "Online now"
 msgstr "Одоо холбогдсон"
+
+#: apps/mobile/src/features/devices/config-switches.tsx
+msgid "Online, offline and an empty battery"
+msgstr "Холбогдох, салах, батарей дуусах үед"
 
 #: apps/mobile/src/features/notes/chat-view.tsx
 msgid "Only {name} gets what you write here. The hub and its backups keep the text readable."

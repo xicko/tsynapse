@@ -120,6 +120,7 @@ Each feature lists its kinds in a function `Checks`, with the limits next to it.
 | Kind | Reported when |
 | --- | --- |
 | `key` | the Tailscale key of a device expires soon or has expired. For the hub it is urgent, because it cannot send anything after that |
+| `battery` | a battery has 15 percent or less without power, until it was charged above 20. It is told each time, also twice a day, and not on the device itself. A level of more than 2 hours ago opens nothing, and one of a day ago is forgotten. A device whose messages are turned off is left out |
 | `computer-heat` | the average CPU temperature reached its limit for 10 minutes. With low load a lower temperature is enough, because a broken fan is noticed there first |
 | `computer-gone` | an always-on computer has been offline for 10 minutes, and nobody turned it off with tsynapse. The hub detects these computers by how long they were online in the last days. `alwaysOn` in the settings of the device overrides this. It replaces the message "Now offline" for that computer |
 | `place-offline` | all devices at one place, such as the home, [went offline together](devices.md#places). It replaces the messages about each of them, and is as urgent |

@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const hub = "hub"
@@ -138,6 +139,37 @@ func TestAProblemThatReturnsWithinADayIsListedAndNotTold(t *testing.T) {
 	bench.find("disk", problemOf(hub, 1))
 	bench.look(2)
 	bench.wantTold("hub is wrong: Mend it.")
+}
+
+func TestAProblemOfTheDayIsToldEachTimeAndNotOnItsDevice(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.service = New(bench.Dependencies, []core.Check{
+		{Kind: "battery", Label: wording.AsIs("A battery is nearly empty"), Once: true, AgainEachTime: true, OnlyElsewhere: true, Look: bench.answer("battery")},
+	})
+	low, charged := problemOf("phone", 1), core.Finding{DeviceID: "phone"}
+	low.DeviceID = "phone"
+	for range 2 {
+		bench.find("battery", low)
+		bench.look(3)
+		bench.wantTold("phone is wrong: Mend it.")
+		bench.find("battery", charged)
+		bench.look(3)
+		bench.wantTold()
+	}
+	sent := bench.Push.Sent()
+	if sent[0].ExcludeDeviceID != "phone" {
+		t.Errorf("the device itself hears it too: %+v", sent[0])
+	}
+
+	other := problemOf("tablet", 1)
+	other.DeviceID = "tablet"
+	bench.find("battery", low, other)
+	bench.look(2)
+	bench.wantTold("2 things need attention: phone is wrong\ntablet is wrong")
+	if both := bench.Push.Sent()[2]; both.ExcludeDeviceID != "" {
+		t.Errorf("a message about two devices leaves one out: %+v", both)
+	}
 }
 
 func TestAnUrgentProblemIsToldAloneAndEachTime(t *testing.T) {
