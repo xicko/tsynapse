@@ -72,11 +72,11 @@ also in there: reminders, health checks, nightly backups and signed updates.
 
 ## why
 
-i own too many devices. it's a problem i made for myself, so i built the solution.
+building mobile apps means testing on everything, so my desk filled up: macs, a windows pc, linux boxes, androids old and new, an iphone. i also just like having one of each.
 
-then it became how i work. i build mobile apps with coding agents, and one computer wasn't enough for them. now one agent plans and hands out the work, the others build on whichever computer has room, and they try the app on a real phone, next to tools like [argent](https://github.com/software-mansion/argent) and [maestro](https://maestro.dev). i run all of it from the phone in my hand.
+every one of them was useful. together, they were a mess. each had its own way in, its own files and its own notifications. then coding agents came along, and they could only see the machine they ran on.
 
-tsynapse is built this way too.
+tsynapse makes it one setup. an agent on one computer can use the others, build where there's room and test on a real phone, with tools like [argent](https://github.com/software-mansion/argent), [maestro](https://maestro.dev), [simslim](https://github.com/MobAI-App/simslim) and [apksim](https://github.com/aglose/apksim). i ship apps faster this way, and tsynapse itself is built like this.
 
 ---
 
