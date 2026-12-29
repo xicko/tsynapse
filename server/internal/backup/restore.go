@@ -60,7 +60,11 @@ func Restore(ctx context.Context, into Place, input io.Reader, options Options) 
 		return summary, err
 	}
 	err = target.load(ctx, func(ctx context.Context, transaction pgx.Tx) error {
-		summary.Allowed, err = takeBack(ctx, transaction, described.CreatedAt)
+		if summary.Allowed, err = takeBack(ctx, transaction, described.CreatedAt); err != nil {
+			return err
+		}
+		summary.Allowed.KnowsLostPhones = target.present.storeID == storeID
+		summary.Allowed.WithoutAccess, err = target.present.keepAccessTaken(ctx, transaction)
 		return err
 	})
 	if err != nil {

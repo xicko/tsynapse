@@ -7,6 +7,7 @@ package store
 
 import (
 	"context"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,6 +46,46 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const keepAccessTaken = `-- name: KeepAccessTaken :exec
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, uses_hub, removed_at, access_taken_at, access_taken_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, false, $8, $9, $10, $11)
+ON CONFLICT (id) DO UPDATE SET
+    uses_hub = devices.uses_hub OR excluded.uses_hub,
+    access_taken_at = excluded.access_taken_at,
+    access_taken_by = excluded.access_taken_by
+`
+
+type KeepAccessTakenParams struct {
+	ID            string
+	Name          string
+	Hostname      string
+	Os            string
+	OwnerLogin    string
+	Addresses     []netip.Addr
+	Tags          []string
+	UsesHub       bool
+	RemovedAt     *time.Time
+	AccessTakenAt *time.Time
+	AccessTakenBy string
+}
+
+func (q *Queries) KeepAccessTaken(ctx context.Context, arg KeepAccessTakenParams) error {
+	_, err := q.db.Exec(ctx, keepAccessTaken,
+		arg.ID,
+		arg.Name,
+		arg.Hostname,
+		arg.Os,
+		arg.OwnerLogin,
+		arg.Addresses,
+		arg.Tags,
+		arg.UsesHub,
+		arg.RemovedAt,
+		arg.AccessTakenAt,
+		arg.AccessTakenBy,
+	)
+	return err
 }
 
 const letOnlyPhonesApprove = `-- name: LetOnlyPhonesApprove :exec
@@ -393,6 +434,57 @@ func (q *Queries) ListUnfinished(ctx context.Context) ([]uuid.UUID, error) {
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWithoutAccess = `-- name: ListWithoutAccess :many
+SELECT id, name, hostname, os, owner_login, addresses, tags, uses_hub, removed_at, access_taken_at, access_taken_by
+FROM devices WHERE access_taken_at IS NOT NULL ORDER BY name, id
+`
+
+type ListWithoutAccessRow struct {
+	ID            string
+	Name          string
+	Hostname      string
+	Os            string
+	OwnerLogin    string
+	Addresses     []netip.Addr
+	Tags          []string
+	UsesHub       bool
+	RemovedAt     *time.Time
+	AccessTakenAt *time.Time
+	AccessTakenBy string
+}
+
+func (q *Queries) ListWithoutAccess(ctx context.Context) ([]ListWithoutAccessRow, error) {
+	rows, err := q.db.Query(ctx, listWithoutAccess)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWithoutAccessRow{}
+	for rows.Next() {
+		var i ListWithoutAccessRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Hostname,
+			&i.Os,
+			&i.OwnerLogin,
+			&i.Addresses,
+			&i.Tags,
+			&i.UsesHub,
+			&i.RemovedAt,
+			&i.AccessTakenAt,
+			&i.AccessTakenBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

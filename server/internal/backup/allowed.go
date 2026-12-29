@@ -15,6 +15,9 @@ type Allowed struct {
 	Phones    []string
 	Commands  int64
 	Rules     int64
+
+	WithoutAccess   []string
+	KnowsLostPhones bool
 }
 
 func takeBack(ctx context.Context, transaction pgx.Tx, savedAt time.Time) (allowed Allowed, err error) {

@@ -84,3 +84,15 @@ ORDER BY nodes.name;
 
 -- name: ListPhonesOfAgents :many
 SELECT devices.name FROM test_phones JOIN devices ON devices.id = test_phones.device_id ORDER BY devices.name;
+
+-- name: ListWithoutAccess :many
+SELECT id, name, hostname, os, owner_login, addresses, tags, uses_hub, removed_at, access_taken_at, access_taken_by
+FROM devices WHERE access_taken_at IS NOT NULL ORDER BY name, id;
+
+-- name: KeepAccessTaken :exec
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, uses_hub, removed_at, access_taken_at, access_taken_by)
+VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, false, @uses_hub, @removed_at, @access_taken_at, @access_taken_by)
+ON CONFLICT (id) DO UPDATE SET
+    uses_hub = devices.uses_hub OR excluded.uses_hub,
+    access_taken_at = excluded.access_taken_at,
+    access_taken_by = excluded.access_taken_by;

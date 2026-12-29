@@ -30,6 +30,7 @@ type target struct {
 	settings    *pgx.ConnConfig
 	maintenance *pgx.Conn
 	suffix      string
+	present     present
 	finished    bool
 }
 
@@ -38,10 +39,16 @@ func openTarget(ctx context.Context, url string, replace bool) (*target, error) 
 	if err != nil {
 		return nil, err
 	}
-	if err := checkTarget(ctx, settings, replace); err != nil {
+	found, err := checkTarget(ctx, settings, replace)
+	if err != nil {
 		return nil, err
 	}
-	return connectTarget(ctx, settings, newSuffix)
+	opened, err := connectTarget(ctx, settings, newSuffix)
+	if err != nil {
+		return nil, err
+	}
+	opened.present = found
+	return opened, nil
 }
 
 func openTrial(ctx context.Context, url string) (*target, error) {
@@ -60,8 +67,8 @@ func connectTarget(ctx context.Context, settings *pgx.ConnConfig, suffix string)
 	return &target{settings: settings, maintenance: maintenance, suffix: suffix}, nil
 }
 
-func checkTarget(ctx context.Context, settings *pgx.ConnConfig, replace bool) error {
-	return inspect(ctx, settings, func(queries *store.Queries) error {
+func checkTarget(ctx context.Context, settings *pgx.ConnConfig, replace bool) (found present, err error) {
+	err = inspect(ctx, settings, func(queries *store.Queries) error {
 		columns, err := queries.ListColumns(ctx)
 		if err != nil {
 			return fmt.Errorf("list the tables: %w", err)
@@ -69,8 +76,10 @@ func checkTarget(ctx context.Context, settings *pgx.ConnConfig, replace bool) er
 		if len(columns) > 0 && !replace {
 			return ErrHasTables
 		}
+		found = whatIsThere(ctx, queries, columns)
 		return nil
 	})
+	return found, err
 }
 
 func (t *target) checkUnused(ctx context.Context) error {

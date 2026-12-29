@@ -176,6 +176,12 @@ func tellAllowed(allowed backup.Allowed, trusted config.TrustedNodes) {
 	if len(allowed.Computers)+len(allowed.Phones) > 0 {
 		say("this may be more than before the restore. Take back in the app, under Devices, what you no longer want")
 	}
+	if len(allowed.WithoutAccess) > 0 {
+		say("still without access to the hub: %s", strings.Join(allowed.WithoutAccess, ", "))
+	}
+	if !allowed.KnowsLostPhones {
+		say("a phone that lost its access after this backup was saved can use the hub again. Take its access away in the app, under Devices")
+	}
 	if allowed.Commands > 0 {
 		say("%d saved commands wait for a new yes in the app", allowed.Commands)
 	}
