@@ -10075,6 +10075,11 @@
             },
             "type": "array"
           },
+          "chatId": {
+            "description": "The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none",
+            "format": "uuid",
+            "type": "string"
+          },
           "conversation": {
             "maxLength": 1000,
             "type": "string"

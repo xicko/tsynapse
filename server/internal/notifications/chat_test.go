@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -55,5 +56,39 @@ func TestTwoPeopleInOneEntryAreTwoChats(t *testing.T) {
 	)).Results
 	if got, want := h.chatOf(t, results[0].NotificationID), []string{"Ann: from Ann", "Ann: from Ann again"}; !slices.Equal(got, want) {
 		t.Errorf("the chat is %q, want %q", got, want)
+	}
+}
+
+func TestTheLinesOfOneEntryShareAnIDUntilTheyAreRead(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	h.mirrorBatch(t, api, phone, h.batch(nil,
+		h.chat(1, "Ann", "first", nil), h.chat(2, "Ann", "second", nil),
+		h.chat(3, "Ann", "in another entry", map[string]any{"shownAs": "another"}),
+		h.chat(4, "Mail", "3 new mails", map[string]any{"shownAs": "mail", "distinct": false}),
+	))
+	h.mirrorBatch(t, h.serve(t, tablet), tablet, h.batch(nil, h.chat(1, "Ann", "on another device", nil)))
+	h.mirrorBatch(t, api, phone, h.batch(nil, h.chat(5, "Ann", "third", nil)))
+	h.removedAt(t, api, phone, 0, familyChat)
+	h.clock.advance(1)
+	h.mirrorBatch(t, api, phone, h.batch(nil, h.chat(6, "Ann", "after it was read", nil)))
+
+	chats := map[string][]string{}
+	for _, item := range list(t, api, nil).Items {
+		if strings.Contains(item.ChatID, familyChat) {
+			t.Errorf("the id %q shows the name of the entry", item.ChatID)
+		}
+		chats[item.ChatID] = append(chats[item.ChatID], item.Body)
+	}
+	got := []string{}
+	for _, lines := range chats {
+		slices.Sort(lines)
+		got = append(got, strings.Join(lines, ","))
+	}
+	slices.Sort(got)
+	want := []string{"3 new mails", "after it was read", "first,second,third", "in another entry", "on another device"}
+	if !slices.Equal(got, want) || !slices.Equal(chats[""], []string{"3 new mails"}) {
+		t.Errorf("the chats are %q, want %q", got, want)
 	}
 }

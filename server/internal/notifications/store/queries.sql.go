@@ -387,6 +387,7 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at,
     notifications.copy_of,
+    notifications.chat_id,
     (
         SELECT coalesce(jsonb_agg(jsonb_build_object(
             'id', others.id,
@@ -437,6 +438,7 @@ type GetNotificationRow struct {
 	IconUrl      *string
 	RecheckAt    *time.Time
 	CopyOf       *uuid.UUID
+	ChatID       *uuid.UUID
 	AlsoOn       []byte
 }
 
@@ -461,6 +463,7 @@ func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams
 		&i.IconUrl,
 		&i.RecheckAt,
 		&i.CopyOf,
+		&i.ChatID,
 		&i.AlsoOn,
 	)
 	return i, err
@@ -689,6 +692,7 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at,
     notifications.copy_of,
+    notifications.chat_id,
     (
         SELECT coalesce(jsonb_agg(jsonb_build_object(
             'id', others.id,
@@ -776,6 +780,7 @@ type ListNotificationsRow struct {
 	IconUrl      *string
 	RecheckAt    *time.Time
 	CopyOf       *uuid.UUID
+	ChatID       *uuid.UUID
 	AlsoOn       []byte
 }
 
@@ -819,6 +824,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.IconUrl,
 			&i.RecheckAt,
 			&i.CopyOf,
+			&i.ChatID,
 			&i.AlsoOn,
 		); err != nil {
 			return nil, err

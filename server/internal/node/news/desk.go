@@ -110,7 +110,7 @@ func (d *desk) run(ctx context.Context) error {
 		if d.broken != nil {
 			return d.broken
 		}
-		if err := d.tell(digest(spoken, d.board.stillNew(pieces))); err != nil {
+		if err := d.tell(digest(spoken, d.board.joinChats(d.board.stillNew(pieces)))); err != nil {
 			d.broken = fmt.Errorf("pass on what is new: %w", err)
 			return d.broken
 		}
@@ -124,7 +124,7 @@ func (d *desk) run(ctx context.Context) error {
 
 func (d *desk) tell(messages []told) error {
 	for _, message := range messages {
-		d.board.put(message.Name, message.marks)
+		d.board.put(message.Name, message.marks, message.lines...)
 		if err := d.show(message.Message); err != nil {
 			return err
 		}

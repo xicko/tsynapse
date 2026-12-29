@@ -42,6 +42,7 @@ type Notification struct {
 
 	NotificationOffer
 
+	ChatID string             `json:"chatId,omitempty" format:"uuid" doc:"The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none"`
 	CopyOf string             `json:"copyOf,omitempty" format:"uuid" doc:"The first notification about the same message, when another device or another copy of the app showed it before. It can be deleted already"`
 	AlsoOn []NotificationCopy `json:"alsoOn,omitempty" doc:"The other notifications about the same message, on other devices or from another copy of the app"`
 }

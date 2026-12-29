@@ -173,6 +173,9 @@ func toNotification(row store.ListNotificationsRow) Notification {
 	if row.IconUrl != nil {
 		notification.IconURL = *row.IconUrl
 	}
+	if row.ChatID != nil {
+		notification.ChatID = row.ChatID.String()
+	}
 	if row.CopyOf != nil {
 		notification.CopyOf = row.CopyOf.String()
 	}

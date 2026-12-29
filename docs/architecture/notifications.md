@@ -28,6 +28,7 @@ The list contains all notifications. `notifications/announcer.go` decides which 
 
 - **New ones** are pushed individually, up to a limit per device. Delayed ones, and those above the limit, are pushed as up to three messages and then combined into one that is updated. Only the first can ring, and only if it is recent.
 - **One message on several devices is pushed once,** regardless of which phone or clone of the app shows it. A device that already shows it gets no copy. Only the beginning of a long text is compared, because newer versions of Android truncate it at 1,024 characters. This needs no configuration. `TSYN_APP_ALIASES` joins apps manually.
+- **The lines of one chat are one message,** as on the phone itself, with the last lines. Only the phone knows which lines it shows as one entry, and the name of that entry can contain a phone number. So the hub gives them an ID of its own, `chatId`, until the chat is opened or removed on the phone. `tsyn news` on a computer uses it (`node/news/chats.go`): the lines that nobody read yet stay in the message.
 - **Notifications with low priority or without a sound,** and those that the owner had dismissed, are stored but not pushed.
 - **If a device can no longer read its notifications,** the owner gets one push message. There is none for a device that is completely silent, because the hub cannot distinguish a phone without the app from a sleeping one. The apps then show since when nothing was received, and a phone that is online and silent for half a day is reported as a [problem](operation.md#problems).
 

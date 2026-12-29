@@ -85,6 +85,7 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			DismissedAt:   item.dismissedAt(now),
 			Answerable:    item.offer.Answerable,
 			Buttons:       buttons,
+			IsChatLine:    item.distinct && item.shownAs != "",
 		})
 	}
 	queries.InsertNotifications(ctx, rows).QueryRow(report)

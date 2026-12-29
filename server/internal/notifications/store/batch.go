@@ -61,12 +61,14 @@ WITH claimed AS (
         LIMIT 1
     )
     RETURNING notifications.id
+), fresh AS (
+    SELECT coalesce($17::uuid, uuidv7()) AS id FROM claimed
 ), added AS (
 INSERT INTO notifications (
-    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, chat_id
 )
 SELECT
-    coalesce($17::uuid, uuidv7()),
+    fresh.id,
     notification_source_id(
         $6::text, $7::text, $8::text, $9::text
     ),
@@ -79,8 +81,19 @@ SELECT
     $20::boolean,
     $14::timestamptz,
     $12::boolean,
-    $13::jsonb
-FROM claimed
+    $13::jsonb,
+    CASE WHEN $21::boolean THEN coalesce((
+        SELECT open_line.chat_id FROM notifications AS open_line
+        JOIN notification_sources AS open_source ON open_source.id = open_line.source_id
+        WHERE open_source.device_id = $6::text
+          AND open_line.shown_as = $16::text
+          AND open_line.shown_as <> ''
+          AND open_line.chat_id IS NOT NULL
+          AND open_line.dismissed_at IS NULL
+        ORDER BY open_line.id DESC
+        LIMIT 1
+    ), fresh.id) END
+FROM fresh
 WHERE NOT EXISTS (SELECT 1 FROM changed)
 RETURNING id
 )
@@ -114,6 +127,7 @@ type InsertNotificationsParams struct {
 	Conversation  string
 	ShownAt       time.Time
 	Silent        bool
+	IsChatLine    bool
 }
 
 func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificationsParams) *InsertNotificationsBatchResults {
@@ -140,6 +154,7 @@ func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificat
 			a.Conversation,
 			a.ShownAt,
 			a.Silent,
+			a.IsChatLine,
 		}
 		batch.Queue(insertNotifications, vals...)
 	}

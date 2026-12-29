@@ -41,12 +41,14 @@ WITH claimed AS (
         LIMIT 1
     )
     RETURNING notifications.id
+), fresh AS (
+    SELECT coalesce(sqlc.narg('id')::uuid, uuidv7()) AS id FROM claimed
 ), added AS (
 INSERT INTO notifications (
-    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, chat_id
 )
 SELECT
-    coalesce(sqlc.narg('id')::uuid, uuidv7()),
+    fresh.id,
     notification_source_id(
         sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
     ),
@@ -59,8 +61,19 @@ SELECT
     sqlc.arg('silent')::boolean,
     sqlc.narg('dismissed_at')::timestamptz,
     sqlc.arg('answerable')::boolean,
-    sqlc.narg('buttons')::jsonb
-FROM claimed
+    sqlc.narg('buttons')::jsonb,
+    CASE WHEN sqlc.arg('is_chat_line')::boolean THEN coalesce((
+        SELECT open_line.chat_id FROM notifications AS open_line
+        JOIN notification_sources AS open_source ON open_source.id = open_line.source_id
+        WHERE open_source.device_id = sqlc.arg('device_id')::text
+          AND open_line.shown_as = sqlc.arg('shown_as')::text
+          AND open_line.shown_as <> ''
+          AND open_line.chat_id IS NOT NULL
+          AND open_line.dismissed_at IS NULL
+        ORDER BY open_line.id DESC
+        LIMIT 1
+    ), fresh.id) END
+FROM fresh
 WHERE NOT EXISTS (SELECT 1 FROM changed)
 RETURNING id
 )
@@ -198,6 +211,7 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at,
     notifications.copy_of,
+    notifications.chat_id,
     (
         SELECT coalesce(jsonb_agg(jsonb_build_object(
             'id', others.id,
@@ -301,6 +315,7 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at,
     notifications.copy_of,
+    notifications.chat_id,
     (
         SELECT coalesce(jsonb_agg(jsonb_build_object(
             'id', others.id,

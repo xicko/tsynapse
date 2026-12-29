@@ -48,11 +48,20 @@ type notification struct {
 	DismissedAt *time.Time `json:"dismissedAt"`
 	Silent      bool       `json:"silent"`
 
+	ChatID string `json:"chatId"`
 	CopyOf string `json:"copyOf"`
 	AlsoOn []struct {
 		ID     string `json:"id"`
 		Silent bool   `json:"silent"`
 	} `json:"alsoOn"`
+}
+
+func (n notification) chat() *chat {
+	if n.ChatID == "" {
+		return nil
+	}
+	line := chatLine{mark: mark{name: notificationMark + n.ID}, sender: n.Title, text: n.Body}
+	return &chat{name: notificationMark + n.ChatID, arrived: []chatLine{line}}
 }
 
 func (n notification) isShownAlready() bool {
@@ -211,7 +220,7 @@ func (r *reader) notifications() source {
 				source := join(": ", names[item.DeviceID], app)
 				return piece{Message: Message{
 					Title: source, Body: join(" · ", item.Title, item.Body), About: About{Category: "notification", NotificationID: item.ID},
-				}, mark: mark{name: notificationMark + item.ID}, source: source}
+				}, mark: mark{name: notificationMark + item.ID}, source: source, chat: item.chat()}
 			}), nil
 		},
 		usefulFor: aWeek,

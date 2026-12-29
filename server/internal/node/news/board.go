@@ -30,6 +30,7 @@ func (w withdrawal) covers(one mark) bool {
 type shownMessage struct {
 	name  string
 	marks []mark
+	lines []chatLine
 }
 
 type board struct {
@@ -42,11 +43,11 @@ func newBoard() *board {
 	return &board{gone: map[string]withdrawal{}}
 }
 
-func (b *board) put(name string, marks []mark) {
+func (b *board) put(name string, marks []mark, lines ...chatLine) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	b.shown = slices.DeleteFunc(b.shown, func(one shownMessage) bool { return one.name == name })
-	b.shown = append(b.shown, shownMessage{name: name, marks: marks})
+	b.shown = append(b.shown, shownMessage{name: name, marks: marks, lines: lines})
 	b.shown = slices.Delete(b.shown, 0, max(0, len(b.shown)-mostShown))
 }
 

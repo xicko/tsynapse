@@ -41,6 +41,7 @@ type piece struct {
 	source string
 	isFile bool
 	count  int
+	chat   *chat
 
 	missedBy string
 }
@@ -48,6 +49,7 @@ type piece struct {
 type told struct {
 	Message
 	marks []mark
+	lines []chatLine
 }
 
 type bundle struct {
@@ -78,6 +80,9 @@ func inOne(ctx context.Context, missed []piece) []told {
 }
 
 func (p piece) alone() told {
+	if p.chat != nil {
+		return p.chat.alone(p.Message)
+	}
 	p.Name = p.name
 	return told{Message: p.Message, marks: []mark{p.mark}}
 }
@@ -87,7 +92,21 @@ func together(pieces []piece, message Message) told {
 		message.Name = bundlePrefix + first
 	}
 	message.About = commonPage(pieces)
-	return told{Message: message, marks: each(pieces, func(one piece) mark { return one.mark })}
+	return told{Message: message, marks: slices.Concat(each(pieces, piece.marks)...)}
+}
+
+func (p piece) marks() []mark {
+	if p.chat == nil {
+		return []mark{p.mark}
+	}
+	return each(p.chat.arrived, markOf)
+}
+
+func (p piece) size() int {
+	if p.chat == nil {
+		return max(1, p.count)
+	}
+	return len(p.chat.arrived)
 }
 
 func oneByOne(ctx context.Context, pieces []piece) []told {
@@ -118,17 +137,21 @@ func byPage(ctx context.Context, pieces []piece) []told {
 
 func quoted(ctx context.Context, pieces []piece) string {
 	named := each(pieces[:min(len(pieces), mostQuoted)], func(one piece) string {
-		quote := shorten(join(": ", one.Title, one.Body), longestQuote)
-		if quote != join(": ", one.Title, one.Body) {
-			quote += "…"
-		}
-		return quote
+		return quote(join(": ", one.Title, one.Body), longestQuote)
 	})
 	text := strings.Join(named, " · ")
 	if more := len(pieces) - len(named); more > 0 {
 		text = say(ctx, wording.Say("%s and %d more", text, more))
 	}
 	return text
+}
+
+func quote(text string, longest int) string {
+	cut := shorten(text, longest)
+	if cut != text {
+		cut += "…"
+	}
+	return cut
 }
 
 func bySource(ctx context.Context, pieces []piece) []told {
@@ -171,7 +194,7 @@ func (b bundle) message(ctx context.Context) told {
 	}
 	total := 0
 	for _, one := range b.pieces {
-		total += max(1, one.count)
+		total += one.size()
 	}
 	body := wording.Say("%d new messages", total)
 	if b.pieces[0].isFile {

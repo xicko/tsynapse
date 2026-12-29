@@ -8722,6 +8722,11 @@ export interface components {
       readonly body?: string;
       /** @description Its own buttons on its device, such as the one to mark a chat as read */
       readonly buttons?: readonly components['schemas']['NotificationButton'][];
+      /**
+       * Format: uuid
+       * @description The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none
+       */
+      readonly chatId?: string;
       readonly conversation?: string;
       /**
        * Format: uuid
