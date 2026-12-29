@@ -14,6 +14,7 @@ import (
 const (
 	claudeClips     = 1000
 	longestLateness = 30 * time.Minute
+	ownPaceSource   = "loop_wakeup"
 )
 
 var claudeTimers = []string{"CronCreate", "ScheduleWakeup"}
@@ -33,6 +34,7 @@ type claudeLoops struct {
 	mutex   sync.Mutex
 	long    []string
 	stopped []stoppedLoop
+	told    []nodelink.AgentLoop
 	sent    []string
 	refused bool
 }
@@ -105,7 +107,7 @@ func (c *claudeConversation) wakes(line []byte) {
 		State  string `json:"state"`
 		Source string `json:"wakeup_source"`
 	}
-	if json.Unmarshal(line, &told) == nil && told.State == "started" && (told.Source == "loop_wakeup" || told.Source == "schedule_wakeup") {
+	if json.Unmarshal(line, &told) == nil && told.State == "started" && (told.Source == ownPaceSource || told.Source == "schedule_wakeup") {
 		c.report.beginsRound(time.Now())
 	}
 }

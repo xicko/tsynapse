@@ -43,8 +43,10 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 
 - **The node keeps the process** while the next round is less than an hour away.
 - **A round waits for the reset of a usage limit,** also when another agent took the task over and is done before it.
-- **One loop is stopped** with `DELETE /agent-sessions/{sessionId}/loops/{loopId}` (`agents/stopped_loops.go`). The hub keeps it as stopped, tells the node, and repeats that when the computer was away. A round that runs goes on to its end, and the one that it sets does not begin.
+- **One loop is stopped** with `DELETE /agent-sessions/{sessionId}/loops/{loopId}` (`agents/stopped_loops.go`). The hub keeps it as stopped, tells the node, and repeats that when the computer was away. A round that runs goes on to its end, and the one that it sets does not begin, also with other words.
 - **What was stopped stays stopped,** although Claude Code brings a loop with a fixed time back when its conversation goes on. The node gets the stopped ones with each start, refuses their rounds before the model is asked, and the next message asks the agent to remove them.
+- **With the policy "read only" the hub begins every round.** Such a session has no hooks, so the node could neither report nor refuse a round. Its timers are off, and they are back when the policy changes again.
+- **A loop ends after 30 days, and when the login that gave the task may not use the hub any more.** The hub looks at that also while the program runs and begins the rounds itself, and tells the node.
 - **Stopping the session ends its loops,** also with "Stop all agents", which counts an idle session with a loop as one that goes on by itself.
 - **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
 - **A loop stays with its session** when somebody continues from one of its answers in a new session. Claude Code copies its timers into the new conversation, so the new session starts with them as stopped ones.

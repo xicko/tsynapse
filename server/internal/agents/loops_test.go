@@ -157,6 +157,40 @@ func TestALoopSaysWhyItEnded(t *testing.T) {
 	}
 }
 
+func TestALoopOfARunningProgramEndsToo(t *testing.T) {
+	t.Parallel()
+	for reason, end := range map[string]func(b *bench){
+		loopTooOld:       func(b *bench) { b.clock.advance(loopKeptFor) },
+		notAllowedReason: func(b *bench) { b.service.mayUse = func(identity.Caller) bool { return false } },
+	} {
+		t.Run(reason, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			var stopped []nodelink.AgentLoop
+			b.fixture.Nodes.Handlers[nodelink.MethodAgentStopLoops] = func(_ string, parameters any) (any, error) {
+				asked, _ := parameters.(nodelink.AgentStopLoops)
+				stopped = append(stopped, asked.Items...)
+				return nil, nil
+			}
+			id := b.work()
+			b.deliver(id, looping(4, 1, b.hourly("a", 30*time.Minute)), state(5, 1, stateIdle))
+			b.runLoops()
+			if len(b.session(id).Loops) != 1 {
+				t.Fatal("the loop ended too early")
+			}
+			end(b)
+			b.deliver(id, looping(6, 1, b.hourly("a", 30*time.Minute)))
+			b.runLoops()
+			if err := b.service.tellAllStoppedLoops(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if len(b.session(id).Loops) > 0 || len(stopped) != 1 || stopped[0].ID != "a" || !slices.Contains(b.told(id), "The loop ended, because "+reason) {
+				t.Fatalf("the session has %+v, the computer stopped %+v", b.session(id).Loops, stopped)
+			}
+		})
+	}
+}
+
 func TestALoopWaitsForItsComputer(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

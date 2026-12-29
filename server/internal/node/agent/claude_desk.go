@@ -85,6 +85,7 @@ type permissionRequest struct {
 
 	Crons  *[]claudeCron `json:"session_crons"`
 	Prompt string        `json:"prompt"`
+	Source string        `json:"source"`
 }
 
 type permissionAnswer struct {
@@ -118,7 +119,7 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 		return
 	}
 	if err == nil && request.Event == promptEvent {
-		if d.run.loops.refuses(request.Prompt) {
+		if d.run.loops.refuses(request.Prompt, request.Source) {
 			respond(response, refusedByOwner())
 			return
 		}

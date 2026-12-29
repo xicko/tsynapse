@@ -220,18 +220,22 @@ func (s *Service) runLoop(ctx context.Context, sessionID uuid.UUID) error {
 		return err
 	}
 	now := s.now()
-	if !isResting(session.State) || session.Continues != "" || now.Sub(session.UpdatedAt) < loopGrace || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
+	if !isResting(session.State) {
+		return nil
+	}
+	if !s.isStillWanted(session) {
+		return s.loopsEnd(ctx, sessionID, notAllowedReason, func(keptLoop) bool { return true })
+	}
+	isTooOld := func(loop keptLoop) bool { return now.Sub(loop.Since) >= loopKeptFor }
+	if slices.ContainsFunc(keptLoops(session), isTooOld) {
+		return s.loopsEnd(ctx, sessionID, loopTooOld, isTooOld)
+	}
+	if session.Continues != "" || now.Sub(session.UpdatedAt) < loopGrace || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
 		return nil
 	}
 	loop, isDue := overdue(keptLoops(session), now)
 	if !isDue {
 		return nil
-	}
-	if now.Sub(loop.Since) >= loopKeptFor {
-		return s.loopsEnd(ctx, sessionID, loopTooOld, loop.isSameAs)
-	}
-	if !s.isStillWanted(session) {
-		return s.loopsEnd(ctx, sessionID, notAllowedReason, func(keptLoop) bool { return true })
 	}
 	if wasHandedFor(session, now) {
 		return nil

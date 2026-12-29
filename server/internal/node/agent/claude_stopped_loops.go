@@ -58,9 +58,11 @@ func (l *claudeLoops) remember(loop stoppedLoop) {
 func (l *claudeLoops) marks(loops []nodelink.AgentLoop) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
+	before := l.told
 	for index, loop := range loops {
+		isNew := !slices.ContainsFunc(before, func(known nodelink.AgentLoop) bool { return known.ID == loop.ID })
 		found := slices.IndexFunc(l.stopped, func(known stoppedLoop) bool {
-			return known.ID == loop.ID || known.mayComeBack && loop.PacesItself && isPrompt(known.Prompt, loop.Prompt)
+			return known.ID == loop.ID || known.mayComeBack && loop.PacesItself && (isPrompt(known.Prompt, loop.Prompt) || known.Runs && isNew)
 		})
 		if found < 0 {
 			continue
@@ -73,6 +75,7 @@ func (l *claudeLoops) marks(loops []nodelink.AgentLoop) {
 	for index := range l.stopped {
 		l.stopped[index].mayComeBack = false
 	}
+	l.told = loops
 }
 
 func (l *claudeLoops) hasStopped() bool {
@@ -91,15 +94,29 @@ func (l *claudeLoops) expects(content any) {
 	l.sent = append(l.sent[max(0, len(l.sent)-nodelink.MostAgentLoops+1):], text)
 }
 
-func (l *claudeLoops) refuses(prompt string) bool {
+func (l *claudeLoops) refuses(prompt, source string) bool {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	if index := slices.Index(l.sent, prompt); index >= 0 {
 		l.sent = slices.Delete(l.sent, index, index+1)
 		return false
 	}
-	l.refused = slices.ContainsFunc(l.stopped, func(loop stoppedLoop) bool { return isPrompt(loop.Prompt, prompt) })
+	l.refused = slices.ContainsFunc(l.stopped, func(loop stoppedLoop) bool { return isPrompt(loop.Prompt, prompt) }) || source == ownPaceSource && l.hasOnlyStopped()
 	return l.refused
+}
+
+func (l *claudeLoops) hasOnlyStopped() bool {
+	isStopped := func(loop nodelink.AgentLoop) bool {
+		return slices.ContainsFunc(l.stopped, func(known stoppedLoop) bool { return known.ID == loop.ID })
+	}
+	hasStopped := false
+	for _, loop := range l.told {
+		if loop.PacesItself && !isStopped(loop) {
+			return false
+		}
+		hasStopped = hasStopped || loop.PacesItself
+	}
+	return hasStopped
 }
 
 func (l *claudeLoops) wasRefused() bool {

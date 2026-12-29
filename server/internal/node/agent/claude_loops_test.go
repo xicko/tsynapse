@@ -90,7 +90,7 @@ func TestALoopStoppedDuringItsRoundDoesNotSetTheNext(t *testing.T) {
 	if !next("second") {
 		t.Fatal("the round set the next one, although its loop was stopped")
 	}
-	if !loops.refuses("/loop look") || !loops.wasRefused() || loops.wasRefused() {
+	if !loops.refuses("/loop look", "") || !loops.wasRefused() || loops.wasRefused() {
 		t.Fatal("the next round begins")
 	}
 	if next("third") {
@@ -98,5 +98,39 @@ func TestALoopStoppedDuringItsRoundDoesNotSetTheNext(t *testing.T) {
 	}
 	if told := loops.farewell(); !strings.Contains(told, "first (/loop look), second (/loop look)") || loops.farewell() != "" {
 		t.Fatalf("the agent hears %q", told)
+	}
+}
+
+func TestTheRoundOfAStoppedLoopSetsNoOtherOneInItsPlace(t *testing.T) {
+	t.Parallel()
+	report := &notedReport{}
+	loops := &claudeLoops{report: report}
+	tell := func(crons ...claudeCron) (stopped []bool) {
+		loops.tell(&crons, time.Now())
+		for _, loop := range report.rounds[len(report.rounds)-1] {
+			stopped = append(stopped, loop.Stopped)
+		}
+		return stopped
+	}
+	hourly := claudeCron{ID: "hourly", Schedule: "0 * * * *", Prompt: "build", Recurring: true}
+	next := func(id, prompt string) claudeCron {
+		return claudeCron{ID: id, Schedule: "15 5 * * *", Prompt: prompt, PacesItself: true}
+	}
+	tell(hourly)
+	loops.stop([]nodelink.AgentLoop{{ID: "first", Prompt: "/loop look", PacesItself: true, Runs: true}}, true)
+	if stopped := tell(hourly, next("second", "/loop look, round 2")); !reflect.DeepEqual(stopped, []bool{false, true}) {
+		t.Fatalf("stopped are %v", stopped)
+	}
+	if !loops.refuses("Look around and go on.", ownPaceSource) {
+		t.Fatal("a round begins, because its text is another one than the loop has")
+	}
+	if loops.refuses("build", "schedule_wakeup") {
+		t.Fatal("another loop was stopped, too")
+	}
+	if stopped := tell(hourly, next("third", "/loop read")); !reflect.DeepEqual(stopped, []bool{false, false}) {
+		t.Fatalf("a loop that was set later is stopped: %v", stopped)
+	}
+	if loops.refuses("Read.", ownPaceSource) {
+		t.Fatal("the round of a loop that was set later is refused")
 	}
 }
