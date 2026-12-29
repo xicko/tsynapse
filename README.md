@@ -76,7 +76,9 @@ building for mobile, web or desktop means owning a bit of everything: a mac, a w
 
 [tailscale](https://tailscale.com) already solves the hard part: it puts all of them on one private network, wherever they are. tsynapse builds on that and turns the network into one workspace.
 
-an agent on one computer can use the others, build where there's room, and test on a real browser or phone. it works well next to tools like [argent](https://github.com/software-mansion/argent), [maestro](https://maestro.dev), [simslim](https://github.com/MobAI-App/simslim) and [apksim](https://github.com/aglose/apksim). tsynapse itself is built this way.
+an agent on one computer can use the others, build where there's room, and test on a real browser or phone. it works well next to tools like [argent](https://github.com/software-mansion/argent), [maestro](https://maestro.dev), [simslim](https://github.com/MobAI-App/simslim) and [apksim](https://github.com/aglose/apksim).
+
+**fun fact:** most of tsynapse was built with tsynapse, using this exact flow. one agent handed out the work, others built it on several computers and tried it on a real phone, and the owner steered it all from a chat on another phone.
 
 ---
 
