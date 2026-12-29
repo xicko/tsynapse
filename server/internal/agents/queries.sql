@@ -423,7 +423,8 @@ WHERE agent_events.session_id = $1 AND agent_events.sequence = (
 );
 
 -- name: NewestAgentAnswer :one
-SELECT coalesce(max(sequence), 0)::bigint FROM agent_events WHERE session_id = $1 AND kind = 'message';
+SELECT coalesce(max(sequence), 0)::bigint FROM agent_events WHERE session_id = $1 AND kind = 'message'
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence;
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events

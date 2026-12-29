@@ -176,10 +176,19 @@ func TestAnotherAgentReviewsTheChanges(t *testing.T) {
 			t.Errorf("%q is missing in\n%s", part, start.Prompt)
 		}
 	}
+	if made.Sequence != answer {
+		t.Errorf("the review stands at %d, want the answer at %d", made.Sequence, answer)
+	}
 	b.opines(made.SessionID, said(3, "They cannot stay."), state(4, 1, stateIdle))
 	b.restOpinions()
 	if told := b.opinions(judged); len(told) != 1 || !told[0].Changes || told[0].Sequence != answer || told[0].Text != "They cannot stay." {
 		t.Errorf("the reviews are %+v", told)
+	}
+	if _, err := b.service.database.Exec(t.Context(), "UPDATE agent_sessions SET rewound = int8multirange(int8range($2, NULL)) WHERE id = $1", judged, answer); err != nil {
+		t.Fatal(err)
+	}
+	if next := b.judging(judged, "claude", changes); next.Sequence >= answer {
+		t.Errorf("after going back a review stands at %d, where nobody sees it", next.Sequence)
 	}
 	if pushed := strings.Join(b.pushed(), "\n"); !strings.Contains(pushed, "Codex reviewed the changes") {
 		t.Errorf("the pushes are %q", pushed)

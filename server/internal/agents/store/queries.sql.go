@@ -7639,6 +7639,7 @@ func (q *Queries) NameAgentAttachment(ctx context.Context, arg NameAgentAttachme
 
 const newestAgentAnswer = `-- name: NewestAgentAnswer :one
 SELECT coalesce(max(sequence), 0)::bigint FROM agent_events WHERE session_id = $1 AND kind = 'message'
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
 `
 
 func (q *Queries) NewestAgentAnswer(ctx context.Context, sessionID uuid.UUID) (int64, error) {
