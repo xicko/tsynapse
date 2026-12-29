@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -42,12 +43,13 @@ export async function drawInBrowser(content: ReactNode, width = 1280, height = 8
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
+  const queryClient = new QueryClient();
   await withoutComplaints(() =>
     doing(() =>
       root.render(
         <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
           <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width, height }, insets }}>
-            {content}
+            <QueryClientProvider client={queryClient}>{content}</QueryClientProvider>
           </SafeAreaProvider>
         </TamaguiProvider>,
       ),
@@ -55,6 +57,7 @@ export async function drawInBrowser(content: ReactNode, width = 1280, height = 8
   );
   return async () => {
     await doing(() => root.unmount());
+    queryClient.clear();
     host.remove();
   };
 }

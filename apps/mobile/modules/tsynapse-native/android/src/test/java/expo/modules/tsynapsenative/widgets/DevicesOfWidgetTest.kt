@@ -102,6 +102,7 @@ class DevicesOfWidgetTest {
       page.isFinishing
     }
     assertEquals(Activity.RESULT_OK, shadowOf(page).resultCode)
+    waitUntil("the widgets are drawn again") { test.active("widgets").isEmpty() }
   }
 
   @Test

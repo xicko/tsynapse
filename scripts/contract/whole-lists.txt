@@ -32,6 +32,7 @@
 /agent-skills
 /agent-token-days
 /agent-token-use
+/approvers
 /chats
 /devices
 /devices/{deviceId}/adb/pair
