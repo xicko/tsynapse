@@ -28,7 +28,7 @@ type guarded struct {
 
 func guardedBench(t *testing.T, actions ...string) guarded {
 	t.Helper()
-	made := guarded{phone: ownerkeytest.NewPhone(t), folder: t.TempDir()}
+	made := guarded{phone: ownerkeytest.NewPhone(t), folder: ownerkeytest.Folder(t)}
 	made.allow(t, actions...)
 	made.bench = startBench(t, func(executor *Executor) {
 		executor.consent = &ownerConsent{
