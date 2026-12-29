@@ -1,10 +1,11 @@
 package livetext
 
 const (
-	Snapshot = "snapshot"
-	Open     = "open"
-	Text     = "text"
-	Done     = "done"
+	Snapshot  = "snapshot"
+	Open      = "open"
+	Text      = "text"
+	Done      = "done"
+	Heartbeat = "heartbeat"
 
 	Message  = "message"
 	Thinking = "thinking"

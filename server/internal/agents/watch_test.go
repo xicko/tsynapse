@@ -114,8 +114,10 @@ func TestThePhoneReadsWordsSoonAfterTheAgentWroteThem(t *testing.T) {
 		if len(delays) != 200 || slowest-paused > 500*time.Millisecond {
 			t.Fatalf("%d pieces arrived, the slowest after %s while this process stood still for %s", len(delays), slowest, paused)
 		}
-		if frames, _ := screen.Frames(); len(frames) > 60 {
-			t.Fatalf("200 pieces within about two seconds became %d frames", len(frames))
+		frames, times := screen.Frames()
+		lasted := times[len(times)-1].Sub(times[0])
+		if most := 10 + int(lasted/(30*time.Millisecond)); len(frames) > most {
+			t.Fatalf("200 pieces within %s became %d frames, want at most %d", lasted, len(frames), most)
 		}
 	}
 }

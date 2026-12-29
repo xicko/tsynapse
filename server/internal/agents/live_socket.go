@@ -17,9 +17,8 @@ import (
 const (
 	statusNotShown websocket.StatusCode = 4004
 
-	liveBeat      = 30 * time.Second
-	livePatience  = 30 * time.Second
-	liveHeartbeat = "heartbeat"
+	liveBeat     = 30 * time.Second
+	livePatience = 30 * time.Second
 )
 
 func (s *Service) showLive(response http.ResponseWriter, request *http.Request) {
@@ -91,7 +90,7 @@ func (v liveViewer) serve(ctx context.Context) {
 				return
 			}
 		case <-beat.C:
-			if v.send(ctx, livetext.Frame{Type: liveHeartbeat}) != nil {
+			if v.send(ctx, livetext.Frame{Type: livetext.Heartbeat}) != nil {
 				return
 			}
 			tests.Go(func() {

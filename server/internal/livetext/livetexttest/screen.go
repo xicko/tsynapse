@@ -38,6 +38,7 @@ func (s *Screen) Show(frames ...livetext.Frame) {
 func (s *Screen) show(frame livetext.Frame) error {
 	at := slices.IndexFunc(s.open, func(known livetext.Block) bool { return known.ID == frame.ID })
 	switch {
+	case frame.Type == livetext.Heartbeat:
 	case frame.Type == livetext.Snapshot:
 		s.open = slices.Clone(frame.Blocks)
 		for _, ending := range frame.Ended {
