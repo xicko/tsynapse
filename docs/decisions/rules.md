@@ -4,7 +4,7 @@ When this happens, do that.
 
 | Decision | Why |
 | --- | --- |
-| A rule has one trigger and up to three actions, each from a fixed list. No condition language, no shell commands | A list can be read in a sentence, checked before it is saved and tried without harm. For more there are schedules and agents |
+| A rule has one trigger and up to three actions, each from a fixed list. No condition language, and no shell command in the rule itself | A list can be read in a sentence, checked before it is saved and tried without harm. For more there are schedules and agents |
 | Rules can trigger each other, each once in a chain and at most 5 in a row | Only a loop never ends. If a rule could not start another one, "when the backup is done, tell me" would not work after a rule ran the backup |
 | Each rule has a limit for an hour, 6 unless its owner says otherwise | A device with a bad connection turns on and off all day. The limit also ends a loop that nobody thought of |
 | A rule is off until it is turned on | It acts unattended |
