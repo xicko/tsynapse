@@ -144,7 +144,7 @@ func TestAnOlderCodexGoesOnWithoutSkills(t *testing.T) {
 	if answer := b.list(); answer.Obstacle != nodelink.SkillsNeedNewerCodex || len(answer.Skills) != 0 {
 		t.Fatalf("the skills are %+v", answer)
 	}
-	if found, err := b.commandsIn(codexName, b.computer.Folder("app")); err != nil || len(found) != 4 {
+	if found, err := b.commandsIn(codexName, b.computer.Folder("app")); err != nil || len(found) != 5 {
 		t.Fatalf("the commands are %+v, %v", found, err)
 	}
 }
