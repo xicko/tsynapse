@@ -9,11 +9,15 @@ import org.apache.hc.core5.http.io.HttpServerRequestHandler.ResponseTrigger
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.util.concurrent.ConcurrentHashMap
 
 private const val BEARER = "Bearer "
 
-internal class ReadyFiles(private val ownAddress: () -> InetAddress?) {
+internal class ReadyFiles(
+  private val listen: (InetAddress) -> ServerSocket = ::listenAt,
+  private val ownAddress: () -> InetAddress?,
+) {
   private val files = ConcurrentHashMap<String, ReadyFile>()
   private val fetchers = ConcurrentHashMap<String, Fetcher>()
   private val users = HashMap<FileDoor, Int>()
@@ -24,7 +28,7 @@ internal class ReadyFiles(private val ownAddress: () -> InetAddress?) {
   @Synchronized
   fun openDoor(): FileDoor? {
     val address = ownAddress() ?: return null
-    val open = door?.takeIf { it.address == address } ?: openAt(address) ?: return null
+    val open = door?.takeIf { it.isOpen && it.address == address } ?: openAt(address) ?: return null
     door = open
     users.merge(open, 1, Int::plus)
     return open
@@ -37,7 +41,7 @@ internal class ReadyFiles(private val ownAddress: () -> InetAddress?) {
     if (door === open) door = null
   }
 
-  fun isStillAt(open: FileDoor): Boolean = ownAddress().let { it == null || it == open.address }
+  fun isStillAt(open: FileDoor): Boolean = open.isOpen && ownAddress().let { it == null || it == open.address }
 
   fun put(id: String, file: ReadyFile) {
     files[pathOf(id)] = file
@@ -48,7 +52,9 @@ internal class ReadyFiles(private val ownAddress: () -> InetAddress?) {
   }
 
   private fun openAt(address: InetAddress): FileDoor? = try {
-    FileDoor(address, mayEnter = ::isExpected) { request, trigger, visitor -> answer(request, trigger, visitor, address) }
+    FileDoor(listen(address), mayEnter = ::isExpected) { request, trigger, visitor ->
+      answer(request, trigger, visitor, address)
+    }
   } catch (failure: IOException) {
     logFailure("opening a port for a phone", failure)
     null

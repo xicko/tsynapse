@@ -41,19 +41,24 @@ private class HeadDeadline(private val socket: Socket, millis: Int) : AsyncTimeo
   override fun timedOut() = socket.close()
 }
 
+internal fun listenAt(address: InetAddress) = ServerSocket(0, MOST_CONNECTIONS, address)
+
 internal class FileDoor(
-  val address: InetAddress,
+  private val listener: ServerSocket,
   private val mayEnter: (InetAddress) -> Boolean,
   private val headTimeout: Int = HEAD_TIMEOUT,
   private val answer: (ClassicHttpRequest, ResponseTrigger, Visitor) -> Unit,
 ) : Closeable {
-  private val listener = ServerSocket(0, MOST_CONNECTIONS, address)
   private val visitors = ConcurrentHashMap.newKeySet<Visitor>()
   private val inside = ConcurrentHashMap<InetAddress, Int>()
   private val threads = Executors.newCachedThreadPool()
   private val limits = Http1Config.custom().setMaxLineLength(LONGEST_LINE).setMaxHeaderCount(MOST_HEADERS).build()
 
+  val address: InetAddress = listener.inetAddress
   val port: Int = listener.localPort
+
+  val isOpen: Boolean
+    get() = !listener.isClosed
 
   init {
     threads.execute(::listen)
@@ -69,7 +74,9 @@ internal class FileDoor(
     try {
       while (true) welcome(listener.accept())
     } catch (failure: IOException) {
-      if (!listener.isClosed) logFailure("listening for a phone", failure)
+      if (!isOpen) return
+      logFailure("listening for a phone", failure)
+      listener.close()
     }
   }
 

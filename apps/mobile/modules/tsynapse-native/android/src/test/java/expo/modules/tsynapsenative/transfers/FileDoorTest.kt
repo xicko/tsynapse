@@ -20,7 +20,7 @@ class FileDoorTest {
   private val sockets = CopyOnWriteArrayList<Socket>()
   private var door = doorWith(headTimeout = 60_000)
 
-  private fun doorWith(headTimeout: Int) = FileDoor(here, mayEnter = { true }, headTimeout) { _, _, _ -> }
+  private fun doorWith(headTimeout: Int) = FileDoor(listenAt(here), mayEnter = { true }, headTimeout) { _, _, _ -> }
 
   @After
   fun close() {
