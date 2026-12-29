@@ -1,13 +1,13 @@
 # Pages, pictures and web pages that an agent shows
 
-An agent can show an HTML page or a Markdown document instead of a long text, a picture, or a web page that it runs. The restrictions of each are described in [security.md](../security-of-agents.md#pages-of-an-agent).
+An agent can show an HTML page or a Markdown document instead of a long text, a picture, or a web page that it runs. The restrictions of each are described in [security-of-agents.md](../security-of-agents.md#pages-of-an-agent).
 
 ## Pages
 
 - **How they arrive:** the agent uses the tool `show_page`, or its answer mentions an HTML or Markdown file. The hub fetches that file when somebody opens it, gives it a star or saves it. The content is stored on the disk of the hub like every attachment and is deleted with the output of the session.
 - **Two URLs:** `GET /agent-pages/{pageId}/view` is a small page of the hub with an iframe, and `…/document` is the page of the agent inside of it. It needs its own URL, because links to its own sections (`#second`) would leave a page that is embedded with `srcdoc`.
 - **A page can offer a text.** The hub replaces `navigator.clipboard.writeText` inside the page, which copy buttons usually call. The app shows the text, and a press puts it into the message field.
-- **A Markdown document is not a page.** The app renders it like an answer, without a web view. For older apps the sandboxed view shows it as plain text.
+- **A Markdown document is not a page.** The app renders it like an answer, without a web view.
 - **HTML files in Files and in attachments** open in the same view (`features/page-view`, `server/internal/lockedpage`). The sandboxed view needs the hub. Without it the app offers to open the copy on the phone in another app.
 
 ## Pictures
@@ -29,14 +29,14 @@ The tab Artifacts of a session lists its pages, documents, pictures and sent fil
 - **How it is deleted:** somebody removes the star or deletes the session. In both cases the app says before what will be deleted.
 - **"Save to Files" creates an independent copy:** it stays when the session, its output or the star is deleted, does not follow new versions, and can be sent to a device. So a star keeps an item with its conversation, and Files keeps it permanently or sends it on. The menu of a row, a selection, an open page and a picture offer it. How the copy is created is described in [files.md](files.md#what-an-agent-made).
 - **Updates:** the event `agent.artifacts.updated` says that an item was added, reviewed or got a star. Other events of the session do not reload the lists.
-- **Messages to the owner:** the message about a finished agent contains what is new, such as "2 pages to review", and opens the tab. If something waits for hours, one silent message counts all waiting items, only during the day of the owner. The same items never cause a second message (`agents/artifacts_told.go`).
+- **Messages to the owner:** the message about a finished agent contains what is new, such as "2 pages to review", and opens the tab. When something waits for 4 hours, one silent message counts all waiting items and names up to three, between 9:00 and 21:00 in the time zone of the owner. The same items never cause a second message (`agents/artifacts_told.go`).
 
 ## Web pages that an agent runs
 
 An agent that builds a web page starts a server for it, such as `vite` on `localhost:5173`. The app shows the URL, and a press opens it in the browser of the current device.
 
 - **Servers are detected, not reported:** a port on which a process of this session listens, and whose URL appeared in the session.
-- **A proxy in the node** forwards requests to it, only for the device that opened it. The server sees requests from `localhost`. The proxy ends after 30 minutes without a request, 12 hours after somebody last opened it in the app, or with the session. A computer only has a few, and a new one closes the one that was unused for the longest time.
+- **A proxy in the node** forwards requests to it, only for the device that opened it. The server sees requests from `localhost`. [When it closes](../security-of-agents.md#web-pages-that-an-agent-runs). A computer only has a few, and a new one closes the one that was unused for the longest time.
 
 Some things do not work through the proxy, because the browser uses plain `http` and another URL than the server expects:
 

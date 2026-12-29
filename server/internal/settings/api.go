@@ -66,7 +66,7 @@ type UpdateSettingsInput struct {
 
 		AgentsSuggestMessages *bool `json:"agentsSuggestMessages,omitempty"`
 
-		ComputersApprove *bool `json:"computersApprove,omitempty" doc:"Only a phone or tablet that may approve can turn this on. Every device can turn it off"`
+		ComputersApprove *bool `json:"computersApprove,omitempty" doc:"Only a device that may trust computers can turn this on. Every device can turn it off"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`

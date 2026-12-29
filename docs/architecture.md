@@ -43,7 +43,6 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
 | [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |
 | [projects.md](architecture/projects.md) | projects, and agents that lead others |
-| [left-for-the-owner.md](architecture/left-for-the-owner.md) | what agents leave to the owner |
 | [operation.md](architecture/operation.md) | installation, backups and how the hub monitors itself |
 
 ## How a request travels

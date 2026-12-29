@@ -12,7 +12,7 @@ A project groups the sessions that work on the same thing, on any computer. The 
 
 ## The tools of a manager
 
-The node provides them as an MCP server on loopback (`node/agent/crew`), because Claude Code and Codex both support MCP. It only checks that the caller is its own agent and not a browser, and forwards the call to the hub. The hub knows from the node link which computer is calling, and authorizes the call.
+The node provides them as an MCP server on loopback (`node/agent/crew`), because Claude Code and Codex both support MCP. It only checks that the caller is its own agent and not a browser, and forwards the call to the hub. The hub knows from [the node link](node-link.md) which computer is calling, and authorizes the call.
 
 - **One agent alone is the normal case.** The main session of a project has these tools from its start, so that the owner can ask for workers at any time. Its instructions say to work alone until the owner asks for several agents, or while the project already has workers. This is an instruction to a model and not a barrier: a worker that starts without a wish is visible in the list, and can be stopped there.
 - **Only its own project,** and only where the owner allowed agents. A worker of another project does not exist for the manager.
@@ -30,4 +30,16 @@ The node provides them as an MCP server on loopback (`node/agent/crew`), because
 - **A worker on an offline computer** (`agents/crew_away.go`) is shown to the manager as one that cannot go on, with the time since then. When no other worker is busy, `wait_for_workers` returns at once and says so. The manager is not woken for it, because the worker continues by itself.
 - **Limits prevent loops:** 40 workers at the same time, and 30 starts and 60 messages per hour. A message of the owner to the manager resets the hourly limits.
 
-Every session that is not read-only can use the same server, for pages, pictures, files and [items that are left for the owner](left-for-the-owner.md), and for phones and devices if the owner allowed it.
+Every session that is not read-only can use the same server, for pages, pictures, files and [entries for the owner](#entries-for-the-owner), and for phones and devices if the owner allowed it.
+
+## Entries for the owner
+
+Agents often end with questions that can wait, things to try and things that only the owner can do. These are collected in one short list, per project and for all projects, instead of at the end of many long answers.
+
+- **Only an agent creates an entry,** with the tool `leave_for_owner`. Nothing is extracted from its text. An agent can access its own entries, a manager also those of its workers.
+- **An answer is sent as a message of the owner,** with the entry quoted above it. It uses the normal message queue, so it waits while the computer is offline. If the session cannot continue, the manager receives it.
+- **Without an answer** the owner can check an entry off, open it again, or postpone it. The agent gets no message about this, but sees it for a day when it lists its entries.
+- **The entry is closed in the same transaction that stores the message.** Of two simultaneous answers only one is sent. If the message is taken back, the entry is open again.
+- **An answer contains the `revision` that the owner has read,** so it never applies to a changed entry.
+- **There are no push messages.** The list only shows a counter.
+- **An entry belongs to its session** and is deleted with it.

@@ -15709,7 +15709,7 @@
             "type": "boolean"
           },
           "computersApprove": {
-            "description": "Only a phone or tablet that may approve can turn this on. Every device can turn it off",
+            "description": "Only a device that may trust computers can turn this on. Every device can turn it off",
             "type": "boolean"
           },
           "morningAt": {

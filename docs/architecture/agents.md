@@ -28,13 +28,13 @@ A session is one conversation with an agent in one folder of one computer. The h
 Codex begins the next turn by itself, some milliseconds after the last one. So the session stays "working" between two turns of a goal, and nobody gets a message after each of them. A stop that arrives between two turns stops the next one. After a stop the goal stays, and the next message continues it. A new goal starts with an ordinary turn, because only that carries a model or an approval policy that was chosen since.
 
 - **A stricter policy ends the program** when it is chosen at rest while a goal is active. The next message starts it again with that policy. Otherwise a turn that Codex begins by itself would still run with the looser one.
-- **[Going back](#going-back-to-an-earlier-message) to before the goal removes the goal,** for both agents. Their programs keep it. Codex would also begin a turn while it goes back, so the node pauses the goal first.
+- **[Going back](#going-back-to-an-earlier-message) to before the goal removes the goal,** for both agents. The programs themselves would keep it, so the node removes it. It pauses a goal of Codex first, because Codex would otherwise begin a turn in between.
 - **`/goal`, `/goal pause` and `/goal clear` begin no turn.** So they are no message to go back to.
 - **The goal stands at the top of the session** (`agents/goal.go`), with its state, what the agent said at its last check and a button that removes it. The hub stores it with the session. A goal that is reached or that ended leaves with the next turn, like a finished list of tasks.
 - **Codex reports its goal, Claude Code does not.** Its output only says that a goal was set or removed, and never that it was reached. Claude Code writes each check into the file of the conversation. So the node reads the new lines of that file half a second after each check, message about a goal and end of a turn (`claude_goals.go`).
-- **A goal without progress stops the agent** (`goal_pace.go`): after 8 turns in a row in which no step had a new command, new arguments or a new result, and after 100 turns in any case. Claude Code stops by itself after 9 checks without a tool, and Codex never does. The node interrupts the turn and leaves the goal in the program. So the next message continues it, and both numbers begin again. The owner gets one message, "Stopped, before it reached its goal".
+- **A goal without progress stops the agent** (`goal_pace.go`): after 8 turns in a row in which no step had a new command, new arguments or a new result, and after 100 turns in any case. Claude Code stops by itself after 9 checks without a tool, and Codex never does. The node interrupts the turn and leaves the goal in the program. So the next message continues it, and both numbers begin again. The owner gets one message, which says that the agent stopped before it reached its goal.
 - **A goal that a usage limit stopped** continues with the message that the hub sends after the reset. Codex keeps it as `usageLimited`, so the node sets it active again when that turn begins.
-- **`/goal` and `/compact` keep the wait for a reset.** They change nothing about the interrupted work, so the node reports the same reset again when they are done. If the program is not running any more, the hub tells the node about the wait at the start (`waitsUntil`). Every other message ends the wait, also `/goal pause` and `/goal clear`.
+- **While a session waits for a usage limit to reset, `/goal` and `/compact` do not end the wait,** because they do not touch the interrupted work. Every other message ends it, also `/goal pause` and `/goal clear`. If the program has exited, the hub tells the node about the wait at the next start (`waitsUntil`).
 - **Removing sends `/goal clear` to the agent.** Claude Code reads it at the end of its turn, and Codex at once. In a program that is not running, Codex would begin a turn before it reads the message, so the node clears the goal before it opens the conversation.
 
 ### A loop
@@ -44,9 +44,9 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **The node keeps the process** while the next round is less than an hour away.
 - **A round waits for the reset of a usage limit,** also when another agent took the task over and is done before it.
 - **One loop is stopped** with `DELETE /agent-sessions/{sessionId}/loops/{loopId}` (`agents/stopped_loops.go`). The hub keeps it as stopped, tells the node, and repeats that when the computer was away. A round that runs goes on to its end, and the one that it sets does not begin, also with other words.
-- **What was stopped stays stopped,** although Claude Code brings a loop with a fixed time back when its conversation goes on. The node gets the stopped ones with each start, refuses their rounds before the model is asked, and the next message asks the agent to remove them.
+- **A stopped loop stays stopped.** Claude Code would start a loop with a fixed time again when its conversation continues. So the node gets the list of stopped loops with each start and refuses their rounds, and the next message asks the agent to remove them.
 - **With the policy "read only" the hub begins every round.** Such a session has no hooks, so the node could neither report nor refuse a round. Its timers are off, and they are back when the policy changes again.
-- **A loop ends after 30 days, and when the login that gave the task may not use the hub any more.** The hub looks at that also while the program runs and begins the rounds itself, and tells the node.
+- **A loop ends after 30 days, after three failed rounds in a row, and when the login that gave the task may not use the hub any more.** The hub looks at that also while the program runs and begins the rounds itself, and tells the node.
 - **Stopping the session ends its loops,** also with "Stop all agents", which counts an idle session with a loop as one that goes on by itself.
 - **For Codex the hub runs the loop,** because Codex has no such command. The node reads `/loop 10m <prompt>` and `/loop <prompt> every 10 minutes`, with 10 minutes when no time is given (`codex_loop.go`). Codex gets only the prompt, and the hub begins each round, at most a minute late. The same prompt again changes the time of its loop. Rounds during a turn wait for its end, and missed ones are not made up.
 - **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
@@ -74,7 +74,7 @@ An allowance says how much a session may use before it stops: tokens, minutes of
 
 ### The suggested message
 
-Some seconds after an answer, Claude Code can suggest the next message of the owner in one line. The node enables this only if the switch in Settings > Agents is on and the installed version supports it. When the switch is turned off, the hub deletes the current suggestions and notifies running agents. Claude Code marks that request as internal, so a process that rejects it or keeps suggesting is stopped when it is idle, and the next message starts it again.
+Some seconds after an answer, Claude Code can suggest the next message of the owner in one line. The node enables this only if the switch **Suggest messages** in Settings > Agents is on and the installed version supports it. When the switch is turned off, the hub deletes the current suggestions and notifies running agents. Claude Code marks that request as internal, so a process that rejects it or keeps suggesting is stopped when it is idle, and the next message starts it again.
 
 - **Often there is no suggestion:** [after an error, near a usage limit, in plan mode or when the conversation is no longer cached](https://code.claude.com/docs/en/interactive-mode.md#prompt-suggestions). Codex does not support this.
 - **The hub stores it with the session** until the next turn begins. It is not an event of the timeline, causes no message and is not included in lists.
@@ -86,7 +86,7 @@ Some seconds after an answer, Claude Code can suggest the next message of the ow
 - **If nobody answers, the agent stops its turn.** It does not continue as if the request had been denied.
 - **An answer waits for an offline computer.** After a lost link the node sends each open request again with the same ID. The hub stores the answer with the request, which stays open, and returns it as the response. So the node needs no additional logic. If the request no longer exists by then, the answer is dropped and a message says so.
 - **An approval for the session** is stored by the node and applies to exactly the same command in the same folder.
-- **"Always" is a rule of the hub** (`agents/approval_rules.go`): one command, one folder of one repository, one computer, and the login that created it. The node sends the command, the URL of the repository and the relative path, and the hub approves the request if all of it matches. So a rule applies to Claude Code and Codex, in every clone and worktree on that computer. In a repository without a remote it only applies to that repository and its worktrees. `internal/commandline` parses the command line and defines which commands never get such a rule.
+- **Always allow creates a rule in the hub** (`agents/approval_rules.go`): one command, one folder of one repository, one computer, and the login that created it. The node sends the command, the URL of the repository and the relative path, and the hub approves the request if all of it matches. So a rule applies to Claude Code and Codex, in every clone and worktree on that computer. In a repository without a remote it only applies to that repository and its worktrees. `internal/commandline` parses the command line and defines which commands never get such a rule.
 - **Claude Code asks in two ways,** through a `PermissionRequest` hook and through its permission protocol on standard input and output. The node merges both, so a request causes one message. Only the protocol supports `AskUserQuestion` and `ExitPlanMode`.
 - **Codex** sends `item/tool/requestUserInput`, and ends a turn in its `plan` mode with an item of type `plan`.
 - **`auto` is the automatic mode of the agent itself,** and tsynapse has no own list of commands for it. The policy of a session is the requested mode. The mode that the agent actually uses is shown next to it.
@@ -99,14 +99,14 @@ Some seconds after an answer, Claude Code can suggest the next message of the ow
 - **Claude Code deletes a conversation after 30 days** (`cleanupPeriodDays`). The session then continues in a new one with a summary.
 - **Forking from an earlier answer** is only offered if the installed version supports it. Files are not reverted.
 - **The owner gets a message about an agent without progress,** once per turn.
-- **Retention:** output is deleted after 90 days, or after the time in the settings, also the beginning of a session that is still in use. A session is deleted a year after its last change, or after that time if it is longer. Pinned sessions are kept whole. After 14 days an output of more than 4,096 characters keeps its first and last 1,024, and the app shows how many are missing. With "Never" in the settings, all output is kept whole.
+- **Retention:** output is deleted after 90 days, or after the time in the settings, also the beginning of a session that is still in use. A session is deleted a year after its last change, or after that time if it is longer. Pinned sessions are kept whole, and a session with a [starred item](shown-pages.md#artifacts) stays in the list. After 14 days an output of more than 4,096 characters keeps its first and last 1,024, and the app shows how many are missing. With "Never" in the settings, all output is kept whole.
 
 ### Going back to an earlier message
 
 The owner can take the conversation back to just before one of their own messages, in the same session (`agents/rewind.go`, `agent.rewind`). The agent forgets this message and everything after it. The app puts the text into the message field.
 
 - **The programs do it themselves:** `rewind_conversation` of Claude Code from 2.1.357 on, `thread/revert` of Codex from 0.179.0 on. With an older one the provider does not offer `rewind`. The node ends the idle process of the session, does it in a short separate one, and the next message starts the agent as usual.
-- **Each message gets an ID that both programs keep** (`uuid`, `clientUserMessageId`), and the event of the prompt contains it. A message from before this feature has none, and one that reached the agent during a turn began no turn. The conversation cannot go back to those.
+- **Each message gets an ID that both programs keep** (`uuid`, `clientUserMessageId`), and the event of the prompt contains it. A message that reached the agent during a turn began no turn, so the conversation cannot go back to it.
 - **Nothing is deleted.** The session stores the ranges of events that the agent forgot (`rewound`), and the app folds each one into a line (`rewind/forgotten.ts`). A search result inside opens it. They can be read and searched, but no summary, second opinion, preview or new session uses them. Used tokens still count.
 - **Only an idle session without helpers and background tasks can go back.** Its open requests are closed, its notification is withdrawn, and it does not continue by itself after a usage limit. Workers that a manager started keep working.
 - **Claude Code cannot go back behind a point where it shortened its conversation.** The node looks for that in the file of the conversation before it starts. Claude Code only removes the newest message, so the node goes back step by step. If it fails in between, the hub stores how far it came.
@@ -126,7 +126,14 @@ The menu of a session opens a sheet, which reads the document with `GET /agent-s
 
 The node snapshots the folder into a private Git directory when a turn begins and when it ends, and compares both. So changes by commands are included, and ignored files are not. The repository of the owner is not modified. **Changes from other commits are excluded,** for example when the agent merged the main branch, and one line shows how many files this affects. For this Git computes the state of the folder without the work of the session, and the comparison uses that state. This needs Git 2.38, an older version shows everything. **The node never commits here:** the button for it sends a fixed message to the agent.
 
-**The last turn can be undone,** but only in a worktree, while the session is idle and nobody else writes there. In a worktree that somebody created manually, no other session may be open except a read-only one: the hub sends the folders of the open sessions, and the node checks them and that the folder is not the main worktree of a repository. Only files that the turn changed are restored, and only if nobody changed them afterwards. The app lists what is not restored: files over 5 MB, nested repositories, files that were replaced by something else, and files that a foreign commit changed. Commits always stay. **What somebody changes by hand while the agent works counts as the agent's,** and the page says so. In a slow repository the node [leaves out snapshots](../decisions/agents.md), and one that is taken more than a second after the turn began or ended comes too late. Then nobody can tell the agent's changes from those before or after the turn, so no file is restored, and the app gives the reason. Turns from before the node noted this count as such, too. The preview returns an ID of the state that it saw, and the confirmation only applies to exactly that state. An undo is a turn in the list, so it can be undone in the same way. The agent is told once that its files were restored, before the next message, unless that is a command such as `/compact`. The button is on the page of the changes, for the last turn and for everything.
+**The last turn can be undone,** with a button on the page of the changes.
+
+- **Where:** only in a worktree, while the session is idle and nobody else writes there. In a worktree that somebody created manually, no other session may be open except a read-only one. The hub sends the folders of the open sessions, and the node checks them and that the folder is not the main worktree of a repository.
+- **What is restored:** files that the turn changed, if nobody changed them afterwards. What somebody changes by hand while the agent works counts as the agent's, and the page says so.
+- **What stays:** commits, files over 5 MB, nested repositories, files that were replaced by something else, and files that a foreign commit changed. The app lists them.
+- **When nothing is restored:** when a snapshot is missing or was taken more than a second after the turn began or ended. Then nobody can tell the agent's changes from others. In a slow repository the node [leaves out snapshots](../decisions/agents.md). The app gives the reason.
+- **The confirmation only applies to the state that the preview showed.** An undo is a turn in the list, so it can be undone in the same way.
+- **The agent is told once** that its files were restored, before the next message, unless that is a command such as `/compact`.
 
 **A whole session can be undone too,** with the same rules, look and way back (`agent.takeAllBack`). It goes through all turns of the session, so what others changed between two turns stays. It is one turn in the list, and undoing that one brings everything back. The node keeps at most 50 turns. When it no longer has the first one, or when one turn has no snapshot at its beginning or its end, no file is restored, and the app gives the reason. The conversation stays, and the agent is told that all its work went back.
 
@@ -138,7 +145,7 @@ A session can have its own Git worktree in `.worktrees` of the agent folder. A w
 
 **Finished worktrees are deleted automatically,** until the owner disables that. The hub asks each node once a day. The node only returns a worktree if everything in it certainly exists elsewhere, nobody used it for a day, and an agent or tsynapse created it (`node/leftovers/done.go`). A worktree that a person created stays in the list and can be removed manually.
 
-If something cannot be read, the worktree does not count as finished. The response also contains the conversations of Claude Code and Codex that worked in the folder, because an agent that was idle for a week continues in the same place. The node searches their files for the path and only returns their IDs. **The hub then excludes each worktree of a session that is not archived:** one that works in it, or that had one of these conversations, also through a subagent. So a worktree is deleted when its work is finished and its session is archived or deleted.
+If something cannot be read, the worktree does not count as finished. **A worktree also stays as long as a session that is not archived worked in it,** also through a subagent, because an agent that was idle for a week continues in the same place. For this the node searches the files of Claude Code and Codex for the path, and returns only the IDs of the conversations. So a worktree is deleted when its work is finished and its session is archived or deleted.
 
 `agent.clearLeftover` removes one worktree and its branch, after it checked everything again. The node first writes the folder, the branch and the commit to `removed-worktrees.json`. So `agent.bringBackLeftover` can recreate the same worktree for 30 days. The page *Left by agents* lists what was removed in that time. After a day without a change it is removed again. On Windows nothing is removed automatically, because an open file would leave an incomplete folder.
 
@@ -154,7 +161,7 @@ On the page of a pull request the switch **Merge when ready** merges it later wi
 
 - **If a branch protection rule blocks the merge** and the repository allows auto-merge, `agent.mergePullRequestLater` enables that. GitHub then merges by its rules, also while the computer is off. `agent.mergePullRequestNever` disables it, also at the next poll after a check failed, a review requested changes or a review thread was opened.
 - **Otherwise the hub polls and merges** through the computer of the project, so this kind of merge needs the computer to be online. It polls more often while checks run, and not at all while no switch is on.
-- **Ready** (`waitsFor` in `agents/pull_merges.go`) means that no check, review, review thread or conflict blocks it, that nothing changed for some minutes, and that there are not fewer checks than before. Otherwise a push whose checks have not started yet would look finished.
+- **Ready** (`waitsFor` in `agents/pull_merges.go`) means that no check, review, review thread or conflict blocks it, that nothing changed for one minute, or for five while no check has appeared, and that there are not fewer checks than before. Otherwise a push whose checks have not started yet would look finished.
 
 The switch needs the permission **Comment and merge** for that computer, below the comments. It is not available for a project with its own merge command, because that command is only started manually, and for a repository with a merge queue. [What turns it off](../security-of-agents.md) is described with the other rules about GitHub.
 
@@ -174,15 +181,15 @@ A subagent has its own timeline, and the session has one event for it. Claude Co
 
 ### Questions without a project
 
-"Ask anything" starts a session in an empty folder of the node, without a project. The hub sorts the available agents by the usage left of their accounts, and the app shows the one that it will ask.
+"Ask anything" starts a session in an empty folder of the node, without a project. The agent that the owner chose comes first, then the others by the usage left of their accounts. The app shows the one that it will ask.
 
 ### The search in all sessions
 
-`GET /agent-search` finds sessions by their title, folder, branch and computer, and by what was said in them, and gives back the sentence with the words. A press opens the session there. A project, an agent, a computer and a time narrow it down, also without words, and stay in the address of the page. **The time counts twice:** the session was there during that time, and the words were said in it. A title has no time of its own. The computers are only asked for [their conversations](#conversations-that-a-computer-keeps) when no project, agent or time is chosen, because they do not know these. The output of tools is not searched. [What it costs](../decisions/agents.md) is measured.
+`GET /agent-search` finds sessions by their title, folder, branch and computer, and by what was said in them, and gives back the sentence with the words. A press opens the session there. A project, an agent, a computer and a time narrow it down, also without words, and stay in the address of the page. **The time counts twice:** the session was there during that time, and the words were said in it. A title has no time of its own. The computers are only asked for [their conversations](#conversations-that-a-computer-keeps) when no project, agent or time is chosen, because they do not know these. The output of tools is not searched.
 
 ### Conversations that a computer keeps
 
-Claude Code and Codex store every conversation in files, also those from an ordinary terminal. The search on the page Agents asks each computer that is online, and the node reads the files on demand (`node/agent/conversations`). It has no index: 1.3 GB take a few seconds, and nothing runs between searches.
+Claude Code and Codex store every conversation in files, also those from an ordinary terminal. The search on the page Agents asks each computer that is online, and the node reads the files on demand (`node/agent/conversations`). It has no index, so a large history takes a few seconds, and nothing runs between searches.
 
 - **The app shows them below the sessions,** grouped by computer, and opens one at the words that were found. Conversations of sessions stay on the page of the session.
 - **The files are only read,** the newest first. After 9 seconds the node returns its results and says that there are more.
@@ -200,7 +207,13 @@ Another agent, or a new session of the same one, reviews a plan, an answer or ev
 
 ### Ending an agent
 
-The whole process tree is terminated: the OS session in which the agent was started, everything that its descendants started, and all processes that still have the marker of the agent in their environment. On Windows a job object contains the tree and terminates it as one. On macOS each environment has to be read with a separate call, and that of a protected process is hidden. So there the node records the processes while they start, and only reads the marker of a process when its parent has exited, or when it ends the agent. A process is only missed if it creates its own OS session, its parent exits within a few milliseconds, and its environment is empty, or hidden on a Mac.
+The whole process tree is terminated.
+
+- **Linux:** the OS session in which the agent was started, everything that its descendants started, and all processes that still have the marker of the agent in their environment.
+- **macOS:** the same, but reading an environment is slow there, and that of a protected process is hidden. So the node records the processes while they start, and reads the marker only when a parent has exited or when it ends the agent.
+- **Windows:** a job object contains the tree and terminates it as one.
+
+A process is only missed if it creates its own OS session, its parent exits within a few milliseconds, and its environment is empty, or hidden on a Mac.
 
 ## When Claude Code or Codex change
 
@@ -226,7 +239,7 @@ The numbers come from the conversation files on the computer. The stream does no
 
 Claude Code writes one request in one or more lines with the same ID, so it is counted once. Codex includes the cache in its input, Claude Code does not, so the node subtracts it. `node/agent/tokens` has the files and the fields.
 
-The short number excludes cache reads, about 96 % of all tokens: with them the number would show how long a conversation is, not how much work was done. No price is shown, because with a subscription it would look like a bill.
+The short number excludes cache reads, which are most of all tokens: with them the number would show how long a conversation is, not how much work was done. No price is shown, because with a subscription it would look like a bill.
 
 The device sends its time zone, so that a day begins at its own midnight. The app loads the charts on demand.
 

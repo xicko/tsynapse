@@ -11340,7 +11340,7 @@ export interface components {
       readonly clipboardPictures?: boolean;
       readonly clipboardPicturesByThemselves?: boolean;
       readonly clipboardShared?: boolean;
-      /** @description Only a phone or tablet that may approve can turn this on. Every device can turn it off */
+      /** @description Only a device that may trust computers can turn this on. Every device can turn it off */
       readonly computersApprove?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
