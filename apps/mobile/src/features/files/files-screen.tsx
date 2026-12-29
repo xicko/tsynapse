@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Download, Folder, FolderSync, Inbox, Send } from '@tamagui/lucide-icons';
+import { Folder, FolderSync, FolderTree, Inbox, Send } from '@tamagui/lucide-icons';
 import { PageTabs, type PageTab } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -11,6 +11,8 @@ import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { useFolders } from '@/features/folders/folder-queries';
 import { useTellPart } from '@/features/agents/overview/part-on-screen';
+import { BrowseTab } from '@/features/explorer/browse-tab';
+import { useHosts } from '@/features/explorer/hosts';
 import { FoldersTab } from '@/features/folders/folders-tab';
 import { isMissing } from '@/hub/is-missing';
 import { useShownItem } from '@/navigation/details/shown-item';
@@ -29,16 +31,16 @@ import { useTransfers } from './transfers/use-transfers';
 import { useChosenEntries } from './use-chosen-entries';
 import { openEntry } from './use-entry-menu';
 
-function useFilesTabs(newArrivals: number): readonly PageTab<FilesTabName>[] {
+function useFilesTabs(newArrivals: number, browses: boolean): readonly PageTab<FilesTabName>[] {
   const sending = underWay(useTransfers()).filter(({ record }) => record.kind === 'upload').length;
   const syncsFolders = !isMissing(useFolders().error);
-  const arrived = downloadStore
-    ? ({ name: 'arrived', label: t`Arrived`, icon: Inbox, count: newArrivals } as const)
-    : ({ name: 'arrived', label: t`Downloads`, icon: Download } as const);
+  const arrived = { name: 'arrived', label: t`Arrived`, icon: Inbox, count: newArrivals } as const;
+  const browse = { name: 'browse', label: t`Browse`, icon: FolderTree } as const;
   const folders = { name: 'folders', label: t`Synced folders`, icon: FolderSync } as const;
   return [
     { name: 'files', label: t`Files`, icon: Folder },
-    ...(fetchesHere() ? [arrived] : []),
+    ...(browses ? [browse] : []),
+    ...(downloadStore ? [arrived] : []),
     { name: 'sent', label: t`Sent`, icon: Send, count: sending },
     ...(syncsFolders ? [folders] : []),
   ];
@@ -59,7 +61,9 @@ export function FilesScreen() {
   const chosen = useChosenEntries(files.data, shown);
   const transfers = useTransfers();
   const newArrivals = useNewArrivals(transfers);
-  const tabs = useFilesTabs(newArrivals);
+  const { hosts, areAsked, hasSome } = useHosts();
+  const browses = hasSome || (areAsked && textIn(address, 'tab') === 'browse');
+  const tabs = useFilesTabs(newArrivals, browses);
   const [tab, setTab] = useTabInAddress<FilesTabName>([
     'files',
     ...tabs.slice(1).map(({ name }) => name),
@@ -92,6 +96,8 @@ export function FilesScreen() {
             onOrder={setOrder}
             onTab={setTab}
           />
+        ) : tab === 'browse' ? (
+          <BrowseTab hosts={hosts} areAsked={areAsked} />
         ) : tab === 'arrived' ? (
           <ArrivedTab />
         ) : tab === 'sent' ? (

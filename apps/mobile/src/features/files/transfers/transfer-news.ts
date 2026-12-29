@@ -3,7 +3,7 @@ import { percentOf } from '../file-facts';
 import { needsHelp } from './group-text';
 import { hasProblem, isRunning, type Transfer } from './transfer';
 
-export type FilesTabName = 'files' | 'arrived' | 'sent' | 'folders';
+export type FilesTabName = 'files' | 'browse' | 'arrived' | 'sent' | 'folders';
 
 export type News = {
   readonly tab: Extract<FilesTabName, 'arrived' | 'sent'>;

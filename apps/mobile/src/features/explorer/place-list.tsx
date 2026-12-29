@@ -1,0 +1,107 @@
+import { t } from '@lingui/core/macro';
+import { Group, ProgressBar, Row, Section } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
+import { View, YStack } from 'tamagui';
+
+import { QueryView } from '@/queries/query-view';
+
+import { usePlaces } from './explorer-queries';
+import type { Host, Hosts } from './hosts';
+import { factsOfPlace, hasFault, nameOfPlace, placeIcons, usedOf } from './place-words';
+import type { Place } from './provider';
+import type { Spot } from './spot';
+
+type PlaceRowProps = {
+  readonly place: Place;
+  readonly shown: boolean | undefined;
+  readonly onPress: () => void;
+};
+
+function PlaceRow({ place, shown, onPress }: PlaceRowProps) {
+  const name = nameOfPlace(place);
+  const used = usedOf(place);
+  const facts = factsOfPlace(place);
+  const isFaulty = hasFault(place);
+  return (
+    <Row
+      title={name}
+      titleLines={1}
+      icon={placeIcons[place.kind]}
+      detail={isFaulty ? undefined : facts}
+      problem={isFaulty ? facts : undefined}
+      detailLines={1}
+      shown={shown}
+      trailing={null}
+      onPress={onPress}
+    >
+      {used === undefined ? null : (
+        <View pt="$1.5">
+          <ProgressBar thin tone="quiet" label={t`Used space of ${name}`} percent={used} />
+        </View>
+      )}
+    </Row>
+  );
+}
+
+type PlacesProps = {
+  readonly at: Spot | undefined;
+  readonly onOpen: (spot: Spot) => void;
+};
+
+export const nameOfHost = ({ name }: Pick<Host, 'name'>) => name ?? t`This phone`;
+
+function PlacesOf({ host, at, onOpen }: PlacesProps & { readonly host: Host }) {
+  const { deviceId } = host;
+  return (
+    <Section label={nameOfHost(host)}>
+      <QueryView
+        query={usePlaces(deviceId)}
+        fits="content"
+        loading={t`Looking for its places…`}
+        shape={<SkeletonGroup icon rows={3} />}
+        failed={t`Could not read its places`}
+      >
+        {(places) => (
+          <Group>
+            {places.map((place) => (
+              <PlaceRow
+                key={place.id}
+                place={place}
+                shown={at && at.deviceId === deviceId && at.placeId === place.id}
+                onPress={() => onOpen({ deviceId, placeId: place.id, path: '' })}
+              />
+            ))}
+          </Group>
+        )}
+      </QueryView>
+    </Section>
+  );
+}
+
+type PlaceListProps = PlacesProps & { readonly hosts: Hosts };
+
+export function PlaceList({ hosts: { open, away }, at, onOpen }: PlaceListProps) {
+  return (
+    <YStack gap="$4">
+      {open.map((host) => (
+        <PlacesOf key={host.deviceId} host={host} at={at} onOpen={onOpen} />
+      ))}
+      {away.length > 0 ? (
+        <Section label={t`Not connected`}>
+          <Group>
+            {away.map((host) => (
+              <Row
+                key={host.deviceId}
+                title={nameOfHost(host)}
+                icon="computer"
+                disabled
+                trailing={null}
+                onPress={() => undefined}
+              />
+            ))}
+          </Group>
+        </Section>
+      ) : null}
+    </YStack>
+  );
+}

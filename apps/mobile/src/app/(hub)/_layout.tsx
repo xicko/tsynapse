@@ -15,6 +15,7 @@ import { WaysToSend } from '@/features/clipboard/ways-to-send';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
+import { allPlaces, folderIdOf } from '@/features/explorer/spot';
 import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
@@ -77,6 +78,10 @@ function BackToAgents() {
 
 function BackToFiles() {
   return <BackOrTo fallback="/storage" />;
+}
+
+function BackToPlaces() {
+  return <BackOrTo fallback={allPlaces()} />;
 }
 
 function BackToNotifications() {
@@ -165,6 +170,11 @@ function HubPages() {
       <Stack.Screen
         name="storage/pages/[fileId]"
         options={{ title: t`Page`, headerLeft: BackToFiles }}
+      />
+      <Stack.Screen
+        name="storage/browse"
+        dangerouslySingular={folderIdOf}
+        options={{ title: t`Files`, headerLeft: BackToPlaces }}
       />
       <Stack.Screen
         name="notifications/blocked"

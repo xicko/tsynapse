@@ -13,6 +13,7 @@ import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { PlaceSheet } from '@/features/devices/place-sheet';
 import { PresenceSheet } from '@/features/devices/presence-sheet';
+import { EntrySheet } from '@/features/explorer/entry-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { FoundFileSheet } from '@/features/files/search/found-file-sheet';
 import { GroupSheet } from '@/features/files/group-sheet';
@@ -84,6 +85,7 @@ export const sheets = {
   'connection-sheet': ConnectionSheet,
   'device-name-sheet': DeviceNameSheet,
   'explained-sheet': ExplainedSheet,
+  'entry-sheet': EntrySheet,
   'file-sheet': FileSheet,
   'folder-sheet': FolderSheet,
   'fork-sheet': ForkSheet,

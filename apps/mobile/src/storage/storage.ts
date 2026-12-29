@@ -43,4 +43,5 @@ export const storageKeys = {
   lastFileTarget: 'last-file-target',
   seenArrivals: 'seen-arrivals',
   pinsExplained: 'pins-explained',
+  explorerLook: 'explorer-look',
 } as const;

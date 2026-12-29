@@ -76,6 +76,11 @@ export function daysBetween(time: Date, now: number): number {
   return Math.round((to - from) / day);
 }
 
+export function clockOrDay(at: string, now: number): string {
+  const time = new Date(at);
+  return daysBetween(time, now) === 0 ? clockOf(time) : dateOf(time, now);
+}
+
 export function dayName(at: string, now: number): string {
   const time = new Date(at);
   const past = daysBetween(time, now);
