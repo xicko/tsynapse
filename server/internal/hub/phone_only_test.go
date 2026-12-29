@@ -25,11 +25,11 @@ var openToComputers = map[string][]string{
 	"it says no, stops, ends or deletes": {
 		"cancel-upload", "clear-file-arrivals", "close-agent-site", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
 		"delete-bark", "delete-clip", "delete-clips", "delete-file", "delete-file-group", "delete-files", "delete-job", "delete-note", "delete-notification",
-		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-consent", "end-tmux-session", "forbid-test-phone",
-		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
-		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-explorer-server", "remove-folder", "remove-node", "remove-notifications",
-		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-explorer-job", "stop-job-run", "stop-ringing",
-		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "unpin-clip",
+		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-tmux-session", "forbid-test-phone",
+		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "lock-device-app", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
+		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-folder", "remove-node", "remove-notifications",
+		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-job-run", "stop-ringing",
+		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "take-device-access", "unpin-clip",
 		"withdraw-file-offer", "withdraw-node",
 	},
 	"a message to an agent, which keeps its policy": {
@@ -57,7 +57,7 @@ var openToComputers = map[string][]string{
 		"tell-terminal-agent", "test-push", "wake-device", "write-package-file",
 	},
 	"it uploads, reports or arranges": {
-		"append-upload", "change-agent-artifact", "change-agent-session", "change-agent-todo", "change-terminal", "check-agent-accounts",
+		"answer-device-app-lock", "append-upload", "change-agent-artifact", "change-agent-session", "change-agent-todo", "change-terminal", "check-agent-accounts",
 		"choose-notification-summary-app", "create-backup", "create-notification-rule", "create-tag", "create-upload", "give-app-to-all", "introduce-upload",
 		"leave-off", "note-received", "put-activity", "put-bark", "put-file-thumbnail", "put-push-token", "report-adb-port", "report-app-run",
 		"report-battery", "report-delivery", "report-facts", "report-neighbours", "report-phone-state", "review-agent-artifacts", "see-agent-session",
