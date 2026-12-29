@@ -4665,7 +4665,7 @@
             "type": "integer"
           },
           "turn": {
-            "description": "The number of the last turn",
+            "description": "The number of the turn that is taken back, or of the first one of several",
             "format": "int64",
             "type": "integer"
           },
@@ -21348,6 +21348,112 @@
           }
         },
         "summary": "Stop an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/take-all-back": {
+      "get": {
+        "operationId": "look-at-agent-take-all-back",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTakeBack"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look at what would change when all turns of an agent are taken back",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "take-back-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTakeBack"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put the files in the worktree of an agent back as they were before its first turn. Commits stay, and what somebody else changed between the turns",
         "tags": [
           "agents"
         ]

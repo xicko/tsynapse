@@ -117,7 +117,7 @@ test('files that changed since the look are shown again before anything happens'
   fireEvent.press(await button('Undo'));
   expect(await screen.findByText(/^The files have changed since/)).toBeOnTheScreen();
   expect(screen.getByText('1 file changes')).toBeOnTheScreen();
-  expect(screen.getByText('Changed again after the turn · src')).toBeOnTheScreen();
+  expect(screen.getByText('Changed again afterwards · src')).toBeOnTheScreen();
   fireEvent.press(await button('Undo'));
   expect(await screen.findByText('The changes of turn 2 were undone')).toBeOnTheScreen();
   expect(sent()).toHaveLength(2);
@@ -197,4 +197,31 @@ test('a computer with an older version is named', async () => {
   await openChanges();
   fireEvent.press(await button('Undo turn 2'));
   expect(await screen.findByText(/needs an update$/)).toBeOnTheScreen();
+});
+
+test('a whole session is undone after a look, and comes back as one', async () => {
+  const whole = '/agent-sessions/{sessionId}/take-all-back';
+  shown = look({ turn: 1 });
+  hub.answer('get', path, () => look({ obstacle: 'nothing', files: [] }));
+  hub.answer('get', whole, () => shown);
+  hub.answer('post', whole, () => {
+    const back = turn(3, { prompt: '', takesBack: 1, takesBackLast: 2 });
+    list = { ...list, items: [...list.items, back] };
+    return { ...shown, takenBack: true };
+  });
+  await openChanges();
+  fireEvent.press(await button('Undo the whole session'));
+  expect(await screen.findByText('2 files change')).toBeOnTheScreen();
+  fireEvent.press(await button('Undo'));
+  expect(await screen.findByText('All changes of the session were undone')).toBeOnTheScreen();
+  await sheetToClose('Undo the whole session');
+  expect(await button('Bring turns 1 to 2 back')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Undo the whole session' })).toBeNull();
+});
+
+test('one turn is not offered as a whole session', async () => {
+  list = { ...list, items: [turn(1)] };
+  await openChanges();
+  await button('Undo turn 1');
+  expect(screen.queryByRole('button', { name: 'Undo the whole session' })).toBeNull();
 });

@@ -40,7 +40,7 @@ type LookProps = TakeBackRequest & { readonly look: AgentTakeBack };
 
 function Look({ sessionId, step, look }: LookProps) {
   const open = useStillShown();
-  const { mutateOnce, isPending, data, error } = useTakeTurnBack(sessionId);
+  const { mutateOnce, isPending, data, error } = useTakeTurnBack(sessionId, step.whole === true);
   const words = wordsFor(step);
   const { obstacle, state, turn } = look;
   const isAnother = !obstacle && turn !== step.turn;
@@ -93,7 +93,7 @@ function Look({ sessionId, step, look }: LookProps) {
 }
 
 function TakeBackBody(request: TakeBackRequest) {
-  const query = useTakeBackLook(request.sessionId);
+  const query = useTakeBackLook(request.sessionId, request.step.whole === true);
   const older = query.data ? undefined : whoIsOlder(query.error);
   if (older) return <NeedsUpdate computer={older === 'computer' ? request.computer : undefined} />;
   return (

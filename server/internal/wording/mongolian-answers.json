@@ -568,6 +568,7 @@
   "take a picture": "зураг авах",
   "take back a turn": "ээлжийг буцаах",
   "take back a turn in a worktree that somebody made by hand": "хүний гараар үүсгэсэн worktree дэх ээлжийг буцаах",
+  "take back a whole session": "session-ийг бүхэлд нь буцаах",
   "take pictures and files": "зураг, файл авах",
   "take pictures and files in an answer": "хариунд зураг, файл авах",
   "takeover must be true or false": "takeover нь true эсвэл false байх ёстой",

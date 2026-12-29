@@ -2,7 +2,10 @@ package nodelink
 
 import "time"
 
-const MethodAgentTakeBack = "agent.takeBack"
+const (
+	MethodAgentTakeBack    = "agent.takeBack"
+	MethodAgentTakeAllBack = "agent.takeAllBack"
+)
 
 const (
 	ObstacleNoWorktree = "no_worktree"

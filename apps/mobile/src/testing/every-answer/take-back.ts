@@ -29,5 +29,6 @@ const rewind: AgentRewind = { rewound: false, messages: 2, files: look };
 
 export const takeBackAnswers = {
   '/agent-sessions/{sessionId}/take-back': look,
+  '/agent-sessions/{sessionId}/take-all-back': { ...look, turn: 1 },
   '/agent-sessions/{sessionId}/rewinds/{sequence}': rewind,
 };

@@ -23,8 +23,18 @@ func (b *bench) takeBack(sessionID, state string) nodelink.AgentTakeBack {
 
 func (b *bench) askToTakeBack(asked nodelink.AgentTakeBackAsk) nodelink.AgentTakeBack {
 	b.t.Helper()
+	return b.askBy(nodelink.MethodAgentTakeBack, asked)
+}
+
+func (b *bench) takeAllBack(sessionID, state string) nodelink.AgentTakeBack {
+	b.t.Helper()
+	return b.askBy(nodelink.MethodAgentTakeAllBack, nodelink.AgentTakeBackAsk{SessionID: sessionID, State: state})
+}
+
+func (b *bench) askBy(method string, asked nodelink.AgentTakeBackAsk) nodelink.AgentTakeBack {
+	b.t.Helper()
 	var answer nodelink.AgentTakeBack
-	if err := b.call(nodelink.MethodAgentTakeBack, asked, &answer); err != nil {
+	if err := b.call(method, asked, &answer); err != nil {
 		b.t.Fatal(err)
 	}
 	return answer
@@ -267,7 +277,7 @@ func TestTheAgentHearsOnceThatItsFilesWentBack(t *testing.T) {
 				if !slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return event.Kind == "prompt" && event.Text == text }) {
 					t.Fatalf("the owner does not see %q as it was written", text)
 				}
-				return strings.Count(said(events, "message"), takenBackPreface)
+				return strings.Count(said(events, "message"), turnTakenBack)
 			}
 			b.turnsEnd(id, 1)
 			toggle()
@@ -301,7 +311,7 @@ func TestALaterRunHearsThatItsFilesWentBack(t *testing.T) {
 	request.Run, request.Prompt, request.LastEvent = 2, "recall", 100
 	b.start(request)
 	b.turnsEnd(id, 3)
-	if answers := said(b.hub.received(id), "message"); !strings.Contains(answers, takenBackPreface) {
+	if answers := said(b.hub.received(id), "message"); !strings.Contains(answers, turnTakenBack) {
 		t.Fatalf("the agent recalls %q", answers)
 	}
 }

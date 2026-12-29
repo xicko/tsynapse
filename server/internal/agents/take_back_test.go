@@ -143,14 +143,41 @@ func TestAWorktreeMadeByHandCountsWhenNobodyElseIsThere(t *testing.T) {
 	}
 }
 
-func TestAnOlderComputerTakesNoTurnBack(t *testing.T) {
+func TestAnOlderComputerTakesNothingBack(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	id := b.restingApart()
-	b.answerWith(nodelink.MethodAgentTakeBack, nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown"))
-	response := b.phone.Get("/agent-sessions/" + id + "/take-back")
-	coretest.WantStatus(t, response.Code, http.StatusConflict)
-	if problem := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes()); problem.Type != "urn:tsynapse:"+olderNode || !strings.Contains(problem.Detail, "take back a turn") {
-		t.Fatalf("the problem is %+v", problem)
+	unknown := nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown")
+	b.answerWith(nodelink.MethodAgentTakeBack, nil, unknown)
+	b.answerWith(nodelink.MethodAgentTakeAllBack, nil, unknown)
+	for path, wanted := range map[string]string{"/take-back": "take back a turn", "/take-all-back": "take back a whole session"} {
+		response := b.phone.Get("/agent-sessions/" + id + path)
+		coretest.WantStatus(t, response.Code, http.StatusConflict)
+		if problem := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes()); problem.Type != "urn:tsynapse:"+olderNode || !strings.Contains(problem.Detail, wanted) {
+			t.Fatalf("the problem is %+v", problem)
+		}
+	}
+}
+
+func TestAWholeSessionIsTakenBackAfterALook(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.restingApart()
+	b.answerWith(nodelink.MethodAgentTakeBack, nil, nodelink.Errorf(nodelink.CodeInternal, "only the last turn"))
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentTakeAllBack] = func(_ string, parameters any) (any, error) {
+		request, _ := parameters.(nodelink.AgentTakeBackAsk)
+		return nodelink.AgentTakeBack{Done: request.State == "3.a.b", State: "3.a.b", Turn: 1}, nil
+	}
+	path := "/agent-sessions/" + id + "/take-all-back"
+	response := b.phone.Get(path)
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	look := coretest.Decode[AgentTakeBack](t, response.Body.Bytes())
+	response = b.phone.Post(path, map[string]any{"state": look.State})
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if done := coretest.Decode[AgentTakeBack](t, response.Body.Bytes()); look.TakenBack || !done.TakenBack {
+		t.Fatalf("the look gives %+v and the taking back %+v", look, done)
+	}
+	if !slices.Contains(b.fixture.Audit.Entries(), coretest.AuditEntry{Action: takeAllBackAction, Target: id, Outcome: core.Succeeded}) {
+		t.Fatal("the audit log does not name the taking back")
 	}
 }

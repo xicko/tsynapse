@@ -8,7 +8,7 @@ import { isRunning } from '../overview/arrange-sessions';
 import { rootOf, type Root } from './what-was-taken-back';
 
 type Told = { readonly title: string; readonly message: string };
-export type NextStep = Root & { readonly turn: number };
+export type NextStep = Root & { readonly turn: number; readonly whole?: boolean };
 
 export function nextStep(
   session: AgentSession,
@@ -22,13 +22,35 @@ export function nextStep(
   return isShown ? { turn: last.number, ...rootOf(last, turns) } : undefined;
 }
 
+export function wholeStep(
+  session: AgentSession,
+  turns: readonly AgentTurn[],
+  range: Range,
+): NextStep | undefined {
+  const step = range.name === 'everything' ? nextStep(session, turns, range) : undefined;
+  const [first] = turns;
+  const own = turns.filter(({ takesBack }) => !takesBack);
+  const { takesBack = 0, takesBackLast = 0 } = turns.at(-1) ?? {};
+  const isBack = takesBack === first?.number && takesBackLast > takesBack;
+  if (!step || !first || own.length < 2 || isBack) return undefined;
+  return { turn: first.number, name: '', isGone: false, whole: true };
+}
+
 export function worksApart({ worktree }: AgentSession, inWorktree: boolean): boolean {
   return worktree ? worktree.directory !== undefined && !worktree.removed : inWorktree;
 }
 
 export const whyNot = t`A turn can only be undone in a Git worktree, not in the main folder of a repository.`;
 
-export function wordsFor({ name, isGone }: NextStep) {
+export function wordsFor({ name, isGone, whole = false }: NextStep) {
+  if (whole) {
+    return {
+      title: t`Undo the whole session`,
+      wayBack: t`You can bring it back the same way.`,
+      submit: t`Undo`,
+      done: t`All changes of the session were undone`,
+    };
+  }
   return isGone
     ? {
         title: t`Bring ${name} back`,
@@ -63,11 +85,11 @@ const told: Readonly<Record<OwnObstacle, Told>> = {
   no_turn: { title: t`There is no turn yet`, message: t`The agent has changed nothing here.` },
   nothing: {
     title: t`There is nothing to undo`,
-    message: t`The files are as they were before this turn, apart from those that stay.`,
+    message: t`The files are as they were before, apart from those that stay.`,
   },
   state_gone: {
     title: t`The old files are missing`,
-    message: t`The computer no longer has everything that this turn replaced.`,
+    message: t`The computer no longer has everything that was replaced.`,
   },
   moving: {
     title: t`The files change all the time`,
@@ -92,7 +114,7 @@ export function whyItStays(obstacle: NonNullable<AgentTakeBack['obstacle']>): To
 export const reasons: Readonly<Record<AgentTakeBack['stays'][number]['reason'], string>> = {
   large: t`Too large to be kept`,
   nested: t`In a repository of its own`,
-  changed_later: t`Changed again after the turn`,
+  changed_later: t`Changed again afterwards`,
   in_the_way: t`Something else is at its place`,
 };
 

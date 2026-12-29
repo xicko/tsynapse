@@ -2989,6 +2989,10 @@ msgstr "Бүх агент түр зогссон"
 msgid "All changes during {during}, {times}, also yours. Press a line to comment on it."
 msgstr "{during} ({times}) хугацаанд гарсан бүх өөрчлөлт, таных ч орно. Сэтгэгдэл бичихийн тулд мөр дээр дарна уу."
 
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "All changes of the session were undone"
+msgstr "Session-ийн бүх өөрчлөлт арилсан"
+
 #: apps/mobile/src/features/agents/changes/range-text.ts
 msgid "All changes since {from}, also yours. Press a line to comment on it."
 msgstr "{from} үеэс хойших бүх өөрчлөлт, таных ч орно. Сэтгэгдэл бичихийн тулд мөр дээр дарна уу."
@@ -4505,8 +4509,8 @@ msgid "Changed a file"
 msgstr "Файл өөрчилсөн"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "Changed again after the turn"
-msgstr "Ээлжийн дараа дахин өөрчлөгдсөн"
+msgid "Changed again afterwards"
+msgstr "Дараа нь дахин өөрчлөгдсөн"
 
 #: apps/mobile/src/features/agents/changes/range-text.ts
 msgid "Changed nothing · {time}"
@@ -17205,8 +17209,8 @@ msgid "The computer is on"
 msgstr "Компьютер асаалттай"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "The computer no longer has everything that this turn replaced."
-msgstr "Энэ ээлжийн сольсон зүйлсийн зарим нь компьютерт байхгүй болсон."
+msgid "The computer no longer has everything that was replaced."
+msgstr "Сольсон зүйлсийн зарим нь компьютерт байхгүй болсон."
 
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "The computer that reaches {computer} is offline, the live view waits for it"
@@ -17269,8 +17273,8 @@ msgid "The file is there, but this account may not run it. Check its permissions
 msgstr "Файл байгаа ч энэ хэрэглэгч ажиллуулах эрхгүй. Файлын эрхийг шалгана уу."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "The files are as they were before this turn, apart from those that stay."
-msgstr "Үлдэх файлуудаас бусад нь энэ ээлжийн өмнөх шигээ байна."
+msgid "The files are as they were before, apart from those that stay."
+msgstr "Үлдэх файлуудаас бусад нь өмнөх шигээ байна."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "The files change all the time"
@@ -19778,6 +19782,10 @@ msgstr "Буцаах"
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Undo {name}"
 msgstr "{name}ийг буцаах"
+
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "Undo the whole session"
+msgstr "Session-ийг бүхэлд нь буцаах"
 
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/remote/apps-card.tsx

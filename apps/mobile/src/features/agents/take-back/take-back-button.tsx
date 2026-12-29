@@ -4,7 +4,7 @@ import { Button, Text } from '@tsynapse/ui';
 import type { Range } from '../changes/ranges';
 
 import { openTakeBack } from './take-back-sheet';
-import { nextStep, whyNot, wordsFor, worksApart } from './take-back-text';
+import { nextStep, wholeStep, whyNot, wordsFor, worksApart } from './take-back-text';
 
 type TakeBackProps = {
   readonly session: AgentSession;
@@ -15,17 +15,20 @@ type TakeBackProps = {
 };
 
 export function TakeBackButton({ session, computer, turns, inWorktree, range }: TakeBackProps) {
-  const step = worksApart(session, inWorktree) ? nextStep(session, turns, range) : undefined;
-  if (!step) return null;
-  return (
-    <Button
-      look="outline"
-      aria-haspopup="dialog"
-      onPress={() => openTakeBack({ sessionId: session.id, computer, step })}
-    >
-      {wordsFor(step).title}
-    </Button>
-  );
+  if (!worksApart(session, inWorktree)) return null;
+  const steps = [nextStep(session, turns, range), wholeStep(session, turns, range)];
+  return steps
+    .filter((step) => step !== undefined)
+    .map((step) => (
+      <Button
+        key={step.whole ? 'whole' : 'turn'}
+        look="outline"
+        aria-haspopup="dialog"
+        onPress={() => openTakeBack({ sessionId: session.id, computer, step })}
+      >
+        {wordsFor(step).title}
+      </Button>
+    ));
 }
 
 type WhyNotProps = Omit<TakeBackProps, 'computer'>;

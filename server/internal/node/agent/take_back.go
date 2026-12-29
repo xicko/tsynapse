@@ -17,9 +17,11 @@ import (
 const (
 	returnPatience = 2 * time.Minute
 	staysListed    = 50
+	firstTurn      = 1
 
-	takenBackPreface = "The owner took back what your last turn changed, so the files in this folder are as they were before it. " +
-		"Commits stayed, and so did files that something changed again afterwards, or that came with commits made elsewhere, for example from the main branch. " +
+	turnTakenBack = "The owner took back what your last turn changed, so the files in this folder are as they were before it. "
+	allTakenBack  = "The owner took back everything that you changed in this session, so the files in this folder are as they were before your first turn. "
+	whatStayed    = "Commits stayed, and so did files that something changed again afterwards, or that came with commits made elsewhere, for example from the main branch. " +
 		"Read a file again before you rely on it, and make these changes again only when you are asked to."
 )
 
@@ -41,6 +43,14 @@ var (
 )
 
 func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	return e.takeBackBy(ctx, body, (*notes).takeBack)
+}
+
+func (e *Executor) takeAllBack(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	return e.takeBackBy(ctx, body, (*notes).takeAllBack)
+}
+
+func (e *Executor) takeBackBy(ctx context.Context, body json.RawMessage, work func(noted *notes, ctx context.Context, state string) (nodelink.AgentTakeBack, error)) (any, error) {
 	var asked nodelink.AgentTakeBackAsk
 	if err := json.Unmarshal(body, &asked); err != nil || !isPlainID(asked.SessionID) {
 		return nil, errNoSession
@@ -53,7 +63,7 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 		ctx, patience = context.WithoutCancel(ctx), returnPatience
 	}
 	answer, err := e.returnFiles(ctx, asked, patience, func(ctx context.Context, noted *notes) (nodelink.AgentTakeBack, error) {
-		return noted.takeBack(ctx, asked.State)
+		return work(noted, ctx, asked.State)
 	})
 	if err != nil {
 		return nil, err
@@ -159,13 +169,24 @@ func (e *Executor) notesApart(ctx context.Context, asked nodelink.AgentTakeBackA
 }
 
 func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeBack, error) {
-	last := n.Turns[len(n.Turns)-1]
-	answer, plan, err := n.look(ctx, n.Turns[len(n.Turns)-1:])
+	last := n.Turns[len(n.Turns)-1:]
+	return n.takeTurnsBack(ctx, last, state, turn{TakesBack: last[0].Number})
+}
+
+func (n *notes) takeAllBack(ctx context.Context, state string) (nodelink.AgentTakeBack, error) {
+	if n.Turns[0].Number != firstTurn {
+		return nodelink.AgentTakeBack{}, git.ErrStateGone
+	}
+	return n.takeTurnsBack(ctx, n.Turns, state, turn{TakesBack: firstTurn, TakesBackLast: n.Turns[len(n.Turns)-1].last()})
+}
+
+func (n *notes) takeTurnsBack(ctx context.Context, turns []turn, state string, back turn) (nodelink.AgentTakeBack, error) {
+	answer, plan, err := n.look(ctx, turns)
 	if err != nil || plan.IsNothing() || state != answer.State {
 		return answer, err
 	}
 	answer.Done = true
-	return answer, n.putBack(ctx, plan, turn{TakesBack: last.Number})
+	return answer, n.putBack(ctx, plan, back)
 }
 
 func (n *notes) look(ctx context.Context, turns []turn) (nodelink.AgentTakeBack, git.Return, error) {
@@ -202,18 +223,26 @@ func (t *tracker) tellsOfTakenBack(sessionID string) string {
 	if err != nil {
 		t.logger.Warn("an agent may not know that its files went back", "session", sessionID, "error", withoutPath(err))
 	}
-	if !kept.isTakenBack() {
-		return ""
+	if said := kept.whatWentBack(); said != "" {
+		return said + whatStayed
 	}
-	return takenBackPreface
+	return ""
 }
 
-func (r turnRecord) isTakenBack() bool {
+func (r turnRecord) whatWentBack() string {
 	lastOwn := len(r.Turns) - 1
 	for lastOwn >= 0 && r.Turns[lastOwn].TakesBack != 0 && !r.Turns[lastOwn].Rewinds {
 		lastOwn--
 	}
-	return (len(r.Turns)-1-lastOwn)%2 == 1
+	before, now := turnTakenBack, ""
+	for _, back := range r.Turns[lastOwn+1:] {
+		if back.TakesBackLast != 0 {
+			before, now = now, allTakenBack
+		} else {
+			before, now = now, before
+		}
+	}
+	return now
 }
 
 func (n *notes) putBack(ctx context.Context, plan git.Return, back turn) error {

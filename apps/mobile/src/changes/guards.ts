@@ -11,6 +11,7 @@ type Ending = Extract<
   | `${string}/merge`
   | `${string}/remove-worktree`
   | `${string}/take-back`
+  | `${string}/take-all-back`
 >;
 
 export type Destroying = `DELETE ${Deleted}` | `POST ${Ending}`;
@@ -76,6 +77,9 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'POST /agents/stop': 'question',
   'POST /agent-sessions/{sessionId}/remove-worktree': 'question',
   'POST /agent-sessions/{sessionId}/stop': 'question',
+  'POST /agent-sessions/{sessionId}/take-all-back': {
+    unasked: 'Its sheet shows every change first, and one press brings them back',
+  },
   'POST /agent-sessions/{sessionId}/take-back': {
     unasked: 'Its sheet shows every change first, and the same press brings them back',
   },

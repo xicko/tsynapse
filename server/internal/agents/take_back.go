@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	takeBackAction = "agent.turn.take_back"
+	takeBackAction    = "agent.turn.take_back"
+	takeAllBackAction = "agent.session.take_back"
 
 	takeBackTimeout = 50 * time.Second
 	staysMax        = 50
@@ -34,14 +35,21 @@ var (
 
 	errOnlyOwnWorktrees = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "take back a turn in a worktree that somebody made by hand"))
 
-	errCannotTakeBack = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "take back a turn"))
+	oneTurn = extent{action: takeBackAction, method: nodelink.MethodAgentTakeBack, tooOld: core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "take back a turn"))}
+	allOfIt = extent{action: takeAllBackAction, method: nodelink.MethodAgentTakeAllBack, tooOld: core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "take back a whole session"))}
 )
+
+type extent struct {
+	action string
+	method string
+	tooOld error
+}
 
 type AgentTakeBack struct {
 	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,not_alone,no_turn,nothing,state_gone,moving,only_part,not_looked,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. not_looked: the computer did not look at the folder when a turn began or ended, because that takes long there, so nobody knows which changes are the agent's. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back"`
 	TakenBack bool       `json:"takenBack" doc:"False when nothing was written, because this was only a look or because the files changed since the look"`
 	State     string     `json:"state,omitempty" doc:"Names what this answer shows. Send it to say yes to exactly that"`
-	Turn      int64      `json:"turn" doc:"The number of the last turn"`
+	Turn      int64      `json:"turn" doc:"The number of the turn that is taken back, or of the first one of several"`
 	TakesBack int64      `json:"takesBack,omitempty" doc:"The turn that the last turn took back, so that this brings its changes again. Missing for a turn of the agent"`
 	Prompt    string     `json:"prompt" doc:"The beginning of the message that started the turn"`
 	BeganAt   *time.Time `json:"beganAt,omitempty"`
@@ -70,42 +78,48 @@ type TakeBackInput struct {
 }
 
 func (s *Service) registerTakeBack(api huma.API) {
-	huma.Register(api, core.Operation("look-at-agent-take-back", http.MethodGet, "/agent-sessions/{sessionId}/take-back", tag, "Look at what would change when the last turn of an agent is taken back", http.StatusOK), s.lookAtTakeBack)
-	huma.Register(api, core.Operation("take-back-agent-turn", http.MethodPost, "/agent-sessions/{sessionId}/take-back", tag, "Put the files in the worktree of an agent back as they were before its last turn. Commits stay", http.StatusOK), s.takeTurnBack)
+	huma.Register(api, core.Operation("look-at-agent-take-back", http.MethodGet, "/agent-sessions/{sessionId}/take-back", tag, "Look at what would change when the last turn of an agent is taken back", http.StatusOK), s.looksAtTakeBack(oneTurn))
+	huma.Register(api, core.Operation("take-back-agent-turn", http.MethodPost, "/agent-sessions/{sessionId}/take-back", tag, "Put the files in the worktree of an agent back as they were before its last turn. Commits stay", http.StatusOK), s.takesBack(oneTurn))
+	huma.Register(api, core.Operation("look-at-agent-take-all-back", http.MethodGet, "/agent-sessions/{sessionId}/take-all-back", tag, "Look at what would change when all turns of an agent are taken back", http.StatusOK), s.looksAtTakeBack(allOfIt))
+	huma.Register(api, core.Operation("take-back-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/take-all-back", tag, "Put the files in the worktree of an agent back as they were before its first turn. Commits stay, and what somebody else changed between the turns", http.StatusOK), s.takesBack(allOfIt))
 }
 
-func (s *Service) lookAtTakeBack(ctx context.Context, input *PathInput) (*PrivateOutput[AgentTakeBack], error) {
-	if _, err := callerOf(ctx); err != nil {
-		return nil, err
+func (s *Service) looksAtTakeBack(wanted extent) func(ctx context.Context, input *PathInput) (*PrivateOutput[AgentTakeBack], error) {
+	return func(ctx context.Context, input *PathInput) (*PrivateOutput[AgentTakeBack], error) {
+		if _, err := callerOf(ctx); err != nil {
+			return nil, err
+		}
+		sessionID, err := sessionIDFrom(input)
+		if err != nil {
+			return nil, err
+		}
+		session, err := s.find(ctx, sessionID)
+		if err != nil {
+			return nil, problem(err)
+		}
+		found, err := s.askToTakeBack(ctx, changesTimeout, session, wanted, "")
+		return wanted.answer(found, err)
 	}
-	sessionID, err := sessionIDFrom(input)
-	if err != nil {
-		return nil, err
-	}
-	session, err := s.find(ctx, sessionID)
-	if err != nil {
-		return nil, problem(err)
-	}
-	found, err := s.askToTakeBack(ctx, changesTimeout, session, "")
-	return turnTakenBack(found, err)
 }
 
-func (s *Service) takeTurnBack(ctx context.Context, input *TakeBackInput) (*PrivateOutput[AgentTakeBack], error) {
-	if _, err := callerOf(ctx); err != nil {
-		return nil, err
+func (s *Service) takesBack(wanted extent) func(ctx context.Context, input *TakeBackInput) (*PrivateOutput[AgentTakeBack], error) {
+	return func(ctx context.Context, input *TakeBackInput) (*PrivateOutput[AgentTakeBack], error) {
+		if _, err := callerOf(ctx); err != nil {
+			return nil, err
+		}
+		sessionID, err := sessionIDFrom(&input.PathInput)
+		if err != nil {
+			return nil, err
+		}
+		found, err := s.takeBackAlone(context.WithoutCancel(ctx), sessionID, wanted, input.Body.State)
+		if err != nil || found.Done {
+			s.recordOutcome(ctx, wanted.action, sessionID, err)
+		}
+		return wanted.answer(found, err)
 	}
-	sessionID, err := sessionIDFrom(&input.PathInput)
-	if err != nil {
-		return nil, err
-	}
-	found, err := s.takeTurnBackAlone(context.WithoutCancel(ctx), sessionID, input.Body.State)
-	if err != nil || found.Done {
-		s.recordOutcome(ctx, takeBackAction, sessionID, err)
-	}
-	return turnTakenBack(found, err)
 }
 
-func (s *Service) takeTurnBackAlone(ctx context.Context, sessionID uuid.UUID, state string) (nodelink.AgentTakeBack, error) {
+func (s *Service) takeBackAlone(ctx context.Context, sessionID uuid.UUID, wanted extent, state string) (nodelink.AgentTakeBack, error) {
 	release, err := s.locks.acquire(ctx, sessionID)
 	if err != nil {
 		return nodelink.AgentTakeBack{}, err
@@ -115,7 +129,7 @@ func (s *Service) takeTurnBackAlone(ctx context.Context, sessionID uuid.UUID, st
 	if err != nil {
 		return nodelink.AgentTakeBack{}, err
 	}
-	found, err := s.askToTakeBack(ctx, takeBackTimeout, session, state)
+	found, err := s.askToTakeBack(ctx, takeBackTimeout, session, wanted, state)
 	if err == nil && found.Done {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
 	}
@@ -148,14 +162,14 @@ func (s *Service) filesToTakeBack(ctx context.Context, session store.AgentSessio
 	return asked, "", nil
 }
 
-func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, session store.AgentSession, state string) (nodelink.AgentTakeBack, error) {
+func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, session store.AgentSession, wanted extent, state string) (nodelink.AgentTakeBack, error) {
 	var found nodelink.AgentTakeBack
 	asked, obstacle, err := s.filesToTakeBack(ctx, session, state)
 	if err != nil || obstacle != "" {
 		found.Obstacle = obstacle
 		return found, err
 	}
-	err = s.call(ctx, timeout, session.NodeID, nodelink.MethodAgentTakeBack, asked, &found)
+	err = s.call(ctx, timeout, session.NodeID, wanted.method, asked, &found)
 	switch {
 	case err != nil:
 		return found, err
@@ -165,10 +179,10 @@ func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, sess
 	return found, nil
 }
 
-func turnTakenBack(found nodelink.AgentTakeBack, err error) (*PrivateOutput[AgentTakeBack], error) {
+func (e extent) answer(found nodelink.AgentTakeBack, err error) (*PrivateOutput[AgentTakeBack], error) {
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return nil, errCannotTakeBack
+		return nil, e.tooOld
 	case errors.Is(err, errOnlyOwnWorktrees):
 		return nil, errOnlyOwnWorktrees
 	case err != nil:
