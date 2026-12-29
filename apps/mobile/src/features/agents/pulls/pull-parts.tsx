@@ -18,7 +18,12 @@ import { askToOpen } from '../text/answer/ask-to-open';
 import { useComputers } from '../use-computers';
 
 import { MarkedBody } from './marked-body';
-import { useGitHubChanges, type LoadedPullRequest, type PullPlace } from './pull-changes';
+import {
+  useGitHubChanges,
+  useGitHubRefusal,
+  type LoadedPullRequest,
+  type PullPlace,
+} from './pull-changes';
 import { openPullComment } from './pull-comment-sheet';
 import { checksInOrder, isOpenCheck, remarkTitle } from './pull-words';
 
@@ -149,9 +154,17 @@ function WriteComment({ place, pull }: PullCommentsProps) {
   const { mayChange, public: isPublic } = pull;
   const { nameOf, loading } = useComputers();
   const { askFirst, takeBack, isPending } = useGitHubChanges(place, mayChange);
+  const refusal = useGitHubRefusal(mayChange);
   const write = async () => {
     if (await askFirst()) openPullComment({ ...place, isPublic });
   };
+  if (refusal) {
+    return (
+      <Text fontSize="$2" color="$textMuted">
+        {refusal}
+      </Text>
+    );
+  }
   return (
     <YStack gap="$3">
       <Button

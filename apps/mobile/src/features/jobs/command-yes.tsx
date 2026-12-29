@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, confirm, showToast, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { useTrustRefusal } from '@/features/approvers/use-approvers';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
@@ -35,6 +36,7 @@ type CommandYesProps = { readonly job: Job; readonly computer: string };
 
 export function CommandYes({ job, computer }: CommandYesProps) {
   const { mutate, isPending } = useAllowCommand(job);
+  const refusal = useTrustRefusal();
   const { name } = job;
   const { line = '', folder } = job.parameters.command ?? {};
   const allow = async () => {
@@ -50,11 +52,13 @@ export function CommandYes({ job, computer }: CommandYesProps) {
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$warningText">
-        {t`Made or changed on a computer. A phone or tablet has to allow it first.`}
+        {refusal ?? t`Made or changed on a computer. A phone or tablet has to allow it first.`}
       </Text>
-      <Button look="primary" self="flex-start" busy={isPending} onPress={() => void allow()}>
-        {t`Allow`}
-      </Button>
+      {refusal ? null : (
+        <Button look="primary" self="flex-start" busy={isPending} onPress={() => void allow()}>
+          {t`Allow`}
+        </Button>
+      )}
     </YStack>
   );
 }

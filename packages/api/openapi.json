@@ -5996,6 +5996,10 @@
           "refusal": {
             "description": "Why it may not",
             "type": "string"
+          },
+          "trustRefusal": {
+            "description": "Why the calling device may not allow what lasts, such as a shell of a computer or a saved command. TSYN_TRUST_FROM decides that. Absent when it may",
+            "type": "string"
           }
         },
         "required": [

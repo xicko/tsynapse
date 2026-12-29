@@ -221,6 +221,16 @@ describe('the list', () => {
     expect(asked()).toBe(1);
   });
 
+  test('one that this device may not turn on again says why', async () => {
+    const refusal = 'a computer cannot allow itself, use another device';
+    const trust = { given: [], mayAllow: false, refusal };
+    hub.answer('get', '/nodes', { items: [computer('desk', { trust })] });
+    hub.answer('get', '/agent-approval-rules', { items: [rule({ off: true })] });
+    await agents.open('/settings/allowed-commands');
+    expect(await screen.findByText(/^A computer cannot allow itself/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Turn on pnpm test' })).toBeNull();
+  });
+
   test('a command stays in it when the hub did not hear it', async () => {
     hub.answer('get', '/agent-approval-rules', () => ({ items: [rule()] }));
     hub.fail('delete', '/agent-approval-rules/{ruleId}', 503);

@@ -7552,6 +7552,8 @@ export interface components {
       readonly mayApprove: boolean;
       /** @description Why it may not */
       readonly refusal?: string;
+      /** @description Why the calling device may not allow what lasts, such as a shell of a computer or a saved command. TSYN_TRUST_FROM decides that. Absent when it may */
+      readonly trustRefusal?: string;
     };
     readonly ArrivedGroup: {
       /**

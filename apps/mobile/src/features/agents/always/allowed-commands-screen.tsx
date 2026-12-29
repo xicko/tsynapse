@@ -10,6 +10,7 @@ import { NeedsUpdate } from '@/components/needs-update';
 import { PlainText } from '@/components/plain-text-view';
 import { ownerAgrees } from '@/lock/authenticate';
 import { GroupedList } from '@/queries/grouped-list';
+import { sentence } from '@/sentences/sentence';
 import { useNow } from '@/time/use-now';
 
 import { whoIsOlder } from '../changes/change-queries';
@@ -26,6 +27,7 @@ type RowProps = {
 
 function TurnOn({ rule, computer }: Omit<RowProps, 'now'>) {
   const { mutate, isPending } = useTurnOn(rule);
+  const refusal = useComputers().get(rule.nodeId)?.trust?.refusal;
   const { line } = rule;
   const turnOn = async () => {
     const agreed = await confirm({
@@ -37,6 +39,13 @@ function TurnOn({ rule, computer }: Omit<RowProps, 'now'>) {
     });
     if (agreed && (await ownerAgrees(t`Always allow ${line} on ${computer}`))) mutate();
   };
+  if (refusal) {
+    return (
+      <Text fontSize="$2" color="$textMuted">
+        {sentence(refusal)}
+      </Text>
+    );
+  }
   return (
     <Button
       self="flex-start"

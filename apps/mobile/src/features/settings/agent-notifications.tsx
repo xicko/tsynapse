@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
-import { Group, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { FieldNote, Group, Row, Section, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
 import { explains } from '@/explained/explained-sheet';
+import { useTrustRefusal } from '@/features/approvers/use-approvers';
 
 import type { SettingsChange } from './settings-change';
 
@@ -21,7 +22,9 @@ export function AgentNotifications({
   waits,
   onChange,
 }: AgentNotificationsProps) {
-  if (settings.sumUpNotifications === undefined) return null;
+  const refusal = useTrustRefusal();
+  const { sumUpNotifications: sumsUp, agentsReadNotifications: agentsRead } = settings;
+  if (sumsUp === undefined) return null;
   return (
     <Section label={t`Notifications`}>
       <Group>
@@ -30,16 +33,18 @@ export function AgentNotifications({
           icon="sumUp"
           hint={t`The texts go to Anthropic or OpenAI`}
           onInfo={explains('notifications')}
-          value={settings.sumUpNotifications}
+          value={sumsUp}
+          disabled={!sumsUp && refusal !== undefined}
           {...switchState(unsaved.sumUpNotifications !== undefined, waits)}
           onChange={(sumUpNotifications) => onChange({ sumUpNotifications })}
         />
-        {settings.agentsReadNotifications === undefined ? null : (
+        {agentsRead === undefined ? null : (
           <SwitchRow
             label={t`Let agents read them`}
             icon="read"
             hint={t`The texts go to Anthropic or OpenAI`}
-            value={settings.agentsReadNotifications}
+            value={agentsRead}
+            disabled={!agentsRead && refusal !== undefined}
             {...switchState(unsaved.agentsReadNotifications !== undefined, waits)}
             onChange={(agentsReadNotifications) => onChange({ agentsReadNotifications })}
           />
@@ -50,6 +55,7 @@ export function AgentNotifications({
           onPress={() => router.push('/settings/agent-apps')}
         />
       </Group>
+      <FieldNote hint={sumsUp && agentsRead !== false ? undefined : refusal} />
     </Section>
   );
 }

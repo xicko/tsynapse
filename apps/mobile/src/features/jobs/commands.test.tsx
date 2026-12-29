@@ -223,6 +223,26 @@ test('one from a computer cannot be pressed before it is allowed as it was read'
   expect(sent('PUT')[0]?.body).toEqual({ updatedAt: '2026-01-02T03:04:05Z' });
 });
 
+test('a device that may not allow it reads what can, and gets no button', async () => {
+  hub.answer('get', '/approvers', {
+    mayApprove: true,
+    because: 'no-phone',
+    trustRefusal: 'only a phone or tablet can allow this. TSYN_TRUST_FROM on the hub changes that',
+    items: [],
+  });
+  jobs = [restart({}, { waitsForYes: true })];
+  showPage();
+  expect(await screen.findByText(/^Only a phone or tablet can allow this/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+});
+
+test('a new job takes the only computer that can run it', async () => {
+  renderWithHub(hub, <JobsScreen />);
+  await press('New job');
+  fireEvent.press(await screen.findByRole('radio', { name: 'Command' }));
+  await waitFor(() => expect(screen.getByRole('radio', { name: /^desk/ })).toBeChecked());
+});
+
 test('the list names what waits for a yes once, in its heading, and a computer names it in the row', async () => {
   jobs = [restart({}, { waitsForYes: true })];
   const list = renderWithHub(hub, <JobsScreen />);

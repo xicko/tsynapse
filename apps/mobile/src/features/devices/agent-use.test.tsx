@@ -76,3 +76,16 @@ test.each([
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
   expect(screen.queryByText('What agents may do')).toBeNull();
 });
+
+test('a device that may not allow more offers only less, and says why', async () => {
+  hub.answer('get', '/approvers', {
+    mayApprove: true,
+    because: 'no-phone',
+    trustRefusal: 'only a phone or tablet can allow this. TSYN_TRUST_FROM on the hub changes that',
+    items: [],
+  });
+  await openPage();
+  expect(await screen.findByText(/Only a phone or tablet can allow this/)).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: 'Use it without asking' })).toBeNull();
+  expect(chosen('Nothing')).toBeOnTheScreen();
+});

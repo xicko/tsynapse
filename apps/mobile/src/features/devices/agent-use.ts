@@ -23,6 +23,7 @@ export const agentUse: ConfigQuestion<'agentUse'> = {
       explanation: t`Agents do not see it.`,
     },
   ],
+  givesMore: ['never', 'ask', 'allow'],
   agrees: (value, { displayName }) =>
     value === 'allow'
       ? confirm({

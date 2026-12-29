@@ -22,7 +22,7 @@ import { askToOpen } from '../text/answer/ask-to-open';
 import { MarkedBody } from './marked-body';
 import { MergeButton } from './merge-button';
 import { isMergeOffered, whatHoldsBack } from './merge-words';
-import type { LoadedPullRequest, PullPlace } from './pull-changes';
+import { useGitHubRefusal, type LoadedPullRequest, type PullPlace } from './pull-changes';
 import { PullFile } from './pull-file';
 import { PullChecks, PullComments, PullCommits } from './pull-parts';
 import { PullLines } from './pull-lines';
@@ -46,7 +46,8 @@ type SummaryProps = {
 function Summary({ pull, place, age }: SummaryProps) {
   const { number, url, state } = pull;
   const isOn = pull.mergeWhenReady?.on ?? false;
-  const held = isMergeOffered(pull) && !isOn ? whatHoldsBack(pull) : undefined;
+  const refusal = useGitHubRefusal(pull.mayChange || pull.merge.command !== undefined);
+  const held = isMergeOffered(pull) && !isOn ? (whatHoldsBack(pull) ?? refusal) : undefined;
   return (
     <YStack gap="$1">
       <PullLines pull={pull} {...age} />

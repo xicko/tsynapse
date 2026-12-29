@@ -12,6 +12,7 @@ import {
 } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
+import { useEffect } from 'react';
 
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -53,6 +54,10 @@ function Computers({
   const usable = hosts.filter(
     ({ obstacle, sleeps, node }) => !obstacle || sleeps || node.id === nodeId,
   );
+  const only = usable.length === 1 ? usable[0]?.node.id : undefined;
+  useEffect(() => {
+    if (only && !nodeId) onChange({ nodeId: only }, 'parameters.command.nodeId');
+  }, [only, nodeId, onChange]);
   if (nodes.data && usable.length === 0) {
     const error = problems['parameters.command.nodeId'];
     const reason = hosts.length === 0 ? noComputer : noneAllowed;

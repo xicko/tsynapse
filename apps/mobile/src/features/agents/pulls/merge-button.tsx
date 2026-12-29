@@ -13,7 +13,7 @@ import { useItemsOf } from '@/queries/items-of';
 import { useComputers } from '../use-computers';
 
 import { isMergeOffered, whatHoldsBack } from './merge-words';
-import { useMerge, type LoadedPullRequest, type PullPlace } from './pull-changes';
+import { useGitHubRefusal, useMerge, type LoadedPullRequest, type PullPlace } from './pull-changes';
 
 type OwnCommand = NonNullable<AgentWholePullRequest['merge']['command']>;
 
@@ -64,12 +64,13 @@ function MergeByCommand({ place, command, old }: ByCommandProps) {
 function MergeOnGitHub({ place, pull, old }: MergeProps) {
   const { loading } = useComputers();
   const { askAndMerge, isPending } = useMerge(place, pull);
+  const refusal = useGitHubRefusal(pull.mayChange);
   return (
     <Button
       look="outline"
       icon={GitMerge}
       busy={isPending}
-      disabled={loading || old || whatHoldsBack(pull) !== undefined}
+      disabled={loading || old || (whatHoldsBack(pull) ?? refusal) !== undefined}
       aria-haspopup="dialog"
       onPress={() => void askAndMerge()}
     >

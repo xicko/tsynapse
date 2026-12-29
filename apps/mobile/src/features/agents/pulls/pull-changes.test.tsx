@@ -90,6 +90,19 @@ test('a device that may not allow it hears why, and is not asked to merge', asyn
   expect(screen.queryByText('Merge #12 into main?')).toBeNull();
 });
 
+test('a device that is known not to allow it reads so before a press', async () => {
+  hub.answer('get', '/approvers', {
+    mayApprove: true,
+    because: 'no-phone',
+    trustRefusal: 'only a phone or tablet can allow this. TSYN_TRUST_FROM on the hub changes that',
+    items: [],
+  });
+  await openPull({ pull: squash, mayChange: false });
+  expect(await screen.findAllByText(/^Only a phone or tablet can allow this/)).toHaveLength(2);
+  expect(await button('Merge…')).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Write a comment…' })).toBeNull();
+});
+
 test('a push in between is told, and the page is read again', async () => {
   await openPull({ pull: squash, done: { hindrance: 'moved' } });
   await press('Merge…');

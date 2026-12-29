@@ -105,3 +105,42 @@ func TestAPhoneUnderRemoteControlAllowsNothing(t *testing.T) {
 		t.Fatalf("after the control it gets %+v", got)
 	}
 }
+
+func TestALostPhoneLetsNoComputerApprove(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	h.used(phone, tablet)
+	for index, device := range h.fixture.Devices.Items {
+		h.fixture.Devices.Items[index].HasNoAccess = device.ID == phone.DeviceID
+	}
+	if got := h.approvers(laptop); got.MayApprove || len(got.Items) != 1 || got.Items[0].DeviceID != tablet.DeviceID {
+		t.Fatalf("beside a tablet the hub says %+v", got)
+	}
+	for index := range h.fixture.Devices.Items {
+		h.fixture.Devices.Items[index].HasNoAccess = h.fixture.Devices.Items[index].UsesHub
+	}
+	if got := h.approvers(laptop); got.MayApprove || got.Refusal != lostPhoneApproves || len(got.Items) != 0 {
+		t.Fatalf("without any phone the hub says %+v", got)
+	}
+}
+
+func TestAComputerThatMayApproveHearsThatItMayNotAllowWhatLasts(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	h.used()
+	for name, test := range map[string]struct {
+		caller identity.Caller
+		mayNot bool
+	}{
+		"a computer": {laptop, true},
+		"a phone":    {phone, false},
+	} {
+		answer, err := h.service.listApprovers(identity.WithCaller(t.Context(), test.caller), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if known := answer.Body; !known.MayApprove || (known.TrustRefusal != "") != test.mayNot {
+			t.Errorf("%s hears %+v", name, known)
+		}
+	}
+}

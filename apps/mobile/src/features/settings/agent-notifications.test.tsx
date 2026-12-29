@@ -141,3 +141,17 @@ test('the owner leaves out an app and allows another one, but never a bank', asy
   await waitFor(() => expect(choice('Unknown')).toBeChecked());
   expect(choice('Chat')).not.toBeChecked();
 });
+
+test('a device that may not turn them on says why, and can turn off what is on', async () => {
+  hub.answer('get', '/approvers', {
+    mayApprove: true,
+    because: 'no-phone',
+    trustRefusal: 'only a phone or tablet can allow this. TSYN_TRUST_FROM on the hub changes that',
+    items: [],
+  });
+  settings = { ...settings, agentsReadNotifications: true };
+  renderWithHub(hub, <AgentSettingsScreen />);
+  expect(await screen.findByText(/^Only a phone or tablet can allow this/)).toBeOnTheScreen();
+  expect(summing()).toBeDisabled();
+  expect(reading()).toBeEnabled();
+});

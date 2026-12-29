@@ -22,7 +22,8 @@ export function WhoApproves() {
   const { mutate } = useChangeSettings();
   if (!approvers) return null;
   const computersMay = settings?.computersApprove ?? false;
-  const mayTurnOn = approvers.because === 'phone' && approvers.mayApprove;
+  const mayTurnOn =
+    approvers.because === 'phone' && approvers.mayApprove && !approvers.trustRefusal;
   return (
     <Section label={t`Who approves`}>
       <Text px="$1">{inWords(approvers, computersMay)}</Text>

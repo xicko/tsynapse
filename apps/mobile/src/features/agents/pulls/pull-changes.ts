@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { confirm, showToast } from '@tsynapse/ui';
 
 import { revealHidden } from '@/components/plain-text';
+import { useTrustRefusal } from '@/features/approvers/use-approvers';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
@@ -37,6 +38,11 @@ export function useLookAgain({ projectId, number }: PullPlace) {
     });
     void queryClient.invalidateQueries({ queryKey: agentKeys.pulls(projectId) });
   };
+}
+
+export function useGitHubRefusal(mayChange: boolean): string | undefined {
+  const refusal = useTrustRefusal();
+  return mayChange ? undefined : refusal;
 }
 
 export function useGitHubChanges(place: PullPlace, mayChange: boolean) {

@@ -9,7 +9,12 @@ import { sessionHref } from '../agent-routes';
 import { useComputers } from '../use-computers';
 
 import { isMergeOffered, whenReadyHint } from './merge-words';
-import { useMergeWhenReady, type LoadedPullRequest, type PullPlace } from './pull-changes';
+import {
+  useGitHubRefusal,
+  useMergeWhenReady,
+  type LoadedPullRequest,
+  type PullPlace,
+} from './pull-changes';
 import { useRepairByItself } from './pull-repair';
 import { repairHint } from './repair-words';
 
@@ -41,6 +46,7 @@ function MergeWhenReady({ place, pull, old }: PullSwitchesProps) {
   const now = useNow();
   const { loading } = useComputers();
   const { turn, isPending } = useMergeWhenReady(place, pull);
+  const refusal = useGitHubRefusal(pull.mayChange);
   const isOn = pull.mergeWhenReady?.on ?? false;
   return (
     <SwitchRow
@@ -49,7 +55,7 @@ function MergeWhenReady({ place, pull, old }: PullSwitchesProps) {
       hint={whenReadyHint(pull, now)}
       value={isOn}
       saving={isPending}
-      disabled={!isOn && (!pull.mergeWhenReady || loading || old)}
+      disabled={!isOn && (!pull.mergeWhenReady || loading || old || refusal !== undefined)}
       onChange={(on) => void turn(on)}
     />
   );

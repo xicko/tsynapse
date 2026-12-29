@@ -27,6 +27,8 @@ type Approvers struct {
 	Refusal    string `json:"refusal,omitempty" doc:"Why it may not" translate:"yes"`
 	Because    string `json:"because" enum:"phone,no-phone,setting,hub" doc:"Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices"`
 
+	TrustRefusal string `json:"trustRefusal,omitempty" doc:"Why the calling device may not allow what lasts, such as a shell of a computer or a saved command. TSYN_TRUST_FROM decides that. Absent when it may" translate:"yes"`
+
 	Items []Approver `json:"items" nullable:"false" doc:"The phones and tablets of the caller that may approve, and the devices that TSYN_TRUST_FROM names"`
 }
 
@@ -143,6 +145,10 @@ func (s *Service) whyNotAmongApprovers(ctx context.Context, device core.Device) 
 func (s *Service) listApprovers(ctx context.Context, _ *core.Empty) (*core.Output[Approvers], error) {
 	caller, _ := identity.FromContext(ctx)
 	known, err := s.approversFor(ctx, caller)
+	if err != nil {
+		return nil, err
+	}
+	known.TrustRefusal, err = s.WhyNotGiver(ctx, caller)
 	if err != nil {
 		return nil, err
 	}
