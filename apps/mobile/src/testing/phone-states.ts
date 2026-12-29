@@ -26,6 +26,7 @@ export const settled: ServiceState = {
   waitingSince: null,
   leftOut: [],
   oneTimeCodesHidden: false,
+  missesOneTimeCodes: false,
   packageName: 'com.example.tsynapse',
   root: null,
 };
@@ -52,6 +53,7 @@ export const setUpWithRoot: Partial<ServiceState> = {
   mirrorAllowed: true,
   batteryUnrestricted: true,
   oneTimeCodesHidden: false,
+  missesOneTimeCodes: false,
 };
 
 export const upToDate: AppUpdateState = {
