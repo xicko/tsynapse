@@ -3,6 +3,7 @@ module github.com/xicko/tsynapse/server
 go 1.26.12
 
 require (
+	github.com/adrg/xdg v0.5.3
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/charmbracelet/x/ansi v0.12.2
 	github.com/clipperhouse/uax29/v2 v2.7.0
@@ -17,6 +18,7 @@ require (
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/maruel/natural v1.3.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/shirou/gopsutil/v4 v4.26.11

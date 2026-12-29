@@ -29,7 +29,7 @@ The minimum system in a program is only what its build tools declare. It does no
 
 After a change of `go.mod`, run `make -C server monterey-modules` and commit `monterey/go.mod` and `monterey/go.sum`.
 
-`MONTEREY_GO` takes every release of Go 1.26. `MONTEREY_TAILSCALE` stays below v1.104, which needs Go 1.27.
+`MONTEREY_GO` takes every release of Go 1.26. `natural` stays at 1.3.0, because newer ones need Go 1.27. `MONTEREY_TAILSCALE` stays below v1.104, which needs Go 1.27.
 
 **Go 1.26 gets no security fixes once Go 1.28 is out**, probably in February 2027. Then choose:
 
