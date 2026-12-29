@@ -160,6 +160,8 @@ pnpm --filter @tsynapse/mobile test:android
 
 `format:android` fixes most of the findings of ktlint. Its settings are in the `.editorconfig` of the repository.
 
+A debug build writes to the log when its main thread reads a file or the network, and when something was not closed. `adb logcat -s StrictMode` shows it. The time of an entry counts from there to the end of all the work that the main thread had in hand, and Android names at most ten in one go.
+
 An error of Android Lint fails `test:android`. Older warnings are in `lint-baseline.xml` of `tsynapse-native`. After you fix some of them, run `android/gradlew -p android :tsynapse-native:updateLintBaselineDebug` in this folder to update the file.
 
 ### Permissions

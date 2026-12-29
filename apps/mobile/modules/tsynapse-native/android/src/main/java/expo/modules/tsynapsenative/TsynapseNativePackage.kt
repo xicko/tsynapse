@@ -15,7 +15,7 @@ class TsynapseNativePackage : Package {
   private val overlap = ScreenOverlap { application -> InterfaceRestart.of(application).onceTheOldScreenIsClosed() }
 
   override fun createApplicationLifecycleListeners(context: Context): List<ApplicationLifecycleListener> =
-    listOf(TextsOfTheSystem(), ScreenWatcher(), NoHttpCache())
+    listOf(SlowWorkInLog(), TextsOfTheSystem(), ScreenWatcher(), NoHttpCache())
 
   override fun createReactActivityLifecycleListeners(activityContext: Context): List<ReactActivityLifecycleListener> =
     listOf(overlap)
