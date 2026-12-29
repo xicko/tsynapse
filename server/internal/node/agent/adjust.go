@@ -84,7 +84,7 @@ func (s *session) adjust(ctx context.Context, wanted choices) (event int64, err 
 	err = talk.adjust(whileRunning, wanted)
 	event = s.tellChange(before, talk.choices())
 	if errors.Is(err, errNeedsRestart) {
-		return 0, s.leaveForChange(ctx)
+		return 0, s.leaveFor(ctx, changedReason)
 	}
 	return event, err
 }
@@ -104,12 +104,12 @@ func isStricter(policy, than string) bool {
 	return slices.Index(policies, policy) < slices.Index(policies, than)
 }
 
-func (s *session) leaveForChange(ctx context.Context) error {
+func (s *session) leaveFor(ctx context.Context, reason string) error {
 	s.mutex.Lock()
 	isOver := s.ending != ""
 	isResting := !isOver && s.state == stateIdle && len(s.asking) == 0 && s.background == 0
 	if isResting {
-		s.ending, s.reason = stateIdle, changedReason
+		s.ending, s.reason = stateIdle, reason
 	}
 	process := s.process
 	s.mutex.Unlock()

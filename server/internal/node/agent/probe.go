@@ -59,6 +59,7 @@ type visit struct {
 	arguments []string
 	variables []string
 	patience  time.Duration
+	leaves    time.Duration
 }
 
 func lookInto(ctx context.Context, program, folder string, arguments []string, work func(asked probe) error) error {
@@ -88,7 +89,8 @@ func (v visit) make(ctx context.Context, work func(asked probe) error) error {
 	}
 	defer func() {
 		_ = input.Close()
-		cancel()
+		enough := time.AfterFunc(v.leaves, cancel)
+		defer enough.Stop()
 		_ = command.Wait()
 	}()
 	lines := bufio.NewScanner(output)

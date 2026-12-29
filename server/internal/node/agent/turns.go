@@ -39,6 +39,7 @@ type turn struct {
 	Number    int64         `json:"number"`
 	Last      int64         `json:"last,omitempty"`
 	TakesBack int64         `json:"takesBack,omitempty"`
+	Message   string        `json:"message,omitempty"`
 	Prompt    string        `json:"prompt,omitempty"`
 	Began     time.Time     `json:"began"`
 	Ended     time.Time     `json:"ended,omitzero"`
@@ -47,6 +48,9 @@ type turn struct {
 	Files     int64         `json:"files,omitempty"`
 	Added     int64         `json:"added,omitempty"`
 	Removed   int64         `json:"removed,omitempty"`
+
+	TakesBackLast int64 `json:"takesBackLast,omitempty"`
+	Rewinds       bool  `json:"rewinds,omitempty"`
 }
 
 func (t turn) last() int64 {
@@ -90,11 +94,11 @@ func headlineOf(text string) string {
 	return ""
 }
 
-func (t *tracker) turnBegins(sessionID, prompt string, waits bool) {
-	line, began := headlineOf(prompt), time.Now().UTC()
+func (t *tracker) turnBegins(sessionID string, said prompt, waits bool) {
+	begun := turn{Prompt: headlineOf(said.text), Message: said.id, Began: time.Now().UTC()}
 	isReleased := &atomic.Bool{}
 	isReleased.Store(!waits)
-	noted := t.inOrder(sessionID, func(ctx context.Context, n *notes) { n.begin(ctx, line, began, isReleased) })
+	noted := t.inOrder(sessionID, func(ctx context.Context, n *notes) { n.begin(ctx, begun, isReleased) })
 	if !waits {
 		return
 	}
@@ -180,7 +184,7 @@ func (n *notes) snapshot(ctx context.Context) *git.Snapshot {
 	return &taken
 }
 
-func (n *notes) begin(ctx context.Context, prompt string, began time.Time, isReleased *atomic.Bool) {
+func (n *notes) begin(ctx context.Context, begun turn, isReleased *atomic.Bool) {
 	var last *turn
 	number := int64(1)
 	if len(n.Turns) > 0 {
@@ -211,9 +215,10 @@ func (n *notes) begin(ctx context.Context, prompt string, began time.Time, isRel
 		from = n.baseline.Snapshot()
 	}
 	if isOpen && last.Ended.IsZero() {
-		last.Ended = began
+		last.Ended = begun.Began
 	}
-	n.Turns = append(n.Turns, turn{Number: number, Prompt: prompt, Began: began, From: from})
+	begun.Number, begun.From = number, from
+	n.Turns = append(n.Turns, begun)
 }
 
 func (n *notes) end(ctx context.Context, ended time.Time) {

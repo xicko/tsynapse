@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -101,7 +103,8 @@ func (s *session) send(said prompt) error {
 	if !isCommand(said.text) {
 		said.preface = joined(said.preface, s.tracker.tellsOfTakenBack(s.id))
 	}
-	s.beginTurn(said.text)
+	said.id = uuid.NewString()
+	said.begins = s.beginTurn(said) && !said.isCompaction()
 	err := s.hand(said)
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -111,14 +114,15 @@ func (s *session) send(said prompt) error {
 	return err
 }
 
-func (s *session) beginTurn(prompt string) {
+func (s *session) beginTurn(said prompt) (begins bool) {
 	s.mutex.Lock()
-	begins := !s.inTurn && s.ending == "" && s.conversation != nil && !s.isHalting()
+	begins = !s.inTurn && s.ending == "" && s.conversation != nil && !s.isHalting()
 	s.inTurn = s.inTurn || begins
 	s.mutex.Unlock()
 	if begins {
-		s.tracker.turnBegins(s.id, prompt, true)
+		s.tracker.turnBegins(s.id, said, true)
 	}
+	return begins
 }
 
 func (s *session) noteTurn(isOn bool) {
@@ -127,7 +131,7 @@ func (s *session) noteTurn(isOn bool) {
 	}
 	s.inTurn = isOn
 	if isOn {
-		s.tracker.turnBegins(s.id, "", false)
+		s.tracker.turnBegins(s.id, prompt{}, false)
 		return
 	}
 	s.tracker.turnEnds(s.id)
@@ -152,7 +156,7 @@ func (s *session) hand(said prompt) error {
 		return errWorking
 	}
 	talk := s.conversation
-	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids(), MessageID: said.messageID}, true)
+	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids(), MessageID: said.messageID, Said: &nodelink.AgentPromptPlace{ID: said.id, Begins: said.begins}}, true)
 	s.enter(stateWorking)
 	s.mutex.Unlock()
 	return talk.send(said)

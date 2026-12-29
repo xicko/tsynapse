@@ -25,6 +25,9 @@ type provider interface {
 	takesSkills() bool
 	loginProblem(ctx context.Context, program, version string) (string, error)
 	remembers(ctx context.Context, program, conversation string) (bool, error)
+	rewindsWith(version string) bool
+	reaches(ctx context.Context, wanted rewindWish) (obstacle string, err error)
+	rewind(ctx context.Context, wanted rewindWish) (rewound, error)
 	launch(run run) (launch, error)
 	converse(run run, write func(message any) error) conversation
 }

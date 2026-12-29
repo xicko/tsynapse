@@ -128,3 +128,11 @@ func TestCodexCountsItsThreadAndItsHelpersAndNoCopies(t *testing.T) {
 	c.add("sessions/2026/12/25/rollout-2026-12-25T12-00-00-"+elsewhere+".jsonl", responded(elsewhere, "copied", noon))
 	c.want(nodelink.AgentConversation{Provider: "codex", Conversation: conversation, Helpers: []string{helper}}, in(noon, 400, 200, 1400, 100))
 }
+
+func TestCodexCountsAConversationThatWentBack(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	c.add("sessions/2026/12/25/rollout-2026-12-25T12-00-00-"+conversation+".jsonl", responded(conversation, "one", noon), responded(conversation, "taken out", noon))
+	c.add("sessions/2026/12/25/rollout-2026-12-25T12-05-00-"+conversation+"_"+elsewhere+".jsonl", responded(conversation, "one", noon), responded(conversation, "after it", noon))
+	c.want(nodelink.AgentConversation{Provider: "codex", Conversation: conversation}, in(noon, 600, 300, 2100, 150))
+}

@@ -20,15 +20,16 @@ type AgentTurns struct {
 }
 
 type AgentTurn struct {
-	Number    int64     `json:"number"`
-	Last      int64     `json:"last,omitempty"`
-	TakesBack int64     `json:"takesBack,omitempty"`
-	Prompt    string    `json:"prompt,omitempty"`
-	Began     time.Time `json:"began"`
-	Ended     time.Time `json:"ended,omitzero"`
-	Files     int64     `json:"files,omitempty"`
-	Added     int64     `json:"added,omitempty"`
-	Removed   int64     `json:"removed,omitempty"`
+	Number        int64     `json:"number"`
+	Last          int64     `json:"last,omitempty"`
+	TakesBackLast int64     `json:"takesBackLast,omitempty"`
+	TakesBack     int64     `json:"takesBack,omitempty"`
+	Prompt        string    `json:"prompt,omitempty"`
+	Began         time.Time `json:"began"`
+	Ended         time.Time `json:"ended,omitzero"`
+	Files         int64     `json:"files,omitempty"`
+	Added         int64     `json:"added,omitempty"`
+	Removed       int64     `json:"removed,omitempty"`
 }
 
 type AgentSpan struct {

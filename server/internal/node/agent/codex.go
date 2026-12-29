@@ -118,7 +118,8 @@ type codexConversation struct {
 	chosen   choices
 	uses     nodelink.AgentRunning
 
-	instructions string
+	instructions  string
+	namesMessages bool
 
 	hasNewPolicy bool
 	compacting   bool
@@ -164,6 +165,7 @@ func (c *codexConversation) initialized(result json.RawMessage, failure error) {
 		Name string `json:"userAgent"`
 	}
 	if json.Unmarshal(result, &program) == nil {
+		c.namesMessages = codex{}.rewindsWith(versionPattern.FindString(program.Name))
 		c.run.report.madeBy(program.Name)
 	}
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
@@ -234,6 +236,114 @@ func (c *codexConversation) send(said prompt) error {
 	c.supersede()
 	c.advance()
 	return nil
+}
+
+func (c *codexConversation) advance() {
+	if c.threadID == "" || c.busy || len(c.queue) == 0 || (c.turnID != "" && !c.steering) {
+		return
+	}
+	said := c.queue[0]
+	if said.isCompaction() && c.turnID != "" {
+		return
+	}
+	c.queue = c.queue[1:]
+	if said.isCompaction() {
+		c.compact()
+		return
+	}
+	c.busy = true
+	params := map[string]any{"threadId": c.threadID, "input": codexInputs(said)}
+	if c.turnID == "" {
+		c.choose(params)
+		c.guide(params)
+		c.expects(params)
+		c.names(said, params)
+		c.begin(said, params)
+		return
+	}
+	params["expectedTurnId"] = c.turnID
+	c.names(said, params)
+	stops := c.stops
+	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(said, stops, failure) })
+}
+
+func (c *codexConversation) started(result json.RawMessage, failure error) {
+	c.busy = false
+	var answer struct {
+		Turn codexTurn `json:"turn"`
+	}
+	if failure == nil {
+		failure = json.Unmarshal(result, &answer)
+	}
+	if failure != nil {
+		c.run.report.fail(fmt.Sprintf("codex did not start the turn: %s", failure))
+		return
+	}
+	c.tellsRunning()
+	c.follow(answer.Turn.ID)
+}
+
+func (c *codexConversation) steered(said prompt, stops int, failure error) {
+	c.busy = false
+	if failure != nil {
+		c.putBack(said, stops)
+		c.steering = false
+	}
+	c.advance()
+	c.rest()
+}
+
+func (c *codexConversation) follow(turnID string) {
+	if turnID == "" || turnID == c.finished {
+		return
+	}
+	if c.turnID != turnID {
+		c.steering = true
+	}
+	c.turnID = turnID
+	c.run.report.working()
+	c.advance()
+}
+
+func (c *codexConversation) complete(turn codexTurn) {
+	c.finished = turn.ID
+	c.turnID = ""
+	c.steering = true
+	halted := c.halting || c.stopping
+	c.halting, c.stopping = false, false
+	c.leaveDrafts(turn.Status == "interrupted")
+	if turn.Status == "failed" {
+		reason := "codex ended the turn with an error"
+		if turn.Error != nil && turn.Error.Message != "" {
+			reason = turn.Error.Message
+		}
+		if c.isLimited(turn) {
+			c.restUntilReset(reason)
+			return
+		}
+		c.run.report.fail(reason)
+		return
+	}
+	if turn.Status == "interrupted" && !halted {
+		c.run.report.problem("the turn was interrupted")
+	}
+	if halted {
+		c.run.report.idle()
+	}
+	if turn.Status == "completed" && !halted {
+		c.run.report.answered(&nodelink.AgentAnswerPlace{Conversation: c.threadID, At: turn.ID})
+		c.presents()
+	}
+	c.advance()
+	c.rest()
+}
+
+func (c *codexConversation) rest() {
+	if c.turnID == "" && !c.busy && len(c.queue) == 0 && c.plan.withdraw == nil {
+		c.stopping = false
+		c.tellsBehind()
+		c.run.report.idle()
+	}
 }
 
 func (c *codexConversation) receive(line []byte) {

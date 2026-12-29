@@ -1358,6 +1358,9 @@
           "running": {
             "$ref": "#/components/schemas/AgentRunning"
           },
+          "said": {
+            "$ref": "#/components/schemas/AgentPromptPlace"
+          },
           "settings": {
             "$ref": "#/components/schemas/AgentSettings"
           },
@@ -2408,6 +2411,21 @@
         ],
         "type": "object"
       },
+      "AgentPromptPlace": {
+        "additionalProperties": true,
+        "properties": {
+          "begins": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "AgentProvider": {
         "additionalProperties": true,
         "properties": {
@@ -3014,6 +3032,65 @@
           "removedAt",
           "sizeBytes"
         ],
+        "type": "object"
+      },
+      "AgentRewindAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "conversation": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "do": {
+            "type": "boolean"
+          },
+          "files": {
+            "$ref": "#/components/schemas/AgentTakeBackAsk"
+          },
+          "messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "provider",
+          "conversation",
+          "directory",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "AgentRewound": {
+        "additionalProperties": true,
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "files": {
+            "$ref": "#/components/schemas/AgentTakeBack"
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "AgentRoom": {
@@ -3681,6 +3758,9 @@
           "resumeToken": {
             "type": "string"
           },
+          "rewound": {
+            "type": "boolean"
+          },
           "run": {
             "format": "int64",
             "type": "integer"
@@ -4085,6 +4165,10 @@
             "type": "integer"
           },
           "takesBack": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "takesBackLast": {
             "format": "int64",
             "type": "integer"
           }
@@ -10332,6 +10416,32 @@
         }
       }
     },
+    "/agent.rewind": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRewindAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRewound"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.send": {
       "post": {
         "requestBody": {
@@ -12555,6 +12665,7 @@
                   "message_worker",
                   "missing",
                   "model",
+                  "moving",
                   "name_work",
                   "nested",
                   "network-access",
@@ -12581,8 +12692,10 @@
                   "ok",
                   "old_codex",
                   "older_program",
+                  "only_part",
                   "open",
                   "open_app",
+                  "open_elsewhere",
                   "other_address",
                   "other_host",
                   "passed",
@@ -12611,6 +12724,7 @@
                   "required",
                   "restart",
                   "rests",
+                  "rewind",
                   "room",
                   "run_command",
                   "running",
@@ -12620,6 +12734,7 @@
                   "server",
                   "settings",
                   "several",
+                  "shortened",
                   "show_page",
                   "show_picture",
                   "shut-down",

@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -150,7 +151,7 @@ func (c *claudeConversation) send(said prompt) error {
 	if err != nil {
 		return err
 	}
-	id := uuid.NewString()
+	id := cmp.Or(said.id, uuid.NewString())
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.unanswered[id] = true

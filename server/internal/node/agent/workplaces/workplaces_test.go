@@ -84,6 +84,15 @@ func TestAConversationThatWorkedInAFolderIsFound(t *testing.T) {
 	}
 }
 
+func TestAConversationOfCodexThatWentBackKeepsItsName(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	c.add(Codex, "sessions/2026/12/26/rollout-2026-12-26T10-00-00-"+first+"_"+second+".jsonl", `{"type":"turn_context","payload":{"cwd":"`+folder+`"}}`)
+	if got := c.workedIn(Place{Folder: folder})[folder]; !slices.Equal(got, []string{first}) {
+		t.Fatalf("the conversations are %q", got)
+	}
+}
+
 func TestAHelperCountsAsItsConversation(t *testing.T) {
 	t.Parallel()
 	c := newComputer(t)

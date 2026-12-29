@@ -18,8 +18,12 @@ type memory struct {
 }
 
 type remembered struct {
-	At   string `json:"at"`
-	Text string `json:"text"`
+	At      string `json:"uuid"`
+	Text    string `json:"text"`
+	IsAsked bool   `json:"asked,omitempty"`
+	Client  string `json:"client,omitempty"`
+	Subtype string `json:"subtype,omitempty"`
+	BackTo  string `json:"backTo,omitempty"`
 }
 
 type rememberer interface {
@@ -33,6 +37,9 @@ func recall(actor actor) {
 	}
 	var said []string
 	for _, line := range knowing.recalls().read() {
+		if line.Subtype != "" {
+			continue
+		}
 		said = append(said, strings.ReplaceAll(line.Text, "\n", " "))
 	}
 	actor.say("recalls " + strings.Join(said, " | "))
@@ -72,7 +79,7 @@ func (m memory) read() []remembered {
 		must(json.Unmarshal(line, &known))
 		lines = append(lines, known)
 	}
-	return lines
+	return withoutRewound(lines)
 }
 
 func (m memory) copyTo(other memory, through string) bool {

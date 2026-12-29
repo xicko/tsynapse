@@ -53,7 +53,7 @@ func TestTheModelsOfEachAgentAreListed(t *testing.T) {
 				t.Errorf("%s offers the efforts %q for %s", provider.Name, model.Efforts, model.ID)
 			}
 		}
-		if !slices.Equal(offers, names[provider.Name]) || !slices.Equal(provider.Efforts, efforts[provider.Name]) || !slices.Equal(provider.Offers, slices.Concat(abilities, []string{nodelink.AgentOffersAuto}, forks[provider.Name])) {
+		if !slices.Equal(offers, names[provider.Name]) || !slices.Equal(provider.Efforts, efforts[provider.Name]) || !slices.Equal(provider.Offers, slices.Concat(abilities, []string{nodelink.AgentOffersAuto, nodelink.AgentOffersRewind}, forks[provider.Name])) {
 			t.Errorf("%s offers %+v", provider.Name, provider)
 		}
 	}

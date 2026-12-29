@@ -51,6 +51,16 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 	if asked.State != "" {
 		ctx, patience = context.WithoutCancel(ctx), returnPatience
 	}
+	answer, err := e.returnFiles(ctx, asked, patience, func(ctx context.Context, noted *notes) (nodelink.AgentTakeBack, error) {
+		return noted.takeBack(ctx, asked.State)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return *answer, nil
+}
+
+func (e *Executor) returnFiles(ctx context.Context, asked nodelink.AgentTakeBackAsk, patience time.Duration, work func(ctx context.Context, noted *notes) (nodelink.AgentTakeBack, error)) (*nodelink.AgentTakeBack, error) {
 	ctx, cancel := within(ctx, patience)
 	defer cancel()
 	var answer nodelink.AgentTakeBack
@@ -59,7 +69,7 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 		if err != nil {
 			return err
 		}
-		answer, err = noted.takeBack(ctx, asked.State)
+		answer, err = work(ctx, noted)
 		return err
 	})
 	var refused *nodelink.Error
@@ -81,7 +91,7 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 	case known.Obstacle != "":
 		answer.Obstacle = known.Obstacle
 	}
-	return answer, nil
+	return &answer, nil
 }
 
 func (e *Executor) mayTakeBack(ctx context.Context, asked nodelink.AgentTakeBackAsk, program git.Program, baseline git.Baseline) error {
@@ -144,19 +154,29 @@ func (e *Executor) notesApart(ctx context.Context, asked nodelink.AgentTakeBackA
 
 func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeBack, error) {
 	last := n.Turns[len(n.Turns)-1]
+	answer, plan, err := n.look(ctx, n.Turns[len(n.Turns)-1:])
+	if err != nil || plan.IsNothing() || state != answer.State {
+		return answer, err
+	}
+	answer.Done = true
+	return answer, n.putBack(ctx, plan, turn{TakesBack: last.Number})
+}
+
+func (n *notes) look(ctx context.Context, turns []turn) (nodelink.AgentTakeBack, git.Return, error) {
+	first, last := turns[0], turns[len(turns)-1]
 	folder := n.tracker.folderOf(n.sessionID)
-	plan, err := n.program.PlanReturn(ctx, folder, n.baseline, last.From, last.To)
+	plan, err := n.program.PlanReturn(ctx, folder, n.baseline, turnedBy(turns)...)
 	if err != nil {
-		return nodelink.AgentTakeBack{}, err
+		return nodelink.AgentTakeBack{}, plan, err
 	}
 	found, err := n.program.Between(ctx, folder, n.baseline, plan.Now, plan.Wanted)
 	if err != nil {
-		return nodelink.AgentTakeBack{}, err
+		return nodelink.AgentTakeBack{}, plan, err
 	}
 	answer := nodelink.AgentTakeBack{
 		State: fmt.Sprintf("%d.%s.%s", last.Number, plan.Now.Tree, plan.Wanted.Tree),
-		Turn:  last.Number, TakesBack: last.TakesBack, Prompt: last.Prompt, Began: last.Began,
-		Changes: listed(found, last.Began), Commits: plan.Commits.Made, Pushed: plan.Commits.Pushed, Arrived: plan.Arrived,
+		Turn:  first.Number, TakesBack: first.TakesBack, Prompt: first.Prompt, Began: first.Began,
+		Changes: listed(found, first.Began), Commits: plan.Commits.Made, Pushed: plan.Commits.Pushed, Arrived: plan.Arrived,
 	}
 	for _, staying := range plan.Stays[:min(len(plan.Stays), staysListed)] {
 		answer.Stays = append(answer.Stays, nodelink.AgentStaying{Path: staying.Path, Reason: stayReasons[staying.Why]})
@@ -165,11 +185,7 @@ func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeB
 	if plan.IsNothing() {
 		answer.Obstacle = nodelink.ObstacleNothing
 	}
-	if plan.IsNothing() || state != answer.State {
-		return answer, nil
-	}
-	answer.Done = true
-	return answer, n.putBack(ctx, plan)
+	return answer, plan, nil
 }
 
 func (t *tracker) tellsOfTakenBack(sessionID string) string {
@@ -185,13 +201,13 @@ func (t *tracker) tellsOfTakenBack(sessionID string) string {
 
 func (r turnRecord) isTakenBack() bool {
 	lastOwn := len(r.Turns) - 1
-	for lastOwn >= 0 && r.Turns[lastOwn].TakesBack != 0 {
+	for lastOwn >= 0 && r.Turns[lastOwn].TakesBack != 0 && !r.Turns[lastOwn].Rewinds {
 		lastOwn--
 	}
 	return (len(r.Turns)-1-lastOwn)%2 == 1
 }
 
-func (n *notes) putBack(ctx context.Context, plan git.Return) error {
+func (n *notes) putBack(ctx context.Context, plan git.Return, back turn) error {
 	before := n.turnRecord
 	before.Turns = slices.Clone(n.Turns)
 	last := &n.Turns[len(n.Turns)-1]
@@ -202,7 +218,7 @@ func (n *notes) putBack(ctx context.Context, plan git.Return) error {
 	if last.Ended.IsZero() {
 		last.Ended = now
 	}
-	back := turn{Number: last.last() + 1, TakesBack: last.Number, Began: now, Ended: now, From: plan.Now}
+	back.Number, back.Began, back.Ended, back.From = last.last()+1, now, now, plan.Now
 	n.close(ctx, &back, plan.Wanted)
 	n.Turns, n.Latest = append(n.Turns, back), plan.Wanted
 	if err := n.tracker.keepTurns(n.sessionID, n.turnRecord); err != nil {

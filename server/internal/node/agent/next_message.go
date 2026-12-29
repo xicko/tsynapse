@@ -55,7 +55,7 @@ func (s *session) leaveWhenQuiet() {
 		isQuiet := s.isQuiet
 		s.mutex.Unlock()
 		if isQuiet {
-			_ = s.leaveForChange(s.context)
+			_ = s.leaveFor(s.context, changedReason)
 		}
 	}()
 }

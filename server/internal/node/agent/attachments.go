@@ -48,6 +48,8 @@ type attached struct {
 }
 
 type prompt struct {
+	id        string
+	begins    bool
 	text      string
 	attached  []attached
 	messageID string

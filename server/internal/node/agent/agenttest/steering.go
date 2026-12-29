@@ -80,6 +80,7 @@ type claudeOrder struct {
 	Mode     string `json:"mode"`
 	Model    string `json:"model"`
 	Paused   *bool  `json:"paused"`
+	Target   string `json:"target_message_uuid"`
 	Settings struct {
 		Effort string `json:"effortLevel"`
 	} `json:"settings"`
@@ -165,6 +166,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		c.dials.Effort = order.Settings.Effort
 	case order.Subtype == "set_prompt_suggestions_paused" && order.Paused != nil:
 		c.dials.quiet = *order.Paused
+	case order.Subtype == "rewind_conversation" && order.Target != "":
+		answer = c.rewinds(order.Target)
 	default:
 		must(fmt.Errorf("unexpected control request %q", order.Subtype))
 	}
@@ -277,7 +280,7 @@ func (c *fakeCodex) startCompaction(frame codexFrame, params codexParams) {
 		return
 	}
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{}})
-	c.beginTurn(compactPrompt)
+	c.beginTurn(compactPrompt, "")
 }
 
 func (c *fakeCodex) skills(params codexParams) map[string]any {

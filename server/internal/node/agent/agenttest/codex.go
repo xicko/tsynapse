@@ -32,6 +32,9 @@ type codexParams struct {
 	ExpectedTurn string `json:"expectedTurnId"`
 	TurnID       string `json:"turnId"`
 	LastTurn     string `json:"lastTurnId"`
+	BeforeTurn   string `json:"beforeTurnId"`
+	Client       string `json:"clientUserMessageId"`
+	Cursor       string `json:"cursor"`
 
 	Input []codexInput `json:"input"`
 
@@ -147,9 +150,13 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "thread/compact/start":
 		c.startCompaction(frame, params)
 	case "thread/start", "thread/resume", "thread/fork":
-		if !c.opensAside(frame) {
+		if !c.opensAside(frame) && !c.resumesOnly(frame, params) {
 			c.open(frame, params)
 		}
+	case "thread/turns/list":
+		c.listTurns(frame, params)
+	case "thread/revert":
+		c.revert(frame, params)
 	case "thread/read":
 		if !codexMemory(params.ThreadID).exists() {
 			c.emit(codexRefusal(frame.ID, "thread not found"))
@@ -173,7 +180,7 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.turnTo(params)
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.nextTurn(), "status": "inProgress"}}})
 		c.tellSettings(before)
-		c.beginTurn(scriptIn(params.Input))
+		c.beginTurn(scriptIn(params.Input), params.Client)
 	case "turn/interrupt":
 		c.obey(frame, params)
 	case "turn/steer":
@@ -195,12 +202,12 @@ func (c *fakeCodex) nextTurn() string {
 	return fmt.Sprintf("turn_%d", c.count+1)
 }
 
-func (c *fakeCodex) beginTurn(script string) {
+func (c *fakeCodex) beginTurn(script, client string) {
 	c.turnID = c.nextTurn()
 	c.count++
 	c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
 	c.turning.begin()
-	c.recalls().keep(remembered{At: c.turnID, Text: script})
+	c.recalls().keep(remembered{At: c.turnID, Text: script, IsAsked: true, Client: client})
 	go c.turn(c.turnID, script)
 }
 
@@ -233,6 +240,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 		c.emit(codexRefusal(frame.ID, "turn not found"))
 		return
 	}
+	c.count = len(c.recalls().read())
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{
 		"thread": map[string]any{"id": c.threadID}, "model": cmp.Or(params.Model, codexModel), "reasoningEffort": cmp.Or(params.Effort, codexEffort),
 		"sandbox": map[string]any{"type": codexSandboxes[params.Sandbox]}, "approvalsReviewer": c.reviewer(),

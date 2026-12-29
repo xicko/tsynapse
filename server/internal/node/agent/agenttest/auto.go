@@ -17,11 +17,12 @@ const (
 	Risky            = "risky"
 	BlockedBecause   = "[Destructive or Unwanted Actions] it cannot be undone"
 
-	outdatedSuffix = ".outdated"
-	managedSuffix  = ".managed"
-	claudeAuto     = "auto"
-	codexReviews   = "auto_review"
-	blocksInARow   = 3
+	outdatedSuffix  = ".outdated"
+	elsewhereSuffix = ".elsewhere"
+	managedSuffix   = ".managed"
+	claudeAuto      = "auto"
+	codexReviews    = "auto_review"
+	blocksInARow    = 3
 
 	unknownReviewer = "Invalid request: unknown variant `auto_review`, expected `user`"
 	noAutoForModel  = "Cannot set permission mode to auto: auto mode unavailable for this model"
@@ -30,6 +31,10 @@ const (
 
 func (c *Computer) Outdate(program string) {
 	c.mark(program, outdatedSuffix)
+}
+
+func (c *Computer) OpenElsewhere(program string) {
+	c.mark(program, elsewhereSuffix)
 }
 
 func (c *Computer) Manage(program string) {

@@ -25,6 +25,7 @@ type offered struct {
 	efforts []string
 	auto    bool
 	forks   forkAbility
+	rewinds bool
 
 	suggests bool
 }
@@ -33,6 +34,9 @@ func (o offered) offers() []string {
 	offers := slices.Clone(abilities)
 	if o.auto {
 		offers = append(offers, nodelink.AgentOffersAuto)
+	}
+	if o.rewinds {
+		offers = append(offers, nodelink.AgentOffersRewind)
 	}
 	return append(offers, o.forks.offers()...)
 }
@@ -73,7 +77,7 @@ func (claude) models(ctx context.Context, program, version string) (offered, err
 	}
 	return offered{
 		models: known, efforts: efforts, auto: hasClaudeAuto(string(help)), forks: claudeForksWith(string(help), version),
-		suggests: hasOption(string(help), claudeSuggests),
+		suggests: hasOption(string(help), claudeSuggests), rewinds: claude{}.rewindsWith(version),
 	}, nil
 }
 
@@ -119,7 +123,7 @@ func (codex) models(ctx context.Context, program, version string) (offered, erro
 	var answer struct {
 		Data []codexModel `json:"data"`
 	}
-	known := offered{auto: true, forks: codexForksWith(version)}
+	known := offered{auto: true, forks: codexForksWith(version), rewinds: codex{}.rewindsWith(version)}
 	if err := askCodex(ctx, program, os.TempDir(), "model/list", map[string]any{"limit": modelLimit}, &answer); err != nil {
 		return known, err
 	}

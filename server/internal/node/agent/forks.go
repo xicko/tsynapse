@@ -106,7 +106,13 @@ func prefaceFor(request nodelink.AgentStart, directory string) string {
 	if request.Recap != "" {
 		return request.Recap
 	}
-	if request.Fork == nil || isCommand(request.Prompt) {
+	if isCommand(request.Prompt) {
+		return ""
+	}
+	if request.Rewound {
+		return rewoundPreface
+	}
+	if request.Fork == nil {
 		return ""
 	}
 	if request.Worktree == nil {

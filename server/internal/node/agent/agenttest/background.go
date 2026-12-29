@@ -41,7 +41,7 @@ func (c *fakeCodex) wakes(script string) {
 		awaitSignal(backgroundFile)
 		c.mutex.Lock()
 		defer c.mutex.Unlock()
-		c.beginTurn(script)
+		c.beginTurn(script, "")
 	}()
 }
 

@@ -377,6 +377,8 @@ type AgentStart struct {
 
 	Recap string `json:"recap,omitempty"`
 
+	Rewound bool `json:"rewound,omitempty"`
+
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
 	Crew   string `json:"crew,omitempty"`
@@ -467,6 +469,7 @@ type AgentEvent struct {
 	Helper   *AgentHelper `json:"helper,omitempty"`
 
 	Place *AgentAnswerPlace `json:"place,omitempty"`
+	Said  *AgentPromptPlace `json:"said,omitempty"`
 
 	Names []AgentNamedFile `json:"names,omitempty"`
 

@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -161,7 +162,7 @@ func idOfClaude(inside string) string {
 }
 
 func idOfCodex(inside string) string {
-	name := strings.TrimSuffix(inside, ending)
+	name, _, _ := strings.Cut(strings.TrimSuffix(path.Base(inside), ending), "_")
 	return name[max(0, len(name)-idLength):]
 }
 

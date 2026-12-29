@@ -37,7 +37,7 @@ func (e *Executor) turns(ctx context.Context, body json.RawMessage, _ *nodelink.
 	for _, turn := range kept.Turns {
 		answer.Turns = append(answer.Turns, nodelink.AgentTurn{
 			Number: turn.Number, Last: turn.Last, Prompt: turn.Prompt, Began: turn.Began, Ended: turn.Ended,
-			Files: turn.Files, Added: turn.Added, Removed: turn.Removed, TakesBack: turn.TakesBack,
+			Files: turn.Files, Added: turn.Added, Removed: turn.Removed, TakesBack: turn.TakesBack, TakesBackLast: turn.TakesBackLast,
 		})
 	}
 	return answer, nil

@@ -123,13 +123,14 @@ func runClaude(arguments []string) int {
 	fresh := flags.String("session-id", "", "")
 	resumed := flags.String("resume", "", "")
 	forks := flags.Bool("fork-session", false, "")
+	flags.Bool("disable-slash-commands", false, "")
 	through := flags.String("resume-session-at", "", "")
 	suggests := flags.String("prompt-suggestions", "", "")
 	if err := flags.Parse(arguments); err != nil || flags.NArg() > 0 {
 		fmt.Fprintln(os.Stderr, "error: unknown option")
 		return 1
 	}
-	if !*print || !*verbose || *inputFormat != "stream-json" || *outputFormat != "stream-json" || *sources != "user" {
+	if !*print || !*verbose || *inputFormat != "stream-json" || *outputFormat != "stream-json" || *sources != "user" && !isRewinding(arguments) {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
@@ -212,9 +213,9 @@ func (c *fakeClaude) remember(opening claudeOpening) bool {
 	}
 }
 
-func (c *fakeClaude) keep(at, text string) {
+func (c *fakeClaude) keep(line remembered) {
 	if !c.unsaved {
-		c.recalls().keep(remembered{At: at, Text: text})
+		c.recalls().keep(line)
 	}
 }
 
@@ -258,7 +259,7 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.turning.begin()
 	if isAsked {
 		c.answered = []string{message.UUID}
-		c.keep(message.UUID, string(message.Message.Content))
+		c.keep(remembered{At: message.UUID, Text: string(message.Message.Content), IsAsked: true})
 		c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	}
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model()})
@@ -310,7 +311,7 @@ func (c *fakeClaude) assistant(block map[string]any) {
 	}
 	id := uuid.NewString()
 	if text, isText := block["text"].(string); isText {
-		c.keep(id, text)
+		c.keep(remembered{At: id, Text: text})
 	}
 	c.emit(map[string]any{"type": "assistant", "uuid": id, "parent_tool_use_id": nil, "message": message})
 }
@@ -327,6 +328,7 @@ func (c *fakeClaude) await() string {
 		os.Exit(0)
 	}
 	c.answered = append(c.answered, message.UUID)
+	c.keep(remembered{At: message.UUID, Text: string(message.Message.Content), IsAsked: true})
 	return string(message.Message.Content)
 }
 

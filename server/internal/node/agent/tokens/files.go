@@ -46,6 +46,7 @@ func codexFiles(ctx context.Context, home string, wanted nodelink.AgentConversat
 	for _, folder := range []string{"sessions", "archived_sessions"} {
 		err := look(ctx, filepath.Join(home, folder), func(file string) {
 			name, isConversation := strings.CutSuffix(filepath.Base(file), conversationSuffix)
+			name, _, _ = strings.Cut(name, "_")
 			threadID := name[max(0, len(name)-threadIDLength):]
 			if isConversation && (threadID == wanted.Conversation || slices.Contains(wanted.Helpers, threadID)) {
 				found = append(found, file)
