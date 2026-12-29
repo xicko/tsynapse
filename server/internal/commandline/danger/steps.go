@@ -136,26 +136,29 @@ func startsWithDigit(text string) bool {
 }
 
 func (r *reader) shell(arguments []field, given input) {
-	readsInput := false
-	for index, argument := range arguments {
+	takesCommand, readsInput := false, false
+	for index := 0; index < len(arguments) && !readsInput; index++ {
+		argument := arguments[index]
 		switch {
-		case readsInput:
-		case argument.text == "-s":
-			readsInput = true
-		case !argument.isFlag():
+		case argument.isFlag(), strings.HasPrefix(argument.text, "+"):
+			takesCommand = takesCommand || hasLetter(argument.text, 'c')
+			readsInput = !takesCommand && argument.text == "-s"
+			isShort := !strings.HasPrefix(argument.text, "--")
+			if valuesOfShell.has(argument.text) || isShort && strings.ContainsAny(argument.text, "oO") {
+				index++
+			}
+		case takesCommand:
+			r.inside().text(argument.text)
+			return
+		default:
 			if text, isScript := r.scriptAt(argument); isScript {
 				r.inside().text(text)
 			}
 			return
-		case !strings.HasPrefix(argument.text, "--") && strings.Contains(argument.text, "c"):
-			for _, next := range arguments[index+1:] {
-				if !next.isFlag() {
-					r.inside().text(next.text)
-					return
-				}
-			}
-			return
 		}
+	}
+	if takesCommand {
+		return
 	}
 	if !given.isGiven {
 		return

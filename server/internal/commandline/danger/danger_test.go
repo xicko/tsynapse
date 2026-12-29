@@ -21,7 +21,8 @@ func TestWhatNeedsTheOwner(t *testing.T) {
 			"bash -c 'sudo ls'", "bash -lc 'env sh -c \"sudo ls\"'", "eval 'su'do ls", "X=sudo; $X ls", "alias ll='sudo ls'", "A=su; B=${A}do; $B ls",
 			"bash <<E\nsudo ls\nE", "sh <<< 'sudo ls'", "echo 'sudo ls' | sh", "cat <<E | sh\nsudo ls\nE", "ssh box sudo ls", "ssh -p 22 me@box 'cd /x && sudo ls'",
 			"doas ls", "su - root", "tsyn heavy -- sudo ls", "diff <(sudo ls) a", "time sudo ls", "! sudo ls", "command sudo ls", "=sudo ls",
-			`osascript -e 'do shell script "ls" with administrator privileges'`, "cat > a <<E\n$(sudo ls)\nE", "a=(1 2); sudo ls", "xargs sudo ls", "find . -exec sudo ls {} \\;",
+			`osascript -e 'do shell script "ls" with administrator privileges'`, "cat > a <<E\n$(sudo ls)\nE", "a=(1 2); sudo ls", "bash -euo pipefail -c 'sudo ls'", "bash -eo pipefail -xc 'sudo ls'", "bash -oc pipefail 'sudo ls'",
+			"bash -O extglob +o posix -c 'sudo ls'", "bash --rcfile a -c 'sudo ls'", "bash +x -c 'sudo ls'", "echo 'sudo ls' | bash -euo pipefail", "busybox sudo ls", "xargs sudo ls", "find . -exec sudo ls {} \\;",
 		},
 		danger.DeletesElsewhere: {
 			"rm -rf /", "rm -rf ~", "rm -rf ~/x", "rm -rf $HOME/x", `rm -rf "$HOME"`, "rm -rf ../..", "rm -rf ../../other", "rm -rf ..", "rm -rf /work/shop",
@@ -37,7 +38,8 @@ func TestWhatNeedsTheOwner(t *testing.T) {
 		},
 		danger.DropsWork: {
 			"git reset --hard", "git reset --hard HEAD~1", "git reset --har", "git clean -fd", "git clean -xdf", "git clean --force", "git stash clear", "git stash drop",
-			"git worktree remove --force ../x",
+			"git worktree remove --force ../x", "git checkout .", "git checkout -- .", "git checkout HEAD -- .", "git checkout -f main", "git checkout --force", "git switch --discard-changes main",
+			"git switch -f main", "git restore .", "git restore -- .", "git restore -SW .", "git restore --staged --worktree :/",
 		},
 		danger.DropsData: {
 			"dropdb shop", "psql -c 'DROP DATABASE shop'", `psql shop -c "drop   table a"`, "echo 'DROP SCHEMA a CASCADE' | psql", "psql <<E\ntruncate a;\nE", "mysql -e 'drop database a'",
@@ -71,7 +73,7 @@ func TestWhatNeedsNobody(t *testing.T) {
 		"rm -f /work/shop/a", "rm -rf /scratch/a", "rm -rf /scratch/*/a", "rm -rf $TMPDIR/a", "rm ../.git/index.lock", "cd ../web && rm -rf dist", "(cd / && ls); rm -rf dist",
 		"find . -name '*.pyc' -delete", "find . -name a -exec rm {} +", "find . -type f | xargs grep a", "D=dist; rm -rf $D", `rm -rf "$PWD/dist"`, "git push", "git push -u origin main",
 		"git push --force-with-lease", "git push --follow-tags", `git push origin "$(git branch --show-current)"`, "git reset HEAD a", "git reset --soft HEAD~1", "git clean -n", "git clean -nfd",
-		"git stash", "git checkout main", "psql -c 'select 1'", "psql -c 'select dropped from a'", "docker compose up -d", "docker compose down", "docker logs -v a", "dd if=/dev/zero of=a bs=1M count=1",
+		"git stash", "git checkout main", "git checkout -b a", "git checkout -- a", "git switch -c a", "git restore a", "git restore --staged .", "git restore -S .", "bash -euo pipefail -c 'ls'", "psql -c 'select 1'", "psql -c 'select dropped from a'", "docker compose up -d", "docker compose down", "docker logs -v a", "dd if=/dev/zero of=a bs=1M count=1",
 		"ls > /dev/null 2>&1", "echo a > a", "diskutil list", "fdisk -l", `"$VIRTUAL_ENV/bin/python" x.py`, "$HOME/bin/tool a", "timeout 5 pnpm test $X", "python3 $X", "bash -c \"cd $X && make\"",
 		"cat > a <<'E'\nsudo ls\nE", "cat <<E\n$X\nE", "for f in *.go; do gofmt $f; done", "node -e 'process.exit()'", "npm run clean", "systemctl status a", "rm a 2>/dev/null",
 		"ssh box ls", "man sudo", "which sudo", "type rm", "export A=b; make", "[[ -f a ]] && ls", "x=$((1+2)); echo $x", "sort a | uniq | head -5",
@@ -91,7 +93,7 @@ func TestAScriptIsReadWhereItIsNamed(t *testing.T) {
 	write(t, filepath.Join(folder, "other"), "#!/usr/bin/env python3\nsudo = ls\n")
 	write(t, filepath.Join(folder, "again.sh"), "bash again.sh\n")
 	for command, wanted := range map[string][]danger.Kind{
-		"bash plain.sh": {danger.BecomesRoot}, "sh ./plain.sh a": {danger.BecomesRoot}, "bash < plain.sh": {danger.BecomesRoot}, ". ./plain.sh": {danger.BecomesRoot},
+		"bash plain.sh": {danger.BecomesRoot}, "bash -euo pipefail plain.sh": {danger.BecomesRoot}, "bash +x plain.sh": {danger.BecomesRoot}, "sh ./plain.sh a": {danger.BecomesRoot}, "bash < plain.sh": {danger.BecomesRoot}, ". ./plain.sh": {danger.BecomesRoot},
 		"./marked": {danger.BecomesRoot}, "cd . && ./marked": {danger.BecomesRoot}, "bash again.sh": {danger.Unreadable},
 		"./fine.sh": nil, "./other": nil, "bash missing.sh": nil, "bash .": nil,
 	} {

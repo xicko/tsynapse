@@ -30,6 +30,13 @@ func (r *reader) git(arguments []field) {
 		}
 	case "reset":
 		r.dropsWork(slices.ContainsFunc(options, long("--hard", 4)))
+	case "checkout":
+		r.dropsWork(slices.ContainsFunc(options, forces) || slices.ContainsFunc(options, allInGit.has))
+	case "switch":
+		r.dropsWork(slices.ContainsFunc(options, forces) || slices.ContainsFunc(options, long("--discard-changes", 4)))
+	case "restore":
+		isOnlyStaged := slices.ContainsFunc(options, isOneOf('S', "--staged")) && !slices.ContainsFunc(options, isOneOf('W', "--worktree"))
+		r.dropsWork(!isOnlyStaged && slices.ContainsFunc(options, allInGit.has))
 	case "clean":
 		isTrial := slices.ContainsFunc(options, func(option string) bool { return hasLetter(option, 'n') || long("--dry-run", 4)(option) })
 		r.dropsWork(!isTrial && slices.ContainsFunc(options, forces))
@@ -69,6 +76,10 @@ func forces(option string) bool {
 
 func hasLetter(option string, letter rune) bool {
 	return strings.HasPrefix(option, "-") && !strings.HasPrefix(option, "--") && strings.ContainsRune(option, letter)
+}
+
+func isOneOf(letter rune, name string) func(option string) bool {
+	return func(option string) bool { return hasLetter(option, letter) || long(name, 5)(option) }
 }
 
 func long(name string, shortest int) func(option string) bool {

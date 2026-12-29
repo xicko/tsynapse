@@ -29,7 +29,7 @@ var (
 	shells       = names(`sh bash zsh dash ksh mksh ash fish`)
 	runners      = names(`
 		flock watch entr unbuffer script tsyn direnv dotenvx op npx bunx pnpx npm pnpm yarn bun bundle uv uvx poetry pipenv pipx
-		php python python3 xvfb-run`)
+		php python python3 xvfb-run busybox toybox chroot systemd-run`)
 	strictRunners = names(`env nohup time nice ionice chrt taskset setsid stdbuf timeout gtimeout caffeinate command builtin exec noglob nocorrect`)
 	others        = names(`eval source . ssh cd pushd git find gfind fd fdfind xargs gxargs parallel dd tee osascript systemctl init telinit`)
 	startsForEach = names(`-x -X --exec --exec-batch`)
@@ -43,9 +43,11 @@ var (
 	dropped       = names(`database schema table tablespace keyspace`)
 	quietPlaces   = names(`/dev/null /dev/zero /dev/tty /dev/stdin /dev/stdout /dev/stderr`)
 
-	valuesOfSSH = names(`-B -b -c -D -E -e -F -I -i -J -L -l -m -O -o -p -Q -R -S -W -w`)
-	valuesOfGit = names(`-C -c --git-dir --work-tree --namespace --exec-path --config-env --super-prefix`)
-	oldestInGit = names(`.git`)
+	valuesOfShell = names(`--rcfile --init-file`)
+	valuesOfSSH   = names(`-B -b -c -D -E -e -F -I -i -J -L -l -m -O -o -p -Q -R -S -W -w`)
+	valuesOfGit   = names(`-C -c --git-dir --work-tree --namespace --exec-path --config-env --super-prefix`)
+	oldestInGit   = names(`.git`)
+	allInGit      = names(`. ./ .. ../ :/ : * ./* ../*`)
 
 	steps = []step{
 		{"dropdb", nil, DropsData},
