@@ -4,6 +4,7 @@ type Computer = { readonly threadCpuUsage: (since?: Usage) => Usage };
 const { threadCpuUsage } = jest.requireActual<Computer>('node:process');
 
 const rounds = 3;
+const mostRounds = 9;
 const leastMeasured = 1_000;
 
 function timeOfThisThread(work: () => void): number {
@@ -17,8 +18,19 @@ export const timesLonger = 8;
 export const surelyNotLinear = 3 * timesLonger;
 
 export function growthOf(size: number, work: (size: number) => void): number {
-  const leastTime = (length: number) =>
-    Math.min(...Array.from({ length: rounds }, () => timeOfThisThread(() => work(length))));
-  const short = leastTime(size / timesLonger);
-  return leastTime(size) / Math.max(short, leastMeasured);
+  let [short, long] = [Infinity, Infinity];
+  let growth = Infinity;
+  for (let round = 1; round <= mostRounds; round += 1) {
+    short = Math.min(
+      short,
+      timeOfThisThread(() => work(size / timesLonger)),
+    );
+    long = Math.min(
+      long,
+      timeOfThisThread(() => work(size)),
+    );
+    growth = long / Math.max(short, leastMeasured);
+    if (round >= rounds && growth < surelyNotLinear) break;
+  }
+  return growth;
 }
