@@ -56,6 +56,16 @@ func TestSystemdPauses(t *testing.T) {
 	checkPause(t, inSlices(t))
 }
 
+func leaveTheLimit(t *testing.T, process int) {
+	t.Helper()
+	err := systemd.OfUser(t.Context(), func(ctx context.Context, conn *dbus.Conn) error {
+		return start(ctx, conn, fmt.Sprintf("elsewhere-%d.scope", process), dbus.PropPids(uint32(process)))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestALimitInsideOfALimitKeepsItsProcesses(t *testing.T) {
 	t.Parallel()
 	outside, inside := inSlicesOf(t, "outer"), inSlicesOf(t, "inner")
@@ -70,10 +80,7 @@ func TestALimitInsideOfALimitKeepsItsProcesses(t *testing.T) {
 	if inside.Enter(t.Context(), "shop", "two", children[0].ID) == nil {
 		t.Fatal("the limit inside takes no process")
 	}
-	own := strings.TrimPrefix(groupOf("self"), "0::")
-	if err := write(filepath.Join(groupsFolder, own), membersFile, missed); err != nil {
-		t.Fatal(err)
-	}
+	leaveTheLimit(t, children[1].ID)
 	scope.way.strays.gather(map[*sliceSeat]*processes.Tree{scope: agent.tree})
 	if group := groupOf(limited); !strings.Contains(group, "inner") {
 		t.Errorf("a process that is limited inside was taken to %s", group)

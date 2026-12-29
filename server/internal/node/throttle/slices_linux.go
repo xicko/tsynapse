@@ -119,6 +119,7 @@ func (s *sliceWay) enter(ctx context.Context, project, name string, process int)
 		dbus.PropSlice(slice.unit),
 		dbus.PropPids(uint32(process)),
 		property("CollectMode", "inactive-or-failed"),
+		property("Delegate", true),
 	}
 	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
 		if err := startSlice(ctx, conn, slice.unit, "The coding agents of one project", weightOfProject); err != nil {
@@ -181,6 +182,17 @@ func (s *sliceWay) isLimitedInside(group string) bool {
 		}
 	}
 	return false
+}
+
+func (s *sliceSeat) take(process int) error {
+	err := write(s.folder, membersFile, strconv.Itoa(process))
+	if !errors.Is(err, os.ErrPermission) || process < 1 || process > math.MaxInt32 {
+		return err
+	}
+	moved := []uint32{uint32(process)}
+	return systemd.OfUser(context.Background(), func(ctx context.Context, conn *dbus.Conn) error {
+		return conn.AttachProcessesToUnit(ctx, filepath.Base(s.folder), "", moved)
+	})
 }
 
 func (s *sliceSeat) hold() {

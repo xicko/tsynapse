@@ -92,12 +92,11 @@ func (s *strays) gather(trees map[*sliceSeat]*processes.Tree) {
 	own := groupOf("self")
 	for seat, tree := range trees {
 		for _, member := range tree.Members(seen) {
-			id := strconv.Itoa(member.ID)
-			group := groupOf(id)
+			group := groupOf(strconv.Itoa(member.ID))
 			if group == "" || strings.Contains(group, filepath.Base(seat.folder)) || group != own && s.isLimited(group) {
 				continue
 			}
-			if err := write(seat.folder, membersFile, id); err != nil {
+			if err := seat.take(member.ID); err != nil {
 				s.logger.Debug("a process of an agent stays outside of the limit", "error", err)
 			}
 		}
