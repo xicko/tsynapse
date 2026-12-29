@@ -3,6 +3,7 @@
 package throttle
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -23,6 +24,8 @@ const (
 
 	busyPatience = 45 * time.Second
 	busyLooks    = 8
+
+	fewProcessors = 0.3
 )
 
 type worker struct {
@@ -36,14 +39,15 @@ func quiet() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
 func work(t *testing.T, throttle *Throttle, project, name, script string) *worker {
 	t.Helper()
+	mark := fmt.Sprintf("%s-%s-%d", t.Name(), name, os.Getpid())
 	command := exec.CommandContext(t.Context(), "sh", "-c", script)
-	command.Env = append(os.Environ(), processes.Mark(t.Name()+name), "SHELL_OF_TEST=bash")
+	command.Env = append(os.Environ(), processes.Mark(mark), "SHELL_OF_TEST=bash")
 	processes.Prepare(command)
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
 	place := throttle.Enter(t.Context(), project, name, command.Process.Pid)
-	tree, err := processes.Follow(command, t.Name()+name, func(map[int]int64) {})
+	tree, err := processes.Follow(command, mark, func(map[int]int64) {})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,12 +147,12 @@ func checkLimit(t *testing.T, throttle *Throttle) {
 
 func checkSharing(t *testing.T, throttle *Throttle) {
 	t.Helper()
-	percent, wanted := percentFor(1)
+	percent, wanted := percentFor(fewProcessors)
 	throttle.Set(t.Context(), percent)
 	crowd := work(t, throttle, "shop", "one", detached)
 	alone := work(t, throttle, "engine", "two", busyLoop)
 	waitForDetached(t, crowd)
-	got := sharedEvenly(t, wanted, crowd, alone)
+	got := sharedEvenly(t, throttle, wanted, crowd, alone)
 	alone.place.Leave()
 	alone.tree.Kill()
 	time.Sleep(500 * time.Millisecond)
@@ -165,9 +169,8 @@ func checkSharing(t *testing.T, throttle *Throttle) {
 	t.Errorf("a project got %.2f beside another one and %.2f alone", got, left)
 }
 
-func sharedEvenly(t *testing.T, wanted float64, crowd, alone *worker) (ofCrowd float64) {
+func sharedEvenly(t *testing.T, throttle *Throttle, wanted float64, crowd, alone *worker) (ofCrowd float64) {
 	t.Helper()
-	wasFull := false
 	var got []float64
 	for range busyLooks {
 		got = processorsOf(4*time.Second, crowd, alone)
@@ -175,14 +178,13 @@ func sharedEvenly(t *testing.T, wanted float64, crowd, alone *worker) (ofCrowd f
 		if sum > 1.2*wanted {
 			t.Fatalf("two projects got %.2f and %.2f of %.2f processors", got[0], got[1], wanted)
 		}
-		isFull := sum > 0.7*wanted
-		if isFull && min(got[0], got[1]) >= 0.3*sum {
+		if sum > 0.7*wanted && min(got[0], got[1]) >= 0.3*sum {
 			return got[0]
 		}
-		wasFull = wasFull || isFull
 	}
-	if !wasFull {
-		t.Skipf("this computer is too busy to see a limit shared, two projects got %.2f and %.2f of %.2f processors", got[0], got[1], wanted)
+	throttle.Set(t.Context(), Unlimited)
+	if free := processorsOf(3*time.Second, alone)[0]; free < 1.5*got[1] {
+		t.Skipf("this computer is too busy to see a limit shared, a project got %.2f processors with it and %.2f without", got[1], free)
 	}
 	t.Fatalf("two projects got %.2f and %.2f of %.2f processors", got[0], got[1], wanted)
 	return 0

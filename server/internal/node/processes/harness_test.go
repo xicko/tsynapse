@@ -71,6 +71,8 @@ func perform(work []string) {
 	}
 }
 
+func uniqueMark(t *testing.T) string { return fmt.Sprintf("%s-%d", t.Name(), os.Getpid()) }
+
 func forever() {
 	for {
 		<-time.After(time.Hour)
@@ -121,7 +123,7 @@ type followed struct {
 func follow(t *testing.T, work ...string) *followed {
 	t.Helper()
 	command := helper(work...)
-	command.Env = append(command.Env, Mark(t.Name()))
+	command.Env = append(command.Env, Mark(uniqueMark(t)))
 	command.Stdout = nil
 	output, err := command.StdoutPipe()
 	if err != nil {
@@ -131,7 +133,7 @@ func follow(t *testing.T, work ...string) *followed {
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
-	tree, err := Follow(command, t.Name(), func(map[int]int64) {})
+	tree, err := Follow(command, uniqueMark(t), func(map[int]int64) {})
 	if err != nil {
 		t.Fatal(err)
 	}

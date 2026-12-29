@@ -40,7 +40,7 @@ func listenIn(t *testing.T, mark string, work ...string) (port uint16) {
 
 func TestAPortIsNamedByTheProgramOfSomebodyElse(t *testing.T) {
 	t.Parallel()
-	foreign, ours, ofAnAgent := listenIn(t, "", "leave", "listen"), listenIn(t, "", "listen"), listenIn(t, t.Name(), "leave", "listen")
+	foreign, ours, ofAnAgent := listenIn(t, "", "leave", "listen"), listenIn(t, "", "listen"), listenIn(t, uniqueMark(t), "leave", "listen")
 	program, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)

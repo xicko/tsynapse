@@ -32,7 +32,7 @@ func TestProcessesAreListedWithTheirMark(t *testing.T) {
 	if self := find(true, os.Getpid()); self.parent != os.Getppid() || self.started == 0 {
 		t.Errorf("this process is described as %+v", self)
 	}
-	if child := find(true, marked.id); child.mark != t.Name() || child.parent != os.Getpid() || child.group != marked.id {
+	if child := find(true, marked.id); child.mark != uniqueMark(t) || child.parent != os.Getpid() || child.group != marked.id {
 		t.Errorf("a marked process is described as %+v", child)
 	}
 	if child := find(false, marked.id); child.mark != "" {
@@ -82,7 +82,7 @@ func TestAProcessThatLeftIsMeasured(t *testing.T) {
 func TestAProcessIsFoundWhenItsParentEndedBeforeTheFirstLook(t *testing.T) {
 	t.Parallel()
 	parent := helper("leave", "wait")
-	parent.Env = append(parent.Env, Mark(t.Name()))
+	parent.Env = append(parent.Env, Mark(uniqueMark(t)))
 	parent.Stdout = nil
 	output, err := parent.StdoutPipe()
 	if err != nil {
@@ -93,7 +93,7 @@ func TestAProcessIsFoundWhenItsParentEndedBeforeTheFirstLook(t *testing.T) {
 		t.Fatal(err)
 	}
 	leader := ProcessOf(parent.Process.Pid)
-	late := &Tree{mark: t.Name(), leader: leader.ID, orphans: orphans{since: leader.Started}}
+	late := &Tree{mark: uniqueMark(t), leader: leader.ID, orphans: orphans{since: leader.Started}}
 	t.Cleanup(late.Kill)
 	if _, err := bufio.NewReader(output).ReadString('\n'); err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestALookFromBeforeAProcessBeganForgetsNothing(t *testing.T) {
 		unmarked.tree.mark = name
 	}
 	marks("")
-	t.Cleanup(func() { marks(t.Name()) })
+	t.Cleanup(func() { marks(uniqueMark(t)) })
 	spent := unmarked.hears(t, "burnt")
 	unmarked.measure(t)
 	if used := unmarked.tree.Measure(before); used.Processes != 1 {
