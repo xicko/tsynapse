@@ -63,8 +63,12 @@ func (s *Service) describeWorker(ctx context.Context, worker store.AgentSession)
 		return "", err
 	}
 	line := s.workerLine(worker, s.computer(ctx, worker.NodeID), ending)
-	if len(queued) > 0 {
+	switch {
+	case len(queued) == 0:
+	case s.isLinked(worker.NodeID):
 		line += "; your message to it waits until its computer has room"
+	default:
+		line += "; your message to it waits until its computer is connected and has room"
 	}
 	return line, nil
 }

@@ -189,11 +189,18 @@ func (s *Service) waitForWorkers(ctx context.Context, asking seat, wanted nodeli
 		case count.Busy == 0:
 			return "There are no news. Every worker that is at work waits for the owner or for a usage limit. End your turn, the news come to you by themselves.", nil
 		}
+		away, isAnyHere, err := s.workersAway(ctx, asking.project)
+		switch {
+		case err != nil:
+			return "", err
+		case len(away) > 0 && !isAnyHere:
+			return "There are no news." + awaySays(away) + " End your turn, the news come to you by themselves.", nil
+		}
 		select {
 		case <-ctx.Done():
 			return "", ctx.Err()
 		case <-over.C:
-			return "There are no news yet. End your turn if you have nothing else to do. The news come to you by themselves, and you go on then.", nil
+			return "There are no news yet." + awaySays(away) + " End your turn if you have nothing else to do. The news come to you by themselves, and you go on then.", nil
 		case <-bell:
 		}
 	}

@@ -26,6 +26,7 @@ The node provides them as an MCP server on loopback (`node/agent/crew`), because
 - **The name of a worker describes its current work.** The manager can change it with a message (`message_worker`), or the worker sets it itself (`name_work`). `title_by` stores who wrote the name. A name that a person wrote never changes until that person clears it. Names from before this field existed count as written by a person. The manager only sees a name written by a worker in quotes.
 - **The manager is notified about its workers** when they finish, fail, wait without an answer or write to it. The owner gets every request of a worker, and a message about its end only if the manager is not notified. A manager that was replaced or stopped while it waits for its workers takes no news, so the next one gets them.
 - **A worker that the owner stopped** only continues when the owner says so.
+- **A worker on an offline computer** (`agents/crew_away.go`) is shown to the manager as one that cannot go on, with the time since then. When no other worker is busy, `wait_for_workers` returns at once and says so. The manager is not woken for it, because the worker continues by itself.
 - **Limits prevent loops:** 40 workers at the same time, and 30 starts and 60 messages per hour. A message of the owner to the manager resets the hourly limits.
 
 Every session that is not read-only can use the same server, for pages, pictures, files and [items that are left for the owner](left-for-the-owner.md), and for phones and devices if the owner allowed it.

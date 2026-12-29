@@ -108,6 +108,8 @@ func (s *Service) doing(worker store.AgentSession, ending string) string {
 		return fmt.Sprintf("waits for its usage limit, and continues by itself in about %s", roughly(worker.ContinueAt.Sub(s.now())))
 	case worker.Continues == continuesRestart:
 		return "was interrupted by a restart of its computer, and continues by itself"
+	case isBusyWorker(worker) && !s.isLinked(worker.NodeID):
+		return s.awaySays(worker.NodeID)
 	case worker.State == stateStarting:
 		return "starts"
 	case worker.State == stateWorking && worker.LastTool != "":
