@@ -73,6 +73,30 @@ class NotificationMirrorTest {
   }
 
   @Test
+  fun `a code waits neither for others nor for the next attempt`() {
+    hub.respond = { TestHub.problem(503) }
+    mirror.posted(posted())
+    waitUntil("the hub was asked in vain") { postponed.get() == 1 }
+    hub.respond = { null }
+    pause.begin()
+    mirror.posted(posted(text = "Your code is 482913", id = 2))
+    waitUntil("the hub has both") { bodies() == listOf("Lunch?", "Your code is 482913") }
+  }
+
+  @Test
+  fun `hurries with what may be a code, and only then`() {
+    val texts = mapOf(
+      "Your code is 482 913" to true,
+      "Tanii kod 4829" to true,
+      "Нэг удаагийн нууц үг: 482913" to true,
+      "Use X7K9QP to verify it is you" to true,
+      "Dinner at 1830?" to false,
+      "Never share your code" to false,
+    )
+    assertEquals(texts, texts.mapValues { (text, _) -> mayHoldCode(text) })
+  }
+
+  @Test
   fun `sends the same notification once, and again when it changes or comes back`() {
     mirror.posted(posted())
     mirror.posted(posted(postTime = 1_767_323_099_000))

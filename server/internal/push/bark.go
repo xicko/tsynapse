@@ -59,6 +59,7 @@ type barkMessage struct {
 	Group     string `json:"group,omitempty"`
 	URL       string `json:"url,omitempty"`
 	TTL       int64  `json:"ttl,omitempty"`
+	Copy      string `json:"copy,omitempty"`
 }
 
 type barkAnswer struct {
@@ -96,6 +97,7 @@ func (b *barkSender) message(ctx context.Context, key string, outgoing message, 
 	made.Level = levelOf(outgoing)
 	made.Group = groupOf(outgoing, made.Title)
 	made.URL = b.pages.linkTo(ctx, outgoing.Message)
+	made.Copy = outgoing.Data["code"]
 	made.TTL = int64(max(outgoing.ExpiresAt.Sub(now), time.Second) / time.Second)
 	return made
 }

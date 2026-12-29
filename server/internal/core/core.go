@@ -199,6 +199,7 @@ type Message struct {
 	Quiet           bool              `json:"quiet"`
 	GivesWay        bool              `json:"givesWay"`
 	OnComputers     bool              `json:"onComputers"`
+	RingsAnyway     bool              `json:"ringsAnyway"`
 	OnlyPushed      bool              `json:"onlyPushed"`
 	HappenedAt      time.Time         `json:"happenedAt"`
 	ExpiresAt       time.Time         `json:"expiresAt"`

@@ -124,7 +124,7 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 		}
 	}
 	isAnnounced := (outgoing.OnlyPushed || outgoing.OnComputers && !outgoing.GivesWay) && s.announce(ctx, id, outgoing)
-	if s.isSeenAtADesk(ctx, outgoing, isAnnounced) {
+	if !outgoing.RingsAnyway && s.isSeenAtADesk(ctx, outgoing, isAnnounced) {
 		outgoing.Quiet, outgoing.Urgent = true, false
 	}
 

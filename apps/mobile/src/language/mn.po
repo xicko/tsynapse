@@ -6697,7 +6697,7 @@ msgstr "Фолдерыг уншиж чадсангүй."
 msgid "Could not read the instructions"
 msgstr "Зааврыг уншиж чадсангүй"
 
-#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+#: apps/mobile/src/features/agents/owner-key/with-owner-key.tsx
 #: apps/mobile/src/features/explorer/server-key-sheet.tsx
 msgid "Could not read the key"
 msgstr "Түлхүүрийг уншиж чадсангүй"
@@ -7444,6 +7444,7 @@ msgstr "Доош"
 msgid "Down arrow"
 msgstr "Доош сум"
 
+#: apps/mobile/src/features/agents/sessions/giving-session.web.ts
 #: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/files/entry-actions.tsx
 #: apps/mobile/src/features/files/file-details.tsx
@@ -10298,6 +10299,8 @@ msgstr "Гарын товчлол"
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/explorer/server-fields.tsx
+#: apps/mobile/src/features/notifications/blocked-screen.tsx
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 msgid "Kind"
 msgstr "Төрөл"
 
@@ -13607,6 +13610,11 @@ msgstr "Таны гараар үүсгэсэн нь агент дотор нь �
 msgid "One-time codes"
 msgstr "Нэг удаагийн код"
 
+#: apps/mobile/src/features/services/permission-sections.tsx
+#, fuzzy
+msgid "One-time codes during Do Not Disturb"
+msgstr "Нэг удаагийн код үргэлж ирэх"
+
 #: apps/mobile/src/features/services/root/use-root.ts
 msgid "One-time codes reach the hub now"
 msgstr "Нэг удаагийн код одоо хабад хүрнэ"
@@ -13755,6 +13763,10 @@ msgstr "“{0}” зөвхөн од тэмдэгтэй учраас хадгал
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Only this app"
 msgstr "Зөвхөн энэ апп"
+
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "Only this kind of notification from {appName}. Its others still come."
+msgstr "{appName} аппын зөвхөн энэ төрлийн мэдэгдэл. Бусад нь ирсээр байна."
 
 #: apps/mobile/src/features/explorer/paste-line.tsx
 #, fuzzy
@@ -15551,6 +15563,7 @@ msgstr "Автоматаар засах"
 msgid "Repeat"
 msgstr "Давтах"
 
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/explorer/taken-name-sheet.tsx
 #, fuzzy
 msgid "Replace"
@@ -20246,6 +20259,10 @@ msgstr "Энэ хуудас ажиллахаа больсон"
 #: apps/mobile/src/features/terminals/places.ts
 msgid "This phone"
 msgstr "Энэ утас"
+
+#: apps/mobile/src/features/terminals/places.ts
+msgid "This phone (root)"
+msgstr "Энэ утас (root)"
 
 #: apps/mobile/src/features/explorer/phone-reasons.ts
 #, fuzzy

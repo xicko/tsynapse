@@ -245,6 +245,7 @@ export const tsynapseNative: TsynapseNative = {
     },
     openNotificationSettings: () => open('notification settings'),
     openApprovalSettings: () => open('approval settings'),
+    openCodeSettings: () => open('code settings'),
     openAtWorkSettings: () => open('at work settings'),
     openMirrorSettings: () => open('mirror settings'),
     openAppInfo: () => open('app info'),

@@ -3,6 +3,7 @@
   <string name="tsynapse_channels_messages">Хабын мэдэгдэл</string>
   <string name="tsynapse_channels_this_phone">Энэ утас</string>
   <string name="tsynapse_channel_approvals">Таны зөвшөөрлийг хүлээж байгаа агентууд</string>
+  <string name="tsynapse_channel_codes">Нэг удаагийн код</string>
   <string name="tsynapse_channel_agents">Дууссан эсвэл зогссон агентууд</string>
   <string name="tsynapse_channel_at_work">Одоо ажиллаж байгаа агентууд</string>
   <string name="tsynapse_channel_notes">Чат</string>

@@ -17,6 +17,7 @@ export type LeftOut = {
 export type ServiceState = {
   readonly notificationsAllowed: boolean;
   readonly approvalsPassDoNotDisturb: boolean | null;
+  readonly codesPassDoNotDisturb: boolean | null;
   readonly showsAgentsAtWork: boolean;
   readonly mirrorAllowed: boolean;
   readonly batteryUnrestricted: boolean;
@@ -101,6 +102,7 @@ export type BackgroundServices = {
   readonly allowNotifications: () => Promise<void>;
   readonly openNotificationSettings: () => boolean;
   readonly openApprovalSettings: () => boolean;
+  readonly openCodeSettings: () => boolean;
   readonly openAtWorkSettings: () => boolean;
   readonly openMirrorSettings: () => boolean;
   readonly openAppInfo: () => boolean;

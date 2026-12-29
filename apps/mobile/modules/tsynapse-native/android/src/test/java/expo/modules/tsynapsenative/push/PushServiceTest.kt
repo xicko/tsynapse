@@ -411,6 +411,17 @@ class PushServiceTest {
   }
 
   @Test
+  fun `a code has a channel of its own, Copy as its first button, and an end`() {
+    val code = data("notification:1", "category" to "notification", "code" to "482913", "channel" to "urgent", "endsIn" to "600000")
+    service.onMessageReceived(code)
+    val shown = posted("notification:1")
+    assertEquals("codes", shown.channelId)
+    assertEquals("Copy 482913", shown.actions.first().title.toString())
+    assertEquals(600_000L, shown.timeoutAfter)
+    assertEquals(NotificationManager.IMPORTANCE_HIGH, notifications.getNotificationChannel("codes").importance)
+  }
+
+  @Test
   fun `the channel from before there were kinds goes away`() {
     notifications.createNotificationChannel(
       NotificationChannel("urgent", "Urgent", NotificationManager.IMPORTANCE_HIGH),

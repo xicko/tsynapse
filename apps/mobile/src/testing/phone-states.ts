@@ -9,6 +9,7 @@ import type {
 export const settled: ServiceState = {
   notificationsAllowed: true,
   approvalsPassDoNotDisturb: false,
+  codesPassDoNotDisturb: false,
   showsAgentsAtWork: true,
   mirrorAllowed: true,
   batteryUnrestricted: true,

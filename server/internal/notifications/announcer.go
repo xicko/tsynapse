@@ -47,6 +47,7 @@ type announcer struct {
 	echoes  *echoes
 	logger  *slog.Logger
 	now     func() time.Time
+	codes   *codeTurns
 	missed  *gathering.Gatherer[catchUp]
 	held    *gathering.Gatherer[heldMessage]
 	events  *occurrences
@@ -73,6 +74,7 @@ func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echo
 	made.summaries = noSummaries{}
 	made.summing, made.stopAsking = context.WithCancel(context.Background())
 	made.chats = newConversations(now)
+	made.codes = newCodeTurns(now)
 	made.held = gathering.New(gathering.Pace{Longest: waitForOriginals}, made.release)
 	made.missed = gathering.New(catchUpPace, made.catchUp)
 	return made
@@ -83,6 +85,7 @@ func (a *announcer) tell(ctx context.Context, arrived arrivals, news []arrival) 
 	if sentAt.IsZero() {
 		sentAt = a.now()
 	}
+	news = a.tellCodes(ctx, arrived.sender, news)
 	fresh, waited := a.sortOut(arrived, news, sentAt)
 	missed := waited
 	for _, item := range fresh {
@@ -215,10 +218,6 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, item arrival) core.Message {
 	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
 	key, text, shows := a.chats.add(sender.DeviceID, item)
-	data := map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID}
-	if code := loginCodeIn(item.content.Title, item.content.Body); code != "" {
-		data["code"] = code
-	}
 	return core.Message{
 		Title:           wording.AsIs(core.CallerName(ctx, a.devices, sender) + ": " + app),
 		Body:            wording.AsIs(text),
@@ -229,7 +228,7 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 		OnComputers:     true,
 		HappenedAt:      item.content.PostedAt,
 		ExpiresAt:       a.now().Add(copyUsefulFor),
-		Data:            data,
+		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID},
 		Shows:           shows,
 		ExcludeDeviceID: sender.DeviceID,
 	}

@@ -19,6 +19,10 @@ type arrival struct {
 	event   *occurrence
 }
 
+func (a arrival) bringsCode() bool {
+	return !a.dismissed && !a.collected && loginCodeIn(a.content.Title, a.content.Body) != ""
+}
+
 type arrivals struct {
 	sender    identity.Caller
 	sentAt    time.Time

@@ -66,7 +66,7 @@ function MirrorSection(props: ServiceSectionProps) {
 
 function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   const { notificationsAllowed, pushSetUp, lastMessageAt, approvalsPassDoNotDisturb } = state;
-  const { showsAgentsAtWork } = state;
+  const { codesPassDoNotDisturb, showsAgentsAtWork } = state;
   const now = useNow();
   const test = usePushTest();
   const last = lastMessageAt ? clockTime(lastMessageAt, now) : undefined;
@@ -94,6 +94,17 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
             onPress={() => openScreen(services.openApprovalSettings)}
           >
             {approvalsPassDoNotDisturb ? t`Allowed` : t`Silenced`}
+          </StatusRow>
+        </Reveal>
+        <Reveal open={notificationsAllowed && codesPassDoNotDisturb !== null}>
+          <StatusRow
+            label={t`One-time codes during Do Not Disturb`}
+            icon="codes"
+            on={codesPassDoNotDisturb === true}
+            optional
+            onPress={() => openScreen(services.openCodeSettings)}
+          >
+            {codesPassDoNotDisturb ? t`Allowed` : t`Silenced`}
           </StatusRow>
         </Reveal>
         <Reveal open={notificationsAllowed && pushSetUp}>

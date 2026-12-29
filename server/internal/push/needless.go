@@ -45,7 +45,7 @@ func (c *courier) withdrawFrom(copies []needlessCopy) {
 }
 
 func (m message) on(deviceID string) message {
-	if slices.Contains(m.QuietOn, deviceID) {
+	if !m.RingsAnyway && slices.Contains(m.QuietOn, deviceID) {
 		m.Quiet, m.Urgent = true, false
 	}
 	return m

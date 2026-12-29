@@ -61,6 +61,13 @@ test('leads to the switch that lets approvals through Do Not Disturb', async () 
   expect(phone.calls).toEqual(['approval settings']);
 });
 
+test('leads to the switch that lets one-time codes through Do Not Disturb', async () => {
+  open();
+  const label = 'One-time codes during Do Not Disturb';
+  fireEvent.press(await screen.findByRole('button', { name: `${label}: Silenced` }));
+  expect(phone.calls).toEqual(['code settings']);
+});
+
 test('leads to the switch of the lasting notification for agents', async () => {
   phone.state = { ...phone.state, showsAgentsAtWork: false };
   open();

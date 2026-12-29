@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val MOST_IN_MEMORY = 200
 
@@ -26,13 +27,14 @@ internal class NotificationMirror(
 ) {
   private val stored = Channel<Unit>(Channel.CONFLATED)
   private val arrivals = Channel<Unit>(Channel.CONFLATED)
+  private val hurries = Channel<Unit>(Channel.CONFLATED)
   private val notStored = ArrayDeque<SeenNotification>()
 
   init {
     scope.launch {
       for (signal in stored) {
         deliver()
-        delay(gatheringMillis)
+        withTimeoutOrNull(gatheringMillis) { hurries.receive() }
       }
     }
     scope.launch {
@@ -86,11 +88,16 @@ internal class NotificationMirror(
     notStored += read(notification, standing) ?: return
     if (notStored.size > MOST_IN_MEMORY) notStored.removeFirst()
     var hasNews = false
+    var hurries = false
     while (notStored.isNotEmpty()) {
-      hasNews = keep(notStored.first()) || hasNews
+      val next = notStored.first()
+      if (keep(next)) {
+        hasNews = true
+        hurries = hurries || next.mayHoldCode
+      }
       notStored.removeFirst()
     }
-    if (hasNews) deliverSoon()
+    if (hurries) deliverNow() else if (hasNews) deliverSoon()
   }
 
   private fun keep(seen: SeenNotification): Boolean = try {
@@ -100,6 +107,11 @@ internal class NotificationMirror(
   } catch (failure: RuntimeException) {
     logFailure("reading a notification", failure)
     false
+  }
+
+  private fun deliverNow() {
+    sendNow()
+    hurries.trySend(Unit)
   }
 
   private fun deliverSoon() {

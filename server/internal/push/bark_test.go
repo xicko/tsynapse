@@ -35,6 +35,7 @@ func TestAnIPhoneGetsWhatIsForIt(t *testing.T) {
 	running.push(t, core.Message{Title: wording.AsIs("200 files"), Category: "files", Key: "files:n1", Quiet: true})
 	running.push(t, core.Message{Title: wording.AsIs("Its own"), ExcludeDeviceID: iPhone})
 	running.push(t, core.Message{Title: wording.AsIs("chat"), Category: "notification", Key: "notification:1", GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("482 913"), Category: "notification", Key: "notification:2", Urgent: true, Data: map[string]string{"code": "482913"}})
 	running.finish(t)
 
 	sent := map[string]barkMessage{}

@@ -30,6 +30,7 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 	wantRings(true, "nobody is there", nil)
 	devices.Use(desk)
 	wantRings(false, "somebody is there", nil)
+	wantRings(true, "somebody waits for it on any device", func(message *core.Message) { message.RingsAnyway = true })
 	wantRings(true, "computers do not show it", func(message *core.Message) { message.OnComputers = false })
 	announced := func(isUrgent bool, category core.Category) func(*core.Message) {
 		return func(message *core.Message) {

@@ -101,6 +101,7 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("askForNotifications") { promise: Promise -> askForNotifications(promise) }
     Function("openNotificationSettings") { screens.openNotificationSettings() }
     Function("openApprovalSettings") { screens.openChannelSettings(Channels.APPROVALS) }
+    Function("openCodeSettings") { screens.openChannelSettings(Channels.CODES) }
     Function("openAtWorkSettings") { screens.openChannelSettings(Channels.AT_WORK) }
     Function("openMirrorSettings") { screens.openMirrorSettings() }
     Function("openAppInfo") { screens.openAppInfo() }
@@ -152,6 +153,7 @@ class TsynapseNativeModule : Module() {
   private fun state(): Map<String, Any?> = services.mirrorState.toMap() + mapOf(
     "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),
     "approvalsPassDoNotDisturb" to Channels.passesDoNotDisturb(context, Channels.APPROVALS),
+    "codesPassDoNotDisturb" to Channels.passesDoNotDisturb(context, Channels.CODES),
     "showsAgentsAtWork" to services.atWork.isOn,
     "mirrorAllowed" to MirrorListener.isAllowed(context),
     "batteryUnrestricted" to services.worksWhileThePhoneSleeps,

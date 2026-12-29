@@ -152,7 +152,7 @@ describe('one-time codes', () => {
     expect(codes()).toBeChecked();
     fireEvent.press(codes());
     await waitFor(() => expect(codes()).not.toBeChecked());
-    expect(screen.queryByRole('button', { name: /^One-time codes/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^One-time codes:/ })).toBeNull();
     fireEvent.press(codes());
     await waitFor(() => expect(codes()).toBeChecked());
     expect(phone.rootCalls).toEqual(['codes off', 'codes on']);

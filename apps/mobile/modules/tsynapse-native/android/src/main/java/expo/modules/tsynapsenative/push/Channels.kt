@@ -15,6 +15,7 @@ private const val BEFORE_THERE_WERE_KINDS = "urgent"
 
 internal object Channels {
   const val APPROVALS = "approvals"
+  const val CODES = "codes"
   const val RING = "ring"
   const val DEVICES = "devices"
   const val DEFAULT = "default"
@@ -32,11 +33,12 @@ internal object Channels {
   private const val JOBS = "jobs"
   private const val MIRRORED = "mirrored"
 
-  private val loud = setOf(APPROVALS, RING, DEVICES, NOTES, JOBS, MIRRORED, BEFORE_UNLOCK)
+  private val loud = setOf(APPROVALS, CODES, RING, DEVICES, NOTES, JOBS, MIRRORED, BEFORE_UNLOCK)
 
   fun forMessage(requested: String?, data: Map<String, String>): String = when {
     requested == QUIET -> QUIET
     "approvalId" in data -> APPROVALS
+    "code" in data -> CODES
     else -> forCategory(data["category"])
   }
 
@@ -69,6 +71,7 @@ internal object Channels {
     notifications.createNotificationChannelsCompat(
       listOf(
         message(context, APPROVALS, R.string.tsynapse_channel_approvals),
+        message(context, CODES, R.string.tsynapse_channel_codes),
         message(context, AGENTS, R.string.tsynapse_channel_agents),
         message(context, AT_WORK, R.string.tsynapse_channel_at_work),
         message(context, NOTES, R.string.tsynapse_channel_notes),

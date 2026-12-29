@@ -40,7 +40,7 @@ type Notification struct {
 	IconURL  string `json:"iconUrl,omitempty" format:"uri"`
 
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
-	Silent      bool       `json:"silent,omitempty" doc:"True when no other device shows a message for it, because it made no sound on its own one or a rule only collects it"`
+	Silent      bool       `json:"silent,omitempty" doc:"True when no other device shows a message for it, because a rule only collects it, or because it made no sound on its own one and holds no one-time code"`
 
 	Code string `json:"code,omitempty" doc:"The one-time code in its text, without spaces, so that an app can offer to copy it"`
 

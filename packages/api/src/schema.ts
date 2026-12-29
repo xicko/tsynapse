@@ -10298,7 +10298,7 @@ export interface components {
       readonly platform: 'android' | 'windows' | 'macos' | 'linux';
       /** Format: date-time */
       readonly postedAt: string;
-      /** @description True when no other device shows a message for it, because it made no sound on its own one or a rule only collects it */
+      /** @description True when no other device shows a message for it, because a rule only collects it, or because it made no sound on its own one and holds no one-time code */
       readonly silent?: boolean;
       readonly title?: string;
     };

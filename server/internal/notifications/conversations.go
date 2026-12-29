@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"sync"
@@ -52,22 +53,27 @@ func (c *conversations) add(deviceID string, item arrival) (key, text string, sh
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	place := shownPlace{deviceID: deviceID, shownAs: item.shownAs}
-	found, isOpen := c.open[place]
-	if !isOpen || c.now().Sub(found.usedAt) > copyUsefulFor {
-		c.makeRoom()
-		found = &conversation{key: pushKey(item.id)}
-		c.open[place] = found
-	}
+	found := c.openAt(shownPlace{deviceID: deviceID, shownAs: item.shownAs})
+	found.key = cmp.Or(found.key, pushKey(item.id))
 	if !item.distinct {
 		found.lines = nil
 	}
 	found.lines = append(found.lines, line)
 	found.lines = found.lines[max(0, len(found.lines)-mostLines):]
-	found.shows = append(found.shows, item.id)
-	found.shows = found.shows[max(0, len(found.shows)-mostShown):]
+	found.show(item.id)
 	found.usedAt = c.now()
 	return found.key, textOf(found.lines), pushKeys(found.shows)
+}
+
+func (c *conversations) addCode(deviceID string, item arrival) {
+	if item.shownAs == "" {
+		return
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	found := c.openAt(shownPlace{deviceID: deviceID, shownAs: item.shownAs})
+	found.show(item.id)
+	found.usedAt = c.now()
 }
 
 func (c *conversations) end(deviceID, shownAs string, dismissed []uuid.UUID) (shown []string) {
@@ -80,6 +86,21 @@ func (c *conversations) end(deviceID, shownAs string, dismissed []uuid.UUID) (sh
 	}
 	delete(c.open, place)
 	return pushKeys(found.shows)
+}
+
+func (c *conversations) openAt(place shownPlace) *conversation {
+	found, isOpen := c.open[place]
+	if !isOpen || c.now().Sub(found.usedAt) > copyUsefulFor {
+		c.makeRoom()
+		found = &conversation{}
+		c.open[place] = found
+	}
+	return found
+}
+
+func (c *conversation) show(id uuid.UUID) {
+	c.shows = append(c.shows, id)
+	c.shows = c.shows[max(0, len(c.shows)-mostShown):]
 }
 
 func (c *conversations) makeRoom() {

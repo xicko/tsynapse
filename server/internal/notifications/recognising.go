@@ -51,7 +51,7 @@ func (a *announcer) recognise(ctx context.Context, arrived arrivals) (news, orig
 		note(a.sighting(deviceID, content, uuid.Nil, false))
 	}
 	for _, item := range arrived.items {
-		result := note(a.sighting(deviceID, item.content, item.id, item.isLoud()))
+		result := note(a.sighting(deviceID, item.content, item.id, item.isLoud() || item.bringsCode()))
 		switch {
 		case item.isUpdate:
 		case result.copyOf != uuid.Nil:

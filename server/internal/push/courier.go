@@ -88,7 +88,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 		targets = append(targets, target{provider: providerNtfy})
 	}
 	for _, row := range registered {
-		if row.Provider == providerBark && outgoing.GivesWay && !row.Mirrored {
+		if row.Provider == providerBark && (outgoing.GivesWay || outgoing.Category == core.CategoryNotification) && !row.Mirrored {
 			continue
 		}
 		targets = append(targets, target{provider: row.Provider, deviceID: row.DeviceID})
