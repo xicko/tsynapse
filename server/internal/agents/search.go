@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -27,7 +28,16 @@ var literalPattern = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 type SearchInput struct {
 	core.PageInput
-	Search string `query:"search" required:"true" minLength:"1" maxLength:"200" doc:"Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case"`
+	Search    string    `query:"search" maxLength:"200" doc:"Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case. May be missing when something else is chosen"`
+	ProjectID string    `query:"projectId" format:"uuid" doc:"Only sessions of this project"`
+	Provider  string    `query:"provider" maxLength:"64" doc:"Only sessions of this agent"`
+	NodeID    string    `query:"nodeId" maxLength:"64" doc:"Only sessions on this computer"`
+	Since     time.Time `query:"since" doc:"Only sessions that went on after this, and only what was said after it"`
+	Until     time.Time `query:"until" doc:"Only sessions that began before this, and only what was said before it"`
+}
+
+func (i *SearchInput) choosesNothing() bool {
+	return i.ProjectID == "" && i.Provider == "" && i.NodeID == "" && i.Since.IsZero() && i.Until.IsZero()
 }
 
 type AgentSearchHit struct {
@@ -53,10 +63,20 @@ func (s *Service) search(ctx context.Context, input *SearchInput) (*PrivateOutpu
 		return nil, err
 	}
 	words := searchedWords(input.Search)
-	if len(words) == 0 {
+	if len(words) == 0 && input.choosesNothing() {
 		return nil, blank("query.search")
 	}
-	query := store.FindAgentSessionsParams{Before: before, RowLimit: int64(input.Limit) + 1}
+	query := store.FindAgentSessionsParams{
+		Before: before, RowLimit: int64(input.Limit) + 1, Patterns: []string{},
+		Provider: input.Provider, NodeID: input.NodeID, Since: momentOf(input.Since), Until: momentOf(input.Until),
+	}
+	if input.ProjectID != "" {
+		projectID, err := projectIDFrom(input.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		query.ProjectID = &projectID
+	}
 	for _, word := range words {
 		query.Patterns = append(query.Patterns, "%"+literalPattern.Replace(word)+"%")
 	}
@@ -84,6 +104,13 @@ func (s *Service) search(ctx context.Context, input *SearchInput) (*PrivateOutpu
 		return AgentSearchHit{Session: known.listed(row.AgentSession), Excerpt: toExcerpt(row, words)}
 	}, func(row store.FindAgentSessionsRow) uuid.UUID { return row.AgentSession.ID })
 	return &PrivateOutput[core.Page[AgentSearchHit]]{CacheControl: privateAnswer, Body: page}, nil
+}
+
+func momentOf(at time.Time) *time.Time {
+	if at.IsZero() {
+		return nil
+	}
+	return &at
 }
 
 func searchedWords(text string) []string {

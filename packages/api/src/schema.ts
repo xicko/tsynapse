@@ -14123,13 +14123,23 @@ export interface operations {
   };
   readonly 'search-agent-sessions': {
     readonly parameters: {
-      readonly query: {
+      readonly query?: {
         /** @description How many items to return */
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
-        /** @description Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case */
-        readonly search: string;
+        /** @description Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case. May be missing when something else is chosen */
+        readonly search?: string;
+        /** @description Only sessions of this project */
+        readonly projectId?: string;
+        /** @description Only sessions of this agent */
+        readonly provider?: string;
+        /** @description Only sessions on this computer */
+        readonly nodeId?: string;
+        /** @description Only sessions that went on after this, and only what was said after it */
+        readonly since?: string;
+        /** @description Only sessions that began before this, and only what was said before it */
+        readonly until?: string;
       };
       readonly header?: never;
       readonly path?: never;

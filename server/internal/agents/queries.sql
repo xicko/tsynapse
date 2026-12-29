@@ -869,6 +869,8 @@ LEFT JOIN LATERAL (
             FROM agent_events
             WHERE agent_events.session_id = agent_sessions.id
                 AND agent_events.kind IN ('prompt', 'message')
+                AND (sqlc.narg('since')::timestamptz IS NULL OR agent_events.at >= sqlc.narg('since')::timestamptz)
+                AND (sqlc.narg('until')::timestamptz IS NULL OR agent_events.at <= sqlc.narg('until')::timestamptz)
                 AND lower(agent_events.body COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
             ORDER BY agent_events.sequence DESC
             LIMIT 1
@@ -876,12 +878,18 @@ LEFT JOIN LATERAL (
         UNION ALL
         SELECT 0, CASE agent_sessions.begun_by WHEN 'manager' THEN 'message' ELSE 'prompt' END, agent_sessions.prompt
         WHERE lower(agent_sessions.prompt COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
+            AND (sqlc.narg('since')::timestamptz IS NULL OR agent_sessions.created_at >= sqlc.narg('since')::timestamptz)
     ) AS either
     ORDER BY either.sequence DESC
     LIMIT 1
 ) AS hit ON cardinality(missing.patterns) > 0
 WHERE (cardinality(missing.patterns) = 0 OR hit.sequence IS NOT NULL)
     AND agent_sessions.opinion_of IS NULL
+    AND (sqlc.narg('project_id')::uuid IS NULL OR agent_sessions.project_id = sqlc.narg('project_id')::uuid)
+    AND (sqlc.arg('provider')::text = '' OR agent_sessions.provider = sqlc.arg('provider')::text)
+    AND (sqlc.arg('node_id')::text = '' OR agent_sessions.node_id = sqlc.arg('node_id')::text)
+    AND (sqlc.narg('since')::timestamptz IS NULL OR agent_sessions.updated_at >= sqlc.narg('since')::timestamptz)
+    AND (sqlc.narg('until')::timestamptz IS NULL OR agent_sessions.created_at <= sqlc.narg('until')::timestamptz)
     AND (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (agent_sessions.updated_at, agent_sessions.id) < (
         SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))

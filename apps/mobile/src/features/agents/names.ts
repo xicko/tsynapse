@@ -4,6 +4,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { revealHidden } from '@/components/plain-text';
 
 const providerNames: Readonly<Record<string, string>> = { claude: 'Claude Code', codex: 'Codex' };
+export const knownProviders = Object.keys(providerNames);
 const companyNames: Readonly<Record<string, string>> = { claude: 'Anthropic', codex: 'OpenAI' };
 
 export type ApprovalPolicy = AgentSession['approvalPolicy'];

@@ -85,7 +85,7 @@ export const agentKeys = {
   ],
   askOpinion: (sessionId: string) => ['agents', 'ask-opinion', sessionId],
   searches: ['agents', 'search'],
-  search: (text: string) => ['agents', 'search', text],
+  search: (text: string, filter: object) => ['agents', 'search', filter, text],
   events: (sessionId: string) => ['agents', 'events', sessionId],
   eventsFrom: (sessionId: string, from: number) => ['agents', 'events', sessionId, 'from', from],
   allEarlierEvents: (sessionId: string) => ['agents', 'earlier-events', sessionId],

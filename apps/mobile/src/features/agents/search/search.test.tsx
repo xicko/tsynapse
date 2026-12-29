@@ -2,6 +2,7 @@ import type { AgentSearchHit } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { sheetToClose } from '@/testing/sheet-to-close';
 import { catchUpSize, earlierSize } from '../sessions/timeline';
 import type { TimelineRow } from '../sessions/timeline-rows';
 
@@ -119,4 +120,71 @@ test('a place that fits on the screen counts as the end', async () => {
   fireEvent(timeline, 'layout', { nativeEvent: { layout: { height: 600 } } });
   fireEvent(timeline, 'contentSizeChange', 390, 300);
   expect(screen.queryByRole('button', { name: 'Latest' })).toBeNull();
+});
+
+const button = (name: string) => screen.getByRole('button', { name });
+
+function chosen(): readonly unknown[] {
+  return hub.requests.filter(({ path }) => path === '/agent-search').map(({ query }) => query);
+}
+
+test('a filter narrows the search, stands in the address and is taken away above the list', async () => {
+  const session = agents.session({ title: 'title found', nodeId: 'laptop' });
+  agents.session({ title: 'title other' });
+  answerWith({ session });
+  const app = await agents.open('/agents');
+  await screen.findByText('title other');
+  fireEvent.press(button('Filter'));
+  fireEvent.press(await screen.findByRole('radio', { name: 'Codex' }));
+  fireEvent.press(screen.getByRole('radio', { name: 'laptop' }));
+  fireEvent.press(button('Apply'));
+  await sheetToClose('Apply');
+  expect(await screen.findByText('title found')).toBeOnTheScreen();
+  expect(screen.queryByText('title other')).toBeNull();
+  expect(chosen().at(-1)).toEqual({ provider: 'codex', nodeId: 'laptop' });
+  await waitFor(() =>
+    expect(app.getSearchParams()).toMatchObject({ agent: 'codex', computer: 'laptop' }),
+  );
+
+  typeSearch('cart');
+  await waitFor(() =>
+    expect(chosen().at(-1)).toEqual({ search: 'cart', provider: 'codex', nodeId: 'laptop' }),
+  );
+  fireEvent.press(button('Remove filter Codex'));
+  await waitFor(() => expect(chosen().at(-1)).toEqual({ search: 'cart', nodeId: 'laptop' }));
+  fireEvent.press(button('Remove filter laptop'));
+  await waitFor(() => expect(chosen().at(-1)).toEqual({ search: 'cart' }));
+  await waitFor(() => expect(app.getSearchParams()['computer']).toBeUndefined());
+});
+
+test('an address opens the search with its project and its time', async () => {
+  const session = agents.session({ title: 'title found' });
+  const project = agents.project(session, [], { name: 'garden' });
+  answerWith({ session });
+  await agents.open(`/agents?q=cart&inProject=${project.id}&time=2026-12-01/2026-12-03`);
+  expect(await screen.findByText('title found')).toBeOnTheScreen();
+  expect(chosen()).toEqual([
+    {
+      search: 'cart',
+      projectId: project.id,
+      since: new Date('2026-12-01T00:00').toISOString(),
+      until: new Date(new Date('2026-12-04T00:00').getTime() - 1).toISOString(),
+    },
+  ]);
+  expect(await screen.findByRole('button', { name: 'Remove filter garden' })).toBeOnTheScreen();
+  expect(screen.getAllByRole('button', { name: /^Remove filter/ })).toHaveLength(2);
+});
+
+test('says when the filter leaves nothing, and keeps the way back', async () => {
+  answerWith();
+  await agents.open('/agents?agent=codex');
+  expect(await screen.findByText('Nothing here fits the search and the filter.')).toBeOnTheScreen();
+  expect(field()).toBeOnTheScreen();
+  expect(button('Remove filter Codex')).toBeOnTheScreen();
+});
+
+test('a hub that does not know the filter is told apart from one that finds nothing', async () => {
+  hub.fail('get', '/agent-search', 422, { detail: 'validation failed' });
+  await agents.open('/agents?q=cart&agent=codex');
+  expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
 });

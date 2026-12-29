@@ -1634,6 +1634,8 @@ LEFT JOIN LATERAL (
             FROM agent_events
             WHERE agent_events.session_id = agent_sessions.id
                 AND agent_events.kind IN ('prompt', 'message')
+                AND ($4::timestamptz IS NULL OR agent_events.at >= $4::timestamptz)
+                AND ($5::timestamptz IS NULL OR agent_events.at <= $5::timestamptz)
                 AND lower(agent_events.body COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
             ORDER BY agent_events.sequence DESC
             LIMIT 1
@@ -1641,23 +1643,34 @@ LEFT JOIN LATERAL (
         UNION ALL
         SELECT 0, CASE agent_sessions.begun_by WHEN 'manager' THEN 'message' ELSE 'prompt' END, agent_sessions.prompt
         WHERE lower(agent_sessions.prompt COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
+            AND ($4::timestamptz IS NULL OR agent_sessions.created_at >= $4::timestamptz)
     ) AS either
     ORDER BY either.sequence DESC
     LIMIT 1
 ) AS hit ON cardinality(missing.patterns) > 0
 WHERE (cardinality(missing.patterns) = 0 OR hit.sequence IS NOT NULL)
     AND agent_sessions.opinion_of IS NULL
-    AND ($4::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (agent_sessions.updated_at, agent_sessions.id) < (
-        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $4::uuid
+    AND ($6::uuid IS NULL OR agent_sessions.project_id = $6::uuid)
+    AND ($7::text = '' OR agent_sessions.provider = $7::text)
+    AND ($8::text = '' OR agent_sessions.node_id = $8::text)
+    AND ($4::timestamptz IS NULL OR agent_sessions.updated_at >= $4::timestamptz)
+    AND ($5::timestamptz IS NULL OR agent_sessions.created_at <= $5::timestamptz)
+    AND ($9::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (agent_sessions.updated_at, agent_sessions.id) < (
+        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $9::uuid
     ))
 ORDER BY agent_sessions.updated_at DESC, agent_sessions.id DESC
-LIMIT $5::bigint
+LIMIT $10::bigint
 `
 
 type FindAgentSessionsParams struct {
 	Patterns  []string
 	Computers []string
 	NodeIds   []string
+	Since     *time.Time
+	Until     *time.Time
+	ProjectID *uuid.UUID
+	Provider  string
+	NodeID    string
 	Before    uuid.UUID
 	RowLimit  int64
 }
@@ -1674,6 +1687,11 @@ func (q *Queries) FindAgentSessions(ctx context.Context, arg FindAgentSessionsPa
 		arg.Patterns,
 		arg.Computers,
 		arg.NodeIds,
+		arg.Since,
+		arg.Until,
+		arg.ProjectID,
+		arg.Provider,
+		arg.NodeID,
 		arg.Before,
 		arg.RowLimit,
 	)

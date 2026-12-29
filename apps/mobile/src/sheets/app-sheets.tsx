@@ -25,6 +25,7 @@ import { HandOverSheet } from '@/features/agents/hand-over/hand-over-sheet';
 import { LaterSheet } from '@/features/later/later-sheet';
 import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
 import { NoteTextSheet } from '@/features/notes/note-text-sheet';
+import { SessionFilterSheet } from '@/features/agents/search/session-filter-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
@@ -98,6 +99,7 @@ export const sheets = {
   'move-session-sheet': MoveSessionSheet,
   'note-text-sheet': NoteTextSheet,
   'artifact-filter-sheet': ArtifactFilterSheet,
+  'session-filter-sheet': SessionFilterSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-sheet': NotificationSheet,

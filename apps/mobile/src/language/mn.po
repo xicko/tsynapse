@@ -2902,6 +2902,7 @@ msgstr "Дараа нь бүх компьютерт бүгд нь байна."
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 #: apps/mobile/src/features/agents/sides/agent-sides.tsx
 #: apps/mobile/src/features/agents/start/computer-card.tsx
@@ -2985,6 +2986,7 @@ msgid "All"
 msgstr "Бүгд"
 
 #: apps/mobile/src/features/agents/days/day-lines.ts
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/agents/start/start-results.tsx
 msgid "All agents"
 msgstr "Бүх агент"
@@ -3009,6 +3011,10 @@ msgstr "{from} үеэс хойших бүх өөрчлөлт, таных ч ор
 msgid "All changes since turn {number} ended, {from}, also yours. Press a line to comment on it."
 msgstr "{number}-р ээлж дууссанаас ({from}) хойших бүх өөрчлөлт, таных ч орно. Сэтгэгдэл бичихийн тулд мөр дээр дарна уу."
 
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
+msgid "All computers"
+msgstr "Бүх компьютер"
+
 #: apps/mobile/src/features/agents/projects/join-project-sheet.tsx
 msgid "All its agents move to {target}. You can move single agents back, but not split the projects again."
 msgstr "Бүх агент нь {target} төсөл рүү шилжинэ. Агентуудыг нэг нэгээр нь буцааж болно. Харин нэгтгэсэн төслүүдийг салгах боломжгүй."
@@ -3026,6 +3032,7 @@ msgid "All phones get the new app"
 msgstr "Бүх утас шинэ аппыг авна"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 msgid "All projects"
 msgstr "Бүх төсөл"
 
@@ -3667,6 +3674,7 @@ msgid "Appearance, lock, permissions"
 msgstr "Харагдах байдал, түгжээ, зөвшөөрөл"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Apply"
 msgstr "Хэрэглэх"
@@ -5324,6 +5332,7 @@ msgstr "Бүрэлдэхүүн хэсгүүд"
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #: apps/mobile/src/features/agents/computers/page-of-computer.tsx
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 #: apps/mobile/src/features/devices/computer-name.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
@@ -5347,6 +5356,7 @@ msgstr "Компьютер холболтгүй"
 msgid "Computer offline since {clockTime}"
 msgstr "Компьютер {clockTime} үеэс хойш холболтгүй"
 
+#: apps/mobile/src/features/agents/search/filter-choices.ts
 #: apps/mobile/src/features/agents/use-computers.ts
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 #: apps/mobile/src/features/jobs/command-fields.tsx
@@ -7640,6 +7650,8 @@ msgstr "Файлууд: {going}."
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
+#: apps/mobile/src/features/agents/search/search-bar.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
 msgid "Filter"
@@ -12250,6 +12262,7 @@ msgid "Nothing has a star"
 msgstr "Одтой зүйл алга"
 
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
+#: apps/mobile/src/features/agents/overview/use-agent-rows.ts
 msgid "Nothing here fits the search and the filter."
 msgstr "Хайлт, шүүлтүүрт тохирох зүйл энд алга."
 
@@ -14028,12 +14041,14 @@ msgstr "төсөл"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
 #: apps/mobile/src/palette/entry-row.web.tsx
 msgid "Project"
 msgstr "Төсөл"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#: apps/mobile/src/features/agents/search/filter-choices.ts
 msgid "projects"
 msgstr "төслүүд"
 
@@ -14450,6 +14465,7 @@ msgstr "{shown}-г хасах"
 msgid "Remove everything"
 msgstr "Бүгдийг устгах"
 
+#: apps/mobile/src/features/agents/search/search-bar.tsx
 #: apps/mobile/src/features/notifications/active-filters.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Remove filter {label}"
@@ -14617,6 +14633,7 @@ msgid "requests of agents"
 msgstr "агентын хүсэлтүүд"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Reset"
 msgstr "Арилгах"
@@ -15086,7 +15103,7 @@ msgstr "Хайх"
 msgid "Search “{words}” on all computers"
 msgstr "Бүх компьютерээс хайх: “{words}”"
 
-#: apps/mobile/src/features/agents/overview/agents-tab.tsx
+#: apps/mobile/src/features/agents/search/search-bar.tsx
 msgid "Search agents"
 msgstr "Агент хайх"
 
@@ -19168,6 +19185,7 @@ msgstr "Цаг"
 msgid "Time is up"
 msgstr "Хугацаа дууссан"
 
+#: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Time range"
 msgstr "Хугацаа"
@@ -19903,6 +19921,7 @@ msgstr "{name}-г устгах уу?"
 msgid "Unknown agent"
 msgstr "Үл мэдэгдэх агент"
 
+#: apps/mobile/src/features/agents/search/filter-choices.ts
 #: apps/mobile/src/features/agents/use-computers.ts
 msgid "Unknown computer"
 msgstr "Үл мэдэгдэх компьютер"
@@ -19918,6 +19937,10 @@ msgstr "Танигдаагүй мессеж"
 #: apps/mobile/src/features/terminals/places.ts
 msgid "Unknown phone"
 msgstr "Үл мэдэгдэх утас"
+
+#: apps/mobile/src/features/agents/search/filter-choices.ts
+msgid "Unknown project"
+msgstr "Үл мэдэгдэх төсөл"
 
 #: apps/mobile/src/features/remote/unlock-card.tsx
 #: apps/mobile/src/lock/lock-gate.tsx

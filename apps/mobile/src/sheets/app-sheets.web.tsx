@@ -89,6 +89,9 @@ export const sheets = {
     async () =>
       (await import('@/features/agents/artifacts/artifact-filter-sheet')).ArtifactFilterSheet,
   ),
+  'session-filter-sheet': lateSheet(
+    async () => (await import('@/features/agents/search/session-filter-sheet')).SessionFilterSheet,
+  ),
   'notification-filter-sheet': lateSheet(
     async () =>
       (await import('@/features/notifications/notification-filter-sheet')).NotificationFilterSheet,

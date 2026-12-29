@@ -15,7 +15,12 @@ import (
 
 func (b *bench) search(text string) []AgentSearchHit {
 	b.t.Helper()
-	response := b.phone.Get("/agent-search?search=" + url.QueryEscape(text))
+	return b.searchWith(url.Values{"search": {text}})
+}
+
+func (b *bench) searchWith(chosen url.Values) []AgentSearchHit {
+	b.t.Helper()
+	response := b.phone.Get("/agent-search?" + chosen.Encode())
 	coretest.WantStatus(b.t, response.Code, http.StatusOK)
 	return coretest.Decode[core.Page[AgentSearchHit]](b.t, response.Body.Bytes()).Items
 }
@@ -141,4 +146,74 @@ func TestTheSearchComesInPagesAndRefusesNothingButBlanks(t *testing.T) {
 	}
 	coretest.WantStatus(t, b.phone.Get("/agent-search?search=%20%20").Code, http.StatusUnprocessableEntity)
 	coretest.WantStatus(t, b.phone.Get("/agent-search").Code, http.StatusUnprocessableEntity)
+}
+
+func TestTheSearchKeepsToWhatWasChosen(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.fixture.Devices.Items = []core.Device{{ID: workshop, Name: "workshop.example.ts.net"}, {ID: attic, Name: "attic.example.ts.net"}}
+	shop := b.startNamed("Shop", workshop, "/work/shop")
+	blog := b.startNamed("Blog", attic, "/work/blog")
+	response := b.laptop.Post("/agent-sessions", map[string]any{
+		"prompt": "look at it", "title": "Shelves",
+		"targets": []map[string]any{{"nodeId": workshop, "provider": "codex", "directory": "/work/shop"}},
+	})
+	coretest.WantStatus(t, response.Code, http.StatusCreated)
+	shelves := coretest.Decode[AgentSessionList](t, response.Body.Bytes()).Items[0].ID
+	projectID := b.session(shop).ProjectID
+
+	for name, tried := range map[string]struct {
+		chosen url.Values
+		want   []string
+	}{
+		"a computer":            {url.Values{"search": {"look"}, "nodeId": {attic}}, []string{blog}},
+		"an agent":              {url.Values{"search": {"look"}, "provider": {"codex"}}, []string{shelves}},
+		"a project":             {url.Values{"search": {"look"}, "projectId": {projectID}}, []string{shelves, shop}},
+		"a project and agent":   {url.Values{"search": {"look"}, "projectId": {projectID}, "provider": {"claude"}}, []string{shop}},
+		"no words":              {url.Values{"nodeId": {workshop}}, []string{shelves, shop}},
+		"words that are not in": {url.Values{"search": {"blog"}, "nodeId": {workshop}}, []string{}},
+	} {
+		if got := found(b.searchWith(tried.chosen)); !slices.Equal(got, tried.want) {
+			t.Errorf("%s found %v, want %v", name, got, tried.want)
+		}
+	}
+	coretest.WantStatus(t, b.phone.Get("/agent-search?search=look&projectId=shop").Code, http.StatusUnprocessableEntity)
+}
+
+func TestAChosenTimeCountsForWhatWasSaid(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startNamed("Shop", workshop, "/work/shop")
+	began := b.clock.read()
+	b.clock.advance(day)
+	b.deliver(id, state(1, 1, stateWorking), said(2, "the cart is empty"))
+	b.clock.advance(3 * day)
+	b.deliver(id, said(3, "the cart is full"))
+	moment := func(days int) string { return began.Add(time.Duration(days) * day).Format(time.RFC3339) }
+
+	for name, tried := range map[string]struct {
+		chosen url.Values
+		want   string
+	}{
+		"any time":             {url.Values{"search": {"cart"}}, " is full"},
+		"until the second day": {url.Values{"search": {"cart"}, "until": {moment(2)}}, " is empty"},
+		"after the second day": {url.Values{"search": {"cart"}, "since": {moment(2)}}, " is full"},
+		"between them":         {url.Values{"search": {"cart"}, "since": {moment(2)}, "until": {moment(3)}}, ""},
+		"the title in between": {url.Values{"search": {"shop"}, "since": {moment(2)}, "until": {moment(3)}}, "title"},
+		"after it was over":    {url.Values{"search": {"shop"}, "since": {moment(6)}}, ""},
+		"before it began":      {url.Values{"search": {"shop"}, "until": {moment(-1)}}, ""},
+		"the prompt, later":    {url.Values{"search": {"look"}, "since": {moment(2)}}, ""},
+		"the prompt, in time":  {url.Values{"search": {"look"}, "until": {moment(2)}}, " at it"},
+	} {
+		got := ""
+		if hits := b.searchWith(tried.chosen); len(hits) == 1 {
+			got = "title"
+			if hits[0].Excerpt != nil {
+				got = hits[0].Excerpt.After
+			}
+		}
+		if got != tried.want {
+			t.Errorf("%s found %q, want %q", name, got, tried.want)
+		}
+	}
 }

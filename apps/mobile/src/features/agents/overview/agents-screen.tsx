@@ -19,6 +19,12 @@ import { canDivide } from '@/navigation/split/can-divide';
 
 import { startHref, type PartOfAgents } from '../agent-routes';
 import { useToReview } from '../artifacts/artifact-queries';
+import {
+  addressOfSessionFilter,
+  everySession,
+  isNarrowed,
+  sessionFilterIn,
+} from '../search/session-filter';
 import { AgentSides } from '../sides/agent-sides';
 import { leaveActiveSide, useTellAddress } from '../sides/shown-sides';
 import { sidesIn } from '../sides/sides';
@@ -138,7 +144,9 @@ export function AgentsScreen() {
   const address = useLocalSearchParams();
   const asked = textIn(address, 'q');
   const [typed, setTyped] = useState(asked ?? '');
+  const [filter, setFilter] = useState(() => sessionFilterIn(address, Date.now()));
   if (asked === '' && typed !== '') setTyped('');
+  if (asked === '' && isNarrowed(filter)) setFilter(everySession);
   const search = useSettled(typed.trim());
   const shown = useShownAgents();
   useTellAddress();
@@ -150,8 +158,12 @@ export function AgentsScreen() {
       wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
   const wide = useHasSidebar();
-  useKeepInAddress({ q: search || undefined, archive: undefined });
-  useTellPart(pageOf(tab === 'agents' && search ? 'search' : tab, shown));
+  useKeepInAddress({
+    ...addressOfSessionFilter(filter),
+    q: search || undefined,
+    archive: undefined,
+  });
+  useTellPart(pageOf(tab === 'agents' && (search || isNarrowed(filter)) ? 'search' : tab, shown));
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
@@ -179,7 +191,9 @@ export function AgentsScreen() {
             <AgentsTab
               typed={typed}
               search={search}
+              filter={filter}
               onType={setTyped}
+              onFilter={setFilter}
               requests={requests}
               sessions={sessions}
               projects={projects}

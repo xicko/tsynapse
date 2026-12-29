@@ -19501,15 +19501,68 @@
             }
           },
           {
-            "description": "Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case",
+            "description": "Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case. May be missing when something else is chosen",
             "explode": false,
             "in": "query",
             "name": "search",
-            "required": true,
             "schema": {
-              "description": "Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case",
+              "description": "Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case. May be missing when something else is chosen",
               "maxLength": 200,
-              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sessions of this project",
+            "explode": false,
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "description": "Only sessions of this project",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sessions of this agent",
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "description": "Only sessions of this agent",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sessions on this computer",
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "description": "Only sessions on this computer",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sessions that went on after this, and only what was said after it",
+            "explode": false,
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "description": "Only sessions that went on after this, and only what was said after it",
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sessions that began before this, and only what was said before it",
+            "explode": false,
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "description": "Only sessions that began before this, and only what was said before it",
+              "format": "date-time",
               "type": "string"
             }
           }

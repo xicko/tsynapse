@@ -1,6 +1,4 @@
-import { t } from '@lingui/core/macro';
-import { SearchField } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { isForAgents } from '@/features/nodes/capabilities';
 import { AddComputerButton } from '@/features/nodes/first-computer';
@@ -11,7 +9,9 @@ import { QueryList } from '@/queries/query-list';
 import { useNow } from '@/time/use-now';
 
 import { PausedLine } from '../load/paused-line';
-import { AskButton, AskPart } from '../questions/ask-box';
+import { AskPart } from '../questions/ask-box';
+import { SearchBar } from '../search/search-bar';
+import { isNarrowed, type SessionFilter } from '../search/session-filter';
 
 import { OverviewRowView } from './overview-row-view';
 import type { OverviewRow } from './overview-rows';
@@ -24,20 +24,22 @@ const minute = 60_000;
 type AgentsTabProps = {
   readonly typed: string;
   readonly search: string;
+  readonly filter: SessionFilter;
   readonly onType: (text: string) => void;
+  readonly onFilter: (filter: SessionFilter) => void;
   readonly requests: ShownItem;
   readonly sessions: ShownItem;
   readonly projects: ShownItem;
   readonly conversations: ShownItem;
 };
 
-export function AgentsTab({ typed, search, onType, ...shown }: AgentsTabProps) {
+export function AgentsTab({ typed, search, filter, onType, onFilter, ...shown }: AgentsTabProps) {
   const { width } = useContentSize();
   const now = useNow(minute);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
-  const list = useAgentRows({ search, columns, now, shown: shown.sessions.shown });
+  const list = useAgentRows({ search, filter, columns, now, shown: shown.sessions.shown });
   const { data: nodes } = useNodes();
-  const isEmpty = typed === '' && list.query.data?.length === 0;
+  const isEmpty = typed === '' && !isNarrowed(filter) && list.query.data?.length === 0;
   const isBare = isEmpty && nodes !== undefined && !nodes.some(isForAgents);
   const isFirst = isBare && nodes.length === 0;
   return (
@@ -49,10 +51,7 @@ export function AgentsTab({ typed, search, onType, ...shown }: AgentsTabProps) {
       header={
         <YStack gap="$2" mt="$-1">
           {isBare ? null : (
-            <XStack gap="$2">
-              <SearchField label={t`Search agents`} value={typed} onChange={onType} />
-              <AskButton />
-            </XStack>
+            <SearchBar typed={typed} filter={filter} onType={onType} onFilter={onFilter} />
           )}
           <AskPart />
           <PausedLine />

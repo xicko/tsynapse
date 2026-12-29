@@ -160,6 +160,10 @@ A subagent has its own timeline, and the session has one event for it. Claude Co
 
 "Ask anything" starts a session in an empty folder of the node, without a project. The hub sorts the available agents by the usage left of their accounts, and the app shows the one that it will ask.
 
+### The search in all sessions
+
+`GET /agent-search` finds sessions by their title, folder, branch and computer, and by what was said in them, and gives back the sentence with the words. A press opens the session there. A project, an agent, a computer and a time narrow it down, also without words, and stay in the address of the page. **The time counts twice:** the session was there during that time, and the words were said in it. A title has no time of its own. The computers are only asked for [their conversations](#conversations-that-a-computer-keeps) when no project, agent or time is chosen, because they do not know these. The output of tools is not searched. [What it costs](../decisions/agents.md) is measured.
+
 ### Conversations that a computer keeps
 
 Claude Code and Codex store every conversation in files, also those from an ordinary terminal. The search on the page Agents asks each computer that is online, and the node reads the files on demand (`node/agent/conversations`). It has no index: 1.3 GB take a few seconds, and nothing runs between searches.
