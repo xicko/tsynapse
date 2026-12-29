@@ -27,7 +27,7 @@ var openToComputers = map[string][]string{
 		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
 		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-folder", "remove-node", "remove-notifications",
 		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-job-run", "stop-ringing",
-		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "unpin-clip",
+		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "take-device-access", "unpin-clip",
 		"withdraw-file-offer", "withdraw-node",
 	},
 	"a message to an agent, which keeps its policy": {
@@ -46,7 +46,8 @@ var openToComputers = map[string][]string{
 	"a phone allowed ADB on the computer that reaches the phone": {
 		"act-on-device-app", "check-adb-cables", "connect-adb", "open-screen", "pair-adb", "prove-adb-cable", "send-device-input", "unlock-device",
 	},
-	"it only looks at a place for a synced folder": {"check-folder"},
+	"it only looks at a place for a synced folder":       {"check-folder"},
+	"the only phone may be the one that lost its access": {"give-device-access"},
 	"it sends or shows something": {
 		"answer-notification", "broadcast", "change-device-power", "create-note", "export-agent-session", "mirror-notification", "mirror-notifications",
 		"offer-file", "open-agent-page", "open-agent-site", "open-page", "paste-terminal-picture", "pin-clip", "read-device-packages", "read-messages",

@@ -102,7 +102,6 @@ class DevicesOfWidgetTest {
       page.isFinishing
     }
     assertEquals(Activity.RESULT_OK, shadowOf(page).resultCode)
-    waitUntil("the widgets are drawn again") { test.active("widgets").isEmpty() }
   }
 
   @Test
@@ -112,6 +111,7 @@ class DevicesOfWidgetTest {
     refresh()
     choose(first, "laptop")
     choose(second, "desk", "tablet")
+    waitUntil("the widgets are drawn again") { test.active("widgets").isEmpty() }
     assertEquals(listOf(listOf("laptop"), listOf("desk", "tablet"), names), listOf(first, second, third).map(::shown))
 
     test.startProcess()
