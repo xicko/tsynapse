@@ -1,0 +1,8 @@
+<CheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+  style="@style/TsynapseBubbleText"
+  android:layout_width="match_parent"
+  android:ellipsize="end"
+  android:maxLines="2"
+  android:minHeight="48dp"
+  android:paddingStart="8dp"
+  android:paddingEnd="8dp" />

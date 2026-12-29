@@ -65,6 +65,7 @@ class WorkOfHubTest {
     SettingName.SCREENSHOTS,
     SettingName.ANSWERS_FROM_ELSEWHERE,
     SettingName.TELLS_USE,
+    SettingName.WIDGET_CHOICES,
   )
 
   private fun chosen() = choices.associateWith(settings::listing)

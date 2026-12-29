@@ -46,6 +46,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.TOOK_BACK
 import expo.modules.tsynapsenative.storage.SettingName.TRUSTED_APPS
 import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
+import expo.modules.tsynapsenative.storage.SettingName.WIDGET_CHOICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_COMMANDS
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
@@ -82,6 +83,7 @@ private val perHub = listOf(
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   WIDGET_COMMANDS,
+  WIDGET_CHOICES,
   SHARE_TARGETS,
   TRUSTED_APPS,
   BUBBLES,
@@ -100,6 +102,7 @@ private val goesAlong = setOf(
   SCREENSHOTS,
   ANSWERS_FROM_ELSEWHERE,
   TELLS_USE,
+  WIDGET_CHOICES,
 )
 
 internal class ServiceSettings(
@@ -257,6 +260,10 @@ internal class ServiceSettings(
 
   fun rememberFacts(hubUrl: String, facts: String, sentAt: Long) =
     ifStillUsing(hubUrl) { saveSetting(FACTS_SENT, "$sentAt $facts") }
+
+  var widgetChoices: String?
+    get() = database.readSetting(WIDGET_CHOICES)
+    set(value) = database.saveSetting(WIDGET_CHOICES, value)
 
   fun listing(name: String): String? = database.readSetting(name)
 

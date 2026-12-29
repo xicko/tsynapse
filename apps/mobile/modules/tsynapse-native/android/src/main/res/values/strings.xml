@@ -208,6 +208,9 @@
   <string name="tsynapse_widget_devices_description">Which devices are online and how full their batteries are</string>
   <string name="tsynapse_widget_online">%1$d online</string>
   <string name="tsynapse_widget_no_devices">No other device in your tailnet yet</string>
+  <string name="tsynapse_choice_title">Devices in this widget</string>
+  <string name="tsynapse_choice_hint">Choose none to show all, also new ones.</string>
+  <string name="tsynapse_choice_save">Save</string>
   <string name="tsynapse_widget_requests">Requests</string>
   <string name="tsynapse_widget_requests_label">Requests of agents</string>
   <string name="tsynapse_widget_requests_description">Agents that wait for your answer</string>

@@ -32,7 +32,10 @@ internal abstract class HubWidget : AppWidgetProvider() {
   ) = inBackground("painting the widgets") { Services.of(context).widgets.paint() }
 }
 
-internal class DevicesWidget : HubWidget()
+internal class DevicesWidget : HubWidget() {
+  override fun onDeleted(context: Context, ids: IntArray) =
+    inBackground("forgetting the devices of a widget") { Services.of(context).widgets.choices.forget(ids) }
+}
 
 internal class RequestsWidget : HubWidget()
 

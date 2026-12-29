@@ -23,6 +23,7 @@ internal class Widgets(
 ) {
   private val manager: AppWidgetManager? = AppWidgetManager.getInstance(context)
   private val refreshing = Mutex()
+  val choices = WidgetChoices(settings)
 
   val canBeAdded: Boolean
     get() = manager?.isRequestPinAppWidgetSupported == true
@@ -40,6 +41,13 @@ internal class Widgets(
     val answered = fetchAll()
     untilNextChange()?.let(schedule::refreshWidgetsLater)
     return answered
+  }
+
+  suspend fun devicesToChoose(): WidgetState {
+    val hubUrl = settings.hubUrl ?: return WidgetState.NoHub
+    val hasNone = saved(WidgetSource.DEVICES)?.devices().isNullOrEmpty()
+    if (hasNone) refreshing.withLock { fetch(hubUrl, WidgetSource.DEVICES) }
+    return WidgetState.Known(saved(WidgetSource.DEVICES))
   }
 
   private suspend fun fetchAll(): Boolean = refreshing.withLock {
@@ -91,9 +99,10 @@ internal class Widgets(
 
   private fun WidgetPainter.paint(source: WidgetSource, state: WidgetState, id: Int) {
     val manager = manager ?: return
+    val chosen = choices.of(id)
     val views = manager.getAppWidgetOptions(id).paintedFor { height ->
       when (source) {
-        WidgetSource.DEVICES -> devices(state, height)
+        WidgetSource.DEVICES -> devices(state, height, chosen)
         WidgetSource.REQUESTS -> requests(state, height)
         WidgetSource.COMMANDS -> commands(state, height)
       }

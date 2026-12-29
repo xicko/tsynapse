@@ -34,6 +34,7 @@ internal object SettingName {
   const val WIDGET_DEVICES = "widget-devices"
   const val WIDGET_REQUESTS = "widget-requests"
   const val WIDGET_COMMANDS = "widget-commands"
+  const val WIDGET_CHOICES = "widget-choices"
   const val WORK_PUT_AWAY = "work-put-away"
   const val LARGE_FILES_OVER_MOBILE_DATA = "large-files-over-mobile-data"
   const val LAST_MESSAGE = "last-message"

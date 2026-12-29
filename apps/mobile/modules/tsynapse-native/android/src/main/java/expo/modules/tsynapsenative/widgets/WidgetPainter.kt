@@ -28,8 +28,9 @@ internal class WidgetPainter(
 ) {
   private val animals = Animals(context)
 
-  fun devices(state: WidgetState, height: Float): RemoteViews {
-    val devices = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
+  fun devices(state: WidgetState, height: Float, chosen: Set<String>): RemoteViews {
+    val all = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
+    val devices = all.filter { it.id in chosen }.ifEmpty { all }
     val frame = frame(WidgetSource.DEVICES, state, R.string.tsynapse_widget_devices)
     if (devices.isNotEmpty()) {
       val online = devices.count { it.online }

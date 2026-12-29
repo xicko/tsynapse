@@ -208,6 +208,9 @@
   <string name="tsynapse_widget_devices_description">Аль төхөөрөмж холбогдсон, батарей нь хэр цэнэгтэйг харуулна</string>
   <string name="tsynapse_widget_online">%1$d холбогдсон</string>
   <string name="tsynapse_widget_no_devices">Таны tailnet дээр өөр төхөөрөмж хараахан алга</string>
+  <string name="tsynapse_choice_title">Энэ виджет дэх төхөөрөмж</string>
+  <string name="tsynapse_choice_hint">Нэгийг ч сонгохгүй бол бүгдийг, шинээр нэмэгдсэнийг ч харуулна.</string>
+  <string name="tsynapse_choice_save">Хадгалах</string>
   <string name="tsynapse_widget_requests">Хүсэлт</string>
   <string name="tsynapse_widget_requests_label">Агентуудын хүсэлт</string>
   <string name="tsynapse_widget_requests_description">Таны хариуг хүлээж байгаа агентууд</string>

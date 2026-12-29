@@ -245,6 +245,19 @@
         android:resource="@xml/tsynapse_devices_widget" />
     </receiver>
 
+    <activity
+      android:name=".widgets.DevicesOfWidget"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:label="@string/tsynapse_choice_title"
+      android:taskAffinity=""
+      android:theme="@style/TsynapseCard">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+      </intent-filter>
+    </activity>
+
     <receiver
       android:name=".widgets.RequestsWidget"
       android:exported="false"
