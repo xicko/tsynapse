@@ -3,6 +3,7 @@ package trash
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -10,21 +11,21 @@ func TestTheTrashOfAMacGivesAFileBack(t *testing.T) {
 	if os.Getenv("TSYN_TRY_TRASH") == "" {
 		t.Skip("set TSYN_TRY_TRASH to put a file into the real trash of this account and bring it back")
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatal(err)
-	}
-	folder, err := os.MkdirTemp(home, "trash-trial-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = os.RemoveAll(folder) }()
+	folder := t.TempDir()
 	path := filepath.Join(folder, `a "quoted" é.txt`)
 	if err := os.WriteFile(path, []byte("content"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	Put(t.Context(), []string{path, filepath.Join(folder, "nothing")}, func(string) error { return nil }, func(asked string, thrown Thrown, err error) {
-		if asked != path {
+	paths := []string{path, filepath.Join(folder, "nothing")}
+	for number := range 250 {
+		another := filepath.Join(folder, "another "+strconv.Itoa(number))
+		if err := os.WriteFile(another, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		paths = append(paths, another)
+	}
+	Put(t.Context(), paths, func(asked string, thrown Thrown, err error) {
+		if asked == paths[1] {
 			if err == nil {
 				t.Errorf("nothing was thrown away as %+v", thrown)
 			}

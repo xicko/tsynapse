@@ -1,6 +1,7 @@
 package trash
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,19 +9,23 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
 	atOnce = 100
 	script = `
 ObjC.import('Foundation');
-function run(paths) {
+function run() {
+  const given = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
+  const paths = JSON.parse($.NSString.alloc.initWithDataEncoding(given, $.NSUTF8StringEncoding).js);
   const files = $.NSFileManager.defaultManager;
   return JSON.stringify(paths.map((path) => {
-    const kept = Ref();
-    const problem = Ref();
-    if (files.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(path), kept, problem)) return { kept: ObjC.unwrap(kept[0].path) };
-    return { problem: ObjC.unwrap(problem[0].localizedDescription) || 'it did not work', code: Number(problem[0].code) };
+    const kept = $();
+    const problem = $();
+    if (files.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(path), kept, problem)) return { kept: ObjC.unwrap(kept.path) };
+    return { problem: ObjC.unwrap(problem.localizedDescription) || 'it did not work', code: Number(problem.code) };
   }));
 }`
 
@@ -67,7 +72,13 @@ type answer struct {
 }
 
 func ask(ctx context.Context, paths []string) ([]answer, error) {
-	told, err := exec.CommandContext(ctx, "/usr/bin/osascript", append([]string{"-l", "JavaScript", "-e", script}, paths...)...).Output()
+	given, err := json.Marshal(paths)
+	if err != nil {
+		return nil, err
+	}
+	command := exec.CommandContext(ctx, "/usr/bin/osascript", "-l", "JavaScript", "-e", script)
+	command.Stdin = bytes.NewReader(given)
+	told, err := printed.Answer(command)
 	if err != nil {
 		return nil, err
 	}

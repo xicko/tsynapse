@@ -9,8 +9,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func asNumber(disk int32) uint64 {
-	return uint64(uint32(disk))
+func asNumber[Number int32 | uint64](disk Number) uint64 {
+	return uint64(disk)
 }
 
 func isMarkedHidden(details fs.FileInfo) bool {
