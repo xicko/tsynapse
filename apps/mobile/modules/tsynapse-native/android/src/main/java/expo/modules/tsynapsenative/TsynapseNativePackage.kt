@@ -10,6 +10,9 @@ import expo.modules.core.interfaces.Package
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.transfers.ScreenWatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class TsynapseNativePackage : Package {
   private val overlap = ScreenOverlap { application -> InterfaceRestart.of(application).onceTheOldScreenIsClosed() }
@@ -40,10 +43,14 @@ private class TextsOfTheSystem : ApplicationLifecycleListener {
 }
 
 private class ScreenWatcher : ApplicationLifecycleListener {
+  private val besideTheScreen = CoroutineScope(Dispatchers.IO.limitedParallelism(1))
+
   override fun onCreate(application: Application) {
     application.registerActivityLifecycleCallbacks(PageInFront)
     application.registerActivityLifecycleCallbacks(
-      ScreenWatch { isInFront -> Services.of(application).appIsInFront(isInFront) },
+      ScreenWatch { isInFront ->
+        besideTheScreen.launch { Services.of(application).appIsInFront(isInFront) }
+      },
     )
   }
 }
