@@ -39,7 +39,7 @@
   "devDependencies": {
     "@babel/parser": "^8.1.9",
     "@lingui/format-po": "6.13.0",
-    "@tanstack/eslint-plugin-query": "^5.108.9",
+    "@tanstack/eslint-plugin-query": "^5.108.10",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "eslint-plugin-lingui": "^0.17.1",

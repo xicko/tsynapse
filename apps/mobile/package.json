@@ -55,7 +55,7 @@
     "@lodev09/react-native-true-sheet": "catalog:",
     "@noble/hashes": "^2.5.1",
     "@tamagui/lucide-icons": "catalog:",
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.108.10",
     "@tanstack/react-virtual": "^3.15.4",
     "@tauri-apps/api": "^2.13.0",
     "@tsynapse/api": "workspace:*",
