@@ -1,14 +1,14 @@
 {
-  "darwin/amd64": 38.9,
-  "darwin/amd64 nohub": 22.7,
-  "darwin/arm64": 35.6,
-  "darwin/arm64 nohub": 21.0,
-  "linux/amd64": 38.1,
-  "linux/amd64 nohub": 22.4,
-  "linux/arm64": 34.5,
-  "linux/arm64 nohub": 20.5,
-  "windows/amd64": 38.7,
-  "windows/amd64 nohub": 22.7,
-  "windows/arm64": 34.7,
-  "windows/arm64 nohub": 20.5
+  "darwin/amd64": 41.5,
+  "darwin/amd64 nohub": 24.1,
+  "darwin/arm64": 38.0,
+  "darwin/arm64 nohub": 22.3,
+  "linux/amd64": 40.7,
+  "linux/amd64 nohub": 23.7,
+  "linux/arm64": 36.8,
+  "linux/arm64 nohub": 21.7,
+  "windows/amd64": 41.2,
+  "windows/amd64 nohub": 24.0,
+  "windows/arm64": 37.0,
+  "windows/arm64 nohub": 21.7
 }
