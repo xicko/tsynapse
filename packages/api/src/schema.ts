@@ -502,6 +502,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-instructions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read the files that tell agents how to work, those of a folder and those of the user of a node */
+    readonly get: operations['list-agent-instructions'];
+    /** Save a file that tells agents how to work, unless it changed since it was read */
+    readonly put: operations['save-agent-instructions'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-leftovers': {
     readonly parameters: {
       readonly query?: never;
@@ -5186,6 +5204,29 @@ export interface components {
       readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
       readonly tool?: string;
     };
+    readonly AgentInstructionFile: {
+      /**
+       * @description Claude Code reads CLAUDE.md, Codex and others read AGENTS.md
+       * @enum {string}
+       */
+      readonly name: 'CLAUDE.md' | 'AGENTS.md';
+      /**
+       * @description Why the text is missing: the file leads out of the folders where agents may work, it is too large, or it is no text
+       * @enum {string}
+       */
+      readonly obstacle?: 'elsewhere' | 'large' | 'unreadable';
+      /** @description Where the file is, after links are followed */
+      readonly path: string;
+      /** @description It belongs to the user of the computer and counts in every folder */
+      readonly personal: boolean;
+      readonly text: string;
+      /** @description Names this content. Missing when there is no such file yet */
+      readonly version?: string;
+    };
+    readonly AgentInstructionList: {
+      /** @description Those of the folder first */
+      readonly items: readonly components['schemas']['AgentInstructionFile'][];
+    };
     readonly AgentKeptAnswer: {
       readonly answers?: readonly components['schemas']['AgentAnswer'][];
       /** @enum {string} */
@@ -9662,6 +9703,16 @@ export interface components {
       /** @description True when the system of this computer tells only about the programs of the account that tsynapse runs with */
       readonly ownOnly: boolean;
     };
+    readonly SaveAgentInstructionsInputBody: {
+      /** @description Without it the personal file is saved */
+      readonly directory?: string;
+      /** @enum {string} */
+      readonly name: 'CLAUDE.md' | 'AGENTS.md';
+      readonly nodeId: string;
+      readonly text: string;
+      /** @description The version that was read. The file is saved only while it is still this one. Without it the file has to be new */
+      readonly version?: string;
+    };
     readonly SaveArtifactInputBody: {
       /**
        * Format: uuid
@@ -10618,6 +10669,8 @@ export type AgentHelper = components['schemas']['AgentHelper'];
 export type AgentHelperList = components['schemas']['AgentHelperList'];
 export type AgentHelperName = components['schemas']['AgentHelperName'];
 export type AgentHelperStep = components['schemas']['AgentHelperStep'];
+export type AgentInstructionFile = components['schemas']['AgentInstructionFile'];
+export type AgentInstructionList = components['schemas']['AgentInstructionList'];
 export type AgentKeptAnswer = components['schemas']['AgentKeptAnswer'];
 export type AgentLeftover = components['schemas']['AgentLeftover'];
 export type AgentLeftoverList = components['schemas']['AgentLeftoverList'];
@@ -10946,6 +10999,8 @@ export type RunDelivery = components['schemas']['RunDelivery'];
 export type RunJobBody = components['schemas']['RunJobBody'];
 export type RunningProgram = components['schemas']['RunningProgram'];
 export type RunningPrograms = components['schemas']['RunningPrograms'];
+export type SaveAgentInstructionsInputBody =
+  components['schemas']['SaveAgentInstructionsInputBody'];
 export type SaveArtifactInputBody = components['schemas']['SaveArtifactInputBody'];
 export type SavedArtifact = components['schemas']['SavedArtifact'];
 export type Screen = components['schemas']['Screen'];
@@ -11972,6 +12027,71 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentHandOverRule'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-instructions': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        /** @description A folder where agents may work. Without it only the personal files are listed */
+        readonly directory?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentInstructionList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'save-agent-instructions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['SaveAgentInstructionsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

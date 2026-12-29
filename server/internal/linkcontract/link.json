@@ -1770,6 +1770,95 @@
         },
         "type": "object"
       },
+      "AgentInstructionFile": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "type": "object"
+      },
+      "AgentInstructions": {
+        "additionalProperties": true,
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AgentInstructionFile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "type": "object"
+      },
+      "AgentInstructionsChange": {
+        "additionalProperties": true,
+        "properties": {
+          "directory": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "type": "object"
+      },
+      "AgentInstructionsSaved": {
+        "additionalProperties": true,
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "type": "object"
+      },
+      "AgentInstructionsWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "directory": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AgentInterrupt": {
         "additionalProperties": true,
         "properties": {
@@ -9766,6 +9855,32 @@
         }
       }
     },
+    "/agent.instructions": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentInstructionsWanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInstructions"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.interrupt": {
       "post": {
         "requestBody": {
@@ -10416,13 +10531,13 @@
         }
       }
     },
-    "/agent.rewind": {
+    "/agent.saveInstructions": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentRewindAsk"
+                "$ref": "#/components/schemas/AgentInstructionsChange"
               }
             }
           },
@@ -10433,7 +10548,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentRewound"
+                  "$ref": "#/components/schemas/AgentInstructionsSaved"
                 }
               }
             },
@@ -12583,6 +12698,8 @@
             "application/json": {
               "schema": {
                 "enum": [
+                  "AGENTS.md",
+                  "CLAUDE.md",
                   "UNKNOWN",
                   "above",
                   "adb",
@@ -12612,6 +12729,7 @@
                   "dismissed",
                   "do",
                   "done",
+                  "elsewhere",
                   "failed",
                   "fails",
                   "fast-startup",

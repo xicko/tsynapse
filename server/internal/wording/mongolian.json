@@ -187,6 +187,7 @@
   "Change a to-do of a project": "Төслийн хийх зүйлийг өөрчлөх",
   "Change how a computer is updated": "Компьютер хэрхэн шинэчлэгдэхийг өөрчлөх",
   "Change the backups": "Нөөцлөлтийн тохиргоог өөрчлөх",
+  "Change the instructions for agents": "Агентын зааврыг өөрчлөх",
   "Change the limit for the agents of a project": "Төслийн агентуудын хязгаарыг өөрчлөх",
   "Change the settings of a session": "Session-ийн тохиргоог өөрчлөх",
   "Change the skills of agents": "Агентын ур чадварыг өөрчлөх",

@@ -44,6 +44,7 @@ var titles = map[string]wording.Text{
 	"agent.github.merge_by_hand":         wording.Say("Turn off \"Merge when ready\""),
 	"agent.github.merge_when_ready":      wording.Say("Turn on \"Merge when ready\""),
 	"agent.hand_over":                    wording.Say("Hand a session over to another agent"),
+	"agent.instructions":                 wording.Say("Change the instructions for agents"),
 	"agent.interrupt":                    wording.Say("Stop the turn of an agent"),
 	"agent.message":                      wording.Say("Send a message to an agent"),
 	"agent.message.edit":                 wording.Say("Edit a message to an agent"),

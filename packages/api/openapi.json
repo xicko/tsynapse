@@ -1908,6 +1908,66 @@
         },
         "type": "object"
       },
+      "AgentInstructionFile": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Claude Code reads CLAUDE.md, Codex and others read AGENTS.md",
+            "enum": [
+              "CLAUDE.md",
+              "AGENTS.md"
+            ],
+            "type": "string"
+          },
+          "obstacle": {
+            "description": "Why the text is missing: the file leads out of the folders where agents may work, it is too large, or it is no text",
+            "enum": [
+              "elsewhere",
+              "large",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "description": "Where the file is, after links are followed",
+            "type": "string"
+          },
+          "personal": {
+            "description": "It belongs to the user of the computer and counts in every folder",
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "description": "Names this content. Missing when there is no such file yet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "personal",
+          "path",
+          "text"
+        ],
+        "type": "object"
+      },
+      "AgentInstructionList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Those of the folder first",
+            "items": {
+              "$ref": "#/components/schemas/AgentInstructionFile"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentKeptAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -12690,6 +12750,43 @@
         ],
         "type": "object"
       },
+      "SaveAgentInstructionsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "Without it the personal file is saved",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "CLAUDE.md",
+              "AGENTS.md"
+            ],
+            "type": "string"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 131072,
+            "type": "string"
+          },
+          "version": {
+            "description": "The version that was read. The file is saved only while it is still this one. Without it the file has to be new",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "text"
+        ],
+        "type": "object"
+      },
       "SaveArtifactInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -16487,6 +16584,100 @@
           }
         },
         "summary": "Choose which agent goes on when this one reaches its usage limit",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-instructions": {
+      "get": {
+        "operationId": "list-agent-instructions",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A folder where agents may work. Without it only the personal files are listed",
+            "explode": false,
+            "in": "query",
+            "name": "directory",
+            "schema": {
+              "description": "A folder where agents may work. Without it only the personal files are listed",
+              "maxLength": 1000,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInstructionList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the files that tell agents how to work, those of a folder and those of the user of a node",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "save-agent-instructions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAgentInstructionsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save a file that tells agents how to work, unless it changed since it was read",
         "tags": [
           "agents"
         ]
