@@ -43,7 +43,7 @@ test('accepts the commit format', () => {
 });
 
 test('rejects other commit formats and attribution', () => {
-  assert.match(title('feat: add the health route').says, /expected "type\(scope\)/);
+  assert.match(title('feat: add the health route').says, /expected "type\(scope\).*feat, fix, /);
   assert.match(title(`feat(server): ${'x'.repeat(101)}`).says, /over 100 characters/);
   assert.match(title('feat(server): x\n\nCo-Authored-By: someone').says, /attribution/);
 });
@@ -113,7 +113,10 @@ test('commits from before this rule stay as they are', async (t) => {
   const later = commit('two.txt');
   const range = () => run(folder, '--range', 'origin/main..HEAD');
   assert.equal(range().passes, false);
-  assert.match(range().says, new RegExp(`^${later}: a fix says why[^\\n]*$`));
+  assert.match(
+    range().says,
+    new RegExp(`^${later}: a fix says why[^\\n]*\\nTo change the last commit: `),
+  );
   git('config', 'user.email', 'someone@example.com');
   const last = commit('three.txt');
   assert.match(range().says, new RegExp(`${last}: the address of the author`));

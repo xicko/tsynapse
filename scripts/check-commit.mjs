@@ -21,6 +21,10 @@ const reasonsSaidLater = {
     '"ml" is the margin that Text and its types know.',
 };
 
+const howToRepair =
+  'To change the last commit: git commit --amend --reset-author, then git push --force-with-lease. ' +
+  'For an earlier one: git rebase -i origin/main, with "reword" before it.';
+
 const keys = {
   Refs: { form: /^#\d+(, #\d+)*$/, example: '#12' },
   Fixes: { form: /^[0-9a-f]{12,40}$/, example: '4be1f0a92c3d', meaning: 'brought the fault' },
@@ -113,7 +117,10 @@ function findProblems(message, { readsBody }) {
   const isRevert = revertOfGit.test(subject);
   const [, type, mark, text = subject] = format.exec(subject) ?? [];
   if (!isRevert && !type) {
-    problems.push(`expected "type(scope): concise message", got "${subject}"`);
+    problems.push(
+      `expected "type(scope): concise message", such as "docs(readme): correct a typo", got ` +
+        `"${subject}". The types are ${types.replaceAll('|', ', ')}`,
+    );
   }
   if (!isRevert && [...text].length > maxLength) {
     problems.push(`subject text is over ${maxLength} characters`);
@@ -167,4 +174,5 @@ const { note, problems: privateWords } = lookForPrivateWords(kind, value);
 const problems = [...problemsIn(kind, value), ...privateWords];
 if (kind === '--range' && note) console.error(note);
 for (const problem of problems) console.error(problem);
+if (kind === '--range' && problems.length > 0) console.error(howToRepair);
 process.exit(problems.length === 0 ? 0 : 1);
