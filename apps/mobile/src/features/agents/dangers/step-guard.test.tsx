@@ -1,5 +1,5 @@
 import type { AgentStepGuard } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { computer } from '@/features/agents/testing/fake-agents';
 import { createDevice } from '@/testing/device-fixture';
@@ -11,6 +11,7 @@ jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-ph
 
 const hub = installFakeHub();
 const guardPath = '/agent-step-guards/{nodeId}/question';
+const notKnown = /^Did not load: .*protection of dangerous steps/;
 const row = (detail: string) => screen.findByRole('button', { name: `Dangerous steps, ${detail}` });
 
 const guardIs = (guard: Partial<AgentStepGuard> = {}) =>
@@ -61,10 +62,25 @@ test('a phone without a key says what the key is for', async () => {
 });
 
 test('a computer that cannot do it has no such row', async () => {
-  hub.fail('post', guardPath, 409, { detail: 'too old' });
+  hub.fail('post', guardPath, 409, {
+    type: 'urn:tsynapse:agents:older-node',
+    detail: 'too old',
+  });
   await open();
   await waitFor(() => expect(hub.countOf('post', guardPath)).toBe(1));
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
   expect(screen.queryByText('Dangerous steps')).toBeNull();
+  expect(screen.queryByText(notKnown)).toBeNull();
+});
+
+test('a page that does not know the protection says so, and asks again', async () => {
+  hub.fail('post', guardPath, 500);
+  await open();
+  expect(await screen.findByText(notKnown)).toBeOnTheScreen();
+  guardIs({ isOn: true });
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await row('Need your fingerprint')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText(notKnown)).not.toBeOnTheScreen());
 });
 
 test.each([

@@ -9,12 +9,16 @@ import { sentence } from '@/sentences/sentence';
 
 import { approverKeys } from './keys';
 
-export function useApprovers() {
+export function useApproversQuery() {
   const { api } = useHub();
-  const { data, isLoading } = useQuery({
+  return useQuery({
     queryKey: approverKeys.all,
     queryFn: ({ signal }) => unwrap(api.GET('/approvers', { signal })),
   });
+}
+
+export function useApprovers() {
+  const { data, isLoading } = useApproversQuery();
   useAwaited(isLoading);
   return data;
 }

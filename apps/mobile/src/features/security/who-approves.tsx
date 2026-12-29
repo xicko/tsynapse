@@ -5,8 +5,9 @@ import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
 import { useWaitingConsents } from '@/features/consents/consent-queries';
-import { useApprovers } from '@/features/approvers/use-approvers';
+import { useApproversQuery } from '@/features/approvers/use-approvers';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 
 function inWords({ because, items, refusal }: Approvers, computersMay: boolean): string {
   const names = items.map(({ name }) => name).join(', ');
@@ -19,7 +20,9 @@ function inWords({ because, items, refusal }: Approvers, computersMay: boolean):
 }
 
 function AskedByComputers() {
-  const items = useWaitingConsents().data?.items ?? [];
+  const query = useWaitingConsents();
+  useTellMissing(query, t`requests of computers`);
+  const items = query.data?.items ?? [];
   if (items.length === 0) return null;
   return (
     <Group>
@@ -39,7 +42,9 @@ function AskedByComputers() {
 }
 
 export function WhoApproves() {
-  const approvers = useApprovers();
+  const query = useApproversQuery();
+  useTellMissing(query, t`who approves`);
+  const approvers = query.data;
   const { settings, unsaved, waits } = useSettings();
   const { mutate } = useChangeSettings();
   if (!approvers) return null;

@@ -1,6 +1,8 @@
 import type { Approvers } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { MissingLine } from '@/queries/missing-line';
+import { PartsOfPage, usePageParts } from '@/queries/missing-parts';
 import { hubAnswers } from '@/testing/every-answer/hub';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -14,6 +16,18 @@ const phone: Approvers = {
   items: [{ deviceId: 'phone', name: 'Pixel' }],
 };
 
+function Page() {
+  const parts = usePageParts();
+  return (
+    <PartsOfPage value={parts}>
+      <MissingLine parts={parts} />
+      <WhoApproves />
+    </PartsOfPage>
+  );
+}
+
+beforeEach(() => hub.answer('get', '/consents', { items: [] }));
+
 function show(approvers: Approvers, computersApprove = false) {
   hub.answer('get', '/approvers', approvers);
   hub.answer('get', '/settings', { ...hubAnswers['/settings'], computersApprove });
@@ -21,7 +35,7 @@ function show(approvers: Approvers, computersApprove = false) {
     ...hubAnswers['/settings'],
     ...(body as object),
   }));
-  renderWithHub(hub, <WhoApproves />);
+  renderWithHub(hub, <Page />);
 }
 
 test('a phone lets computers approve, too', async () => {
@@ -59,4 +73,21 @@ test('without a phone the page says that computers approve', async () => {
     ),
   ).toBeOnTheScreen();
   expect(screen.queryByRole('switch')).toBeNull();
+});
+
+test.each([
+  ['who approves', '/approvers'],
+  ['requests of computers', '/consents'],
+] as const)('says that it does not know %s, and asks again', async (what, path) => {
+  hub.fail('get', path, 500);
+  if (path === '/consents') show(phone);
+  else renderWithHub(hub, <Page />);
+  expect(await screen.findByText(`Did not load: ${what}`)).toBeOnTheScreen();
+  hub.answer('get', '/approvers', phone);
+  hub.answer('get', '/consents', { items: [] });
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.queryByText(/^Did not load/)).not.toBeOnTheScreen());
+  expect(
+    screen.getByText('Only your phone approves what agents ask for: Pixel.'),
+  ).toBeOnTheScreen();
 });

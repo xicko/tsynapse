@@ -1610,10 +1610,6 @@ msgstr "Windows-ийн {name}"
 msgid "{name} on {computer}"
 msgstr "{computer} дээрх {name}"
 
-#: apps/mobile/src/features/agents/start/templates/use-template.ts
-#~ msgid "{name} replaced your text"
-#~ msgstr "{name} загвар таны текстийг сольсон"
-
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "{name} reviewed"
 msgstr "{name} хянасан"
@@ -2995,10 +2991,6 @@ msgstr "Агентууд үүнийг асааж, файл илгээж болн
 msgid "Agents on {computer} are paused"
 msgstr "{computer} дээрх агентууд түр зогссон"
 
-#: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
-#~ msgid "Agents on {computer} then need your fingerprint for sudo, for deleting outside of their folder and the like."
-#~ msgstr "Ингэснээр {computer} дээрх агентуудад sudo ажиллуулах, фолдерынхоо гадна устгах зэрэгт таны хурууны хээ хэрэгтэй болно."
-
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 msgid "Agents on {others} are not paused."
 msgstr "{others} дээрх агентууд түр зогсоогүй."
@@ -3010,10 +3002,6 @@ msgstr "Агентууд дэлгэцийг бүх мэдэгдэлтэй нь �
 #: apps/mobile/src/features/services/widgets-section.tsx
 msgid "Agents that wait"
 msgstr "Хүлээж буй агентууд"
-
-#: apps/mobile/src/features/security/who-approves.tsx
-#~ msgid "Agents there could approve themselves"
-#~ msgstr "Тэндхийн агент өөрөө зөвшөөрч чадна"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Agents work as you in the folders below"
@@ -13059,10 +13047,6 @@ msgid "Online now"
 msgstr "Одоо холбогдсон"
 
 #: apps/mobile/src/features/devices/config-switches.tsx
-#~ msgid "Online, offline and an empty battery"
-#~ msgstr "Холбогдох, салах, батарей дуусах үед"
-
-#: apps/mobile/src/features/devices/config-switches.tsx
 msgid "Online, offline, battery"
 msgstr "Холболт, батарей"
 
@@ -14380,6 +14364,10 @@ msgstr "төслүүд"
 msgid "Prompt for an agent"
 msgstr "Агентын prompt"
 
+#: apps/mobile/src/features/agents/dangers/step-guard-row.tsx
+msgid "protection of dangerous steps"
+msgstr "аюултай алхмын хамгаалалт"
+
 #: apps/mobile/src/app/(hub)/_layout.tsx
 msgid "Pull request"
 msgstr "Pull request"
@@ -14966,6 +14954,10 @@ msgstr "Хүсэлт үргэлж ирэх"
 #: apps/mobile/src/features/agents/use-standstill.ts
 msgid "requests of agents"
 msgstr "агентын хүсэлтүүд"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "requests of computers"
+msgstr "компьютеруудын хүсэлтүүд"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
@@ -18675,10 +18667,6 @@ msgstr "Терминал холбогдоогүй байна."
 msgid "the text"
 msgstr "текст"
 
-#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#~ msgid "The text, the folders and the choices for the agent"
-#~ msgstr "Текст, фолдер болон агентын тохиргоо"
-
 #: apps/mobile/src/features/settings/agent-notifications.tsx
 msgid "The texts go to Anthropic or OpenAI"
 msgstr "Текст нь Anthropic эсвэл OpenAI руу очно"
@@ -19695,10 +19683,6 @@ msgstr "Тэнд хуулахын тулд тэр компьютер дээр {h
 #: apps/mobile/src/features/agents/todos/todo-words.ts
 msgid "To do"
 msgstr "Хийх"
-
-#: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
-#~ msgid "To end this, run this there in a terminal:"
-#~ msgstr "Үүнийг болиулахын тулд тэнд терминалд үүнийг ажиллуулна уу:"
 
 #: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
 msgid "To look at them, each server is started once and ended again. Those of a project are never loaded."
@@ -21949,6 +21933,10 @@ msgstr "Таныг эзгүйд"
 #: apps/mobile/src/features/agents/questions/who-answers-sheet.tsx
 msgid "Who answers"
 msgstr "Хэн хариулах"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "who approves"
+msgstr "хэн зөвшөөрөх"
 
 #: apps/mobile/src/features/security/who-approves.tsx
 msgid "Who approves"
