@@ -141,7 +141,7 @@ You can delete the unpacked folder afterwards. The hub is installed in `~/tsynap
 
 **The command ends with the address of the hub,** such as `http://100.64.0.1:7420`. Open it in a browser on any of your devices. `~/tsynapse/hub.sh computer` prints it again.
 
-**Access:** only the Tailscale login of that computer may use the hub. A tagged computer has no login, so pass yours: `hub.sh install me@example.com`. The login is stored as `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To give more people access, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everyone in the list can run commands on your devices. [settings.md](settings.md) lists all other settings.
+**Access:** only the Tailscale login of that computer may use the hub. A computer that joined Tailscale with a tag has no login, so pass yours: `hub.sh install me@example.com`. The login is stored as `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To give more people access, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everyone in the list can run commands on your devices. [settings.md](settings.md) lists all other settings.
 
 ## 3. A computer
 

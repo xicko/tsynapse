@@ -98,7 +98,7 @@ the desktop apps aren't signed by a known publisher, so macOS and windows may wa
 
 ## try it on one computer
 
-works on linux or macOS, with docker running and port 8081 free. you need git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io), [docker](https://docs.docker.com/engine/install/) and `make`.
+works on linux or macOS, with docker running. you need git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io), [docker](https://docs.docker.com/engine/install/) and `make`.
 
 ```bash
 git clone https://github.com/xicko/tsynapse.git tsynapse-source

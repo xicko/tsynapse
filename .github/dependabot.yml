@@ -4,6 +4,7 @@ updates:
     directory: /server
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build(server)
     groups:
@@ -14,6 +15,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build(deps)
     ignore:
@@ -107,6 +109,7 @@ updates:
     directory: /apps/desktop/src-tauri
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build(desktop)
     ignore:
@@ -123,6 +126,7 @@ updates:
     directory: /deploy
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: build(deploy)
     ignore:
@@ -134,5 +138,6 @@ updates:
       - /.github/actions/setup-node
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: ci(actions)

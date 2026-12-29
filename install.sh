@@ -291,7 +291,7 @@ offer_update() {
 }
 
 main() {
-  [ -n "$version" ] && [ -n "$built" ] && [ -n "$signers" ] || fail "this file is the source of the script. The one of a release runs with: $command"
+  [ -n "$version" ] && [ -n "$built" ] && [ -n "$signers" ] || fail "this file is the source of the script. Build a release first, see docs/setup.md"
   while [ $# -gt 0 ]; do
     case $1 in
       --as-hub) as_hub=yes ;;
