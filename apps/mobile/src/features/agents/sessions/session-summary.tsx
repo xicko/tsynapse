@@ -22,6 +22,7 @@ import { useNamedDevice } from '../computers/named-device';
 import { FolderFact } from '../folder-fact';
 import { LinkedSessions } from '../forks/fork-links';
 import { LoadFact } from '../load/load-fact';
+import { SessionGoal } from '../goal/session-goal';
 import { insteadOfAuto, workplaceName } from '../names';
 import { ProjectLine } from '../projects/project-line';
 import { InTheDetails, useHoldsHead, useIsHeadFolded } from '../room/room-to-read';
@@ -132,6 +133,7 @@ function FoldedParts({ session, computer }: FoldedPartsProps) {
   return (
     <InTheDetails>
       <ProjectLine session={session} />
+      <SessionGoal session={session} />
       <SessionTasks
         inDetails
         tasks={session.tasks}

@@ -62,7 +62,9 @@ func (codex) rewind(ctx context.Context, wanted rewindWish) (done rewound, err e
 			return fmt.Errorf("take turns out of the conversation: %w", err)
 		}
 		done.removed = len(wanted.messages)
-		return goal.forget(asked)
+		err = goal.forget(asked)
+		done.forgotGoal = goal.isForgotten
+		return err
 	})
 	if goal.isHeld && !goal.isForgotten {
 		visiting.patience = probeTimeout

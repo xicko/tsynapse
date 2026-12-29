@@ -1683,6 +1683,35 @@
         },
         "type": "object"
       },
+      "AgentGoal": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "What the agent said about it at its last check",
+            "type": "string"
+          },
+          "state": {
+            "description": "active: the agent works toward it turn after turn, or continues with it on the next message. blocked: it needs the owner. limited: a usage limit stopped it. failed: the work on it ended before it was reached",
+            "enum": [
+              "active",
+              "paused",
+              "blocked",
+              "limited",
+              "reached",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "state"
+        ],
+        "type": "object"
+      },
       "AgentHandOver": {
         "additionalProperties": false,
         "properties": {
@@ -3827,6 +3856,10 @@
               "$ref": "#/components/schemas/AgentForkLink"
             },
             "type": "array"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/AgentGoal",
+            "description": "What the agent works toward over many turns. Missing without one, from an older computer and in a list of sessions. An ended goal is gone with the next turn"
           },
           "groupId": {
             "description": "Shared by sessions started together",
@@ -19442,6 +19475,41 @@
           }
         },
         "summary": "Go on from an answer in a new session with the same agent, settings and folder. Files are not taken back, and this session stays as it is",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/goal": {
+      "delete": {
+        "operationId": "remove-agent-goal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove the goal of a session. When the agent still works toward it, it gets a message that clears it",
         "tags": [
           "agents"
         ]

@@ -142,6 +142,9 @@ func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error
 	if err := c.takeTasks(event.Tasks); err != nil {
 		return err
 	}
+	if err := c.takeGoal(event.Goal); err != nil {
+		return err
+	}
 	if told, isKnown := toldSettings(event.Settings); isKnown {
 		c.adjustThrough(event.Number, c.meantBy(told))
 	}

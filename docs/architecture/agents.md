@@ -30,6 +30,9 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **A stricter policy ends the program** when it is chosen at rest while a goal is active. The next message starts it again with that policy. Otherwise a turn that Codex begins by itself would still run with the looser one.
 - **[Going back](#going-back-to-an-earlier-message) to before the goal removes the goal,** for both agents. Their programs keep it. Codex would also begin a turn while it goes back, so the node pauses the goal first.
 - **`/goal`, `/goal pause` and `/goal clear` begin no turn.** So they are no message to go back to.
+- **The goal stands at the top of the session** (`agents/goal.go`), with its state, what the agent said at its last check and a button that removes it. The hub stores it with the session. A goal that is reached or that ended leaves with the next turn, like a finished list of tasks.
+- **Codex reports its goal, Claude Code does not.** Its output only says that a goal was set or removed, and never that it was reached. Claude Code writes each check into the file of the conversation. So the node reads the new lines of that file half a second after each check, message about a goal and end of a turn (`claude_goals.go`).
+- **Removing sends `/goal clear` to the agent.** Claude Code reads it at the end of its turn, and Codex at once. In a program that is not running, Codex would begin a turn before it reads the message, so the node clears the goal before it opens the conversation.
 
 ### A loop
 

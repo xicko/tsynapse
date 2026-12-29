@@ -268,7 +268,9 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	}
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model(), "tools": c.shown()})
 	if answer != "" {
-		c.tell(answer)
+		c.emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": map[string]any{
+			"role": "assistant", "content": []any{map[string]any{"type": "text", "text": answer}}, "id": c.messageID(), "model": "<synthetic>",
+		}})
 	}
 	perform(c, script)
 	c.goesTowardGoal(answer != "" && script == "")

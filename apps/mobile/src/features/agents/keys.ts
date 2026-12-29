@@ -197,6 +197,7 @@ export const agentKeys = {
   settings: (sessionId: string) => ['agents', 'settings', sessionId],
   removeWorktree: (sessionId: string) => ['agents', 'remove-worktree', sessionId],
   interrupt: (sessionId: string) => ['agents', 'interrupt', sessionId],
+  removeGoal: (sessionId: string) => ['agents', 'remove-goal', sessionId],
   stop: (sessionId: string) => ['agents', 'stop', sessionId],
   decide: (approvalId: string) => ['agents', 'decide', approvalId],
 } as const;

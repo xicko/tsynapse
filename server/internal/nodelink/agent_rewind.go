@@ -38,4 +38,6 @@ type AgentRewound struct {
 	Done     bool           `json:"done,omitempty"`
 	Removed  int            `json:"removed,omitempty"`
 	Files    *AgentTakeBack `json:"files,omitempty"`
+
+	ForgotGoal bool `json:"forgotGoal,omitempty"`
 }

@@ -407,6 +407,7 @@
   "Remove a computer": "Компьютерийг хасах",
   "Remove a worktree": "Worktree устгах",
   "Remove a worktree that is done": "Дууссан worktree-г устгах",
+  "Remove the goal of an agent": "Агентын зорилгыг хасах",
   "Restart a computer": "Компьютерийг унтрааж асаах",
   "Restart a computer by force": "Компьютерийг хүчээр унтрааж асаах",
   "Rings %s": "%s-г дуугаргана",

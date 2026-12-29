@@ -41,8 +41,14 @@ func (w rewindWish) mark() string {
 }
 
 type rewound struct {
-	removed  int
-	obstacle string
+	removed    int
+	obstacle   string
+	forgotGoal bool
+}
+
+type rewoundOnce struct {
+	mark       string
+	forgotGoal bool
 }
 
 func (r rewound) isDone(wanted rewindWish) bool {
@@ -112,7 +118,7 @@ func (e *Executor) goBack(ctx context.Context, provider provider, asked nodelink
 	}
 	if asked.Files == nil {
 		done, err := e.rewindOnce(ctx, provider, asked, wanted)
-		return nodelink.AgentRewound{Obstacle: done.obstacle, Done: done.isDone(wanted), Removed: done.removed}, err
+		return nodelink.AgentRewound{Obstacle: done.obstacle, Done: done.isDone(wanted), Removed: done.removed, ForgotGoal: done.forgotGoal}, err
 	}
 	var done rewound
 	files, err := e.filesBefore(ctx, asked, returnPatience, func() (bool, error) {
@@ -120,15 +126,15 @@ func (e *Executor) goBack(ctx context.Context, provider provider, asked nodelink
 		done, err = e.rewindOnce(ctx, provider, asked, wanted)
 		return done.isDone(wanted), err
 	})
-	return nodelink.AgentRewound{Obstacle: done.obstacle, Done: done.isDone(wanted), Removed: done.removed, Files: files}, err
+	return nodelink.AgentRewound{Obstacle: done.obstacle, Done: done.isDone(wanted), Removed: done.removed, Files: files, ForgotGoal: done.forgotGoal}, err
 }
 
 func (e *Executor) rewindOnce(ctx context.Context, provider provider, asked nodelink.AgentRewindAsk, wanted rewindWish) (rewound, error) {
 	e.mutex.Lock()
-	isRepeated := e.rewound[asked.SessionID] == wanted.mark()
+	before := e.rewound[asked.SessionID]
 	e.mutex.Unlock()
-	if isRepeated {
-		return rewound{removed: len(wanted.messages)}, nil
+	if before.mark == wanted.mark() {
+		return rewound{removed: len(wanted.messages), forgotGoal: before.forgotGoal}, nil
 	}
 	ctx, cancel := within(ctx, rewindPatience)
 	defer cancel()
@@ -149,7 +155,7 @@ func (e *Executor) rewindOnce(ctx context.Context, provider provider, asked node
 	}
 	if done.isDone(wanted) {
 		e.mutex.Lock()
-		e.rewound[asked.SessionID] = wanted.mark()
+		e.rewound[asked.SessionID] = rewoundOnce{mark: wanted.mark(), forgotGoal: done.forgotGoal}
 		e.mutex.Unlock()
 		e.logger.Info("a conversation went back", "session", asked.SessionID, "provider", asked.Provider, "messages", done.removed)
 	}

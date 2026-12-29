@@ -102,7 +102,7 @@ func (claude) converse(run run, write func(message any) error) conversation {
 		run: run, report: run.report, goOn: run.goOn, write: write, drafts: claudeDrafts{live: run.live}, chosen: run.choices(),
 		checks:     claudeChecks{live: run.live, open: map[string]string{}},
 		unanswered: map[string]bool{}, tools: map[string]claudeStep{}, asked: map[string]context.CancelFunc{}, supersede: func() {},
-		hearings: map[string]claudeHearing{}, helpers: helpers,
+		hearings: map[string]claudeHearing{}, helpers: helpers, goals: newClaudeGoals(run),
 	}
 }
 
@@ -121,6 +121,7 @@ type claudeConversation struct {
 	chosen choices
 
 	helpers *claudeHelpers
+	goals   *claudeGoals
 
 	running claudeRunning
 	acting  claudeActing
@@ -167,15 +168,16 @@ func (c *claudeConversation) send(said prompt) error {
 }
 
 type claudeEvent struct {
-	Type      string          `json:"type"`
-	UUID      string          `json:"uuid"`
-	Subtype   string          `json:"subtype"`
-	SessionID string          `json:"session_id"`
-	State     string          `json:"state"`
-	Version   string          `json:"claude_code_version"`
-	Parent    *string         `json:"parent_tool_use_id"`
-	Message   json.RawMessage `json:"message"`
-	Told      json.RawMessage `json:"tool_use_result"`
+	Type        string          `json:"type"`
+	UUID        string          `json:"uuid"`
+	Subtype     string          `json:"subtype"`
+	SessionID   string          `json:"session_id"`
+	State       string          `json:"state"`
+	Version     string          `json:"claude_code_version"`
+	Parent      *string         `json:"parent_tool_use_id"`
+	IsSynthetic bool            `json:"isSynthetic"`
+	Message     json.RawMessage `json:"message"`
+	Told        json.RawMessage `json:"tool_use_result"`
 
 	AgentID     string `json:"agent_id"`
 	Kind        string `json:"subagent_type"`
@@ -279,6 +281,7 @@ func (c *claudeConversation) receive(line []byte) {
 			c.room.measure(result.Models)
 			c.room.tell(c.report)
 			c.finish(result)
+			c.goals.changes()
 			c.askUsage()
 		}
 	}
@@ -289,6 +292,7 @@ func (c *claudeConversation) system(event claudeEvent) {
 	case event.Subtype == "init" && event.Parent == nil:
 		if event.SessionID != "" {
 			c.report.resumeWith(event.SessionID)
+			c.goals.follows(event.SessionID)
 		}
 		c.works()
 	case event.Subtype == "session_state_changed" && event.State == "running":
@@ -318,6 +322,9 @@ func (c *claudeConversation) content(event claudeEvent) {
 	var blocks []claudeBlock
 	if json.Unmarshal(event.Message, &message) != nil || json.Unmarshal(message.Content, &blocks) != nil {
 		return
+	}
+	if event.IsSynthetic || message.Model == claudeSynthetic {
+		c.goals.changes()
 	}
 	if len(blocks) != 1 {
 		event.Told = nil
@@ -374,7 +381,7 @@ func (c *claudeConversation) finish(result claudeResult) {
 	c.showsWaiting()
 	hasFailed := result.IsError || result.Subtype != "success"
 	if hasFailed || result.isCutShort() {
-		c.leave()
+		c.leaveDrafts()
 	}
 	if result.isCutShort() {
 		c.settleAll()

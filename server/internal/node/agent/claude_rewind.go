@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
-	"path/filepath"
 
 	"github.com/google/uuid"
 
@@ -54,24 +52,15 @@ func claudeLook(ctx context.Context, wanted rewindWish) (claudeReach, error) {
 	if err != nil {
 		return claudeReach{}, err
 	}
-	projects, err := os.OpenRoot(filepath.Join(home, "projects"))
+	var look claudeReach
+	err = withClaudeConversation(home, wanted.conversation, func(file fs.File) error {
+		look, err = claudeReaches(ctx, file, wanted.target())
+		return err
+	})
 	if errors.Is(err, fs.ErrNotExist) {
 		return claudeReach{obstacle: nodelink.RewindObstacleGone}, nil
 	}
-	if err != nil {
-		return claudeReach{}, err
-	}
-	defer func() { _ = projects.Close() }()
-	kept, err := fs.Glob(projects.FS(), "*/"+wanted.conversation+".jsonl")
-	if err != nil || len(kept) == 0 {
-		return claudeReach{obstacle: nodelink.RewindObstacleGone}, err
-	}
-	file, err := projects.Open(kept[0])
-	if err != nil {
-		return claudeReach{}, err
-	}
-	defer func() { _ = file.Close() }()
-	return claudeReaches(ctx, file, wanted.target())
+	return look, err
 }
 
 type claudeReach struct {
@@ -120,19 +109,20 @@ func (claude) rewind(ctx context.Context, wanted rewindWish) (done rewound, err 
 	if err != nil || !done.isDone(wanted) {
 		return done, err
 	}
-	return done, claudeForgets(ctx, wanted)
+	done.forgotGoal, err = claudeForgets(ctx, wanted)
+	return done, err
 }
 
-func claudeForgets(ctx context.Context, wanted rewindWish) error {
+func claudeForgets(ctx context.Context, wanted rewindWish) (hasForgotten bool, err error) {
 	look, err := claudeLook(ctx, wanted)
 	if err != nil || !look.hasNewGoal || !look.pursuesGoal {
-		return err
+		return false, err
 	}
 	visiting := visit{
 		program: wanted.program, folder: wanted.folder, patience: probeTimeout, leaves: leavePatience, variables: claudeAsideVariables,
 		arguments: append(append([]string{}, claudeClearsGoal...), "--resume", wanted.conversation),
 	}
-	return visiting.make(ctx, func(asked probe) error {
+	err = visiting.make(ctx, func(asked probe) error {
 		said := claudeInput{Type: "user", UUID: uuid.NewString(), Message: claudeMessage{Role: "user", Content: goalClear}}
 		if err := asked.write.Encode(said); err != nil {
 			return fmt.Errorf("remove the goal of the conversation: %w", err)
@@ -140,6 +130,7 @@ func claudeForgets(ctx context.Context, wanted rewindWish) error {
 		_, err := asked.claudeAnswer()
 		return err
 	})
+	return err == nil, err
 }
 
 func (p probe) rewindClaude(wanted rewindWish) (rewound, error) {

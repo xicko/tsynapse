@@ -141,7 +141,7 @@ func (s *Service) rewindAlone(ctx context.Context, sessionID uuid.UUID, target i
 	if err != nil || found.Removed <= 0 {
 		return way, found, err
 	}
-	return way, found, s.foldAway(ctx, session, way, found.Removed)
+	return way, found, s.foldAway(ctx, session, way, found)
 }
 
 func (s *Service) wayBackTo(ctx context.Context, session store.AgentSession, target int64) (wayBack, error) {
@@ -218,14 +218,18 @@ func (s *Service) askToRewind(ctx context.Context, timeout time.Duration, sessio
 	return found, nil
 }
 
-func (s *Service) foldAway(ctx context.Context, before store.AgentSession, way wayBack, removed int) error {
-	from := way.prompts[removed-1].Sequence
+func (s *Service) foldAway(ctx context.Context, before store.AgentSession, way wayBack, found nodelink.AgentRewound) error {
+	from := way.prompts[found.Removed-1].Sequence
 	session, err := s.change(ctx, before.ID, func(ctx context.Context, made *change) error {
 		if err := made.closeApprovals(ctx, rewoundReason); err != nil {
 			return err
 		}
 		made.forgetFrom(from)
-		return made.forgetLoopsFrom(from)
+		made.leaveEndedGoal()
+		if found.ForgotGoal {
+			made.session.Goal = nil
+		}
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("note what an agent forgot: %w", err)

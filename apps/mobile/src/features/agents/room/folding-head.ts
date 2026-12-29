@@ -1,12 +1,18 @@
 export const foldsAfter = 50;
 export const unfoldsAfter = 2_000;
 
-export type Part = 'project' | 'tasks' | 'sites';
-export type Hold = 'typing' | 'finger' | 'reading further up' | 'details' | 'list of tasks';
+export type Part = 'project' | 'goal' | 'tasks' | 'sites';
+export type Hold =
+  'typing' | 'finger' | 'reading further up' | 'details' | 'goal' | 'list of tasks';
 
-const usualHeights: Readonly<Record<Part, number>> = { project: 45, tasks: 45, sites: 105 };
+const usualHeights: Readonly<Record<Part, number>> = {
+  project: 45,
+  goal: 45,
+  tasks: 45,
+  sites: 105,
+};
 
-const staysUntilLow: ReadonlySet<Hold> = new Set(['details', 'list of tasks']);
+const staysUntilLow: ReadonlySet<Hold> = new Set(['details', 'goal', 'list of tasks']);
 
 const sum = (heights: ReadonlyMap<string, number>) =>
   Array.from(heights.values()).reduce((total, height) => total + height, 0);

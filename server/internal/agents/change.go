@@ -102,8 +102,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		before.QuietSince != nil || c.session.Continues != before.Continues || !sameMoment(c.session.ContinueAt, before.ContinueAt) || c.session.Background != before.Background ||
 		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
-		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
-		!sameMoment(c.session.WithoutChecksSince, before.WithoutChecksSince) || c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage
+		!bytes.Equal(c.session.Tasks, before.Tasks) || !bytes.Equal(c.session.Goal, before.Goal) || c.session.QueueHeld != before.QueueHeld ||
+		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || !slices.Equal(c.session.Rewound, before.Rewound)
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
@@ -147,6 +147,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		RunningEffort:     c.session.RunningEffort,
 		QueueHeld:         c.session.QueueHeld,
 		Tasks:             c.session.Tasks,
+		Goal:              c.session.Goal,
 		Helpers:           c.session.Helpers,
 		HelpersRevision:   c.session.HelpersRevision,
 		Directory:         c.session.Directory,
@@ -187,6 +188,7 @@ func (c *change) beginTurn() {
 	c.session.LastTool, c.session.SuggestedMessage = "", ""
 	c.session.ToldQuiet, c.session.ToldAway = false, false
 	c.leaveDoneTasks()
+	c.leaveEndedGoal()
 }
 
 func (c *change) end(ctx context.Context, state, detail string) error {

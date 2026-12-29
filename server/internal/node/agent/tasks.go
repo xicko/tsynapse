@@ -43,6 +43,12 @@ func (s *session) tasks(told nodelink.AgentTasks) {
 	}
 }
 
+func (s *session) goal(now nodelink.AgentGoal) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.add(nodelink.AgentEvent{Kind: "state", Goal: &now}, true)
+}
+
 func wholeList(items []nodelink.AgentTask) (nodelink.AgentTasks, bool) {
 	list := nodelink.AgentTasks{Whole: true, Items: []nodelink.AgentTask{}}
 	for _, item := range items {

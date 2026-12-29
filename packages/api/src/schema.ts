@@ -1180,6 +1180,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/goal': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Remove the goal of a session. When the agent still works toward it, it gets a message that clears it */
+    readonly delete: operations['remove-agent-goal'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/helpers': {
     readonly parameters: {
       readonly query?: never;
@@ -5184,6 +5201,16 @@ export interface components {
       readonly obstacle?:
         'working' | 'unknown' | 'newest_only' | 'gone' | 'worktree_removed' | 'older_program';
     };
+    readonly AgentGoal: {
+      /** @description What the agent said about it at its last check */
+      readonly reason?: string;
+      /**
+       * @description active: the agent works toward it turn after turn, or continues with it on the next message. blocked: it needs the owner. limited: a usage limit stopped it. failed: the work on it ended before it was reached
+       * @enum {string}
+       */
+      readonly state: 'active' | 'paused' | 'blocked' | 'limited' | 'reached' | 'failed';
+      readonly text: string;
+    };
     readonly AgentHandOver: {
       /**
        * @description What the owner chose for this session. Without it the setting for its agent counts
@@ -6176,6 +6203,8 @@ export interface components {
       readonly forkedFrom?: components['schemas']['AgentForkLink'];
       /** @description The sessions that went on from an answer of this one, the oldest first */
       readonly forks?: readonly components['schemas']['AgentForkLink'][];
+      /** @description What the agent works toward over many turns. Missing without one, from an older computer and in a list of sessions. An ended goal is gone with the next turn */
+      readonly goal?: components['schemas']['AgentGoal'];
       /**
        * Format: uuid
        * @description Shared by sessions started together
@@ -10814,6 +10843,7 @@ export type AgentFolderChanges = components['schemas']['AgentFolderChanges'];
 export type AgentFolderList = components['schemas']['AgentFolderList'];
 export type AgentForkLink = components['schemas']['AgentForkLink'];
 export type AgentForkPoint = components['schemas']['AgentForkPoint'];
+export type AgentGoal = components['schemas']['AgentGoal'];
 export type AgentHandOver = components['schemas']['AgentHandOver'];
 export type AgentHandOverRule = components['schemas']['AgentHandOverRule'];
 export type AgentHandOverRuleList = components['schemas']['AgentHandOverRuleList'];
@@ -13812,6 +13842,35 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentSession'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-agent-goal': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

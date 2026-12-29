@@ -112,7 +112,7 @@ type Executor struct {
 	sessions map[string]*session
 	boxes    map[string]*outbox
 	begun    []nodelink.AgentRun
-	rewound  map[string]string
+	rewound  map[string]rewoundOnce
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -159,7 +159,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		news:     make(chan struct{}, 1),
 		sessions: map[string]*session{},
 		boxes:    map[string]*outbox{},
-		rewound:  map[string]string{},
+		rewound:  map[string]rewoundOnce{},
 	}
 	executor.library = conversations.NewLibrary(conversationHome, executor.isForAgents)
 	executor.locate, executor.locateGit, executor.locateGitHub = executor.findProgram, executor.findGit, executor.findGitHub

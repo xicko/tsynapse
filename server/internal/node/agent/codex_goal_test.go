@@ -161,14 +161,14 @@ func TestAGoalKeepsTheSessionAtWorkBetweenItsTurns(t *testing.T) {
 			}
 		}
 		stricter(errOnlyAtRest)
-		wantNoted(t, report, "working", "working")
+		wantNoted(t, report, "goal active ship it", "working", "working")
 		until.StillAfter(goalGap * slowness)
 		wantNoted(t, report, "idle")
 		stricter(errNeedsRestart)
 		tell("turn/started", `"turn":{"id":"three"}`)
 		tell("thread/goal/updated", `"turnId":"three","goal":{"objective":"ship it","status":"blocked"}`)
 		tell("turn/completed", `"turn":{"id":"three","status":"completed"}`)
-		wantNoted(t, report, "working", "tells the agent needs your help to reach the goal: ship it", "idle")
+		wantNoted(t, report, "working", "goal blocked ship it", "tells the agent needs your help to reach the goal: ship it", "idle")
 		stricter(nil)
 	})
 }

@@ -1006,6 +1006,7 @@
   "the wake request is not valid": "асаах хүсэлт буруу байна",
   "the wake-on-LAN packet could not be sent: %v": "wake-on-LAN пакетыг илгээж чадсангүй: %v",
   "the window must be a number of bytes from 32768 to 1048576": "window нь 32768-аас 1048576 хүртэлх байтын тоо байх ёстой",
+  "the work on the goal ended before it was reached: %s": "зорилгод хүрэхээс өмнө ажил дууссан: %s",
   "the work to push is not valid": "push хийх ажил буруу байна",
   "the worktree is not valid": "worktree буруу байна",
   "the worktree of the session before was removed, so there are no files to continue with": "өмнөх session-ийн worktree устгагдсан тул үргэлжлүүлэх файл алга",

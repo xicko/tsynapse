@@ -28,6 +28,7 @@ import { NextMessageArea } from '../next-message/next-message-area';
 import { EverythingAllowed } from '../everything/everything-allowed';
 import { PagesOf } from '../pages/pages-of';
 import { ProjectLine } from '../projects/project-line';
+import { SessionGoal } from '../goal/session-goal';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
 import { hasEnded } from '../overview/arrange-sessions';
@@ -107,6 +108,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         now={now}
                       />
                       <ProjectLine session={session} />
+                      <SessionGoal session={session} />
                       <SessionTasks
                         tasks={session.tasks}
                         rests={session.state !== 'working' || session.continues !== undefined}

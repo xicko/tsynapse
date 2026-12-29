@@ -23,6 +23,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /agent-notes/{name}': 'question',
   'DELETE /agent-pause': { unasked: 'The agents continue' },
   'DELETE /agent-sessions/{sessionId}': 'question',
+  'DELETE /agent-sessions/{sessionId}/goal': { unasked: 'It can be typed again' },
   'DELETE /agent-sessions/{sessionId}/messages/{messageId}': {
     unasked: 'Its text can be kept as a draft',
   },

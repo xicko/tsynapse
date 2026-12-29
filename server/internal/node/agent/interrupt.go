@@ -180,6 +180,11 @@ func (c *codexConversation) interrupt() error {
 }
 
 func (c *claudeConversation) leave() {
+	c.leaveDrafts()
+	c.goals.leave()
+}
+
+func (c *claudeConversation) leaveDrafts() {
 	c.run.keeps(c.drafts.leave())
 }
 

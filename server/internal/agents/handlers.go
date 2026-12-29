@@ -120,7 +120,7 @@ func (s *Service) answerWith(ctx context.Context, session store.AgentSession) (*
 		return nil, err
 	}
 	shown := known.session(session)
-	shown.Tasks = tasksOf(session, true)
+	shown.Tasks, shown.Goal = tasksOf(session, true), goalOf(session)
 	return &core.Output[AgentSession]{Body: shown}, nil
 }
 

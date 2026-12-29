@@ -1344,6 +1344,9 @@
           "detail": {
             "type": "string"
           },
+          "goal": {
+            "$ref": "#/components/schemas/AgentGoal"
+          },
           "helper": {
             "$ref": "#/components/schemas/AgentHelper"
           },
@@ -1735,6 +1738,24 @@
         "required": [
           "conversations",
           "complete"
+        ],
+        "type": "object"
+      },
+      "AgentGoal": {
+        "additionalProperties": true,
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
         ],
         "type": "object"
       },
@@ -3415,6 +3436,9 @@
           },
           "files": {
             "$ref": "#/components/schemas/AgentTakeBack"
+          },
+          "forgotGoal": {
+            "type": "boolean"
           },
           "obstacle": {
             "type": "string"
@@ -13168,6 +13192,7 @@
                   "CLAUDE.md",
                   "UNKNOWN",
                   "above",
+                  "active",
                   "adb",
                   "agent",
                   "all_sent",
@@ -13295,6 +13320,7 @@
                   "propose_rule",
                   "question",
                   "queue",
+                  "reached",
                   "read",
                   "read_app_log",
                   "read_notifications",

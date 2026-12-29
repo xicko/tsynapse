@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
@@ -41,6 +42,15 @@ var (
 	}
 )
 
+var goalLinkStates = map[string]string{
+	goalActive:      nodelink.GoalActive,
+	goalPaused:      nodelink.GoalPaused,
+	goalComplete:    nodelink.GoalReached,
+	"blocked":       nodelink.GoalBlocked,
+	"usageLimited":  nodelink.GoalLimited,
+	"budgetLimited": nodelink.GoalFailed,
+}
+
 type codexGoal struct {
 	Objective string `json:"objective"`
 	Status    string `json:"status"`
@@ -56,6 +66,17 @@ type codexAim struct {
 	asked   bool
 	rests   bool
 	waiting *time.Timer
+}
+
+func (c *codexConversation) aims(goal *codexGoal) {
+	previous := c.aim.goal
+	c.aim.goal = goal
+	switch {
+	case goal != nil && (previous == nil || *previous != *goal):
+		c.run.report.goal(nodelink.AgentGoal{Text: goal.Objective, State: goalLinkStates[goal.Status]})
+	case goal == nil && previous != nil:
+		c.run.report.goal(nodelink.AgentGoal{State: nodelink.GoalRemoved})
+	}
 }
 
 func (a *codexAim) isActive() bool {
@@ -116,6 +137,38 @@ func (c *codexConversation) direct(said prompt, wish string) {
 	}
 }
 
+func (c *codexConversation) settlesGoal(then func()) {
+	if len(c.queue) == 0 || c.run.resumeToken == "" || c.run.fork != nil || c.run.startsAnew {
+		then()
+		return
+	}
+	wish, isGoal := c.queue[0].goal()
+	word := strings.ToLower(wish)
+	params := map[string]any{"threadId": c.run.resumeToken, "origin": "user"}
+	switch {
+	case isGoal && word == goalPause:
+		params["status"] = goalPaused
+		c.call("thread/goal/set", params, func(json.RawMessage, error) { then() })
+	case isGoal && slices.Contains(goalClears, word):
+		c.call("thread/goal/get", params, func(result json.RawMessage, _ error) {
+			c.aim.goal = codexGoalIn(result)
+			c.call("thread/goal/clear", params, func(json.RawMessage, error) { then() })
+		})
+	default:
+		then()
+	}
+}
+
+func codexGoalIn(result json.RawMessage) *codexGoal {
+	var answer struct {
+		Goal *codexGoal `json:"goal"`
+	}
+	if json.Unmarshal(result, &answer) != nil {
+		return nil
+	}
+	return answer.Goal
+}
+
 func (c *codexConversation) goesOn() {
 	c.busy = false
 	c.advance()
@@ -143,7 +196,7 @@ func (c *codexConversation) asksGoal(then func(goal *codexGoal)) {
 			c.missesGoal(failure)
 			return
 		}
-		c.aim.goal = answer.Goal
+		c.aims(answer.Goal)
 		if answer.Goal == nil {
 			c.run.report.tells(noGoalDetail)
 			c.goesOn()
@@ -196,7 +249,7 @@ func (c *codexConversation) clearsGoal() {
 		case failure != nil:
 			c.missesGoal(failure)
 			return
-		case !answer.Cleared:
+		case !answer.Cleared && c.aim.goal == nil:
 			c.run.report.tells(noGoalDetail)
 		default:
 			c.hears(nil, true)
@@ -212,7 +265,7 @@ func (c *codexConversation) missesGoal(failure error) {
 
 func (c *codexConversation) hears(goal *codexGoal, isNews bool) {
 	previous := c.aim.goal
-	c.aim.goal = goal
+	c.aims(goal)
 	switch {
 	case goal == nil && previous == nil:
 	case goal == nil:

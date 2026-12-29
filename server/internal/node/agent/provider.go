@@ -120,6 +120,7 @@ type reporter interface {
 	acts(policy, because string)
 	stoppedBy(agent, reason string)
 	tasks(told nodelink.AgentTasks)
+	goal(now nodelink.AgentGoal)
 	helper(id string, told nodelink.AgentHelper, text, reason string)
 	helperSays(id, text string)
 	madeBy(program string)

@@ -3487,6 +3487,11 @@ msgstr "Өөр газраас хариулах"
 msgid "Answer in your own words: {text}"
 msgstr "Өөрийн үгээр хариулах: {text}"
 
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Answer the agent, then send /goal resume."
+msgstr "Агентад хариулаад /goal resume гэж илгээнэ үү."
+
 #. placeholder {0}: revealHidden(choice)
 #: apps/mobile/src/features/agents/todos/todo-card.tsx
 msgid "Answer: {0}"
@@ -7903,6 +7908,36 @@ msgstr "Өмнөх хуудас руу очих"
 msgid "Go to the terminal beside it"
 msgstr "Хажуугийн терминал руу очих"
 
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Goal"
+msgstr "Зорилго"
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Goal needs your help"
+msgstr "Зорилгод таны тусламж хэрэгтэй"
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Goal not reached"
+msgstr "Зорилгод хүрээгүй"
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Goal paused"
+msgstr "Зорилгыг түр зогсоосон"
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Goal reached"
+msgstr "Зорилгод хүрсэн"
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Goal stopped by the usage limit"
+msgstr "Зорилго хэрэглээний хязгаараас болж зогссон"
+
 #: apps/mobile/src/features/devices/power/power-words.ts
 msgid "Going to sleep…"
 msgstr "Sleep-хийж байна…"
@@ -8030,6 +8065,11 @@ msgstr "Гарыг нуух"
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 msgid "Hide the details"
 msgstr "Дэлгэрэнгүйг нуух"
+
+#: apps/mobile/src/features/agents/goal/session-goal.tsx
+#, fuzzy
+msgid "Hide the goal"
+msgstr "Зорилгыг нуух"
 
 #: apps/mobile/src/features/agents/tasks/session-tasks.tsx
 msgid "Hide the tasks"
@@ -9360,6 +9400,12 @@ msgstr "Сүүлийн хаяг"
 #: apps/mobile/src/features/settings/backups/backups-screen.tsx
 msgid "Last backup"
 msgstr "Сүүлийн нөөцлөлт"
+
+#. placeholder {0}: revealHidden(goal.reason)
+#: apps/mobile/src/features/agents/goal/session-goal.tsx
+#, fuzzy
+msgid "Last check: {0}"
+msgstr "Сүүлийн шалгалт: {0}"
 
 #: apps/mobile/src/features/settings/backups/backups-screen.tsx
 msgid "Last copy elsewhere"
@@ -14082,6 +14128,11 @@ msgstr "{phone} утаснаас ямар нэг зүйл устгах уу?"
 msgid "Remove the comment on {place}"
 msgstr "{place} дээрх сэтгэгдлийг хасах"
 
+#: apps/mobile/src/features/agents/goal/session-goal.tsx
+#, fuzzy
+msgid "Remove the goal"
+msgstr "Зорилгыг хасах"
+
 #: apps/mobile/src/features/clipboard/pin-row.tsx
 #: apps/mobile/src/features/panel/panel-row.web.tsx
 msgid "Remove the pin"
@@ -14839,6 +14890,16 @@ msgstr "{name}-г хабаар илгээх"
 msgid "send {page}"
 msgstr "{page}-г илгээх"
 
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Send /goal resume after the reset."
+msgstr "Хязгаар шинэчлэгдсэний дараа /goal resume гэж илгээнэ үү."
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "Send /goal resume to continue."
+msgstr "Үргэлжлүүлэхийн тулд /goal resume гэж илгээнэ үү."
+
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "send a message"
 msgstr "мэдэгдэл илгээх"
@@ -15364,6 +15425,11 @@ msgstr "Төхөөрөмжийг харуулах"
 #: apps/mobile/src/features/problems/needs-attention.tsx
 msgid "Show the device: {title}"
 msgstr "Төхөөрөмжийг харуулах: {title}"
+
+#: apps/mobile/src/features/agents/goal/session-goal.tsx
+#, fuzzy
+msgid "Show the goal"
+msgstr "Зорилгыг харуулах"
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Show the next or the previous one beside it"
@@ -16546,6 +16612,11 @@ msgstr "Хаяг http:// эсвэл https://-ээр эхлэх ёстой."
 msgid "The agent can change what this runs, so this allows anything it writes here."
 msgstr "Агент үүнийг ажиллуулахад юу гүйцэтгэхийг өөрчилж чадна. Иймээс энд бичсэн бүхнийг нь зөвшөөрнө гэсэн үг."
 
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
+msgid "The agent continues with it when you send a message."
+msgstr "Та мессеж илгээхэд агент үүнийг үргэлжлүүлнэ."
+
 #: apps/mobile/src/features/agents/start/start-form.tsx
 msgid "The agent did not start"
 msgstr "Агент эхэлсэнгүй"
@@ -16919,6 +16990,16 @@ msgstr "{computer} дээрх GitHub бүртгэлээр үүнийг үзэх 
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "The GitHub account on {computer} cannot see this repository, so its pull request is not known."
 msgstr "{computer} дээр GitHub-д нэвтэрсэн бүртгэлээр энэ repository-г үзэх эрхгүй тул pull request нь тодорхойгүй байна."
+
+#: apps/mobile/src/features/agents/goal/session-goal.tsx
+#, fuzzy
+msgid "The goal is removed at the end of this turn"
+msgstr "Энэ ээлжийн төгсгөлд зорилгыг хасна"
+
+#: apps/mobile/src/features/agents/goal/session-goal.tsx
+#, fuzzy
+msgid "The goal was not removed"
+msgstr "Зорилгыг хасаж чадсангүй"
 
 #: apps/mobile/src/features/devices/mac-address-sheet.tsx
 msgid "The hardware address of its network card"

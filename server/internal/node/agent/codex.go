@@ -171,7 +171,7 @@ func (c *codexConversation) initialized(result json.RawMessage, failure error) {
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 		return
 	}
-	c.learnInstructions(func() { c.takeSkills(c.openThread) })
+	c.learnInstructions(func() { c.takeSkills(func() { c.settlesGoal(c.openThread) }) })
 }
 
 func (c *codexConversation) openThread() {
