@@ -25,6 +25,8 @@ for (const [theme, folder, online] of [
       muted: textMuted,
       danger: tones[theme].danger.text,
       online,
+      waiting: tones[theme].warning.text,
+      working: tones[theme].info.text,
       line: lineStrong,
     });
   });

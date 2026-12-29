@@ -252,3 +252,7 @@ test('a message about what an agent left leads there', () => {
     params: { tab: 'artifacts' },
   });
 });
+
+test('the button of the widget leads to the page that starts an agent', () => {
+  expect(screenFor({ category: 'agents', shows: 'start' })).toBe('/agents/start');
+});

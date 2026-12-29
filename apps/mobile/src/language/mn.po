@@ -2831,6 +2831,10 @@ msgid "Add the tile “{tileName}” to the quick settings."
 msgstr "“{tileName}” хавтанг шуурхай тохиргоонд нэмнэ үү."
 
 #: apps/mobile/src/features/services/widgets-section.tsx
+msgid "Add the widget for agents"
+msgstr "Агентын виджет нэмэх"
+
+#: apps/mobile/src/features/services/widgets-section.tsx
 msgid "Add the widget for agents that wait"
 msgstr "Хүлээж буй агентын виджет нэмэх"
 
@@ -2952,6 +2956,7 @@ msgstr "агентууд"
 #: apps/mobile/src/features/agents/load/division-bar.tsx
 #: apps/mobile/src/features/agents/overview/agents-screen.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts
+#: apps/mobile/src/features/services/widgets-section.tsx
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
 #: apps/mobile/src/features/share/share-sheet.tsx

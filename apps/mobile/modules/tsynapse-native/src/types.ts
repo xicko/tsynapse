@@ -402,7 +402,7 @@ export type NativeTransfers = {
   readonly cancel: (ids: readonly string[]) => Promise<void>;
 };
 
-export type WidgetKind = 'devices' | 'requests' | 'commands';
+export type WidgetKind = 'devices' | 'agents' | 'requests' | 'commands';
 
 export type HomeWidgets = {
   readonly canAdd: () => boolean;

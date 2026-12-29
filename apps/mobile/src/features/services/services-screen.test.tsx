@@ -228,9 +228,10 @@ test('a failure can be tried again', async () => {
 test('adds a widget to the home screen, or says how to do it', async () => {
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Add the devices widget' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Add the widget for agents' }));
   phone.takesWidget = false;
   fireEvent.press(screen.getByRole('button', { name: 'Add the widget for agents that wait' }));
-  expect(phone.calls).toEqual(['add devices', 'add requests']);
+  expect(phone.calls).toEqual(['add devices', 'add agents', 'add requests']);
   expect(await screen.findByText('Hold the home screen and choose Widgets.')).toBeOnTheScreen();
 });
 

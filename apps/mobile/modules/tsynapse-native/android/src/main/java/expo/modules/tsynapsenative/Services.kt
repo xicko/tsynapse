@@ -182,7 +182,7 @@ internal class Services(
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val atWork = AtWorkNotice(context, settings)
   val seal = PushSeal(settings)
-  val push = PushRegistration(settings, hub, pushTokens, seal, showsWork = atWork::isOn)
+  val push = PushRegistration(settings, hub, pushTokens, seal, showsWork = ::wantsWork)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
   val phoneState = PhoneStateReporter(settings, hub) { PhoneState.read(context) }
   val use = UseReporter(settings, PhoneScreen(context), scope, MirrorListener::isConnected, hub::tellUse)
@@ -400,9 +400,12 @@ internal class Services(
     scope.launch { widgets.paint() }
   }
 
+  private fun wantsWork(): Boolean = atWork.isOn || widgets.showsAgents
+
   fun showAgentsAtWork(work: AgentsAtWork) {
     atWork.show(work)
-    if (!atWork.isOn) schedule.deliver()
+    if (widgets.showsAgents) widgets.refreshSoon()
+    if (!wantsWork()) schedule.deliver()
   }
 
   fun startAfterRestart(isNewVersion: Boolean = false) {

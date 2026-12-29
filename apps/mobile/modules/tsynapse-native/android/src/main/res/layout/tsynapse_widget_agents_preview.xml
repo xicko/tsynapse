@@ -1,0 +1,79 @@
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  style="@style/TsynapseWidgetFrame">
+  <LinearLayout
+    style="@style/TsynapseWidgetRow"
+    android:paddingEnd="4dp">
+    <TextView
+      android:id="@+id/tsynapse_widget_title"
+      style="@style/TsynapseWidgetText"
+      android:textStyle="bold"
+      android:text="@string/tsynapse_widget_agents" />
+    <TextView
+      android:id="@+id/tsynapse_widget_summary"
+      style="@style/TsynapseWidgetText.Muted"
+      android:layout_marginStart="8dp"
+      android:layout_width="0dp"
+      android:layout_weight="1"
+      android:text="@string/tsynapse_widget_sample_waiting" />
+    <TextView
+      android:id="@+id/tsynapse_widget_time"
+      style="@style/TsynapseWidgetText.Muted"
+      android:layout_marginStart="8dp"
+      android:text="@string/tsynapse_widget_sample_time" />
+    <ImageView
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:contentDescription="@string/tsynapse_widget_start"
+      android:scaleType="center"
+      android:src="@drawable/tsynapse_widget_start" />
+    <ImageView
+      android:id="@+id/tsynapse_widget_refresh"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:contentDescription="@string/tsynapse_widget_refresh"
+      android:scaleType="center"
+      android:src="@drawable/tsynapse_widget_refresh" />
+  </LinearLayout>
+  <LinearLayout style="@style/TsynapseWidgetRow.TwoLines">
+    <ImageView
+      android:layout_width="8dp"
+      android:layout_height="8dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/tsynapse_widget_waiting" />
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="12dp"
+      android:layout_weight="1"
+      android:orientation="vertical">
+      <TextView
+        style="@style/TsynapseWidgetText"
+        android:text="@string/tsynapse_widget_sample_fix" />
+      <TextView
+        style="@style/TsynapseWidgetText.Muted.Waiting"
+        android:text="@string/tsynapse_widget_sample_agent_waits" />
+    </LinearLayout>
+  </LinearLayout>
+  <LinearLayout style="@style/TsynapseWidgetRow.TwoLines">
+    <ImageView
+      android:layout_width="8dp"
+      android:layout_height="8dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/tsynapse_widget_working" />
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="12dp"
+      android:layout_weight="1"
+      android:orientation="vertical">
+      <TextView
+        style="@style/TsynapseWidgetText"
+        android:text="@string/tsynapse_widget_sample_tests" />
+      <TextView
+        style="@style/TsynapseWidgetText.Muted"
+        android:text="@string/tsynapse_widget_sample_agent_works" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

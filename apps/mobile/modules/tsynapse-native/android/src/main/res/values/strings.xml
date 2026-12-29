@@ -212,6 +212,14 @@
   <string name="tsynapse_choice_title">Devices in this widget</string>
   <string name="tsynapse_choice_hint">Choose none to show all, also new ones.</string>
   <string name="tsynapse_choice_save">Save</string>
+  <string name="tsynapse_widget_agents">Agents</string>
+  <string name="tsynapse_widget_agents_label">Agents</string>
+  <string name="tsynapse_widget_agents_description">Which agents work and which wait for you, and a button for a new one</string>
+  <string name="tsynapse_widget_working">%1$d working</string>
+  <string name="tsynapse_widget_no_agents">No agent works now</string>
+  <string name="tsynapse_widget_agent_waits">Waits for you on %1$s since %2$s</string>
+  <string name="tsynapse_widget_agent_works">Works on %1$s since %2$s</string>
+  <string name="tsynapse_widget_start">Start an agent</string>
   <string name="tsynapse_widget_requests">Requests</string>
   <string name="tsynapse_widget_requests_label">Requests of agents</string>
   <string name="tsynapse_widget_requests_description">Agents that wait for your answer</string>
@@ -229,6 +237,7 @@
   <string name="tsynapse_widget_no_hub">Open tsynapse to connect to your hub</string>
   <string name="tsynapse_widget_loading">Waiting for the hub</string>
   <string name="tsynapse_widget_hub_away">The hub cannot be reached</string>
+  <string name="tsynapse_widget_old_hub">Your hub is too old for this widget. Update it.</string>
   <string name="tsynapse_widget_refresh">Refresh</string>
   <string name="tsynapse_widget_seen">Seen %1$s</string>
   <string name="tsynapse_widget_percent" translatable="false">%1$d%%</string>
@@ -251,6 +260,10 @@
   <string name="tsynapse_widget_sample_low" formatted="false" translatable="false">24%</string>
   <string name="tsynapse_widget_sample_seen">Seen 08:15</string>
   <string name="tsynapse_widget_sample_wants">Wants to use Bash</string>
+  <string name="tsynapse_widget_sample_fix">Fix the login page</string>
+  <string name="tsynapse_widget_sample_tests">Write the missing tests</string>
+  <string name="tsynapse_widget_sample_agent_waits">Waits for you on Laptop since 09:38</string>
+  <string name="tsynapse_widget_sample_agent_works">Works on Server since 09:12</string>
   <string name="tsynapse_widget_sample_restart">Restart the web server</string>
   <string name="tsynapse_widget_sample_done">Done 09:12</string>
   <string name="tsynapse_widget_sample_until">until 09:46</string>

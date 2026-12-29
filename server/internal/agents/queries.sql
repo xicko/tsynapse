@@ -1871,18 +1871,20 @@ UPDATE agent_session_allowances
 SET worked_seconds = worked_seconds + sqlc.arg('seconds')::bigint
 WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[]);
 
--- name: ListAgentTemplates :many
-SELECT * FROM agent_templates ORDER BY lower(name), id;
-
--- name: CountOtherAgentTemplates :one
-SELECT count(*) FROM agent_templates WHERE lower(name) <> lower(sqlc.arg('name')::text);
-
--- name: SaveAgentTemplate :one
-INSERT INTO agent_templates (id, name, prompt, approval_policy, plan_first, targets, changed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT (lower(name)) DO UPDATE SET name = excluded.name, prompt = excluded.prompt, approval_policy = excluded.approval_policy,
-    plan_first = excluded.plan_first, targets = excluded.targets, changed_at = excluded.changed_at
-RETURNING *;
-
--- name: RemoveAgentTemplate :execrows
-DELETE FROM agent_templates WHERE id = $1;
+-- name: ListAgentTurnBeginnings :many
+SELECT agent_sessions.id, coalesce(begun.at, agent_sessions.created_at)::timestamptz AS at
+FROM agent_sessions
+LEFT JOIN LATERAL (
+    SELECT event.at FROM agent_events AS event
+    WHERE event.session_id = agent_sessions.id
+        AND (event.kind = 'prompt' OR event.kind = 'state' AND event.body = 'working')
+        AND event.sequence > coalesce((
+            SELECT rest.sequence FROM agent_events AS rest
+            WHERE rest.session_id = agent_sessions.id AND rest.kind = 'state' AND rest.body IN ('idle', 'stopped', 'failed')
+            ORDER BY rest.sequence DESC
+            LIMIT 1
+        ), 0)
+    ORDER BY event.sequence
+    LIMIT 1
+) AS begun ON true
+WHERE agent_sessions.id = ANY(sqlc.arg('session_ids')::uuid[]);

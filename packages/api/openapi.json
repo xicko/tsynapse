@@ -934,6 +934,84 @@
         ],
         "type": "object"
       },
+      "AgentAtWork": {
+        "additionalProperties": false,
+        "properties": {
+          "computer": {
+            "description": "The name of the computer",
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/AgentAtWorkRequest",
+            "description": "What the owner has to answer first. Missing while the agent waits for nothing"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "description": "When the request was made, or else when the turn began",
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "description": "For a worker with the name of its project in front",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "title",
+          "nodeId",
+          "computer",
+          "since"
+        ],
+        "type": "object"
+      },
+      "AgentAtWorkList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The ones that wait for the owner first, and then the longest first",
+            "items": {
+              "$ref": "#/components/schemas/AgentAtWork"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AgentAtWorkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "permission",
+              "question",
+              "plan"
+            ],
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "type": "object"
+      },
       "AgentAttachment": {
         "additionalProperties": false,
         "properties": {
@@ -23376,6 +23454,44 @@
         "summary": "Let the agents in ordinary terminals of a computer tell when they wait or are done. This changes the settings of the agents there",
         "tags": [
           "terminals"
+        ]
+      }
+    },
+    "/agents-at-work": {
+      "get": {
+        "operationId": "list-agents-at-work",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAtWorkList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the agents that work or wait for the owner now, in few words, for a widget",
+        "tags": [
+          "agents"
         ]
       }
     },

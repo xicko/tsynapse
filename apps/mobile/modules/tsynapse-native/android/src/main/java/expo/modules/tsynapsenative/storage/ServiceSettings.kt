@@ -46,6 +46,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.TOOK_BACK
 import expo.modules.tsynapsenative.storage.SettingName.TRUSTED_APPS
 import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
+import expo.modules.tsynapsenative.storage.SettingName.WIDGET_AGENTS
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_CHOICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_COMMANDS
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
@@ -81,6 +82,7 @@ private val perHub = listOf(
   ANSWERS_FROM_ELSEWHERE,
   TELLS_USE,
   WIDGET_DEVICES,
+  WIDGET_AGENTS,
   WIDGET_REQUESTS,
   WIDGET_COMMANDS,
   WIDGET_CHOICES,

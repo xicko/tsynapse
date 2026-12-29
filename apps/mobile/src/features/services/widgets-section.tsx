@@ -1,5 +1,10 @@
 import { t } from '@lingui/core/macro';
-import { Bot, MonitorSmartphone, SquareTerminal } from '@tamagui/lucide-icons';
+import {
+  Bot,
+  MessageCircleQuestion,
+  MonitorSmartphone,
+  SquareTerminal,
+} from '@tamagui/lucide-icons';
 import { Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { HomeWidgets, WidgetKind } from 'tsynapse-native';
 
@@ -13,6 +18,12 @@ const kinds = [
     icon: MonitorSmartphone,
   },
   {
+    kind: 'agents',
+    title: t`Agents`,
+    label: t`Add the widget for agents`,
+    icon: Bot,
+  },
+  {
     kind: 'commands',
     title: t`Commands`,
     label: t`Add the widget for commands`,
@@ -22,7 +33,7 @@ const kinds = [
     kind: 'requests',
     title: t`Agents that wait`,
     label: t`Add the widget for agents that wait`,
-    icon: Bot,
+    icon: MessageCircleQuestion,
   },
 ] as const;
 

@@ -1,6 +1,12 @@
 package expo.modules.tsynapsenative.widgets
 
+import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Bundle
 import android.util.SizeF
@@ -10,8 +16,10 @@ import android.widget.TextView
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.atwork.AgentsAtWork
 import expo.modules.tsynapsenative.commands.jobAnswer
 import expo.modules.tsynapsenative.hub.timestamp
+import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.schedule.WidgetWorker
 import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
@@ -45,6 +53,7 @@ class WidgetsTest {
   private val now = System.currentTimeMillis()
   private var devices = emptyList<JSONObject>()
   private var requests = emptyList<JSONObject>()
+  private var agents: List<JSONObject>? = emptyList()
   private var jobs = emptyList<JSONObject>()
 
   init {
@@ -56,6 +65,7 @@ class WidgetsTest {
 
   private fun answer(request: ReceivedRequest): MockResponse? = when (request.path.substringBefore('?')) {
     "/api/v1/devices" -> list(devices)
+    "/api/v1/agents-at-work" -> agents?.let(::list) ?: TestHub.problem(404)
     "/api/v1/agent-approvals" -> list(requests)
     "/api/v1/jobs" -> list(jobs)
     "/api/v1/jobs/web/runs" -> MockResponse().setResponseCode(202)
@@ -76,6 +86,14 @@ class WidgetsTest {
     .put("level", level)
     .put("charging", charging)
     .put("measuredAt", timestamp(measuredAt))
+
+  private fun agent(id: String, waits: Boolean = false) = JSONObject()
+    .put("sessionId", id)
+    .put("title", "Title of $id")
+    .put("nodeId", "node-1")
+    .put("computer", "desk")
+    .put("since", timestamp(now))
+    .apply { if (waits) put("request", JSONObject().put("id", "request-1").put("tool", "a tool that nobody may read")) }
 
   private fun request(id: String, tool: String, expiresAt: Long, kind: String? = null) = JSONObject()
     .put("id", id)
@@ -205,6 +223,72 @@ class WidgetsTest {
     assertEquals(1 to "4 more", rows(middle).size to note(middle))
     assertEquals(0 to null, rows(flat).size to note(flat))
     assertEquals("5 online", text(flat, R.id.tsynapse_widget_summary))
+  }
+
+  @Test
+  fun `shows who waits and who works, on which computer and since when`() {
+    agents = listOf(agent("one", waits = true), agent("two"), agent("three"))
+    services.useHub(test.hub.url)
+    val id = add(WidgetSource.AGENTS, height = 400f)
+    refresh()
+    assertEquals(listOf("Title of one", "Title of two", "Title of three"), rows(id).map { it.first() })
+    assertTrue(rows(id)[0][1].startsWith("Waits for you on desk since "))
+    assertTrue(rows(id)[1][1].startsWith("Works on desk since "))
+    assertEquals("1 waiting", text(id, R.id.tsynapse_widget_summary))
+    assertFalse(checkNotNull(services.settings.listing(WidgetSource.AGENTS.setting)).contains("nobody may read"))
+    agents = listOf(agent("two"), agent("three"))
+    refresh()
+    assertEquals("2 working", text(id, R.id.tsynapse_widget_summary))
+    agents = emptyList()
+    refresh()
+    assertEquals("No agent works now", note(id))
+  }
+
+  @Test
+  fun `a press opens the session, and the button the page to start one`() {
+    val screen = ComponentName(context, "Screen")
+    shadowOf(context.packageManager).run {
+      addActivityIfNotPresent(screen)
+      addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+    }
+    agents = listOf(agent("one", waits = true))
+    services.useHub(test.hub.url)
+    val id = add(WidgetSource.AGENTS, height = 400f)
+    refresh()
+    press(id, row = 0)
+    assertEquals("one", opened()?.getStringExtra("sessionId"))
+    view(id).findViewById<View>(R.id.tsynapse_widget_start).performClick()
+    ShadowLooper.idleMainLooper()
+    assertEquals("start", opened()?.getStringExtra("shows"))
+  }
+
+  private fun opened(): Intent? = shadowOf(context as Application).nextStartedActivity
+
+  @Test
+  fun `asks for the agents at work as long as it is on the home screen, also without the notification`() {
+    val channels = context.getSystemService(NotificationManager::class.java)
+    channels.deleteNotificationChannel(Channels.AT_WORK)
+    channels.createNotificationChannel(NotificationChannel(Channels.AT_WORK, "off", NotificationManager.IMPORTANCE_NONE))
+    services.useHub(test.hub.url)
+    fun wants(): Boolean {
+      runBlocking { services.push.register() }
+      return test.hub.requests.last { "push-tokens" in it.path }.json.optBoolean("showsWork")
+    }
+    assertFalse(wants())
+    val id = add(WidgetSource.AGENTS, height = 400f)
+    assertTrue(wants())
+    agents = listOf(agent("one"))
+    services.showAgentsAtWork(AgentsAtWork(count = 1))
+    waitUntil("the widget shows it") { rows(id).size == 1 }
+  }
+
+  @Test
+  fun `says that the hub is too old for it, and does not ask again and again`() {
+    agents = null
+    services.useHub(test.hub.url)
+    val id = add(WidgetSource.AGENTS, height = 400f)
+    assertTrue(runBlocking { services.widgets.refreshNow() })
+    assertEquals("Your hub is too old for this widget. Update it.", note(id))
   }
 
   @Test

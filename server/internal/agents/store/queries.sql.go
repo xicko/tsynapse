@@ -5846,6 +5846,50 @@ func (q *Queries) ListAgentTodosInReach(ctx context.Context, arg ListAgentTodosI
 	return items, nil
 }
 
+const listAgentTurnBeginnings = `-- name: ListAgentTurnBeginnings :many
+SELECT agent_sessions.id, coalesce(begun.at, agent_sessions.created_at)::timestamptz AS at
+FROM agent_sessions
+LEFT JOIN LATERAL (
+    SELECT event.at FROM agent_events AS event
+    WHERE event.session_id = agent_sessions.id
+        AND (event.kind = 'prompt' OR event.kind = 'state' AND event.body = 'working')
+        AND event.sequence > coalesce((
+            SELECT rest.sequence FROM agent_events AS rest
+            WHERE rest.session_id = agent_sessions.id AND rest.kind = 'state' AND rest.body IN ('idle', 'stopped', 'failed')
+            ORDER BY rest.sequence DESC
+            LIMIT 1
+        ), 0)
+    ORDER BY event.sequence
+    LIMIT 1
+) AS begun ON true
+WHERE agent_sessions.id = ANY($1::uuid[])
+`
+
+type ListAgentTurnBeginningsRow struct {
+	ID uuid.UUID
+	At time.Time
+}
+
+func (q *Queries) ListAgentTurnBeginnings(ctx context.Context, sessionIds []uuid.UUID) ([]ListAgentTurnBeginningsRow, error) {
+	rows, err := q.db.Query(ctx, listAgentTurnBeginnings, sessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentTurnBeginningsRow{}
+	for rows.Next() {
+		var i ListAgentTurnBeginningsRow
+		if err := rows.Scan(&i.ID, &i.At); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentWords = `-- name: ListAgentWords :many
 SELECT kind, body, detail FROM agent_events
 WHERE session_id = $1 AND sequence < $2 AND kind IN ('prompt', 'message')

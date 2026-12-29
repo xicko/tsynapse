@@ -1935,6 +1935,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agents-at-work': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the agents that work or wait for the owner now, in few words, for a widget */
+    readonly get: operations['list-agents-at-work'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agents/stop': {
     readonly parameters: {
       readonly query?: never;
@@ -5282,6 +5299,33 @@ export interface components {
       readonly questions?: readonly components['schemas']['AgentQuestion'][];
       /** @description What was said instead of an answer, or how the plan should change */
       readonly reason?: string;
+    };
+    readonly AgentAtWork: {
+      /** @description The name of the computer */
+      readonly computer: string;
+      readonly nodeId: string;
+      /** @description What the owner has to answer first. Missing while the agent waits for nothing */
+      readonly request?: components['schemas']['AgentAtWorkRequest'];
+      /** Format: uuid */
+      readonly sessionId: string;
+      /**
+       * Format: date-time
+       * @description When the request was made, or else when the turn began
+       */
+      readonly since: string;
+      /** @description For a worker with the name of its project in front */
+      readonly title: string;
+    };
+    readonly AgentAtWorkList: {
+      /** @description The ones that wait for the owner first, and then the longest first */
+      readonly items: readonly components['schemas']['AgentAtWork'][];
+    };
+    readonly AgentAtWorkRequest: {
+      /** Format: uuid */
+      readonly id: string;
+      /** @enum {string} */
+      readonly kind: 'permission' | 'question' | 'plan';
+      readonly tool?: string;
     };
     readonly AgentAttachment: {
       /** Format: uuid */
@@ -11616,6 +11660,9 @@ export type AgentApprovalRuleList = components['schemas']['AgentApprovalRuleList
 export type AgentArtifact = components['schemas']['AgentArtifact'];
 export type AgentArtifactCount = components['schemas']['AgentArtifactCount'];
 export type AgentAsked = components['schemas']['AgentAsked'];
+export type AgentAtWork = components['schemas']['AgentAtWork'];
+export type AgentAtWorkList = components['schemas']['AgentAtWorkList'];
+export type AgentAtWorkRequest = components['schemas']['AgentAtWorkRequest'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentBranch = components['schemas']['AgentBranch'];
 export type AgentBranchList = components['schemas']['AgentBranchList'];
@@ -16519,6 +16566,36 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentWatch'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agents-at-work': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentAtWorkList'];
         };
       };
       /** @description Error */

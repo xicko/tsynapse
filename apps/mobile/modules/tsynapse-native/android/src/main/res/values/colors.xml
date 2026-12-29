@@ -4,6 +4,8 @@
   <color name="tsynapse_widget_muted">#545869</color>
   <color name="tsynapse_widget_danger">#AB2B20</color>
   <color name="tsynapse_widget_online">#1A7F45</color>
+  <color name="tsynapse_widget_waiting">#8A4B00</color>
+  <color name="tsynapse_widget_working">#0A5CAD</color>
   <color name="tsynapse_widget_line">#848A9E</color>
   <color name="tsynapse_target_back">#141414</color>
 </resources>

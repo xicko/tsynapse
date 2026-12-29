@@ -65,6 +65,7 @@ type Service struct {
 	pushes        *allowances
 	longestAnswer time.Duration
 	presences     presences
+	workers       presences
 	limitPushes   limitPushes
 	finishes      *finishes
 	absences      *absences

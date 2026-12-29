@@ -24,6 +24,14 @@ internal data class DeviceLine(
   val character: String? = null,
 )
 
+internal data class AgentLine(
+  val sessionId: String,
+  val title: String,
+  val computer: String,
+  val since: Long,
+  val waits: Boolean,
+)
+
 internal data class RequestLine(
   val id: String,
   val sessionId: String,
@@ -64,6 +72,8 @@ internal fun Listing.devices(): List<DeviceLine> = items
       .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
   )
 
+internal fun Listing.agents(): List<AgentLine> = items.mapNotNull { orNull { readAgent(it) } }
+
 internal fun Listing.requests(now: Long): List<RequestLine> = items
   .mapNotNull { orNull { readRequest(it) } }
   .filter { it.expiresAt > now }
@@ -89,6 +99,17 @@ private fun readDevice(device: JSONObject) = DeviceLine(
 private fun readCharge(battery: JSONObject): Charge? {
   val measuredAt = readTimestamp(battery.getString("measuredAt")) ?: return null
   return Charge(battery.getInt("level"), battery.getBoolean("charging"), battery.optBoolean("holding"), measuredAt)
+}
+
+private fun readAgent(agent: JSONObject): AgentLine? {
+  val since = readTimestamp(agent.getString("since")) ?: return null
+  return AgentLine(
+    sessionId = agent.getString("sessionId"),
+    title = agent.getString("title"),
+    computer = agent.getString("computer"),
+    since = since,
+    waits = agent.getBoolean(WAITS),
+  )
 }
 
 private fun readRequest(request: JSONObject): RequestLine? {

@@ -212,6 +212,14 @@
   <string name="tsynapse_choice_title">Энэ виджет дэх төхөөрөмж</string>
   <string name="tsynapse_choice_hint">Нэгийг ч сонгохгүй бол бүгдийг, шинээр нэмэгдсэнийг ч харуулна.</string>
   <string name="tsynapse_choice_save">Хадгалах</string>
+  <string name="tsynapse_widget_agents">Агентууд</string>
+  <string name="tsynapse_widget_agents_label">Агентууд</string>
+  <string name="tsynapse_widget_agents_description">Аль агент ажиллаж, аль нь таныг хүлээж байгааг харуулна. Шинийг эхлүүлэх товчтой</string>
+  <string name="tsynapse_widget_working">%1$d ажиллаж байна</string>
+  <string name="tsynapse_widget_no_agents">Одоо ажиллаж байгаа агент алга</string>
+  <string name="tsynapse_widget_agent_waits">%1$s дээр таныг хүлээж байна, %2$s</string>
+  <string name="tsynapse_widget_agent_works">%1$s дээр ажиллаж байна, %2$s</string>
+  <string name="tsynapse_widget_start">Агент эхлүүлэх</string>
   <string name="tsynapse_widget_requests">Хүсэлт</string>
   <string name="tsynapse_widget_requests_label">Агентуудын хүсэлт</string>
   <string name="tsynapse_widget_requests_description">Таны хариуг хүлээж байгаа агентууд</string>
@@ -229,6 +237,7 @@
   <string name="tsynapse_widget_no_hub">Хабдаа холбогдохын тулд tsynapse-г нээнэ үү</string>
   <string name="tsynapse_widget_loading">Хабыг хүлээж байна</string>
   <string name="tsynapse_widget_hub_away">Хабад холбогдож чадахгүй байна</string>
+  <string name="tsynapse_widget_old_hub">Таны хаб энэ виджетэд хэт хуучин байна. Шинэчилнэ үү.</string>
   <string name="tsynapse_widget_refresh">Сэргээх</string>
   <string name="tsynapse_widget_seen">%1$s харагдсан</string>
   <string name="tsynapse_widget_is_online">холбогдсон</string>
@@ -247,6 +256,10 @@
   <string name="tsynapse_widget_sample_server">Сервер</string>
   <string name="tsynapse_widget_sample_seen">08:15 харагдсан</string>
   <string name="tsynapse_widget_sample_wants">Bash ашиглахыг хүсэж байна</string>
+  <string name="tsynapse_widget_sample_fix">Нэвтрэх хуудсыг засах</string>
+  <string name="tsynapse_widget_sample_tests">Дутуу тестүүдийг бичих</string>
+  <string name="tsynapse_widget_sample_agent_waits">Зөөврийн компьютер дээр таныг хүлээж байна, 09:38</string>
+  <string name="tsynapse_widget_sample_agent_works">Сервер дээр ажиллаж байна, 09:12</string>
   <string name="tsynapse_widget_sample_restart">Вэб серверийг унтрааж асаах</string>
   <string name="tsynapse_widget_sample_done">09:12 дууссан</string>
   <string name="tsynapse_widget_sample_until">09:46 хүртэл</string>

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.inBackground
+import expo.modules.tsynapsenative.schedule.WorkSchedule
 
 private const val REFRESH = "expo.modules.tsynapsenative.REFRESH_WIDGETS"
 
@@ -37,12 +38,22 @@ internal class DevicesWidget : HubWidget() {
     inBackground("forgetting the devices of a widget") { Services.of(context).widgets.choices.forget(ids) }
 }
 
+internal class AgentsWidget : HubWidget() {
+  override fun onEnabled(context: Context) = askForWork(context)
+
+  override fun onDisabled(context: Context) = askForWork(context)
+
+  private fun askForWork(context: Context) =
+    inBackground("telling the hub whether to send the agents at work") { WorkSchedule(context).deliver() }
+}
+
 internal class RequestsWidget : HubWidget()
 
 internal class CommandsWidget : HubWidget()
 
 internal fun providerOf(source: WidgetSource): Class<out HubWidget> = when (source) {
   WidgetSource.DEVICES -> DevicesWidget::class.java
+  WidgetSource.AGENTS -> AgentsWidget::class.java
   WidgetSource.REQUESTS -> RequestsWidget::class.java
   WidgetSource.COMMANDS -> CommandsWidget::class.java
 }

@@ -5,20 +5,35 @@
   <LinearLayout
     style="@style/TsynapseWidgetRow"
     android:paddingEnd="4dp">
-    <TextView
-      android:id="@+id/tsynapse_widget_title"
-      style="@style/TsynapseWidgetText"
-      android:textStyle="bold" />
-    <TextView
-      android:id="@+id/tsynapse_widget_summary"
-      style="@style/TsynapseWidgetText.Muted"
-      android:layout_marginStart="8dp"
+    <LinearLayout
       android:layout_width="0dp"
-      android:layout_weight="1" />
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:baselineAligned="true"
+      android:orientation="horizontal">
+      <TextView
+        android:id="@+id/tsynapse_widget_title"
+        style="@style/TsynapseWidgetText"
+        android:textStyle="bold" />
+      <TextView
+        android:id="@+id/tsynapse_widget_summary"
+        style="@style/TsynapseWidgetText.Muted"
+        android:layout_marginStart="8dp"
+        android:layout_width="0dp"
+        android:layout_weight="1" />
+    </LinearLayout>
     <TextView
       android:id="@+id/tsynapse_widget_time"
       style="@style/TsynapseWidgetText.Muted"
       android:layout_marginStart="8dp" />
+    <ImageView
+      android:id="@+id/tsynapse_widget_start"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:contentDescription="@string/tsynapse_widget_start"
+      android:scaleType="center"
+      android:src="@drawable/tsynapse_widget_start"
+      android:visibility="gone" />
     <ImageView
       android:id="@+id/tsynapse_widget_refresh"
       android:layout_width="48dp"

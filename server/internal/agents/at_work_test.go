@@ -169,11 +169,11 @@ func TestAnAgentThatWaitsForAUsageLimitIsNotAtWork(t *testing.T) {
 		"held":       {NodeID: workshop, State: stateStarting, Continues: continuesLimit, ContinueAt: &later},
 		"unlaunched": {NodeID: workshop, State: stateStarting, BegunBy: "plan", Run: 1},
 	} {
-		if news.counts(session, now) {
+		if news.presences.countsAsAtWork(session, now) {
 			t.Errorf("a session that is %s counts as at work", name)
 		}
 	}
-	if !news.counts(store.AgentSession{NodeID: workshop, State: stateWorking}, now) {
+	if !news.presences.countsAsAtWork(store.AgentSession{NodeID: workshop, State: stateWorking}, now) {
 		t.Error("a session that works does not count")
 	}
 }

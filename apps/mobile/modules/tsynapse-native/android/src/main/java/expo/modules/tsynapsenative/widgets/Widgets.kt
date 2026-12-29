@@ -9,6 +9,7 @@ import expo.modules.tsynapsenative.schedule.WorkSchedule
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
 
 private const val WHILE_IT_BEGINS = 15_000L
 private const val BEGINNING = 120_000L
@@ -32,6 +33,9 @@ internal class Widgets(
     val source = WidgetSource.entries.find { it.kind == kind } ?: return false
     return manager?.requestPinAppWidget(ComponentName(context, providerOf(source)), null, null) == true
   }
+
+  val showsAgents: Boolean
+    get() = isUsed(WidgetSource.AGENTS)
 
   fun refreshSoon() {
     if (WidgetSource.entries.any(::isUsed)) schedule.refreshWidgets()
@@ -88,7 +92,7 @@ internal class Widgets(
   }
 
   private suspend fun fetch(hubUrl: String, source: WidgetSource): Boolean {
-    val listing = hub.read(hubUrl, source.path, source.query)?.let { source.take(it, now()) }
+    val listing = hub.read(hubUrl, source.path, source.query, whenMissing = JSONObject())?.let { source.take(it, now()) }
       ?: saved(source)?.copy(missed = true)
       ?: Listing(takenAt = 0, items = emptyList(), missed = true)
     settings.rememberListing(hubUrl, source.setting, listing.toJson())
@@ -100,11 +104,12 @@ internal class Widgets(
   private fun WidgetPainter.paint(source: WidgetSource, state: WidgetState, id: Int) {
     val manager = manager ?: return
     val chosen = choices.of(id)
-    val views = manager.getAppWidgetOptions(id).paintedFor { height ->
+    val views = manager.getAppWidgetOptions(id).paintedFor { size ->
       when (source) {
-        WidgetSource.DEVICES -> devices(state, height, chosen)
-        WidgetSource.REQUESTS -> requests(state, height)
-        WidgetSource.COMMANDS -> commands(state, height)
+        WidgetSource.DEVICES -> devices(state, size, chosen)
+        WidgetSource.AGENTS -> agents(state, size)
+        WidgetSource.REQUESTS -> requests(state, size)
+        WidgetSource.COMMANDS -> commands(state, size)
       }
     }
     manager.updateAppWidget(id, views)

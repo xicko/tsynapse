@@ -19,6 +19,13 @@
     <item name="android:paddingEnd">16dp</item>
   </style>
 
+  <style name="TsynapseWidgetRow.TwoLines">
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingTop">4dp</item>
+    <item name="android:paddingBottom">4dp</item>
+  </style>
+
   <style name="TsynapseWidgetText">
     <item name="android:layout_width">wrap_content</item>
     <item name="android:layout_height">wrap_content</item>
@@ -31,5 +38,9 @@
   <style name="TsynapseWidgetText.Muted">
     <item name="android:textColor">@color/tsynapse_widget_muted</item>
     <item name="android:textSize">13sp</item>
+  </style>
+
+  <style name="TsynapseWidgetText.Muted.Waiting">
+    <item name="android:textColor">@color/tsynapse_widget_waiting</item>
   </style>
 </resources>

@@ -3,6 +3,7 @@ import { alwaysAnswers } from './always.ts';
 import type { EveryAnswer } from './answer-types.ts';
 import { appTrialAnswers } from './app-trial.ts';
 import { answersOfSaving, artifactAnswers } from './artifacts.ts';
+import { atWorkAnswers } from './at-work.ts';
 import { batteryAnswers } from './battery.ts';
 import { chatAnswers } from './chat.ts';
 import { answersOfOneChat, chatsAnswers } from './chats.ts';
@@ -40,6 +41,7 @@ export const everyAnswer: EveryAnswer = {
   ...alwaysAnswers,
   ...appTrialAnswers,
   ...artifactAnswers,
+  ...atWorkAnswers,
   ...batteryAnswers,
   ...chatAnswers,
   ...chatsAnswers,

@@ -115,5 +115,6 @@ export function agentPushHref(push: AgentPush): Href | undefined {
   const number = sequenceOf(push.pullRequest);
   if (isUuid(push.projectId) && number) return pullHref(push.projectId, number);
   if (push.shows === 'review') return reviewPlace;
+  if (push.shows === 'start') return startHref();
   return tmuxHref(push) ?? '/agents';
 }

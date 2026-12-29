@@ -50,7 +50,7 @@ func (w work) differsOnlyInTasks(other work) bool {
 }
 
 type workNews struct {
-	presences presences
+	presences *presences
 	allowance *rate.Limiter
 	told      work
 	toldAt    time.Time
@@ -59,11 +59,11 @@ type workNews struct {
 }
 
 func newWorkNews() *workNews {
-	return &workNews{allowance: rate.NewLimiter(rate.Every(workBetween), workAtOnce)}
+	return &workNews{presences: &presences{}, allowance: rate.NewLimiter(rate.Every(workBetween), workAtOnce)}
 }
 
-func (n *workNews) counts(session store.AgentSession, now time.Time) bool {
-	node := n.presences.of(session.NodeID)
+func (p *presences) countsAsAtWork(session store.AgentSession, now time.Time) bool {
+	node := p.of(session.NodeID)
 	return !isHeld(session, now) && !isUnlaunched(session) && (node.linked || now.Sub(node.since) < awayAfter)
 }
 
@@ -119,6 +119,7 @@ func (s *Service) showWork(ctx context.Context) {
 	news, isGathering := newWorkNews(), true
 	timer := time.NewTimer(workGathering)
 	defer timer.Stop()
+	news.presences = &s.workers
 	for {
 		select {
 		case <-ctx.Done():
@@ -142,58 +143,77 @@ func (s *Service) showWork(ctx context.Context) {
 }
 
 func (s *Service) tellOfWork(ctx context.Context, news *workNews) (looksAgain bool, err error) {
+	now := s.now().Round(0)
+	found, err := s.findWork(ctx, news.presences, now)
+	if err != nil {
+		return true, err
+	}
+	current := s.workOf(ctx, found)
+	if news.isDue(current, now) {
+		s.push.ShowWork(news.tell(current, now), now.Add(workHolds))
+	}
+	return found.any, nil
+}
+
+type foundWork struct {
+	sessions []store.AgentSession
+	asked    map[uuid.UUID]store.AgentApproval
+	longest  uuid.UUID
+	any      bool
+}
+
+func (s *Service) findWork(ctx context.Context, seen *presences, now time.Time) (foundWork, error) {
 	sessions, err := s.queries.ListAgentSessionsAtWork(ctx)
 	if err != nil {
-		return true, fmt.Errorf("list the agents at work: %w", err)
+		return foundWork{}, fmt.Errorf("list the agents at work: %w", err)
 	}
-	now := s.now().Round(0)
 	open, err := s.queries.ListOpenAgentApprovals(ctx, now)
 	if err != nil {
-		return true, fmt.Errorf("list open agent approvals: %w", err)
+		return foundWork{}, fmt.Errorf("list open agent approvals: %w", err)
 	}
 	nodeIDs := make([]string, 0, len(sessions))
 	for _, session := range sessions {
 		nodeIDs = append(nodeIDs, session.NodeID)
 	}
-	news.presences.look(nodeIDs, s.nodes.WithCapability(nodelink.CapabilityAgent), nil, now)
-	current := s.workOf(ctx, sessions, open, func(session store.AgentSession) bool { return news.counts(session, now) })
-	if news.isDue(current, now) {
-		s.push.ShowWork(news.tell(current, now), now.Add(workHolds))
+	seen.look(nodeIDs, s.nodes.WithCapability(nodelink.CapabilityAgent), nil, now)
+	found := foundWork{asked: map[uuid.UUID]store.AgentApproval{}, any: len(sessions) > 0}
+	isAtWork := map[uuid.UUID]bool{}
+	for _, session := range sessions {
+		if seen.countsAsAtWork(session, now) {
+			found.sessions = append(found.sessions, session)
+			isAtWork[session.ID] = true
+		}
 	}
-	return len(sessions) > 0, nil
+	for _, approval := range open {
+		if _, isKnown := found.asked[approval.SessionID]; isKnown || !isAtWork[approval.SessionID] {
+			continue
+		}
+		if len(found.asked) == 0 {
+			found.longest = approval.SessionID
+		}
+		found.asked[approval.SessionID] = approval
+	}
+	return found, nil
 }
 
-func (s *Service) workOf(ctx context.Context, sessions []store.AgentSession, open []store.AgentApproval, counts func(store.AgentSession) bool) work {
-	var found work
-	atWork := make(map[uuid.UUID]store.AgentSession, len(sessions))
-	for _, session := range sessions {
-		if !counts(session) {
-			continue
+func (s *Service) workOf(ctx context.Context, found foundWork) work {
+	current := work{waiting: len(found.asked), working: len(found.sessions) - len(found.asked)}
+	var named store.AgentSession
+	for _, session := range found.sessions {
+		if session.ID == found.longest || len(found.sessions) == 1 {
+			named = session
 		}
-		atWork[session.ID] = session
-		found.sessionID = session.ID
 		if tasks := tasksOf(session, false); tasks != nil {
-			found.tasks.done += tasks.Done
-			found.tasks.total += tasks.Total
+			current.tasks.done += tasks.Done
+			current.tasks.total += tasks.Total
 		}
 	}
-	waiting := make(map[uuid.UUID]bool, len(open))
-	for _, asked := range open {
-		if _, isAtWork := atWork[asked.SessionID]; !isAtWork {
-			continue
-		}
-		if len(waiting) == 0 {
-			found.sessionID = asked.SessionID
-			found.asks, found.tool, found.since = asked.Kind, asked.Tool, asked.CreatedAt.UnixMilli()
-		}
-		waiting[asked.SessionID] = true
+	if asked, isAsking := found.asked[found.longest]; isAsking {
+		current.asks, current.tool, current.since = asked.Kind, asked.Tool, asked.CreatedAt.UnixMilli()
 	}
-	found.waiting, found.working = len(waiting), len(atWork)-len(waiting)
-	if found.waiting == 0 && found.working != 1 {
-		found.sessionID = uuid.Nil
-		return found
+	if named.ID != uuid.Nil {
+		current.sessionID = named.ID
+		current.title, current.computer = shorten.To(s.pushTitle(ctx, named), pushLimit), s.computer(ctx, named.NodeID)
 	}
-	named := atWork[found.sessionID]
-	found.title, found.computer = shorten.To(s.pushTitle(ctx, named), pushLimit), s.computer(ctx, named.NodeID)
-	return found
+	return current
 }

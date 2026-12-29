@@ -32,6 +32,7 @@ internal object SettingName {
   const val TOLD_ARRIVALS = "told-arrivals"
   const val TRUSTED_APPS = "trusted-apps"
   const val WIDGET_DEVICES = "widget-devices"
+  const val WIDGET_AGENTS = "widget-agents"
   const val WIDGET_REQUESTS = "widget-requests"
   const val WIDGET_COMMANDS = "widget-commands"
   const val WIDGET_CHOICES = "widget-choices"
