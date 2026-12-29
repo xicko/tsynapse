@@ -1611,7 +1611,6 @@ msgid "{name} on {computer}"
 msgstr "{computer} дээрх {name}"
 
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
-#, fuzzy
 #~ msgid "{name} replaced your text"
 #~ msgstr "{name} загвар таны текстийг сольсон"
 
@@ -3934,8 +3933,17 @@ msgid "Ask the other agent for a second opinion"
 msgstr "Нөгөөгөөс нь хоёр дахь санал асуух"
 
 #: apps/mobile/src/features/approvers/ask-phone-button.tsx
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "Ask the phone"
 msgstr "Утаснаас асуух"
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Asked by"
+msgstr "Хүсэлт илгээсэн"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Asked by {deviceName}"
+msgstr "Хүсэлт илгээсэн: {deviceName}"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Asked by the agent to do"
@@ -7210,6 +7218,10 @@ msgstr "Байршуулахын тулд энд тавина уу"
 msgid "Drop to upload. {name} takes no files itself"
 msgstr "Байршуулахын тулд энд тавина уу. {name} өөрөө файл авдаггүй"
 
+#: apps/mobile/src/features/agents/dangers/danger-notice.tsx
+msgid "Drops changes that were not saved in Git"
+msgstr "Git-д хадгалаагүй өөрчлөлтийг устгана"
+
 #: apps/mobile/src/features/agents/loops/loop-words.ts
 msgid "due now"
 msgstr "одоо эхлэх ёстой"
@@ -8873,6 +8885,13 @@ msgstr "{version} хувилбарыг суулгалаа"
 msgid "Installing updates"
 msgstr "Шинэчлэлт суулгах"
 
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/agents/computers/computer-actions.ts
+#: apps/mobile/src/features/agents/instructions/instructions-sheet.tsx
+#: apps/mobile/src/features/settings/agent-settings-screen.tsx
+msgid "Instructions"
+msgstr "Заавар"
+
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
 msgid "Instructions of the agent"
 msgstr "Агентын заавар"
@@ -8988,6 +9007,10 @@ msgstr "Зөрчлийг нь шийдсэний дараа merge хийж бо�
 #: apps/mobile/src/features/terminals/here/shells-here.ts
 msgid "It can change and delete everything on this phone, also other apps and Android. Your root app may ask too."
 msgstr "Энэ нь утсан дээрх бүхнийг, бусад апп болон Android-ыг ч өөрчилж, устгаж чадна. Танай root апп бас асууж магадгүй."
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "It can delete, send and change whatever you can on {computer}, also because of a text that it reads."
+msgstr "{computer} дээр таны устгаж, илгээж, өөрчилж чадах бүхнийг хийж чадна. Уншсан бичвэрээсээ болж ч ингэж магадгүй."
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-sheet.tsx
 msgid "It can never do more than the session that stopped."
@@ -11380,6 +11403,10 @@ msgstr "Шинэ зургийг ч мөн"
 msgid "New rule"
 msgstr "Шинэ дүрэм"
 
+#: apps/mobile/src/features/agents/servers/server-part.tsx
+msgid "New sessions get it"
+msgstr "Шинэ session-үүд ашиглана"
+
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 #: apps/mobile/src/features/tags/tags-screen.tsx
 msgid "New tag"
@@ -11425,7 +11452,7 @@ msgstr "дараагийнх {time}"
 
 #: apps/mobile/src/features/agents/loops/loop-words.ts
 msgid "next at {comingTime}"
-msgstr "дараагийнх нь {comingTime}"
+msgstr "дараагийнх {comingTime}"
 
 #: packages/ui/src/content/pagination.tsx
 msgid "Next page"
@@ -12335,6 +12362,7 @@ msgstr "{time} ажиллаагүй: {reason}"
 #: apps/mobile/src/features/agents/instructions/instructions-sheet.tsx
 #: apps/mobile/src/features/agents/organize/use-organizing.ts
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
+#: apps/mobile/src/features/agents/servers/server-queries.ts
 #: apps/mobile/src/features/agents/skills/skill-queries.ts
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/devices/device-config.ts
@@ -12767,6 +12795,10 @@ msgstr "Унтраалттай"
 msgid "Off deletes what is not pinned"
 msgstr "Унтраавал бэхэлснээс бусад нь устана"
 
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Off for new sessions"
+msgstr "Шинэ session-үүдэд унтраалттай"
+
 #: apps/mobile/src/features/pages/page-computer-rows.tsx
 msgid "Off now, the message waits a day"
 msgstr "Одоо унтраалттай, мессеж нэг өдөр хүлээнэ"
@@ -12902,6 +12934,10 @@ msgstr "Батарейгаар"
 #: apps/mobile/src/explained/facts.ts
 msgid "On battery the computer stays awake only above 20%. With a closed lid it sleeps."
 msgstr "Батарейгаар ажиллахдаа компьютер цэнэг нь 20%-аас дээш үед л sleep-хийхгүй. Таг нь хаалттай бол sleep-хийнэ."
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "On for new sessions"
+msgstr "Шинэ session-үүдэд асаалттай"
 
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "On its way to Files"
@@ -15158,7 +15194,7 @@ msgstr "Тэнд энэ command-ыг ажиллуулна уу. Утсыг ун�
 
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "Run this on the computer and log in there. New sessions can use it then."
-msgstr "Үүнийг компьютер дээр ажиллуулаад, тэндээ нэвтэрнэ үү. Дараа нь шинэ session-ууд ашиглаж чадна."
+msgstr "Үүнийг компьютер дээр ажиллуулаад, тэндээ нэвтэрнэ үү. Дараа нь шинэ session-үүд ашиглаж чадна."
 
 #: apps/mobile/src/features/services/codes-command.tsx
 msgid "Run this once on a computer that is connected over ADB:"
@@ -15311,10 +15347,6 @@ msgstr "{name}-г өөр газар хадгалах"
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
-
-#: apps/mobile/src/features/agents/sessions/use-export-item.ts
-#~ msgid "Save as Markdown"
-#~ msgstr "Markdown болгож хадгалах"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
@@ -18644,7 +18676,6 @@ msgid "the text"
 msgstr "текст"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 #~ msgid "The text, the folders and the choices for the agent"
 #~ msgstr "Текст, фолдер болон агентын тохиргоо"
 
@@ -18769,6 +18800,10 @@ msgstr "Тэгэхэд таны хариу хүрнэ."
 #: apps/mobile/src/features/nodes/not-searched.tsx
 msgid "Then it is searched."
 msgstr "Дараа нь түүнээс хайна."
+
+#: apps/mobile/src/features/agents/instructions/instructions-screen.tsx
+msgid "Then its instructions show up here."
+msgstr "Дараа нь заавар нь энд гарна."
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Then its MCP servers show up here."
@@ -22508,6 +22543,10 @@ msgstr "Бусад төхөөрөмж тань зөвхөн хэн илгээс�
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"
 msgstr "Таны өөрийн өөрчлөлт ч буцаж магадгүй"
+
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
+msgid "Your phone has to approve this terminal"
+msgstr "Энэ терминалыг утсан дээрээ зөвшөөрөх шаардлагатай"
 
 #: apps/mobile/src/features/approvers/phone-note.tsx
 msgid "Your phone has to approve this: {phones}."

@@ -63,6 +63,7 @@ type visit struct {
 	variables []string
 	patience  time.Duration
 	hasOthers bool
+	leaves    time.Duration
 }
 
 func lookInto(ctx context.Context, program, folder string, arguments []string, work func(asked probe) error) error {

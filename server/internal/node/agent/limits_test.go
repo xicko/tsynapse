@@ -94,7 +94,7 @@ func TestACommandThatLeavesTheWorkKeepsTheWait(t *testing.T) {
 			for index, step := range []struct {
 				text  string
 				waits bool
-			}{{"", true}, {"/goal", true}, {"say on", false}, {"/goal", false}} {
+			}{{"", true}, {"/goal", true}, {loopMessage, provider == codexName}, {"say on", false}, {"/goal", false}} {
 				if step.text != "" {
 					if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 2, Text: step.text}, nil); err != nil {
 						t.Fatal(err)

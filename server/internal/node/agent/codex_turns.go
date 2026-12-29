@@ -38,6 +38,7 @@ func (c *codexConversation) advance() {
 	}
 	c.busy = true
 	params := map[string]any{"threadId": c.threadID, "input": codexInputs(said), "expectedTurnId": c.turnID}
+	c.names(said, params)
 	stops := c.stops
 	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(said, stops, failure) })
 }
@@ -48,6 +49,7 @@ func (c *codexConversation) starts(said, meant prompt) {
 	c.choose(params)
 	c.guide(params)
 	c.expects(params)
+	c.names(said, params)
 	c.begin(said, params)
 }
 

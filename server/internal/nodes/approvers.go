@@ -12,6 +12,7 @@ import (
 
 const (
 	onlyPhoneApproves   = "only your phone or tablet can approve this"
+	lostPhoneApproves   = "your phone has no access to the hub now. Give it back, or open tsynapse on another phone or tablet"
 	noPersonApproves    = "only a person can approve this, and this device has no owner"
 	othersPhoneApproves = "only a phone or tablet can approve this. Open tsynapse once on yours"
 	testPhoneApprovesNo = "this phone is for tests by agents, so an agent could approve this in your place. Turn that off first, or use another phone"

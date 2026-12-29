@@ -82,6 +82,7 @@ export function TerminalPane({
   const { api } = useHub();
   const link = useTerminalLink(terminal);
   const stillExists = useTerminalExists(terminal);
+  const join = useJoinTerminal(terminal.id);
   const [session] = useState(() =>
     createTerminalSession({ link, stillExists, onNews: () => onNews?.() }),
   );

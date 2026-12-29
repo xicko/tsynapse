@@ -240,7 +240,7 @@ func (q *Queries) ForgetTypedADBPort(ctx context.Context, arg ForgetTypedADBPort
 }
 
 const getCarriedDevice = `-- name: GetCarriedDevice :one
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.access_taken_at, devices.access_taken_by, device_presence.device_id, device_presence.state, device_presence.since, device_presence.is_carried, device_presence.is_chosen
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, device_presence.device_id, device_presence.state, device_presence.since, device_presence.is_carried, device_presence.is_chosen
 FROM device_presence
 JOIN devices ON devices.id = device_presence.device_id
 WHERE device_presence.is_carried AND devices.removed_at IS NULL
@@ -272,6 +272,7 @@ func (q *Queries) GetCarriedDevice(ctx context.Context) (GetCarriedDeviceRow, er
 		&i.Device.JoinedAt,
 		&i.Device.IsExitNode,
 		&i.Device.OfferedNetworks,
+		&i.Device.UsesHub,
 		&i.Device.AccessTakenAt,
 		&i.Device.AccessTakenBy,
 		&i.DevicePresence.DeviceID,
@@ -284,7 +285,7 @@ func (q *Queries) GetCarriedDevice(ctx context.Context) (GetCarriedDeviceRow, er
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.access_taken_at, devices.access_taken_by,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -402,6 +403,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.Device.JoinedAt,
 		&i.Device.IsExitNode,
 		&i.Device.OfferedNetworks,
+		&i.Device.UsesHub,
 		&i.Device.AccessTakenAt,
 		&i.Device.AccessTakenBy,
 		&i.BatterySyncEnabled,
@@ -751,7 +753,7 @@ func (q *Queries) ListCharacters(ctx context.Context) ([]ListCharactersRow, erro
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.access_taken_at, devices.access_taken_by,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -876,6 +878,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.Device.JoinedAt,
 			&i.Device.IsExitNode,
 			&i.Device.OfferedNetworks,
+			&i.Device.UsesHub,
 			&i.Device.AccessTakenAt,
 			&i.Device.AccessTakenBy,
 			&i.BatterySyncEnabled,
@@ -1013,7 +1016,7 @@ func (q *Queries) ListKeptPlaces(ctx context.Context) ([]Place, error) {
 }
 
 const listKnownDevices = `-- name: ListKnownDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, access_taken_at, access_taken_by FROM devices WHERE removed_at IS NULL ORDER BY name, id
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, uses_hub, access_taken_at, access_taken_by FROM devices WHERE removed_at IS NULL ORDER BY name, id
 `
 
 func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
@@ -1043,6 +1046,7 @@ func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
 			&i.JoinedAt,
 			&i.IsExitNode,
 			&i.OfferedNetworks,
+			&i.UsesHub,
 			&i.AccessTakenAt,
 			&i.AccessTakenBy,
 		); err != nil {
@@ -1209,7 +1213,7 @@ func (q *Queries) ListPresence(ctx context.Context) ([]DevicePresence, error) {
 }
 
 const listSyncedDevices = `-- name: ListSyncedDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, access_taken_at, access_taken_by FROM devices WHERE removed_at IS NULL
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, uses_hub, access_taken_at, access_taken_by FROM devices WHERE removed_at IS NULL
 `
 
 func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
@@ -1239,6 +1243,7 @@ func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
 			&i.JoinedAt,
 			&i.IsExitNode,
 			&i.OfferedNetworks,
+			&i.UsesHub,
 			&i.AccessTakenAt,
 			&i.AccessTakenBy,
 		); err != nil {

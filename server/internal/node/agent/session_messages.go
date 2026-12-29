@@ -163,6 +163,7 @@ func (s *session) takes(talk conversation, said prompt) error {
 		return errWorking
 	}
 	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids(), MessageID: said.messageID, Said: &nodelink.AgentPromptPlace{ID: said.id, Begins: said.begins}, SetsLoop: setsLoop(talk, said)}, true)
+	s.awaitsAfter(said)
 	s.enter(stateWorking)
 	return nil
 }

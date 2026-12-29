@@ -91,6 +91,7 @@ type Service struct {
 	phones        core.TestPhones
 	givers        core.Givers
 	approvers     core.Approvers
+	consents      core.Consents
 	trust         core.Trust
 	deviceTools   core.DeviceTools
 	weeks         core.AgentWeeks

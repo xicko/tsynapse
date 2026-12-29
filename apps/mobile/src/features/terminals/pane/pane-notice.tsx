@@ -53,7 +53,18 @@ const floating = {
 } as const;
 
 function noticeOf(
-  { state, computer, phone, here, tmux, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
+  {
+    state,
+    computer,
+    phone,
+    here,
+    tmux,
+    onRetry,
+    onTakeBack,
+    onJoin,
+    onReplace,
+    onLeave,
+  }: PaneNoticeProps,
   offline: boolean,
 ): Notice | undefined {
   const endings = [

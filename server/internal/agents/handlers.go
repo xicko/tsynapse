@@ -453,6 +453,7 @@ func toSession(row store.AgentSession) AgentSession {
 
 		SuggestedMessage: row.SuggestedMessage,
 		WithoutChecks:    withoutChecksOf(row),
+		Rewound:          rewoundParts(row),
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

@@ -105,7 +105,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || !bytes.Equal(c.session.Goal, before.Goal) || c.session.QueueHeld != before.QueueHeld ||
-		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || !slices.Equal(c.session.Rewound, before.Rewound)
+		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || !sameMoment(c.session.WithoutChecksSince, before.WithoutChecksSince) ||
+		!bytes.Equal(c.session.Loops, before.Loops) || !slices.Equal(c.session.Rewound, before.Rewound)
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
@@ -157,6 +158,9 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		Loops:             c.session.Loops,
 		StoppedLoops:      c.session.StoppedLoops,
 		Rewound:           c.session.Rewound,
+
+		WithoutChecksSince: c.session.WithoutChecksSince,
+		ChecksEvent:        c.session.ChecksEvent,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)

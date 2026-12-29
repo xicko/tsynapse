@@ -31,6 +31,7 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 		live:        s,
 		limits:      s.limits,
 		skills:      s.skills,
+		serversOff:  othersThanOurs(request.MCPServersOff),
 		decide:      s.decide,
 		crew:        s.openCrew(request),
 
@@ -42,5 +43,6 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	settings.loops = &claudeLoops{report: s}
+	settings.loops.stop(request.StoppedLoops, false)
 	return settings
 }

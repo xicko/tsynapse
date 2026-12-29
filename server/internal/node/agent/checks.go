@@ -56,7 +56,7 @@ func (c *ownerConsent) guardsSteps() bool {
 	return err == nil && place.IsOn(ownerkey.DangerousStep)
 }
 
-func (e *Executor) questionFor(ctx context.Context, publicKey []byte, wanted ownerkey.Statement) (nodelink.AgentOwnerAsked, error) {
+func (e *Executor) questionFor(ctx context.Context, running *session, publicKey []byte, wanted ownerkey.Statement) (nodelink.AgentOwnerAsked, error) {
 	keys, err := e.consent.keys(wanted.Action)
 	if err != nil && !errors.Is(err, ownerkey.ErrNotAllowed) {
 		e.logger.Warn("the keys of the owner cannot be used", "error", err)
@@ -72,18 +72,22 @@ func (e *Executor) questionFor(ctx context.Context, publicKey []byte, wanted own
 		return nodelink.AgentOwnerAsked{}, errNoComputerID
 	}
 	wanted.Computer, wanted.ComputerName = id, name
-	asked := e.consent.asker.Ask(wanted)
+	asked := running.owner.Ask(wanted)
 	return nodelink.AgentOwnerAsked{Statement: &asked}, nil
+}
+
+func folderInWords(directory string) string {
+	return shorten.Line(visible(filepath.Base(directory)), shownFolder)
 }
 
 func isAmong(keys []ownerkey.PublicKey, publicKey []byte) bool {
 	return slices.ContainsFunc(keys, func(key ownerkey.PublicKey) bool { return bytes.Equal(key.Encoded(), publicKey) })
 }
 
-func (e *Executor) isAgreed(action, subject string, signature []byte) error {
+func (e *Executor) isAgreed(running *session, action, subject string, signature []byte) error {
 	keys, err := e.consent.keys(action)
 	if err == nil {
-		err = e.consent.asker.Agreed(action, subject, signature, keys)
+		err = running.owner.Agreed(action, subject, signature, keys)
 	}
 	if err == nil {
 		return nil
@@ -109,11 +113,12 @@ func (e *Executor) askOwner(ctx context.Context, body json.RawMessage, _ *nodeli
 	}
 	isGuarded := e.consent.guardsSteps()
 	running.stepsWereNamed.Store(isGuarded)
-	about := wording.Say("%s in the folder %s will run every command and change every file without asking you, until its program ends.", running.title, filepath.Base(running.directory))
+	folder := folderInWords(running.directory)
+	about := wording.Say("Every command and every change to a file without asking you: %s in the folder “%s”, until its program ends.", running.title, folder)
 	if isGuarded {
-		about = wording.Say("%s in the folder %s will run every command and change every file without asking you, until its program ends. Only dangerous steps still ask for your fingerprint.", running.title, filepath.Base(running.directory))
+		about = wording.Say("Every command and every change to a file without asking you, only dangerous steps still ask for your fingerprint: %s in the folder “%s”, until its program ends.", running.title, folder)
 	}
-	return e.questionFor(ctx, request.PublicKey, ownerkey.Statement{
+	return e.questionFor(ctx, running, request.PublicKey, ownerkey.Statement{
 		Action: ownerkey.WithoutChecks, Subject: running.id, About: about.In(wording.Nearest(request.Language)),
 	})
 }
@@ -136,7 +141,7 @@ func (e *Executor) skipChecks(ctx context.Context, body json.RawMessage, _ *node
 	if err != nil {
 		return nil, err
 	}
-	if err := e.isAgreed(ownerkey.WithoutChecks, running.id, request.Signature); err != nil {
+	if err := e.isAgreed(running, ownerkey.WithoutChecks, running.id, request.Signature); err != nil {
 		return nil, err
 	}
 	withSteps := running.stepsWereNamed.Load()
@@ -199,6 +204,9 @@ func (s *session) skipChecks(ctx context.Context, withSteps bool) (event int64, 
 	defer s.mutex.Unlock()
 	if s.ending != "" {
 		return 0, errNotRunning
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
 	}
 	s.skipsChecks, s.skipsSteps = true, !withSteps
 	return s.add(nodelink.AgentEvent{Kind: "state", Detail: skipsChecksDetail}, true), nil

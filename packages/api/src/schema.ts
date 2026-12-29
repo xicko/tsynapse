@@ -1528,6 +1528,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/rewinds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Take a conversation back to before a message of the owner, and the files with it if that is asked for. What was said since then stays readable */
+    readonly post: operations['rewind-agent-session'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/rewinds/{sequence}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Look at what happens when a conversation goes back to before a message of the owner */
+    readonly get: operations['look-at-agent-rewind'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/room': {
     readonly parameters: {
       readonly query?: never;
@@ -5859,18 +5893,7 @@ export interface components {
       /** @description The connected computers that did not */
       readonly problems: readonly components['schemas']['ComputerLoadProblem'][];
     };
-    readonly AgentMCPServer: {
-      /** @description The next session gets it, as far as the owner decides here */
-      readonly enabled: boolean;
-      /** @description It comes with something else, so it cannot be turned off here */
-      readonly fixed: boolean;
-      /**
-       * @description Where it comes from when the owner did not add it to the settings of the agent
-       * @enum {string}
-       */
-      readonly from?: 'plugin' | 'account' | 'organization';
-      /** @description Where it is, without its path. Missing for a program on the computer */
-      readonly host?: string;
+    readonly AgentLoop: {
       /**
        * Format: int64
        * @description The time between the next two rounds. Missing when the agent chooses the time of each round itself, and for a prompt that comes only once
@@ -15497,6 +15520,76 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentWorktreeRemoval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'rewind-agent-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RewindInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentRewind'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'look-at-agent-rewind': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        /** @description The message of the owner */
+        readonly sequence: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentRewind'];
         };
       };
       /** @description Error */

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"slices"
 	"unicode/utf8"
 
@@ -151,7 +150,7 @@ func (e *Executor) signStep(_ context.Context, body json.RawMessage, _ *nodelink
 	if _, waits := running.step(request.ApprovalID); !waits {
 		return nil, errNoStep
 	}
-	if err := e.isAgreed(ownerkey.DangerousStep, request.ApprovalID, request.Signature); err != nil {
+	if err := e.isAgreed(running, ownerkey.DangerousStep, request.ApprovalID, request.Signature); err != nil {
 		return nil, err
 	}
 	running.mutex.Lock()

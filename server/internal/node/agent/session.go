@@ -118,6 +118,7 @@ type session struct {
 	repeats      map[string]string
 	planning     *atomic.Bool
 	skipsChecks  bool
+	owner        ownerkey.Asker
 	skipsSteps   bool
 	steps        map[string]*dangerousStep
 	halted       string
@@ -207,43 +208,6 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		s.end(stateFailed, "the agent did not take the prompt")
 	}
 	return err
-}
-
-func (s *session) runOf(program string, request nodelink.AgentStart, directory string) run {
-	planning := &atomic.Bool{}
-	planning.Store(request.Plans)
-	settings := run{
-		sessionID:   s.id,
-		attachments: s.attachments.folderOf(s.id),
-		program:     program,
-		directory:   directory,
-		model:       request.Model,
-		effort:      request.Effort,
-		policy:      request.ApprovalPolicy,
-		resumeToken: request.ResumeToken,
-		startsAnew:  request.Recap != "",
-		withoutAuto: s.withoutAuto,
-		suggests:    s.suggests,
-		patience:    s.timing.answer,
-		goOn:        request.GoOn,
-		asks:        request.Asks || request.Plans,
-		deviceID:    request.DeviceID,
-		planning:    planning,
-		report:      s,
-		live:        s,
-		limits:      s.limits,
-		skills:      s.skills,
-		serversOff:  othersThanOurs(request.MCPServersOff),
-		decide:      s.decide,
-		crew:        s.openCrew(request),
-
-		queueProgram: s.queueProgram,
-		fork:         request.Fork,
-	}
-	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
-	settings.loops = &claudeLoops{report: s}
-	settings.loops.stop(request.StoppedLoops, false)
-	return settings
 }
 
 func (s *session) neverRan() {

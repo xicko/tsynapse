@@ -2463,22 +2463,45 @@
             "format": "int64",
             "type": "integer"
           },
-          "id": {
-            "description": "Stays the same from round to round",
-            "format": "uuid",
+          "name": {
             "type": "string"
           },
-          "nextAt": {
-            "description": "When the next round is due. Missing while a round runs after which the agent sets the next",
-            "format": "date-time",
+          "reason": {
+            "description": "Why it failed. The text of the program stays on the computer, because it can hold a path or a key",
+            "enum": [
+              "no_program",
+              "not_runnable",
+              "no_key",
+              "ended",
+              "too_slow",
+              "refused",
+              "wrong_address",
+              "unreachable",
+              "other"
+            ],
             "type": "string"
           },
-          "pacesItself": {
-            "description": "The agent chooses the time of the next round at the end of each one",
-            "type": "boolean"
+          "state": {
+            "description": "Whether an agent that starts now can use it. login: it waits until the owner logs in",
+            "enum": [
+              "ready",
+              "off",
+              "login",
+              "failed"
+            ],
+            "type": "string"
           },
-          "prompt": {
-            "description": "What the agent does in each round, in one line and shortened",
+          "title": {
+            "description": "What the server calls itself",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMCPTool"
+            },
+            "type": "array"
+          },
+          "version": {
             "type": "string"
           }
         },
@@ -21837,6 +21860,126 @@
           }
         },
         "summary": "Remove the worktree of an agent session that does not work, unless something in it would be lost",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/rewinds": {
+      "post": {
+        "operationId": "rewind-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewindInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRewind"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a conversation back to before a message of the owner, and the files with it if that is asked for. What was said since then stays readable",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/rewinds/{sequence}": {
+      "get": {
+        "operationId": "look-at-agent-rewind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The message of the owner",
+            "in": "path",
+            "name": "sequence",
+            "required": true,
+            "schema": {
+              "description": "The message of the owner",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRewind"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look at what happens when a conversation goes back to before a message of the owner",
         "tags": [
           "agents"
         ]

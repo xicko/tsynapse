@@ -175,6 +175,8 @@ func (h *Hub) introduce(m *modules) {
 	m.folders.UseTrust(m.nodes)
 
 	m.agents.UseApprovers(m.nodes)
+	m.consents.UseApprovers(m.nodes)
+	m.settings.UseConsents(m.consents, m.devices)
 	m.agents.UseGivers(m.nodes)
 	m.devices.UseGivers(m.nodes)
 	m.jobs.UseGivers(m.nodes)

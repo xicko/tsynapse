@@ -158,6 +158,16 @@ export function useOpenTerminal() {
   });
 }
 
+export function useJoinTerminal(terminalId: string) {
+  const { api } = useHub();
+  return useSingleMutation({
+    mutationKey: [...terminalKeys.join, terminalId],
+    mutationFn: () =>
+      api.POST('/terminals/{terminalId}/joins', { params: { path: { terminalId } } }),
+    onError: (error) => showFailure(t`Could not open the terminal`, error),
+  });
+}
+
 export function useCloseTerminal({ id: terminalId, here }: Pick<OpenTerminal, 'id' | 'here'>) {
   const { api } = useHub();
   const queryClient = useQueryClient();

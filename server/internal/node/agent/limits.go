@@ -67,7 +67,9 @@ func (p prompt) leavesWork() bool {
 }
 
 func (s *session) awaitsAfter(said prompt) {
-	if !said.leavesWork() || !s.awaited.After(time.Now()) {
+	_, isCodex := s.conversation.(*codexConversation)
+	leavesWork := said.leavesWork() || isCodex && said.asksForNoLoop()
+	if !leavesWork || !s.awaited.After(time.Now()) {
 		s.awaited = time.Time{}
 	}
 }

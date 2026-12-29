@@ -225,6 +225,10 @@ func (s *Service) foldAway(ctx context.Context, before store.AgentSession, way w
 			return err
 		}
 		made.forgetFrom(from)
+		made.leaveEndedGoal()
+		if found.ForgotGoal {
+			made.session.Goal = nil
+		}
 		return errors.Join(made.forgetLoopsFrom(from), made.expectStoppedAgain())
 	})
 	if err != nil {

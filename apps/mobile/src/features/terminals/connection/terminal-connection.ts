@@ -13,6 +13,7 @@ const largestSide = 1000;
 const invalidMessage = 1008;
 export const openedElsewhere = 4001;
 export const terminalGone = 4004;
+const needsPhoneReason = 'needs-phone';
 
 export type TerminalSize = { readonly columns: number; readonly rows: number };
 
@@ -37,6 +38,9 @@ export const isConnected = ({ kind }: ConnectionState) => kind === 'open' || kin
 export const isLive = (state: ConnectionState) =>
   isConnected(state) || state.kind === 'connecting' || state.kind === 'waiting';
 
+const isHeldBack = ({ kind }: ConnectionState) =>
+  kind === 'replaced' || kind === 'refused' || kind === 'locked';
+
 type Viewing = { readonly takeover: boolean };
 
 export type ViewerMessage = TerminalSize | { readonly acknowledged: number };
@@ -50,7 +54,7 @@ export type TerminalStream = {
 export type StreamListener = {
   readonly onNotice: (notice: Notice | undefined) => void;
   readonly onOutput: (bytes: Uint8Array) => void;
-  readonly onEnd: (code: number | undefined) => void;
+  readonly onEnd: (code: number | undefined, reason?: string) => void;
 };
 
 export type TerminalLink = {
@@ -207,8 +211,8 @@ export function createTerminalConnection(
             hear();
             if (bytes.length > 0) handlers.onOutput(stream, bytes);
           },
-          onEnd: (code) => {
-            if (current === opened) end(code);
+          onEnd: (code, reason) => {
+            if (current === opened) end(code, reason);
           },
         },
       );

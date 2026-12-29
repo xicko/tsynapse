@@ -10,32 +10,8 @@ import type {
 
 import type { EveryAnswer } from './answer-types.ts';
 import { at, idOf, ids, listOf, words } from './basics.ts';
-
-const tokens = { input: 48_000, output: 9_200, cacheRead: 910_000, cacheWrite: 61_000 };
-
-const sessionOf = (id: string, title: string, more: Partial<AgentSession> = {}): AgentSession => ({
-  id,
-  title,
-  prompt: title,
-  nodeId: 'laptop',
-  directory: '/projects/shop',
-  provider: 'claude',
-  approvalPolicy: 'ask',
-  begunPolicy: 'ask',
-  state: 'idle',
-  kept: false,
-  archived: false,
-  createdBy: 'someone@example.com',
-  createdAt: at(-240),
-  updatedAt: at(-12),
-  projectId: ids.project,
-  lastSequence: 24,
-  seenThrough: 24,
-  tokens,
-  model: 'claude-example',
-  room: { size: 200_000, used: 84_000 },
-  ...more,
-});
+import { loops } from './loops.ts';
+import { sessionOf, tokens } from './session-of.ts';
 
 export const session = sessionOf(ids.session, 'Fix the checkout', {
   role: 'manager',
@@ -47,21 +23,7 @@ export const session = sessionOf(ids.session, 'Fix the checkout', {
   opinions: 1,
   helpers: 1,
   artifacts: { count: 4, toReview: 2 },
-  loops: [
-    {
-      id: idOf(71),
-      prompt: 'Look at the build, and repair what broke since the last look',
-      everySeconds: 1_800,
-      schedule: '*/30 * * * *',
-      nextAt: at(18),
-    },
-    {
-      id: idOf(72),
-      prompt: '/loop go through the open reviews',
-      pacesItself: true,
-      nextAt: at(95),
-    },
-  ],
+  loops,
   tasks: {
     total: 3,
     done: 1,
@@ -407,6 +369,42 @@ export const agentAnswers = {
         moreTools: 0,
       },
       { name: 'videos', enabled: false, fixed: false, state: 'off', tools: [], moreTools: 0 },
+    ],
+  },
+  '/agent-notes': {
+    complete: true,
+    items: listOf(7, (index) => ({
+      name: `note-${index}.md`,
+      title: `What was learned ${index}`,
+      about: words.trim(),
+      changedAt: at(-60 * index),
+    })),
+  },
+  '/agent-notes/{name}': { text: words.trim(), version: 'one' },
+  '/agent-instructions': {
+    items: [
+      {
+        name: 'CLAUDE.md',
+        personal: false,
+        path: '/projects/shop/CLAUDE.md',
+        text: `# How we work\n\n- ${words.trim()}\n- Run \`pnpm test\` before a commit.\n`,
+        version: 'one',
+      },
+      { name: 'AGENTS.md', personal: false, path: '/projects/shop/AGENTS.md', text: '' },
+      {
+        name: 'CLAUDE.md',
+        personal: true,
+        path: '/home/me/.claude/CLAUDE.md',
+        text: words.trim(),
+        version: 'two',
+      },
+      {
+        name: 'AGENTS.md',
+        personal: true,
+        path: '/home/me/.codex/AGENTS.md',
+        text: '',
+        obstacle: 'large',
+      },
     ],
   },
   '/agent-folders': {

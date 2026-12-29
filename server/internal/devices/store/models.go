@@ -30,6 +30,7 @@ type Device struct {
 	JoinedAt        *time.Time
 	IsExitNode      bool
 	OfferedNetworks []netip.Prefix
+	UsesHub         bool
 	AccessTakenAt   *time.Time
 	AccessTakenBy   string
 }

@@ -46,6 +46,9 @@ type fakeClaude struct {
 
 	timers []json.RawMessage
 
+	steps      int
+	hasReached bool
+
 	suggests  bool
 	suggested string
 

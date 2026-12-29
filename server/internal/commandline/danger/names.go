@@ -29,7 +29,7 @@ var (
 	shells       = names(`sh bash zsh dash ksh mksh ash fish`)
 	runners      = names(`
 		flock watch entr unbuffer script tsyn direnv dotenvx op npx bunx pnpx npm pnpm yarn bun bundle uv uvx poetry pipenv pipx
-		php python python3 xvfb-run`)
+		php python python3 xvfb-run busybox toybox chroot systemd-run`)
 	strictRunners = names(`env nohup time nice ionice chrt taskset setsid stdbuf timeout gtimeout caffeinate command builtin exec noglob nocorrect repeat`)
 	others        = names(`eval source . ssh cd pushd git find gfind fd fdfind xargs gxargs parallel dd tee osascript systemctl init telinit`)
 	startsForEach = names(`-x -X --exec --exec-batch`)

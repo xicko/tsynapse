@@ -12,7 +12,7 @@ export const hubLink = (addressOf: AddressOf): TerminalLink => ({
   open: (viewing, { onNotice, onOutput, onEnd }) => {
     const socket = openSocket(addressOf(viewing));
     socket.binaryType = 'arraybuffer';
-    socket.onclose = ({ code }) => onEnd(code);
+    socket.onclose = ({ code, reason }) => onEnd(code, reason);
     socket.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (typeof data === 'string') onNotice(parseNotice(data));
       else if (data instanceof ArrayBuffer) onOutput(new Uint8Array(data));

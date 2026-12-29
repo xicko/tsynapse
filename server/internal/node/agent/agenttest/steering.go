@@ -158,6 +158,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		refusal = claudeLogsIn(order)
 	case order.Subtype == "mcp_status":
 		answer = c.mcpStatus()
+	case order.Subtype == "get_context_usage" && !c.dials.stiff:
+		answer = claudeContext(c.dials.spent)
 	case order.Subtype == "get_settings" && !c.dials.stiff:
 		answer = c.dials.applied()
 	case c.dials.stiff:

@@ -39,9 +39,6 @@ const (
 	MethodFilesDelivered = "files.delivered"
 	MethodFilesReceived  = "files.received"
 
-	MethodNotificationsMirror      = "notifications.mirror"
-	MethodNotificationsMirrorBatch = "notifications.mirrorBatch"
-
 	MethodWakeCards     = "wake.cards"
 	MethodWakeReadiness = "wake.readiness"
 
@@ -144,41 +141,6 @@ type BatteryReport struct {
 	Charging   bool      `json:"charging"`
 	Holding    bool      `json:"holding,omitempty"`
 	MeasuredAt time.Time `json:"measuredAt"`
-}
-
-type MirroredNotification struct {
-	Platform     string    `json:"platform"`
-	AppID        string    `json:"appId"`
-	AppName      string    `json:"appName,omitempty"`
-	Title        string    `json:"title,omitempty"`
-	Body         string    `json:"body,omitempty"`
-	Conversation string    `json:"conversation,omitempty"`
-	PostedAt     time.Time `json:"postedAt"`
-	Silent       bool      `json:"silent,omitempty"`
-}
-
-type MirroredItem struct {
-	Sequence int64                `json:"sequence"`
-	Content  MirroredNotification `json:"content"`
-}
-
-type MirrorBatch struct {
-	QueueID   string         `json:"queueId"`
-	SentAt    time.Time      `json:"sentAt"`
-	Remaining int            `json:"remaining"`
-	Items     []MirroredItem `json:"items"`
-	MirrorReport
-}
-
-type MirrorReport struct {
-	State        string     `json:"state,omitempty"`
-	LeftOut      int64      `json:"leftOut,omitempty"`
-	WaitingSince *time.Time `json:"waitingSince,omitempty"`
-}
-
-type MirrorReceipt struct {
-	LastSequence int64 `json:"lastSequence"`
-	Refused      int   `json:"refused,omitempty"`
 }
 
 type CardMedium string
@@ -442,40 +404,6 @@ type AgentInterrupt struct {
 
 type AgentForget struct {
 	SessionID string `json:"sessionId"`
-}
-
-type AgentApproval struct {
-	ID        string `json:"id"`
-	SessionID string `json:"sessionId"`
-	Run       int64  `json:"run"`
-	Tool      string `json:"tool"`
-	Summary   string `json:"summary"`
-
-	AnswerSeconds int64 `json:"answerSeconds,omitempty"`
-	Repeatable    bool  `json:"repeatable,omitempty"`
-
-	Kind      string          `json:"kind,omitempty"`
-	Questions []AgentQuestion `json:"questions,omitempty"`
-
-	Helper *AgentHelperName `json:"helper,omitempty"`
-
-	Command *AgentShellCommand `json:"command,omitempty"`
-}
-
-type AgentShellCommand struct {
-	Line       string `json:"line"`
-	Repository string `json:"repository,omitempty"`
-	Main       string `json:"main"`
-	Folder     string `json:"folder"`
-}
-
-type AgentDecision struct {
-	Allowed    bool   `json:"allowed"`
-	Reason     string `json:"reason,omitempty"`
-	Expired    bool   `json:"expired,omitempty"`
-	ForSession bool   `json:"forSession,omitempty"`
-
-	Answers []AgentAnswer `json:"answers,omitempty"`
 }
 
 type AgentRun struct {

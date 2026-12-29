@@ -2361,10 +2361,7 @@
           "state": {
             "type": "string"
           },
-          "runs": {
-            "type": "boolean"
-          },
-          "schedule": {
+          "title": {
             "type": "string"
           },
           "tools": {
@@ -6489,6 +6486,28 @@
         },
         "required": [
           "type"
+        ],
+        "type": "object"
+      },
+      "GraphicsVitals": {
+        "additionalProperties": true,
+        "properties": {
+          "asleep": {
+            "type": "boolean"
+          },
+          "busyPercent": {
+            "format": "double",
+            "type": "number"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryVitals"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -11525,6 +11544,32 @@
         }
       }
     },
+    "/agent.rewind": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRewindAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRewound"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.room": {
       "post": {
         "requestBody": {
@@ -11543,6 +11588,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentRoomParts"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.saveInstructions": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentInstructionsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInstructionsSaved"
                 }
               }
             },
@@ -13853,6 +13924,7 @@
                   "UNKNOWN",
                   "above",
                   "account",
+                  "active",
                   "adb",
                   "agent",
                   "all_sent",
@@ -13880,6 +13952,7 @@
                   "dismissed",
                   "do",
                   "done",
+                  "elsewhere",
                   "ended",
                   "failed",
                   "fails",
@@ -13963,6 +14036,7 @@
                   "not_begun",
                   "not_found",
                   "not_looked",
+                  "not_runnable",
                   "nothing",
                   "notifications",
                   "off",
@@ -13972,6 +14046,8 @@
                   "only_part",
                   "open",
                   "open_app",
+                  "open_elsewhere",
+                  "organization",
                   "other",
                   "other_address",
                   "other_host",
@@ -14006,6 +14082,7 @@
                   "restart",
                   "rests",
                   "results",
+                  "rewind",
                   "room",
                   "run_command",
                   "running",
@@ -14043,6 +14120,7 @@
                   "take_phone",
                   "tap",
                   "terminal",
+                  "too_slow",
                   "tools",
                   "try",
                   "tsynapse",
@@ -14071,6 +14149,7 @@
                   "works",
                   "worktree_removed",
                   "would_resize",
+                  "wrong_address",
                   "… [+"
                 ],
                 "type": "string"

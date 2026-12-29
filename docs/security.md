@@ -79,6 +79,7 @@ A name in brackets is an automated test that fails when the main part of the sen
 - **Ending a program needs what a terminal needs,** and only the owner of the computer can do it. The node ends only programs of its own account. It refuses itself, every program that it runs under, Tailscale, SSH, what draws the desktop and what runs a Linux inside of Windows, because a computer would be cut off or its account signed out. The audit log has the computer and whether it was by force, never the name of the program. (`TestOnlyTheOwnerEndsAProgramAndTheAuditHasNoName`, `TestWhatThisProgramNeedsCannotBeEnded`)
 - **What did not come back after a restart** is noted only on that computer. The hub hears a number. The names and the button to start one need a computer that allows terminals and its owner. The node starts only what it noted itself, never a command line. The audit log has no name. (`TestTheHubHearsHowMuchIsMissingAndNoNames`, `TestOnlyTheOwnerSeesAndStartsWhatIsMissing`)
 - **The folder that grew when a disk is nearly full** stays on that computer, because it can carry the name of a customer or a project. The hub hears only that there is one, and no message names it. The folder needs a computer that allows terminals and its owner, and the hub neither keeps nor logs it. (`TestOnlyTheOwnerSeesWhichFolderGrew`)
+- **Every device that may call the hub may turn a computer off and wake it,** whoever owns the computer, and so may a tagged machine in `TSYN_ALLOWED_TAGS`. This is the intended limit. A computer that does not offer `power` is never turned off, and the audit log has each change. (`TestWhoChangedThePowerIsRecorded`)
 - **The computer of the hub always stays on.** The hub refuses to sleep, shut down, restart or lock it, because nothing could wake it again. (`TestTheComputerOfTheHubAlwaysStaysOn`)
 - **A node checks the hub too.** It sends its first byte only through Tailscale to a device of the tailnet, or to a hub on the same computer. `TSYN_HUB_DEVICE` ties it to one device. It follows no redirects and uses no proxy. (`TestTheHubMustBeOnTheTailnet`, `TestAnotherHubDeviceGetsNoAnswerBeforeTheLinkEnds`, `TestTheHubCannotSendTheNodeElsewhere`)
 - **A hub that moved proves its key.** Each hub has a key, and a node connects to another computer only when that one has the same key. So somebody who wants to pose as your hub needs a backup or the disk of the hub, and also its address in the tailnet. If a node uses the name of the hub instead of its address, the name of a removed device is enough. If somebody has stolen a backup, `UPDATE hub_identity SET signing_seed = NULL` in the database makes a new key. (`TestNobodyElseTakesThePlaceOfTheHub`)
@@ -107,7 +108,7 @@ To prevent both, set `TSYN_TRUST_FROM` to a list of IDs, or to `none` and use `h
 On any other device, open the page of the phone under **Devices**.
 
 - **Ringing** works also when the phone is silent, but only while it is on and has internet.
-- **Taking its access away** works at once, also while the phone is off. The hub refuses its requests, closes what it has open, also a node on it, and sends it no more texts. Messages that it still shows are removed. A yes from it that still waits for an offline computer does not count. (`TestALostPhoneLosesItsAccessAndGetsItBack`, `TestTheOpenSocketsOfALostPhoneEnd`, `TestAPhoneWithoutAccessIsRefusedEverywhere`, `TestALostPhoneGetsNoTextsAndStillRings`, `TestAKeptYesOfALostPhoneDoesNotCount`)
+- **Taking its access away** works at once, also while the phone is off. The hub refuses its requests, closes what it has open, also a node on it and [a running page of an agent](security-of-agents.md#web-pages-that-an-agent-runs), and sends it no more texts. Messages that it still shows are removed. A yes from it that still waits for an offline computer does not count. (`TestALostPhoneLosesItsAccessAndGetsItBack`, `TestTheOpenSocketsOfALostPhoneEnd`, `TestAPhoneWithoutAccessIsRefusedEverywhere`, `TestALostPhoneGetsNoTextsAndStillRings`, `TestAKeptYesOfALostPhoneDoesNotCount`)
 - **Only the owner of the phone can do it,** from another device, never from a tagged machine or [a phone for tests](security-of-agents.md#phones-for-tests). All other devices get an urgent message, and the audit log has it, also when it was refused. (`TestWhoMayTakeTheAccessOfAPhone`)
 - **One device can always give it back.** No device can take its own access away, two phones cannot do it to each other at the same moment, and a computer never loses its access. (`TestTwoPhonesNeverTakeTheAccessOfEachOther`)
 
@@ -122,7 +123,7 @@ What it does not do:
 
 ### The key of the owner
 
-For an action that must never come from an agent, the Android app keeps a key. The computer that carries the action out checks the signature by itself, without believing the hub.
+For an action that must never come from an agent, "a device of the owner" is not enough. The Android app keeps a key for it, and the computer that carries the action out checks the signature by itself, without believing the hub.
 
 - **The private part never leaves the hardware of the phone.** Without such hardware, or before Android 12, there is no key.
 - **Each signature needs a fingerprint or face of the strongest class.** The PIN of the phone does not count. When a fingerprint is added, the key stops working. (`each use needs a fingerprint, no PIN is enough, and a new fingerprint ends the key`)
@@ -318,7 +319,7 @@ On a rooted phone the Android app works with root after the owner said yes once,
 
 ### Wireless ADB on a rooted phone
 
-ADB gives full control of a phone. With root the app can open it for the hub through a fixed port. The Wireless debugging of Android takes a new port each time, is off without Wi-Fi and after most restarts, and cannot be limited to the tailnet before it opens.
+ADB gives full control of a phone. The app can open it for the hub through a fixed port. It does not use Wireless debugging of Android, which takes a new port each time, is off without Wi-Fi and after most restarts, and cannot be limited to the tailnet before it opens. Without root that is the only way.
 
 - **Only a press opens it,** and it stays open until a press closes it. The hub has no call for it.
 - **The limit comes first.** The firewall of the phone lets only the tailnet in, over a VPN interface, and drops IPv6. When a rule cannot be set, the port stays closed. The app tries the port from the phone itself, which must fail, and looks again every 15 minutes.
@@ -326,7 +327,7 @@ ADB gives full control of a phone. With root the app can open it for the hub thr
 - **Only ADB and programs with root may answer on the port,** because the hub types PINs through it. The firewall drops the answers of all other apps.
 - **ADB still asks for its key.** A phone whose ADB asks nobody (`ro.adb.secure` is off) is refused. Old keys go with **Revoke USB debugging authorizations**.
 - **After a restart a Magisk module opens it,** the same script with a known SHA-256. It removes itself when the app is gone.
-- **A port that something else opened** is shown with a warning when it is not limited. The app can limit it, but never moves it.
+- **A port that something else opened** is shown with a warning when it is not limited. The app can limit it, but never moves it and never changes another module.
 
 What the limit does not do:
 
@@ -444,7 +445,7 @@ A computer accepts files only with `files`, which is off at first.
 ## What leaves the tailnet
 
 - **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A message of the chat has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read. (`TestPushShowsAtMost200Characters`)
-- **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. Two things need no seal and have fixed words: before the first unlock the app says only that something waits, and another computer can make it look [whether the hub is away](#the-computer-that-watches-over-the-hub). The key of the seal is in the database of the hub and its backups. An iPhone and ntfy have no seal. (`TestEachMessageForAnAppWithAKeyIsSealed`)
+- **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. Two things need no seal, and both have fixed words. Before the first unlock the app cannot read its key, and says only that something waits. And another computer can make it look [whether the hub is away](#the-computer-that-watches-over-the-hub). The key of the seal is in the database of the hub, so it is in its backups. An iPhone and ntfy have no seal. (`TestEachMessageForAnAppWithAKeyIsSealed`)
 - **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back. (`TestOnlyTheIPhoneItselfConnectsBark`)
 - **What an agent reads** goes to Anthropic or OpenAI, with [notifications](security-of-agents.md#notifications-that-an-agent-reads) only after the owner turned that on.
 - **The sound of a spoken message never leaves the phone.** The app uses only the recognizer that Android offers as "on device", from Android 13 on, and records only while its page is in front. It cannot check what the maker of a phone does there.

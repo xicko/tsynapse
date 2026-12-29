@@ -263,7 +263,17 @@ func (s *Service) runLoop(ctx context.Context, sessionID uuid.UUID) error {
 		return err
 	}
 	now := s.now()
-	if !isResting(session.State) || session.Continues != "" || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
+	if !isResting(session.State) {
+		return nil
+	}
+	if !s.isStillWanted(session) {
+		return s.loopsEnd(ctx, sessionID, notAllowedReason, func(keptLoop) bool { return true })
+	}
+	isTooOld := func(loop keptLoop) bool { return now.Sub(loop.Since) >= loopKeptFor }
+	if slices.ContainsFunc(keptLoops(session), isTooOld) {
+		return s.loopsEnd(ctx, sessionID, loopTooOld, isTooOld)
+	}
+	if session.Continues != "" || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
 		return nil
 	}
 	loop, isDue := overdue(keptLoops(session), now)
