@@ -2,6 +2,8 @@ import type { AgentSkill, AgentSkillList } from '@tsynapse/api';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { createDevice } from '@/testing/device-fixture';
+
 import { computer, installFakeAgents } from '../testing/fake-agents';
 
 const agents = installFakeAgents();
@@ -189,6 +191,36 @@ test('every computer has its own list, and one that is off says so', async () =>
   expect(await screen.findByText('tower is not connected')).toBeOnTheScreen();
   await waitFor(() => expect(app.getSearchParams()).toEqual({ computer: 'tower' }));
   expect(hub.requests.some(({ query }) => query['nodeId'] === 'tower')).toBe(false);
+});
+
+describe('a computer that is off', () => {
+  const show = async (config: { macAddress?: string }) => {
+    agents.known.nodes = [computer('laptop', { connected: false })];
+    hub.answer('get', '/devices', {
+      items: [createDevice({ id: 'laptop', displayName: 'laptop', online: false, config })],
+    });
+    await agents.open('/settings/skills');
+    expect(await screen.findByText('laptop is not connected')).toBeOnTheScreen();
+  };
+
+  test('is woken, and its skills appear by themselves', async () => {
+    await show({ macAddress: '00:00:5e:00:53:01' });
+    await hub.connect();
+    hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Wake laptop' }));
+    expect(await screen.findByText(/Then its skills show up here\.$/)).toBeOnTheScreen();
+    expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+    agents.known.nodes = [computer('laptop')];
+    hub.publish({ type: 'node.updated', data: { nodeId: 'laptop' } });
+    expect(await screen.findByRole('switch', { name: 'quick' })).toBeOnTheScreen();
+    expect(screen.queryByText('laptop is not connected')).not.toBeOnTheScreen();
+  });
+
+  test('shows no button when nothing can wake it', async () => {
+    await show({});
+    await agents.wait(1_000);
+    expect(screen.queryByRole('button', { name: 'Wake laptop' })).not.toBeOnTheScreen();
+  });
 });
 
 test('without a computer for agents there is nothing to choose', async () => {

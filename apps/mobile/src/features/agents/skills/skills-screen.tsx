@@ -10,6 +10,7 @@ import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDevices } from '@/features/devices/devices-queries';
 import { FaceInChip } from '@/features/devices/face-in-chip';
+import { WakeOffer } from '@/features/files/wake-offer';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 
@@ -137,7 +138,11 @@ function Chosen({ all }: { readonly all: readonly Node[] }) {
         <EmptyState
           title={t`${node.displayName} is not connected`}
           message={t`Its skills appear here when it is on again. What you chose is kept.`}
-        />
+        >
+          <View key={node.id} maxW="100%">
+            <WakeOffer computer={node} inGap="$4" then={t`Then its skills show up here.`} />
+          </View>
+        </EmptyState>
       )}
     </>
   );

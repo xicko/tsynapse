@@ -17469,6 +17469,10 @@ msgstr "Дараа нь түүнээс хайна."
 msgid "Then its screen opens by itself."
 msgstr "Дараа нь дэлгэц нь өөрөө нээгдэнэ."
 
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+msgid "Then its skills show up here."
+msgstr "Дараа нь ур чадвар нь энд гарна."
+
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 msgid "Then press Allow in its settings"
 msgstr "Дараа нь тохиргоонд нь “Зөвшөөрөх” товчийг дарна уу"
