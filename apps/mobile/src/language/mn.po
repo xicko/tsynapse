@@ -21448,10 +21448,6 @@ msgstr "Тэр компьютер дээрх агентын тохиргоонд
 msgid "What you and the agent wrote"
 msgstr "Та хоёрын бичсэн зүйл"
 
-#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
-msgid "What you and the agent wrote, with commands and results in short. Pictures and files are only named."
-msgstr "Та болон агентын бичсэн зүйлс. Тушаал, үр дүн нь товчилсон. Зураг, файлын зөвхөн нэр нь бий."
-
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "What you changed by hand while the agent worked counts as the agent's."
 msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
