@@ -97,11 +97,13 @@ describe('the connection', () => {
     hub.answer('get', connections, { items: [] });
     hub.answer('post', connectPath, { ...connected, state: 'unauthorized' });
     await openShellTab(hub, 'Actions');
-    expect(await screen.findByText('Allow desk on the screen of phone.')).toBeOnTheScreen();
+    const always = /^Allow desk on the screen of phone\. Tick “Always allow from this computer”/;
+    expect(await screen.findByText(always)).toBeOnTheScreen();
     expect(await tryAgain()).toBeEnabled();
     hub.answer('get', connections, { items: [connected] });
     await act(() => jest.advanceTimersByTimeAsync(6_000));
     expect(screen.getByText('Connected through desk')).toBeOnTheScreen();
+    expect(screen.queryByText(always)).toBeNull();
     expect(connects()).toBe(1);
   });
 

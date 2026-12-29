@@ -51,7 +51,10 @@ const ofOtherPrograms = [
 ];
 
 const translatedByAndroid = {
-  mn: { 'All conversations can bubble': 'Бүх харилцан яриаг бөмбөлөг болгох боломжтой' },
+  mn: {
+    'All conversations can bubble': 'Бүх харилцан яриаг бөмбөлөг болгох боломжтой',
+    'Always allow from this computer': 'Энэ компьютерээс орохыг байнга зөвшөөрөх',
+  },
 };
 
 function androidTexts(values) {

@@ -2970,8 +2970,8 @@ msgid "Allow"
 msgstr "Зөвшөөрөх"
 
 #: apps/mobile/src/features/remote/phone-connection.ts
-msgid "Allow {computer} on the screen of {displayName}."
-msgstr "{displayName}-ийн дэлгэц дээр {computer}-г зөвшөөрнө үү."
+msgid "Allow {computer} on the screen of {displayName}. Tick “Always allow from this computer” there, or it asks again the next time."
+msgstr "{displayName}-ийн дэлгэц дээр {computer}-г зөвшөөрнө үү. Тэнд “Энэ компьютерээс орохыг байнга зөвшөөрөх”-ийг тэмдэглээрэй, эс бөгөөс дараагийн удаа дахин асууна."
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 msgid "Allow {name} on {computer}"
