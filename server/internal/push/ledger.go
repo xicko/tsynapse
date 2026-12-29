@@ -117,6 +117,17 @@ func (l *ledger) finish(keys []string) (over, unknown []string) {
 	return over, unknown
 }
 
+func (l *ledger) through(item string) []string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	for _, one := range l.sent {
+		if place := slices.Index(one.items, item); place >= 0 {
+			return slices.Clone(one.items[:place+1])
+		}
+	}
+	return []string{item}
+}
+
 func (l *ledger) asks(key string) bool {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()

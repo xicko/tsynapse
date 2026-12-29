@@ -6,6 +6,7 @@ import { XStack, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
 import { QueryView } from '@/queries/query-view';
+import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -99,6 +100,7 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
   const { name, mediaType, sizeBytes, sha256, createdAt } = file;
   const { expiresAt, groupId, folder } = file;
   const entry = entryOfFile(file);
+  useOpenedAsRead({ keys: groupId ? [] : [`file:${file.id}`], at: createdAt, from: file.deviceId });
   const expires = expiresAt && `${fullTime(expiresAt, now)} (${timeUntil(expiresAt, now)})`;
   return (
     <YStack gap="$4" pb="$2">

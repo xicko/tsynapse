@@ -6,13 +6,14 @@ import { XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/components/copy-button';
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
+import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
 import { holdsCode, makeRuleOf, textOf } from './notification-menu';
 import { appNameOf, conversationOf } from './notification-text';
-import { appIdsOf, devicesOf, dismissedAtOf } from './same-message';
+import { appIdsOf, devicesOf, dismissedAtOf, idsOfMessage } from './same-message';
 
 export function NotificationText({ notification }: { readonly notification: Notification }) {
   const { body, appId, postedAt } = notification;
@@ -21,6 +22,11 @@ export function NotificationText({ notification }: { readonly notification: Noti
   const now = useNow();
   const { nameOf } = useTailnetDevices();
   const conversation = conversationOf(notification);
+  useOpenedAsRead({
+    keys: idsOfMessage(notification).map((id) => `notification:${id}`),
+    at: postedAt,
+    withEarlier: true,
+  });
   const facts = [
     devicesOf(notification).map(nameOf).filter(Boolean).join(', '),
     appNameOf(notification) === appId && appIds.length === 1 ? undefined : appIds.join(', '),

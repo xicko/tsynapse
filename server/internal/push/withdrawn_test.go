@@ -130,6 +130,33 @@ func TestWhatAPhoneReadsLeavesTheComputersItemByItem(t *testing.T) {
 	}
 }
 
+func TestOpeningTheLastLineOfAChatReadsTheOnesBefore(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.registerDrawing(t, map[string]string{"n1": "phone"})
+	running.start(t)
+	api := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "desk"})
+	opens := func(key string) {
+		items := []map[string]any{{"key": key, "id": "", "withEarlier": true}}
+		coretest.WantStatus(t, api.Post("/devices/desk/read-messages", map[string]any{"items": items}).Code, http.StatusNoContent)
+	}
+	running.push(t, core.Message{Title: wording.AsIs("Chat"), Key: "chat:1", Shows: []string{"chat:1", "chat:2", "chat:3"}})
+	until.True(t, "the message", func() bool { return len(running.shown()) == 1 })
+	opens("chat:2")
+	if got := keysOf(withdrawnOn(t, api, "")); len(got) != 2 || slices.Contains(got, "chat:3") {
+		t.Fatalf("after the second line the computers hear of %v", got)
+	}
+	opens("chat:3")
+	until.True(t, "taking back the chat", func() bool { return running.takenBack()["phone"] == "chat:1" })
+	opens("chat:9")
+	running.finish(t)
+	got := keysOf(withdrawnOn(t, api, ""))
+	slices.Sort(got)
+	if want := []string{"chat:1", "chat:2", "chat:3", "chat:9"}; !slices.Equal(slices.Compact(got), want) {
+		t.Fatalf("the computers hear of %v, want %v", got, want)
+	}
+}
+
 func TestADeletedItemTakesItsMessageAlongAndNothingElse(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)

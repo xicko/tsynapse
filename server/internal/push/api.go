@@ -51,6 +51,8 @@ type BroadcastInput struct {
 type ReadMessage struct {
 	Key string `json:"key" minLength:"1" maxLength:"200"`
 	ID  string `json:"id" maxLength:"200" doc:"Which message it was. One that is older than the newest with this key takes nothing back. Empty when the device names what it read, like note:<id>, as a computer does: a message that shows several such items leaves with the last of them"`
+
+	WithEarlier bool `json:"withEarlier,omitempty" doc:"With an empty id: also everything older that the same message shows, like the lines of a chat above the one that was opened"`
 }
 
 type ReadMessagesInput struct {
@@ -121,6 +123,8 @@ func (s *Service) read(ctx context.Context, input *ReadMessagesInput) (*core.Emp
 	for _, item := range input.Body.Items {
 		switch {
 		case s.ledger.asks(item.Key):
+		case item.ID == "" && item.WithEarlier:
+			items = append(items, s.ledger.through(item.Key)...)
 		case item.ID == "":
 			items = append(items, item.Key)
 		case s.ledger.read(input.DeviceID, item.Key, item.ID):

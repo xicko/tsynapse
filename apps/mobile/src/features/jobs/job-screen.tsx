@@ -5,6 +5,7 @@ import { View } from 'tamagui';
 
 import { BesideList } from '@/navigation/details/beside-list';
 import { QueryView } from '@/queries/query-view';
+import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { useNow } from '@/time/use-now';
 
 import { isCommand } from './commands';
@@ -29,6 +30,7 @@ type JobPageProps = {
 export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
   const job = useJob(jobId);
   const now = useNow();
+  useOpenedAsRead({ keys: [`job:${jobId}`], at: job.data?.lastRun?.finishedAt });
 
   return (
     <View flex={1} bg="$background">

@@ -10,6 +10,7 @@ import { Fact } from '@/components/facts';
 import { problemOf } from '@/hub/failure';
 import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
 import { QueryView } from '@/queries/query-view';
+import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -78,6 +79,7 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
   const entry: StoredEntry = { id: groupEntryId(group.id), group };
   const { name, sizeBytes, createdAt, expiresAt, arrived, count } = group;
   const missing = count - arrived;
+  useOpenedAsRead({ keys: [`group:${group.id}`], at: createdAt, from: group.deviceId });
   const expires = expiresAt && `${fullTime(expiresAt, now)} (${timeUntil(expiresAt, now)})`;
   const Actions = inRow ? XStack : YStack;
   return (

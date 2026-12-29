@@ -68,6 +68,7 @@ Computers have no push service. `tsyn news` reads the lists of the hub instead: 
 A message that was read, answered or deleted on one device is removed from the others.
 
 - **A feature removes outdated messages** with `core.Push.Withdraw`. Phones and computers report what was opened or dismissed there. A message that disappears without a user action does not count as read.
+- **What is opened inside the app counts as well:** a chat, a session, a mirrored notification, a file and the page of a job (`reading/`). Opening the last line of a mirrored chat also reads the lines above it in the same message. A file that the device sent itself stays new for the others.
 - **A request of an agent** is only removed when it is answered, expires or is withdrawn.
 - **A message to one device is reported as delivered** as soon as it is shown there, even if nobody opens it. If the hub is offline, this is reported later.
 - **Many removals on phones take time:** after some in a row the hub collects them, because Google only allows one every few minutes.

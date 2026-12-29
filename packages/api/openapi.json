@@ -12023,6 +12023,10 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
+          },
+          "withEarlier": {
+            "description": "With an empty id: also everything older that the same message shows, like the lines of a chat above the one that was opened",
+            "type": "boolean"
           }
         },
         "required": [
