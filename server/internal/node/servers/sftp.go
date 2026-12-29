@@ -12,8 +12,6 @@ import (
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
-
-	"github.com/xicko/tsynapse/server/internal/diskspace"
 )
 
 const sshPort = 22
@@ -119,14 +117,6 @@ func (s *sftpSession) Open(path string) (File, error) {
 		return nil, asProblem(err)
 	}
 	return opened, nil
-}
-
-func (s *sftpSession) Space() (diskspace.Space, error) {
-	told, err := s.StatVFS(s.root)
-	if err != nil {
-		return diskspace.Space{}, asProblem(err)
-	}
-	return diskspace.Space{Free: int64(min(told.Frsize*told.Bavail, 1<<62)), Total: int64(min(told.TotalSpace(), 1<<62))}, nil
 }
 
 func (s *sftpSession) Wait() {

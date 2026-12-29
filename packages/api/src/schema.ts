@@ -8957,8 +8957,9 @@ export interface components {
       readonly folder?: string;
       /** @description A name or an address that the computer can reach. Needed for a new one */
       readonly host?: string;
+      /** @description Only for FTP and WebDAV. SFTP always is, and for SMB the server decides */
       readonly isEncrypted?: boolean;
-      /** @description Without one it is the account that tsynapse runs as */
+      /** @description Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\ada */
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
@@ -11343,8 +11344,9 @@ export interface components {
       readonly folder?: string;
       /** @description A name or an address that the computer can reach. Needed for a new one */
       readonly host?: string;
+      /** @description Only for FTP and WebDAV. SFTP always is, and for SMB the server decides */
       readonly isEncrypted?: boolean;
-      /** @description Without one it is the account that tsynapse runs as */
+      /** @description Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\ada */
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
@@ -11372,8 +11374,9 @@ export interface components {
       readonly folder?: string;
       /** @description A name or an address that the computer can reach. Needed for a new one */
       readonly host?: string;
+      /** @description Only for FTP and WebDAV. SFTP always is, and for SMB the server decides */
       readonly isEncrypted?: boolean;
-      /** @description Without one it is the account that tsynapse runs as */
+      /** @description Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\ada */
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;

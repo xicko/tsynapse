@@ -9023,10 +9023,11 @@
             "type": "string"
           },
           "isEncrypted": {
+            "description": "Only for FTP and WebDAV. SFTP always is, and for SMB the server decides",
             "type": "boolean"
           },
           "login": {
-            "description": "Without one it is the account that tsynapse runs as",
+            "description": "Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\\ada",
             "maxLength": 256,
             "type": "string"
           },
@@ -14997,10 +14998,11 @@
             "type": "string"
           },
           "isEncrypted": {
+            "description": "Only for FTP and WebDAV. SFTP always is, and for SMB the server decides",
             "type": "boolean"
           },
           "login": {
-            "description": "Without one it is the account that tsynapse runs as",
+            "description": "Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\\ada",
             "maxLength": 256,
             "type": "string"
           },
@@ -15068,10 +15070,11 @@
             "type": "string"
           },
           "isEncrypted": {
+            "description": "Only for FTP and WebDAV. SFTP always is, and for SMB the server decides",
             "type": "boolean"
           },
           "login": {
-            "description": "Without one it is the account that tsynapse runs as",
+            "description": "Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\\ada",
             "maxLength": 256,
             "type": "string"
           },

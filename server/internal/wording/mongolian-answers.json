@@ -1029,7 +1029,7 @@
   "the serial is not valid": "серийн дугаар буруу байна",
   "the serial must be an address and a port": "серийн дугаар нь хаяг, портоос бүрдэх ёстой",
   "the serial must be an address and a port, or name a phone on a cable": "серийн дугаар нь хаяг, портоос бүрдэх эсвэл кабельд залгасан утсыг нэрлэх ёстой",
-  "the server answers, but it offers no files over SFTP": "сервер хариулж байгаа ч SFTP-ээр файл өгдөггүй",
+  "the server answers, but it offers no files this way": "сервер хариулж байгаа ч ийм аргаар файл өгдөггүй",
   "the server does not answer": "сервер хариулахгүй байна",
   "the server refuses this name or password": "сервер энэ нэр эсвэл нууц үгийг зөвшөөрсөнгүй",
   "the server shows another key than before. Somebody may stand between, or it was set up anew": "сервер өмнөхөөс өөр түлхүүр үзүүлж байна. Дундуур нь хэн нэгэн орсон, эсвэл серверийг шинээр тохируулсан байж магадгүй",

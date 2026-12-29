@@ -5,16 +5,18 @@ import (
 	"io"
 	"io/fs"
 
-	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const SFTP = "sftp"
+const (
+	SFTP = "sftp"
+	SMB  = "smb"
+)
 
 var (
 	ErrLogin       = nodelink.Errorf(nodelink.CodeExplorerLogin, "the server refuses this name or password")
 	ErrUnreachable = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the server does not answer")
-	ErrNoFiles     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server answers, but it offers no files over SFTP")
+	ErrNoFiles     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server answers, but it offers no files this way")
 	ErrNewKind     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "tsynapse on this computer cannot connect to such a server")
 
 	errUnknownKey = nodelink.Errorf(nodelink.CodeExplorerChangedKey, "this computer does not know the key of the server yet. Compare it before you trust it")
@@ -67,14 +69,17 @@ type Session interface {
 	Follow(path string) (fs.FileInfo, error)
 	Target(link string) (string, error)
 	Open(path string) (File, error)
-	Space() (diskspace.Space, error)
 	Wait()
 	Close() error
 }
 
 func Connect(ctx context.Context, server Server) (Session, error) {
-	if server.Kind != SFTP {
+	switch server.Kind {
+	case SFTP:
+		return connectSFTP(ctx, server)
+	case SMB:
+		return connectSMB(ctx, server)
+	default:
 		return nil, ErrNewKind
 	}
-	return connectSFTP(ctx, server)
 }
