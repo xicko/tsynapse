@@ -143,8 +143,8 @@ func (w *worker) all(do errand) {
 	}
 }
 
-func (w *worker) one(item nodelink.ExplorerSpot, do errand) {
-	real, isThere := w.find(item, do.after != nil)
+func (w *worker) one(item chosen, do errand) {
+	real, found, isThere := w.find(item, do.after != nil)
 	if !isThere {
 		return
 	}
@@ -159,28 +159,42 @@ func (w *worker) one(item nodelink.ExplorerSpot, do errand) {
 		w.fail(item.Path, err)
 		return
 	}
-	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, place: item.PlaceID, disk: diskOf(around)}, do)
+	if now, err := folder.Lstat(filepath.Base(real)); err != nil || !os.SameFile(now, found) {
+		w.fail(item.Path, errMoved)
+		return
+	}
+	w.visit(stop{folder: folder, name: filepath.Base(real), path: item.Path, real: real, disk: diskOf(around)}, do)
 }
 
-func (w *worker) find(item nodelink.ExplorerSpot, goesAway bool) (real string, isThere bool) {
-	at, full, err := w.locate(w.ctx, item)
+func (w *worker) find(item chosen, goesAway bool) (real string, details fs.FileInfo, isThere bool) {
+	real, details, err := w.meet(item, goesAway)
+	if err == nil {
+		return real, details, true
+	}
+	if !w.isAgain || real == "" || !errors.Is(err, fs.ErrNotExist) {
+		w.fail(item.Path, err)
+	}
+	return "", nil, false
+}
+
+func (w *worker) meet(item chosen, goesAway bool) (real string, details fs.FileInfo, err error) {
+	at, full, err := w.locate(w.ctx, item.ExplorerSpot)
 	if err == nil {
 		real, err = w.reach(at, full)
 	}
-	if err == nil && goesAway && holds(real, []string{w.home}) {
-		err = errHoldsHome
-	}
 	if err != nil {
-		w.fail(item.Path, err)
-		return "", false
+		return "", nil, err
 	}
-	if _, err := os.Lstat(real); err != nil {
-		if !w.isAgain || !errors.Is(err, fs.ErrNotExist) {
-			w.fail(item.Path, err)
-		}
-		return "", false
+	if goesAway && holds(real, []string{w.home}) {
+		return "", nil, errHoldsHome
 	}
-	return real, true
+	if details, err = os.Lstat(real); err != nil {
+		return real, nil, err
+	}
+	if item.isAnother(madeAt(real, details)) {
+		return "", nil, errMoved
+	}
+	return real, details, nil
 }
 
 func (w *worker) visit(at stop, do errand) (isWhole bool) {

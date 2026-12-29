@@ -27,10 +27,20 @@ function run(paths) {
 	noTrashHere = 3328
 )
 
-func Put(ctx context.Context, paths []string, tell func(path string, thrown Thrown, err error)) {
+func Put(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown Thrown, err error)) {
 	for some := range slices.Chunk(paths, atOnce) {
 		if ctx.Err() != nil {
 			return
+		}
+		some = slices.DeleteFunc(slices.Clone(some), func(path string) bool {
+			err := check(path)
+			if err != nil {
+				tell(path, Thrown{}, err)
+			}
+			return err != nil
+		})
+		if len(some) == 0 {
+			continue
 		}
 		answers, err := ask(context.WithoutCancel(ctx), some)
 		for index, path := range some {

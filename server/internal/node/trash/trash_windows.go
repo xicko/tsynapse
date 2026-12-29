@@ -11,8 +11,8 @@ import (
 
 const binFolder = `\$Recycle.Bin`
 
-func Put(ctx context.Context, paths []string, tell func(path string, thrown Thrown, err error)) {
-	each(ctx, paths, tell, func(path string) (Thrown, error) {
+func Put(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown Thrown, err error)) {
+	each(ctx, paths, check, tell, func(path string) (Thrown, error) {
 		account, err := user.Current()
 		if err != nil {
 			return Thrown{}, err

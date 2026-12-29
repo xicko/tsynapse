@@ -20,10 +20,14 @@ func (b *bench) throwsInto() (can string) {
 	b.Helper()
 	can = b.TempDir()
 	number := 0
-	b.executor.computer.throw = func(_ context.Context, paths []string, tell func(path string, thrown trash.Thrown, err error)) {
+	b.executor.computer.throw = func(_ context.Context, paths []string, check func(path string) error, tell func(path string, thrown trash.Thrown, err error)) {
 		for _, path := range paths {
 			if strings.HasSuffix(path, "no trash") {
 				tell(path, trash.Thrown{}, trash.ErrNone)
+				continue
+			}
+			if err := check(path); err != nil {
+				tell(path, trash.Thrown{}, err)
 				continue
 			}
 			number++

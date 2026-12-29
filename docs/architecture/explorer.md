@@ -41,7 +41,8 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 
 - **A job survives a restart.** It is a small file in the settings folder of the node with what it is about and how far it is. When the node starts again, it goes on. What is gone by then counts as done.
 - **Two at a time,** the others wait, at most 100. The computer stays awake meanwhile, and an update waits.
-- **One file that fails does not end it.** The first 20 are kept with their reason. A job is `failed` when nothing came through, or when the disk was full: it stops there, and what came through stays.
+- **A job is about files, not about names.** It keeps when each chosen file was made, and leaves another one that has the name by then, for example after a long time off. That is asked again right before and right after a file goes to the trash, and before it comes back. A disk that does not tell this time, such as a drive of Windows seen from WSL, is not compared, and neither is what a slow one has not told after 5 seconds.
+- **One file that fails does not end it.** The first 20 are kept with their reason. A job is `failed` only when nothing came through.
 - **"Everything in this folder"** is compared with the mark of the list, and each name that shall stay has to be in it. Otherwise the job does not begin, and the app gets `explorer:stale`.
 - **The hub hears that a job changed,** at most once a second, and passes on `explorer.job.updated` without a name. The app then asks the computer.
 - **A job is forgotten a day after its end.** When the capability is turned off, every job stops.

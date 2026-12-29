@@ -43,7 +43,7 @@ const (
 type job struct {
 	record
 
-	items    []nodelink.ExplorerSpot
+	items    []chosen
 	current  string
 	question *nodelink.ExplorerQuestion
 	reply    chan nodelink.ExplorerAnswer
@@ -77,7 +77,7 @@ func openJobs(folder string, logger *slog.Logger) (*jobs, error) {
 	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), all: known, changed: map[string]struct{}{}}, nil
 }
 
-func (j *jobs) add(wanted nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error) {
+func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen) (nodelink.ExplorerJob, error) {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	waiting := 0
@@ -93,8 +93,8 @@ func (j *jobs) add(wanted nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error)
 		return nodelink.ExplorerJob{}, errTooMuchWork
 	}
 	made := &job{
-		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(wanted.Items), ItemCount: len(wanted.Items), To: wanted.To, WhenThere: wanted.WhenThere, StartedAt: time.Now().UTC()},
-		items:  wanted.Items,
+		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(items), ItemCount: len(items), StartedAt: time.Now().UTC()},
+		items:  items,
 	}
 	if err := j.store.keep(made); err != nil {
 		return nodelink.ExplorerJob{}, err

@@ -53,10 +53,14 @@ func Back(thrown Thrown) error {
 	return nil
 }
 
-func each(ctx context.Context, paths []string, tell func(path string, thrown Thrown, err error), put func(path string) (Thrown, error)) {
+func each(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown Thrown, err error), put func(path string) (Thrown, error)) {
 	for _, path := range paths {
 		if ctx.Err() != nil {
 			return
+		}
+		if err := check(path); err != nil {
+			tell(path, Thrown{}, err)
+			continue
 		}
 		thrown, err := put(path)
 		if freename.IsOtherDisk(err) {

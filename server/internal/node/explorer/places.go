@@ -49,7 +49,7 @@ type computer struct {
 	own     string
 	kept    []string
 	facts   facts
-	throw   func(ctx context.Context, paths []string, tell func(path string, thrown trash.Thrown, err error))
+	throw   func(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown trash.Thrown, err error))
 }
 
 func thisComputer(own string) (computer, error) {

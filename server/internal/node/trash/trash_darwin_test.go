@@ -23,7 +23,7 @@ func TestTheTrashOfAMacGivesAFileBack(t *testing.T) {
 	if err := os.WriteFile(path, []byte("content"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	Put(t.Context(), []string{path, filepath.Join(folder, "nothing")}, func(asked string, thrown Thrown, err error) {
+	Put(t.Context(), []string{path, filepath.Join(folder, "nothing")}, func(string) error { return nil }, func(asked string, thrown Thrown, err error) {
 		if asked != path {
 			if err == nil {
 				t.Errorf("nothing was thrown away as %+v", thrown)

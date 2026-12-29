@@ -58,7 +58,7 @@ func (j *job) told() nodelink.ExplorerJob {
 	}
 }
 
-func firstNames(items []nodelink.ExplorerSpot) []string {
+func firstNames(items []chosen) []string {
 	names := []string{}
 	for _, item := range items[:min(len(items), mostNames)] {
 		names = append(names, path.Base(item.Path))

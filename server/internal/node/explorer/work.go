@@ -40,7 +40,11 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 			return nodelink.ExplorerJob{}, errBadName
 		}
 	}
-	return e.jobs.add(asked)
+	items, err := through(ctx, asked.Items[0], diskPatience, func() ([]chosen, error) { return e.computer.choose(ctx, asked.Items), nil })
+	if err != nil {
+		return nodelink.ExplorerJob{}, err
+	}
+	return e.jobs.add(asked, items)
 }
 
 func (c computer) allIn(ctx context.Context, whole nodelink.ExplorerWholeFolder) ([]nodelink.ExplorerSpot, error) {
