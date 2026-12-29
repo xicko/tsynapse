@@ -134,6 +134,8 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
+const leadsOn = <ChevronRight size="$icon.standard" color="$textFaint" />;
+
 type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'detailId'> &
   PictureOrLeading & {
     readonly label?: string | undefined;
@@ -158,7 +160,7 @@ export function Row({
   label,
   icon,
   leading,
-  trailing = <ChevronRight size="$icon.standard" color="$textFaint" />,
+  trailing = leadsOn,
   busy = false,
   disabled = false,
   shown,

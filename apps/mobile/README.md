@@ -77,6 +77,12 @@ A read fails after 20 seconds and a change after 60. The app cannot know whether
 
 Do not hide a component while its own first read runs. When it mounts again, it repeats a read that failed, and this can loop without end, with a request to the hub each time. Wait only for the first answer (`isLoading && !isFetched`), or keep the decision.
 
+## The React Compiler
+
+It is on (`reactCompiler` in `app.json`) and remembers values and functions by itself, also in `packages/ui`. New code needs `useMemo` and `useCallback` only where an effect or a library depends on getting the same object again. `memo` still helps a row of a long list.
+
+The compiler skips a component that it does not understand, and gives no warning. The most common reason is a default value in the parameters that is a call, an element or a function. Give it a name outside of the component, or set it in the body.
+
 ## Testing a screen
 
 ```tsx

@@ -44,7 +44,7 @@ export function FieldWithEnd({
   error,
   disabled = false,
   isDraft = false,
-  wrong = error !== undefined,
+  wrong: isWrong,
   mostLines,
   value,
   onSubmit,
@@ -52,6 +52,7 @@ export function FieldWithEnd({
   ...input
 }: FieldWithEndProps) {
   const words = { label, hint, error };
+  const wrong = isWrong ?? error !== undefined;
   const { noteId, said } = useFieldWords(words, { wrong, disabled });
   const growing = useGrowingField(value, mostLines);
   const held = useTypedText(isDraft ? undefined : value);

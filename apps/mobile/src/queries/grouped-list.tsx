@@ -87,11 +87,13 @@ export function GroupedRowView<Item>({ row, renderItem }: GroupedRowViewProps<It
   );
 }
 
+const inOneGroup = <Item,>(items: readonly Item[]): readonly ItemGroup<Item>[] => [{ items }];
+
 export function GroupedList<Item>({
   query,
   keyOf,
   renderItem,
-  groupsOf = (items) => [{ items }],
+  groupsOf = inOneGroup,
   ...rest
 }: GroupedListProps<Item>): ReactElement {
   const rows = query.data && groupedRows(groupsOf(query.data), keyOf);

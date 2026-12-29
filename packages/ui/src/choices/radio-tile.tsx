@@ -49,7 +49,7 @@ export function RadioTile({
   value,
   label,
   detail,
-  name = [orNoName(label), detail].filter(Boolean).join(', '),
+  name,
   busy = false,
   disabled = false,
   children,
@@ -59,7 +59,7 @@ export function RadioTile({
       {(attributes, chosen) => (
         <TileFrame
           {...attributes}
-          aria-label={name}
+          aria-label={name ?? [orNoName(label), detail].filter(Boolean).join(', ')}
           chosen={chosen}
           {...offLook(attributes.disabled)}
         >

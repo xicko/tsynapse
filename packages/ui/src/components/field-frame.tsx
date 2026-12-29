@@ -18,14 +18,14 @@ type StateOfField = { readonly wrong?: boolean; readonly disabled: boolean };
 
 export function useFieldWords(
   { label, hint, error }: FieldWords,
-  { wrong = error !== undefined, disabled }: StateOfField,
+  { wrong, disabled }: StateOfField,
 ) {
   const noteId = useId();
   const said = {
     id: fieldOf(noteId),
     'aria-label': label,
     'aria-disabled': disabled,
-    'aria-invalid': wrong,
+    'aria-invalid': wrong ?? error !== undefined,
     ...describedBy(noteId, error ?? hint),
   };
   return { noteId, said };
