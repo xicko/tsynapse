@@ -111,15 +111,18 @@ func (s *Service) entry(ctx context.Context, input *SpotInput) (*core.Output[Exp
 	return &core.Output[ExplorerDetails]{Body: details}, nil
 }
 
-func (s *Service) makeFolder(ctx context.Context, input *NamedInput) (*core.Output[ExplorerEntry], error) {
+func (s *Service) makeFolder(ctx context.Context, input *ExplorerNamedInput) (*core.Output[ExplorerEntry], error) {
 	return s.name(ctx, nodelink.MethodExplorerMakeFolder, input)
 }
 
-func (s *Service) rename(ctx context.Context, input *NamedInput) (*core.Output[ExplorerEntry], error) {
+func (s *Service) rename(ctx context.Context, input *ExplorerNamedInput) (*core.Output[ExplorerEntry], error) {
+	if input.Body.At.Path == "" {
+		return nil, badName("body.at.path", "expected a file or a folder, not the place itself")
+	}
 	return s.name(ctx, nodelink.MethodExplorerRename, input)
 }
 
-func (s *Service) name(ctx context.Context, method string, input *NamedInput) (*core.Output[ExplorerEntry], error) {
+func (s *Service) name(ctx context.Context, method string, input *ExplorerNamedInput) (*core.Output[ExplorerEntry], error) {
 	spot, err := input.Body.At.forNode("body.at.path")
 	if err != nil {
 		return nil, err

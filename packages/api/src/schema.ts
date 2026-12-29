@@ -8759,9 +8759,42 @@ export interface components {
        */
       readonly state: 'waiting' | 'running' | 'asks' | 'done' | 'failed' | 'stopped';
     };
+    readonly ExplorerJobAnswerInputBody: {
+      /** @description For every other name that is taken in this job, too */
+      readonly forAll?: boolean;
+      /** @enum {string} */
+      readonly whenThere: 'skip' | 'replace' | 'both';
+    };
     readonly ExplorerJobList: {
       /** @description The newest first: those that run, and those of the last day */
       readonly items: readonly components['schemas']['ExplorerJob'][];
+    };
+    readonly ExplorerNamedInputBody: {
+      readonly at: components['schemas']['ExplorerSpot'];
+      readonly name: string;
+    };
+    readonly ExplorerNewJobInputBody: {
+      /** @description Everything in a folder, for more than the app has loaded */
+      readonly allIn?: components['schemas']['ExplorerWholeFolder'];
+      /** @description The device that has the files. It does the work */
+      readonly deviceId: string;
+      /** @description Either these or allIn */
+      readonly items?: readonly components['schemas']['ExplorerItem'][];
+      /**
+       * @description delete is forever, and measure only counts
+       * @enum {string}
+       */
+      readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'measure' | 'zip' | 'unzip';
+      /** @description The name of the zip */
+      readonly name?: string;
+      /** @description The folder for copy, move, zip and unzip */
+      readonly to?: components['schemas']['ExplorerSpot'];
+      /**
+       * @description What happens when the name is taken. both: it gets a number
+       * @default ask
+       * @enum {string}
+       */
+      readonly whenThere: 'ask' | 'skip' | 'replace' | 'both';
     };
     readonly ExplorerPlace: {
       /** @description What works there at all */
@@ -8810,6 +8843,7 @@ export interface components {
       readonly items: readonly components['schemas']['ExplorerPlace'][];
     };
     readonly ExplorerProblem: {
+      /** @description The same word as in the type of a problem, such as denied or bad-name */
       readonly code: string;
       readonly path: string;
       readonly reason: string;
@@ -9460,12 +9494,6 @@ export interface components {
       /** @description This command came from a device that may not allow it, so it does not run before a phone or tablet does */
       readonly waitsForYes?: boolean;
     };
-    readonly JobAnswerInputBody: {
-      /** @description For every other name that is taken in this job, too */
-      readonly forAll?: boolean;
-      /** @enum {string} */
-      readonly whenThere: 'skip' | 'replace' | 'both';
-    };
     readonly JobCommand: {
       /** @description Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask, but a run that waited for its computer does */
       readonly asksFirst?: boolean;
@@ -9826,10 +9854,6 @@ export interface components {
       /** @description Why this computer cannot do it */
       readonly reason: string;
     };
-    readonly NamedInputBody: {
-      readonly at: components['schemas']['ExplorerSpot'];
-      readonly name: string;
-    };
     readonly NetworkCard: {
       /** Format: date-time */
       readonly lastSeenAt: string;
@@ -9852,29 +9876,6 @@ export interface components {
       readonly receivedPerSecond: number;
       /** Format: int64 */
       readonly sentPerSecond: number;
-    };
-    readonly NewJobInputBody: {
-      /** @description Everything in a folder, for more than the app has loaded */
-      readonly allIn?: components['schemas']['ExplorerWholeFolder'];
-      /** @description The device that has the files. It does the work */
-      readonly deviceId: string;
-      /** @description Either these or allIn */
-      readonly items?: readonly components['schemas']['ExplorerItem'][];
-      /**
-       * @description delete is forever, and measure only counts
-       * @enum {string}
-       */
-      readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'measure' | 'zip' | 'unzip';
-      /** @description The name of the zip */
-      readonly name?: string;
-      /** @description The folder for copy, move, zip and unzip */
-      readonly to?: components['schemas']['ExplorerSpot'];
-      /**
-       * @description What happens when the name is taken. both: it gets a number
-       * @default ask
-       * @enum {string}
-       */
-      readonly whenThere: 'ask' | 'skip' | 'replace' | 'both';
     };
     readonly NewTag: {
       /** @description What is written on the sticker. The hub keeps only a hash of it and never answers it again */
@@ -12263,7 +12264,10 @@ export type ExplorerEntry = components['schemas']['ExplorerEntry'];
 export type ExplorerFolder = components['schemas']['ExplorerFolder'];
 export type ExplorerItem = components['schemas']['ExplorerItem'];
 export type ExplorerJob = components['schemas']['ExplorerJob'];
+export type ExplorerJobAnswerInputBody = components['schemas']['ExplorerJobAnswerInputBody'];
 export type ExplorerJobList = components['schemas']['ExplorerJobList'];
+export type ExplorerNamedInputBody = components['schemas']['ExplorerNamedInputBody'];
+export type ExplorerNewJobInputBody = components['schemas']['ExplorerNewJobInputBody'];
 export type ExplorerPlace = components['schemas']['ExplorerPlace'];
 export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];
 export type ExplorerProblem = components['schemas']['ExplorerProblem'];
@@ -12313,7 +12317,6 @@ export type InterruptBody = components['schemas']['InterruptBody'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
-export type JobAnswerInputBody = components['schemas']['JobAnswerInputBody'];
 export type JobCommand = components['schemas']['JobCommand'];
 export type JobLimits = components['schemas']['JobLimits'];
 export type JobOutput = components['schemas']['JobOutput'];
@@ -12339,10 +12342,8 @@ export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
 export type MirroredButton = components['schemas']['MirroredButton'];
 export type MissingPower = components['schemas']['MissingPower'];
-export type NamedInputBody = components['schemas']['NamedInputBody'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NetworkVitals = components['schemas']['NetworkVitals'];
-export type NewJobInputBody = components['schemas']['NewJobInputBody'];
 export type NewTag = components['schemas']['NewTag'];
 export type NextApp = components['schemas']['NextApp'];
 export type Node = components['schemas']['Node'];
@@ -19737,7 +19738,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['NamedInputBody'];
+        readonly 'application/json': components['schemas']['ExplorerNamedInputBody'];
       };
     };
     readonly responses: {
@@ -19805,7 +19806,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['NewJobInputBody'];
+        readonly 'application/json': components['schemas']['ExplorerNewJobInputBody'];
       };
     };
     readonly responses: {
@@ -19875,7 +19876,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['JobAnswerInputBody'];
+        readonly 'application/json': components['schemas']['ExplorerJobAnswerInputBody'];
       };
     };
     readonly responses: {
@@ -19974,7 +19975,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['NamedInputBody'];
+        readonly 'application/json': components['schemas']['ExplorerNamedInputBody'];
       };
     };
     readonly responses: {

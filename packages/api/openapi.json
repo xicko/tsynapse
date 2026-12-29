@@ -8733,6 +8733,27 @@
         ],
         "type": "object"
       },
+      "ExplorerJobAnswerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "forAll": {
+            "description": "For every other name that is taken in this job, too",
+            "type": "boolean"
+          },
+          "whenThere": {
+            "enum": [
+              "skip",
+              "replace",
+              "both"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "whenThere"
+        ],
+        "type": "object"
+      },
       "ExplorerJobList": {
         "additionalProperties": false,
         "properties": {
@@ -8746,6 +8767,86 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ExplorerNamedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/ExplorerSpot"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ExplorerNewJobInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "allIn": {
+            "$ref": "#/components/schemas/ExplorerWholeFolder",
+            "description": "Everything in a folder, for more than the app has loaded"
+          },
+          "deviceId": {
+            "description": "The device that has the files. It does the work",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "items": {
+            "description": "Either these or allIn",
+            "items": {
+              "$ref": "#/components/schemas/ExplorerItem"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "kind": {
+            "description": "delete is forever, and measure only counts",
+            "enum": [
+              "copy",
+              "move",
+              "trash",
+              "delete",
+              "measure",
+              "zip",
+              "unzip"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the zip",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ExplorerSpot",
+            "description": "The folder for copy, move, zip and unzip"
+          },
+          "whenThere": {
+            "default": "ask",
+            "description": "What happens when the name is taken. both: it gets a number",
+            "enum": [
+              "ask",
+              "skip",
+              "replace",
+              "both"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "kind"
         ],
         "type": "object"
       },
@@ -8860,6 +8961,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
+            "description": "The same word as in the type of a problem, such as denied or bad-name",
             "type": "string"
           },
           "path": {
@@ -10409,27 +10511,6 @@
         ],
         "type": "object"
       },
-      "JobAnswerInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "forAll": {
-            "description": "For every other name that is taken in this job, too",
-            "type": "boolean"
-          },
-          "whenThere": {
-            "enum": [
-              "skip",
-              "replace",
-              "both"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "whenThere"
-        ],
-        "type": "object"
-      },
       "JobCommand": {
         "additionalProperties": false,
         "properties": {
@@ -11204,24 +11285,6 @@
         ],
         "type": "object"
       },
-      "NamedInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "at": {
-            "$ref": "#/components/schemas/ExplorerSpot"
-          },
-          "name": {
-            "maxLength": 255,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "name"
-        ],
-        "type": "object"
-      },
       "NetworkCard": {
         "additionalProperties": false,
         "properties": {
@@ -11277,68 +11340,6 @@
         "required": [
           "receivedPerSecond",
           "sentPerSecond"
-        ],
-        "type": "object"
-      },
-      "NewJobInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "allIn": {
-            "$ref": "#/components/schemas/ExplorerWholeFolder",
-            "description": "Everything in a folder, for more than the app has loaded"
-          },
-          "deviceId": {
-            "description": "The device that has the files. It does the work",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          },
-          "items": {
-            "description": "Either these or allIn",
-            "items": {
-              "$ref": "#/components/schemas/ExplorerItem"
-            },
-            "maxItems": 1000,
-            "minItems": 1,
-            "type": "array"
-          },
-          "kind": {
-            "description": "delete is forever, and measure only counts",
-            "enum": [
-              "copy",
-              "move",
-              "trash",
-              "delete",
-              "measure",
-              "zip",
-              "unzip"
-            ],
-            "type": "string"
-          },
-          "name": {
-            "description": "The name of the zip",
-            "maxLength": 255,
-            "type": "string"
-          },
-          "to": {
-            "$ref": "#/components/schemas/ExplorerSpot",
-            "description": "The folder for copy, move, zip and unzip"
-          },
-          "whenThere": {
-            "default": "ask",
-            "description": "What happens when the name is taken. both: it gets a number",
-            "enum": [
-              "ask",
-              "skip",
-              "replace",
-              "both"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "deviceId",
-          "kind"
         ],
         "type": "object"
       },
@@ -28037,7 +28038,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NamedInputBody"
+                "$ref": "#/components/schemas/ExplorerNamedInputBody"
               }
             }
           },
@@ -28135,7 +28136,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewJobInputBody"
+                "$ref": "#/components/schemas/ExplorerNewJobInputBody"
               }
             }
           },
@@ -28250,7 +28251,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JobAnswerInputBody"
+                "$ref": "#/components/schemas/ExplorerJobAnswerInputBody"
               }
             }
           },
@@ -28393,7 +28394,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NamedInputBody"
+                "$ref": "#/components/schemas/ExplorerNamedInputBody"
               }
             }
           },

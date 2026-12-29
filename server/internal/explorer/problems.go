@@ -15,7 +15,7 @@ import (
 const (
 	patience   = 20 * time.Second
 	codePrefix = "explorer."
-	kindPrefix = "explorer-"
+	kindPrefix = "explorer:"
 )
 
 var statuses = map[nodelink.Code]int{
@@ -36,10 +36,15 @@ var statuses = map[nodelink.Code]int{
 	nodelink.CodeExplorerFailed:      http.StatusBadGateway,
 }
 
+var errOlderNode = core.Problem(http.StatusConflict, kindPrefix+"older-node", core.TooOld(core.ThisComputer, "show its files this way"))
+
 func problemOf(err error) error {
 	var told *nodelink.Error
 	if !errors.As(err, &told) {
 		return core.NodeError(err)
+	}
+	if told.Code == nodelink.CodeUnknownMethod {
+		return errOlderNode
 	}
 	status, isOurs := statuses[told.Code]
 	if !isOurs {
@@ -53,7 +58,7 @@ func kindOf(code nodelink.Code) string {
 }
 
 func shortCode(code nodelink.Code) string {
-	return strings.TrimPrefix(string(code), codePrefix)
+	return strings.ReplaceAll(strings.TrimPrefix(string(code), codePrefix), "_", "-")
 }
 
 func badName(location, expected string) error {

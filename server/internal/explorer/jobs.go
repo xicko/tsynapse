@@ -25,7 +25,7 @@ type ExplorerWholeFolder struct {
 	SeenAt  time.Time `json:"seenAt" doc:"When the app read the folder. What changed later stays out, because nobody chose it"`
 }
 
-type NewJobInput struct {
+type ExplorerNewJobInput struct {
 	IdempotencyKey string `header:"Idempotency-Key" required:"true" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client. The same request sent again with it answers with that job"`
 	Body           struct {
 		DeviceID  string               `json:"deviceId" minLength:"1" maxLength:"64" doc:"The device that has the files. It does the work"`
@@ -44,7 +44,7 @@ type JobInput struct {
 	JobID string `path:"jobId" minLength:"1" maxLength:"64"`
 }
 
-type JobAnswerInput struct {
+type ExplorerJobAnswerInput struct {
 	JobInput
 
 	Body struct {
@@ -61,7 +61,7 @@ type ExplorerQuestion struct {
 
 type ExplorerProblem struct {
 	Path   string `json:"path"`
-	Code   string `json:"code"`
+	Code   string `json:"code" doc:"The same word as in the type of a problem, such as denied or bad-name"`
 	Reason string `json:"reason" translate:"yes"`
 }
 
@@ -97,7 +97,7 @@ func (s *Service) registerJobs(api huma.API) {
 	huma.Register(api, core.Operation("stop-explorer-job", http.MethodDelete, "/explorer/jobs/{jobId}", tag, "Stop a job. What is whole stays, a half file goes away", http.StatusNoContent), s.stop)
 }
 
-func (s *Service) start(ctx context.Context, input *NewJobInput) (*core.Output[ExplorerJob], error) {
+func (s *Service) start(ctx context.Context, input *ExplorerNewJobInput) (*core.Output[ExplorerJob], error) {
 	wanted := nodelink.ExplorerNewJob{Key: input.IdempotencyKey, Kind: input.Body.Kind, Name: input.Body.Name, WhenThere: input.Body.WhenThere}
 	for _, item := range input.Body.Items {
 		spot, err := spotOf(item.PlaceID, item.Path, "body.items")
@@ -158,7 +158,7 @@ func (s *Service) jobs(ctx context.Context, input *HostInput) (*core.Output[Expl
 	return &core.Output[ExplorerJobList]{Body: list}, nil
 }
 
-func (s *Service) answer(ctx context.Context, input *JobAnswerInput) (*core.Output[ExplorerJob], error) {
+func (s *Service) answer(ctx context.Context, input *ExplorerJobAnswerInput) (*core.Output[ExplorerJob], error) {
 	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerAnswer, nodelink.ExplorerAnswer{ID: input.JobID, WhenThere: input.Body.WhenThere, ForAll: input.Body.ForAll})
 }
 

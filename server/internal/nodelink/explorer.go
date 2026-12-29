@@ -4,6 +4,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/filename"
 )
 
 const CapabilityExplorer Capability = "explorer"
@@ -184,12 +186,7 @@ func IsExplorerPath(path string) bool {
 	if len(path) > LongestExplorerPath || !utf8.ValidString(path) || strings.Contains(path, "\x00") {
 		return false
 	}
-	for part := range strings.SplitSeq(path, "/") {
-		if part == "" || part == "." || part == ".." {
-			return false
-		}
-	}
-	return true
+	return filename.IsFolder(path)
 }
 
 func IsExplorerName(name string) bool {

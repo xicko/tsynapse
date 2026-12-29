@@ -85,7 +85,7 @@ func TestAPathNeverLeavesItsPlace(t *testing.T) {
 	served := coretest.Serve(t, b.service, coretest.Caller)
 	for _, path := range []string{"/etc", "..", "a/../../b", "a//b", "a/"} {
 		response := served.Get("/explorer/entries?deviceId=" + desk + "&placeId=home&path=" + url.QueryEscape(path))
-		if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), "urn:tsynapse:explorer-bad_name") {
+		if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), "urn:tsynapse:explorer:bad-name") {
 			t.Errorf("%q = %d %s", path, response.Code, response.Body)
 		}
 	}
@@ -93,8 +93,19 @@ func TestAPathNeverLeavesItsPlace(t *testing.T) {
 		response := b.post("/explorer/renames", `{"at":{"deviceId":"n7","placeId":"home","path":"a"},"name":"`+name+`"}`)
 		coretest.WantStatus(t, response.Code, http.StatusUnprocessableEntity)
 	}
+	response := b.post("/explorer/renames", `{"at":{"deviceId":"n7","placeId":"home","path":""},"name":"b"}`)
+	coretest.WantStatus(t, response.Code, http.StatusUnprocessableEntity)
 	if len(b.asked) != 0 {
 		t.Errorf("the device was asked %+v", b.asked)
+	}
+}
+
+func TestAnOlderComputerSaysThatItIsOld(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, map[string]any{nodelink.MethodExplorerPlaces: nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown")})
+	response := coretest.Serve(t, b.service, coretest.Caller).Get("/explorer/places?deviceId=" + desk)
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "urn:tsynapse:explorer:older-node") {
+		t.Errorf("an older computer = %d %s", response.Code, response.Body)
 	}
 }
 

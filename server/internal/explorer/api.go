@@ -83,7 +83,7 @@ type ExplorerSpot struct {
 	Path     string `json:"path" maxLength:"4096"`
 }
 
-type NamedInput struct {
+type ExplorerNamedInput struct {
 	Body struct {
 		At   ExplorerSpot `json:"at"`
 		Name string       `json:"name" minLength:"1" maxLength:"255"`
