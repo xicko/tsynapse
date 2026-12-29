@@ -1,7 +1,15 @@
 export type PhonePlace = {
   readonly id: string;
   readonly kind:
-    'storage' | 'documents' | 'downloads' | 'pictures' | 'music' | 'videos' | 'card' | 'disk';
+    | 'storage'
+    | 'documents'
+    | 'downloads'
+    | 'pictures'
+    | 'music'
+    | 'videos'
+    | 'card'
+    | 'disk'
+    | 'trash';
   readonly name?: string;
   readonly state: 'ready' | 'needs_right';
   readonly can: readonly 'thumbnails'[];

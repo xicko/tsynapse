@@ -1,8 +1,9 @@
-import { tsynapseNative, type PhoneExplorer } from 'tsynapse-native';
+import { tsynapseNative, type PhoneExplorer, type PhoneJob } from 'tsynapse-native';
 
 import { readPartHere } from '@/features/files/on-device/read-part-here';
 
-import { mostInPage, startsLargest, type Explorer } from './provider';
+import { reasonOfPhone } from './phone-reasons';
+import { mostInPage, startsLargest, type Changes, type Explorer, type Job } from './provider';
 import type { Spot } from './spot';
 import { toldLikeTheHub } from './troubles';
 
@@ -14,18 +15,47 @@ async function told<Data>(answer: Promise<Data>): Promise<Data> {
   }
 }
 
+const inOurWords = ({ problems, ...job }: PhoneJob): Job => ({
+  ...job,
+  problems: problems.map(({ path, code, reason }) => ({
+    path,
+    code,
+    reason: reasonOfPhone(code, reason),
+  })),
+});
+
+const changesOf = (phone: PhoneExplorer): Changes => ({
+  makeFolder: ({ placeId, path }, name) => told(phone.makeFolder(placeId, path, name)),
+  rename: ({ placeId, path }, name) => told(phone.rename(placeId, path, name)),
+  start: async ({ kind, to, whenThere = 'ask', ...chosen }) => {
+    const target = to ? { to: { placeId: to.placeId, path: to.path } } : {};
+    const job = { kind, whenThere, ...target };
+    if ('items' in chosen) {
+      return inOurWords(await told(phone.start({ ...job, items: chosen.items })));
+    }
+    const { mark: seenAt, ...folder } = chosen.allIn;
+    return inOurWords(await told(phone.start({ ...job, allIn: { ...folder, seenAt } })));
+  },
+  jobs: async () => (await told(phone.jobs())).map(inOurWords),
+  answer: (_, jobId, { whenThere, forAll }) => told(phone.answer(jobId, whenThere, forAll)),
+  stop: (_, jobId) => told(phone.stop(jobId)),
+  undo: async (_, jobId) => inOurWords(await told(phone.undo(jobId))),
+});
+
 function explorerOf(phone: PhoneExplorer): Explorer {
   const address = ({ placeId, path }: Spot) => told(phone.addressOf(placeId, path));
   return {
     places: () => told(phone.places()),
-    list: ({ spot: { placeId, path }, sort, hidden, search }, cursor) => {
+    list: async ({ spot: { placeId, path }, sort, hidden, search }, cursor) => {
+      const seenAt = new Date().toISOString();
       const descending = startsLargest(sort);
       const request = { placeId, path, sort, descending, hidden, limit: mostInPage };
       const more = { ...(search ? { search } : {}), ...(cursor ? { cursor } : {}) };
-      return told(phone.list({ ...request, ...more }));
+      const page = await told(phone.list({ ...request, ...more }));
+      return cursor ? page : { ...page, mark: seenAt };
     },
     look: ({ placeId, path }) => told(phone.look(placeId, path)),
-    changes: undefined,
+    changes: changesOf(phone),
     content: {
       address,
       download: undefined,

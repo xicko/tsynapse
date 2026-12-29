@@ -2540,6 +2540,11 @@ msgstr "Төхөөрөмж асахад"
 msgid "A draft cannot be merged yet."
 msgstr "Ноорог тул merge хийх боломжгүй."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "A file and a folder have the same name there."
+msgstr "Тэнд ижил нэртэй файл, фолдер байна."
+
 #: apps/mobile/src/features/files/upload-sheet.tsx
 msgid "A file can have up to {bytes}. \"{name}\" is larger."
 msgstr "Файл {bytes} хүртэл байж болно. “{name}” түүнээс том байна."
@@ -2552,7 +2557,12 @@ msgstr "Файл 50 MB хүртэл байж болно."
 msgid "A finished file is in the Downloads folder of this computer."
 msgstr "Татаж дууссан файл энэ компьютерийн Downloads фолдерт байна."
 
-#: apps/mobile/src/features/rules/trigger-fields.tsx
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "A folder cannot go into itself."
+msgstr "Фолдерыг өөрийнх нь дотор хийх боломжгүй."
+
+#: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "A health check counts when its result changes."
 msgstr "Ажиллагааны шалгалтын үр дүн өөрчлөгдсөн үед л шалгалтыг тооцно."
 
@@ -2788,6 +2798,21 @@ msgstr "Ээлжийг зөвхөн Git worktree дотор буцааж бол�
 #: packages/ui/src/fields/parts/number-limits.ts
 msgid "A whole number"
 msgstr "Бүхэл тоо"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "A whole place cannot be deleted."
+msgstr "Байршлыг бүхэлд нь устгах боломжгүй."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "A whole place keeps its name."
+msgstr "Байршлын нэрийг солих боломжгүй."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "A whole place stays where it is."
+msgstr "Байршлыг бүхэлд нь зөөх боломжгүй."
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
@@ -3575,6 +3600,11 @@ msgstr "Android аппад бичихийг зөвшөөрсөнгүй. Цуцл
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 msgid "Android did not show the bubble"
 msgstr "Android бөмбөлгийг харуулсангүй"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "Android does not allow it."
+msgstr "Android үүнийг зөвшөөрөхгүй байна."
 
 #: apps/mobile/src/features/services/screenshots/screenshot-texts.ts
 msgid "Android does not let tsynapse read the folder any more."
@@ -9287,6 +9317,11 @@ msgstr "Эндээс дуусгах боломжгүй."
 msgid "It cannot be reached"
 msgstr "Холбогдож чадахгүй байна"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "It cannot go to the trash."
+msgstr "Үүнийг хогийн саванд хийх боломжгүй."
+
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 msgid "It cannot wake other computers"
 msgstr "Бусад компьютерийг асааж чадахгүй"
@@ -9295,9 +9330,19 @@ msgstr "Бусад компьютерийг асааж чадахгүй"
 msgid "It changed since the agent sent it, so this is the newer version."
 msgstr "Агент илгээснээс хойш өөрчлөгдсөн тул энэ нь шинэ хувилбар."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "It changed since then, so it stays."
+msgstr "Түүнээс хойш өөрчлөгдсөн тул хэвээр үлдлээ."
+
 #: apps/mobile/src/features/agents/pulls/pull-file.tsx
 msgid "It changed too much for GitHub to send its lines."
 msgstr "Хэт их өөрчлөгдсөн тул GitHub мөрүүдийг нь илгээсэнгүй."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "It changed while it was copied."
+msgstr "Хуулж байх үед өөрчлөгдсөн."
 
 #: apps/mobile/src/features/agents/unpushed/use-push.ts
 msgid "It changed. Push it as it is now?"
@@ -9481,6 +9526,16 @@ msgstr "Энд байхгүй болсон. Дахин нэмнэ үү."
 msgid "It is no longer in the queue"
 msgstr "Дараалалд байхгүй болсон байна"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "It is not a file."
+msgstr "Энэ нь файл биш."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "It is not a folder."
+msgstr "Энэ нь фолдер биш."
+
 #: apps/mobile/src/features/devices/presence.ts
 msgid "It is not clear where {phone} is. It may be offline, or the internet at home failed."
 msgstr "{phone} хаана байгаа нь тодорхойгүй. Холболтгүй эсвэл гэрийн интернэт тасарсан байж магадгүй."
@@ -9492,6 +9547,11 @@ msgstr "Аль компьютер асууж байгаа нь мэдэгдэх�
 #: apps/mobile/src/features/devices/gone-computer.tsx
 msgid "It is not on your tailnet any more."
 msgstr "Таны tailnet-д байхгүй болсон."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "It is not there any more."
+msgstr "Тэнд байхгүй болсон."
 
 #: apps/mobile/src/features/devices/power/power-view.ts
 msgid "It is off"
@@ -18773,6 +18833,11 @@ msgstr "Эрхийн дээд хязгаар"
 msgid "The name was not saved"
 msgstr "Нэрийг хадгалж чадсангүй"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "The names of these folders are too long together."
+msgstr "Эдгээр фолдерын нэр нийлээд хэт урт байна."
+
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "The network card does not listen for the wake packet"
 msgstr "Сүлжээний карт асаах дохио хүлээж авахгүй байна"
@@ -19383,7 +19448,12 @@ msgstr "Одоогоор компьютер алга. Эхлээд Төхөөр�
 msgid "There is no file in this folder."
 msgstr "Энэ фолдерт файл алга."
 
-#: apps/mobile/src/features/rules/field-parts.tsx
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "There is no free space left."
+msgstr "Сул зай үлдээгүй."
+
+#: apps/mobile/src/features/rules/rule-fields.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 msgid "There is no job yet. Make one under Schedules first."
 msgstr "Одоогоор ажил алга. Эхлээд Хуваарь дотор нэгийг үүсгэнэ үү."
@@ -19531,6 +19601,16 @@ msgstr "Энэ апп хабаас шинэ байна."
 msgid "This app is older than the hub."
 msgstr "Энэ апп хабаас хуучин байна."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This app keeps its own data there, so it stays closed."
+msgstr "Энэ апп өөрийн өгөгдлөө тэнд хадгалдаг тул хаалттай."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This app may not see all files yet."
+msgstr "Энэ апп бүх файлыг харах зөвшөөрөлгүй байна."
+
 #: apps/mobile/src/features/settings/node-status.tsx
 msgid "This app takes over when that one stops."
 msgstr "Тэр нь зогсоход энэ апп үргэлжлүүлнэ."
@@ -19547,6 +19627,11 @@ msgstr "Энэ апп: хувилбар нь мэдэгдэхгүй"
 #: apps/mobile/src/features/settings/this-device/this-device.ts
 msgid "This browser"
 msgstr "Энэ хөтөч"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This cannot be undone any more."
+msgstr "Үүнийг буцаах боломжгүй болсон."
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 #: apps/mobile/src/features/explorer/use-removal.ts
@@ -19757,6 +19842,11 @@ msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсө�
 msgid "This folder has changed"
 msgstr "Энэ фолдер өөрчлөгдсөн байна"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This folder has changed. Read it again."
+msgstr "Энэ фолдер өөрчлөгдсөн. Дахин уншина уу."
+
 #: apps/mobile/src/features/explorer/folder-list.tsx
 #, fuzzy
 msgid "This folder is empty"
@@ -19886,6 +19976,12 @@ msgstr "энэ модельд Автомат горим алга"
 msgid "This model has no Auto."
 msgstr "Энэ модельд Автомат горим алга."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This name is not possible here."
+msgstr "Ийм нэр энд өгөх боломжгүй."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
 #: apps/mobile/src/features/explorer/troubles.ts
 #, fuzzy
 msgid "This name is taken here."
@@ -19951,9 +20047,10 @@ msgstr "Энэ хуудас ажиллахаа больсон"
 msgid "This phone"
 msgstr "Энэ утас"
 
-#: apps/mobile/src/features/terminals/places.ts
-msgid "This phone (root)"
-msgstr "Энэ утас (root)"
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This phone cannot do that."
+msgstr "Энэ утас үүнийг хийх боломжгүй."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 msgid "This phone could not limit the port to your tailnet, so the port was closed."
@@ -20000,10 +20097,25 @@ msgstr "Энэ зургийг энд уншиж чадахгүй. JPEG эсвэ�
 msgid "This place has no trash, so this cannot be undone."
 msgstr "Энэ байршилд хогийн сав байхгүй тул буцаах боломжгүй."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This place has no trash."
+msgstr "Энэ байршилд хогийн сав байхгүй."
+
 #: apps/mobile/src/features/explorer/troubles.ts
 #, fuzzy
 msgid "This place is no longer connected"
 msgstr "Энэ байршил холбоогүй болсон"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This place is no longer connected."
+msgstr "Энэ байршил холбоогүй болсон."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
+msgid "This place takes no file of this size."
+msgstr "Энэ байршилд ийм хэмжээтэй файл багтахгүй."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "This project has no Git repository"

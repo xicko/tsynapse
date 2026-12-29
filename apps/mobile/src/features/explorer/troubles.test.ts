@@ -7,7 +7,7 @@ const refused = (code: string) => Object.assign(new Error('It is closed.'), { co
 test('a refusal of the phone reads like one of the hub', () => {
   const told = toldLikeTheHub(refused('explorer.bad_name'));
   expect(told).toBeInstanceOf(ApiError);
-  expect(told).toMatchObject({ status: 422, message: 'It is closed.' });
+  expect(told).toMatchObject({ status: 422, message: 'This name is not possible here.' });
   expect(codeOf(told)).toBe('bad-name');
   expect(toldLikeTheHub(refused('explorer.denied'))).toMatchObject({ status: 403 });
 });

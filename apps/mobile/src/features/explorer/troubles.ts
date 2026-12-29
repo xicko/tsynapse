@@ -3,6 +3,7 @@ import { ApiError } from '@tsynapse/api';
 
 import { sentence } from '@/sentences/sentence';
 
+import { reasonOfPhone } from './phone-reasons';
 import type { Place } from './provider';
 
 const kind = 'urn:tsynapse:explorer:';
@@ -27,7 +28,7 @@ export function toldLikeTheHub(error: unknown): unknown {
   const code = error instanceof Error && 'code' in error ? error.code : undefined;
   if (typeof code !== 'string' || !code.startsWith(onThePhone)) return error;
   const word = code.slice(onThePhone.length).replaceAll('_', '-');
-  const detail = error instanceof Error ? error.message : '';
+  const detail = reasonOfPhone(word, error instanceof Error ? error.message : '');
   return new ApiError(statuses[word] ?? 502, { type: `${kind}${word}`, detail });
 }
 

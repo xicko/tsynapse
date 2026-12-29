@@ -1,0 +1,91 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import type { PhoneJob, PhonePlace } from 'tsynapse-native';
+
+import { fileJobs } from '@/testing/fake-file-jobs';
+import { installFakeHub } from '@/testing/fake-hub';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { openApp } from '@/testing/open-app';
+
+import { useFolderLookStore } from './folder-look';
+import { explorerOfPhone } from './phone-provider';
+import { here } from './spot';
+
+jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
+
+const hub = installFakeHub();
+const storage: PhonePlace = {
+  id: 'storage',
+  kind: 'storage',
+  state: 'ready',
+  can: ['write', 'trash'],
+};
+const inHere = { deviceId: here, placeId: 'storage', path: '' };
+
+const row = (name: string | RegExp) => screen.findByRole('button', { name });
+const press = async (name: string | RegExp) => fireEvent.press(await row(name));
+
+beforeEach(() => {
+  resetPhone();
+  act(() => useFolderLookStore.getState().change({ sort: 'name', view: 'list', hidden: false }));
+  for (const path of ['/devices', '/nodes', '/agent-approvals', '/explorer/places'] as const) {
+    hub.answer('get', path, { items: [] });
+  }
+  phone.places = [storage, { ...storage, id: 'trash', kind: 'trash', can: ['write'] }];
+  phone.folders = { '': [{ name: 'old.txt', kind: 'file', sizeBytes: 5 }] };
+});
+
+function end(how: Partial<PhoneJob>) {
+  fileJobs.all = fileJobs.all.map((job) => ({ ...job, state: 'done', ...how }));
+}
+
+test('a file of this phone goes to the trash and comes back, without the hub', async () => {
+  await openApp(hub, '/storage/browse?on=here&place=storage');
+  fireEvent(await row(/^old\.txt/), 'longPress');
+  expect(await row('Rename')).toBeOnTheScreen();
+  await press('Move to the trash');
+  expect(await row('Stop')).toBeOnTheScreen();
+  expect(fileJobs.wishes).toEqual([
+    { kind: 'trash', whenThere: 'ask', items: [{ placeId: 'storage', path: 'old.txt' }] },
+  ]);
+  end({ canUndo: true });
+  await press('Undo');
+  expect(fileJobs.calls).toEqual(['trash', 'undo job 1']);
+  expect(hub.requests.filter(({ path }) => path.startsWith('/explorer/jobs'))).toEqual([]);
+});
+
+test('what stayed is told in the words of the app', async () => {
+  await openApp(hub, '/storage/browse?on=here&place=storage');
+  fireEvent(await row(/^old\.txt/), 'longPress');
+  await press('Move to the trash');
+  expect(await row('Stop')).toBeOnTheScreen();
+  const reason = 'Android does not let the app in.';
+  end({ problems: [{ path: 'old.txt', code: 'denied', reason }], problemCount: 1 });
+  expect(await screen.findByText('1 item stayed where it was')).toBeOnTheScreen();
+  expect(screen.getByText('old.txt: Android does not allow it.')).toBeOnTheScreen();
+});
+
+test('in the trash nothing gets a new name, and deleting asks', async () => {
+  await openApp(hub, '/storage/browse?on=here&place=trash');
+  fireEvent(await row(/^old\.txt/), 'longPress');
+  expect(await row('Move')).toBeOnTheScreen();
+  for (const name of ['Rename', 'New folder']) {
+    expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+  }
+  await press('Delete');
+  expect(await screen.findByText('Delete “old.txt”?')).toBeOnTheScreen();
+  expect(fileJobs.calls).toEqual([]);
+});
+
+test('a whole folder counts as it was when it was read', async () => {
+  const before = Date.now();
+  const wish = { spot: inHere, sort: 'name', hidden: true, search: '' } as const;
+  const folder = await explorerOfPhone?.list(wish, undefined, new AbortController().signal);
+  const mark = folder?.mark ?? '';
+  expect(Date.parse(mark)).toBeGreaterThanOrEqual(before);
+  const allIn = { placeId: 'storage', path: '', hidden: true, except: ['a'], mark };
+  await explorerOfPhone?.changes?.start({ deviceId: here, kind: 'delete', allIn });
+  const { mark: seenAt, ...rest } = allIn;
+  expect(fileJobs.wishes).toEqual([
+    { kind: 'delete', whenThere: 'ask', allIn: { ...rest, seenAt } },
+  ]);
+});

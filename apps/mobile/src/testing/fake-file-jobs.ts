@@ -4,12 +4,14 @@ export const fileJobs = {
   all: [] as readonly PhoneJob[],
   listeners: new Set<(jobId: string) => void>(),
   calls: [] as string[],
+  wishes: [] as readonly NewPhoneJob[],
 };
 
 export function resetFileJobs() {
   fileJobs.all = [];
   fileJobs.listeners.clear();
   fileJobs.calls = [];
+  fileJobs.wishes = [];
 }
 
 const jobOf = ({ kind, items = [] }: NewPhoneJob): PhoneJob => ({
@@ -38,6 +40,7 @@ export const changesOfFiles: Omit<PhoneExplorer, Reading> = {
   rename: (_placeId, _path, name) => Promise.resolve({ name, kind: 'file' }),
   start: (job) => {
     fileJobs.calls.push(job.kind);
+    fileJobs.wishes = [...fileJobs.wishes, job];
     const started = jobOf(job);
     fileJobs.all = [started, ...fileJobs.all];
     return Promise.resolve(started);

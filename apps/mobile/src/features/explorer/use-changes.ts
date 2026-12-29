@@ -73,6 +73,7 @@ export function useFolderChanges(
   const { changes } = useExplorerOf(spot.deviceId);
   const mayChange = changes !== undefined;
   const mayWrite = mayChange && canWrite && place.can.includes('write');
+  const mayArrange = mayWrite && place.kind !== 'trash';
   const mayRemove = mayWrite || (mayChange && place.kind === 'trash');
   const actionsOn = useActionsOn(spot, place, { mayWrite, mayRemove });
 
@@ -97,11 +98,11 @@ export function useFolderChanges(
       icon: ListChecks,
       run: () => selection.choose([name]),
     };
-    return [choose, ...(mayWrite ? [rename] : []), ...actionsOn(one, () => undefined)];
+    return [choose, ...(mayArrange ? [rename] : []), ...actionsOn(one, () => undefined)];
   };
   return {
-    makeFolder: mayWrite ? () => void openSheet('entry-name-sheet', { at: spot }) : undefined,
-    mayPaste: mayWrite && place.kind !== 'trash',
+    makeFolder: mayArrange ? () => void openSheet('entry-name-sheet', { at: spot }) : undefined,
+    mayPaste: mayArrange,
     actions: actionsOn(allChosen, selection.clear),
     menuOf: mayChange ? menuOf : () => [],
   };
