@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal, Spoken, Text } from '@tsynapse/ui';
+import { Button, IconButton, Reveal, showToast, Spoken, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { XStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
@@ -9,7 +9,7 @@ import { pageEdge } from '@/components/page-column';
 import { useNow } from '@/time/use-now';
 
 import { useHiddenTroublesStore } from './hidden-troubles';
-import { troublesOf, type Trouble } from './phone-troubles';
+import { type PhoneTroubleKind, troublesOf, type Trouble } from './phone-troubles';
 import { runRepair } from './repairs';
 import { useOccasionalServiceState } from './service-state';
 
@@ -63,6 +63,16 @@ function Watched({ services }: { readonly services: BackgroundServices }) {
     if (state) keepOnly(troublesOf(state, now).map(({ kind }) => kind));
   }, [state, now, keepOnly]);
 
+  const putAway = (kind: PhoneTroubleKind) => {
+    if (kind !== 'codes') {
+      hide(kind);
+      return;
+    }
+    services.keepCodesHere();
+    showToast({ title: t`One-time codes stay on this phone` });
+    refresh();
+  };
+
   const troubles = state ? troublesOf(state, now) : [];
   const shown = troubles.filter(({ kind }) => !hidden.includes(kind));
   const [first] = shown;
@@ -79,7 +89,7 @@ function Watched({ services }: { readonly services: BackgroundServices }) {
               onChanged: refresh,
             })
           }
-          onHide={() => hide(first.kind)}
+          onHide={() => putAway(first.kind)}
         />
       ) : null}
     </Reveal>

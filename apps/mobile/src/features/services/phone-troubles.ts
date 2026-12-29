@@ -10,13 +10,14 @@ import {
   askRootAgain,
   goOnWithoutRoot,
   type Repair,
+  sendCodes,
   sendWaiting,
 } from './repairs';
 
 const longWait = 15 * 60_000;
 
 export type PhoneTroubleKind =
-  'access' | 'waiting' | 'messages' | 'root-refused' | 'root-gone' | 'battery';
+  'access' | 'codes' | 'waiting' | 'messages' | 'root-refused' | 'root-gone' | 'battery';
 
 export type Trouble = {
   readonly kind: PhoneTroubleKind;
@@ -55,6 +56,14 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       reason: t`Android does not let tsynapse read them.`,
       action: t`Allow access`,
       repair: allowAccess,
+    });
+  }
+  if (state.mirrorAllowed && state.missesOneTimeCodes) {
+    troubles.push({
+      kind: 'codes',
+      title: t`Android hides one-time codes on this phone`,
+      reason: t`Your other devices see only who sent them.`,
+      ...sendCodes(state.root),
     });
   }
   if (waiting > 0 && waitingSince !== null && now - waitingSince > longWait) {

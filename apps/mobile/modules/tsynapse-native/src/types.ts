@@ -32,6 +32,7 @@ export type ServiceState = {
   readonly waitingSince: number | null;
   readonly leftOut: readonly LeftOut[];
   readonly oneTimeCodesHidden: boolean;
+  readonly missesOneTimeCodes: boolean;
   readonly packageName: string;
   readonly root: RootState | null;
 };
@@ -104,6 +105,7 @@ export type BackgroundServices = {
   readonly openAppInfo: () => boolean;
   readonly askForUnrestrictedBattery: () => boolean;
   readonly sendWaiting: () => void;
+  readonly keepCodesHere: () => void;
 };
 
 export type PhoneUse = {

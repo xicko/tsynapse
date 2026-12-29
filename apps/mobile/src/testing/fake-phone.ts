@@ -41,6 +41,7 @@ const settled: ServiceState = {
   waitingSince: null,
   leftOut: [],
   oneTimeCodesHidden: false,
+  missesOneTimeCodes: false,
   packageName: 'com.example.tsynapse',
   root: null,
 };
@@ -67,6 +68,7 @@ const setUpWithRoot: Partial<ServiceState> = {
   mirrorAllowed: true,
   batteryUnrestricted: true,
   oneTimeCodesHidden: false,
+  missesOneTimeCodes: false,
 };
 
 const upToDate: AppUpdateState = {
@@ -295,6 +297,10 @@ export const tsynapseNative: TsynapseNative = {
     openAppInfo: () => open('app info'),
     askForUnrestrictedBattery: () => open('battery question'),
     sendWaiting: () => phone.calls.push('send'),
+    keepCodesHere: () => {
+      phone.calls.push('keep codes');
+      change({ missesOneTimeCodes: false });
+    },
   },
   tailscale: {
     readState: () => phone.tailnet,
@@ -350,6 +356,7 @@ export const tsynapseNative: TsynapseNative = {
     sendCodes: (sendsCodes) =>
       throughRoot(`codes ${sendsCodes ? 'on' : 'off'}`, {
         oneTimeCodesHidden: !sendsCodes,
+        missesOneTimeCodes: false,
         root: rootIs('on', { sendsCodes }),
       }),
     setUp: (step) => {

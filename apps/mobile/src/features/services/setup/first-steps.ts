@@ -3,7 +3,7 @@ import { tsynapseNative, type ServiceState } from 'tsynapse-native';
 
 import { storage, storageKeys } from '@/storage/storage';
 
-import { allowAccess, allowBattery, allowMessages, type Repair } from '../repairs';
+import { allowAccess, allowBattery, allowMessages, type Repair, sendCodes } from '../repairs';
 
 export type FirstStep = {
   readonly title: string;
@@ -14,7 +14,7 @@ export type FirstStep = {
   readonly isDone: (state: ServiceState) => boolean;
 };
 
-export const firstSteps: readonly FirstStep[] = [
+const firstSteps: readonly FirstStep[] = [
   {
     title: t`Show messages of your devices`,
     reason: t`Files that arrive, reminders and requests of agents appear as notifications.`,
@@ -39,10 +39,21 @@ export const firstSteps: readonly FirstStep[] = [
   },
 ];
 
+export function stepsFor(state: ServiceState): readonly FirstStep[] {
+  if (!state.missesOneTimeCodes) return firstSteps;
+  const codes: FirstStep = {
+    title: t`Send one-time codes`,
+    reason: t`Android hides them. Without this your other devices see only who sent them.`,
+    ...sendCodes(state.root),
+    isDone: ({ missesOneTimeCodes }) => !missesOneTimeCodes,
+  };
+  return [...firstSteps, codes];
+}
+
 export const mayUseRoot = ({ root }: ServiceState): boolean => root?.use === 'off';
 
 export const isSetUp = (state: ServiceState): boolean =>
-  !mayUseRoot(state) && firstSteps.every(({ isDone }) => isDone(state));
+  !mayUseRoot(state) && stepsFor(state).every(({ isDone }) => isDone(state));
 
 export const isPhoneToSetUp = () =>
   tsynapseNative.services !== null && storage.getBoolean(storageKeys.phoneSetUp) !== true;

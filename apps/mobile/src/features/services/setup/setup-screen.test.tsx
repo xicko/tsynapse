@@ -59,6 +59,18 @@ test('a new phone is led through the permissions once', async () => {
   expect((await openApp(hub, '/')).getPathname()).toBe('/devices');
 });
 
+test('a phone that hides one-time codes has a step more', async () => {
+  const codes = 'Send one-time codes';
+  change({ oneTimeCodesHidden: true, missesOneTimeCodes: true });
+  await openApp(hub, '/');
+  expect(await screen.findByLabelText(`${codes}: to do`)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Show how' })).toBeEnabled();
+  change({ oneTimeCodesHidden: false, missesOneTimeCodes: false });
+  await lookAgain();
+  expect(step(codes, 'done')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
+});
+
 test('all of it can wait', async () => {
   change(nothingAllowed);
   const app = await openApp(hub, '/');

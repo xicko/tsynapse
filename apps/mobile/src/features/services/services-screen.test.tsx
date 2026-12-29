@@ -107,6 +107,13 @@ test('one-time codes that Android hides come with a command on a phone without r
   expect(screen.queryByRole('switch', { name: 'Send one-time codes' })).toBeNull();
 });
 
+test('the command is open at once when codes are missed', async () => {
+  phone.state = { ...phone.state, oneTimeCodesHidden: true, missesOneTimeCodes: true };
+  open();
+  expect(await screen.findByRole('button', { name: 'One-time codes: Hidden' })).toBeExpanded();
+  expect(screen.getByRole('button', { name: 'Copy command' })).toBeOnTheScreen();
+});
+
 test('the connection service and its notices can be switched off', async () => {
   open();
   const notices = () => screen.queryByRole('switch', { name: 'Tell when it is lost' });

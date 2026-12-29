@@ -151,6 +151,8 @@ internal class Services(
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val receipts = Receipts(removals, schedule::deliver)
+  private val rootMemory = RootMemory(database)
+  private val oneTimeCodes = OneTimeCodes(context, areWanted = rootMemory::sendsCodes)
   private val delivery = OutboxDelivery(
     outbox = outbox,
     hub = hub,
@@ -160,7 +162,6 @@ internal class Services(
     pause = pause,
   )
   private val thisApp = AppOnPhone(context.packageName, Process.myUid())
-  private val rootMemory = RootMemory(database)
   private val rootShell = RootShell(scope, searchPath)
   private val root = RootAccess(rootShell, rootMemory)
   private val updateMemory = UpdateMemory(database)
@@ -169,7 +170,6 @@ internal class Services(
   private val announcements = AdbAnnouncements(context)
   private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow(AdbService.CONNECT))
 
-  private val oneTimeCodes = OneTimeCodes(context)
   private val phoneSetup = PhoneSetup(
     context = context,
     app = thisApp,

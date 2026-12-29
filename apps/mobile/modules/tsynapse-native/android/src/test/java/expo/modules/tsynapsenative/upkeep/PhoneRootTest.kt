@@ -103,6 +103,20 @@ class PhoneRootTest {
   }
 
   @Test
+  fun `codes that stay on this phone are no longer called missed, until somebody asks for them`() = runBlocking {
+    fun isMissed() = test.current.mirrorState.toMap()["missesOneTimeCodes"]
+    assertEquals(true, isMissed())
+    root.keepCodesHere()
+    assertEquals(false, isMissed())
+    test.startProcess()
+    assertEquals(false, isMissed())
+    agrees()
+    use()
+    root.sendCodes(true)
+    assertEquals(true, isMissed())
+  }
+
+  @Test
   fun `one-time codes follow their own switch`() = runBlocking {
     agrees()
     assertEquals(RootResult.REFUSED, root.sendCodes(false))

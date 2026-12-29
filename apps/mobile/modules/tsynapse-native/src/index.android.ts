@@ -53,6 +53,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   openAppInfo(): boolean;
   askForUnrestrictedBattery(): boolean;
   sendWaiting(): void;
+  keepCodesHere(): void;
   openTailscale(): boolean;
   connectTailscale(): void;
   connectTailscaleIfOff(): void;
@@ -220,6 +221,7 @@ export const tsynapseNative: TsynapseNative = {
     openAppInfo: () => android.openAppInfo(),
     askForUnrestrictedBattery: () => android.askForUnrestrictedBattery(),
     sendWaiting: () => android.sendWaiting(),
+    keepCodesHere: () => android.keepCodesHere(),
   },
   use: {
     tells: () => android.tellsUse(),

@@ -10,7 +10,7 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { lastTab } from '@/navigation/last-tab';
 
 import { useServiceState } from '../service-state';
-import { finishSetup, firstSteps, isSetUp, mayUseRoot } from './first-steps';
+import { finishSetup, isSetUp, mayUseRoot, stepsFor } from './first-steps';
 import { RootCard } from './root-card';
 import { StepCard } from './step-card';
 
@@ -28,8 +28,9 @@ type StepsProps = {
 
 function Steps({ services, state, onChanged }: StepsProps) {
   const [wasSetUp] = useState(() => isSetUp(state));
+  const [steps] = useState(() => stepsFor(state));
   if (wasSetUp) return <Leave />;
-  const next = firstSteps.find(({ isDone }) => !isDone(state));
+  const next = steps.find(({ isDone }) => !isDone(state));
   const offersRoot = mayUseRoot(state);
   const isDone = !next && !offersRoot;
   const goOn = () => {
@@ -45,7 +46,7 @@ function Steps({ services, state, onChanged }: StepsProps) {
         {tsynapseNative.root && state.root ? (
           <RootCard phoneRoot={tsynapseNative.root} root={state.root} />
         ) : null}
-        {firstSteps.map((step) => (
+        {steps.map((step) => (
           <StepCard
             key={step.title}
             step={step}

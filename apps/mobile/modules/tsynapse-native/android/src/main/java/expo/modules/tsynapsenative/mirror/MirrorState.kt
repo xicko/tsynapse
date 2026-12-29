@@ -24,6 +24,7 @@ internal class MirrorState(
       )
     },
     "oneTimeCodesHidden" to codes.areHidden,
+    "missesOneTimeCodes" to codes.areMissed,
   )
 }
 

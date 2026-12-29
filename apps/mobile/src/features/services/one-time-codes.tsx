@@ -1,17 +1,17 @@
 import { t } from '@lingui/core/macro';
-import { codeStyle, Group, Reveal, Spoken, SwitchRow, Text } from '@tsynapse/ui';
+import { Group, Reveal, Spoken, SwitchRow } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative, type PhoneRoot, type ServiceState } from 'tsynapse-native';
 
-import { CopyRow } from '@/components/copy-button';
-
+import { CodesCommand } from './codes-command';
 import { rootIsOn, useCodesSwitch } from './root/use-root';
 import { Hint, StatusRow } from './service-rows';
 
-function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
-  const [showsCommand, setShowsCommand] = useState(false);
-  const command = `adb shell cmd appops set ${packageName} RECEIVE_SENSITIVE_NOTIFICATIONS allow`;
+type HiddenCodesProps = Pick<ServiceState, 'packageName' | 'missesOneTimeCodes'>;
+
+function HiddenCodes({ packageName, missesOneTimeCodes }: HiddenCodesProps) {
+  const [showsCommand, setShowsCommand] = useState(missesOneTimeCodes);
   return (
     <YStack gap="$2">
       <Group>
@@ -28,13 +28,7 @@ function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
       <Reveal open={showsCommand} inGap="$2">
         <YStack gap="$2">
           <Hint>{t`Android hides one-time codes. The hub gets only the sender.`}</Hint>
-          <Hint>{t`Run this once on a computer that is connected over ADB:`}</Hint>
-          <Text px="$4" fontSize="$2" select="text" style={codeStyle}>
-            {command}
-          </Text>
-          <Group>
-            <CopyRow label={t`Copy command`} text={command} />
-          </Group>
+          <CodesCommand packageName={packageName} />
         </YStack>
       </Reveal>
     </YStack>
@@ -74,7 +68,7 @@ export function OneTimeCodes({ state }: { readonly state: ServiceState }) {
       {tsynapseNative.root && sends !== null ? (
         <CodesSwitch root={tsynapseNative.root} sends={sends} />
       ) : null}
-      {hides ? <HiddenCodes packageName={state.packageName} /> : null}
+      {hides ? <HiddenCodes {...state} /> : null}
     </>
   );
 }

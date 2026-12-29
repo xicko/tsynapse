@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { focusManager } from '@tanstack/react-query';
+import { router } from 'expo-router';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
@@ -60,6 +61,56 @@ test('shows the most important one and counts the others', async () => {
   expect(await screen.findByText(noAccess)).toBeOnTheScreen();
   expect(screen.getByText(/And 2 more under Background services\.$/)).toBeOnTheScreen();
   expect(cards()).toHaveLength(1);
+});
+
+describe('one-time codes that Android hides', () => {
+  const title = 'Android hides one-time codes on this phone';
+  const misses = { oneTimeCodesHidden: true, missesOneTimeCodes: true };
+
+  test('come with one press while root is on', async () => {
+    phone.state = { ...phone.state, ...misses, root: rootIs('on') };
+    open();
+    expect(await screen.findByText(title)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Allow it' }));
+    await waitFor(() => expect(screen.queryByText(title)).not.toBeOnTheScreen());
+    expect(phone.rootCalls).toEqual(['codes on']);
+  });
+
+  test('come with one press on a phone whose root was never asked', async () => {
+    phone.state = { ...phone.state, ...misses, root: rootIs('off') };
+    open();
+    fireEvent.press(await screen.findByRole('button', { name: 'Use root' }));
+    await waitFor(() => expect(screen.queryByText(title)).not.toBeOnTheScreen());
+    expect(phone.rootCalls).toEqual(['turn on']);
+  });
+
+  test.each([
+    ['without root', null],
+    ['when root said no', rootIs('on')],
+  ])('lead to the way over a computer %s', async (_, root) => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => undefined);
+    phone.root = () => Promise.resolve('refused');
+    phone.state = { ...phone.state, ...misses, root };
+    open();
+    fireEvent.press(await screen.findByRole('button', { name: root ? 'Allow it' : 'Show how' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/services'));
+    push.mockRestore();
+  });
+
+  test('can stay on the phone, and then no other device speaks of them', async () => {
+    phone.state = { ...phone.state, ...misses };
+    open();
+    fireEvent.press(await screen.findByRole('button', { name: `Hide: ${title}` }));
+    await waitFor(() => expect(screen.queryByText(title)).not.toBeOnTheScreen());
+    expect(phone.calls).toEqual(['keep codes']);
+  });
+
+  test('say nothing on a phone where none arrive', async () => {
+    phone.state = { ...phone.state, oneTimeCodesHidden: true };
+    open();
+    await comeBack();
+    expect(cards()).toHaveLength(0);
+  });
 });
 
 test('stays hidden until the same trouble comes back', async () => {

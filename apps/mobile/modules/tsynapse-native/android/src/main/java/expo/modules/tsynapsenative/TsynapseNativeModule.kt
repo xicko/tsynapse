@@ -107,6 +107,7 @@ class TsynapseNativeModule : Module() {
     Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }
 
     Function("sendWaiting") { services.mirror.sendNow() }
+    Function("keepCodesHere") { services.phoneRoot.keepCodesHere() }
 
     Function("openTailscale") { services.tailscale.open() }
     Function("connectTailscale") { services.tailnet.connect() }

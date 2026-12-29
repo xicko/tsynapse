@@ -3177,6 +3177,7 @@ msgstr "Session-д зөвшөөрөх"
 
 #: apps/mobile/src/features/agents/steering/settings.ts
 #: apps/mobile/src/features/services/phone-troubles.ts
+#: apps/mobile/src/features/services/repairs.ts
 #: apps/mobile/src/features/services/setup/first-steps.ts
 msgid "Allow it"
 msgstr "Зөвшөөрөх"
@@ -3482,9 +3483,19 @@ msgstr "Android tsynapse-д мэдэгдэл харуулахыг зөвшөөр
 msgid "Android gets English now"
 msgstr "Android одоо англи хэлний багцыг татаж байна"
 
+#: apps/mobile/src/features/services/phone-troubles.ts
+#, fuzzy
+msgid "Android hides one-time codes on this phone"
+msgstr "Android энэ утсан дээр нэг удаагийн кодыг нууж байна"
+
 #: apps/mobile/src/features/services/one-time-codes.tsx
 msgid "Android hides one-time codes. The hub gets only the sender."
 msgstr "Android нэг удаагийн кодыг нуудаг. Хаб зөвхөн илгээгчийн мэдээллийг авна."
+
+#: apps/mobile/src/features/services/setup/first-steps.ts
+#, fuzzy
+msgid "Android hides them. Without this your other devices see only who sent them."
+msgstr "Android тэдгээрийг нуудаг. Үүнгүйгээр бусад төхөөрөмж тань зөвхөн хэн илгээснийг харна."
 
 #: apps/mobile/src/features/clipboard/send-tile-row.tsx
 msgid "Android lets you add it yourself"
@@ -5194,6 +5205,11 @@ msgstr "Код {exitCode}"
 msgid "Code with the address of the hub"
 msgstr "Хабын хаягтай код"
 
+#: apps/mobile/src/features/services/codes-command.tsx
+#, fuzzy
+msgid "Codes still hidden after that? Restart the phone."
+msgstr "Дараа нь ч код нуугдсаар байна уу? Утсаа унтрааж асаана уу."
+
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 msgid "Codes, passwords and news about money are left out."
 msgstr "Код, нууц үг, санхүүгийн мэдэгдлийг оруулдаггүй."
@@ -5755,7 +5771,7 @@ msgstr "Текстээр хуулах"
 msgid "Copy code"
 msgstr "Кодыг хуулах"
 
-#: apps/mobile/src/features/services/one-time-codes.tsx
+#: apps/mobile/src/features/services/codes-command.tsx
 msgid "Copy command"
 msgstr "Command хуулах"
 
@@ -12964,6 +12980,7 @@ msgstr "Нэг удаагийн код"
 msgid "One-time codes reach the hub now"
 msgstr "Нэг удаагийн код одоо хабад хүрнэ"
 
+#: apps/mobile/src/features/services/phone-trouble.tsx
 #: apps/mobile/src/features/services/root/use-root.ts
 msgid "One-time codes stay on this phone"
 msgstr "Нэг удаагийн код энэ утсандаа үлдэнэ"
@@ -15112,7 +15129,7 @@ msgstr "Тэнд энэ command-ыг ажиллуулна уу. Утсыг ун�
 msgid "Run this on the computer and log in there. New sessions can use it then."
 msgstr "Үүнийг компьютер дээр ажиллуулаад, тэндээ нэвтэрнэ үү. Дараа нь шинэ session-ууд ашиглаж чадна."
 
-#: apps/mobile/src/features/services/one-time-codes.tsx
+#: apps/mobile/src/features/services/codes-command.tsx
 msgid "Run this once on a computer that is connected over ADB:"
 msgstr "ADB-гээр холбогдсон компьютер дээр үүнийг нэг удаа ажиллуулна уу:"
 
@@ -15263,6 +15280,10 @@ msgstr "{name}-г өөр газар хадгалах"
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
+
+#: apps/mobile/src/features/agents/sessions/use-export-item.ts
+#~ msgid "Save as Markdown"
+#~ msgstr "Markdown болгож хадгалах"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
@@ -15664,6 +15685,7 @@ msgid "Send one now. The others follow, one after each turn."
 msgstr "Одоо нэгийг илгээвэл үлдсэн нь ээлж бүрийн дараа нэг нэгээр явна."
 
 #: apps/mobile/src/features/services/one-time-codes.tsx
+#: apps/mobile/src/features/services/setup/first-steps.ts
 msgid "Send one-time codes"
 msgstr "Нэг удаагийн код илгээх"
 
@@ -16039,6 +16061,11 @@ msgstr "Агентуудын хийсэн бүхнийг харуулах"
 #: apps/mobile/src/features/files/order-choice.tsx
 msgid "Show first"
 msgstr "Эхэнд харуулах"
+
+#: apps/mobile/src/features/services/repairs.ts
+#, fuzzy
+msgid "Show how"
+msgstr "Яаж хийхийг харах"
 
 #: apps/mobile/src/features/files/view/zoom-picture.web.tsx
 msgid "Show in its own size"
@@ -20613,6 +20640,7 @@ msgstr "{name}-д мобайл дата ашиглах"
 msgid "Use only one of ntfy and Bark, or each message comes twice."
 msgstr "ntfy, Bark хоёрын зөвхөн нэгийг ашиглана уу. Үгүй бол мэдэгдэл бүр хоёр удаа ирнэ."
 
+#: apps/mobile/src/features/services/repairs.ts
 #: apps/mobile/src/features/services/root/root-section.tsx
 #: apps/mobile/src/features/services/setup/root-card.tsx
 msgid "Use root"
@@ -22430,6 +22458,11 @@ msgstr "Бусад төхөөрөмж тань мессежийг уншиж ч�
 #: apps/mobile/src/explained/facts.ts
 msgid "Your other devices choose the folders, and only inside of your home folder."
 msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер доторх фолдеруудыг сонгож болно."
+
+#: apps/mobile/src/features/services/phone-troubles.ts
+#, fuzzy
+msgid "Your other devices see only who sent them."
+msgstr "Бусад төхөөрөмж тань зөвхөн хэн илгээснийг харна."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"

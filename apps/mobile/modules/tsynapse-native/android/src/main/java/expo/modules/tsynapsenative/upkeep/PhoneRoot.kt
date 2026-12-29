@@ -60,6 +60,10 @@ internal class PhoneRoot(
     }
   }
 
+  fun keepCodesHere() {
+    memory.sendsCodes = false
+  }
+
   fun state(): Map<String, Any?>? {
     val use = access.use
     if (use == RootUse.OFF && !access.isAvailable) return null
