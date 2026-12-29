@@ -244,8 +244,19 @@ func addressAmong(spots []spot, group []int, member int) (netip.Addr, bool) {
 	return homes[max(shared, 0)].address, true
 }
 
-func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, spots []spot, settled map[string]settledPlace, now time.Time) (moved []string, err error) {
-	var left []string
+func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, spots []spot, settled map[string]settledPlace, now time.Time) (changed []string, err error) {
+	left, err := s.forgetPlaces(ctx, rows, spots, settled, now)
+	if err != nil {
+		return nil, err
+	}
+	moved, err := s.storePlaces(ctx, rows, settled, now)
+	if err != nil {
+		return nil, err
+	}
+	return append(moved, left...), nil
+}
+
+func (s *Service) forgetPlaces(ctx context.Context, rows []store.ListDevicesRow, spots []spot, settled map[string]settledPlace, now time.Time) (left []string, err error) {
 	for _, found := range spots {
 		if _, isSettled := settled[found.deviceID]; !isSettled && found.stored && found.online {
 			left = append(left, found.deviceID)
@@ -267,6 +278,10 @@ func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, s
 	if err := s.queries.ForgetPlaces(ctx, store.ForgetPlacesParams{Ids: left, ForgottenAt: now.Add(-placeMemory)}); err != nil {
 		return nil, fmt.Errorf("forget where devices were: %w", err)
 	}
+	return left, nil
+}
+
+func (s *Service) storePlaces(ctx context.Context, rows []store.ListDevicesRow, settled map[string]settledPlace, now time.Time) (moved []string, err error) {
 	for _, row := range rows {
 		place, isSettled := settled[row.Device.ID]
 		if !isSettled {
@@ -283,7 +298,7 @@ func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, s
 		}
 		moved = append(moved, row.Device.ID)
 	}
-	return append(moved, left...), nil
+	return moved, nil
 }
 
 func lastThere(row store.ListDevicesRow, now time.Time) time.Time {
