@@ -950,6 +950,10 @@ msgstr "{deviceName} энэ мэдэгдлийг харуулахаа больс
 msgid "{deviceName} got it, but did not say how it ended. Check the chat before you send it again."
 msgstr "{deviceName} хүлээж авсан ч үр дүнг мэдээлсэнгүй. Дахин илгээхээсээ өмнө чатаа шалгана уу."
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "{deviceName} may do this until {time}"
+msgstr "{deviceName}: {time} хүртэл зөвшөөрөлтэй"
+
 #: apps/mobile/src/features/notifications/answer-words.ts
 msgid "{deviceName} shows something else in its place now. Look at the newest message."
 msgstr "{deviceName} одоо оронд нь өөр зүйл харуулж байна. Хамгийн сүүлийн мессежийг харна уу."
@@ -3327,6 +3331,10 @@ msgstr "Утсан дээрээ {itsPage} дотор зөвшөөрнө үү. Э
 #: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Allow it only if you started this on that computer just now. It counts once."
 msgstr "Үүнийг тэр компьютер дээр дөнгөж сая өөрөө эхлүүлсэн бол л зөвшөөрнө үү. Нэг удаа л хүчинтэй."
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Allow it only if you started this on that computer just now. You can end it on the page Security."
+msgstr "Үүнийг тэр компьютер дээр яг одоо өөрөө эхлүүлсэн бол л зөвшөөрнө үү. Аюулгүй байдал хуудсан дээр дуусгаж болно."
 
 #: apps/mobile/src/features/nodes/capabilities.ts
 msgid "Allow it under {itsPage}."
@@ -6021,11 +6029,6 @@ msgstr "Саналыг хуулах"
 msgid "Copy output"
 msgstr "Гаралтыг хуулах"
 
-#: apps/mobile/src/features/explorer/entry-sheet.tsx
-#, fuzzy
-#~ msgid "Copy path"
-#~ msgstr "Замыг хуулах"
-
 #: apps/mobile/src/features/clipboard/send-tile-row.tsx
 msgid "Copy something, pull them down and press “Send what I copied”."
 msgstr "Ямар нэг зүйл хуулаад шуурхай тохиргоог доош татаж, “Хуулснаа илгээх” товчийг дарна уу."
@@ -7558,6 +7561,10 @@ msgstr "{name}-г дуусгах уу?"
 #: apps/mobile/src/features/devices/running/end-program.ts
 msgid "End by force"
 msgstr "Хүчээр дуусгах"
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "End it now"
+msgstr "Одоо дуусгах"
 
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/sessions/end-agent.tsx
@@ -9293,6 +9300,10 @@ msgstr "Энэ нь утсан дээрх бүхнийг, бусад апп бо
 msgid "It can delete, send and change whatever you can on {computer}, also because of a text that it reads."
 msgstr "{computer} дээр таны устгаж, илгээж, өөрчилж чадах бүхнийг хийж чадна. Уншсан бичвэрээсээ болж ч ингэж магадгүй."
 
+#: apps/mobile/src/features/explorer/locked-file.tsx
+msgid "It can hold a key or a login. An approval counts for one hour, for every file of that computer."
+msgstr "Энэ файлд түлхүүр эсвэл нэвтрэлт байж болно. Зөвшөөрөл нэг цаг хүчинтэй бөгөөд тэр компьютерийн бүх файлд хамаарна."
+
 #: apps/mobile/src/features/agents/hand-over/hand-over-sheet.tsx
 msgid "It can never do more than the session that stopped."
 msgstr "Эрх нь зогссон session-ийн эрхээс хэтрэхгүй."
@@ -9379,6 +9390,10 @@ msgstr "Бүх газраас хайж чадсангүй."
 #: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "It counts after 3 minutes away from your Wi-Fi."
 msgstr "Таны Wi-Fi сүлжээнээс салснаас хойш 3 минутын дараа тооцно."
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "It counts until {time}."
+msgstr "{time} хүртэл хүчинтэй."
 
 #: apps/mobile/src/features/agents/approvals/kept-bar.tsx
 msgid "It counts until {until}, and then for this session."
@@ -18160,6 +18175,10 @@ msgstr "Апп нэг өдрийн дотор дахин оролдоно."
 msgid "The app was closed. What you said is still here."
 msgstr "Апп хаагдсан. Таны хэлсэн зүйл хэвээрээ байна."
 
+#: apps/mobile/src/features/consents/consent-queries.ts
+msgid "The approval still counts"
+msgstr "Зөвшөөрөл хүчинтэй хэвээр байна"
+
 #: apps/mobile/src/features/settings/backups/backups-row.tsx
 msgid "the backups"
 msgstr "нөөцлөлт"
@@ -18331,6 +18350,10 @@ msgstr "Файл энэ утсанд байхгүй болсон."
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "The file is there, but this account may not run it. Check its permissions."
 msgstr "Файл байгаа ч энэ хэрэглэгч ажиллуулах эрхгүй. Файлын эрхийг шалгана уу."
+
+#: apps/mobile/src/features/explorer/locked-file.tsx
+msgid "The file stays closed"
+msgstr "Файл хаалттай хэвээр байна"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "The files are as they were before, apart from those that stay."
@@ -19623,6 +19646,10 @@ msgstr "Энэ апп: {own}"
 #: apps/mobile/src/features/settings/about/app-version.tsx
 msgid "This app: version not known"
 msgstr "Энэ апп: хувилбар нь мэдэгдэхгүй"
+
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "This approval has ended."
+msgstr "Энэ зөвшөөрөл дууссан."
 
 #: apps/mobile/src/features/settings/this-device/this-device.ts
 msgid "This browser"
@@ -23238,6 +23265,10 @@ msgstr "Бусад төхөөрөмж тань зөвхөн хэн илгээс�
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"
 msgstr "Таны өөрийн өөрчлөлт ч буцаж магадгүй"
+
+#: apps/mobile/src/features/explorer/locked-file.tsx
+msgid "Your phone has to approve this file"
+msgstr "Энэ файлыг таны утас зөвшөөрөх ёстой"
 
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "Your phone has to approve this terminal"

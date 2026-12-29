@@ -245,3 +245,23 @@ test('a picture opens large, and a file without a view shows its facts', async (
   await press(/^rose\.jpg/);
   expect(await row('Show rose.jpg large')).toBeOnTheScreen();
 });
+
+test('a key of another computer stays closed until the phone approves', async () => {
+  const locked: ExplorerDetails = { ...file('id_ed25519'), folder: '/home/ada', needsPhone: true };
+  offerFolders({ '': [file('id_ed25519')] });
+  let isLocked = true;
+  hub.answer('get', '/explorer/entry', () => ({ ...locked, needsPhone: isLocked }));
+  hub.answer('post', '/explorer/permissions', () => {
+    isLocked = false;
+    return undefined;
+  });
+  await openApp(hub, pageOf());
+  await press(/^id_ed25519/);
+  expect(await screen.findByText('Your phone has to approve this file')).toBeOnTheScreen();
+  await press('Ask the phone');
+  await waitFor(() =>
+    expect(screen.queryByText('Your phone has to approve this file')).not.toBeOnTheScreen(),
+  );
+  const [asked] = hub.requests.filter(({ path }) => path === '/explorer/permissions');
+  expect(asked?.body).toEqual({ deviceId: 'laptop' });
+});

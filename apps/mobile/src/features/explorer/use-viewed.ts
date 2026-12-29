@@ -11,9 +11,9 @@ import { keyOf, type Spot } from './spot';
 export function useViewed(spot: Spot, entry: EntryDetails): Viewed | undefined {
   const hubAddress = useHubAddress();
   const { content } = useExplorerOf(spot.deviceId);
-  const { name, kind, leadsTo, sizeBytes = 0, changedAt } = entry;
+  const { name, kind, leadsTo, sizeBytes = 0, changedAt, needsPhone } = entry;
   const isFile = kind === 'file' || leadsTo === 'file';
-  const viewKind = isFile && sizeBytes > 0 ? viewKindByName(name) : undefined;
+  const viewKind = isFile && !needsPhone && sizeBytes > 0 ? viewKindByName(name) : undefined;
   const thumbnail = useThumbnail(spot, entry);
   const { data: address } = useQuery({
     queryKey: explorerKeys.address(spot, hubAddress),

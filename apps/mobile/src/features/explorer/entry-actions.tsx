@@ -68,7 +68,7 @@ export function EntryActions({ spot, entry, sheetId }: EntryActionsProps) {
   const query = useNodes();
   useTellMissing(query, t`computers`);
   const { content } = useExplorerOf(spot.deviceId);
-  const { name, folder, sizeBytes, changedAt } = entry;
+  const { name, folder, sizeBytes, changedAt, needsPhone } = entry;
   const isFolder = opensAsFolder(entry);
   const node = query.data?.find(({ id }) => id === spot.deviceId);
   const path = folder === undefined ? undefined : pathOn(folder, name);
@@ -82,7 +82,7 @@ export function EntryActions({ spot, entry, sheetId }: EntryActionsProps) {
   };
   return (
     <YStack gap="$2">
-      {save && from && !isFolder ? (
+      {save && from && !isFolder && !needsPhone ? (
         <WideButton look="primary" icon={Download} onPress={download}>
           {t`Download`}
         </WideButton>

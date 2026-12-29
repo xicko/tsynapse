@@ -41,6 +41,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /devices/{deviceId}/access': 'question',
   'DELETE /clips/pins/{pinId}': 'undo',
   'DELETE /clips/{clipId}': 'undo',
+  'DELETE /consents/{consentId}': { unasked: 'The computer can ask the phone again' },
   'DELETE /devices/{deviceId}/bark': 'question',
   'DELETE /devices/{deviceId}/packages': 'question',
   'DELETE /devices/{deviceId}/push-tokens/{provider}': { unasked: 'The app sends it again' },

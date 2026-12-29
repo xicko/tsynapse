@@ -74,3 +74,15 @@ test('a request that is over has no buttons', async () => {
   ).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
 });
+
+test('an approval that lasts can be ended', async () => {
+  const lasting = { lastsSeconds: 3_600, detail: '', decidedBy: 'Pixel', expiresAt: at(42) };
+  await show({ ...lasting, state: 'allowed' });
+  expect(screen.getByText(/^It counts until /)).toBeOnTheScreen();
+  hub.answer('delete', '/consents/{consentId}', () => {
+    hub.answer('get', '/consents/{consentId}', { ...asked, ...lasting, state: 'over' });
+    return undefined;
+  });
+  fireEvent.press(screen.getByRole('button', { name: 'End it now' }));
+  expect(await screen.findByText('This approval has ended.')).toBeOnTheScreen();
+});

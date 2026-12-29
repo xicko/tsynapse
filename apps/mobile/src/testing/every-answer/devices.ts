@@ -272,7 +272,21 @@ export const deviceAnswers = {
     because: 'phone',
     items: [{ deviceId: 'phone', name: 'phone' }],
   },
-  '/consents': { items: [consent] },
+  '/consents': {
+    items: [
+      consent,
+      {
+        ...consent,
+        id: idOf(2),
+        says: 'Change files on server and on its servers for one hour',
+        detail: '',
+        state: 'allowed',
+        lastsSeconds: 3_600,
+        decidedBy: 'Pixel',
+        expiresAt: at(42),
+      },
+    ],
+  },
   '/consents/{consentId}': consent,
   '/nodes': { items: nodes },
   '/nodes/{nodeId}/disk-history': {

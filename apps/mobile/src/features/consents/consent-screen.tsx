@@ -21,7 +21,10 @@ import { failureMessage } from '@/hub/failure';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 
-import { useConsent, useDecideConsent } from './consent-queries';
+import { clockTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
+import { useConsent, useDecideConsent, useEndConsent } from './consent-queries';
 
 const focusable = Platform.OS === 'web' ? { tabIndex: 0 as const } : {};
 
@@ -34,6 +37,8 @@ function outcomeOf({ state, decidedBy }: Consent): string {
       return decidedBy ? t`Denied on ${decidedBy}` : t`Denied`;
     case 'expired':
       return t`Nobody answered in time. The computer can ask again.`;
+    case 'over':
+      return t`This approval has ended.`;
     case 'waiting':
       return '';
   }
@@ -98,6 +103,19 @@ function ConsentBar({
   );
 }
 
+function EndNow({ consent }: { readonly consent: Consent }) {
+  const now = useNow();
+  const { mutate, isPending } = useEndConsent(consent.id);
+  return (
+    <YStack gap="$2">
+      <Text color="$textMuted">{t`It counts until ${{ time: clockTime(consent.expiresAt, now) }}.`}</Text>
+      <Button icon={X} busy={isPending} disabled={isPending} onPress={() => mutate()}>
+        {t`End it now`}
+      </Button>
+    </YStack>
+  );
+}
+
 function ConsentPage({ consent }: { readonly consent: Consent }) {
   const { reachedEnd, scroller, endMarker } = useReadToEnd();
   return (
@@ -137,7 +155,9 @@ function ConsentPage({ consent }: { readonly consent: Consent }) {
             </YStack>
           ) : null}
           <Text color="$textMuted">
-            {t`Allow it only if you started this on that computer just now. It counts once.`}
+            {consent.lastsSeconds
+              ? t`Allow it only if you started this on that computer just now. You can end it on the page Security.`
+              : t`Allow it only if you started this on that computer just now. It counts once.`}
           </Text>
         </YStack>
         <View {...endMarker} />
@@ -150,6 +170,7 @@ function ConsentPage({ consent }: { readonly consent: Consent }) {
             <Text fontWeight="600">{outcomeOf(consent)}</Text>
           </Spoken>
         )}
+        {consent.lastsSeconds && consent.state === 'allowed' ? <EndNow consent={consent} /> : null}
       </BottomBar>
     </PageWithBar>
   );

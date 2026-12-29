@@ -16,6 +16,7 @@ import { OpenViewedElsewhere } from '../files/view/open-elsewhere';
 import { EntryActions } from './entry-actions';
 import { sizeOf } from './entry-text';
 import { useEntry } from './explorer-queries';
+import { LockedFile } from './locked-file';
 import type { EntryDetails } from './provider';
 import { opensAsFolder, type Spot } from './spot';
 import { useViewed } from './use-viewed';
@@ -50,6 +51,7 @@ function Details({ spot, entry, onOpen }: DetailsProps) {
           onPress={() => void SheetManager.hide(sheetId).then(onOpen)}
         >{t`Open the folder`}</Button>
       ) : null}
+      {entry.needsPhone ? <LockedFile deviceId={spot.deviceId} /> : null}
       {viewed ? (
         <>
           <ContentView viewed={viewed} inRow={false} onReadHere={undefined} />

@@ -115,14 +115,14 @@ A program on a computer has the login of its owner at the hub. So the hub lets i
 - **An agent on another computer,** also one on a schedule, in a rule, or for the repair of a pull request. On its own computer it needs the phone for a looser policy than the usual one, and for a manager. (`TestAnAgentOnAnotherComputerNeedsThePhone`, `TestAScheduledAgentNeedsThePhone`, `TestARuleThatStartsAnAgentNeedsThePhone`, `TestARepairByItselfNeedsThePhone`)
 - **A looser policy** of a session or of new agents. (`TestALooserPolicyNeedsThePhone`, `TestALooserPolicyForNewAgentsNeedsThePhone`)
 - **`CLAUDE.md` and `AGENTS.md` on another computer.** (`TestInstructionsOnAnotherComputerNeedThePhone`)
-- **A synced folder,** and each computer or place that is added to one. The phone shows every computer that then holds it, and where. (`TestASyncedFolderNeedsThePhone`, `TestAYesForOneFolderCountsForNoOther`)
-- **A file of another computer that can hold a key or a login:** everything hidden, `AppData`, `Library`, and names such as `id_ed25519`, `*.pem` or `*.kdbx`. The computer looks at the real path, after all links. It is a list of known names and not a wall. Every other file can be requested without it. (`TestAKeyThatIsRequestedNeedsThePhone`, `TestAFileThatCanHoldAKeyIsNotSentUnasked`, `TestKeysAndLoginsArePrivate`)
+- **Changing files on another computer or on a server** in the file explorer, and opening files there that can hold a key or a login. This is the one approval that counts for an hour, because nobody approves each copy. It counts for one computer that asks and one that has the files. (`TestFilesOfAnotherComputerNeedThePhone`, `TestFilesOnAServerNeedThePhone`)
+- **A server among the places of a computer,** when it is added or changed, or when another computer lets it connect. (`TestOneYesCoversTheStepsToAServer`)
 
 How the phone is asked:
 
 - **It shows the whole request,** such as the task of the agent, its folder and the conversation that it goes on with, and which computer asks. It can allow it after its end was on the screen. (`TestAPhoneAllowsExactlyWhatWasAskedForOnce`, `TestThePhoneReadsWhichConversationGoesOn`)
 - **An approval counts once,** for exactly the same request of the same computer, within 2 minutes. A request ends after 10 minutes, and a denial holds until then. (`TestARequestAndItsApprovalEnd`, `TestANoEndsTheRequest`)
-- **No approval comes from a phone that tsynapse controls** from another device, until a minute after that ends. A program could press **Allow** there. (`TestAPhoneUnderRemoteControlAllowsNothing`)
+- **An approval that lasts says so on the phone** and stands on the Security page, where every device of the owner can end it. A job that runs by then goes on until somebody stops it. (`TestAnApprovalThatLastsCountsUntilItEnds`)
 - **A computer cannot fill the phone.** After six requests without an approval it waits. (`TestAComputerCannotFillThePhone`)
 
 Open to every device with a login: denying, stopping, deleting, reading, a message to a session, a stricter policy, and running a command or an agent that a phone approved before. A test holds a list of every route that changes something, and a new one fails until somebody decides. (`TestEveryChangeIsWeighedForThePhone`)

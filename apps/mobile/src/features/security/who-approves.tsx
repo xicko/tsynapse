@@ -4,8 +4,10 @@ import { Group, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
-import { useWaitingConsents } from '@/features/consents/consent-queries';
-import { useApproversQuery } from '@/features/approvers/use-approvers';
+import { useOpenConsents } from '@/features/consents/consent-queries';
+import { useApprovers } from '@/features/approvers/use-approvers';
+import { clockTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
 import { useTellMissing } from '@/queries/missing-parts';
 
@@ -20,17 +22,20 @@ function inWords({ because, items, refusal }: Approvers, computersMay: boolean):
 }
 
 function AskedByComputers() {
-  const query = useWaitingConsents();
-  useTellMissing(query, t`requests of computers`);
-  const items = query.data?.items ?? [];
+  const now = useNow();
+  const items = useOpenConsents().data?.items ?? [];
   if (items.length === 0) return null;
   return (
     <Group>
-      {items.map(({ id, says, deviceName }) => (
+      {items.map(({ id, says, deviceName, state, expiresAt }) => (
         <Row
           key={id}
           title={says}
-          detail={t`Asked by ${deviceName}`}
+          detail={
+            state === 'allowed'
+              ? t`${deviceName} may do this until ${{ time: clockTime(expiresAt, now) }}`
+              : t`Asked by ${deviceName}`
+          }
           icon="computer"
           onPress={() =>
             router.push({ pathname: '/consents/[consentId]', params: { consentId: id } })
