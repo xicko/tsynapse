@@ -5,10 +5,7 @@ import type { ReactNode } from 'react';
 import { useShownItem } from '@/navigation/details/shown-item';
 import { SidePanel } from '@/navigation/side-panel/side-panel';
 
-import { ChangesPage } from '../changes/changes-screen';
-import { PagePage } from '../pages/page-screen';
-
-import { TerminalBeside } from './terminal-beside';
+import { ChangesPage, PagePage, TerminalBeside } from './beside-pages';
 
 type AgentBesideProps = { readonly sessionId: string; readonly children: ReactNode };
 

@@ -3,15 +3,17 @@ import { Swap } from '@tsynapse/ui';
 import { useAddressHere } from '@/navigation/details/side';
 
 import { sequenceOf } from '../agent-routes';
-import { ApprovalPage } from '../approvals/approval-screen';
 import { AgentBeside } from '../beside/agent-beside';
-import { ConversationPage } from '../conversations/conversation-screen';
-import { HelperPage } from '../helpers/helper-screen';
 import { useShownAgents } from '../overview/use-shown-agents';
-import { ProjectPage } from '../projects/project-screen';
-import { PullPage } from '../pulls/pull-screen';
-import { PullsPage } from '../pulls/pulls-screen';
-import { SessionPage } from '../sessions/session-screen';
+import {
+  ApprovalPage,
+  ConversationPage,
+  HelperPage,
+  ProjectPage,
+  PullPage,
+  PullsPage,
+  SessionPage,
+} from './detail-pages';
 
 type DetailsProps = { readonly shown: string; readonly requestId: string | undefined };
 

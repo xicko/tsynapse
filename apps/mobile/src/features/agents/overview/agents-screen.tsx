@@ -17,23 +17,25 @@ import { useFitsTwo } from '@/navigation/details/use-list-width';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { canDivide } from '@/navigation/split/can-divide';
 
-import { AccountsScreen } from '../accounts/accounts-screen';
 import { startHref, type PartOfAgents } from '../agent-routes';
 import { useToReview } from '../artifacts/artifact-queries';
-import { ArtifactsScreen } from '../artifacts/artifacts-screen';
-import { LoadScreen } from '../load/load-screen';
-import { ArchivedSessions } from '../organize/archived-sessions';
-import { HiddenProjects } from '../projects/hidden-projects';
 import { AgentSides } from '../sides/agent-sides';
 import { leaveActiveSide, useTellAddress } from '../sides/shown-sides';
 import { sidesIn } from '../sides/sides';
 import { useShownWhenNarrow } from '../sides/use-shown-when-narrow';
 import { useOpenTodos } from '../todos/todo-queries';
-import { TodosScreen } from '../todos/todos-screen';
-import { UnpushedScreen } from '../unpushed/unpushed-screen';
 
 import { AgentsTab } from './agents-tab';
 import { overviewPage, useTellPart } from './part-on-screen';
+import {
+  AccountsScreen,
+  ArchivedSessions,
+  ArtifactsScreen,
+  HiddenProjects,
+  LoadScreen,
+  TodosScreen,
+  UnpushedScreen,
+} from './parts-of-agents';
 import { useSeenStore } from './seen-store';
 import { useShownAgents, type ShownAgents } from './use-shown-agents';
 
