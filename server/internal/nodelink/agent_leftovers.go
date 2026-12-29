@@ -17,6 +17,24 @@ type AgentLeftovers struct {
 	Worktrees []AgentLeftover `json:"worktrees"`
 
 	Removed []AgentRemovedLeftover `json:"removed,omitempty"`
+	Caches  []BuildCache           `json:"caches,omitempty"`
+}
+
+type CacheKind string
+
+const (
+	CacheGoBuilds  CacheKind = "go-builds"
+	CacheGoModules CacheKind = "go-modules"
+	CacheGradle    CacheKind = "gradle"
+	CacheCargo     CacheKind = "cargo"
+)
+
+var CacheKinds = []CacheKind{CacheGoBuilds, CacheGoModules, CacheGradle, CacheCargo}
+
+type BuildCache struct {
+	Kind      CacheKind `json:"kind"`
+	Folder    string    `json:"folder"`
+	SizeBytes *int64    `json:"sizeBytes,omitempty"`
 }
 
 type AgentLeftover struct {

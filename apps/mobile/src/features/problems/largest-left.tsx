@@ -4,6 +4,7 @@ import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
+import { largeCachesOf } from '@/features/devices/left-by-agents/build-cache-words';
 import { useLeftByAgents } from '@/features/devices/left-by-agents/left-by-agents-queries';
 import { largestOf, leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
 import { isTooOld } from '@/features/devices/vitals/vital-queries';
@@ -18,13 +19,15 @@ export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
   const query = useLeftByAgents(deviceId, isAsked);
   useTellMissing(query, t`what agents left`, !isTooOld(query.error));
   const largest = query.data && largestOf(query.data);
+  const caches = query.data && largeCachesOf(query.data);
   const computer = node?.displayName ?? '';
   return (
-    <Reveal open={largest !== undefined} inGap="$2.5">
+    <Reveal open={largest !== undefined || caches !== undefined} inGap="$2.5">
       <YStack gap="$2.5" items="flex-start">
-        <Text color="$color">
-          {largest ? t`The largest that agents left there: ${largest}.` : null}
-        </Text>
+        {largest ? (
+          <Text color="$color">{t`The largest that agents left there: ${largest}.`}</Text>
+        ) : null}
+        {caches ? <Text color="$color">{t`Large caches of builds there: ${caches}.`}</Text> : null}
         <Button
           aria-label={t`Left by agents on ${computer}`}
           onPress={() =>

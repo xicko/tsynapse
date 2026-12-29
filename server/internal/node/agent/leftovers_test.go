@@ -3,6 +3,8 @@
 package agent
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -40,5 +42,32 @@ func TestAWorktreeWithChangesIsFoundAfterItsSession(t *testing.T) {
 	}
 	if left.Files != 1 || left.Commits != nil || *left.SizeBytes == 0 || left.ChangedAt.IsZero() || left.Unread {
 		t.Fatalf("the worktree is %+v", left)
+	}
+}
+
+func TestACacheOfBuildsIsWeighedAndStays(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := filepath.Join(b.computer.Home, "go", "pkg", "mod")
+	module := filepath.Join(folder, "module.zip")
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(module, make([]byte, 1<<20), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	until.True(t, "the cache is weighed", func() bool {
+		caches := b.leftovers().Caches
+		return len(caches) == 1 && caches[0].Kind == nodelink.CacheGoModules && caches[0].Folder == folder && caches[0].SizeBytes != nil && *caches[0].SizeBytes >= 1<<20
+	})
+	if err := b.call(nodelink.MethodAgentDone, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	var cleared nodelink.AgentLeftoverCleared
+	if err := b.call(nodelink.MethodAgentClear, nodelink.AgentLeftoverToClear{Folder: folder}, &cleared); err != nil || cleared.Removed {
+		t.Fatalf("the computer removes a cache: %t, %v", cleared.Removed, err)
+	}
+	if _, err := os.Stat(module); err != nil {
+		t.Fatal(err)
 	}
 }

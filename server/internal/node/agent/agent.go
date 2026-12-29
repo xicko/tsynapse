@@ -86,6 +86,7 @@ type Executor struct {
 	pushing        sync.Mutex
 	chosen         map[string]string
 	skillPlaces    func() (skills.Places, error)
+	cachePlaces    func() []leftovers.Cache
 	skillShelf     *skills.Shelf
 	skillSearch    *answers[skills.Found]
 	skillAbility   *answers[bool]
@@ -132,6 +133,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		gits:         newGitFinder(),
 		gitHubs:      newGitFinder(),
 		skillPlaces:  skills.UsualPlaces,
+		cachePlaces:  leftovers.UsualCaches,
 		pageShelves:  skillPages,
 		sites:        sites.NewKeeper(node.NewTailnet(settings), logger),
 		skillSearch:  newSkillSearch(),

@@ -2017,6 +2017,13 @@
       "AgentLeftoverList": {
         "additionalProperties": false,
         "properties": {
+          "caches": {
+            "description": "What tools keep of builds, for the whole computer and not only for agents. tsynapse never deletes them",
+            "items": {
+              "$ref": "#/components/schemas/BuildCache"
+            },
+            "type": "array"
+          },
           "complete": {
             "description": "False when the computer has more folders or worktrees than it could look at",
             "type": "boolean"
@@ -5597,6 +5604,34 @@
         "required": [
           "title",
           "body"
+        ],
+        "type": "object"
+      },
+      "BuildCache": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "go-builds",
+              "go-modules",
+              "gradle",
+              "cargo"
+            ],
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "Missing until the computer measured it",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "folder"
         ],
         "type": "object"
       },

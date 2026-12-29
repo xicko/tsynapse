@@ -25,6 +25,7 @@ type leftBehind struct {
 type leftoverBoard struct {
 	looks    *answers[leftBehind]
 	scales   leftovers.Scales
+	caches   leftovers.Scales
 	records  *leftovers.Records
 	workedIn workedInBoard
 }
@@ -74,7 +75,26 @@ func (e *Executor) listLeftovers(ctx context.Context, _ json.RawMessage, _ *node
 			})
 		}
 	}
+	answer.Caches = e.weighCaches()
 	return answer, nil
+}
+
+func (e *Executor) weighCaches() []nodelink.BuildCache {
+	found := e.cachePlaces()
+	folders := make([]string, 0, len(found))
+	for _, cache := range found {
+		folders = append(folders, cache.Folder)
+	}
+	weights, _ := e.leftBehind.caches.Of(folders)
+	told := make([]nodelink.BuildCache, 0, len(found))
+	for _, cache := range found {
+		one := nodelink.BuildCache{Kind: cache.Kind, Folder: cache.Folder}
+		if weight, isWeighed := weights[cache.Folder]; isWeighed {
+			one.SizeBytes = &weight.Bytes
+		}
+		told = append(told, one)
+	}
+	return told
 }
 
 func (e *Executor) lookForLeftovers(ctx context.Context, roots []string) (leftBehind, error) {

@@ -95,7 +95,7 @@ Some things on a computer are large, and tsynapse does not delete them, or not a
 | Crates that Cargo downloaded | `~/.cargo/registry` | about 1 GB | Cargo, after 3 months without use | delete the folder |
 | What Cargo compiled | `target` in each project | up to several GB for each worktree | nobody, except with its worktree | `cargo clean` in the project |
 
-The caches of Go, Gradle, Docker and Cargo belong to the whole computer and not only to the agents. Deleting one loses no work, but the next build takes longer and downloads again.
+The caches of Go, Gradle, Docker and Cargo belong to the whole computer and not only to the agents. Deleting one loses no work, but the next build takes longer and downloads again. The page *Left by agents* shows the size of those of Go and Gradle and of the crates of Cargo, but not of the cache of Docker and the `target` folders.
 
 ## Problems
 

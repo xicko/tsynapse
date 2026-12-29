@@ -21,6 +21,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/node/leftovers"
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -236,6 +237,7 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
 	executor.homeOf = func(provider string) (string, error) { return filepath.Join(computer.Home, provider), nil }
 	executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(computer.Home), nil }
+	executor.cachePlaces = leftovers.Surroundings{Home: computer.Home, Variable: func(string) string { return "" }}.Caches
 	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}
 	executor.options.patience = time.Minute
 	hub := newStandInHub()

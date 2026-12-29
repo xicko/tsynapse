@@ -1917,6 +1917,15 @@
       "AgentLeftovers": {
         "additionalProperties": true,
         "properties": {
+          "caches": {
+            "items": {
+              "$ref": "#/components/schemas/BuildCache"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "complete": {
             "type": "boolean"
           },
@@ -4561,6 +4570,26 @@
           "id",
           "kind",
           "text"
+        ],
+        "type": "object"
+      },
+      "BuildCache": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "folder"
         ],
         "type": "object"
       },
@@ -12462,6 +12491,7 @@
                   "blocked",
                   "breaks_off",
                   "cable",
+                  "cargo",
                   "cask",
                   "changed_later",
                   "changes_wanted",
@@ -12486,7 +12516,10 @@
                   "fork_earlier",
                   "formula",
                   "give_back_phone",
+                  "go-builds",
+                  "go-modules",
                   "gone",
+                  "gradle",
                   "helper",
                   "home",
                   "homebrew",

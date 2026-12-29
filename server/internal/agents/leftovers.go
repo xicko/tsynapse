@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -42,6 +43,13 @@ type AgentLeftoverList struct {
 	Weighing bool            `json:"weighing" doc:"True while the computer still measures how large they are. Ask again for the rest"`
 
 	Removed []RemovedWorktree `json:"removed,omitempty" nullable:"false" doc:"What was removed in the last 30 days because it was done, the newest first. It can be brought back"`
+	Caches  []BuildCache      `json:"caches,omitempty" nullable:"false" doc:"What tools keep of builds, for the whole computer and not only for agents. tsynapse never deletes them"`
+}
+
+type BuildCache struct {
+	Kind      string `json:"kind" enum:"go-builds,go-modules,gradle,cargo"`
+	Folder    string `json:"folder"`
+	SizeBytes *int64 `json:"sizeBytes,omitempty" minimum:"0" doc:"Missing until the computer measured it"`
 }
 
 func (s *Service) registerLeftovers(api huma.API) {
@@ -65,7 +73,7 @@ func (s *Service) listLeftovers(ctx context.Context, input *AgentLeftoversInput)
 		return nil, fmt.Errorf("list where the sessions of a node work: %w", err)
 	}
 	shown := found.Worktrees[:min(len(found.Worktrees), nodelink.MostAgentLeftovers)]
-	list := AgentLeftoverList{Items: []AgentLeftover{}, Complete: found.Complete && len(shown) == len(found.Worktrees), Weighing: found.Weighing, Removed: toRemovedWorktrees(found.Removed)}
+	list := AgentLeftoverList{Items: []AgentLeftover{}, Complete: found.Complete && len(shown) == len(found.Worktrees), Weighing: found.Weighing, Removed: toRemovedWorktrees(found.Removed), Caches: toBuildCaches(found.Caches)}
 	for _, worktree := range shown {
 		if worktree.Folder == "" || len(worktree.Folder) > folderLimit || len(worktree.Repository) > folderLimit || len(worktree.Branch) > branchLimit {
 			list.Complete = false
@@ -76,6 +84,17 @@ func (s *Service) listLeftovers(ctx context.Context, input *AgentLeftoversInput)
 		list.Items = append(list.Items, left)
 	}
 	return &PrivateOutput[AgentLeftoverList]{CacheControl: privateAnswer, Body: list}, nil
+}
+
+func toBuildCaches(found []nodelink.BuildCache) []BuildCache {
+	var caches []BuildCache
+	for _, kind := range nodelink.CacheKinds {
+		at := slices.IndexFunc(found, func(cache nodelink.BuildCache) bool { return cache.Kind == kind })
+		if at >= 0 && found[at].Folder != "" && len(found[at].Folder) <= folderLimit {
+			caches = append(caches, BuildCache{Kind: string(kind), Folder: found[at].Folder, SizeBytes: counted(found[at].SizeBytes)})
+		}
+	}
+	return caches
 }
 
 func sessionIn(folder string, workplaces []store.ListAgentWorkplacesRow) string {

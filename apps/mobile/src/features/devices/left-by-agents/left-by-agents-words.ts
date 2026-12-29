@@ -20,8 +20,8 @@ const largestFirst = (items: readonly AgentLeftover[]) =>
 
 export const nameOf = ({ folder }: Pick<AgentLeftover, 'folder'>) => revealHidden(lastPart(folder));
 
-export const isMeasuring = ({ items, weighing }: AgentLeftoverList) =>
-  weighing || items.some(({ sizeBytes }) => sizeBytes === undefined);
+export const isMeasuring = ({ items, weighing, caches = [] }: AgentLeftoverList) =>
+  weighing || [...items, ...caches].some(({ sizeBytes }) => sizeBytes === undefined);
 
 export const inOrder = ({ items, weighing }: AgentLeftoverList): readonly AgentLeftover[] =>
   weighing ? items : largestFirst(items);

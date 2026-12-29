@@ -86,6 +86,22 @@ func TestWhatIsTooLongIsLeftOutAndSaid(t *testing.T) {
 	}
 }
 
+func TestOnlyKnownCachesOfBuildsAreShown(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.answerWith(nodelink.MethodAgentLeftovers, nodelink.AgentLeftovers{Complete: true, Caches: []nodelink.BuildCache{
+		{Kind: nodelink.CacheGradle, Folder: "/" + strings.Repeat("a", folderLimit)},
+		{Kind: "later", Folder: "/later"},
+		{Kind: nodelink.CacheGoModules, Folder: "/modules"},
+		{Kind: nodelink.CacheGoBuilds, Folder: "/builds", SizeBytes: new(int64(7))},
+		{Kind: nodelink.CacheGoBuilds, Folder: "/again"},
+	}}, nil)
+	wanted := []BuildCache{{Kind: "go-builds", Folder: "/builds", SizeBytes: new(int64(7))}, {Kind: "go-modules", Folder: "/modules"}}
+	if shown := b.leftovers().Caches; !reflect.DeepEqual(shown, wanted) {
+		t.Fatalf("the phone received %+v", shown)
+	}
+}
+
 func TestAnOlderNodeCannotLookForWorktrees(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

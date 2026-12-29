@@ -5188,6 +5188,8 @@ export interface components {
       readonly unread?: boolean;
     };
     readonly AgentLeftoverList: {
+      /** @description What tools keep of builds, for the whole computer and not only for agents. tsynapse never deletes them */
+      readonly caches?: readonly components['schemas']['BuildCache'][];
       /** @description False when the computer has more folders or worktrees than it could look at */
       readonly complete: boolean;
       /** @description The longest unchanged first */
@@ -6819,6 +6821,16 @@ export interface components {
       readonly body: string;
       readonly title: string;
       readonly urgent?: boolean;
+    };
+    readonly BuildCache: {
+      readonly folder: string;
+      /** @enum {string} */
+      readonly kind: 'go-builds' | 'go-modules' | 'gradle' | 'cargo';
+      /**
+       * Format: int64
+       * @description Missing until the computer measured it
+       */
+      readonly sizeBytes?: number;
     };
     readonly ChangeAgentSettingsInputBody: {
       /** @enum {string} */
@@ -10581,6 +10593,7 @@ export type BatteryHistory = components['schemas']['BatteryHistory'];
 export type BatteryMoment = components['schemas']['BatteryMoment'];
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
+export type BuildCache = components['schemas']['BuildCache'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeAgentWatchInputBody = components['schemas']['ChangeAgentWatchInputBody'];
 export type ChangeArtifactInputBody = components['schemas']['ChangeArtifactInputBody'];

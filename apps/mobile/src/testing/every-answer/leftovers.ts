@@ -40,6 +40,12 @@ export const leftoverAnswers = {
         unread: true,
       },
     ],
+    caches: [
+      { kind: 'go-builds', folder: '/home/me/.cache/go-build', sizeBytes: 12_400_000_000 },
+      { kind: 'go-modules', folder: '/home/me/go/pkg/mod', sizeBytes: 6_300_000_000 },
+      { kind: 'gradle', folder: '/home/me/.gradle/caches', sizeBytes: 3_800_000_000 },
+      { kind: 'cargo', folder: '/home/me/.cargo/registry' },
+    ],
     removed: [
       {
         folder: '/projects/.worktrees/search-in-the-shop',

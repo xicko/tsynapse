@@ -21,6 +21,7 @@ func (e *Executor) Close() {
 	e.sites.Shut()
 	e.requests.StopAll()
 	e.leftBehind.scales.Close()
+	e.leftBehind.caches.Close()
 	e.shutDown(e.running(), shutdownReason)
 	e.simulated.Close()
 	if e.tracker != nil {

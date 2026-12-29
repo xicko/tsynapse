@@ -17,6 +17,8 @@ import { useNow } from '@/time/use-now';
 
 import { ComputerName } from '../computer-name';
 
+import { cachesOf } from './build-cache-words';
+import { BuildCaches } from './build-caches';
 import { useLeftByAgents } from './left-by-agents-queries';
 import { detailOf, inOrder, nameOf, sizeText, summaryOf } from './left-by-agents-words';
 import { RemovedWorktrees } from './removed-worktrees';
@@ -101,6 +103,7 @@ function LeftOn({ node }: { readonly node: Node }) {
             <ComputerName deviceId={node.id} summary={summaryOf(list)} />
             <Worktrees node={node} list={list} />
             <AboutWorktrees node={node} list={list} />
+            <BuildCaches node={node} caches={cachesOf(list)} />
             <RemovedWorktrees node={node} removed={list.removed ?? []} />
           </PageColumn>
         </ScrollView>

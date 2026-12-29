@@ -4215,6 +4215,14 @@ msgstr "төслийнх нь менежер эхлүүлсэн"
 msgid "By use"
 msgstr "Ашиглалтаар"
 
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Cache of Gradle"
+msgstr "Gradle-ийн кэш"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
+msgid "Caches of builds"
+msgstr "Build-ийн кэш"
+
 #: apps/mobile/src/characters/characters.ts
 msgid "Calico cat"
 msgstr "Алаг муур"
@@ -5550,6 +5558,7 @@ msgid "Copy the link"
 msgstr "Холбоосыг хуулах"
 
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
+#: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
 #: apps/mobile/src/features/devices/left-by-agents/removed-worktrees.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
 #: apps/mobile/src/features/files/search/use-found-file-menu.ts
@@ -6153,6 +6162,10 @@ msgstr "Жагсаалтыг бичиж чадсангүй"
 msgid "Count from"
 msgstr "Тоолж эхлэх өдөр"
 
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Crates that Cargo downloaded"
+msgstr "Cargo-гийн татсан crate-ууд"
+
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Create job"
 msgstr "Ажил үүсгэх"
@@ -6364,6 +6377,18 @@ msgstr "{file} устгасан"
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "Deleted a file"
 msgstr "Файл устгасан"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Deleted after 3 months without use"
+msgstr "3 сар ашиглаагүй бол устдаг"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Deleted after 5 days without use"
+msgstr "5 хоног ашиглаагүй бол устдаг"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Deleted after 7 to 30 days without use"
+msgstr "7–30 хоног ашиглаагүй бол устдаг"
 
 #: apps/mobile/src/features/clipboard/clip-text.ts
 msgid "deleted in {span}"
@@ -9167,6 +9192,10 @@ msgstr "tsynapse-ийн сүүлийн хувилбартай компьютер
 msgid "Language"
 msgstr "Хэл"
 
+#: apps/mobile/src/features/problems/largest-left.tsx
+msgid "Large caches of builds there: {caches}."
+msgstr "Тэнд байгаа build-ийн том кэш: {caches}."
+
 #: apps/mobile/src/features/services/transfers-section.tsx
 msgid "Large files anywhere"
 msgstr "Том файлыг хаана ч татах"
@@ -10172,6 +10201,7 @@ msgstr "Түр хэмжиж байна…"
 msgid "Measuring the speed"
 msgstr "Хурдыг хэмжиж байна"
 
+#: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
 msgid "measuring…"
 msgstr "хэмжиж байна…"
@@ -10335,6 +10365,10 @@ msgstr "Загвар"
 #: apps/mobile/src/features/remote/command-kinds.ts
 msgid "Model and Android version"
 msgstr "Загвар ба Android хувилбар"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Modules that Go downloaded"
+msgstr "Go-гийн татсан модулиуд"
 
 #: packages/ui/src/dates/names.ts
 msgid "Mon"
@@ -10534,6 +10568,10 @@ msgstr "Сүлжээний хаягууд"
 #: apps/mobile/src/features/settings/messages/morning-time.tsx
 msgid "Never"
 msgstr "Хэзээ ч үгүй"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "Never deleted by itself"
+msgstr "Өөрөө устдаггүй"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "never ran"
@@ -12979,6 +13017,7 @@ msgid "Paste when chosen"
 msgstr "Сонгомогц буулгах"
 
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
+#: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
 #: apps/mobile/src/features/devices/left-by-agents/removed-worktrees.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
 #: apps/mobile/src/features/files/search/found-file-sheet.tsx
@@ -17615,6 +17654,10 @@ msgstr "Эдгээр файл алга болсон"
 msgid "They are deleted from the hub for every device."
 msgstr "Тэдгээр нь хабаас устана. Аль ч төхөөрөмжөөс хандах боломжгүй болно."
 
+#: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
+msgid "They belong to the whole computer. tsynapse never deletes them. A command starts when you press Enter."
+msgstr "Эдгээр нь компьютерт бүхэлд нь хамаарна. tsynapse хэзээ ч устгахгүй. Команд нь Enter дарахад эхэлнэ."
+
 #: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "They can use it again at {time}"
 msgstr "{time} цагаас дахин ашиглаж болно"
@@ -18840,6 +18883,10 @@ msgstr "Ижил нэртэй хоёр өөр файл хоёулаа үлдэн
 #: apps/mobile/src/features/files/file-details.tsx
 msgid "Type"
 msgstr "Төрөл"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
+msgid "Type “{command}” in a terminal"
+msgstr "Терминалд “{command}” гэж бичих"
 
 #: apps/mobile/src/features/files/search/search-screen.tsx
 msgid "Type a part of the name"
@@ -20067,6 +20114,10 @@ msgstr "компьютер бүр юу илрүүлдэг"
 #: apps/mobile/src/features/security/noted-screen.tsx
 msgid "What each computer notices"
 msgstr "Компьютер бүр юу илрүүлдэг вэ"
+
+#: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
+msgid "What Go compiled"
+msgstr "Go-гийн compile хийсэн зүйл"
 
 #: apps/mobile/src/features/agents/sessions/session-timeline.tsx
 msgid "What happened before was removed because of its age"

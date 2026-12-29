@@ -20,6 +20,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | helper | subagent | an agent inside of a session, started by the agent itself |
 | usage limit | limit | how much of a subscription an agent has used |
 | job | job | something that the hub does at a time or when you press it: a reminder, a check, a command, a prompt. The page is called **Schedules** |
+| cache of builds | build cache | files that a tool such as Go or Gradle keeps, so that the next build is faster. It belongs to the whole computer, and deleting it loses no work |
 | rule | rule | "when this happens, do that" |
 | notification | notification | what an app on one of your devices shows, and tsynapse shows on the others |
 | message | push message, note, prompt | a text that somebody sends: you in a chat or to an agent, or the hub to you |
