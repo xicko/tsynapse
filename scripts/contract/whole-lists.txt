@@ -8,11 +8,13 @@
 /agent-files
 /agent-folders
 /agent-hand-overs
+/agent-instructions
 /agent-leftovers
 /agent-limit-days
 /agent-load
 /agent-load-limits
 /agent-morning
+/agent-notes
 /agent-projects/{projectId}/pull-requests/{number}/files
 /agent-providers
 /agent-question-choices
