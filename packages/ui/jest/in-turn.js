@@ -26,9 +26,10 @@ async function takePlace(givenPorts) {
   });
   try {
     await guard.ready;
-    guard.letExit();
   } catch (error) {
     say(`the app tests start without a turn: ${error.message}`);
+  } finally {
+    guard.letExit();
   }
 }
 

@@ -7,14 +7,15 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./check-start.mjs', import.meta.url));
-const patience = '300';
+const untilItShows = [];
+const nothingComes = ['300'];
 
-function check(program) {
+function check(program, patience = untilItShows) {
   const root = mkdtempSync(join(tmpdir(), 'tsynapse-start-'));
   try {
     writeFileSync(join(root, 'index.html'), '<body><script src="/app.js"></script></body>');
     writeFileSync(join(root, 'app.js'), program);
-    const { status, stderr } = spawnSync(process.execPath, [script, root, patience], {
+    const { status, stderr } = spawnSync(process.execPath, [script, root, ...patience], {
       encoding: 'utf8',
     });
     return { status, stderr };
@@ -46,5 +47,5 @@ test('an app that stops says on which page and why', () => {
 });
 
 test('an app that shows nothing fails', () => {
-  assert.match(check('').stderr, /\/storage does not start: it lacks "No files yet"/);
+  assert.match(check('', nothingComes).stderr, /\/storage does not start: it lacks "No files yet"/);
 });

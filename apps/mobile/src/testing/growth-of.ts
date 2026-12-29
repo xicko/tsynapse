@@ -1,21 +1,16 @@
 type Usage = { readonly user: number; readonly system: number };
-type Computer = {
-  readonly cpuUsage: (since?: Usage) => Usage;
-  readonly hrtime: { readonly bigint: () => bigint };
-};
+type Computer = { readonly threadCpuUsage: (since?: Usage) => Usage };
 
-const { cpuUsage, hrtime } = jest.requireActual<Computer>('node:process');
+const { threadCpuUsage } = jest.requireActual<Computer>('node:process');
 
 const rounds = 3;
 const leastMeasured = 1_000;
 
 function timeOfThisThread(work: () => void): number {
-  const before = cpuUsage();
-  const began = hrtime.bigint();
+  const before = threadCpuUsage();
   work();
-  const passed = Number(hrtime.bigint() - began) / 1_000;
-  const { user, system } = cpuUsage(before);
-  return Math.min(passed, user + system);
+  const { user, system } = threadCpuUsage(before);
+  return user + system;
 }
 
 export const timesLonger = 8;

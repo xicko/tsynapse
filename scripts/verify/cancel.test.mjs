@@ -18,7 +18,7 @@ function sleeper(project) {
     `import { spawn } from 'node:child_process';
      import { renameSync, writeFileSync } from 'node:fs';
      const children = [false, true].map((detached) =>
-       spawn('sleep', ['60'], { detached, stdio: 'ignore' }),
+       spawn('sleep', ['600'], { detached, stdio: 'ignore' }),
      );
      const list = '${project.outside}/processes';
      const processes = [process, ...children].map(({ pid }) => pid);
@@ -28,8 +28,9 @@ function sleeper(project) {
   const list = join(project.outside, 'processes');
   return {
     check: { name: 'sleeper', commands: [command, `touch ${project.outside}/second`] },
-    processes: async () => {
-      await eventually('the check runs', () => existsSync(list));
+    processes: async (run) => {
+      await eventually('the check runs', () => existsSync(list) || run.hasEnded);
+      assert.ok(existsSync(list), run.output);
       return readFileSync(list, 'utf8').split(' ').map(Number);
     },
   };
@@ -54,7 +55,7 @@ for (const [name, code] of [
     const { check, processes } = sleeper(project);
     const later = { name: 'later', commands: [`touch ${project.outside}/later`] };
     const run = project.start([install, [check], [later]]);
-    const started = await processes();
+    const started = await processes(run);
     run.child.kill(name);
     const ended = await run.ended;
     assert.equal(ended.code, code);
@@ -70,7 +71,7 @@ test('a killed run leaves no process and the next one can start', async (t) => {
   const project = await newProject(t);
   const { check, processes } = sleeper(project);
   const killed = project.start([install, [check]]);
-  const started = await processes();
+  const started = await processes(killed);
   killed.child.kill('SIGKILL');
   const { passes, output } = await project.verify([install]);
   assert.equal(passes, true, output);
@@ -81,7 +82,7 @@ test('a run whose parent is gone stops', async (t) => {
   const project = await newProject(t);
   const { check, processes } = sleeper(project);
   const run = project.start([install, [check]], [], project.script('parent', parentSource));
-  const started = await processes();
+  const started = await processes(run);
   run.child.kill('SIGKILL');
   const { last } = await run.ended;
   assert.match(last, /^VERIFY FAILED: the program that started it ended/);
@@ -92,7 +93,7 @@ test('a run whose guard was killed fails', async (t) => {
   const project = await newProject(t);
   const { check, processes } = sleeper(project);
   const run = project.start([install, [check]]);
-  const started = await processes();
+  const started = await processes(run);
   process.kill(findGuard(run.child.pid), 'SIGKILL');
   const { code, last } = await run.ended;
   assert.equal(code, 1);
@@ -109,31 +110,36 @@ test('a run whose reader left stops', async (t) => {
      while (!existsSync('${project.outside}/left')) await new Promise((next) => setTimeout(next, 20));`,
   );
   const run = project.start([install, [check, { name: 'short', commands: [short] }]]);
-  const started = await processes();
+  const started = await processes(run);
   run.child.stdout.destroy();
   writeFileSync(join(project.outside, 'left'), '');
   assert.equal((await run.ended).code, 1);
   await allEnd(started);
 });
 
-const alone = (project) =>
+const alone = (project, goesOn = 'true') =>
   project.script(
     'alone',
-    `import { mkdirSync, rmdirSync } from 'node:fs';
+    `import { existsSync, mkdirSync, rmdirSync } from 'node:fs';
+     import { setTimeout as wait } from 'node:timers/promises';
      mkdirSync('${project.outside}/busy');
-     await new Promise((resolve) => setTimeout(resolve, 400));
+     do await wait(400); while (!(${goesOn}));
      rmdirSync('${project.outside}/busy');`,
   );
 
 test('two full checks never work at the same time', async (t) => {
   const project = await newProject(t);
-  const stages = [install, [{ name: 'alone', commands: [alone(project)] }]];
-  const runs = await Promise.all([1, 2, 3].map(() => project.start(stages).ended));
-  for (const { code, output } of runs) assert.equal(code, 0, output);
-  const waited = runs.filter(({ output }) =>
-    output.includes(`waiting for the run in ${project.folder}, process `),
-  );
-  assert.equal(waited.length, 2);
+  const othersWait = join(project.outside, 'others-wait');
+  const commands = [alone(project, `existsSync('${othersWait}')`)];
+  const runs = [1, 2, 3].map(() => project.start([install, [{ name: 'alone', commands }]]));
+  const waits = ({ output }) =>
+    output.includes(`waiting for the run in ${project.folder}, process `);
+  await eventually('two runs wait', () => runs.filter(waits).length === 2);
+  writeFileSync(othersWait, '');
+  for (const { ended } of runs) {
+    const { code, output } = await ended;
+    assert.equal(code, 0, output);
+  }
 });
 
 test('heavy builds run one at a time', async (t) => {
@@ -148,7 +154,7 @@ test('a file that changes while a run waits for its turn stops it', async (t) =>
   const project = await newProject(t);
   const { check, processes } = sleeper(project);
   const first = project.start([install, [check]]);
-  await processes();
+  await processes(first);
   const second = project.start([install]);
   await eventually('the second run waits', () => second.output.includes('waiting for the run'));
   project.write('generated.txt', 'edited\n');

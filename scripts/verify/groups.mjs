@@ -43,7 +43,10 @@ export function followGroups(first) {
   const groups = new Set([first]);
   const look = async () => {
     for (const group of groups) if (!signal(group, 0)) groups.delete(group);
-    if (groups.size > 0) addDescendants(groups, await listProcesses().catch(() => []));
+    if (groups.size === 0) return true;
+    const processes = await listProcesses().catch(() => undefined);
+    if (processes) addDescendants(groups, processes);
+    return processes !== undefined;
   };
   let finished;
   const watch = async () => {
@@ -57,9 +60,11 @@ export function followGroups(first) {
       const told = new Set();
       const deadline = performance.now() + patience;
       while (performance.now() < deadline) {
-        await look();
+        const isComplete = await look();
         if (groups.size === 0) return;
-        for (const group of groups) if (!told.has(group) && signal(group, name)) told.add(group);
+        for (const group of isComplete || name === 'SIGKILL' ? groups : []) {
+          if (!told.has(group) && signal(group, name)) told.add(group);
+        }
         await wait(pause);
       }
     }

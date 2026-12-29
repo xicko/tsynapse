@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
 
@@ -43,6 +44,19 @@ test('an agent gets two helpers, and its run ends by itself', async () => {
   assert.equal(await first.says, '2');
   assert.deepEqual(await first.ended, [0, null]);
   assert.equal(await run(ports, { helpers: '4' }).says, '4');
+});
+
+test('a run that cannot take its turn ends by itself, too', async () => {
+  const [port] = await freePorts(1);
+  const other = createServer((visitor) => visitor.end('something else\n')).listen(
+    port,
+    '127.0.0.1',
+  );
+  const refused = run([port]);
+  assert.match(await refused.waits, /start without a turn: another program uses port/);
+  assert.equal(await refused.says, '2');
+  assert.deepEqual(await refused.ended, [0, null]);
+  other.close();
 });
 
 test('a person is not limited, and an agent cannot take more', async () => {

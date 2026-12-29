@@ -2,7 +2,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { availableParallelism, loadavg, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ import { verify } from '../run.mjs';
 import { withoutRepository } from '../tools.mjs';
 
 const program = fileURLToPath(new URL('program.mjs', import.meta.url));
-const patience = 20_000;
+const minute = 60_000;
 const files = {
   '.gitignore': '*.log\n.verify/\n',
   '.github/workflows/tools.yml': "on:\n  pull_request:\n    paths: ['tools/**']\n",
@@ -19,8 +19,10 @@ const files = {
   'tools/saw.txt': 'sharp\n',
 };
 
+const patience = () => minute * Math.min(5, Math.max(1, loadavg()[0] / availableParallelism()));
+
 export async function eventually(what, holds) {
-  const deadline = Date.now() + patience;
+  const deadline = Date.now() + patience();
   while (!(await holds())) {
     if (Date.now() > deadline) throw new Error(`timed out waiting: ${what}`);
     await wait(20);
@@ -119,13 +121,14 @@ export async function newProject(t, { dates = () => ({}) } = {}) {
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
-      const run = { child, output: '' };
+      const run = { child, output: '', hasEnded: false };
       child.stdout.on('data', (text) => (run.output += text));
       child.stderr.on('data', (text) => (run.output += text));
       run.ended = new Promise((resolve) => {
-        child.once('close', (code) =>
-          resolve({ code, output: run.output, last: run.output.trimEnd().split('\n').at(-1) }),
-        );
+        child.once('close', (code) => {
+          run.hasEnded = true;
+          resolve({ code, output: run.output, last: run.output.trimEnd().split('\n').at(-1) });
+        });
       });
       t.after(() => child.kill('SIGKILL'));
       return run;
