@@ -21,6 +21,7 @@ const (
 	jobCopy    = "copy"
 	jobMove    = "move"
 	jobTrash   = "trash"
+	jobZip     = "zip"
 
 	jobWaiting = "waiting"
 	jobRunning = "running"
@@ -93,7 +94,7 @@ func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen) (nodelink.Exp
 		return nodelink.ExplorerJob{}, errTooMuchWork
 	}
 	made := &job{
-		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(items), ItemCount: len(items), StartedAt: time.Now().UTC()},
+		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(items), ItemCount: len(items), To: wanted.To, Name: wanted.Name, WhenThere: wanted.WhenThere, StartedAt: time.Now().UTC()},
 		items:  items,
 	}
 	if err := j.store.keep(made); err != nil && (made.Kind != jobDelete || !isFull(err)) {

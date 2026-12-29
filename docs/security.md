@@ -8,15 +8,15 @@ The **hub** is your own server, and the **owner** is the person who runs it. A *
 
 tsynapse has no accounts, passwords or tokens. Tailscale says who calls, and the hub answers only the logins that you allowed. **So whoever can log in to your tailnet as you can use the hub.**
 
-| Who | Can do |
-| --- | --- |
-| A device with an allowed login | Everything in the app: read the chat, files and notifications, turn computers off, and use the shell and agents of trusted computers. A computer needs a yes from your phone for some of it |
-| Any other device in the tailnet | Nothing, unless its tag is in `TSYN_ALLOWED_TAGS` |
-| Everybody outside of the tailnet | Nothing. The hub listens only on its Tailscale addresses |
-| The hub, on a computer with `tsyn` | What the computer offers. ADB, a shell, agents, synced folders and copies of the backups also need a yes on another device |
-| A coding agent | What the user of that computer can do, within the policy of the session. No answer is a no |
-| Google, Apple, and the servers of Bark and ntfy | Read the push messages that pass through them |
-| Whoever has a backup | Read everything in it. Backups are not encrypted |
+| Who                                             | Can do                                                                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A device with an allowed login                  | Everything in the app: read the chat, files and notifications, turn computers off, and use the shell and agents of trusted computers |
+| Any other device in the tailnet                 | Nothing, unless its tag is in `TSYN_ALLOWED_TAGS`                                                                                    |
+| Everybody outside of the tailnet                | Nothing. The hub listens only on its Tailscale addresses                                                                             |
+| The hub, on a computer with `tsyn`              | What the computer offers. ADB, a shell and agents also need a yes on another device                                                  |
+| A coding agent                                  | What the user of that computer can do, within the policy of the session. No answer is a no                                           |
+| Google, Apple, and the servers of Bark and ntfy | Read the push messages that pass through them                                                                                        |
+| Whoever has a backup                            | Read everything in it. Backups are not encrypted                                                                                     |
 
 What this does not protect from:
 
@@ -61,14 +61,14 @@ A name in brackets is an automated test that fails when the main part of the sen
 
 ## Nodes
 
-| Capability | Offered at first | Needs trust from another device |
-| --- | --- | --- |
-| battery, network cards, wake packets, numbers about the state | yes | no |
-| `power` | in a new installation, never by an update | no. Its owner decides at the computer |
-| `files`, `notifications` | no | no |
-| `adb` | in a new installation | yes |
-| `terminal`, `agent`, `folders`, `explorer` | no | yes |
-| `backup` | offered by every node | yes |
+| Capability                                                    | Offered at first                          | Needs trust from another device       |
+| ------------------------------------------------------------- | ----------------------------------------- | ------------------------------------- |
+| battery, network cards, wake packets, numbers about the state | yes                                       | no                                    |
+| `power`                                                       | in a new installation, never by an update | no. Its owner decides at the computer |
+| `files`, `notifications`                                      | no                                        | no                                    |
+| `adb`                                                         | in a new installation                     | yes                                   |
+| `terminal`, `agent`, `folders`, `explorer`                    | no                                        | yes                                   |
+| `backup`                                                      | offered by every node                     | yes                                   |
 
 - **Without trust the hub does not use a capability,** and refuses what the node sends about it. (`TestTheHubDoesNotListenToWhatItDoesNotUse`, `TestAFreshSetupTrustsNobody`)
 - **Prefer the ID of a device to its name in `TSYN_TRUSTED_NODES`.** The command that adds a computer prints it. A computer chooses its own name, and a name is free again after its device is gone. The hub ties a listed name to the first device that connects with it, so list a name only when its computer is already in the tailnet. (`TestAReusedNameIsNotTrusted`)
@@ -399,6 +399,7 @@ A computer accepts files only with `files`, which is off at first.
 - **Deleting on a server leaves the folder of tsynapse,** wherever it lies below, and all folders above it. (`TestFilesOfAServerAreMeasuredAndDeleted`, `TestDeletingOnThisComputerAsAServerKeepsTheFolderOfTsynapse`, `TestDeletingOnAServerFollowsNoLink`)
 - **A copy to or from a server takes nothing closed along,** goes into no closed folder and follows no link. A server that is this computer is noticed: nothing is copied into itself, and no move onto itself loses the file. (`TestWhatCannotTravelStaysAndIsNamed`, `TestAServerThatIsThisComputerLosesNothing`)
 - **Whoever sends a file chooses a folder only like a change of files:** with the capability of the explorer on that computer, a login, and a phone that allows it. It counts for the uploads of that device alone, and a closed folder is refused before and after. (`TestFilesOfAnotherComputerNeedThePhone`, `TestOnlyAFolderThatTakesFilesIsPromised`, `TestFilesGoOnIntoTheFolderThatTheSenderChose`)
+- **A zip takes nothing closed along,** wherever it lies below, and follows no link. (`TestAZipTakesNothingClosedAlong`, `TestFilesOfAServerArePackedOnTheComputer`)
 - **A connection that ends costs no file.** A move takes a source away only after the whole file is at the other end, and an old file that is replaced comes back when the new one does not arrive. (`TestAConnectionThatEndsInAFileCostsNothing`, `TestAnOldFileComesBackWhenReplacingItIsCut`, `TestAnOldFileComesBackAfterARestart`, `TestAReplacedFileOnAServerTakesNoOtherAway`, `TestACopyToAServerThatStopsLeavesNoHalfFile`)
 - **A small picture costs little, whoever made the large one.** Before a picture is drawn, on a computer or on the hub, its size is read. It has at most 65,535 pixels on a side and 160 MB in memory, and a JPEG has at most 100 scans. A larger one is shown without a small picture. (`TestAPictureThatCostsTooMuchIsNotDrawn`)
 - **The computer connects to any address that the owner types,** also in its own network. Whoever may use its files can do that, as with a shell.
@@ -431,26 +432,26 @@ A computer accepts files only with `files`, which is off at first.
 
 ## What is stored
 
-| What | Where | How long | Who can read it |
-| --- | --- | --- | --- |
-| The chat that all devices share, files, prompts and output of agents, notifications that are shown on other devices | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
-| Audit log: action, target, outcome and login. The app shows it under Settings > Security | the hub | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
-| [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
-| [Place](architecture/devices.md#places) of a device: a random id and its private address, the last one and the one that it had at each place with a name | the hub | 90 days after the device was last online | the owner of a device at that place |
-| Whether a phone is at home, and since when, without a history | the hub | until the next change | the owner of the phone |
-| Rules and their last runs, also when a phone last came home | the hub and its backups | until the rule is deleted | who made the rule |
-| Messages between two devices | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | these two devices. Every program on them can, also an agent |
-| Texts of alerts, problems, broadcasts and `tsyn tell`, the address of a page that was sent to a computer, and the first 200 characters of a message to one device | the hub | until they are over, at most 7 days | every device that may call the hub, and for a message to one device only that one |
-| Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
-| Copied pictures, after the owner turned them on, too | memory of the hub | an hour, only the last 5 | the same login, never a tagged machine |
-| An answer to a notification on a phone | memory of the hub | until the phone fetched it, at most 20 seconds | only that phone |
-| Access to Google for sending messages, and the push addresses of the Android phones, after the owner [turned it on](#the-computer-that-watches-over-the-hub) | memory of the computer that watches over the hub | at most an hour, then a new one | whoever controls that computer |
-| Pinned texts, not encrypted | the hub and its backups | until the pin is removed | the same login |
-| Text of the messages that the phone shows, also one with a one-time code | the app on the phone | until each is opened, swiped away or over, at most 7 days and 200 | only the app |
-| Unsent notifications | the phone or the computer | 14 days | only the app or the user of the computer |
-| First page of the usual lists, and the last 20 opened pull requests and lists of them, without their files | the app on the phone | 7 days | only the app |
-| Drafts, and changes that wait for the hub | the app | 30 days, also for a message in the chat that waits. 24 hours for one to an agent, 7 days for other changes | only the app |
-| Recording of a spoken message | the app on the phone | until its text is in the field, at most 30 days | only the app |
+| What                                                                                                                                                              | Where                                            | How long                                                                                                   | Who can read it                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The room of the chat for all devices, files, prompts and output of agents, mirrored notifications                                                                 | the hub and its backups                          | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long)                                | every allowed login                                                               |
+| Audit log: action, target, outcome and login. The app shows it under Settings > Security                                                                          | the hub                                          | 180 days                                                                                                   | every allowed login                                                               |
+| [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login                                           | the hub                                          | 180 days                                                                                                   | every allowed login                                                               |
+| [Place](architecture/devices.md#places) of a device: a random id and its private address, the last one and the one that it had at each place with a name          | the hub                                          | 90 days after the device was last online                                                                   | the owner of a device at that place                                               |
+| Whether a phone is at home, and since when, without a history                                                                                                     | the hub                                          | until the next change                                                                                      | the owner of the phone                                                            |
+| Rules and their last runs, also when a phone last came home                                                                                                       | the hub and its backups                          | until the rule is deleted                                                                                  | who made the rule                                                                 |
+| Messages between two devices                                                                                                                                      | the hub and its backups                          | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long)                                | these two devices. Every program on them can, also an agent                       |
+| Texts of alerts, problems, broadcasts and `tsyn tell`, the address of a page that was sent to a computer, and the first 200 characters of a message to one device | the hub                                          | until they are over, at most 7 days                                                                        | every device that may call the hub, and for a message to one device only that one |
+| Copied texts, after the owner turned it on                                                                                                                        | memory of the hub                                | a day, at most 10 minutes for a secret                                                                     | the same login, never a tagged machine                                            |
+| Copied pictures, after the owner turned them on, too                                                                                                              | memory of the hub                                | an hour, only the last 5                                                                                   | the same login, never a tagged machine                                            |
+| An answer to a notification on a phone                                                                                                                            | memory of the hub                                | until the phone fetched it, at most 20 seconds                                                             | only that phone                                                                   |
+| Access to Google for sending messages, and the push addresses of the Android phones, after the owner [turned it on](#the-computer-that-watches-over-the-hub)      | memory of the computer that watches over the hub | at most an hour, then a new one                                                                            | whoever controls that computer                                                    |
+| Pinned texts, not encrypted                                                                                                                                       | the hub and its backups                          | until the pin is removed                                                                                   | the same login                                                                    |
+| Text of the messages that the phone shows, also one with a one-time code                                                                                          | the app on the phone                             | until each is opened, swiped away or over, at most 7 days and 200                                          | only the app                                                                      |
+| Unsent notifications                                                                                                                                              | the phone or the computer                        | 14 days                                                                                                    | only the app or the user of the computer                                          |
+| First page of the usual lists, and the last 20 opened pull requests and lists of them, without their files                                                        | the app on the phone                             | 7 days                                                                                                     | only the app                                                                      |
+| Drafts, and changes that wait for the hub                                                                                                                         | the app                                          | 30 days, also for a message in the chat that waits. 24 hours for one to an agent, 7 days for other changes | only the app                                                                      |
+| Recording of a spoken message                                                                                                                                     | the app on the phone                             | until its text is in the field, at most 30 days                                                            | only the app                                                                      |
 
 - **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. No name leaves the journal. (`TestOnlyManyFailuresOfOneAddressNearbyNameIt`, `TestThousandsOfAddressesFromTheInternetAreOneNumber`)
 - **Of logins on a Mac** a computer sends the service, the address and the time, never the name of the account or a line of the log. (`TestWhoeverSharesTheScreenIsSeen`, `TestATerminalFromAnotherComputerIsSeen`)

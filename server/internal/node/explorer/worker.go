@@ -27,6 +27,7 @@ type worker struct {
 	obstacle error
 	isFull   bool
 	isCut    bool
+	isBroken bool
 	steps    *os.File
 	done     map[string]step
 	brought  map[string]string
@@ -36,7 +37,8 @@ type worker struct {
 }
 
 type errand struct {
-	file         func(folder shelf, name string, details fs.FileInfo) error
+	file         func(at stop, details fs.FileInfo) error
+	entered      func(at stop, details fs.FileInfo) error
 	after        func(folder shelf, name string) error
 	staysOnADisk bool
 }
@@ -74,7 +76,7 @@ func (w *worker) finish() {
 		return
 	}
 	state := jobDone
-	if w.isFull || w.isCut || w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
+	if w.isFull || w.isCut || w.isBroken || w.job.ProblemCount > 0 && w.job.DoneFiles == 0 {
 		state = jobFailed
 	}
 	w.jobs.end(w.job, state)
@@ -154,7 +156,7 @@ func (w *worker) all(do errand) {
 }
 
 func (w *worker) mustStop() bool {
-	return w.ctx.Err() != nil || w.isCut
+	return w.ctx.Err() != nil || w.isCut || w.isBroken
 }
 
 func (w *worker) open(item chosen, goesAway bool) (at stop, isThere bool) {
@@ -236,7 +238,7 @@ func (w *worker) visit(at stop, do errand) (isWhole bool) {
 		err = errOwnFolder
 	}
 	if err == nil && !details.IsDir() {
-		err = do.file(at.folder, at.name, details)
+		err = do.file(at, details)
 	}
 	if err != nil {
 		w.fail(at.path, err)
@@ -272,6 +274,12 @@ func (w *worker) visitFolder(at stop, details fs.FileInfo, do errand) (isWhole b
 	if do.staysOnADisk && inside.IsMounted() {
 		w.fail(at.path, errOtherDisk)
 		return false
+	}
+	if do.entered != nil {
+		if err := do.entered(at, details); err != nil {
+			w.fail(at.path, err)
+			return false
+		}
 	}
 	names, err := inside.Names()
 	if err != nil {

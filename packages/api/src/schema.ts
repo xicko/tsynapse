@@ -8972,12 +8972,12 @@ export interface components {
        * @enum {string}
        */
       readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'measure' | 'zip' | 'unzip';
-      /** @description The name of the zip */
+      /** @description The name of the zip, with its ending */
       readonly name?: string;
       /** @description The folder for copy, move, zip and unzip */
       readonly to?: components['schemas']['ExplorerSpot'];
       /**
-       * @description What happens when the name is taken. both: it gets a number
+       * @description What happens when the name is taken. both: it gets a number. A zip always gets one
        * @default ask
        * @enum {string}
        */

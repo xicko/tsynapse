@@ -8921,7 +8921,7 @@
             "type": "string"
           },
           "name": {
-            "description": "The name of the zip",
+            "description": "The name of the zip, with its ending",
             "maxLength": 255,
             "type": "string"
           },
@@ -8931,7 +8931,7 @@
           },
           "whenThere": {
             "default": "ask",
-            "description": "What happens when the name is taken. both: it gets a number",
+            "description": "What happens when the name is taken. both: it gets a number. A zip always gets one",
             "enum": [
               "ask",
               "skip",

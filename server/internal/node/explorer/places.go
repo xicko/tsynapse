@@ -32,7 +32,7 @@ const (
 	spacePatience = 2 * time.Second
 )
 
-var abilities = []string{"links", "thumbnails", "trash", "write"}
+var abilities = []string{"links", "thumbnails", "trash", "write", "zip"}
 
 type place struct {
 	id   string

@@ -45,6 +45,7 @@ type record struct {
 	StartedAt    time.Time                  `json:"startedAt"`
 	EndedAt      *time.Time                 `json:"endedAt,omitempty"`
 	To           *nodelink.ExplorerSpot     `json:"to,omitempty"`
+	Name         string                     `json:"name,omitempty"`
 	WhenThere    string                     `json:"whenThere,omitempty"`
 	Part         string                     `json:"part,omitempty"`
 	Aside        string                     `json:"aside,omitempty"`

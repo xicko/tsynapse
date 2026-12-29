@@ -271,7 +271,7 @@ func (w *worker) scan(at stop) (files, bytes int64, isFree bool) {
 	if details, err := at.folder.Lstat("."); err == nil {
 		at.disk = diskOf(details)
 	}
-	w.visit(at, errand{staysOnADisk: true, file: func(_ shelf, _ string, details fs.FileInfo) error {
+	w.visit(at, errand{staysOnADisk: true, file: func(_ stop, details fs.FileInfo) error {
 		files++
 		bytes += sizeOnDisk(details)
 		return nil

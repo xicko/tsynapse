@@ -18,13 +18,18 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	if asked.Key == "" || (len(asked.Items) == 0) == (asked.AllIn == nil) || len(asked.Items) > nodelink.MostExplorerItems {
 		return nodelink.ExplorerJob{}, errInvalid
 	}
-	carries := asked.Kind == jobCopy || asked.Kind == jobMove
-	if !carries && asked.Kind != jobDelete && asked.Kind != jobMeasure && asked.Kind != jobTrash {
+	needsFolder := asked.Kind == jobCopy || asked.Kind == jobMove || asked.Kind == jobZip
+	if !needsFolder && asked.Kind != jobDelete && asked.Kind != jobMeasure && asked.Kind != jobTrash {
 		return nodelink.ExplorerJob{}, errNoSuchWork
 	}
 	asked.WhenThere = cmp.Or(asked.WhenThere, thereAsk)
-	if carries != (asked.To != nil) || !slices.Contains([]string{thereAsk, thereSkip, thereReplace, thereBoth}, asked.WhenThere) {
+	if needsFolder != (asked.To != nil) || !slices.Contains([]string{thereAsk, thereSkip, thereReplace, thereBoth}, asked.WhenThere) {
 		return nodelink.ExplorerJob{}, errInvalid
+	}
+	if asked.Kind == jobZip {
+		if err := mayPack(asked); err != nil {
+			return nodelink.ExplorerJob{}, err
+		}
 	}
 	asked.Items = withoutInner(asked.Items)
 	if err := hasATrash(asked); err != nil {
@@ -47,6 +52,18 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 		return nodelink.ExplorerJob{}, err
 	}
 	return e.jobs.add(asked, items)
+}
+
+func mayPack(asked nodelink.ExplorerNewJob) error {
+	switch {
+	case isServer(asked.To.PlaceID):
+		return errNoSuchWork
+	case !nodelink.IsExplorerName(asked.Name) || !isPossibleHere(asked.Name):
+		return errBadName
+	case isNameOfOurs(asked.Name):
+		return errOurName
+	}
+	return nil
 }
 
 func hasATrash(asked nodelink.ExplorerNewJob) error {
@@ -105,6 +122,8 @@ func (e *Executor) work(w *worker) {
 		w.measure()
 	case w.job.Kind == jobCopy, w.job.Kind == jobMove:
 		w.carry()
+	case w.job.Kind == jobZip:
+		w.pack()
 	case w.job.Kind == jobTrash:
 		w.throwAway()
 	default:
@@ -115,8 +134,8 @@ func (e *Executor) work(w *worker) {
 
 func (w *worker) measure() {
 	w.change(func(told *job) { told.DoneFiles, told.DoneBytes, told.Problems, told.ProblemCount = 0, 0, nil, 0 })
-	w.all(errand{file: func(_ shelf, name string, details fs.FileInfo) error {
-		w.did(name, 1, sizeOnDisk(details))
+	w.all(errand{file: func(at stop, details fs.FileInfo) error {
+		w.did(at.name, 1, sizeOnDisk(details))
 		return nil
 	}})
 	if w.ctx.Err() == nil {
@@ -127,7 +146,7 @@ func (w *worker) measure() {
 func (w *worker) countFirst() {
 	var files, bytes int64
 	w.isSilent = true
-	w.all(errand{file: func(_ shelf, _ string, details fs.FileInfo) error {
+	w.all(errand{file: func(_ stop, details fs.FileInfo) error {
 		files++
 		bytes += sizeOnDisk(details)
 		return nil
@@ -142,10 +161,10 @@ func (w *worker) delete() {
 	w.countFirst()
 	w.all(errand{
 		staysOnADisk: true,
-		file: func(folder shelf, name string, details fs.FileInfo) error {
-			err := folder.Remove(name, false)
+		file: func(at stop, details fs.FileInfo) error {
+			err := at.folder.Remove(at.name, false)
 			if err == nil {
-				w.did(name, 1, sizeOnDisk(details))
+				w.did(at.name, 1, sizeOnDisk(details))
 			}
 			return err
 		},

@@ -39,8 +39,8 @@ type ExplorerNewJobInput struct {
 		Items     []ExplorerItem       `json:"items,omitempty" nullable:"false" minItems:"1" maxItems:"1000" doc:"Either these or allIn"`
 		AllIn     *ExplorerWholeFolder `json:"allIn,omitempty" doc:"Everything in a folder, for more than the app has loaded"`
 		To        *ExplorerSpot        `json:"to,omitempty" doc:"The folder for copy, move, zip and unzip"`
-		Name      string               `json:"name,omitempty" maxLength:"255" doc:"The name of the zip"`
-		WhenThere string               `json:"whenThere,omitempty" enum:"ask,skip,replace,both" default:"ask" doc:"What happens when the name is taken. both: it gets a number"`
+		Name      string               `json:"name,omitempty" maxLength:"255" doc:"The name of the zip, with its ending"`
+		WhenThere string               `json:"whenThere,omitempty" enum:"ask,skip,replace,both" default:"ask" doc:"What happens when the name is taken. both: it gets a number. A zip always gets one"`
 	}
 }
 

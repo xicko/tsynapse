@@ -69,6 +69,14 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **A resource fork is content.** When it cannot arrive, a move leaves the file where it is.
 - **`._name` beside `name` is not a file of its own** on a disk that keeps attributes that way. It is not counted, and it goes where its file goes.
 
+### Packing into a zip
+
+- **The computer writes the zip** into a folder on one of its disks, also when the files are on a server. A folder on a server takes no zip, so `can` has no `zip` there.
+- **What is closed stays out,** also far below, and is named among the problems. When nothing is left to pack, there is no zip.
+- **The zip gets its name when it is whole,** and a taken name gets a number. A stop, an error or a full disk takes the half one away, and after a restart it begins again.
+- **A file that cannot be opened** is left out and named. When reading breaks off inside a file, the whole job ends, because a zip cannot take back what it has begun.
+- **What goes in:** the content, the time, the permissions and links as links. A name that is not UTF-8 stays as it is on the disk. Pictures, videos and archives are not compressed again.
+
 ### Files that are sent into a folder
 
 `POST /explorer/expected-files` tells a computer the keys of the next uploads of the caller, and a folder. The uploads then go the usual way, straight or through the hub, and need nothing new: they can break off, go on and wait for the computer.
