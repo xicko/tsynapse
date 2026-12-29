@@ -23,6 +23,8 @@ const (
 	encryptedPort = 443
 	encryptedWeb  = "https"
 	webIdle       = time.Minute
+	askForDetails = "PROPFIND"
+	mayBeRepeated = "X-Idempotency-Key"
 )
 
 type webdavSession struct {
@@ -48,7 +50,12 @@ func (o onlyThere) RoundTrip(request *http.Request) (*http.Response, error) {
 		}
 		return nil, ErrElsewhere
 	}
-	return o.RoundTripper.RoundTrip(request.WithContext(o.life))
+	asked := request.Clone(o.life)
+	asked.Header.Del(gowebdav.XInhibitRedirect)
+	if asked.Method == askForDetails {
+		asked.Header[mayBeRepeated] = nil
+	}
+	return o.RoundTripper.RoundTrip(asked)
 }
 
 func connectWebDAV(ctx context.Context, server Server) (Session, error) {
@@ -57,18 +64,15 @@ func connectWebDAV(ctx context.Context, server Server) (Session, error) {
 		scheme, port = encryptedWeb, encryptedPort
 	}
 	host := net.JoinHostPort(server.Host, strconv.Itoa(cmp.Or(server.Port, port)))
-	login := gowebdav.NewEmptyAuth()
-	if server.Login != "" {
-		login = gowebdav.NewAutoAuth(server.Login, server.Password)
-	}
 	life, end := context.WithCancel(context.WithoutCancel(ctx))
 	wires := &http.Transport{TLSClientConfig: certificatesFor(server), ForceAttemptHTTP2: true, IdleConnTimeout: webIdle}
 	made := &webdavSession{
 		wires:  wires,
-		client: gowebdav.NewAuthClient((&url.URL{Scheme: scheme, Host: host}).String(), login),
+		client: gowebdav.NewAuthClient((&url.URL{Scheme: scheme, Host: host}).String(), webLogin(server)),
 		root:   path.Join("/", server.Folder), life: life, end: end,
 	}
 	made.client.SetTransport(onlyThere{RoundTripper: wires, scheme: scheme, host: host, life: life})
+	made.client.SetHeader(gowebdav.XInhibitRedirect, "1")
 	interrupted := context.AfterFunc(ctx, end)
 	_, err := made.Look(made.root)
 	if !interrupted() {
@@ -95,11 +99,16 @@ func webdavProblem(err error) error {
 		case http.StatusMethodNotAllowed, http.StatusNotImplemented, http.StatusOK:
 			return ErrNoFiles
 		default:
+			if told.Status >= http.StatusMultipleChoices && told.Status < http.StatusBadRequest {
+				return ErrElsewhere
+			}
 			return err
 		}
 	}
-	if errors.Is(err, ErrElsewhere) {
-		return ErrElsewhere
+	for _, known := range []error{ErrElsewhere, ErrLogin} {
+		if errors.Is(err, known) {
+			return known
+		}
 	}
 	err = certificateProblem(err)
 	if key, isKey := errors.AsType[*KeyError](err); isKey {
@@ -141,8 +150,13 @@ func (w *webdavSession) List(_ context.Context, folder string) ([]fs.FileInfo, e
 
 func (w *webdavSession) Look(full string) (fs.FileInfo, error) {
 	details, err := w.client.Stat(full)
+	err = webdavProblem(err)
+	if errors.Is(err, ErrElsewhere) {
+		details, err = w.client.Stat(gowebdav.FixSlash(full))
+		err = webdavProblem(err)
+	}
 	if err != nil {
-		return nil, webdavProblem(err)
+		return nil, err
 	}
 	if file, isFile := details.(*gowebdav.File); !isFile || file == nil {
 		return nil, fs.ErrNotExist

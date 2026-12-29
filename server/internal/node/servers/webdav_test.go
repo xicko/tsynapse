@@ -10,13 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/node/servers/serverstest"
 )
 
 func webAt(shown *serverstest.WebDAV) Server {
-	return Server{ID: "one", Kind: WebDAV, Host: shown.Host, Port: shown.Port, Login: serverstest.Login, Password: serverstest.Password, IsEncrypted: shown.Fingerprint != "", Fingerprint: shown.Fingerprint}
+	return Server{ID: "one", Kind: WebDAV, Host: shown.Host, Port: shown.Port, Login: serverstest.Login, Password: serverstest.Password, Folder: serverstest.WebFolder, IsEncrypted: shown.Fingerprint != "", Fingerprint: shown.Fingerprint}
 }
 
 func TestNoPasswordGoesToACertificateThatNobodyTrusts(t *testing.T) {
@@ -52,7 +53,7 @@ func TestAWebDAVServerSendsNobodyToAnotherAddress(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = session.Close() })
 	shown.SendTo("http://" + net.JoinHostPort(other.Host, strconv.Itoa(other.Port)))
-	if _, err := session.List(t.Context(), "/"); !errors.Is(err, ErrElsewhere) {
+	if _, err := session.List(t.Context(), session.Root()); !errors.Is(err, ErrElsewhere) {
 		t.Errorf("the list is %v", err)
 	}
 	if count := other.Logins(); count != 0 {
@@ -72,9 +73,10 @@ func TestWhatKeepsAWebDAVServerAwayIsTold(t *testing.T) {
 	}{
 		"a wrong password":   {func(s *Server) { s.Password = "another" }, ErrLogin},
 		"no login":           {func(s *Server) { s.Login, s.Password = "", "" }, ErrLogin},
-		"a missing folder":   {func(s *Server) { s.Folder = "missing" }, fs.ErrNotExist},
+		"a missing folder":   {func(s *Server) { s.Folder += "/missing" }, fs.ErrNotExist},
 		"no server":          {func(s *Server) { s.Port = 1 }, ErrUnreachable},
 		"a plain one by TLS": {func(s *Server) { s.IsEncrypted = true }, ErrUnreachable},
+		"a folder above":     {func(s *Server) { s.Folder = "" }, ErrNoFiles},
 		"only a page":        {func(s *Server) { s.Port = address.Port }, ErrNoFiles},
 	} {
 		server := webAt(shown)
@@ -102,7 +104,7 @@ func TestAPartComesFromAWebDAVServer(t *testing.T) {
 		offset, length int64
 		want           string
 	}{{name, 3, 4, "3456"}, {name, 0, 10, "0123456789"}, {"empty", 0, 0, ""}} {
-		file, err := session.Open("/" + one.name)
+		file, err := session.Open(session.Root() + "/" + one.name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,5 +118,30 @@ func TestAPartComesFromAWebDAVServer(t *testing.T) {
 		if err := errors.Join(part.Close(), file.Close()); err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+func TestADigestLoginNamesTheAddressAsItIsAsked(t *testing.T) {
+	t.Parallel()
+	var asked, told, spoken string
+	server := httptest.NewServer(http.HandlerFunc(func(answer http.ResponseWriter, request *http.Request) {
+		login := request.Header.Get("Authorization")
+		if login == "" {
+			answer.Header().Add("WWW-Authenticate", `Basic realm="files"`)
+			answer.Header().Add("WWW-Authenticate", `Digest realm="files", nonce="once", qop="auth"`)
+			answer.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		spoken, _, _ = strings.Cut(login, " ")
+		_, rest, _ := strings.Cut(login, `uri="`)
+		told, _, _ = strings.Cut(rest, `"`)
+		asked = request.RequestURI
+		answer.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(server.Close)
+	address, _ := server.Listener.Addr().(*net.TCPAddr)
+	_, err := Connect(t.Context(), Server{Kind: WebDAV, Host: "127.0.0.1", Port: address.Port, Login: "ada", Password: "made-up", Folder: "50% #1"})
+	if !errors.Is(err, fs.ErrNotExist) || spoken != "Digest" || told != asked || asked == "" {
+		t.Errorf("the login is %s for %q, the question %q, %v", spoken, told, asked, err)
 	}
 }

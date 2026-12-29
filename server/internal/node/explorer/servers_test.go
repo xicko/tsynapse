@@ -33,8 +33,8 @@ func (b *bench) attic(shown *serverstest.SFTP) nodelink.ExplorerServer {
 }
 
 func (b *bench) web(shown *serverstest.WebDAV) nodelink.ExplorerServer {
-	kind, host, port, login, password := servers.WebDAV, shown.Host, shown.Port, serverstest.Login, serverstest.Password
-	return nodelink.ExplorerServer{Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, TrustFingerprint: shown.Fingerprint}
+	kind, host, port, login, password, folder := servers.WebDAV, shown.Host, shown.Port, serverstest.Login, serverstest.Password, serverstest.WebFolder
+	return nodelink.ExplorerServer{Folder: &folder, Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, TrustFingerprint: shown.Fingerprint}
 }
 
 func (b *bench) keep(asked nodelink.ExplorerServer) nodelink.ExplorerPlace {

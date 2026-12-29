@@ -31,7 +31,10 @@ const (
 	linksPatience   = 2 * time.Second
 )
 
-var windowsDrive = regexp.MustCompile(`^/?[A-Za-z]:`)
+var (
+	windowsDrive = regexp.MustCompile(`^/?[A-Za-z]:`)
+	shortName    = regexp.MustCompile(`~\d`)
+)
 
 type remote struct {
 	servers.Session
@@ -135,7 +138,7 @@ func withoutDots(inside string) string {
 func (r remote) hasItsLongName(full string) error {
 	for _, at := range above(full) {
 		name := path.Base(at)
-		if !strings.Contains(name, "~") {
+		if !shortName.MatchString(name) {
 			continue
 		}
 		found, err := r.List(r.ctx, path.Dir(at))
@@ -147,6 +150,10 @@ func (r remote) hasItsLongName(full string) error {
 		}
 	}
 	return nil
+}
+
+func (r remote) isOnlyTheWay(folder string) bool {
+	return r.System() == servers.AnySystem && folder != r.Root() && strings.HasPrefix(r.Root(), strings.TrimSuffix(folder, "/")+"/")
 }
 
 func (r remote) firstLink(full string) (string, error) {
@@ -179,7 +186,7 @@ func (r remote) firstLink(full string) (string, error) {
 			return folder, nil
 		case closed[index]:
 			return "", errOwnFolder
-		case problems[index] != nil && (index == len(folders)-1 || !errors.Is(problems[index], fs.ErrPermission)):
+		case problems[index] != nil && (index == len(folders)-1 || !errors.Is(problems[index], fs.ErrPermission) && !r.isOnlyTheWay(folder)):
 			return "", problems[index]
 		}
 	}

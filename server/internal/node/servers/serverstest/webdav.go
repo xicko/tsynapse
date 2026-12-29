@@ -13,6 +13,8 @@ import (
 	"golang.org/x/net/webdav"
 )
 
+const WebFolder = "/cloud/~ada"
+
 type WebDAV struct {
 	Host        string
 	Port        int
@@ -29,7 +31,7 @@ func (w *WebDAV) SendTo(address string) { w.elsewhere.Store(&address) }
 func ServeWebDAV(t *testing.T, folder string, isEncrypted bool) *WebDAV {
 	t.Helper()
 	made := &WebDAV{}
-	files := &webdav.Handler{FileSystem: webdav.Dir(folder), LockSystem: webdav.NewMemLS()}
+	files := &webdav.Handler{Prefix: WebFolder, FileSystem: webdav.Dir(folder), LockSystem: webdav.NewMemLS()}
 	running := httptest.NewUnstartedServer(http.HandlerFunc(func(answer http.ResponseWriter, request *http.Request) {
 		login, password, isTold := request.BasicAuth()
 		if isTold {
@@ -42,6 +44,16 @@ func ServeWebDAV(t *testing.T, folder string, isEncrypted bool) *WebDAV {
 		if login != Login || password != Password {
 			answer.Header().Set("WWW-Authenticate", `Basic realm="files"`)
 			answer.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		inside, isThere := strings.CutPrefix(request.URL.Path, WebFolder)
+		if !isThere {
+			answer.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		if details, err := webdav.Dir(folder).Stat(request.Context(), "/"+inside); err == nil && details.IsDir() && !strings.HasSuffix(inside, "/") {
+			answer.Header().Set("Location", request.URL.EscapedPath()+"/")
+			answer.WriteHeader(http.StatusMovedPermanently)
 			return
 		}
 		files.ServeHTTP(answer, request)
