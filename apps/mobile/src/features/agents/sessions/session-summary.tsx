@@ -15,6 +15,7 @@ import { wayToScreen } from '@/features/devices/way-to-screen';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { allowanceUsed } from '../allowance/allowance-words';
 import { BesideButtons } from '../beside/beside-buttons';
 import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
@@ -89,6 +90,9 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         </Fact>
         <LoadFact session={session} />
         <TokensFact tokens={session.tokens} />
+        <Fact label={t`Allowance`} icon="limits">
+          {allowanceUsed(session)}
+        </Fact>
         {session.question ? null : <ChangedFiles session={session} />}
       </Facts>
       <LinkedSessions session={session} />

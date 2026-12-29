@@ -255,7 +255,7 @@
   "an agent with something in the background in %s": "%s дотор ар талдаа ямар нэг зүйл ажиллуулж байгаа агент",
   "an agent with something in the background on a question": "асуулт дээр ар талдаа ямар нэг зүйл ажиллуулж байгаа агент",
   "an agent works, waits for an answer or still runs something in the background": "агент ажиллаж, хариу хүлээж эсвэл ар талдаа ямар нэг зүйл ажиллуулж байна",
-  "an allowance needs a number of tokens, of minutes, or both": "төсөвт token-ы тоо, минутын тоо эсвэл хоёуланг нь оруулна уу",
+  "an allowance needs a number of tokens, of minutes, or both": "төсөвт токены тоо, минутын тоо эсвэл хоёуланг нь оруулна уу",
   "an app of the App Store has no number": "App Store-ийн нэг аппад дугаар алга",
   "an argument contains a zero byte": "аргумент дотор тэг байт байна",
   "an attachment is no longer on the hub, add it again": "нэг хавсралт хаб дээр байхгүй болсон, дахин нэмнэ үү",

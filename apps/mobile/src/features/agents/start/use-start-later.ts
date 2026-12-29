@@ -10,10 +10,11 @@ type LaterStart = {
   readonly targets: readonly AgentTarget[];
   readonly hasFiles: boolean;
   readonly asManager: boolean;
+  readonly hasAllowance: boolean;
   readonly onPlanned: () => void;
 };
 
-function problemOf({ targets, hasFiles, asManager }: LaterStart) {
+function problemOf({ targets, hasFiles, asManager, hasAllowance }: LaterStart) {
   if (hasFiles) {
     return {
       title: t`Pictures and files cannot wait`,
@@ -24,6 +25,12 @@ function problemOf({ targets, hasFiles, asManager }: LaterStart) {
     return {
       title: t`A manager starts now`,
       message: t`Turn off "Make it the manager" for a start later.`,
+    };
+  }
+  if (hasAllowance) {
+    return {
+      title: t`An allowance cannot wait`,
+      message: t`Choose "No limit" for a start later, and set the allowance when it runs.`,
     };
   }
   if (targets.length === 1) return undefined;

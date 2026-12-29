@@ -98,6 +98,11 @@ msgstr "{0, plural, one {# файл өөрчлөгдсөн} other {# файл ө
 msgid "{0, plural, one {# file in {place} on {computer}} other {# files in {place} on {computer}}}"
 msgstr "{0, plural, one {{computer} дээрх {place} дотор # файл} other {{computer} дээрх {place} дотор # файл}}"
 
+#. placeholder {0}: minutes / minutesInHour
+#: apps/mobile/src/features/agents/allowance/allowance-words.ts
+msgid "{0, plural, one {# hour} other {# hours}}"
+msgstr "{0, plural, one {# цаг} other {# цаг}}"
+
 #. placeholder {0}: others.atWork
 #: apps/mobile/src/features/agents/projects/project-words.ts
 msgid "{0, plural, one {# more agent at work} other {# more agents at work}}"
@@ -1389,6 +1394,7 @@ msgstr "{milliseconds} мс"
 msgid "{minutes, plural, =1 {Every minute} one {Every # minute} other {Every # minutes}}"
 msgstr "{minutes, plural, =1 {Минут бүр} one {# минут тутам} other {# минут тутам}}"
 
+#: apps/mobile/src/features/agents/allowance/allowance-words.ts
 #: apps/mobile/src/features/settings/answer-time.tsx
 #: packages/ui/src/dates/parts/spans.ts
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
@@ -2113,6 +2119,10 @@ msgstr "{unseen}+ шинэ"
 msgid "{used} · asks again {time}"
 msgstr "{used} · {time} дахин асууна"
 
+#: apps/mobile/src/features/agents/allowance/allowance-words.ts
+msgid "{used} of {allowed}"
+msgstr "{allowed}-аас {used}"
+
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
 msgid "{used} of {size} tokens"
 msgstr "{size} токеноос {used}"
@@ -2129,6 +2139,7 @@ msgstr "7 хоногт {used}"
 msgid "{used} today"
 msgstr "өнөөдөр {used}"
 
+#: apps/mobile/src/features/agents/allowance/allowance-words.ts
 #: apps/mobile/src/features/agents/tokens/token-words.ts
 msgid "{used} tokens"
 msgstr "{used} токен"
@@ -3151,6 +3162,15 @@ msgstr "tsynapse-д таб нээхийг зөвшөөрөөд дахин дар
 msgid "Allow tsynapse to open windows, then press again."
 msgstr "tsynapse-д цонх нээхийг зөвшөөрөөд дахин дарна уу."
 
+#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
+#: apps/mobile/src/features/agents/sessions/session-summary.tsx
+msgid "Allowance"
+msgstr "Төсөв"
+
+#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
+msgid "Allowance: {words}. Choose another"
+msgstr "Төсөв: {words}. Өөрийг сонгох"
+
 #: apps/mobile/src/features/agents/approvals/decided.ts
 #: apps/mobile/src/features/services/permission-sections.tsx
 msgid "Allowed"
@@ -3295,6 +3315,10 @@ msgstr "Агент энэ утсыг ашиглаж байна"
 #: apps/mobile/src/features/agents/approvals/request-line.tsx
 msgid "An agent waits for your answer: {tool}"
 msgstr "Агент таны хариуг хүлээж байна: {tool}"
+
+#: apps/mobile/src/features/agents/start/use-start-later.ts
+msgid "An allowance cannot wait"
+msgstr "Төсвийг дараагийн эхлэлд тогтоох боломжгүй"
 
 #: apps/mobile/src/explained/facts.ts
 msgid "An Android phone also sends from the share menu, the menu of a marked text and a tile."
@@ -4657,6 +4681,10 @@ msgstr "Чинчилла"
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 msgid "Choose \"All conversations can bubble\" and come back."
 msgstr "“Бүх харилцан яриаг бөмбөлөг болгох боломжтой”-г сонгоод буцаж ирнэ үү."
+
+#: apps/mobile/src/features/agents/start/use-start-later.ts
+msgid "Choose \"No limit\" for a start later, and set the allowance when it runs."
+msgstr "Дараа эхлүүлэх бол \"Хязгааргүй\" гэж сонгоод, ажиллаж эхлэхэд нь төсвөө тогтооно уу."
 
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 msgid "Choose {name} again"
@@ -6314,6 +6342,10 @@ msgstr "Жагсаалтыг бичиж чадсангүй"
 #: apps/mobile/src/features/jobs/job-draft.ts
 msgid "Count from"
 msgstr "Тоолж эхлэх өдөр"
+
+#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
+msgid "Counts from now on. When it is used up, the agent stops until you send a message."
+msgstr "Одооноос тоолно. Дуусмагц агент зогсож, таныг мессеж илгээхэд үргэлжилнэ."
 
 #: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
 msgid "Crates that Cargo downloaded"
@@ -10436,7 +10468,6 @@ msgstr "MAC хаягийг хадгаллаа"
 msgid "MAC from"
 msgstr "MAC-ийн эх сурвалж"
 
-
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 msgid "macOS does not let tsynapse use the local network. Allow {program} under System Settings > Privacy & Security > Local Network."
 msgstr "macOS tsynapse-д дотоод сүлжээг ашиглахыг зөвшөөрөхгүй байна. System Settings > Privacy & Security > Local Network хэсэгт {program}-г зөвшөөрнө үү."
@@ -11386,6 +11417,7 @@ msgstr "Дараагийнх нь алга"
 msgid "No library has this in its name or its license."
 msgstr "Нэр эсвэл лицензэд нь ийм үг орсон сан алга."
 
+#: apps/mobile/src/features/agents/allowance/allowance-words.ts
 #: apps/mobile/src/features/agents/load/limit-words.ts
 msgid "No limit"
 msgstr "Хязгааргүй"
@@ -16512,6 +16544,7 @@ msgstr "Дараалан 3 удаа амжилтгүй болсон тул зо�
 msgid "Stopped, because nobody answered"
 msgstr "Хэн ч хариулаагүй тул зогссон"
 
+#: apps/mobile/src/features/agents/session-state.tsx
 #: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
 msgid "Stopped, its allowance is used up"
 msgstr "Төсөв нь дууссан тул зогссон"
@@ -19115,6 +19148,7 @@ msgstr "Туршиж үзэх"
 msgid "Today"
 msgstr "Өнөөдөр"
 
+#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
 #: apps/mobile/src/features/agents/days/day-lines.ts
 #: apps/mobile/src/features/agents/tokens/tokens-fact.tsx
 msgid "Tokens"
@@ -21504,6 +21538,10 @@ msgstr "Ажиллаж байна"
 #: apps/mobile/src/features/panel/now-part.tsx
 msgid "Working now"
 msgstr "Одоо ажиллаж байна"
+
+#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
+msgid "Working time"
+msgstr "Ажиллах хугацаа"
 
 #: apps/mobile/src/features/agents/helpers/helper-row.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts

@@ -18,6 +18,8 @@ import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 
 import { sessionHref } from '../agent-routes';
+import { AllowanceChoice } from '../allowance/allowance-choice';
+import { asBody, noAllowance } from '../allowance/allowance-words';
 import { AttachArea } from '../attachments/attach-area';
 import { attachedFrom, type Attached } from '../attachments/attachment';
 import { isAttachmentGone } from '../attachments/gone';
@@ -91,6 +93,8 @@ export function StartForm({
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [wantsLead, setWantsLead] = useState(false);
+  const [allowed, setAllowed] = useState(noAllowance);
+  const allowance = asBody(allowed);
   const { planFirst: wantsPlan = false } = settings;
   const here = useIsFocused();
   const present = stillPossible(settings.choices, options);
@@ -145,11 +149,12 @@ export function StartForm({
     const more = {
       ...how,
       ...(asManager ? { asManager } : {}),
+      ...(allowance ? { allowance } : {}),
       ...(ids.length > 0 ? { attachments: ids } : {}),
     };
     const order = {
       start: { prompt: text, targets, ...more },
-      key: keyFor(text, JSON.stringify([policy, planFirst, asManager, targets, ...ids])),
+      key: keyFor(text, JSON.stringify([policy, planFirst, asManager, targets, ...ids, allowance])),
     };
     void start.mutateOnce(order)?.then(
       ({ items }) => {
@@ -177,6 +182,7 @@ export function StartForm({
     targets,
     hasFiles: !attachments.isEmpty,
     asManager,
+    hasAllowance: allowance !== undefined,
     onPlanned: () => {
       forgetIfStill(text);
       rememberIt();
@@ -253,6 +259,7 @@ export function StartForm({
               </Reveal>
             </PolicyChoice>
             <PlanChoice {...planWish} awaited={waking.waiting} onChange={wishForPlan} />
+            <AllowanceChoice allowance={allowed} before={noAllowance} onChange={setAllowed} />
             <LeadChoice project={led} leads={wantsLead} onChange={setWantsLead} />
           </YStack>
           <SuggestionsBelow suggestions={suggestions} fieldAt={pageEdge} />

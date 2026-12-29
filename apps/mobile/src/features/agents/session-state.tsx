@@ -19,6 +19,8 @@ const states = {
 
 const unanswered = { label: t`Stopped, nobody answered`, color: '$warningText' } as const;
 
+const usedUp = { label: t`Stopped, its allowance is used up`, color: '$warningText' } as const;
+
 const rests = { label: t`Idle`, color: '$textMuted' } as const;
 
 const interrupted = { label: t`Interrupted, continues by itself`, color: '$warningText' } as const;
@@ -51,6 +53,7 @@ function stateOf({ session, standstill, now }: SessionStateProps) {
   if (session.continues === 'limit') {
     return { label: limitLabel(session.continuesAt, now), color: '$warningText' } as const;
   }
+  if (session.state === 'stopped' && session.allowance?.usedUp) return usedUp;
   if (session.state !== 'idle') return states[session.state];
   return session.unanswered ? unanswered : idleState(session);
 }

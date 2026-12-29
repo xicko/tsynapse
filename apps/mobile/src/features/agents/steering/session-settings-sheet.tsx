@@ -10,6 +10,9 @@ import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { openSheet } from '@/sheets/open-sheet';
 
+import { AllowanceChoice } from '../allowance/allowance-choice';
+import { useChangeAllowance } from '../allowance/allowance-queries';
+import { allowanceOf, isSameAllowance } from '../allowance/allowance-words';
 import { effortsFor, fittingEffort } from '../efforts';
 import { OfferEverything } from '../everything/offer-everything';
 import { choiceOf } from '../hand-over/hand-over-words';
@@ -69,6 +72,9 @@ function SettingsForm({ session }: SettingsRequest) {
   const form = useSheetForm({ sheetId, fields: [], failed: t`Could not change the session` });
   const organize = useOrganizeSession(session);
   const [atLimit, setAtLimit] = useState(choiceOf(session));
+  const before = allowanceOf(session);
+  const [allowance, setAllowance] = useState(before);
+  const changeAllowance = useChangeAllowance(session.id);
   const efforts = provider ? effortsFor(provider, wanted.model) : [];
   const effort = fittingEffort(wanted.effort, efforts);
   const isLater = session.provider === 'codex' && isInTurn(session);
@@ -76,7 +82,8 @@ function SettingsForm({ session }: SettingsRequest) {
   const apply = async () => {
     const changes = changesTo(session, { ...wanted, effort });
     const isNewChoice = atLimit !== choiceOf(session);
-    if (Object.keys(changes).length === 0 && !isNewChoice) {
+    const isNewAllowance = !isSameAllowance(allowance, before);
+    if (Object.keys(changes).length === 0 && !isNewChoice && !isNewAllowance) {
       form.cancel();
       return;
     }
@@ -84,6 +91,7 @@ function SettingsForm({ session }: SettingsRequest) {
     await form.save(async () => {
       if (isNewChoice) await organize.mutateAsync({ handOver: atLimit });
       if (Object.keys(changes).length > 0) await change.mutateAsync(changes);
+      if (isNewAllowance) await changeAllowance.mutateAsync(allowance);
       return undefined;
     });
   };
@@ -117,6 +125,7 @@ function SettingsForm({ session }: SettingsRequest) {
         />
         <OfferEverything session={session} />
         <LimitChoice session={session} choice={atLimit} onChange={setAtLimit} />
+        <AllowanceChoice allowance={allowance} before={before} onChange={setAllowance} />
       </YStack>
       <Reveal open={isLater} inGap="$4">
         <Text fontSize="$2" color="$textMuted">{t`Codex goes by this from its next turn on.`}</Text>
