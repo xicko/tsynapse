@@ -4,7 +4,7 @@ Shells, `tmux` and the terminal in the app.
 
 | Decision | Why |
 | --- | --- |
-| A terminal without `tmux` holds its shell back instead of dropping output while somebody looks at it | Lost or reordered bytes break a full-screen program. Since 2026-12-23 it does not hold back a program that nobody looks at, because a long build paused once 256 KiB of its output were unseen. A shell in `tmux` differs since 2026-12-25, see there |
+| A terminal without `tmux` holds its shell back instead of dropping output, but only while somebody looks at it | Lost or reordered bytes break a full-screen program. A program that nobody looks at is not held back, otherwise a long build would pause after 256 KiB of unseen output. For a shell in `tmux` see below |
 | A terminal belongs to its node. It continues without the link, the hub and a screen, and its newest 256 KiB stay in the memory of the node | A phone in a tunnel or an update of the hub must not end a build that ran for an hour, and `tmux` has to be remembered before. The failure cases that spoke against it are answered by one list that both sides compare after each link. The output is still never written to a disk |
 | A terminal that nobody looks at ends after an hour at its prompt and after 24 hours with a program. The node decides, also without a hub | Five minutes was shorter than a meeting. Without any limit, forgotten shells with the owner's rights would pile up on a computer that nobody sees |
 | After a node or a hub without the new protocol was found, a terminal ends as before | A shell that one side keeps and the other cannot reach is worse than one that ends |

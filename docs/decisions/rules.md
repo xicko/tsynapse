@@ -5,7 +5,7 @@ When this happens, do that.
 | Decision | Why |
 | --- | --- |
 | A rule has one trigger and up to three actions, each from a fixed list. No condition language, no shell commands | A list can be read in a sentence, checked before it is saved and tried without harm. For more there are schedules and agents |
-| Rules can trigger each other, each once in a chain and at most 5 in a row | Only a loop never ends. Until December 2026 nothing that a rule caused started a rule, which also stopped "when the backup is done, tell me" after a rule ran the backup. Each new way to cause something needed a separate guard then, and two were forgotten |
+| Rules can trigger each other, each once in a chain and at most 5 in a row | Only a loop never ends. If a rule could not start another one, "when the backup is done, tell me" would not work after a rule ran the backup |
 | Each rule has a limit for an hour, 6 unless its owner says otherwise | A device with a bad connection turns on and off all day. The limit also ends a loop that nobody thought of |
 | A rule is off until it is turned on | It acts unattended |
 | A rule belongs to the person who made it, and nobody else sees it | Its runs tell when a phone came home |
@@ -28,4 +28,4 @@ When this happens, do that.
 | A rule sends a page as a message, and a press there opens it | A page that opens automatically would take the screen away from somebody who types, and nobody may be there. It is the way of "Open on a computer", with the same check of the address |
 | An agent of a rule asks before it does something, also where the settings allow more | Nobody chose the moment and nobody may be looking. Somebody who wants more makes a job with a prompt and lets the rule run it |
 | An agent of a rule does not get the text of the message that started it | Whoever sends a message would give the agent its task. It can read notifications when the owner allowed that |
-| The form offers only what can work, plus what the rule has already | Of eight computers two could run an agent, and a trial was the first to say so. What a rule has already stays, so it can be read and changed when a computer is offline for a while |
+| The form offers only what can work, plus what the rule has already | Otherwise somebody chooses a computer that cannot run an agent, and learns it only from a trial. What a rule has already stays, so it can be read and changed when a computer is offline for a while |
