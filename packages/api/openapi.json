@@ -4899,6 +4899,153 @@
         ],
         "type": "object"
       },
+      "AgentTemplate": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "description": "Missing when each session gets what the settings say for its node or its agent",
+            "enum": [
+              "ask",
+              "read_only",
+              "edit",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "No two templates have the same name. Capital and small letters count as the same",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "planFirst": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "targets": {
+            "description": "Where the sessions start. A computer among them can be gone by now",
+            "items": {
+              "$ref": "#/components/schemas/AgentTemplateTarget"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "changedAt",
+          "name",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "AgentTemplateContent": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "description": "Missing when each session gets what the settings say for its node or its agent",
+            "enum": [
+              "ask",
+              "read_only",
+              "edit",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "No two templates have the same name. Capital and small letters count as the same",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "planFirst": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "targets": {
+            "description": "Where the sessions start. A computer among them can be gone by now",
+            "items": {
+              "$ref": "#/components/schemas/AgentTemplateTarget"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "AgentTemplateList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Sorted by name",
+            "items": {
+              "$ref": "#/components/schemas/AgentTemplate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AgentTemplateTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "effort": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "worktreeFrom": {
+            "description": "The branch from which each session begins in a new Git worktree",
+            "maxLength": 250,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "provider",
+          "directory"
+        ],
+        "type": "object"
+      },
       "AgentTodo": {
         "additionalProperties": false,
         "properties": {
@@ -22518,6 +22665,111 @@
           }
         },
         "summary": "Ask a computer whether dangerous steps of its agents need a fingerprint",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-templates": {
+      "get": {
+        "operationId": "list-agent-templates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTemplateList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the templates for new sessions",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "save-agent-template",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTemplateContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTemplate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save a template for new sessions. It replaces the one with the same name. Nothing starts",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-templates/{templateId}": {
+      "delete": {
+        "operationId": "remove-agent-template",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a template for new sessions",
         "tags": [
           "agents"
         ]

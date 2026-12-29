@@ -51,6 +51,8 @@ import {
 import { useStart } from './start-queries';
 import { StartResults } from './start-results';
 import { TaskField } from './task-field';
+import { TemplateChoice } from './templates/template-choice';
+import { useTemplate } from './templates/use-template';
 import { useStartLater } from './use-start-later';
 import { useStartSettings } from './use-start-settings';
 import { startCaption, useWakeAndStart } from './use-wake-and-start';
@@ -89,7 +91,9 @@ export function StartForm({
     forgetIfStill(started.prompt);
     attachments.forgetSent(started.attachments ?? []);
   });
-  const { settings, choose, chooseAll, choosePolicy, wishForPlan } = useStartSettings(initial);
+  const { settings, replaceAll, choose, chooseAll, choosePolicy, wishForPlan } =
+    useStartSettings(initial);
+  const template = useTemplate({ text, setText, settings, replaceAll });
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [wantsLead, setWantsLead] = useState(false);
@@ -211,16 +215,24 @@ export function StartForm({
           }}
         >
           <YStack gap="$4">
-            <TaskField
-              text={text}
-              voice={voice}
-              attachments={attachments}
-              suggestions={suggestions}
-              error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
-              tried={tried}
-              onChange={setText}
-              onSubmit={submit}
-            />
+            <YStack>
+              <TemplateChoice
+                template={template}
+                options={options}
+                wanted={settings.choices}
+                possible={choices}
+              />
+              <TaskField
+                text={text}
+                voice={voice}
+                attachments={attachments}
+                suggestions={suggestions}
+                error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
+                tried={tried}
+                onChange={setText}
+                onSubmit={submit}
+              />
+            </YStack>
             <Section label={t`Where`}>
               <Reveal open={tried && targetError !== undefined} inGap="$2">
                 <Problem>{targetError}</Problem>
@@ -261,6 +273,22 @@ export function StartForm({
             <PlanChoice {...planWish} awaited={waking.waiting} onChange={wishForPlan} />
             <AllowanceChoice allowance={allowed} before={noAllowance} onChange={setAllowed} />
             <LeadChoice project={led} leads={wantsLead} onChange={setWantsLead} />
+            {template.known ? (
+              <XStack>
+                <Button
+                  look="outline"
+                  onPress={() =>
+                    template.save({
+                      how,
+                      choices,
+                      leavesOut: !attachments.isEmpty || asManager || allowance !== undefined,
+                    })
+                  }
+                >
+                  {t`Save as template`}
+                </Button>
+              </XStack>
+            ) : null}
           </YStack>
           <SuggestionsBelow suggestions={suggestions} fieldAt={pageEdge} />
         </ScrollView>

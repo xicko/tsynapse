@@ -1498,6 +1498,7 @@ msgstr "{name} үүнийг авч чадсангүй: {deliveryProblem}."
 msgid "{name} created"
 msgstr "{name}-г үүсгэлээ"
 
+#: apps/mobile/src/features/agents/start/templates/template-queries.ts
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 #: apps/mobile/src/features/rules/rules-queries.ts
 #: apps/mobile/src/features/tags/tags-queries.ts
@@ -1609,6 +1610,11 @@ msgstr "Windows-ийн {name}"
 #: apps/mobile/src/features/agents/unpushed/computer-work.tsx
 msgid "{name} on {computer}"
 msgstr "{computer} дээрх {name}"
+
+#: apps/mobile/src/features/agents/start/templates/use-template.ts
+#, fuzzy
+msgid "{name} replaced your text"
+msgstr "{name} загвар таны текстийг сольсон"
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "{name} reviewed"
@@ -2378,6 +2384,11 @@ msgstr "Компьютер"
 #: apps/mobile/src/features/devices/wake-help.ts
 msgid "A computer on its network will wake it"
 msgstr "Сүлжээнийх нь компьютер асаана"
+
+#: apps/mobile/src/features/agents/start/templates/template-choice.tsx
+#, fuzzy
+msgid "a computer that is no longer in the list"
+msgstr "жагсаалтад байхгүй болсон компьютер"
 
 #: apps/mobile/src/features/agents/load/load-screen.tsx
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
@@ -4909,6 +4920,7 @@ msgstr "Дахиад файл сонгох"
 msgid "Choose none"
 msgstr "Сонголтыг цуцлах"
 
+#: apps/mobile/src/features/agents/start/templates/template-choice.tsx
 #: packages/ui/src/fields/combobox.tsx
 #: packages/ui/src/fields/select-field.tsx
 msgid "Choose one"
@@ -6619,6 +6631,7 @@ msgstr "Устгах"
 msgid "Delete {count}"
 msgstr "{count}-г устгах"
 
+#: apps/mobile/src/features/agents/start/templates/template-choice.tsx
 #: apps/mobile/src/features/jobs/job-card.tsx
 #: apps/mobile/src/features/rules/rule-card.tsx
 msgid "Delete {name}"
@@ -7433,6 +7446,11 @@ msgstr "Бүх төхөөрөмж"
 msgid "Every device on your tailnet can reach it."
 msgstr "Таны tailnet дэх төхөөрөмж бүр үүнд холбогдох боломжтой."
 
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "Every device then offers it for a new session."
+msgstr "Дараа нь бүх төхөөрөмж дээр шинэ session эхлүүлэхэд сонгож болно."
+
 #: apps/mobile/src/features/jobs/schedule/schedule.ts
 msgid "Every few minutes"
 msgstr "Хэдэн минут тутамд"
@@ -8157,10 +8175,10 @@ msgstr "{name} утсанд эрхийг нь буцааж өгөх үү?"
 msgid "Give a star to what you want to keep. Without one it is deleted with the output of its session."
 msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол session-ийнхоо гаралттай хамт устана."
 
-#: apps/mobile/src/features/devices/access-row.tsx
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #, fuzzy
-msgid "Give back"
-msgstr "Буцааж өгөх"
+msgid "Give it a name."
+msgstr "Нэр өгнө үү."
 
 #: apps/mobile/src/features/hub-status/app-trial.tsx
 msgid "Give it to all"
@@ -9964,6 +9982,11 @@ msgstr "Танд үлдээсэн: {entry}"
 msgid "Left out"
 msgstr "Оруулаагүй"
 
+#: apps/mobile/src/features/agents/start/templates/template-choice.tsx
+#, fuzzy
+msgid "Left out, because its agent cannot start there now: {names}"
+msgstr "Агентыг нь одоо эхлүүлэх боломжгүй тул орхисон: {names}"
+
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Left something for you"
 msgstr "Танд ямар нэг зүйл үлдээсэн"
@@ -11111,6 +11134,7 @@ msgstr "Миний сануулга"
 
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-name-sheet.tsx
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
@@ -12538,6 +12562,11 @@ msgstr "Одоо засах зүйл алга"
 msgid "Nothing to review"
 msgstr "Хянах зүйл алга"
 
+#: apps/mobile/src/features/agents/start/templates/use-template.ts
+#, fuzzy
+msgid "Nothing to save yet"
+msgstr "Хадгалах зүйл алга"
+
 #: apps/mobile/src/features/agents/attachments/attach-button.tsx
 msgid "Nothing was added"
 msgstr "Юу ч нэмэгдсэнгүй"
@@ -13928,6 +13957,7 @@ msgid "Pick a time"
 msgstr "Цаг сонгох"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/templates/use-template.ts
 msgid "Pick at most {targetLimit} folders at a time."
 msgstr "Нэг удаад дээд тал нь {targetLimit} фолдер сонгоно уу."
 
@@ -13981,6 +14011,11 @@ msgstr "Зураг Pictures/tsynapse руу, видео Movies/tsynapse руу, 
 #: apps/mobile/src/features/clipboard/take-copies-row.tsx
 msgid "Pictures only on Wi-Fi, for an hour"
 msgstr "Зураг зөвхөн Wi-Fi-аар, нэг цаг"
+
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "Pictures, files, the allowance and the choice of the manager are not saved with it."
+msgstr "Зураг, файл, төсөв болон менежерийн сонголт хамт хадгалагдахгүй."
 
 #: apps/mobile/src/features/clipboard/pictures-switch.tsx
 msgid "Pictures, too"
@@ -14786,6 +14821,11 @@ msgstr "Автоматаар засах"
 msgid "Repeat"
 msgstr "Давтах"
 
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "Replace"
+msgstr "Солих"
+
 #: apps/mobile/src/features/devices/mac-address.ts
 msgid "Reported by the computer{card}"
 msgstr "Компьютер мэдээлсэн{card}"
@@ -15180,6 +15220,7 @@ msgstr "Бямба"
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-name-sheet.tsx
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/devices/config-form.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
 #: apps/mobile/src/features/folders/folder-sheet.tsx
@@ -15197,6 +15238,16 @@ msgstr "{name}-г өөр газар хадгалах"
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
+
+#: apps/mobile/src/features/agents/sessions/use-export-item.ts
+msgid "Save as Markdown"
+msgstr "Markdown болгож хадгалах"
+
+#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "Save as template"
+msgstr "Загвар болгож хадгалах"
 
 #: apps/mobile/src/features/jobs/computer-commands.tsx
 msgid "Save it once, then run it with one press"
@@ -17166,6 +17217,21 @@ msgstr "Хүлээж байвал танд мэдэгдэх үү?"
 msgid "Temperature"
 msgstr "Температур"
 
+#: apps/mobile/src/features/agents/start/templates/template-choice.tsx
+#, fuzzy
+msgid "Template"
+msgstr "Загвар"
+
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "Template saved"
+msgstr "Загварыг хадгалсан"
+
+#: apps/mobile/src/features/agents/start/templates/template-queries.ts
+#, fuzzy
+msgid "templates"
+msgstr "загварууд"
+
 #: apps/mobile/src/features/agents/beside/agent-beside.tsx
 #: apps/mobile/src/features/agents/beside/terminal-beside.tsx
 #: apps/mobile/src/features/remote/remote-store.ts
@@ -18478,6 +18544,16 @@ msgstr "Даалгавар, төлөвлөгөө {company} руу очно. Зө
 msgid "The task, the answer and the changes go to {company}. It only reads."
 msgstr "Даалгавар, хариу, өөрчлөлтүүд {company} руу очно. Зөвхөн уншина."
 
+#: apps/mobile/src/features/agents/start/templates/template-queries.ts
+#, fuzzy
+msgid "The template was not deleted"
+msgstr "Загварыг устгаж чадсангүй"
+
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "The template was not saved"
+msgstr "Загварыг хадгалж чадсангүй"
+
 #: apps/mobile/src/features/agents/beside/terminal-beside.tsx
 msgid "the terminal"
 msgstr "терминал"
@@ -18489,6 +18565,11 @@ msgstr "Терминал холбогдоогүй байна."
 #: apps/mobile/src/features/agents/pulls/marked-body.tsx
 msgid "the text"
 msgstr "текст"
+
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "The text, the folders and the choices for the agent"
+msgstr "Текст, фолдер болон агентын тохиргоо"
 
 #: apps/mobile/src/features/settings/agent-notifications.tsx
 msgid "The texts go to Anthropic or OpenAI"
@@ -19272,6 +19353,11 @@ msgstr "Энэ төсөлд Git repository алга"
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
 msgid "This project no longer exists"
 msgstr "Энэ төсөл алга болсон"
+
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#, fuzzy
+msgid "This replaces the template with the same name."
+msgstr "Ижил нэртэй загварыг үүгээр солино."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "This repository is hidden from that account"
@@ -20159,6 +20245,7 @@ msgstr "Доогуур зураас"
 #: apps/mobile/src/features/agents/changes/use-comments.ts
 #: apps/mobile/src/features/agents/organize/use-organizing.ts
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
+#: apps/mobile/src/features/agents/start/templates/use-template.ts
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
@@ -21994,6 +22081,11 @@ msgstr "Сэтгэгдэл бичих…"
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 msgid "Write a text or add a picture."
 msgstr "Текст бичих эсвэл зураг нэмнэ үү."
+
+#: apps/mobile/src/features/agents/start/templates/use-template.ts
+#, fuzzy
+msgid "Write a text or pick a folder first."
+msgstr "Эхлээд текст бичих эсвэл фолдер сонгоно уу."
 
 #: apps/mobile/src/features/agents/todos/todo-card.tsx
 msgid "Write in your own words: {text}"

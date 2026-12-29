@@ -353,6 +353,16 @@ type AgentSession struct {
 	StoppedLoops      []byte
 }
 
+type AgentTemplate struct {
+	ID             uuid.UUID
+	Name           string
+	Prompt         string
+	ApprovalPolicy string
+	PlanFirst      bool
+	Targets        []byte
+	ChangedAt      time.Time
+}
+
 type AgentTodo struct {
 	ID         uuid.UUID
 	SessionID  uuid.UUID

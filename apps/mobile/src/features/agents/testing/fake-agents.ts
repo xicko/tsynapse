@@ -369,6 +369,7 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-providers', () => known.providers);
     hub.answer('get', '/agent-conversations', { items: [], complete: true, elsewhere: 0 });
     hub.answer('get', '/agent-question-choices', { items: [], obstacles: [] });
+    hub.answer('get', '/agent-templates', { items: [] });
     hub.answer('get', '/agent-folders', { items: [], complete: false });
     hub.answer('get', '/agent-branches', { obstacle: 'no_repository', items: [] });
     hub.answer('get', '/agent-sessions', ({ query }) => {

@@ -36,6 +36,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /agent-sessions/{sessionId}/without-checks': {
     unasked: 'The agent only asks again',
   },
+  'DELETE /agent-templates/{templateId}': 'undo',
   'DELETE /clips': 'question',
   'DELETE /devices/{deviceId}/access': 'question',
   'DELETE /clips/pins/{pinId}': 'undo',

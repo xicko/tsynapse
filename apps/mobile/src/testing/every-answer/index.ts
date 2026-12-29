@@ -22,6 +22,7 @@ import { programAnswers } from './programs.ts';
 import { pullAnswers } from './pulls.ts';
 import { ruleAnswers } from './rules.ts';
 import { takeBackAnswers } from './take-back.ts';
+import { templateAnswers } from './templates.ts';
 
 export { ids, now } from './basics.ts';
 export const answersOfOne: Readonly<Record<string, unknown>> = {
@@ -33,6 +34,7 @@ export const answersOfOne: Readonly<Record<string, unknown>> = {
 
 export const everyAnswer: EveryAnswer = {
   ...agentAnswers,
+  ...templateAnswers,
   ...alwaysAnswers,
   ...appTrialAnswers,
   ...artifactAnswers,

@@ -314,6 +314,7 @@ func (s *Service) Register(parent huma.API, sockets chi.Router) {
 	s.registerChecks(api)
 	s.registerSignedSteps(api)
 	s.registerApprovalRules(api)
+	s.registerTemplates(api)
 	s.registerSearch(api)
 	s.registerConversations(api)
 	s.registerSeen(api)

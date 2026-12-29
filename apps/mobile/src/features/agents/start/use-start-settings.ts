@@ -9,6 +9,7 @@ export function useStartSettings(initial: LastStart) {
   const [settings, setSettings] = useState(initial);
   return {
     settings,
+    replaceAll: setSettings,
     choose: (nodeId: string, choice: ComputerChoice | undefined) =>
       setSettings((before) => ({
         ...before,

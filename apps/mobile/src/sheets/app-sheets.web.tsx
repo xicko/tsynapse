@@ -141,6 +141,9 @@ export const sheets = {
   'session-name-sheet': lateSheet(
     async () => (await import('@/features/agents/organize/session-name-sheet')).SessionNameSheet,
   ),
+  'template-sheet': lateSheet(
+    async () => (await import('@/features/agents/start/templates/template-sheet')).TemplateSheet,
+  ),
   'rewind-sheet': lateSheet(
     async () => (await import('@/features/agents/rewind/rewind-sheet')).RewindSheet,
   ),

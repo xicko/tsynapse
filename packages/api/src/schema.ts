@@ -1760,6 +1760,41 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-templates': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the templates for new sessions */
+    readonly get: operations['list-agent-templates'];
+    readonly put?: never;
+    /** Save a template for new sessions. It replaces the one with the same name. Nothing starts */
+    readonly post: operations['save-agent-template'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-templates/{templateId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Delete a template for new sessions */
+    readonly delete: operations['remove-agent-template'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-todos': {
     readonly parameters: {
       readonly query?: never;
@@ -7037,6 +7072,49 @@ export interface components {
       /** Format: int64 */
       readonly total: number;
     };
+    readonly AgentTemplate: {
+      /**
+       * @description Missing when each session gets what the settings say for its node or its agent
+       * @enum {string}
+       */
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
+      /** Format: date-time */
+      readonly changedAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description No two templates have the same name. Capital and small letters count as the same */
+      readonly name: string;
+      readonly planFirst?: boolean;
+      readonly prompt?: string;
+      /** @description Where the sessions start. A computer among them can be gone by now */
+      readonly targets: readonly components['schemas']['AgentTemplateTarget'][];
+    };
+    readonly AgentTemplateContent: {
+      /**
+       * @description Missing when each session gets what the settings say for its node or its agent
+       * @enum {string}
+       */
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
+      /** @description No two templates have the same name. Capital and small letters count as the same */
+      readonly name: string;
+      readonly planFirst?: boolean;
+      readonly prompt?: string;
+      /** @description Where the sessions start. A computer among them can be gone by now */
+      readonly targets: readonly components['schemas']['AgentTemplateTarget'][];
+    };
+    readonly AgentTemplateList: {
+      /** @description Sorted by name */
+      readonly items: readonly components['schemas']['AgentTemplate'][];
+    };
+    readonly AgentTemplateTarget: {
+      readonly directory: string;
+      readonly effort?: string;
+      readonly model?: string;
+      readonly nodeId: string;
+      readonly provider: string;
+      /** @description The branch from which each session begins in a new Git worktree */
+      readonly worktreeFrom?: string;
+    };
     readonly AgentTodo: {
       /** @description What the owner answered */
       readonly answer?: string;
@@ -11591,6 +11669,10 @@ export type AgentTakeBack = components['schemas']['AgentTakeBack'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
 export type AgentTasks = components['schemas']['AgentTasks'];
+export type AgentTemplate = components['schemas']['AgentTemplate'];
+export type AgentTemplateContent = components['schemas']['AgentTemplateContent'];
+export type AgentTemplateList = components['schemas']['AgentTemplateList'];
+export type AgentTemplateTarget = components['schemas']['AgentTemplateTarget'];
 export type AgentTodo = components['schemas']['AgentTodo'];
 export type AgentTokenDay = components['schemas']['AgentTokenDay'];
 export type AgentTokenDays = components['schemas']['AgentTokenDays'];
@@ -15981,6 +16063,97 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentStepGuard'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-templates': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTemplateList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'save-agent-template': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AgentTemplateContent'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTemplate'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-agent-template': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly templateId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

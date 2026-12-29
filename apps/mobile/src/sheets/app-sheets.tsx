@@ -34,6 +34,7 @@ import { AdbPairSheet } from '@/features/remote/pair-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { ForkSheet } from '@/features/agents/forks/fork-sheet';
 import { AskOpinionSheet } from '@/features/agents/opinions/ask-opinion-sheet';
+import { TemplateSheet } from '@/features/agents/start/templates/template-sheet';
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
@@ -128,6 +129,7 @@ export const sheets = {
   'rewind-sheet': RewindSheet,
   'take-back-sheet': TakeBackSheet,
   'tag-sheet': TagSheet,
+  'template-sheet': TemplateSheet,
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,

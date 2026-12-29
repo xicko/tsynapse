@@ -78,6 +78,8 @@ var titles = map[string]wording.Text{
 	"agent.stop_all":                     wording.Say("Stop all agents"),
 	"agent.stop_loop":                    wording.Say("Stop a loop of an agent"),
 	"agent.take_back_answer":             wording.Say("Take back an answer to an agent"),
+	"agent.template.remove":              wording.Say("Delete a template for new sessions"),
+	"agent.template.save":                wording.Say("Save a template for new sessions"),
 	"agent.todo.change":                  wording.Say("Change a to-do of a project"),
 	"agent.turn.take_back":               wording.Say("Take back a turn of an agent"),
 	"agent.without_checks":               wording.Say("Let an agent work without any question"),

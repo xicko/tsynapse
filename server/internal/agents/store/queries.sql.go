@@ -536,6 +536,17 @@ func (q *Queries) CountOpenAgentTodos(ctx context.Context, arg CountOpenAgentTod
 	return items, nil
 }
 
+const countOtherAgentTemplates = `-- name: CountOtherAgentTemplates :one
+SELECT count(*) FROM agent_templates WHERE lower(name) <> lower($1::text)
+`
+
+func (q *Queries) CountOtherAgentTemplates(ctx context.Context, name string) (int64, error) {
+	row := q.db.QueryRow(ctx, countOtherAgentTemplates, name)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUnknownAgentMessages = `-- name: CountUnknownAgentMessages :exec
 INSERT INTO agent_unknown_messages AS known (node_id, provider, kind, version, count, first_at, last_at)
 VALUES ($1, $2, $3, $4, $5, $6, $6)
@@ -5595,6 +5606,38 @@ func (q *Queries) ListAgentSkillsOff(ctx context.Context, arg ListAgentSkillsOff
 	return items, nil
 }
 
+const listAgentTemplates = `-- name: ListAgentTemplates :many
+SELECT id, name, prompt, approval_policy, plan_first, targets, changed_at FROM agent_templates ORDER BY lower(name), id
+`
+
+func (q *Queries) ListAgentTemplates(ctx context.Context) ([]AgentTemplate, error) {
+	rows, err := q.db.Query(ctx, listAgentTemplates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentTemplate{}
+	for rows.Next() {
+		var i AgentTemplate
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Prompt,
+			&i.ApprovalPolicy,
+			&i.PlanFirst,
+			&i.Targets,
+			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentTodos = `-- name: ListAgentTodos :many
 SELECT todo.id, todo.session_id, todo.kind, todo.body, todo.choices, todo.goes_on, todo.sequence, todo.created_at, todo.later_until, todo.status, todo.answer, todo.message_id, todo.revision, todo.settled_at
 FROM agent_todos AS todo
@@ -8756,6 +8799,18 @@ func (q *Queries) RemoveAgentPageAt(ctx context.Context, arg RemoveAgentPageAtPa
 	return items, nil
 }
 
+const removeAgentTemplate = `-- name: RemoveAgentTemplate :execrows
+DELETE FROM agent_templates WHERE id = $1
+`
+
+func (q *Queries) RemoveAgentTemplate(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, removeAgentTemplate, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const removeEmptyAgentProjects = `-- name: RemoveEmptyAgentProjects :exec
 DELETE FROM agent_projects AS project
 WHERE (project.kind = 'session' OR project.title = '' AND NOT project.hidden)
@@ -9383,6 +9438,47 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		&i.Rewound,
 		&i.Loops,
 		&i.StoppedLoops,
+	)
+	return i, err
+}
+
+const saveAgentTemplate = `-- name: SaveAgentTemplate :one
+INSERT INTO agent_templates (id, name, prompt, approval_policy, plan_first, targets, changed_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (lower(name)) DO UPDATE SET name = excluded.name, prompt = excluded.prompt, approval_policy = excluded.approval_policy,
+    plan_first = excluded.plan_first, targets = excluded.targets, changed_at = excluded.changed_at
+RETURNING id, name, prompt, approval_policy, plan_first, targets, changed_at
+`
+
+type SaveAgentTemplateParams struct {
+	ID             uuid.UUID
+	Name           string
+	Prompt         string
+	ApprovalPolicy string
+	PlanFirst      bool
+	Targets        []byte
+	ChangedAt      time.Time
+}
+
+func (q *Queries) SaveAgentTemplate(ctx context.Context, arg SaveAgentTemplateParams) (AgentTemplate, error) {
+	row := q.db.QueryRow(ctx, saveAgentTemplate,
+		arg.ID,
+		arg.Name,
+		arg.Prompt,
+		arg.ApprovalPolicy,
+		arg.PlanFirst,
+		arg.Targets,
+		arg.ChangedAt,
+	)
+	var i AgentTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Prompt,
+		&i.ApprovalPolicy,
+		&i.PlanFirst,
+		&i.Targets,
+		&i.ChangedAt,
 	)
 	return i, err
 }

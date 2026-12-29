@@ -52,6 +52,16 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
 - **A loop stays with its session** when somebody continues from one of its answers in a new session. Claude Code copies its timers into the new conversation, so the new session starts with them as stopped ones.
 
+### A template
+
+A template fills in the page for a new session: the text, the folders with their computer, agent, model, effort and branch, what the agent may do, and "Plan first". "Save as template" at the end of that page keeps what is filled in (`agents/templates.go`, `start/templates` in the app).
+
+- **The hub keeps it,** so every device offers the same ones. There are at most 100.
+- **The name identifies it.** Saving with the same name replaces it, and capital and small letters count as the same.
+- **Choosing one starts nothing.** The page shows everything, and the start goes through the same checks as any other. A text that was typed before comes back with "Undo".
+- **Its computer can be offline or removed.** The page names what it leaves out, and saving the template again keeps it.
+- **Pictures, files, the allowance and the choice of the manager are not part of it.**
+
 ### An allowance
 
 An allowance says how much a session may use before it stops: tokens, minutes of work, or both. It is set at the start or later (`agents/session_allowance.go`), and only the hub knows it. So it works the same for both agents and with every version of a node.
