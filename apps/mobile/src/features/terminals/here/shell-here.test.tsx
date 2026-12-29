@@ -76,6 +76,21 @@ test('is offered at once without a tailnet, and stays while the hub is looked fo
   expect(written()).toEqual(['$ ', 'hello']);
 });
 
+test('opening and closing do not wait for a hub that is away', async () => {
+  phone.tailnet = 'off';
+  hub.silentAddresses.add(hub.url);
+  await shells.native.open(80, 24);
+  await openTerminalTab(hub);
+  fireEvent.press(await screen.findByRole('button', { name: /^Close the terminal on This phone/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Close terminal' }));
+  await waitFor(() => expect(shells.native.list()).toEqual([]));
+
+  jest.spyOn(shells.native, 'open').mockRejectedValueOnce(new Error('no'));
+  fireEvent.press(await screen.findByRole('button', { name: opens }));
+  expect(await screen.findByText('Could not open a shell on this phone')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.getByRole('button', { name: opens })).toBeEnabled());
+});
+
 test('stands in the list with the others and is closed there', async () => {
   answerTerminals(hub, [createTerminal('far')]);
   await shells.native.open(80, 24);

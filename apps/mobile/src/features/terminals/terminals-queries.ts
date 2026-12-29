@@ -151,7 +151,10 @@ export function useOpenTerminal() {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, (list) => withTerminal(list, opened));
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
+    onError: async (_, wanted) => {
+      if ('here' in wanted) return;
+      await queryClient.invalidateQueries({ queryKey: terminalKeys.list });
+    },
   });
 }
 
@@ -167,6 +170,8 @@ export function useCloseTerminal({ id: terminalId, here }: Pick<OpenTerminal, 'i
         await ignoreMissing(api.DELETE('/terminals/{terminalId}', { params }));
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
+    onSettled: async () => {
+      if (!here) await queryClient.invalidateQueries({ queryKey: terminalKeys.list });
+    },
   });
 }
