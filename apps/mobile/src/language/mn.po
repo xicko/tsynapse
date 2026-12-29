@@ -7395,6 +7395,7 @@ msgid "Downloading…"
 msgstr "Татаж байна…"
 
 #: apps/mobile/src/features/explorer/place-words.ts
+#: apps/mobile/src/features/files/files-screen.tsx
 #, fuzzy
 msgid "Downloads"
 msgstr "Таталтууд"
