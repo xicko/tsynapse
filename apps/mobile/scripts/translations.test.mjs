@@ -111,6 +111,13 @@ for (const name of catalogs) {
     );
     assert.deepEqual(wrong, []);
   });
+  test(`no text in ${name} is marked as unread, because nothing asks for the mark`, () => {
+    const marked = textsOf(name).filter(({ extra }) => extra?.flags?.includes('fuzzy'));
+    assert.deepEqual(
+      marked.map(({ message }) => message),
+      [],
+    );
+  });
   test(`an option of a command stays as it is typed in ${name}`, () => {
     const changed = textsOf(name).flatMap(({ message, translation }) =>
       (message.match(/(?<!\S)(?:--[a-z][a-z-]*|[a-z]+(?= in --))/g) ?? [])

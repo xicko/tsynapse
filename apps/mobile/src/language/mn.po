@@ -1612,7 +1612,6 @@ msgid "{name} on {computer}"
 msgstr "{computer} дээрх {name}"
 
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
-#, fuzzy
 msgid "{name} replaced your text"
 msgstr "{name} загвар таны текстийг сольсон"
 
@@ -1643,12 +1642,10 @@ msgid "{name} started"
 msgstr "{name} эхэллээ"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "{name} still has access"
 msgstr "{name} хаб ашиглах эрхтэй хэвээр байна"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "{name} still has no access"
 msgstr "{name} хаб ашиглах эрхгүй хэвээр байна"
 
@@ -2386,7 +2383,6 @@ msgid "A computer on its network will wake it"
 msgstr "Сүлжээнийх нь компьютер асаана"
 
 #: apps/mobile/src/features/agents/start/templates/template-choice.tsx
-#, fuzzy
 msgid "a computer that is no longer in the list"
 msgstr "жагсаалтад байхгүй болсон компьютер"
 
@@ -3484,7 +3480,6 @@ msgid "Android gets English now"
 msgstr "Android одоо англи хэлний багцыг татаж байна"
 
 #: apps/mobile/src/features/services/phone-troubles.ts
-#, fuzzy
 msgid "Android hides one-time codes on this phone"
 msgstr "Android энэ утсан дээр нэг удаагийн кодыг нууж байна"
 
@@ -3493,7 +3488,6 @@ msgid "Android hides one-time codes. The hub gets only the sender."
 msgstr "Android нэг удаагийн кодыг нуудаг. Хаб зөвхөн илгээгчийн мэдээллийг авна."
 
 #: apps/mobile/src/features/services/setup/first-steps.ts
-#, fuzzy
 msgid "Android hides them. Without this your other devices see only who sent them."
 msgstr "Android тэдгээрийг нуудаг. Үүнгүйгээр бусад төхөөрөмж тань зөвхөн хэн илгээснийг харна."
 
@@ -3760,7 +3754,6 @@ msgid "Apps for agents"
 msgstr "Агентуудад нээлттэй аппууд"
 
 #: apps/mobile/src/features/clipboard/trusted-apps.ts
-#, fuzzy
 msgid "apps that send without asking"
 msgstr "асуулгүй илгээдэг аппууд"
 
@@ -5212,7 +5205,6 @@ msgid "Code with the address of the hub"
 msgstr "Хабын хаягтай код"
 
 #: apps/mobile/src/features/services/codes-command.tsx
-#, fuzzy
 msgid "Codes still hidden after that? Restart the phone."
 msgstr "Дараа нь ч код нуугдсаар байна уу? Утсаа унтрааж асаана уу."
 
@@ -6913,7 +6905,6 @@ msgid "Did not answer"
 msgstr "Хариулсангүй"
 
 #: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
-#, fuzzy
 msgid "Did not get a message of the manager"
 msgstr "Менежерийн мессежийг аваагүй"
 
@@ -7497,7 +7488,6 @@ msgid "Every device on your tailnet can reach it."
 msgstr "Таны tailnet дэх төхөөрөмж бүр үүнд холбогдох боломжтой."
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "Every device then offers it for a new session."
 msgstr "Дараа нь бүх төхөөрөмж дээр шинэ session эхлүүлэхэд сонгож болно."
 
@@ -7901,7 +7891,6 @@ msgid "Folder for files"
 msgstr "Файлын фолдер"
 
 #: apps/mobile/src/features/terminals/known-folders.tsx
-#, fuzzy
 msgid "folders"
 msgstr "фолдерууд"
 
@@ -8217,12 +8206,10 @@ msgid "GitHub still checks whether it can be merged. Try again in a moment."
 msgstr "GitHub merge хийж болох эсэхийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу."
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Give {name} its access back"
 msgstr "{name} утсанд эрхийг нь буцааж өгөх"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Give {name} its access back?"
 msgstr "{name} утсанд эрхийг нь буцааж өгөх үү?"
 
@@ -8230,8 +8217,11 @@ msgstr "{name} утсанд эрхийг нь буцааж өгөх үү?"
 msgid "Give a star to what you want to keep. Without one it is deleted with the output of its session."
 msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. Одгүй бол session-ийнхоо гаралттай хамт устана."
 
+#: apps/mobile/src/features/devices/access-row.tsx
+msgid "Give back"
+msgstr "Буцааж өгөх"
+
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "Give it a name."
 msgstr "Нэр өгнө үү."
 
@@ -8248,7 +8238,6 @@ msgid "Give it to all phones anyway?"
 msgstr "Гэсэн ч бүх утсанд өгөх үү?"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Give its access back"
 msgstr "Эрхийг нь буцааж өгөх"
 
@@ -9118,7 +9107,6 @@ msgid "It gets everything on the hub, not encrypted. Whoever can read its disk c
 msgstr "Хаб дээрх бүх зүйлийг шифрлээгүй хэлбэрээр авна. Дискийг нь уншиж чадах хүн бүгдийг уншиж чадна."
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "It gets no messages and approves nothing, even if it is off now. The phone, its files and your tailnet stay open."
 msgstr "Унтраалттай байсан ч мессеж авахгүй, юу ч зөвшөөрч чадахгүй болно. Харин утас өөрөө, доторх файл болон таны tailnet нээлттэй үлдэнэ."
 
@@ -9127,7 +9115,6 @@ msgid "It gets the message when it is on again within a day."
 msgstr "Нэг өдрийн дотор асвал мессежийг хүлээж авна."
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "It gets your messages again and can approve what agents ask for. Do this when you have it in your hand."
 msgstr "Утас таны мессежийг дахин авч, агентуудын хүсэлтийг зөвшөөрч чаддаг болно. Утас таны гарт байгаа үед л үүнийг хийгээрэй."
 
@@ -10044,7 +10031,6 @@ msgid "Left out"
 msgstr "Оруулаагүй"
 
 #: apps/mobile/src/features/agents/start/templates/template-choice.tsx
-#, fuzzy
 msgid "Left out, because its agent cannot start there now: {names}"
 msgstr "Агентыг нь одоо эхлүүлэх боломжгүй тул орхисон: {names}"
 
@@ -10751,7 +10737,6 @@ msgid "looks like a secret"
 msgstr "нууц мэдээлэл шиг харагдаж байна"
 
 #: apps/mobile/src/features/devices/lost-phone.tsx
-#, fuzzy
 msgid "Lost phone"
 msgstr "Алдсан утас"
 
@@ -12633,7 +12618,6 @@ msgid "Nothing to review"
 msgstr "Хянах зүйл алга"
 
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
-#, fuzzy
 msgid "Nothing to save yet"
 msgstr "Хадгалах зүйл алга"
 
@@ -12827,7 +12811,6 @@ msgid "Offline"
 msgstr "Холболтгүй"
 
 #: apps/mobile/src/features/devices/ring-rows.tsx
-#, fuzzy
 msgid "Offline now, so it may not ring"
 msgstr "Холбогдоогүй тул дуугарахгүй байж магадгүй"
 
@@ -13553,7 +13536,6 @@ msgid "Open the session"
 msgstr "Session-ийг нээх"
 
 #: apps/mobile/src/features/agents/sessions/letters/open-worker.tsx
-#, fuzzy
 msgid "Open the session of {name}"
 msgstr "{name}-ийн session-ийг нээх"
 
@@ -14084,7 +14066,6 @@ msgid "Pictures only on Wi-Fi, for an hour"
 msgstr "Зураг зөвхөн Wi-Fi-аар, нэг цаг"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "Pictures, files, the allowance and the choice of the manager are not saved with it."
 msgstr "Зураг, файл, төсөв болон менежерийн сонголт хамт хадгалагдахгүй."
 
@@ -14425,7 +14406,6 @@ msgid "Question mark"
 msgstr "Асуултын тэмдэг"
 
 #: apps/mobile/src/features/agents/questions/questions-card.tsx
-#, fuzzy
 msgid "questions"
 msgstr "асуултууд"
 
@@ -14900,7 +14880,6 @@ msgid "Repeat"
 msgstr "Давтах"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "Replace"
 msgstr "Солих"
 
@@ -15320,7 +15299,6 @@ msgstr "{name}-г фолдерт хадгалах"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "Save as template"
 msgstr "Загвар болгож хадгалах"
 
@@ -16096,7 +16074,6 @@ msgid "Show first"
 msgstr "Эхэнд харуулах"
 
 #: apps/mobile/src/features/services/repairs.ts
-#, fuzzy
 msgid "Show how"
 msgstr "Яаж хийхийг харах"
 
@@ -16334,7 +16311,6 @@ msgid "Skills"
 msgstr "Ур чадвар"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Skills and helpers"
 msgstr "Ур чадвар ба туслахууд"
 
@@ -17188,7 +17164,6 @@ msgid "Take another"
 msgstr "Өөр наалт авах"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Take away"
 msgstr "Хасах"
 
@@ -17209,17 +17184,14 @@ msgid "Take it back"
 msgstr "Буцааж авах"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Take its access away"
 msgstr "Эрхийг нь хасах"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Take the access of {name} away"
 msgstr "{name} утасны эрхийг хасах"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Take the access of {name} away?"
 msgstr "{name} утасны эрхийг хасах уу?"
 
@@ -17228,7 +17200,6 @@ msgid "Take the message that is suggested"
 msgstr "Санал болгосон мессежийг авах"
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "Taken away on {by}, {ago}"
 msgstr "{by} төхөөрөмжөөс {ago} хассан"
 
@@ -17299,17 +17270,14 @@ msgid "Temperature"
 msgstr "Температур"
 
 #: apps/mobile/src/features/agents/start/templates/template-choice.tsx
-#, fuzzy
 msgid "Template"
 msgstr "Загвар"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "Template saved"
 msgstr "Загварыг хадгалсан"
 
 #: apps/mobile/src/features/agents/start/templates/template-queries.ts
-#, fuzzy
 msgid "templates"
 msgstr "загварууд"
 
@@ -18395,7 +18363,6 @@ msgid "The phone has no apps to show."
 msgstr "Утсанд харуулах апп алга."
 
 #: apps/mobile/src/features/devices/access-row.tsx
-#, fuzzy
 msgid "The phone itself stays usable"
 msgstr "Утас өөрөө ашиглагдсаар байна"
 
@@ -18630,12 +18597,10 @@ msgid "The task, the answer and the changes go to {company}. It only reads."
 msgstr "Даалгавар, хариу, өөрчлөлтүүд {company} руу очно. Зөвхөн уншина."
 
 #: apps/mobile/src/features/agents/start/templates/template-queries.ts
-#, fuzzy
 msgid "The template was not deleted"
 msgstr "Загварыг устгаж чадсангүй"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "The template was not saved"
 msgstr "Загварыг хадгалж чадсангүй"
 
@@ -18652,7 +18617,6 @@ msgid "the text"
 msgstr "текст"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "The text, the folders and the choices for the agent"
 msgstr "Текст, фолдер болон агентын тохиргоо"
 
@@ -19444,7 +19408,6 @@ msgid "This project no longer exists"
 msgstr "Энэ төсөл алга болсон"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-#, fuzzy
 msgid "This replaces the template with the same name."
 msgstr "Ижил нэртэй загварыг үүгээр солино."
 
@@ -21720,7 +21683,6 @@ msgid "What you allowed in the settings of the agent on that computer runs witho
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйл асуухгүйгээр ажиллана, харин зөвхөн унших эрхтэй үед ажиллахгүй."
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "What you and the agent wrote"
 msgstr "Та хоёрын бичсэн зүйл"
 
@@ -22173,7 +22135,6 @@ msgid "Write a text or add a picture."
 msgstr "Текст бичих эсвэл зураг нэмнэ үү."
 
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
-#, fuzzy
 msgid "Write a text or pick a folder first."
 msgstr "Эхлээд текст бичих эсвэл фолдер сонгоно уу."
 
@@ -22501,7 +22462,6 @@ msgid "Your other devices choose the folders, and only inside of your home folde
 msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер доторх фолдеруудыг сонгож болно."
 
 #: apps/mobile/src/features/services/phone-troubles.ts
-#, fuzzy
 msgid "Your other devices see only who sent them."
 msgstr "Бусад төхөөрөмж тань зөвхөн хэн илгээснийг харна."
 
