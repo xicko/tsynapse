@@ -4,12 +4,9 @@ package agenttest
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 )
-
-func isRewinding(arguments []string) bool {
-	return slices.Contains(arguments, "--resume") && slices.Contains(arguments, "--disable-slash-commands")
-}
 
 func ShortenConversation(conversation string) {
 	claudeMemory(conversation).keep(remembered{Subtype: "compact_boundary"})
@@ -64,7 +61,11 @@ func (c *fakeCodex) listTurns(frame codexFrame, params codexParams) {
 	turns := []map[string]any{}
 	for _, line := range slices.Backward(known.read()) {
 		if line.IsAsked {
-			turns = append(turns, map[string]any{"id": line.At, "status": "completed", "items": []map[string]any{{"type": "userMessage", "clientId": line.Client}}})
+			items := []map[string]any{{"type": "userMessage", "clientId": line.Client}}
+			if line.Client == "" {
+				items = []map[string]any{{"type": "agentMessage"}}
+			}
+			turns = append(turns, map[string]any{"id": line.At, "status": "completed", "startedAt": line.Began, "items": items})
 		}
 	}
 	listed, next := turns, any(nil)
@@ -80,6 +81,9 @@ func (c *fakeCodex) revert(frame codexFrame, params codexParams) {
 	if c.threadID != params.ThreadID {
 		c.emit(codexRefusal(frame.ID, "thread not found"))
 		return
+	}
+	if c.turnID != "" {
+		must(errors.New("the conversation goes back while a turn runs"))
 	}
 	found := slices.IndexFunc(c.recalls().read(), func(line remembered) bool { return line.At == params.BeforeTurn })
 	if found < 0 {
@@ -99,5 +103,6 @@ func (c *fakeCodex) resumesOnly(frame codexFrame, params codexParams) bool {
 	}
 	c.threadID = params.ThreadID
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"thread": map[string]any{"id": c.threadID}}})
+	c.goesTowardGoal()
 	return true
 }

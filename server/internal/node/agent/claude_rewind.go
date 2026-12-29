@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -43,47 +45,65 @@ func (claude) rewindsWith(version string) bool {
 }
 
 func (claude) reaches(ctx context.Context, wanted rewindWish) (obstacle string, err error) {
+	look, err := claudeLook(ctx, wanted)
+	return look.obstacle, err
+}
+
+func claudeLook(ctx context.Context, wanted rewindWish) (claudeReach, error) {
 	home, err := conversationHome(claudeName)
 	if err != nil {
-		return "", err
+		return claudeReach{}, err
 	}
 	projects, err := os.OpenRoot(filepath.Join(home, "projects"))
 	if errors.Is(err, fs.ErrNotExist) {
-		return nodelink.RewindObstacleGone, nil
+		return claudeReach{obstacle: nodelink.RewindObstacleGone}, nil
 	}
 	if err != nil {
-		return "", err
+		return claudeReach{}, err
 	}
 	defer func() { _ = projects.Close() }()
 	kept, err := fs.Glob(projects.FS(), "*/"+wanted.conversation+".jsonl")
 	if err != nil || len(kept) == 0 {
-		return nodelink.RewindObstacleGone, err
+		return claudeReach{obstacle: nodelink.RewindObstacleGone}, err
 	}
 	file, err := projects.Open(kept[0])
 	if err != nil {
-		return "", err
+		return claudeReach{}, err
 	}
 	defer func() { _ = file.Close() }()
-	return claudeReach(ctx, file, wanted.target())
+	return claudeReaches(ctx, file, wanted.target())
 }
 
-func claudeReach(ctx context.Context, conversation io.Reader, target string) (obstacle string, err error) {
+type claudeReach struct {
+	obstacle    string
+	hasNewGoal  bool
+	pursuesGoal bool
+}
+
+func claudeReaches(ctx context.Context, conversation io.Reader, target string) (reach claudeReach, err error) {
 	named := []byte(`"uuid":"` + target + `"`)
-	obstacle = nodelink.RewindObstacleGone
+	reach.obstacle = nodelink.RewindObstacleGone
 	lines := bufio.NewReaderSize(conversation, claudeReadAhead)
 	for {
 		line, err := lines.ReadBytes('\n')
+		if goal, isGoal := claudeGoalIn(line); isGoal {
+			reach.pursuesGoal = goal.isActive()
+			reach.hasNewGoal = reach.hasNewGoal || goal.begins()
+		}
 		switch {
 		case bytes.Contains(line, named):
-			obstacle = ""
-		case obstacle == "" && bytes.Contains(line, claudeShortened):
-			return nodelink.RewindObstacleShortened, nil
+			reach.obstacle = ""
+			reach.hasNewGoal = reach.hasNewGoal && bytes.Contains(line, claudeGoalCommand)
+		case reach.obstacle == "" && bytes.Contains(line, claudeShortened):
+			return claudeReach{obstacle: nodelink.RewindObstacleShortened}, nil
+		case reach.obstacle != "" && bytes.Contains(line, claudeGoalCommand):
+			reach.hasNewGoal = false
 		}
 		if errors.Is(err, io.EOF) {
-			return obstacle, nil
+			return reach, nil
 		}
 		if err := errors.Join(err, ctx.Err()); err != nil {
-			return "", fmt.Errorf("read a conversation: %w", err)
+			return claudeReach{}, fmt.Errorf("read a conversation: %w", err)
 		}
 	}
 }
@@ -97,7 +117,29 @@ func (claude) rewind(ctx context.Context, wanted rewindWish) (done rewound, err 
 		done, err = asked.rewindClaude(wanted)
 		return err
 	})
-	return done, err
+	if err != nil || !done.isDone(wanted) {
+		return done, err
+	}
+	return done, claudeForgets(ctx, wanted)
+}
+
+func claudeForgets(ctx context.Context, wanted rewindWish) error {
+	look, err := claudeLook(ctx, wanted)
+	if err != nil || !look.hasNewGoal || !look.pursuesGoal {
+		return err
+	}
+	visiting := visit{
+		program: wanted.program, folder: wanted.folder, patience: probeTimeout, leaves: leavePatience, variables: claudeAsideVariables,
+		arguments: append(append([]string{}, claudeClearsGoal...), "--resume", wanted.conversation),
+	}
+	return visiting.make(ctx, func(asked probe) error {
+		said := claudeInput{Type: "user", UUID: uuid.NewString(), Message: claudeMessage{Role: "user", Content: goalClear}}
+		if err := asked.write.Encode(said); err != nil {
+			return fmt.Errorf("remove the goal of the conversation: %w", err)
+		}
+		_, err := asked.claudeAnswer()
+		return err
+	})
 }
 
 func (p probe) rewindClaude(wanted rewindWish) (rewound, error) {

@@ -104,7 +104,7 @@ func (s *session) send(said prompt) error {
 		said.preface = joined(said.preface, s.tracker.tellsOfTakenBack(s.id))
 	}
 	said.id = uuid.NewString()
-	said.begins = s.beginTurn(said) && !said.isCompaction()
+	said.begins = s.beginTurn(said) && !said.beginsNoTurn()
 	err := s.hand(said)
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

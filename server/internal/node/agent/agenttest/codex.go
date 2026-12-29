@@ -58,7 +58,8 @@ type fakeCodex struct {
 	stiff    bool
 	shelves  []string
 	aside    *codexAside
-	aim      codexAim
+	steps    int
+	next     *time.Timer
 }
 
 func runCodex(arguments []string) int {
@@ -203,11 +204,12 @@ func (c *fakeCodex) nextTurn() string {
 }
 
 func (c *fakeCodex) beginTurn(script, client string) {
+	c.stays()
 	c.turnID = c.nextTurn()
 	c.count++
 	c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
 	c.turning.begin()
-	c.recalls().keep(remembered{At: c.turnID, Text: script, IsAsked: true, Client: client})
+	c.recalls().keep(remembered{At: c.turnID, Text: script, IsAsked: true, Client: client, Began: time.Now().UnixMicro()})
 	go c.turn(c.turnID, script)
 }
 
@@ -245,6 +247,10 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 		"thread": map[string]any{"id": c.threadID}, "model": cmp.Or(params.Model, codexModel), "reasoningEffort": cmp.Or(params.Effort, codexEffort),
 		"sandbox": map[string]any{"type": codexSandboxes[params.Sandbox]}, "approvalsReviewer": c.reviewer(),
 	}})
+	if goal := c.recalls().goal(); frame.Method == "thread/resume" && goal != nil {
+		c.tellGoal("")
+		c.goesTowardGoal()
+	}
 }
 
 func (c *fakeCodex) turn(turnID, script string) {

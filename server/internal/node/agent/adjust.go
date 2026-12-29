@@ -268,8 +268,13 @@ func (c *codexConversation) adjust(_ context.Context, wanted choices) error {
 	if wanted.model == "" && c.chosen.model != "" || wanted.effort == "" && c.chosen.effort != "" {
 		return errNeedsRestart
 	}
-	if isStricter(wanted.policy, c.chosen.policy) && (c.busy || c.turnID != "" || c.aim.waiting != nil) && !c.run.isPlanning() {
-		return errOnlyAtRest
+	if isStricter(wanted.policy, c.chosen.policy) && !c.run.isPlanning() {
+		switch {
+		case c.busy, c.turnID != "", c.aim.waiting != nil:
+			return errOnlyAtRest
+		case c.aim.isActive():
+			return errNeedsRestart
+		}
 	}
 	c.hasNewPolicy = c.hasNewPolicy || wanted.policy != c.chosen.policy
 	c.chosen = wanted

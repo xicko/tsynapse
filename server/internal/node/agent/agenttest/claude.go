@@ -44,6 +44,9 @@ type fakeClaude struct {
 	ended    bool
 	holds    bool
 
+	steps      int
+	hasReached bool
+
 	suggests  bool
 	suggested string
 
@@ -130,7 +133,7 @@ func runClaude(arguments []string) int {
 		fmt.Fprintln(os.Stderr, "error: unknown option")
 		return 1
 	}
-	if !*print || !*verbose || *inputFormat != "stream-json" || *outputFormat != "stream-json" || *sources != "user" && !isRewinding(arguments) {
+	if !*print || !*verbose || *inputFormat != "stream-json" || *outputFormat != "stream-json" || *sources != "user" && *resumed == "" {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
@@ -254,16 +257,22 @@ func (c *fakeClaude) invent(kind string) {
 }
 
 func (c *fakeClaude) turn(message claudeUserMessage) {
-	isAsked := message.UUID != ""
+	isAsked, script, answer := message.UUID != "", string(message.Message.Content), ""
 	c.answered, c.ended, c.holds = nil, false, false
 	c.turning.begin()
 	if isAsked {
 		c.answered = []string{message.UUID}
-		c.keep(remembered{At: message.UUID, Text: string(message.Message.Content), IsAsked: true})
+		var kept string
+		kept, script, answer = c.pursues(script)
+		c.keep(remembered{At: message.UUID, Text: kept, IsAsked: true})
 		c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	}
-	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model()})
-	perform(c, string(message.Message.Content))
+	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model(), "tools": c.shown()})
+	if answer != "" {
+		c.tell(answer)
+	}
+	perform(c, script)
+	c.goesTowardGoal(answer != "" && script == "")
 	if c.isInterrupted() && !c.ended {
 		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
 	}

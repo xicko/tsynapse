@@ -27,6 +27,10 @@ A session is one conversation with an agent in one folder of one computer. The h
 
 Codex begins the next turn by itself, some milliseconds after the last one. So the session stays "working" between two turns of a goal, and nobody gets a message after each of them. A stop that arrives between two turns stops the next one. After a stop the goal stays, and the next message continues it. A new goal starts with an ordinary turn, because only that carries a model or an approval policy that was chosen since.
 
+- **A stricter policy ends the program** when it is chosen at rest while a goal is active. The next message starts it again with that policy. Otherwise a turn that Codex begins by itself would still run with the looser one.
+- **[Going back](#going-back-to-an-earlier-message) to before the goal removes the goal,** for both agents. Their programs keep it. Codex would also begin a turn while it goes back, so the node pauses the goal first.
+- **`/goal`, `/goal pause` and `/goal clear` begin no turn.** So they are no message to go back to.
+
 ### The suggested message
 
 Some seconds after an answer, Claude Code can suggest the next message of the owner in one line. The node enables this only if the switch in Settings > Agents is on and the installed version supports it. When the switch is turned off, the hub deletes the current suggestions and notifies running agents. Claude Code marks that request as internal, so a process that rejects it or keeps suggesting is stopped when it is idle, and the next message starts it again.

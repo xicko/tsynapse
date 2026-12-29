@@ -24,6 +24,10 @@ type remembered struct {
 	Client  string `json:"client,omitempty"`
 	Subtype string `json:"subtype,omitempty"`
 	BackTo  string `json:"backTo,omitempty"`
+	Began   int64  `json:"began,omitempty"`
+
+	Type string      `json:"type,omitempty"`
+	Goal *claudeGoal `json:"attachment,omitempty"`
 }
 
 type rememberer interface {
@@ -37,7 +41,7 @@ func recall(actor actor) {
 	}
 	var said []string
 	for _, line := range knowing.recalls().read() {
-		if line.Subtype != "" {
+		if line.Subtype != "" || line.Goal != nil {
 			continue
 		}
 		said = append(said, strings.ReplaceAll(line.Text, "\n", " "))
@@ -64,6 +68,7 @@ func (m memory) keep(lines ...remembered) {
 	file, err := os.OpenFile(m.path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	must(err)
 	written := json.NewEncoder(file)
+	written.SetEscapeHTML(false)
 	for _, line := range lines {
 		must(written.Encode(line))
 	}
@@ -71,6 +76,10 @@ func (m memory) keep(lines ...remembered) {
 }
 
 func (m memory) read() []remembered {
+	return withoutRewound(m.lines())
+}
+
+func (m memory) lines() []remembered {
 	content, err := os.ReadFile(m.path)
 	must(err)
 	var lines []remembered
@@ -79,7 +88,7 @@ func (m memory) read() []remembered {
 		must(json.Unmarshal(line, &known))
 		lines = append(lines, known)
 	}
-	return withoutRewound(lines)
+	return lines
 }
 
 func (m memory) copyTo(other memory, through string) bool {

@@ -58,6 +58,10 @@ type codexAim struct {
 	waiting *time.Timer
 }
 
+func (a *codexAim) isActive() bool {
+	return a.goal != nil && a.goal.Status == goalActive
+}
+
 func (a *codexAim) begins() {
 	a.rests = false
 	a.leave()
@@ -77,6 +81,12 @@ func (p prompt) goal() (wish string, isGoal bool) {
 	}
 	wish = strings.TrimSpace(rest)
 	return wish, wish != "" || len(p.attached) == 0
+}
+
+func (p prompt) beginsNoTurn() bool {
+	wish, isGoal := p.goal()
+	word := strings.ToLower(wish)
+	return p.isCompaction() || isGoal && (wish == "" || word == goalPause || slices.Contains(goalClears, word))
 }
 
 func (c *codexConversation) direct(said prompt, wish string) {
@@ -145,6 +155,17 @@ func (c *codexConversation) asksGoal(then func(goal *codexGoal)) {
 
 func (c *codexConversation) setsGoal(params map[string]any) {
 	c.busy, c.aim.asked = true, true
+	if _, isNew := params["objective"]; !isNew {
+		c.tellsGoal(params)
+		return
+	}
+	c.call("thread/goal/clear", map[string]any{"threadId": c.threadID, "origin": "user"}, func(json.RawMessage, error) {
+		c.aim.goal = nil
+		c.tellsGoal(params)
+	})
+}
+
+func (c *codexConversation) tellsGoal(params map[string]any) {
 	params["threadId"], params["origin"] = c.threadID, "user"
 	c.call("thread/goal/set", params, func(result json.RawMessage, failure error) {
 		c.aim.asked = false
@@ -223,9 +244,14 @@ func (c *codexConversation) goalChanged(params json.RawMessage) {
 	}
 }
 
+func (c *codexConversation) goalCleared() {
+	if !c.aim.asked {
+		c.hears(nil, true)
+	}
+}
+
 func (c *codexConversation) awaitsTurn() bool {
-	goal := c.aim.goal
-	if goal == nil || goal.Status != goalActive || c.aim.rests || c.run.isPlanning() {
+	if !c.aim.isActive() || c.aim.rests || c.run.isPlanning() {
 		c.aim.leave()
 		return false
 	}

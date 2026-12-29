@@ -40,10 +40,10 @@ func (b *bench) wishToRewind(provider, folder, sessionID string, count int) node
 	return asked
 }
 
-func (b *bench) restarted(id, provider, folder, prompt string, rewound bool) string {
+func (b *bench) restarted(id, provider, folder string, rewound bool) string {
 	b.t.Helper()
 	before := b.hub.received(id)
-	next := b.request(provider, folder, prompt)
+	next := b.request(provider, folder, "recall")
 	next.SessionID, next.Run, next.LastEvent, next.Rewound = id, 2, int64(len(before)), rewound
 	next.ResumeToken = b.wishToRewind(provider, folder, id, 1).Conversation
 	b.start(next)
@@ -80,7 +80,7 @@ func TestAConversationGoesBackToBeforeAMessage(t *testing.T) {
 					t.Fatalf("going back gives %+v", done)
 				}
 			}
-			answer := b.restarted(id, provider, folder, "recall", true)
+			answer := b.restarted(id, provider, folder, true)
 			if !strings.Contains(answer, "say apple | apple") || strings.Contains(answer, "banana") || strings.Contains(answer, "cherry") || !strings.Contains(answer, rewoundPreface) {
 				t.Fatalf("the agent %s", answer)
 			}
@@ -100,7 +100,7 @@ func TestAConversationGoesBackToItsBeginning(t *testing.T) {
 		if done := b.rewind(wish); !done.Done {
 			t.Fatalf("%s: going back gives %+v", provider, done)
 		}
-		if answer := b.restarted(id, provider, folder, "recall", true); strings.Contains(answer, "apple") {
+		if answer := b.restarted(id, provider, folder, true); strings.Contains(answer, "apple") {
 			t.Fatalf("%s: the agent %s", provider, answer)
 		}
 	}
@@ -212,7 +212,7 @@ func TestAShortenedConversationOfClaudeStaysWhole(t *testing.T) {
 	if done := b.rewind(wish); done != (nodelink.AgentRewound{Obstacle: nodelink.RewindObstacleShortened}) {
 		t.Fatalf("going back gives %+v", done)
 	}
-	if answer := b.restarted(id, claudeName, folder, "recall", false); !strings.Contains(answer, "banana") || strings.Contains(answer, rewoundPreface) {
+	if answer := b.restarted(id, claudeName, folder, false); !strings.Contains(answer, "banana") || strings.Contains(answer, rewoundPreface) {
 		t.Fatalf("the agent %s", answer)
 	}
 }
@@ -228,5 +228,68 @@ func TestAConversationThatAnotherWindowHasOpenStays(t *testing.T) {
 	wish.Do = true
 	if done := b.rewind(wish); done != (nodelink.AgentRewound{Obstacle: nodelink.RewindObstacleElsewhere}) {
 		t.Fatalf("going back gives %+v", done)
+	}
+}
+
+func TestAGoalGoesBackWithTheConversation(t *testing.T) {
+	t.Parallel()
+	for _, provider := range []string{claudeName, codexName} {
+		t.Run(provider, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			folder := b.computer.Folder("app")
+			id := b.start(b.request(provider, folder, "say apple"))
+			b.waitForRests(id, 1)
+			b.say(id, "/goal reach 100000")
+			b.waitFor(id, "three steps", func(event nodelink.AgentEvent) bool { return strings.HasPrefix(event.Text, "step 3 ") })
+			b.stopTurn(id)
+			b.say(id, "say later")
+			b.waitForText(id, "later")
+			b.stopTurn(id)
+
+			wish := b.wishToRewind(provider, folder, id, 1)
+			wish.Do = true
+			if done := b.rewind(wish); done != (nodelink.AgentRewound{Done: true, Removed: 1}) {
+				t.Fatalf("going back to a message after the goal gives %+v", done)
+			}
+			if !b.pursues(provider, wish) {
+				t.Fatal("the goal is gone, although it was set before the message")
+			}
+			wish.Messages = b.wishToRewind(provider, folder, id, 2).Messages
+			if done := b.rewind(wish); !done.Done {
+				t.Fatalf("going back to the goal gives %+v", done)
+			}
+			if b.pursues(provider, wish) {
+				t.Fatal("the goal is still there")
+			}
+			if answer := b.restarted(id, provider, folder, true); !strings.Contains(answer, "apple") || strings.Contains(answer, "step") {
+				t.Fatalf("the agent %s", answer)
+			}
+		})
+	}
+}
+
+func (b *bench) stopTurn(id string) {
+	b.t.Helper()
+	seen := len(b.hub.received(id))
+	if err := b.call(nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: id, Run: 1}, nil); err != nil {
+		b.t.Fatal(err)
+	}
+	until.True(b.t, "the turn stops", func() bool {
+		return slices.ContainsFunc(b.hub.received(id)[seen:], func(event nodelink.AgentEvent) bool { return event.State == stateIdle })
+	})
+}
+
+func (b *bench) pursues(provider string, wish nodelink.AgentRewindAsk) bool {
+	b.t.Helper()
+	return agenttest.PursuesGoal(provider, wish.Conversation)
+}
+
+func TestACommandThatBeginsNoTurnIsNoPlaceToGoBackTo(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]bool{"/goal": true, "/goal clear": true, "/goal Pause": true, "/compact": true, "/goal ship it": false, "/goal resume": false, "/goals": false} {
+		if got := (prompt{text: text}).beginsNoTurn(); got != want {
+			t.Errorf("%q begins no turn: %v", text, got)
+		}
 	}
 }

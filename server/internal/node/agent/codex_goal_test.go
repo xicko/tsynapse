@@ -3,6 +3,7 @@
 package agent
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -107,6 +108,34 @@ func TestAStopHoldsAlthoughTheGoalStands(t *testing.T) {
 	b.waitForRests(id, 2)
 }
 
+func TestAStricterPolicyHoldsForTheNextTurnOfAGoal(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	request := b.request(codexName, folder, "/goal reach 100000")
+	request.ApprovalPolicy = policyEdit
+	id := b.start(request)
+	b.waitForNote(id, "the goal is set: reach 100000")
+	b.stopTurn(id)
+	if err := b.adjust(id, choices{policy: policyReadOnly}); err != nil {
+		t.Fatal(err)
+	}
+	until.True(t, "the program ends", func() bool { return b.executor.find(id) == nil })
+	before := b.hub.received(id)
+	next := b.request(codexName, folder, "say go on")
+	next.SessionID, next.Run, next.LastEvent, next.ApprovalPolicy = id, 2, int64(len(before)), policyReadOnly
+	next.ResumeToken = b.wishToRewind(codexName, folder, id, 1).Conversation
+	b.start(next)
+	until.True(t, "the agent works on", func() bool {
+		return slices.ContainsFunc(b.hub.received(id)[len(before):], func(event nodelink.AgentEvent) bool { return strings.HasPrefix(event.Text, "step ") })
+	})
+	for _, event := range b.hub.received(id)[len(before):] {
+		if strings.HasPrefix(event.Text, "step ") && !strings.HasSuffix(event.Text, "never read-only") {
+			t.Fatalf("a turn works with the looser policy: %q", event.Text)
+		}
+	}
+}
+
 func TestAGoalKeepsTheSessionAtWorkBetweenItsTurns(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
@@ -125,15 +154,21 @@ func TestAGoalKeepsTheSessionAtWorkBetweenItsTurns(t *testing.T) {
 			tell("turn/started", `"turn":{"id":"`+turn+`"}`)
 			tell("turn/completed", `"turn":{"id":"`+turn+`","status":"completed"}`)
 		}
-		if err := talk.adjust(t.Context(), choices{policy: policyReadOnly}); err == nil {
-			t.Error("a stricter setting was taken, although the next turn begins with the old one")
+		stricter := func(want error) {
+			t.Helper()
+			if err := talk.adjust(t.Context(), choices{policy: policyReadOnly}); !errors.Is(err, want) {
+				t.Errorf("a stricter policy gives %v, want %v", err, want)
+			}
 		}
+		stricter(errOnlyAtRest)
 		wantNoted(t, report, "working", "working")
 		until.StillAfter(goalGap * slowness)
 		wantNoted(t, report, "idle")
+		stricter(errNeedsRestart)
 		tell("turn/started", `"turn":{"id":"three"}`)
 		tell("thread/goal/updated", `"turnId":"three","goal":{"objective":"ship it","status":"blocked"}`)
 		tell("turn/completed", `"turn":{"id":"three","status":"completed"}`)
 		wantNoted(t, report, "working", "tells the agent needs your help to reach the goal: ship it", "idle")
+		stricter(nil)
 	})
 }
