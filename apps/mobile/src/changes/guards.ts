@@ -27,6 +27,9 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
     unasked: 'Its text can be kept as a draft',
   },
   'DELETE /agent-sessions/{sessionId}/sites/{port}/views': { unasked: 'It can be opened again' },
+  'DELETE /agent-sessions/{sessionId}/without-checks': {
+    unasked: 'The agent only asks again',
+  },
   'DELETE /clips': 'question',
   'DELETE /clips/pins/{pinId}': 'undo',
   'DELETE /clips/{clipId}': 'undo',
