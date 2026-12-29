@@ -32,6 +32,8 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **`/goal`, `/goal pause` and `/goal clear` begin no turn.** So they are no message to go back to.
 - **The goal stands at the top of the session** (`agents/goal.go`), with its state, what the agent said at its last check and a button that removes it. The hub stores it with the session. A goal that is reached or that ended leaves with the next turn, like a finished list of tasks.
 - **Codex reports its goal, Claude Code does not.** Its output only says that a goal was set or removed, and never that it was reached. Claude Code writes each check into the file of the conversation. So the node reads the new lines of that file half a second after each check, message about a goal and end of a turn (`claude_goals.go`).
+- **A goal without progress stops the agent** (`goal_pace.go`): after 8 turns in a row in which no step had a new command, new arguments or a new result, and after 100 turns in any case. Claude Code stops by itself after 9 checks without a tool, and Codex never does. The node interrupts the turn and leaves the goal in the program. So the next message continues it, and both numbers begin again. The owner gets one message, "Stopped, before it reached its goal".
+- **A goal that a usage limit stopped** continues with the message that the hub sends after the reset. Codex keeps it as `usageLimited`, so the node sets it active again when that turn begins.
 - **Removing sends `/goal clear` to the agent.** Claude Code reads it at the end of its turn, and Codex at once. In a program that is not running, Codex would begin a turn before it reads the message, so the node clears the goal before it opens the conversation.
 
 ### A loop

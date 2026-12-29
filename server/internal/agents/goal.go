@@ -26,13 +26,13 @@ const (
 )
 
 var (
-	goalsAtWork = []string{nodelink.GoalActive, nodelink.GoalPaused, nodelink.GoalBlocked, nodelink.GoalLimited}
+	goalsAtWork = []string{nodelink.GoalActive, nodelink.GoalPaused, nodelink.GoalBlocked, nodelink.GoalLimited, nodelink.GoalHalted}
 	goalsEnded  = []string{nodelink.GoalReached, nodelink.GoalFailed}
 )
 
 type AgentGoal struct {
 	Text   string `json:"text"`
-	State  string `json:"state" enum:"active,paused,blocked,limited,reached,failed" doc:"active: the agent works toward it turn after turn, or continues with it on the next message. blocked: it needs the owner. limited: a usage limit stopped it. failed: the work on it ended before it was reached"`
+	State  string `json:"state" enum:"active,paused,blocked,limited,halted,reached,failed" doc:"active: the agent works toward it turn after turn, or continues with it on the next message. blocked: it needs the owner. limited: a usage limit stopped it. halted: the computer stopped the agent after many turns, or after some that brought nothing new, and the next message continues it. failed: the work on it ended before it was reached"`
 	Reason string `json:"reason,omitempty" doc:"What the agent said about it at its last check" translate:"no"`
 }
 
@@ -89,7 +89,10 @@ func (c *change) takeGoal(told *nodelink.AgentGoal) error {
 	case told.Text == "" || !slices.Contains(goalsAtWork, told.State) && !slices.Contains(goalsEnded, told.State):
 		return nil
 	}
-	now := AgentGoal{Text: shorten.To(storable(told.Text), goalLimit), State: told.State, Reason: shorten.To(storable(told.Reason), goalReasonLimit)}
+	return c.keepGoal(AgentGoal{Text: shorten.To(storable(told.Text), goalLimit), State: told.State, Reason: shorten.To(storable(told.Reason), goalReasonLimit)})
+}
+
+func (c *change) keepGoal(now AgentGoal) error {
 	if kept := goalOf(c.session); kept != nil && *kept == now {
 		return nil
 	}
@@ -105,4 +108,19 @@ func (c *change) leaveEndedGoal() {
 	if kept := goalOf(c.session); kept != nil && kept.hasEnded() {
 		c.session.Goal = nil
 	}
+}
+
+func (c *change) goesOnWithGoal() error {
+	c.leaveEndedGoal()
+	kept := goalOf(c.session)
+	if kept == nil || kept.State != nodelink.GoalHalted {
+		return nil
+	}
+	kept.State = nodelink.GoalActive
+	return c.keepGoal(*kept)
+}
+
+func (c *change) hasHaltedGoal() bool {
+	kept := goalOf(c.session)
+	return kept != nil && kept.State == nodelink.GoalHalted
 }

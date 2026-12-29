@@ -105,6 +105,7 @@ func (s *session) send(said prompt) error {
 	}
 	said.id = uuid.NewString()
 	said.begins = s.beginTurn(said) && !said.beginsNoTurn()
+	s.pace.begins()
 	err := s.hand(said)
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

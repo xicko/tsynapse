@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -299,7 +300,9 @@ func (c *change) follow(ctx context.Context, state, tool, detail string) error {
 	case stateWorking:
 		rested := c.session.AgentIdle
 		if rested {
-			c.beginTurn()
+			if err := c.beginTurn(); err != nil {
+				return err
+			}
 		}
 		c.session.AgentIdle = false
 		c.session.Unanswered = ""
@@ -319,6 +322,9 @@ func (c *change) follow(ctx context.Context, state, tool, detail string) error {
 		c.outcome = outcome{text: finishedOutcome}
 		if tool != "" {
 			c.outcome, detail = outcome{text: stoppedOutcome, unanswered: tool}, stoppedUnanswered
+		}
+		if tool == "" && c.hasHaltedGoal() {
+			c.outcome = outcome{text: stoppedOutcome, then: wording.Say("before it reached its goal")}
 		}
 		if c.session.State == stateWaiting {
 			c.record(stateIdle, tool, detail)

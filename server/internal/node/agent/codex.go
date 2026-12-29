@@ -231,6 +231,9 @@ func (c *codexConversation) send(said prompt) error {
 	if len(c.queue) >= codexQueueLength {
 		return nodelink.Errorf(nodelink.CodeUnavailable, "%d messages already wait for the agent", codexQueueLength)
 	}
+	if c.aim.isHalted {
+		c.aim.isHalted, c.stopping = false, false
+	}
 	c.queue = append(c.queue, said)
 	c.run.report.working()
 	c.supersede()

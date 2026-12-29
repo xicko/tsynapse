@@ -5205,10 +5205,10 @@ export interface components {
       /** @description What the agent said about it at its last check */
       readonly reason?: string;
       /**
-       * @description active: the agent works toward it turn after turn, or continues with it on the next message. blocked: it needs the owner. limited: a usage limit stopped it. failed: the work on it ended before it was reached
+       * @description active: the agent works toward it turn after turn, or continues with it on the next message. blocked: it needs the owner. limited: a usage limit stopped it. halted: the computer stopped the agent after many turns, or after some that brought nothing new, and the next message continues it. failed: the work on it ended before it was reached
        * @enum {string}
        */
-      readonly state: 'active' | 'paused' | 'blocked' | 'limited' | 'reached' | 'failed';
+      readonly state: 'active' | 'paused' | 'blocked' | 'limited' | 'halted' | 'reached' | 'failed';
       readonly text: string;
     };
     readonly AgentHandOver: {

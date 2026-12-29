@@ -417,7 +417,9 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 		made.session.AgentIdle = false
 		made.session.State = stateStarting
 		made.session.NodeInstance = ""
-		made.beginTurn()
+		if err := made.beginTurn(); err != nil {
+			return err
+		}
 		made.session.Failure, made.session.Unanswered, made.session.Background = "", "", 0
 		made.session.EndedAt = nil
 		made.goOnNever()

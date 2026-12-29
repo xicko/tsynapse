@@ -108,6 +108,7 @@ type session struct {
 	helpers      map[string]bool
 	told         nodelink.AgentRoom
 	running      nodelink.AgentRunning
+	pace         goalPace
 	acting       nodelink.AgentActing
 	repeats      map[string]string
 	planning     *atomic.Bool
@@ -344,6 +345,7 @@ func (s *session) message(text string) {
 
 func (s *session) tool(used step, arguments string) {
 	s.goesOn()
+	s.pace.meets("tool", used.tool, arguments)
 	if s.leavesOut(used) {
 		return
 	}
@@ -358,6 +360,7 @@ func (s *session) tool(used step, arguments string) {
 }
 
 func (s *session) result(used step, done stepResult) {
+	s.pace.meets("result", used.tool, done.output)
 	if s.leavesOut(used) {
 		return
 	}

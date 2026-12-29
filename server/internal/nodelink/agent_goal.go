@@ -5,6 +5,7 @@ const (
 	GoalPaused  = "paused"
 	GoalBlocked = "blocked"
 	GoalLimited = "limited"
+	GoalHalted  = "halted"
 	GoalReached = "reached"
 	GoalFailed  = "failed"
 	GoalRemoved = "removed"

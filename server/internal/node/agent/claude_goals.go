@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -28,6 +29,7 @@ type claudeGoals struct {
 	shown        nodelink.AgentGoal
 	hasMoved     bool
 	hasLeft      bool
+	isHalted     bool
 	looking      *time.Timer
 }
 
@@ -61,6 +63,23 @@ func (g *claudeGoals) changes() {
 	g.mutex.Lock()
 	defer g.mutex.Unlock()
 	g.looksSoon()
+}
+
+func (g *claudeGoals) goesOn() {
+	g.mutex.Lock()
+	defer g.mutex.Unlock()
+	g.isHalted = false
+}
+
+func (g *claudeGoals) halts(feedback []claudeBlock) bool {
+	g.mutex.Lock()
+	defer g.mutex.Unlock()
+	isCheck := len(feedback) > 0 && strings.HasPrefix(feedback[0].Text, claudeGoalCheck)
+	if !isCheck || g.isHalted || g.shown.State != nodelink.GoalActive || !g.report.haltsGoal(g.shown.Text) {
+		return false
+	}
+	g.isHalted = true
+	return true
 }
 
 func (g *claudeGoals) looksSoon() {
@@ -105,7 +124,7 @@ func (g *claudeGoals) look() {
 }
 
 func (g *claudeGoals) shows(now nodelink.AgentGoal) {
-	if now == g.shown {
+	if now == g.shown || g.isHalted && now.State == nodelink.GoalActive {
 		return
 	}
 	g.shown = now

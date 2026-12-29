@@ -97,3 +97,22 @@ func TestGoingBackRemovesOnlyTheGoalThatTheAgentForgot(t *testing.T) {
 		b.wantGoal(id, want)
 	}
 }
+
+func TestTheOwnerHearsOnceThatAGoalWithoutProgressStoppedTheAgent(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.work()
+	b.deliver(id, toldGoal(4, nodelink.AgentGoal{Text: "ship it", State: nodelink.GoalActive}))
+	before := len(b.pushed())
+	b.deliver(id, toldGoal(5, nodelink.AgentGoal{Text: "ship it", State: nodelink.GoalHalted}), state(6, 1, stateIdle), state(7, 1, stateIdle))
+	if told := b.pushed()[before:]; len(told) != 1 || told[0] != "Stopped on workshop, before it reached its goal" {
+		t.Fatalf("the owner got %q", told)
+	}
+	b.wantGoal(id, AgentGoal{Text: "ship it", State: nodelink.GoalHalted})
+	b.deliver(id, state(8, 1, stateWorking))
+	b.wantGoal(id, AgentGoal{Text: "ship it", State: nodelink.GoalActive})
+	b.deliver(id, state(9, 1, stateIdle))
+	if told := b.pushed()[before:]; len(told) != 2 || told[1] != "Finished on workshop" {
+		t.Fatalf("the owner got %q", told)
+	}
+}

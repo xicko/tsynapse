@@ -157,6 +157,7 @@ func (c *claudeConversation) send(said prompt) error {
 	defer c.mutex.Unlock()
 	c.unanswered[id] = true
 	c.sawResult, c.sawIdleness = false, false
+	c.goals.goesOn()
 	c.report.working()
 	err = c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: content}})
 	if err != nil {
@@ -325,6 +326,9 @@ func (c *claudeConversation) content(event claudeEvent) {
 	}
 	if event.IsSynthetic || message.Model == claudeSynthetic {
 		c.goals.changes()
+	}
+	if event.IsSynthetic && c.goals.halts(blocks) {
+		_ = c.interrupt()
 	}
 	if len(blocks) != 1 {
 		event.Told = nil

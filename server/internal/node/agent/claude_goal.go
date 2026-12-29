@@ -10,6 +10,7 @@ import (
 const (
 	goalClear       = goalMessage + " clear"
 	claudeSynthetic = "<synthetic>"
+	claudeGoalCheck = "Stop hook feedback:"
 )
 
 var (

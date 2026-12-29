@@ -59,6 +59,9 @@ func (c *codexConversation) started(result json.RawMessage, failure error) {
 		return
 	}
 	c.tellsRunning()
+	if c.aim.next == nil && c.aim.goal != nil && c.aim.goal.Status == goalLimited {
+		c.aim.next = map[string]any{"status": goalActive}
+	}
 	if goal := c.aim.next; goal != nil {
 		c.aim.next = nil
 		c.setsGoal(goal)
@@ -122,6 +125,7 @@ func (c *codexConversation) complete(turn codexTurn) {
 	if turn.Status == "completed" && !halted {
 		c.run.report.answered(&nodelink.AgentAnswerPlace{Conversation: c.threadID, At: turn.ID})
 		c.presents()
+		c.haltsGoal()
 	}
 	c.advance()
 	c.rest()

@@ -7935,6 +7935,11 @@ msgstr "Зорилгод хүрсэн"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
 #, fuzzy
+msgid "Goal stopped"
+msgstr "Зорилгын ажил зогссон"
+
+#: apps/mobile/src/features/agents/goal/goal-words.ts
+#, fuzzy
 msgid "Goal stopped by the usage limit"
 msgstr "Зорилго хэрэглээний хязгаараас болж зогссон"
 

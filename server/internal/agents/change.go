@@ -184,11 +184,11 @@ func (c *change) record(state, tool, detail string) {
 	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: tool, Detail: detail, At: c.now})
 }
 
-func (c *change) beginTurn() {
+func (c *change) beginTurn() error {
 	c.session.LastTool, c.session.SuggestedMessage = "", ""
 	c.session.ToldQuiet, c.session.ToldAway = false, false
 	c.leaveDoneTasks()
-	c.leaveEndedGoal()
+	return c.goesOnWithGoal()
 }
 
 func (c *change) end(ctx context.Context, state, detail string) error {

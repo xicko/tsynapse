@@ -582,6 +582,7 @@
   "at least %d more": "дор хаяж өөр %d",
   "because the usage limit is reached. %s continues the task": "хэрэглээний хязгаарт хүрсэн. Ажлыг %s үргэлжлүүлнэ",
   "because the usage limit is reached. It continues by itself in about %s": "хэрэглээний хязгаарт хүрсэн. Өөрөө үргэлжлэх хүртэл ойролцоогоор %s",
+  "before it reached its goal": "зорилгодоо хүрэхээс өмнө",
   "changes on GitHub through %s were turned off": "%s дээрээс GitHub-д өөрчлөлт хийхийг унтраасан",
   "control phones over ADB": "ADB-ээр утас удирдах",
   "in about %d hours": "ойролцоогоор %d цагийн дараа",

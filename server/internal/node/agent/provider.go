@@ -121,6 +121,7 @@ type reporter interface {
 	stoppedBy(agent, reason string)
 	tasks(told nodelink.AgentTasks)
 	goal(now nodelink.AgentGoal)
+	haltsGoal(text string) bool
 	helper(id string, told nodelink.AgentHelper, text, reason string)
 	helperSays(id, text string)
 	madeBy(program string)

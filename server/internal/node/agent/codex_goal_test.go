@@ -3,6 +3,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -171,4 +172,27 @@ func TestAGoalKeepsTheSessionAtWorkBetweenItsTurns(t *testing.T) {
 		wantNoted(t, report, "working", "goal blocked ship it", "tells the agent needs your help to reach the goal: ship it", "idle")
 		stricter(nil)
 	})
+}
+
+func TestAGoalContinuesAfterTheResetOfAUsageLimit(t *testing.T) {
+	t.Parallel()
+	var asked []string
+	talk, matches := codex{}.converse(run{report: &notedReport{}, live: &notedReport{}}, func(message any) error {
+		encoded, err := json.Marshal(message)
+		asked = append(asked, string(encoded))
+		return err
+	}).(*codexConversation)
+	if !matches {
+		t.Fatal("codex has another conversation")
+	}
+	defer talk.leave()
+	talk.threadID = "thr"
+	talk.receive([]byte(`{"method":"thread/goal/updated","params":{"threadId":"thr","turnId":null,"goal":{"objective":"ship it","status":"usageLimited"}}}`))
+	if err := talk.send(prompt{text: "the limit is reset"}); err != nil {
+		t.Fatal(err)
+	}
+	talk.receive([]byte(`{"id":2,"result":{"turn":{"id":"one"}}}`))
+	if last := asked[len(asked)-1]; !strings.Contains(last, "thread/goal/set") || !strings.Contains(last, `"status":"active"`) {
+		t.Fatalf("the last request is %s", last)
+	}
 }

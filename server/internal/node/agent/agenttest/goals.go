@@ -48,7 +48,7 @@ func (m memory) keepGoal(goal *codexGoal) {
 }
 
 type pursuer interface {
-	reach(steps int)
+	reach(steps int, isIdle bool)
 }
 
 func pursue(actor actor, rest string) {
@@ -56,16 +56,22 @@ func pursue(actor actor, rest string) {
 	if !able {
 		must(errors.New("this agent has no goals"))
 	}
-	steps, err := strconv.Atoi(rest)
+	wanted, how, _ := strings.Cut(rest, " ")
+	steps, err := strconv.Atoi(wanted)
 	must(err)
-	pursuing.reach(steps)
+	pursuing.reach(steps, how == "idly")
 }
 
-func (c *fakeCodex) reach(steps int) {
+func (c *fakeCodex) reach(steps int, isIdle bool) {
 	c.mutex.Lock()
 	c.steps++
 	now := c.steps
 	c.mutex.Unlock()
+	if !isIdle {
+		looked := map[string]any{"type": "webSearch", "id": fmt.Sprintf("search_%d", now), "query": fmt.Sprintf("step %d", now)}
+		c.item("item/started", looked)
+		c.item("item/completed", looked)
+	}
 	c.tell(fmt.Sprintf("step %d as %s", now, c.current()))
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -215,8 +221,15 @@ func (c *fakeClaude) goesTowardGoal(isLocal bool) {
 	}
 }
 
-func (c *fakeClaude) reach(steps int) {
+func (c *fakeClaude) reach(steps int, isIdle bool) {
 	c.steps++
+	if !isIdle {
+		id := fmt.Sprintf("look_%d", c.steps)
+		c.assistant(map[string]any{"type": "tool_use", "id": id, "name": "WebSearch", "input": map[string]any{"query": fmt.Sprintf("step %d", c.steps)}})
+		c.emit(map[string]any{"type": "user", "parent_tool_use_id": nil, "message": map[string]any{"role": "user", "content": []any{
+			map[string]any{"type": "tool_result", "tool_use_id": id, "content": "nothing found"},
+		}}})
+	}
 	c.tell(fmt.Sprintf("step %d as %s", c.steps, c.current()))
 	c.hasReached = c.steps >= steps
 	time.Sleep(betweenTurns)

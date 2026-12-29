@@ -25,6 +25,7 @@ const (
 	goalActive   = "active"
 	goalPaused   = "paused"
 	goalComplete = "complete"
+	goalLimited  = "usageLimited"
 
 	noGoalDetail = "no goal is set"
 )
@@ -37,7 +38,7 @@ var (
 		goalPaused:      "the goal is paused: %s",
 		goalComplete:    "the goal is reached: %s",
 		"blocked":       "the agent needs your help to reach the goal: %s",
-		"usageLimited":  "the usage limit stopped the work on the goal: %s",
+		goalLimited:     "the usage limit stopped the work on the goal: %s",
 		"budgetLimited": "the goal used all of its tokens: %s",
 	}
 )
@@ -47,7 +48,7 @@ var goalLinkStates = map[string]string{
 	goalPaused:      nodelink.GoalPaused,
 	goalComplete:    nodelink.GoalReached,
 	"blocked":       nodelink.GoalBlocked,
-	"usageLimited":  nodelink.GoalLimited,
+	goalLimited:     nodelink.GoalLimited,
 	"budgetLimited": nodelink.GoalFailed,
 }
 
@@ -66,6 +67,8 @@ type codexAim struct {
 	asked   bool
 	rests   bool
 	waiting *time.Timer
+
+	isHalted bool
 }
 
 func (c *codexConversation) aims(goal *codexGoal) {
@@ -167,6 +170,12 @@ func codexGoalIn(result json.RawMessage) *codexGoal {
 		return nil
 	}
 	return answer.Goal
+}
+
+func (c *codexConversation) haltsGoal() {
+	if c.aim.isActive() && len(c.queue) == 0 && !c.run.isPlanning() && c.run.report.haltsGoal(c.aim.goal.Objective) {
+		c.stopping, c.aim.isHalted = true, true
+	}
 }
 
 func (c *codexConversation) goesOn() {
