@@ -1,6 +1,16 @@
 package processes
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
+
+func skipInsideOfAService(t *testing.T) {
+	t.Helper()
+	if isInService(os.Getpid()) {
+		t.Skip("NOT TESTED: a service of systemd runs these tests, and a program of a service is never named")
+	}
+}
 
 func TestAProgramOfAServiceIsKnownByItsGroup(t *testing.T) {
 	t.Parallel()
