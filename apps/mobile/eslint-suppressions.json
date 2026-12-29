@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "src/features/agents/beside/terminal-beside.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/features/agents/beside/use-session-terminal.ts": {
     "queries/empty-for-missing": {
       "count": 2
@@ -164,23 +159,8 @@
       "count": 1
     }
   },
-  "src/features/panel/panel-list.web.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/features/remote/live-view.ts": {
     "queries/empty-for-missing": {
-      "count": 1
-    }
-  },
-  "src/features/remote/screen/player/player-view.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/features/remote/screen/use-screen.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -194,29 +174,9 @@
       "count": 1
     }
   },
-  "src/features/terminals/terminal-screen.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/navigation/arrow-keys.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/navigation/use-live.ts": {
     "queries/empty-for-missing": {
       "count": 2
-    }
-  },
-  "src/palette/palette.web.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/virtual-list/virtual-list.web.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   }
 }

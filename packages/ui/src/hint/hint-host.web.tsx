@@ -1,18 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Portal } from 'tamagui';
+import { Portal, type TamaguiElement } from 'tamagui';
 
 import { placeBeside } from '../components/place-beside';
 import { edgeOfHints as edge, gapOfHints as gap, HintFrame, HintText } from './hint-look';
 import { watchHints, type Hint } from './watch-hints';
 
 const aboveEverything = { zIndex: '$hint' } as const;
+const asWideAsItsText: object = { position: 'fixed', width: 'max-content' };
 
 function HintBox({ text, beside }: Hint) {
-  const box = useRef<HTMLElement>(null);
+  const box = useRef<TamaguiElement>(null);
   const [place, setPlace] = useState({ left: beside.left, top: beside.bottom + gap });
 
   useLayoutEffect(() => {
-    if (!box.current) return;
+    if (!(box.current instanceof HTMLElement)) return;
     const { offsetWidth: width, offsetHeight: height } = box.current;
     const within = {
       left: edge,
@@ -25,15 +26,14 @@ function HintBox({ text, beside }: Hint) {
 
   return (
     <HintFrame
-      ref={box as never}
+      ref={box}
       animation="quick"
       animateOnly={['opacity']}
       enterStyle={{ opacity: 0 }}
       opacity={1}
       role="tooltip"
-      position={'fixed' as never}
       {...place}
-      width={'max-content' as never}
+      {...asWideAsItsText}
     >
       <HintText>{text}</HintText>
     </HintFrame>

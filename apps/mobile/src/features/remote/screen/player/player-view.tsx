@@ -4,7 +4,7 @@ import { focusRing } from '@tsynapse/ui/plain';
 import { useDOMImperativeHandle } from 'expo/dom';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import type { PlayerCommand, PlayerHandle, PlayerViewProps } from './player-types';
+import { isPlayerCommand, type PlayerHandle, type PlayerViewProps } from './player-types';
 import { createStage } from './stage';
 
 export default function PlayerView({ ref, settings, fillsWindow, ...events }: PlayerViewProps) {
@@ -32,7 +32,11 @@ export default function PlayerView({ ref, settings, fillsWindow, ...events }: Pl
 
   useDOMImperativeHandle<PlayerHandle>(
     ref ?? null,
-    () => ({ run: (command) => stage.current?.run(command as unknown as PlayerCommand) }),
+    () => ({
+      run: (command: unknown) => {
+        if (isPlayerCommand(command)) stage.current?.run(command);
+      },
+    }),
     [],
   );
 

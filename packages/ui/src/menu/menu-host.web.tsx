@@ -1,7 +1,7 @@
 import { Check } from '@tamagui/lucide-icons';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Modal, StyleSheet } from 'react-native';
-import { styled, View, XStack, YStack } from 'tamagui';
+import { styled, View, XStack, YStack, type TamaguiElement } from 'tamagui';
 
 import { Text } from '../components/text';
 import { oneOff } from '../theme/one-off';
@@ -115,13 +115,14 @@ function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
   next.focus();
 }
 
-const keys = { onKeyDown } as object;
-const closesOnRightClick = {
+const keys: object = { onKeyDown };
+const asWideAsItsWords: object = { width: 'max-content' };
+const closesOnRightClick: object = {
   onContextMenu: (event: Event) => {
     event.preventDefault();
     closeMenu();
   },
-} as object;
+};
 
 function useClosesWithTheWindow(): void {
   useEffect(() => {
@@ -137,12 +138,12 @@ function useClosesWithTheWindow(): void {
 type MenuProps = OpenedMenu & { readonly isOnTop: boolean };
 
 function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) {
-  const box = useRef<HTMLElement>(null);
+  const box = useRef<TamaguiElement>(null);
   const [place, setPlace] = useState({ left: edge, top: y });
   useClosesWithTheWindow();
 
   useLayoutEffect(() => {
-    if (!box.current) return;
+    if (!(box.current instanceof HTMLElement)) return;
     const { offsetWidth: width, offsetHeight: height } = box.current;
     const lowest = window.innerHeight - height - edge;
     setPlace({
@@ -156,7 +157,7 @@ function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) 
   }, [x, y, above]);
 
   useEffect(() => {
-    if (!isOnTop || !box.current) return undefined;
+    if (!isOnTop || !(box.current instanceof HTMLElement)) return undefined;
     const first = chosenIn(box.current) ?? entriesOf(box.current)[0];
     first?.focus({ preventScroll: true });
     return leave;
@@ -170,7 +171,7 @@ function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) 
       {...closesOnRightClick}
     >
       <YStack
-        ref={box as never}
+        ref={box}
         animation="quick"
         animateOnly={['opacity']}
         enterStyle={{ opacity: 0 }}
@@ -179,7 +180,7 @@ function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) 
         aria-label={title}
         position="absolute"
         {...place}
-        width={'max-content' as never}
+        {...asWideAsItsWords}
         minW="$width.short"
         maxW={widest}
         maxH={Math.min(tallest, window.innerHeight - 2 * edge)}

@@ -13,6 +13,7 @@ import { usePaletteStore } from './palette-store';
 import { useEntryGroups } from './use-entries';
 
 const listId = 'palette-entries';
+const asList: object = { id: listId, role: 'listbox' };
 const optionIdOf = (place: number) => `palette-entry-${place}`;
 
 async function choose({ id, blocked, staysHere, run }: Entry): Promise<void> {
@@ -119,7 +120,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
           field={field}
           onChange={type}
         />
-        <ScrollingBody id={listId} role={'listbox' as never} aria-label={t`Entries`}>
+        <ScrollingBody {...asList} aria-label={t`Entries`}>
           <YStack px="$2" pb="$2">
             {groups.map(({ title, entries }) => (
               <YStack key={title ?? 'found'} role="group" aria-label={title ?? t`Found`} pt="$2">

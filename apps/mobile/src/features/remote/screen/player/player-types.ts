@@ -7,8 +7,11 @@ export type PlayerCommand =
   | { readonly do: 'focus' | 'blur' };
 
 export type PlayerHandle = DOMImperativeFactory & {
-  readonly run: DOMImperativeFactory[string];
+  readonly run: (command: PlayerCommand) => void;
 };
+
+export const isPlayerCommand = (value: unknown): value is PlayerCommand =>
+  typeof value === 'object' && value !== null && 'do' in value;
 
 export type PlayerViewEvents = {
   readonly onReady: () => void;

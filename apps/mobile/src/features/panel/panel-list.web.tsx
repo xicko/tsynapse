@@ -18,6 +18,7 @@ import { usePanelLists } from './use-panel-lists';
 import { useWindowTurns } from './use-window-turns.web';
 
 const listId = 'panel-entries';
+const asList: object = { id: listId, role: 'listbox' };
 const notLoaded = t`Could not load what you copied.`;
 const nothingYet = t`What you copy is here for a day.`;
 
@@ -186,13 +187,7 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
       />
       <PanelStrips shell={shell} state={state} />
       <ScrollView flex={1} minH={0}>
-        <YStack
-          id={listId}
-          role={'listbox' as never}
-          aria-label={t`What you copied`}
-          px="$1.5"
-          pb={spaceBelow}
-        >
+        <YStack {...asList} aria-label={t`What you copied`} px="$1.5" pb={spaceBelow}>
           {pinned.length > 0 ? <Heading>{t`Pinned`}</Heading> : null}
           {pinned.map(row)}
           {copied.length > 0 ? (

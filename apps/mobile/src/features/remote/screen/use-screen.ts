@@ -57,10 +57,7 @@ export function useScreen(device: Device) {
   const quality = useRemoteStore((state) => state.quality);
   const player = useRef<PlayerHandle>(null);
 
-  const [run] = useState(
-    () => (command: PlayerCommand) =>
-      player.current?.run(command as unknown as Parameters<PlayerHandle['run']>[0]),
-  );
+  const [run] = useState(() => (command: PlayerCommand) => player.current?.run(command));
   const [connection] = useState(() =>
     createScreenConnection({
       open: async (wanted, dark) => {

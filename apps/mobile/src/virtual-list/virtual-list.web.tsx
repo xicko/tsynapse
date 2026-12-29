@@ -95,7 +95,10 @@ export function VirtualList<Row>({
   const top = useRef<HTMLDivElement>(null);
   const known = useRef<Virtualizer<HTMLElement, HTMLElement>>(null);
   const [above, setAbove] = useState(0);
-  const element = () => list.current?.getScrollableNode() as unknown as HTMLElement | undefined;
+  const element = () => {
+    const node: unknown = list.current?.getScrollableNode();
+    return node instanceof HTMLElement ? node : undefined;
+  };
 
   const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
     count: rows.length,

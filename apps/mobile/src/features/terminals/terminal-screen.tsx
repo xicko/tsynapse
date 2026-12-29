@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import { Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, type HostInstance } from 'react-native';
+import { ScrollView } from 'react-native';
 import { View, type TamaguiElement } from 'tamagui';
 
+import { giveFocus } from '@/components/give-focus';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { titleWithConnection } from '@/navigation/connection-title';
 import type { Direction } from '@/navigation/split/layout';
@@ -51,7 +52,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const [returns, setReturns] = useState(0);
   const returnToTerminal = () => setReturns((count) => count + 1);
   const selector = useRef<TamaguiElement>(null);
-  const focusSelector = () => (selector.current as unknown as HostInstance | null)?.focus();
+  const focusSelector = () => giveFocus(selector.current);
   const isFocused = useIsFocused();
   const nameOfPlace = usePlaceName();
   const wordsOf = useLiveArgumentsStore((state) => state.byTerminal);

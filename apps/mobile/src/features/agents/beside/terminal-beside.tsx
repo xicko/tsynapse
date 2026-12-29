@@ -4,9 +4,9 @@ import { Maximize2 } from '@tamagui/lucide-icons';
 import { Button, EmptyState, IconButton } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
-import type { HostInstance } from 'react-native';
 import { View, YStack, type TamaguiElement } from 'tamagui';
 
+import { giveFocus } from '@/components/give-focus';
 import { TerminalPane } from '@/features/terminals/pane/terminal-pane';
 import { usePlaceName } from '@/features/terminals/places';
 import { useRefreshTerminals, useTerminals } from '@/features/terminals/terminals-queries';
@@ -71,7 +71,7 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
           onEnd={refresh}
           onReplace={isOffered ? openNew : undefined}
           onLeave={close}
-          onFocusOut={() => (closeButton.current as unknown as HostInstance | null)?.focus()}
+          onFocusOut={() => giveFocus(closeButton.current)}
         />
       ) : (
         <YStack flex={1} items="center" gap="$3">
