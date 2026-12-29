@@ -191,8 +191,8 @@ export const hubAnswers = {
     },
     disk: { totalBytes: 500e9, freeBytes: 210e9 },
     push: [
-      { name: 'fcm', state: 'works', workedAt: at(-30) },
-      { name: 'apns', state: 'unknown' },
+      { name: 'Firebase', state: 'works', workedAt: at(-30) },
+      { name: 'Bark', state: 'unknown' },
     ],
     storage: [
       { kind: 'files', sizeBytes: 4_000_000_000 },
@@ -221,9 +221,13 @@ export const hubAnswers = {
   '/problems': {
     items: problems,
     kinds: [
-      { kind: 'computer-disk', label: 'A computer runs out of room', muted: false },
-      { kind: 'folders-apart', label: 'A folder is not the same everywhere', muted: false },
-      { kind: 'silent-phone', label: 'A phone went silent', muted: true },
+      { kind: 'computer-disk', label: 'The disk of a computer is full', muted: false },
+      {
+        kind: 'folders-apart',
+        label: 'Computers with a synced folder do not reach each other',
+        muted: false,
+      },
+      { kind: 'silent-phone', label: 'The app on a phone was stopped', muted: true },
     ],
   },
   '/jobs': { items: jobs },
