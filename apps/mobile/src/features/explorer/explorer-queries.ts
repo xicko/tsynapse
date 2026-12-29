@@ -4,8 +4,10 @@ import {
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query';
+import { Platform } from 'react-native';
 
 import { useHub } from '@/hub/hub-session';
+import { triesAgain } from '@/hub/query-client';
 import { useHubAddress } from '@/hub/use-hub-address';
 import { withRows } from '@/queries/with-data';
 
@@ -23,6 +25,8 @@ export const explorerKeys = {
     ['explorer', spot.deviceId, 'folder', spot.placeId, spot.path, rest] as const,
   entry: ({ deviceId, placeId, path }: Spot) =>
     ['explorer', deviceId, 'entry', placeId, path] as const,
+  serverKey: (deviceId: string, placeId: string) =>
+    ['explorer', deviceId, 'server-key', placeId] as const,
   address: ({ deviceId, placeId, path }: Spot, hubAddress: string) =>
     ['explorer', deviceId, 'address', placeId, path, hubAddress] as const,
   thumbnail: ({ deviceId, placeId, path }: Spot, changedAt: string | undefined) =>
@@ -51,6 +55,13 @@ export function usePlaces(deviceId: string) {
   });
 }
 
+const oneAnswerCounts = {
+  retry: (failures: number, error: Error) =>
+    codeOf(error) === undefined && triesAgain(failures, error),
+  refetchOnWindowFocus: ({ state }: { readonly state: { readonly error: unknown } }) =>
+    Platform.OS === 'web' && codeOf(state.error) !== 'login',
+};
+
 type Pages = InfiniteData<FolderPage, string | undefined>;
 
 const inOne = ({ pages }: Pages) => ({
@@ -69,6 +80,7 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
     getNextPageParam: (page: FolderPage) => page.nextCursor,
     select: inOne,
     staleTime: 0,
+    ...oneAnswerCounts,
     enabled: isReady,
   });
   const { data, error, dataUpdatedAt, fetchNextPage, refetch } = query;
@@ -119,6 +131,7 @@ export function useEntry(spot: Spot) {
     queryKey: explorerKeys.entry(spot),
     queryFn: ({ signal }) => explorer.look(spot, signal),
     staleTime: 0,
+    ...oneAnswerCounts,
   });
 }
 

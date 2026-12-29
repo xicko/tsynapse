@@ -1,24 +1,27 @@
 import { t } from '@lingui/core/macro';
-import { Group, ProgressBar, Row, Section } from '@tsynapse/ui';
+import { Group, ProgressBar, Row, Section, type MenuItem } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, YStack } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
+import { openSheet } from '@/sheets/open-sheet';
 
-import { usePlaces } from './explorer-queries';
+import { useExplorerOf, usePlaces } from './explorer-queries';
 import { nameOfHost } from './host-name';
 import type { Host, Hosts } from './hosts';
 import { factsOfPlace, hasFault, nameOfPlace, placeIcons, usedOf } from './place-words';
 import type { Place } from './provider';
 import type { Spot } from './spot';
+import { useServerMenu } from './use-server-menu';
 
 type PlaceRowProps = {
   readonly place: Place;
   readonly shown: boolean | undefined;
+  readonly actions: readonly MenuItem[];
   readonly onPress: () => void;
 };
 
-function PlaceRow({ place, shown, onPress }: PlaceRowProps) {
+function PlaceRow({ place, shown, actions, onPress }: PlaceRowProps) {
   const name = nameOfPlace(place);
   const used = usedOf(place);
   const facts = factsOfPlace(place);
@@ -32,6 +35,7 @@ function PlaceRow({ place, shown, onPress }: PlaceRowProps) {
       problem={isFaulty ? facts : undefined}
       detailLines={1}
       shown={shown}
+      actions={actions}
       trailing={null}
       onPress={onPress}
     >
@@ -51,6 +55,8 @@ type PlacesProps = {
 
 function PlacesOf({ host, at, onOpen }: PlacesProps & { readonly host: Host }) {
   const { deviceId } = host;
+  const { servers } = useExplorerOf(deviceId);
+  const menuOf = useServerMenu(deviceId);
   return (
     <Section label={nameOfHost(host)}>
       <QueryView
@@ -67,9 +73,20 @@ function PlacesOf({ host, at, onOpen }: PlacesProps & { readonly host: Host }) {
                 key={place.id}
                 place={place}
                 shown={at && at.deviceId === deviceId && at.placeId === place.id}
+                actions={menuOf(place)}
                 onPress={() => onOpen({ deviceId, placeId: place.id, path: '' })}
               />
             ))}
+            {servers ? (
+              <Row
+                title={t`Add a server`}
+                icon="add"
+                trailing={null}
+                onPress={() =>
+                  void openSheet('server-sheet', { deviceId, computer: nameOfHost(host) })
+                }
+              />
+            ) : null}
           </Group>
         )}
       </QueryView>

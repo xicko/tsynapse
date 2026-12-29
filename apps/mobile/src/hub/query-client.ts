@@ -6,6 +6,9 @@ import { isWorthRetrying } from './failure';
 
 const maxRetries = 2;
 
+export const triesAgain = (failures: number, error: unknown): boolean =>
+  failures < maxRetries && isWorthRetrying(error);
+
 export function createQueryClient(hubUrl: string): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -13,7 +16,7 @@ export function createQueryClient(hubUrl: string): QueryClient {
         networkMode: isLoopback(hubUrl) ? 'always' : 'online',
         staleTime: 30_000,
         refetchOnWindowFocus: Platform.OS === 'web',
-        retry: (failures, error) => failures < maxRetries && isWorthRetrying(error),
+        retry: triesAgain,
       },
       mutations: { networkMode: 'always', retry: false },
     },

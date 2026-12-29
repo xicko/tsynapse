@@ -56,6 +56,7 @@ function explorerOf(phone: PhoneExplorer): Explorer {
     },
     look: ({ placeId, path }) => told(phone.look(placeId, path)),
     changes: changesOf(phone),
+    servers: undefined,
     content: {
       address,
       download: undefined,

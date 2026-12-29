@@ -32,15 +32,35 @@ export function toldLikeTheHub(error: unknown): unknown {
   return new ApiError(statuses[word] ?? 502, { type: `${kind}${word}`, detail });
 }
 
+function toldAt(field: string, error: ApiError, message: string): ApiError {
+  const errors = [{ location: `body.${field}`, message }];
+  return new ApiError(error.status, {
+    ...error.problem,
+    type: error.problem?.type ?? kind,
+    errors,
+  });
+}
+
 export function toldAtTheName(error: unknown): unknown {
   const code = codeOf(error);
   if (!(error instanceof ApiError) || !(code === 'exists' || code === 'bad-name')) return error;
   const message = code === 'exists' ? t`This name is taken here.` : sentence(error.message);
-  return new ApiError(error.status, {
-    ...error.problem,
-    type: `${kind}${code}`,
-    errors: [{ location: 'body.name', message }],
-  });
+  return toldAt('name', error, message);
+}
+
+export type ServerField = 'folder' | 'host' | 'password';
+
+const fieldOfServer: Readonly<Record<string, ServerField>> = {
+  'bad-name': 'host',
+  login: 'password',
+  missing: 'folder',
+  unreachable: 'host',
+};
+
+export function toldAtTheServer(error: unknown): unknown {
+  const field = fieldOfServer[codeOf(error) ?? ''];
+  if (!(error instanceof ApiError) || !field) return error;
+  return toldAt(field, error, sentence(error.message));
 }
 
 export type Trouble = {
@@ -75,6 +95,10 @@ export function troubleOf(error: unknown): Trouble | undefined {
         message: told,
         mayHelpAgain: false,
       };
+    case 'login':
+    case 'changed-key':
+    case 'unreachable':
+      return { title: wordOfServer[code], message: told, mayHelpAgain: true };
     case 'older-node':
       return {
         title: t`This computer needs an update`,
@@ -86,13 +110,30 @@ export function troubleOf(error: unknown): Trouble | undefined {
   }
 }
 
+const wordOfServer = {
+  login: t`Needs its password`,
+  'changed-key': t`Its key has changed`,
+  unreachable: t`Does not answer`,
+} as const;
+
 export const wordOfState: Readonly<Record<Exclude<Place['state'], 'ready'>, string>> = {
   asleep: t`Asleep`,
-  login: t`Needs its password`,
-  changed_key: t`Its key has changed`,
-  unreachable: t`Does not answer`,
+  login: wordOfServer.login,
+  changed_key: wordOfServer['changed-key'],
+  unreachable: wordOfServer.unreachable,
   needs_right: t`Needs your permission`,
 };
+
+const stateOfCode: Readonly<Record<string, Place['state']>> = {
+  login: 'login',
+  'changed-key': 'changed_key',
+  unreachable: 'unreachable',
+};
+
+export function stateSeen(error: unknown, hasAnswer: boolean): Place['state'] | undefined {
+  if (error) return stateOfCode[codeOf(error) ?? ''];
+  return hasAnswer ? 'ready' : undefined;
+}
 
 export function troubleOfPlace({ state, reason }: Place): Trouble | undefined {
   if (state === 'ready') return undefined;
@@ -103,6 +144,12 @@ export function troubleOfPlace({ state, reason }: Place): Trouble | undefined {
   };
 }
 
-const endsTheFolder: readonly (string | undefined)[] = ['missing', 'gone', 'denied'];
+const endsTheFolder: readonly (string | undefined)[] = [
+  'missing',
+  'gone',
+  'denied',
+  'login',
+  'changed-key',
+];
 
 export const mayStillShow = (error: unknown): boolean => !endsTheFolder.includes(codeOf(error));

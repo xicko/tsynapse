@@ -47,6 +47,21 @@ export const explorerOfHub = (api: Api, hubAddress: string): Explorer => ({
       return unwrap(api.POST('/explorer/jobs/{jobId}/undo', { params }));
     },
   },
+  servers: {
+    check: (deviceId, placeId, wish) => {
+      const known = placeId === undefined ? {} : { placeId };
+      return unwrap(api.POST('/explorer/server-checks', { body: { deviceId, ...known, ...wish } }));
+    },
+    add: (deviceId, wish) => unwrap(api.POST('/explorer/servers', { body: { deviceId, ...wish } })),
+    change: (deviceId, placeId, body) => {
+      const params = { query: { deviceId }, path: { placeId } };
+      return unwrap(api.PATCH('/explorer/servers/{placeId}', { params, body }));
+    },
+    remove: (deviceId, placeId) => {
+      const params = { query: { deviceId }, path: { placeId } };
+      return api.DELETE('/explorer/servers/{placeId}', { params });
+    },
+  },
   content: {
     address: (spot) => Promise.resolve(viewAddress(hubAddress, spot)),
     download: (spot) => downloadAddress(hubAddress, spot),

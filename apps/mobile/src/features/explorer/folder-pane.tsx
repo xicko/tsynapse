@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@tsynapse/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
@@ -8,8 +9,9 @@ import { useSettled } from '@/components/use-settled';
 import { QueryView } from '@/queries/query-view';
 
 import { SelectionBar } from '@/selection/selection-bar';
+import { openSheet } from '@/sheets/open-sheet';
 
-import { useFolder, usePlaces } from './explorer-queries';
+import { explorerKeys, useFolder, usePlaces } from './explorer-queries';
 import { FolderBar, FolderPath } from './folder-head';
 import { FolderList } from './folder-list';
 import { useFolderLookStore } from './folder-look';
@@ -21,7 +23,7 @@ import { here as thisPhone, type Spot } from './spot';
 import { TroubleState } from './trouble-state';
 import { useFolderChanges } from './use-changes';
 import { useFolderChoice } from './use-folder-choice';
-import { mayStillShow, placeIsGone, troubleOf, troubleOfPlace } from './troubles';
+import { mayStillShow, placeIsGone, stateSeen, troubleOf, troubleOfPlace } from './troubles';
 
 type WaysProps = {
   readonly spot: Spot;
@@ -31,6 +33,23 @@ type WaysProps = {
   readonly onBeside?: (() => void) | undefined;
 };
 
+type ServerHelpProps = {
+  readonly deviceId: string;
+  readonly place: Place;
+  readonly state: Place['state'];
+};
+
+function ServerHelp({ deviceId, place, state }: ServerHelpProps) {
+  if (place.kind !== 'server') return null;
+  if (state === 'login') {
+    const open = () => void openSheet('server-sheet', { deviceId, place });
+    return <Button look="primary" onPress={open}>{t`Enter the password`}</Button>;
+  }
+  if (state !== 'changed_key') return null;
+  const compare = () => void openSheet('server-key-sheet', { deviceId, place });
+  return <Button look="primary" onPress={compare}>{t`Compare the key`}</Button>;
+}
+
 type AllowProps = { readonly place: Place; readonly isHere: boolean };
 
 function AllowHere({ place, isHere }: AllowProps) {
@@ -39,17 +58,32 @@ function AllowHere({ place, isHere }: AllowProps) {
   return <Button look="primary" onPress={() => allow()}>{t`Allow in Android`}</Button>;
 }
 
+const mayAsk = ({ kind, state }: Place) =>
+  state === 'ready' || (kind === 'server' && state !== 'login');
+
+function usePlaceAgain(deviceId: string, { kind, state }: Place, seen: Place['state'] | undefined) {
+  const queryClient = useQueryClient();
+  const isOutdated = kind === 'server' && seen !== undefined && seen !== state;
+  useEffect(() => {
+    if (!isOutdated) return;
+    void queryClient.invalidateQueries({ queryKey: explorerKeys.places(deviceId) });
+  }, [isOutdated, seen, deviceId, queryClient]);
+}
+
 function useFolderHere(spot: Spot, place: Place) {
   const sort = useFolderLookStore((state) => state.sort);
   const hidden = useFolderLookStore((state) => state.hidden);
   const [typed, setTyped] = useState<string>();
   const search = useSettled((typed ?? '').trim());
   const wish = { spot, sort, hidden, search };
-  const { rows, folder, hasMore } = useFolder(wish, place.state === 'ready');
+  const { rows, folder, hasMore } = useFolder(wish, mayAsk(place));
+  const seen = stateSeen(rows.error, rows.data !== undefined);
+  usePlaceAgain(spot.deviceId, place, seen);
   const { entries = [], total = 0, mark, canWrite = false } = folder ?? {};
   const choice = useFolderChoice({ wish, entries, total, mark, hasMore });
   const changes = useFolderChanges(spot, place, { canWrite, choice });
-  return { rows, total: folder?.total, typed, setTyped, search, choice, changes };
+  const state = mayAsk(place) ? (seen ?? place.state) : place.state;
+  return { rows, state, total: folder?.total, typed, setTyped, search, choice, changes };
 }
 
 type OpenPlaceProps = WaysProps & { readonly place: Place; readonly onRetry: () => void };
@@ -59,9 +93,10 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
   const { rows, total, typed, setTyped, search, changes } = here;
   const { selection } = here.choice;
   const view = useFolderLookStore((state) => state.view);
-  const ofPlace = troubleOfPlace(place);
+  const ofPlace = mayAsk(place) ? undefined : troubleOfPlace(place);
   const ofFolder = rows.data && mayStillShow(rows.error) ? undefined : troubleOf(rows.error);
   const trouble = ofPlace ?? ofFolder;
+  const retry = ofPlace && place.kind !== 'server' ? onRetry : () => void rows.refetch();
   return (
     <YStack flex={1} minW={0}>
       <PageColumn kind="list" pt="$1" {...(view === 'grid' ? { maxW: '100%' } : {})}>
@@ -82,7 +117,8 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
         )}
       </PageColumn>
       {trouble ? (
-        <TroubleState trouble={trouble} onRetry={ofPlace ? onRetry : () => void rows.refetch()}>
+        <TroubleState trouble={trouble} onRetry={retry}>
+          <ServerHelp deviceId={spot.deviceId} place={place} state={here.state} />
           <AllowHere place={place} isHere={spot.deviceId === thisPhone} />
         </TroubleState>
       ) : (

@@ -433,6 +433,11 @@ msgstr "{commitsInAll, plural, one {Нэг commit} other {# commit, хамгий
 msgid "{computer} cannot be reached."
 msgstr "{computer}-тэй холбогдож чадахгүй байна."
 
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "{computer} connects to it"
+msgstr "{computer} холбогдоно"
+
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "{computer} did not answer in time"
 msgstr "{computer} хугацаандаа хариулсангүй"
@@ -1686,6 +1691,11 @@ msgstr "Windows-ийн {name}"
 msgid "{name} on {computer}"
 msgstr "{computer} дээрх {name}"
 
+#: apps/mobile/src/features/explorer/use-server-menu.ts
+#, fuzzy
+msgid "{name} removed"
+msgstr "{name} хасагдлаа"
+
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "{name} reviewed"
 msgstr "{name} хянасан"
@@ -1773,6 +1783,7 @@ msgstr "{name}-г татаж чадсангүй"
 msgid "{name} was not locked"
 msgstr "{name} түгжигдсэнгүй"
 
+#: apps/mobile/src/features/explorer/use-server-menu.ts
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 msgid "{name} was not removed"
 msgstr "{name}-г хасаж чадсангүй"
@@ -2889,6 +2900,7 @@ msgid "ADB port saved"
 msgstr "ADB портыг хадгаллаа"
 
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
+#: apps/mobile/src/features/explorer/server-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 msgid "Add"
 msgstr "Нэмэх"
@@ -2923,6 +2935,12 @@ msgstr "Фолдер нэмэх"
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 msgid "Add a rule"
 msgstr "Дүрэм нэмэх"
+
+#: apps/mobile/src/features/explorer/place-list.tsx
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "Add a server"
+msgstr "Сервер нэмэх"
 
 #: packages/ui/src/dates/parts/choose-moment-span.tsx
 msgid "Add a time"
@@ -2974,6 +2992,7 @@ msgid "Added"
 msgstr "Нэмсэн"
 
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
+#: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 msgid "Address"
 msgstr "Хаяг"
@@ -4158,6 +4177,11 @@ msgstr "Хабаас асууж байна…"
 msgid "Asking the phone for its apps…"
 msgstr "Утаснаас аппын жагсаалтыг авч байна…"
 
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#, fuzzy
+msgid "Asking the server for its key…"
+msgstr "Серверээс түлхүүрийг нь асууж байна…"
+
 #: apps/mobile/src/features/devices/power/power-view.ts
 msgid "Asking what it can do"
 msgstr "Юу хийж чадахыг нь асууж байна"
@@ -4707,6 +4731,7 @@ msgid "Caret"
 msgstr "Дээш өнцөг тэмдэг"
 
 #: apps/mobile/src/features/agents/steering/session-settings-sheet.tsx
+#: apps/mobile/src/features/explorer/use-server-menu.ts
 #: apps/mobile/src/features/folders/folder-card.tsx
 msgid "Change"
 msgstr "Өөрчлөх"
@@ -4763,6 +4788,11 @@ msgstr "Илүү олон мэдэгдэл харахын тулд шүүлтү�
 #: apps/mobile/src/features/agents/load/paused-here.tsx
 msgid "Change the limit"
 msgstr "Хязгаарыг өөрчлөх"
+
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "Change the server"
+msgstr "Серверийг өөрчлөх"
 
 #: apps/mobile/src/features/agents/steering/session-settings-sheet.tsx
 msgid "Change this session"
@@ -5289,6 +5319,7 @@ msgstr "Clipboard"
 
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
 #: apps/mobile/src/features/files/view/picture-viewer.tsx
 #: apps/mobile/src/releases/update-sheet.tsx
 #: packages/ui/src/components/bottom-sheet.tsx
@@ -5585,6 +5616,13 @@ msgstr "Commit хийх…"
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 msgid "commits not counted"
 msgstr "commit-ыг тоолоогүй"
+
+#: apps/mobile/src/features/explorer/folder-pane.tsx
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#: apps/mobile/src/features/explorer/use-server-menu.ts
+#, fuzzy
+msgid "Compare the key"
+msgstr "Түлхүүрийг тулгах"
 
 #: apps/mobile/src/features/folders/folder-state.ts
 msgid "Comparing the files…"
@@ -6638,7 +6676,8 @@ msgstr "Фолдерыг уншиж чадсангүй."
 msgid "Could not read the instructions"
 msgstr "Зааврыг уншиж чадсангүй"
 
-#: apps/mobile/src/features/agents/owner-key/with-owner-key.tsx
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
 msgid "Could not read the key"
 msgstr "Түлхүүрийг уншиж чадсангүй"
 
@@ -7672,6 +7711,7 @@ msgstr "Үг оруулна уу."
 msgid "Enter an address that begins with https://."
 msgstr "https://-ээр эхэлсэн хаяг оруулна уу."
 
+#: apps/mobile/src/features/explorer/server-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
 msgid "Enter an address."
 msgstr "Хаяг оруулна уу."
@@ -7695,6 +7735,11 @@ msgstr "Аппын ID оруулна уу."
 #: apps/mobile/src/features/remote/pair-sheet.tsx
 msgid "Enter the number after the colon."
 msgstr "Тодорхойлох цэгийн дараах тоог оруулна уу."
+
+#: apps/mobile/src/features/explorer/folder-pane.tsx
+#, fuzzy
+msgid "Enter the password"
+msgstr "Нууц үг оруулах"
 
 #: apps/mobile/src/features/rules/rule-draft.ts
 msgid "Enter what it should do."
@@ -8156,6 +8201,7 @@ msgstr "Энэ дэлгэцэд тааруулах"
 
 #: apps/mobile/src/features/agents/folder-fact.tsx
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
+#: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
@@ -8193,6 +8239,11 @@ msgstr "Олдсон фолдерууд"
 msgid "For {recipientName}"
 msgstr "{recipientName}-д"
 
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "For a NAS and shared folders of Windows."
+msgstr "NAS болон Windows-ийн хуваалцсан фолдерт."
+
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
 msgid "For any other Linux"
 msgstr "Бусад Linux-д"
@@ -8200,6 +8251,11 @@ msgstr "Бусад Linux-д"
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
 msgid "For Debian and Ubuntu"
 msgstr "Debian, Ubuntu-д"
+
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "For every server with SSH."
+msgstr "SSH-тай бүх серверт."
 
 #: apps/mobile/src/features/agents/publish/publish-sheet.tsx
 msgid "For example: open it as a draft"
@@ -10185,6 +10241,11 @@ msgstr "Түлхүүрийн хугацаа дууссан"
 msgid "Key expires"
 msgstr "Түлхүүрийн хугацаа дуусах"
 
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#, fuzzy
+msgid "Key trusted"
+msgstr "Түлхүүрт итгэлээ"
+
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 msgid "Keyboard"
@@ -10197,6 +10258,7 @@ msgstr "Гарын товчлол"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
+#: apps/mobile/src/features/explorer/server-fields.tsx
 msgid "Kind"
 msgstr "Төрөл"
 
@@ -11504,6 +11566,7 @@ msgstr "{year} оны сарууд"
 msgid "Months without this day are skipped."
 msgstr "Ийм өдөргүй сарыг алгасна."
 
+#: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 msgid "More"
@@ -11618,6 +11681,7 @@ msgstr "Миний сануулга"
 #: apps/mobile/src/features/devices/use-device-menu.ts
 #: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
+#: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
@@ -14345,9 +14409,10 @@ msgstr "Самбарын хэсгүүд"
 msgid "Passed"
 msgstr "Амжилттай"
 
-#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
-msgid "Passwords, names and private texts can still be in it. Read it before you give it to others."
-msgstr "Нууц үг, нэр, хувийн бичвэр үлдсэн байж болно. Бусдад өгөхөөсөө өмнө уншаарай."
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "Password"
+msgstr "Нууц үг"
 
 #: apps/mobile/src/features/notifications/time-range.ts
 msgid "Past 7 days"
@@ -14734,6 +14799,7 @@ msgctxt "the sign +"
 msgid "Plus"
 msgstr "Нэмэх тэмдэг"
 
+#: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/remote/pair-sheet.tsx
 msgid "Port"
 msgstr "Порт"
@@ -15238,6 +15304,7 @@ msgstr "Зайнаас түгжээ тайлах"
 #: apps/mobile/src/features/agents/changes/comment-form.tsx
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 #: apps/mobile/src/features/devices/config-form.tsx
+#: apps/mobile/src/features/explorer/use-server-menu.ts
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 #: apps/mobile/src/features/jobs/waiting-run.tsx
@@ -15274,6 +15341,7 @@ msgstr "{folder}-г хасах уу?"
 msgid "Remove {name}"
 msgstr "{name}-г хасах"
 
+#: apps/mobile/src/features/explorer/use-server-menu.ts
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 msgid "Remove {name}?"
 msgstr "{name}-г хасах уу?"
@@ -15833,6 +15901,7 @@ msgstr "Бямба"
 #: apps/mobile/src/features/devices/config-form.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
 #: apps/mobile/src/features/explorer/entry-name-sheet.tsx
+#: apps/mobile/src/features/explorer/server-sheet.tsx
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/later/later-sheet.tsx
@@ -16464,6 +16533,16 @@ msgstr "Сервал"
 #: apps/mobile/src/features/jobs/commands.ts
 msgid "Server"
 msgstr "Сервер"
+
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "Server added"
+msgstr "Сервер нэмлээ"
+
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "Server changed"
+msgstr "Серверийг өөрчиллөө"
 
 #: apps/mobile/src/features/devices/not-back/not-back-section.tsx
 msgid "Service"
@@ -18376,6 +18455,11 @@ msgstr "Өөрчилсөн файлууд нь хэвээрээ үлдэнэ."
 msgid "The files of the folder are the same after it."
 msgstr "Дараа нь фолдерын файлууд ижил хэвээр байна."
 
+#: apps/mobile/src/features/explorer/use-server-menu.ts
+#, fuzzy
+msgid "The files on the server stay. The computer forgets the address and the password."
+msgstr "Сервер дээрх файлууд хэвээр үлдэнэ. Компьютер хаяг, нууц үгийг нь мартана."
+
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 msgid "The files stay as they are"
 msgstr "Файлууд хэвээр үлдэнэ"
@@ -18730,6 +18814,16 @@ msgstr "Эхлүүлдэг ажил нь алга болсон"
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "The job was not created"
 msgstr "Ажлыг үүсгэж чадсангүй"
+
+#: apps/mobile/src/features/explorer/server-key.tsx
+#, fuzzy
+msgid "The key that the server shows"
+msgstr "Серверийн харуулж буй түлхүүр"
+
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#, fuzzy
+msgid "The key was not saved"
+msgstr "Түлхүүрийг хадгалж чадсангүй"
 
 #: apps/mobile/src/features/problems/largest-left.tsx
 msgid "The largest that agents left there: {largest}."
@@ -19119,6 +19213,21 @@ msgstr "Сервер хариу өгч байгаа ч энэ зам дээр б
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "The server did not accept the key or the login in its settings."
 msgstr "Сервер тохиргоон дахь түлхүүр эсвэл нэвтрэлтийг хүлээж авсангүй."
+
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#, fuzzy
+msgid "The server shows no other key now."
+msgstr "Сервер одоо өөр түлхүүр харуулахгүй байна."
+
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "The server was not added"
+msgstr "Сервер нэмж чадсангүй"
+
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "The server was not changed"
+msgstr "Серверийг өөрчилж чадсангүй"
 
 #: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 msgid "The session can be rewound when the computer is back."
@@ -20702,6 +20811,12 @@ msgstr "Ажилтанд бичихийг оролдсон"
 msgid "Tried to write to the manager"
 msgstr "Менежерт бичихийг оролдсон"
 
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "Trust this key"
+msgstr "Энэ түлхүүрт итгэх"
+
 #: apps/mobile/src/features/rules/rule-card.tsx
 msgid "Try"
 msgstr "Турших"
@@ -21467,6 +21582,11 @@ msgstr "Дууссан"
 #: apps/mobile/src/features/remote/empty-terminal.tsx
 msgid "Useful commands"
 msgstr "Хэрэгтэй command-ууд"
+
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "User name"
+msgstr "Хэрэглэгчийн нэр"
 
 #: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "Uses {name}"
@@ -22495,6 +22615,11 @@ msgstr "Таны хуулсан зүйл энд нэг өдөр байна."
 msgid "What you copy on a computer goes to all your devices."
 msgstr "Компьютер дээр хуулсан зүйл тань бүх төхөөрөмж рүү тань очно."
 
+#: apps/mobile/src/features/explorer/server-sheet.tsx
+#, fuzzy
+msgid "What you leave empty stays as it is."
+msgstr "Хоосон үлдээсэн нь хэвээр үлдэнэ."
+
 #: apps/mobile/src/features/remote/screen/screen-notice.tsx
 msgid "What you press now is not sent."
 msgstr "Одоо дарсан зүйл тань илгээгдэхгүй."
@@ -22811,6 +22936,16 @@ msgstr "Нэргүй"
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 msgid "Without a package manager"
 msgstr "Багцын менежергүй"
+
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "Without a password, the SSH keys of the computer count."
+msgstr "Нууц үггүй бол компьютерийн SSH түлхүүрийг ашиглана."
+
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "Without a user name you are a guest."
+msgstr "Хэрэглэгчийн нэргүй бол зочноор нэвтэрнэ."
 
 #: apps/mobile/src/features/settings/answer-time.tsx
 msgid "Without an answer, stop the agent after"

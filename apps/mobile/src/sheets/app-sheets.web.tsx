@@ -44,6 +44,12 @@ export const sheets = {
   'entry-name-sheet': lateSheet(
     async () => (await import('@/features/explorer/entry-name-sheet')).EntryNameSheet,
   ),
+  'server-key-sheet': lateSheet(
+    async () => (await import('@/features/explorer/server-key-sheet')).ServerKeySheet,
+  ),
+  'server-sheet': lateSheet(
+    async () => (await import('@/features/explorer/server-sheet')).ServerSheet,
+  ),
   'taken-name-sheet': lateSheet(
     async () => (await import('@/features/explorer/taken-name-sheet')).TakenNameSheet,
   ),

@@ -1,4 +1,11 @@
-import type { ExplorerDetails, ExplorerEntry, ExplorerJob, ExplorerPlace } from '@tsynapse/api';
+import type {
+  ExplorerDetails,
+  ExplorerEntry,
+  ExplorerJob,
+  ExplorerPlace,
+  ExplorerServer,
+  ExplorerServerCheck,
+} from '@tsynapse/api';
 
 import type { Answer } from '@/hub/unwrap';
 
@@ -60,6 +67,20 @@ export type Changes = {
   readonly undo: (deviceId: string, jobId: string) => Promise<Job>;
 };
 
+export type ServerWish = ExplorerServer;
+export type ServerCheck = Answer<ExplorerServerCheck>;
+
+export type Servers = {
+  readonly check: (
+    deviceId: string,
+    placeId: string | undefined,
+    wish: ServerWish,
+  ) => Promise<ServerCheck>;
+  readonly add: (deviceId: string, wish: ServerWish) => Promise<Place>;
+  readonly change: (deviceId: string, placeId: string, wish: ServerWish) => Promise<Place>;
+  readonly remove: (deviceId: string, placeId: string) => Promise<unknown>;
+};
+
 export type Part = { readonly begin: number; readonly end: number };
 
 export type Content = {
@@ -81,6 +102,7 @@ export type Explorer = {
   ) => Promise<FolderPage>;
   readonly look: (spot: Spot, signal: AbortSignal) => Promise<EntryDetails>;
   readonly changes: Changes | undefined;
+  readonly servers: Servers | undefined;
   readonly content: Content;
   readonly thumbnail: (spot: Spot, changedAt: string | undefined) => Promise<string | null>;
 };
