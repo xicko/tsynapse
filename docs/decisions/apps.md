@@ -18,6 +18,7 @@ What would do harm when somebody changed it by mistake: whose data shows up wher
 | Decision | Why |
 | --- | --- |
 | For a hub on the tailnet, the Android services send only to a tailnet address, and only while Tailscale is a VPN of Android or has made its own interface | The hub uses plain HTTP, so a network that answers for its name could read the request. An address from 100.64.0.0/10 proves nothing, because mobile networks use them too, but they cannot choose the name of an interface |
+| On Android a change without an `Idempotency-Key` leaves only once, natively and from the page, and after 10 quiet seconds over a new connection. What could not connect is tried again | OkHttp (4.9.2) repeats a request when the connection breaks, also when the hub already has it, so one press could run a command twice. Its repeat also hid connections that the hub had closed while the phone slept |
 | `expo-tailscale-check` (0.2.0) does not decide on Android whether Tailscale is on | On a rooted phone Tailscale can run without a VPN. The package then says `NONE` although it works |
 | The background work has no foreground service, except while files are moved, while a shell of the phone is open, and for at most 3 minutes while the owner pairs a computer | Android ends a `dataSync` service after 6 hours a day and does not let it start after a restart |
 | The app lock closes with a cover above the running app instead of ending it | Ending it stops uploads and closes terminals each time |
