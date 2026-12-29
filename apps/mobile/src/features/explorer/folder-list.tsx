@@ -54,7 +54,10 @@ export function FolderList({
   const propsOf = (entry: Entry) => {
     const own = { ...spot, path: joined(spot.path, entry.name) };
     const row = [entry.name];
-    const seeDetails = () => void openSheet('entry-sheet', { spot: own });
+    const mayBeFolder = entry.kind === 'link' && entry.leadsTo === undefined;
+    const openOwn = () => onOpen(own);
+    const seeDetails = () =>
+      void openSheet('entry-sheet', { spot: own, onOpen: mayBeFolder ? openOwn : undefined });
     const changing = changes.menuOf(entry);
     const details = { name: 'details', label: t`Details`, icon: Info, run: seeDetails };
     return {
@@ -66,7 +69,7 @@ export function FolderList({
         : [details, ...changing],
       onPress: (event: unknown) => {
         if (changing.length > 0 && selection.takesPress(event, row)) return;
-        if (opensAsFolder(entry)) onOpen(own);
+        if (opensAsFolder(entry)) openOwn();
         else seeDetails();
       },
     };

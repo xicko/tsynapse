@@ -180,3 +180,18 @@ test('a file shows its details', async () => {
   expect(await screen.findByText('/home/someone')).toBeOnTheScreen();
   expect(await row('Copy path')).toBeOnTheScreen();
 });
+
+test('a link of a slow disk opens once its details know the folder', async () => {
+  offerFolders({ '': [{ name: 'photos', kind: 'link' }], photos: [file('a.jpg')] });
+  hub.answer('get', '/explorer/entry', {
+    name: 'photos',
+    kind: 'link',
+    leadsTo: 'folder',
+    folder: '/made-up',
+  });
+  const app = await openApp(hub, pageOf());
+  await press('photos');
+  await press('Open the folder');
+  expect(await row(/^a\.jpg/)).toBeOnTheScreen();
+  expect(app.getSearchParams()).toMatchObject({ path: 'photos' });
+});

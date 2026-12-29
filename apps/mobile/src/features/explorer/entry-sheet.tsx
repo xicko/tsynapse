@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
-import { Copy, Folder } from '@tamagui/lucide-icons';
+import { Copy, Folder, FolderOpen } from '@tamagui/lucide-icons';
 import { BottomSheet, Button } from '@tsynapse/ui';
-import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -19,9 +19,12 @@ import { opensAsFolder, type Spot } from './spot';
 
 const sheetId = 'entry-sheet';
 
+type Shown = { readonly spot: Spot; readonly onOpen?: (() => void) | undefined };
+type DetailsProps = Pick<Shown, 'onOpen'> & { readonly entry: EntryDetails };
+
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
-    'entry-sheet': SheetDefinition<{ payload: { readonly spot: Spot } }>;
+    'entry-sheet': SheetDefinition<{ payload: Shown }>;
   }
 }
 
@@ -30,7 +33,7 @@ function pathOn(folder: string, name: string): string {
   return folder.endsWith(separator) ? `${folder}${name}` : `${folder}${separator}${name}`;
 }
 
-function Details({ entry }: { readonly entry: EntryDetails }) {
+function Details({ entry, onOpen }: DetailsProps) {
   const now = useNow();
   const { name, folder, target, changedAt, createdAt, isReadOnly = false } = entry;
   return (
@@ -41,6 +44,13 @@ function Details({ entry }: { readonly entry: EntryDetails }) {
         detail={sizeOf(entry) ?? ''}
         whole
       />
+      {onOpen && opensAsFolder(entry) ? (
+        <Button
+          look="primary"
+          icon={FolderOpen}
+          onPress={() => void SheetManager.hide(sheetId).then(onOpen)}
+        >{t`Open the folder`}</Button>
+      ) : null}
       {folder === undefined ? null : (
         <Button
           icon={Copy}
@@ -68,7 +78,7 @@ function Details({ entry }: { readonly entry: EntryDetails }) {
   );
 }
 
-function EntryOf({ spot }: { readonly spot: Spot }) {
+function EntryOf({ spot, onOpen }: Shown) {
   return (
     <QueryView
       query={useEntry(spot)}
@@ -80,7 +90,7 @@ function EntryOf({ spot }: { readonly spot: Spot }) {
         message: t`It was renamed, moved or deleted.`,
       }}
     >
-      {(entry) => <Details entry={entry} />}
+      {(entry) => <Details entry={entry} onOpen={onOpen} />}
     </QueryView>
   );
 }
@@ -88,7 +98,7 @@ function EntryOf({ spot }: { readonly spot: Spot }) {
 export function EntrySheet({ payload }: SheetProps<'entry-sheet'>) {
   return (
     <BottomSheet id={sheetId} title={t`Details`}>
-      {payload ? <EntryOf spot={payload.spot} /> : null}
+      {payload ? <EntryOf {...payload} /> : null}
     </BottomSheet>
   );
 }

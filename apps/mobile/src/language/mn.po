@@ -13882,6 +13882,7 @@ msgstr "Цонхыг харахын тулд аппыг дахин нээнэ ү
 msgid "Open the copy on this phone"
 msgstr "Энэ утсан дээрх хуулбарыг нээх"
 
+#: apps/mobile/src/features/explorer/entry-sheet.tsx
 #: apps/mobile/src/features/settings/receive-folder.tsx
 msgid "Open the folder"
 msgstr "Фолдерыг нээх"
