@@ -66,6 +66,9 @@ internal data class ExplorerJob(
   val canUndo: Boolean = false,
   val endedAt: Long? = null,
 ) {
+  val isWorking: Boolean
+    get() = state == JobState.WAITING || state == JobState.RUNNING
+
   fun with(problem: Problem) = copy(problems = (problems + problem).take(PROBLEMS_SHOWN), problemCount = problemCount + 1)
 
   fun toMap(): Map<String, Any> = buildMap {

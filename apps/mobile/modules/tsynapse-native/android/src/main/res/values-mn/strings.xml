@@ -84,6 +84,11 @@
   <string name="tsynapse_group_stopped">Дууссан: %1$s. %2$s</string>
   <string name="tsynapse_share_target">Өөр төхөөрөмж</string>
   <string name="tsynapse_file_saved_in">Хадгалсан газар: %1$s</string>
+  <string name="tsynapse_files_copying">Файл хуулж байна</string>
+  <string name="tsynapse_files_moving">Файл зөөж байна</string>
+  <string name="tsynapse_files_deleting">Файл устгаж байна</string>
+  <string name="tsynapse_files_counting">Файл тоолж байна</string>
+  <string name="tsynapse_files_stop">Зогсоох</string>
   <string name="tsynapse_file_open">Нээх</string>
   <string name="tsynapse_file_share">Хуваалцах</string>
   <string name="tsynapse_file_no_room">зай хүрэлцэхгүй байна</string>

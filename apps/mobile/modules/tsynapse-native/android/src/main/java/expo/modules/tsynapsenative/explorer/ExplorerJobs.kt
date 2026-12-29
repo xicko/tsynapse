@@ -24,11 +24,14 @@ private const val AT_ONCE = 2
 private const val MOST_ITEMS = 1_000
 private const val MOST_JOBS = 50
 private const val MOST_STEPS = 20_000
+private val shortWork = 2.seconds
+private val betweenNews = 1.seconds
 private val keptFor = 1.days.inWholeMilliseconds
 
 internal class ExplorerJobs(
   private val explorer: Explorer,
   private val scope: CoroutineScope,
+  private val takesLong: () -> Unit = {},
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   private class Answer(val whenThere: WhenThere, val isForAll: Boolean)
@@ -82,11 +85,33 @@ internal class ExplorerJobs(
   fun answer(id: String, whenThere: WhenThere, isForAll: Boolean) {
     val asked = answers.remove(id) ?: throw missing()
     asked.complete(Answer(whenThere, isForAll))
+    watchLength(id)
   }
 
   fun stop(id: String) {
     if (id !in jobs.value) throw missing()
+    stopIfThere(id)
+  }
+
+  fun stopIfThere(id: String) {
     runs[id]?.cancel()
+  }
+
+  private fun watchLength(id: String) = scope.launch {
+    delay(shortWork)
+    if (jobs.value[id]?.isWorking == true) takesLong()
+  }
+
+  private suspend fun tidy() = tidying.withLock {
+    if (isTidy) return@withLock
+    isTidy = true
+    withContext(Dispatchers.IO) {
+      try {
+        parts.removeLeftParts()
+      } catch (failure: IOException) {
+        logFailure("removing half files", failure)
+      }
+    }
   }
 
   private suspend fun folderAt(target: ItemAt?): Path {
@@ -114,6 +139,7 @@ internal class ExplorerJobs(
     }
     runs[job.id] = run
     run.invokeOnCompletion { failure -> ended(job.id, failure) }
+    watchLength(job.id)
     return job
   }
 

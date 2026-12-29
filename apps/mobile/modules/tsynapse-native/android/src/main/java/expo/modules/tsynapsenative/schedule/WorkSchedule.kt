@@ -15,6 +15,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import expo.modules.tsynapsenative.explorer.ExplorerWorker
 import expo.modules.tsynapsenative.ring.BlinkWorker
 import expo.modules.tsynapsenative.ring.blinksFor
 import expo.modules.tsynapsenative.screenshots.ScreenshotWatch
@@ -51,6 +52,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     if (watching) return onceMore(SCREENSHOT_WATCH, ScreenshotWatchWorker::class.java, whenPicturesChange)
     listOf(SCREENSHOT_WATCH, SCREENSHOTS).forEach(work::cancelUniqueWork)
   }
+
+  fun workOnFiles() = onceMore(FILES, ExplorerWorker::class.java, Constraints.NONE)
 
   override fun sendScreenshots() = onceMore(SCREENSHOTS, ScreenshotWorker::class.java, whenConnected)
 
@@ -231,6 +234,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val WHAT_IS_OVER = "what-is-over"
     const val DELAY = "delay"
     const val SCREENSHOTS = "screenshots"
+    const val FILES = "files"
     const val SCREENSHOT_WATCH = "screenshot-watch"
     const val UPDATE = "update"
     const val UPDATE_NOW = "update-now"

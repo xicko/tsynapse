@@ -82,6 +82,10 @@
       android:exported="false" />
 
     <receiver
+      android:name=".explorer.StopJobs"
+      android:exported="false" />
+
+    <receiver
       android:name=".push.SwipedAway"
       android:exported="false" />
 

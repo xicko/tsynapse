@@ -2,11 +2,14 @@ package expo.modules.tsynapsenative.explorer
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,10 +26,12 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 
 private const val PLACE = "storage"
 private const val PATIENCE = 10_000L
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ExplorerJobsTest {
   @get:Rule val disk = TemporaryFolder()
@@ -112,6 +117,26 @@ class ExplorerJobsTest {
     val next = jobs.start(wish.copy(whenThere = WhenThere.BOTH))
     assertEquals(JobState.DONE, over(next).state)
     assertTrue(File(disk.root, "Trip/a (2).jpg").exists())
+  }
+
+  @Test
+  fun `asks to stay awake only for work that takes long`() = runBlocking {
+    file("a.jpg")
+    file("Trip/a.jpg")
+    val clock = TestScope()
+    var asked = 0
+    val slow = ExplorerJobs(explorer, PartNotes(notes.root), clock, { asked++ })
+    val wish = NewJob(JobKind.COPY, listOf(at("a.jpg")), at("Trip"))
+    val asking = List(2) { slow.start(wish) }
+    withTimeout(PATIENCE) { slow.state.first { jobs -> asking.all { jobs[it.id]?.state == JobState.ASKS } } }
+    clock.advanceTimeBy(3.seconds)
+    assertEquals(0, asked)
+    val waiting = slow.start(wish)
+    clock.advanceTimeBy(1.seconds)
+    assertEquals(0, asked)
+    clock.advanceTimeBy(2.seconds)
+    assertEquals(1, asked)
+    (asking + waiting).forEach { slow.stopIfThere(it.id) }
   }
 
   @Test

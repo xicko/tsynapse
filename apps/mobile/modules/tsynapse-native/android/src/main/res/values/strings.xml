@@ -84,6 +84,11 @@
   <string name="tsynapse_group_stopped">%1$s done. %2$s</string>
   <string name="tsynapse_share_target">Another device</string>
   <string name="tsynapse_file_saved_in">Saved in %1$s</string>
+  <string name="tsynapse_files_copying">Copying files</string>
+  <string name="tsynapse_files_moving">Moving files</string>
+  <string name="tsynapse_files_deleting">Deleting files</string>
+  <string name="tsynapse_files_counting">Counting files</string>
+  <string name="tsynapse_files_stop">Stop</string>
   <string name="tsynapse_file_open">Open</string>
   <string name="tsynapse_file_share">Share</string>
   <string name="tsynapse_file_no_room">there is no space for it</string>
