@@ -272,7 +272,7 @@ func (j *jobs) next(ctx context.Context) *worker {
 	again := first.Began
 	first.Began = true
 	j.save(first)
-	return &worker{ctx: ctx, jobs: j, job: first, isAgain: again, done: map[string]step{}, apart: map[string]bool{}}
+	return &worker{ctx: ctx, jobs: j, job: first, isAgain: again, done: map[string]step{}, brought: map[string]string{}, apart: map[string]bool{}}
 }
 
 func (j *jobs) forgetOld() {

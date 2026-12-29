@@ -54,9 +54,23 @@ func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 	w.remember(made)
 	w.did(as, 1, 0)
 	if w.moves() {
-		return one.folder.Remove(one.name)
+		return leaveOnlyTheCopy(one)
 	}
 	return nil
+}
+
+func leaveOnlyTheCopy(one load) error {
+	if err := syncFolder(one.into.Root); err != nil {
+		return err
+	}
+	now, err := one.folder.Lstat(one.name)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(now, one.details) || !isSameContent(now, one.details) {
+		return errChanged
+	}
+	return one.folder.Remove(one.name)
 }
 
 func (w *worker) leaveSource(one load, known step) (isWhole bool) {
@@ -85,7 +99,8 @@ func (w *worker) removeSource(one load, known step, details fs.FileInfo) error {
 	if !isSame || sizeOnDisk(there) != known.Bytes || !there.ModTime().Equal(known.ChangedAt) {
 		return errChanged
 	}
-	return one.folder.Remove(one.name)
+	one.details = details
+	return leaveOnlyTheCopy(one)
 }
 
 func removed(folder *os.Root, name string) error {
@@ -195,6 +210,7 @@ func (w *worker) recall() error {
 		if one.Key != "" {
 			w.done[one.Key] = one
 		}
+		w.noteBrought(one)
 	}
 	w.change(func(told *job) { told.DoneFiles, told.DoneBytes = files, bytes })
 	return nil

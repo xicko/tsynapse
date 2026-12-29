@@ -4,6 +4,7 @@ package explorer
 
 import (
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/freename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -362,6 +364,77 @@ func TestAMoveThatDiedBeforeItTookTheSourceTakesItLater(t *testing.T) {
 	}
 	if left := b.left("one"); !slices.Equal(left, []string{"b.txt"}) || b.content("to/one/a.txt") != "one/a.txt" {
 		t.Errorf("%q is left", left)
+	}
+}
+
+func TestTwoChosenFilesOfOneNameBothArrive(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.works()
+	b.write("one/a.txt", "two/a.txt", "one/same/c.txt", "two/same/c.txt", "to/a.txt")
+	told := b.ended(b.carry(jobMove, "to", thereReplace, "one/a.txt", "two/a.txt", "one/same", "two/same").ID)
+	if told.State != jobDone || told.DoneFiles != 4 || told.ProblemCount != 0 {
+		t.Errorf("the job is %+v", told)
+	}
+	for path, want := range map[string]string{"a.txt": "one/a.txt", "a (2).txt": "two/a.txt", "same/c.txt": "one/same/c.txt", "same (2)/c.txt": "two/same/c.txt"} {
+		if got := b.content("to/" + path); got != want {
+			t.Errorf("%s has %q, want %q", path, got, want)
+		}
+	}
+}
+
+func TestAnAnswerCountsOnlyForTheFileThatWasShown(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.works()
+	b.write("one/a.txt", "to/a.txt")
+	told := b.carry(jobCopy, "to", thereAsk, "one/a.txt")
+	b.asks(told.ID)
+	if err := os.WriteFile(filepath.Join(b.home, "to", "a.txt"), []byte("the work of today"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b.reply(told.ID, thereReplace, false)
+	if question := b.asks(told.ID); *question.There.SizeBytes != 17 || b.content("to/a.txt") != "the work of today" {
+		t.Errorf("the second question is %+v", question)
+	}
+	if err := os.Remove(filepath.Join(b.home, "to", "a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	b.reply(told.ID, thereSkip, false)
+	if told = b.ended(told.ID); told.State != jobDone || b.content("to/a.txt") != "one/a.txt" {
+		t.Errorf("the job is %+v", told)
+	}
+}
+
+func TestAMoveLeavesASourceThatWasSavedMeanwhile(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.write("one/a.txt", "to/")
+	folder, err := os.OpenRoot(filepath.Join(b.home, "one"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = folder.Close() }()
+	into, err := freename.Open(filepath.Join(b.home, "to"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = into.Close() }()
+	details, err := folder.Lstat("a.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.write("one/new.txt")
+	b.rename("one/new.txt", "one/a.txt")
+	copied := load{stop: stop{folder: folder, name: "a.txt"}, details: details, into: into}
+	if err := leaveOnlyTheCopy(copied); !errors.Is(err, errChanged) || b.content("one/a.txt") != "one/new.txt" {
+		t.Errorf("a source that was saved meanwhile gives %v", err)
+	}
+	if copied.details, err = folder.Lstat("a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := leaveOnlyTheCopy(copied); err != nil || len(b.left("one")) != 0 {
+		t.Errorf("a source that stayed as it was gives %v", err)
 	}
 }
 

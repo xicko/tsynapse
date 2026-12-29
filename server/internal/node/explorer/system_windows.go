@@ -51,3 +51,7 @@ func numberOf(fs.FileInfo) uint64 {
 func isMounted(*os.Root) bool {
 	return false
 }
+
+func syncFolder(*os.Root) error {
+	return nil
+}

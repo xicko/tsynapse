@@ -30,6 +30,7 @@ type step struct {
 }
 
 func (w *worker) remember(done step) {
+	w.noteBrought(done)
 	content, err := json.Marshal(done)
 	if err == nil && w.steps == nil {
 		w.steps, err = w.jobs.store.follow(w.job.ID)

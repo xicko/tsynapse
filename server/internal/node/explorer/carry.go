@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/node/freename"
@@ -165,7 +166,16 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 	}
 	choice := one.inside
 	if choice == "" {
-		choice = w.choose(*one, there)
+		choice, there, err = w.decide(*one, there)
+	}
+	if choice != "" && errors.Is(err, fs.ErrNotExist) {
+		return one.name, false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	if choice == thereReplace && w.hasBrought(one.into, one.name, there) {
+		choice = thereBoth
 	}
 	switch choice {
 	case thereBoth:
@@ -181,6 +191,32 @@ func (w *worker) nameThere(one *load) (as string, replaces bool, err error) {
 		w.skip(*one)
 	}
 	return "", false, nil
+}
+
+func (w *worker) decide(one load, there fs.FileInfo) (choice string, now fs.FileInfo, err error) {
+	for {
+		choice = w.choose(one, there)
+		now, err = one.into.Root.Lstat(one.name)
+		if choice == "" || err != nil || os.SameFile(now, there) && (now.IsDir() || isSameContent(now, there)) {
+			return choice, now, err
+		}
+		there = now
+	}
+}
+
+func (w *worker) noteBrought(done step) {
+	if done.Kind == stepCopied || done.Kind == stepMoved {
+		w.brought[strings.ToLower(done.To)] = done.To
+	}
+}
+
+func (w *worker) hasBrought(into freename.Folder, name string, there fs.FileInfo) bool {
+	brought, isKnown := w.brought[strings.ToLower(filepath.Join(into.Path, name))]
+	if !isKnown {
+		return false
+	}
+	details, err := os.Lstat(brought)
+	return err == nil && os.SameFile(details, there)
 }
 
 func isSameContent(one, other fs.FileInfo) bool {
@@ -261,7 +297,11 @@ func (w *worker) bringFolder(one load, as string, isNew bool) (isWhole bool) {
 		w.fail(one.path, err)
 		return false
 	}
-	isWhole, err = w.bringInside(one, inside, as, isNew)
+	if w.moves() && isMounted(inside) {
+		err = errOtherDisk
+	} else {
+		isWhole, err = w.bringInside(one, inside, as, isNew)
+	}
 	if err := errors.Join(err, inside.Close()); err != nil {
 		w.fail(one.path, err)
 		return false
@@ -297,6 +337,11 @@ func (w *worker) bringInside(one load, inside *os.Root, as string, isNew bool) (
 	if isNew {
 		if err := one.into.Root.Mkdir(as, storeMode); err != nil {
 			return false, asNewName(err)
+		}
+		if w.moves() {
+			if err := syncFolder(one.into.Root); err != nil {
+				return false, err
+			}
 		}
 	}
 	if _, isKnown := w.done[one.key()]; !isKnown {

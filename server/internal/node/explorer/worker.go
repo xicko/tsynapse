@@ -27,6 +27,7 @@ type worker struct {
 	isFull   bool
 	steps    *os.File
 	done     map[string]step
+	brought  map[string]string
 	apart    map[string]bool
 	closed   []string
 	ours     fs.FileInfo

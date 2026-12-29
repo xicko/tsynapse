@@ -5,6 +5,7 @@ package explorer
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -40,4 +41,16 @@ func numberOf(details fs.FileInfo) uint64 {
 		return 0
 	}
 	return told.Ino
+}
+
+func syncFolder(folder *os.Root) error {
+	opened, err := folder.Open(".")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = opened.Close() }()
+	if err := opened.Sync(); err != nil && !errors.Is(err, unix.EINVAL) && !errors.Is(err, errors.ErrUnsupported) {
+		return err
+	}
+	return nil
 }
