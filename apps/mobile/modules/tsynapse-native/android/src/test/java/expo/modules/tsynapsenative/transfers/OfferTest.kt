@@ -26,7 +26,9 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -38,6 +40,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
 
 private const val FILM = "film.mp4"
+private const val SONG = "song.mp3"
 private val pocket = Recipient("phone-2", "Pocket", isPhone = true)
 private val patient = OfferWaits(
   comes = 1.minutes,
@@ -47,6 +50,18 @@ private val patient = OfferWaits(
   later = 20.milliseconds,
   seldom = 20.milliseconds,
 )
+
+private class FragileListener(address: InetAddress) : ServerSocket(0, 16, address) {
+  @Volatile
+  var fails = false
+
+  override fun accept(): Socket {
+    val visitor = super.accept()
+    if (!fails) return visitor
+    visitor.close()
+    throw SocketException("Software caused connection abort")
+  }
+}
 
 @RunWith(RobolectricTestRunner::class)
 class OfferTest {
@@ -336,6 +351,33 @@ class OfferTest {
     test.tailnetAddress = InetAddress.getByName("0.0.0.0")
     waitUntil("it is offered again") { hub.made.getValue(offer.id).port != offer.port }
     waitUntil("the old door is closed") { !isDoorOpen(offer.port) }
+  }
+
+  @Test
+  fun `the next file and the running one go straight after accepting failed once`() {
+    val listeners = CopyOnWriteArrayList<FragileListener>()
+    test.close()
+    test = TransfersFixture(
+      offers = patient,
+      handsOutFiles = true,
+      listen = { address -> FragileListener(address).also(listeners::add) },
+    )
+    val film = send()
+    listeners.single().fails = true
+    waitUntil("nobody listens there any more") { !isDoorOpen(film.port) }
+
+    val song = send(SONG)
+    assertNotEquals(film.port, song.port)
+    assertArrayEquals(content, fetchOnceReady(song))
+    waitUntil("the first file is offered again") { hub.made.getValue(film.id).port == song.port }
+    val filmAgain = hub.made.getValue(film.id)
+    assertArrayEquals(content, fetchOnceReady(filmAgain))
+
+    song.state = "taken"
+    filmAgain.state = "taken"
+    assertEquals(Outcome.SENT, test.waitForEnd(SONG))
+    assertEquals(Outcome.SENT, test.waitForEnd(FILM))
+    assertTrue(hub.uploads.isEmpty())
   }
 
   @Test

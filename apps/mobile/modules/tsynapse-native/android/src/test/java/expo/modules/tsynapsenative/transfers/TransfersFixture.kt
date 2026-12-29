@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -47,6 +48,7 @@ internal class TransfersFixture(
   private val savesIntoFolders: Boolean = false,
   private val offers: OfferWaits = OfferWaits(),
   private val handsOutFiles: Boolean = HANDS_OUT_FILES,
+  private val listen: (InetAddress) -> ServerSocket = ::listenAt,
 ) : AutoCloseable {
   val hub = FakeFileHub()
   val provider = FakeDocuments.install()
@@ -111,6 +113,7 @@ internal class TransfersFixture(
         timesAskedForAddress.incrementAndGet()
         tailnetAddress
       },
+      listen = listen,
       handsOutFiles = handsOutFiles,
       tellLater = { lateNews.incrementAndGet() },
     ).also { started ->

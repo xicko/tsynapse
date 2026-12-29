@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.InetAddress
+import java.net.ServerSocket
 
 private const val MOST_ENDINGS = 1_024
 private const val COPYING = 3_600_000L
@@ -67,6 +68,7 @@ internal class Transfers(
   private val folders: PhoneFolders = PhoneFolders(context),
   artist: Artist = PhoneArtist(context.contentResolver),
   tailnetAddress: () -> InetAddress? = { null },
+  listen: (InetAddress) -> ServerSocket = ::listenAt,
   tellLater: () -> Unit = {},
   isReadElsewhere: (String) -> Boolean = { false },
   val handsOutFiles: Boolean = HANDS_OUT_FILES,
@@ -96,7 +98,7 @@ internal class Transfers(
     artist = artist,
     alarm = alarm,
     wifi = wifi,
-    ready = ReadyFiles { if (handsOutFiles) tailnetAddress() else null },
+    ready = ReadyFiles(listen) { if (handsOutFiles) tailnetAddress() else null },
     meetHub = ::meetHub,
     firstDelay = timing.firstDelay,
     offerWaits = timing.offers,
