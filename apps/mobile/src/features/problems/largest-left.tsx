@@ -6,9 +6,14 @@ import { YStack } from 'tamagui';
 
 import { largeCachesOf } from '@/features/devices/left-by-agents/build-cache-words';
 import { useLeftByAgents } from '@/features/devices/left-by-agents/left-by-agents-queries';
-import { largestOf, leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
+import {
+  isMeasuring,
+  largestOf,
+  leftByAgents,
+} from '@/features/devices/left-by-agents/left-by-agents-words';
 import { isTooOld } from '@/features/devices/vitals/vital-queries';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { useCameLate } from '@/queries/arrives-together';
 import { useTellMissing } from '@/queries/missing-parts';
 
 export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
@@ -20,14 +25,20 @@ export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
   useTellMissing(query, t`what agents left`, !isTooOld(query.error));
   const largest = query.data && largestOf(query.data);
   const caches = query.data && largeCachesOf(query.data);
+  const isSomething = largest !== undefined || caches !== undefined;
+  const isComing = query.isLoading || (query.data !== undefined && isMeasuring(query.data));
+  const isLate = useCameLate(isSomething);
+  const staysOpen = useCameLate(isAsked && !isComing && !isSomething);
   const computer = node?.displayName ?? '';
   return (
-    <Reveal open={largest !== undefined || caches !== undefined} inGap="$2.5">
+    <Reveal open={isAsked && (isComing || isSomething || staysOpen)} inGap="$2.5">
       <YStack gap="$2.5" items="flex-start">
-        {largest ? (
+        {largest && !isLate ? (
           <Text color="$color">{t`The largest that agents left there: ${largest}.`}</Text>
         ) : null}
-        {caches ? <Text color="$color">{t`Large caches of builds there: ${caches}.`}</Text> : null}
+        {caches && !isLate ? (
+          <Text color="$color">{t`Large caches of builds there: ${caches}.`}</Text>
+        ) : null}
         <Button
           aria-label={t`Left by agents on ${computer}`}
           onPress={() =>

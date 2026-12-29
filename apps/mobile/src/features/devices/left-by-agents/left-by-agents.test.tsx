@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { computer, installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { createDevice } from '@/testing/device-fixture';
 import { problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 
 import { detailOf, summaryOf } from './left-by-agents-words';
 
@@ -158,19 +159,20 @@ test('a computer that is off is not asked', async () => {
   expect(asked()).toEqual([]);
 });
 
-test('a full disk names the three largest, and nothing before they are measured', async () => {
-  const full: Problem = {
-    kind: 'computer-disk',
-    subject: 'desk',
-    deviceId: 'desk',
-    title: 'Only 20 GB free on Desk',
-    detail: 'The disk has 900 GB.',
-    action: 'Empty the bin there.',
-    since: daysAgo(0),
-    urgent: true,
-    muted: false,
-  };
-  hub.answer('get', '/problems', { items: [full], kinds: [] });
+const fullDisk: Problem = {
+  kind: 'computer-disk',
+  subject: 'desk',
+  deviceId: 'desk',
+  title: 'Only 20 GB free on Desk',
+  detail: 'The disk has 900 GB.',
+  action: 'Empty the bin there.',
+  since: daysAgo(0),
+  urgent: true,
+  muted: false,
+};
+
+test('a full disk names the three largest', async () => {
+  hub.answer('get', '/problems', { items: [fullDisk], kinds: [] });
   hub.answer(
     'get',
     '/agent-leftovers',
@@ -189,6 +191,25 @@ test('a full disk names the three largest, and nothing before they are measured'
   ).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Left by agents on Desk' }));
   await waitFor(() => expect(app.getPathname()).toBe(page));
+});
+
+test.each([
+  ['something', [left('one', { sizeBytes: gigabyte })]],
+  ['nothing', []],
+])('a card of a full disk keeps its height when %s is found late', async (_, items) => {
+  hub.answer('get', '/problems', { items: [fullDisk], kinds: [] });
+  const gate = createGate();
+  hub.answer('get', '/agent-leftovers', async () => {
+    await gate.pass();
+    return found(items);
+  });
+  await agents.open('/hub');
+  expect(await screen.findByRole('button', { name: 'Left by agents on Desk' })).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Asking the hub…')).not.toBeOnTheScreen());
+  gate.open();
+  await agents.wait(500);
+  expect(screen.getByRole('button', { name: 'Left by agents on Desk' })).toBeOnTheScreen();
+  expect(screen.queryByText(/^The largest that agents left there/)).not.toBeOnTheScreen();
 });
 
 describe('the words of a row', () => {
