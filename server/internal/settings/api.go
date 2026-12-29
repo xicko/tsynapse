@@ -69,7 +69,8 @@ type UpdateSettingsInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := core.ChangedByAPerson(parent, "only a person can change the settings, and this device has no owner")
 	huma.Register(api, core.Operation("get-settings", http.MethodGet, "/settings", tag, "Read the settings", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("update-settings", http.MethodPatch, "/settings", tag, "Change the settings", http.StatusOK), s.update)
 }

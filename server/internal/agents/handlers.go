@@ -288,6 +288,9 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if err != nil {
 		return nil, err
 	}
+	if input.Body.Decision == decisionAllow && !caller.IsPerson() {
+		return nil, huma.Error403Forbidden("only a person can approve this, and this device has no owner")
+	}
 	approvalID, err := approvalIDFrom(&input.ApprovalPathInput)
 	if err != nil {
 		return nil, err

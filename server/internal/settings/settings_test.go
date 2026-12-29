@@ -328,3 +328,18 @@ func TestAgentsSuggestNoMessageUntilTheOwnerTurnsItOn(t *testing.T) {
 		t.Fatalf("the agents were told %v", turned.told)
 	}
 }
+
+func TestOnlyAPersonChangesTheSettings(t *testing.T) {
+	t.Parallel()
+	service := New(coretest.New(databasetest.New(t)).Dependencies)
+	machine := coretest.Serve(t, service, coretest.Machine)
+
+	for _, change := range []map[string]any{{"alertsEnabled": false}, {"agentPolicies": map[string]any{"claude": "auto"}}, {"agentPolicyExceptions": map[string]any{"desk": "auto"}}} {
+		coretest.WantStatus(t, machine.Patch("/settings", change).Code, http.StatusForbidden)
+	}
+	response := machine.Get("/settings")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if got := coretest.Decode[Settings](t, response.Body.Bytes()); !got.AlertsEnabled || len(got.AgentPolicies) != 0 || len(got.AgentPolicyExceptions) != 0 {
+		t.Fatalf("a machine changed the settings to %+v", got)
+	}
+}

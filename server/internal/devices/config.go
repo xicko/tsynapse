@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInput) (DeviceConfig, error) {
@@ -22,6 +23,9 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 	whyNotMore, err := s.whyNotMore(ctx, input.Body.AgentUse)
 	if err != nil {
 		return DeviceConfig{}, err
+	}
+	if caller, _ := identity.FromContext(ctx); (input.Body.AlertsEnabled != nil || input.Body.AlwaysOn != nil) && !caller.IsPerson() {
+		return DeviceConfig{}, huma.Error403Forbidden("only a person can change the alerts, and this device has no owner")
 	}
 	refused := false
 	var previous, updated DeviceConfig

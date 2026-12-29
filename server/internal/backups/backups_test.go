@@ -292,3 +292,18 @@ func TestTheNightInTheZoneOfTheOwner(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyAPersonTurnsBackupsOff(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	machine := coretest.Serve(t, h.service, coretest.Machine)
+
+	for _, change := range []map[string]any{{"enabled": false}, {"kept": 2}} {
+		coretest.WantStatus(t, machine.Patch("/backup-settings", change).Code, http.StatusForbidden)
+	}
+	response := machine.Get("/backup-state")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if state := coretest.Decode[BackupState](t, response.Body.Bytes()); !state.Enabled || state.Kept == 2 {
+		t.Fatalf("a machine changed the backups to %+v", state)
+	}
+}

@@ -12,7 +12,6 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
-	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -246,18 +245,6 @@ func TestAMessageOfALoginThatIsNoLongerAllowedIsNotDelivered(t *testing.T) {
 	b.comeBack(id)
 	b.wantSent()
 	b.wantWaiting(id)
-}
-
-func TestAComputerWithAnAllowedTagMaySendMessages(t *testing.T) {
-	t.Parallel()
-	b := newBench(t)
-	id := b.idle()
-	b.fixture.Dependencies.Config.AllowedTags = []string{"tag:trusted"}
-	b.serve()
-	b.linked(workshop)
-	server := coretest.Serve(t, b.service, identity.Caller{DeviceID: "n9", DeviceName: "server.example.ts.net", Tags: []string{"tag:trusted"}})
-	b.say(server, id, "message-1", "go on", http.StatusAccepted)
-	b.wantSent("go on")
 }
 
 func TestALostAnswerOfTheComputerIsRepeatedOnlyWhenItKnowsMessages(t *testing.T) {

@@ -67,7 +67,8 @@ type UpdateBackupSettingsInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := core.ChangedByAPerson(parent, "only a person can change the backups, and this device has no owner", "create-backup")
 	huma.Register(api, core.Operation("get-backup-state", http.MethodGet, "/backup-state", tag, "Read when the hub saved its data and how it does so", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("update-backup-settings", http.MethodPatch, "/backup-settings", tag, "Change when the hub saves its data", http.StatusOK), s.update)
 	huma.Register(api, core.Operation("create-backup", http.MethodPost, "/backups", tag, "Save the data of the hub now", http.StatusAccepted), s.start)

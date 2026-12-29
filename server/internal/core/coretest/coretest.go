@@ -35,6 +35,8 @@ var Caller = identity.Caller{
 	DeviceName:  "laptop.example.ts.net",
 }
 
+var Machine = identity.Caller{DeviceID: "n9", DeviceName: "server.example.ts.net", Tags: []string{"tag:server"}}
+
 type Fixture struct {
 	Tailnet      *Tailnet
 	Dependencies core.Dependencies

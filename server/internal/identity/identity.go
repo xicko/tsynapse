@@ -23,6 +23,10 @@ type Caller struct {
 	Tags        []string
 }
 
+func (c Caller) IsPerson() bool {
+	return c.Login != "" && len(c.Tags) == 0
+}
+
 type Resolver interface {
 	Resolve(ctx context.Context, remoteAddress string) (Caller, error)
 }

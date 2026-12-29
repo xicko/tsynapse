@@ -19,7 +19,8 @@ A name of a test behind a promise means [the same as there](security.md#for-a-fi
 - **An agent starts only inside those folders,** after symlinks are resolved. This limits where it starts, not what an allowed command can reach. (`TestALinkOutOfTheAllowedFoldersIsRefused`)
 - **Its environment has no secret of the node:** no `TSYN_` variable and no API key. The agent needs its own login. (`TestAnAgentSeesNoSecretOfTheNode`)
 - **Settings, hooks and MCP servers of a project are not loaded,** because a repository could use them to give itself permissions. The owner's own settings apply: a tool that they allow does not ask in `ask` and `edit`, and their MCP servers of Codex run in every policy. (`TestAProjectCannotRunItsOwnHelpers`)
-- **An approved command can reach the hub as that computer.** It could answer its own request or start another session.
+- **An approved command can reach the hub as that computer.** It could answer its own request or start another session, unless the computer has a tag.
+- **A tagged machine in `TSYN_ALLOWED_TAGS` starts no agent and loosens none.** It reads, stops an agent and denies a request. A start, a message, a policy, an approval and every other change of agents need a login. (`TestAMachineStartsAndLoosensNoAgent`, `TestAMachineMayOnlySayNo`, `TestEveryOtherChangeOfAnAgentNeedsAPerson`)
 
 ## Policies
 
@@ -30,10 +31,10 @@ A name of a test behind a promise means [the same as there](security.md#for-a-fi
 | `auto` | mode `auto`: its own check blocks risky actions or asks | may write in the folder, its own review decides about actions outside of it |
 | `read_only` | mode `plan`, only tools that read files and the web. Anything that would ask is refused | read-only sandbox, never asks |
 
-- **No policy turns the checks off.** An unknown policy is refused, and the node never starts an agent in the mode of its vendor that skips them. The only way around the questions is [one session that may do everything](#one-session-that-may-do-everything). (`TestNoPolicySkipsPermissionChecks`)
-- **`auto` is a check, not a guarantee.** A model of the agent's vendor decides, it can be wrong, and nobody else sees the action first. Use it for folders whose content you can restore. In `auto` the node never approves anything on behalf of the owner, and no button overrides a blocked action. "Always" does not apply there. (`TestInAutoNothingIsAllowedAlways`)
-- **The session shows the policy that is really in force,** also when the program has no `auto`. The other policies turn that mode off, so no setting of a project can turn it on. (`TestASessionSaysWhatRunsInsteadOfAuto`)
-- **Every device that may call the hub can change a policy.** The app asks before one that allows more. A stricter one revokes every approval for the session. Each change is a line in the session and in the audit log. (`TestAStricterPolicyEndsAYesForTheSession`, `TestAnAgentThatMayDoMoreIsNoted`)
+- **Nothing turns the checks off.** An unknown policy is refused. (`TestNoPolicySkipsPermissionChecks`)
+- **`auto` is a check, not a guarantee.** A model of the agent's vendor decides, it can be wrong, and nobody else sees the action first. Use it for folders whose content you can restore. The node never approves anything on behalf of the owner, and no button overrides a blocked action. "Always" does not apply there. (`TestInAutoNothingIsAllowedAlways`)
+- **The session shows the policy that is really in force,** also when the program has no `auto`. No setting of a project can turn that mode on in another policy. (`TestASessionSaysWhatRunsInsteadOfAuto`)
+- **Every device with an allowed login can change a policy.** The app asks before one that allows more. A stricter one revokes every approval for the session. Each change is a line in the session and in the audit log. (`TestAStricterPolicyEndsAYesForTheSession`, `TestAnAgentThatMayDoMoreIsNoted`)
 
 ### One session that may do everything
 

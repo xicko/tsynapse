@@ -73,7 +73,8 @@ type UpdateSecurityKindInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := core.ChangedByAPerson(parent, "only a person can change the alerts, and this device has no owner")
 	huma.Register(api, core.Operation("list-security-events", http.MethodGet, "/security-events", tag, "List what happened to the devices that matters for their security, the last first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("list-security-kinds", http.MethodGet, "/security-kinds", tag, "List which kinds of security events there are and what was chosen for each", http.StatusOK), s.listKinds)
 	huma.Register(api, core.Operation("list-security-watchers", http.MethodGet, "/security-watchers", tag, "List the computers that notice logins since the hub runs, and what each of them can see", http.StatusOK), s.listWatchers)

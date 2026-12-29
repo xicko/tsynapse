@@ -281,7 +281,13 @@ type DecideApprovalInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, sockets chi.Router) {
+var openToMachines = []string{
+	"stop-agent-session", "interrupt-agent-session", "stop-all-agents", "decide-agent-approval",
+	"see-agent-session", "open-agent-page", "open-agent-site", "close-agent-site", "upload-agent-attachment",
+}
+
+func (s *Service) Register(parent huma.API, sockets chi.Router) {
+	api := core.ChangedByAPerson(parent, "only a person can start or steer an agent, and this device has no owner", openToMachines...)
 	sockets.Get("/agent-sessions/{sessionId}/live", s.showLive)
 	huma.Register(api, core.Operation("list-agent-providers", http.MethodGet, "/agent-providers", tag, "List the coding agents installed on each node", http.StatusOK), s.listProviders)
 	huma.Register(api, core.Operation("list-agent-folders", http.MethodGet, "/agent-folders", tag, "List the folders of a node where agents may work and that hold a Git repository or were used", http.StatusOK), s.listFolders)

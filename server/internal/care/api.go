@@ -48,7 +48,8 @@ type UpdateProblemKindInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := core.ChangedByAPerson(parent, "only a person can change the alerts, and this device has no owner")
 	huma.Register(api, core.Operation("list-problems", http.MethodGet, "/problems", tag, "List what the hub found that needs attention", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("update-problem-kind", http.MethodPatch, "/problem-kinds/{kind}", tag, "Choose whether the hub sends messages about a kind of problem", http.StatusOK), s.update)
 }

@@ -346,3 +346,10 @@ func TestAChoiceForLessLeavesARow(t *testing.T) {
 	coretest.WantStatus(t, bench.api.Patch("/security-kinds/"+muted.Kind, map[string]any{"choice": off}).Code, http.StatusNotFound)
 	bench.wantTold()
 }
+
+func TestOnlyAPersonSilencesASecurityEvent(t *testing.T) {
+	t.Parallel()
+	machine := coretest.Serve(t, newBench(t).service, coretest.Machine)
+	coretest.WantStatus(t, machine.Patch("/security-kinds/new-device", map[string]any{"choice": off}).Code, http.StatusForbidden)
+	coretest.WantStatus(t, machine.Get("/security-events").Code, http.StatusOK)
+}

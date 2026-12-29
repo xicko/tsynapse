@@ -159,3 +159,18 @@ func TestADeviceSpeaksWhatItsAppToldOrEnglish(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyAPersonChangesTheAlertsOfADevice(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	machine := coretest.Serve(t, bench.service, coretest.Machine)
+	config := "/devices/" + phoneID + "/config"
+	for _, change := range []map[string]any{{"alertsEnabled": false}, {"alwaysOn": "no"}} {
+		coretest.WantStatus(t, machine.Patch(config, change).Code, http.StatusForbidden)
+	}
+	coretest.WantStatus(t, machine.Patch(config, map[string]any{"language": "mn"}).Code, http.StatusOK)
+	found, err := bench.service.Find(t.Context(), phoneID)
+	if err != nil || !found.AlertsEnabled {
+		t.Fatalf("a machine turned the alerts of a device off: %+v, %v", found, err)
+	}
+}

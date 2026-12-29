@@ -279,3 +279,10 @@ func TestAMutedKindIsListedAndNotTold(t *testing.T) {
 		t.Errorf("audit = %+v", entries)
 	}
 }
+
+func TestOnlyAPersonMutesAProblem(t *testing.T) {
+	t.Parallel()
+	machine := coretest.Serve(t, newBench(t).service, coretest.Machine)
+	coretest.WantStatus(t, machine.Patch("/problem-kinds/disk", map[string]any{"muted": true}).Code, http.StatusForbidden)
+	coretest.WantStatus(t, machine.Get("/problems").Code, http.StatusOK)
+}
