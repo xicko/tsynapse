@@ -67,6 +67,16 @@ type ExplorerPlace struct {
 	Can        []string `json:"can"`
 	FreeBytes  *int64   `json:"freeBytes,omitempty"`
 	TotalBytes *int64   `json:"totalBytes,omitempty"`
+
+	Address *ExplorerAddress `json:"address,omitempty"`
+}
+
+type ExplorerAddress struct {
+	Host        string `json:"host"`
+	Port        int    `json:"port,omitempty"`
+	Login       string `json:"login,omitempty"`
+	Folder      string `json:"folder,omitempty"`
+	IsEncrypted bool   `json:"isEncrypted"`
 }
 
 type ExplorerServer struct {

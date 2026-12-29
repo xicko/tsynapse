@@ -188,7 +188,7 @@ func TestAPasswordOfAServerGoesOnlyToItsComputer(t *testing.T) {
 	const secret = "made-up-secret"
 	b := newBench(t, map[string]any{
 		nodelink.MethodExplorerCheckServer: nodelink.ExplorerServerCheck{State: "unknown_key", Reason: "compare it", Fingerprint: "SHA256:abc"},
-		nodelink.MethodExplorerKeepServer:  nodelink.ExplorerPlace{ID: "server:one", Kind: "server", Server: "sftp", Name: "Attic", State: "ready", Can: []string{"links"}},
+		nodelink.MethodExplorerKeepServer:  nodelink.ExplorerPlace{ID: "server:one", Kind: "server", Server: "sftp", Name: "Attic", State: "ready", Can: []string{"links"}, Address: &nodelink.ExplorerAddress{Host: "attic", Login: "ada"}},
 	})
 	const body = `{"deviceId":"n7","server":"sftp","host":"attic","login":"ada","password":"` + secret + `"`
 	checked := b.post("/explorer/server-checks", body+`}`)
@@ -198,6 +198,9 @@ func TestAPasswordOfAServerGoesOnlyToItsComputer(t *testing.T) {
 	}
 	added := b.post("/explorer/servers", body+`,"trustFingerprint":"SHA256:abc"}`)
 	coretest.WantStatus(t, added.Code, http.StatusCreated)
+	if told := coretest.Decode[ExplorerPlace](t, added.Body.Bytes()); told.Address == nil || told.Address.Host != "attic" || told.Address.Login != "ada" {
+		t.Errorf("the place is %s", added.Body)
+	}
 	server, isServer := b.asked[1].parameters.(nodelink.ExplorerServer)
 	if !isServer || *server.Password != secret || server.TrustFingerprint != "SHA256:abc" || server.Port != nil || server.PlaceID != "" {
 		t.Errorf("the computer was asked for %+v", b.asked[1].parameters)

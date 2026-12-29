@@ -93,7 +93,10 @@ func (s *Service) places(ctx context.Context, input *HostInput) (*core.Output[Ex
 }
 
 func placeOf(told nodelink.ExplorerPlace) ExplorerPlace {
-	place := ExplorerPlace(told)
+	place := ExplorerPlace{
+		ID: told.ID, Kind: told.Kind, Name: told.Name, Folder: told.Folder, Server: told.Server, State: told.State, Reason: told.Reason,
+		Can: told.Can, FreeBytes: told.FreeBytes, TotalBytes: told.TotalBytes, Address: (*ExplorerServerAddress)(told.Address),
+	}
 	if place.Can == nil {
 		place.Can = []string{}
 	}

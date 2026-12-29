@@ -27,6 +27,16 @@ type ExplorerPlace struct {
 	Can        []string `json:"can" nullable:"false" enum:"write,trash,thumbnails,watch,search,links,zip" doc:"What works there at all"`
 	FreeBytes  *int64   `json:"freeBytes,omitempty"`
 	TotalBytes *int64   `json:"totalBytes,omitempty"`
+
+	Address *ExplorerServerAddress `json:"address,omitempty" doc:"Only for a server: what was typed for it, without the password"`
+}
+
+type ExplorerServerAddress struct {
+	Host        string `json:"host"`
+	Port        int    `json:"port,omitempty" doc:"Missing for the usual one"`
+	Login       string `json:"login,omitempty"`
+	Folder      string `json:"folder,omitempty" doc:"Where the place begins. Missing for the folder where the server lets one in"`
+	IsEncrypted bool   `json:"isEncrypted" doc:"Only of use for FTP and WebDAV"`
 }
 
 type ExplorerPlaceList struct {

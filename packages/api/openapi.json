@@ -8886,6 +8886,10 @@
       "ExplorerPlace": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "$ref": "#/components/schemas/ExplorerServerAddress",
+            "description": "Only for a server: what was typed for it, without the password"
+          },
           "can": {
             "description": "What works there at all",
             "items": {
@@ -9089,6 +9093,35 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ExplorerServerAddress": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Where the place begins. Missing for the folder where the server lets one in",
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "isEncrypted": {
+            "description": "Only of use for FTP and WebDAV",
+            "type": "boolean"
+          },
+          "login": {
+            "type": "string"
+          },
+          "port": {
+            "description": "Missing for the usual one",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "isEncrypted"
+        ],
         "type": "object"
       },
       "ExplorerServerCheck": {

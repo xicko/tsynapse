@@ -8922,6 +8922,8 @@ export interface components {
       readonly deviceId: string;
     };
     readonly ExplorerPlace: {
+      /** @description Only for a server: what was typed for it, without the password */
+      readonly address?: components['schemas']['ExplorerServerAddress'];
       /** @description What works there at all */
       readonly can: readonly (
         'write' | 'trash' | 'thumbnails' | 'watch' | 'search' | 'links' | 'zip'
@@ -9005,6 +9007,19 @@ export interface components {
       readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
       /** @description The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken */
       readonly trustFingerprint?: string;
+    };
+    readonly ExplorerServerAddress: {
+      /** @description Where the place begins. Missing for the folder where the server lets one in */
+      readonly folder?: string;
+      readonly host: string;
+      /** @description Only of use for FTP and WebDAV */
+      readonly isEncrypted: boolean;
+      readonly login?: string;
+      /**
+       * Format: int64
+       * @description Missing for the usual one
+       */
+      readonly port?: number;
     };
     readonly ExplorerServerCheck: {
       /** @description The key that the server shows, as ssh-keygen -l writes it, when the owner has to compare it */
@@ -12491,6 +12506,7 @@ export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];
 export type ExplorerProblem = components['schemas']['ExplorerProblem'];
 export type ExplorerQuestion = components['schemas']['ExplorerQuestion'];
 export type ExplorerServer = components['schemas']['ExplorerServer'];
+export type ExplorerServerAddress = components['schemas']['ExplorerServerAddress'];
 export type ExplorerServerCheck = components['schemas']['ExplorerServerCheck'];
 export type ExplorerSpot = components['schemas']['ExplorerSpot'];
 export type ExplorerWholeFolder = components['schemas']['ExplorerWholeFolder'];

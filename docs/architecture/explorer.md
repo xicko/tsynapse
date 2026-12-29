@@ -79,10 +79,8 @@ A server is a place of the **computer** that connects to it (`node/servers`). So
 - **SFTP: the key comes before the password.** When `known_hosts` of the account has the key, nobody is asked. Otherwise the check answers `unknown_key` with the fingerprint, the owner compares it, and it comes back as `trustFingerprint`. From then on only that key is taken, and another one is `changed_key`.
 - **SFTP without a password:** the SSH keys of the account, those of its agent and `id_ed25519`, `id_ecdsa` and `id_rsa` without a passphrase.
 - **SMB:** the first part of a path is the share, and a place without a folder shows the shares that the server names. Without a login it is a guest. With a password every message is signed, and a server that answers with a guest instead is refused.
-- **WebDAV** goes through HTTPS unless `isEncrypted` is off. A certificate that the computer trusts needs no question. Any other one, such as that of a disk station at home, is compared by its SHA-256 like the key of SFTP. A server that sends one on to another address is refused. The folders above the one where the place begins need no WebDAV.
-- **FTP** is encrypted (`AUTH TLS`, or from the start on port 990) unless `isEncrypted` is off, with the certificate as for WebDAV. It can do one thing at a time, so one connection answers all questions and each download has another one. The list of a folder is kept for 3 seconds, because a server tells the details of a file only in it. Its times can be a few hours off, and have only the day when a file is older than half a year.
-- **One session for each server** serves everything, and ends after 2 minutes without a question. When the server does not answer for 15 seconds it is cut, and the next question makes a new one.
-- **The list of places connects to nothing.** The state of a server is that of its last question.
+- **One connection for each server** serves everything, and ends after 2 minutes without a question. When the server does not answer for 15 seconds it is cut, and the next question makes a new one.
+- **The list of places connects to nothing.** The state of a server is that of its last question. `address` has what was typed for it, so that a form can change it, and never the password.
 - **Links are resolved one by one,** from the root on, because not every server resolves a path itself.
 - **There are no small pictures,** because the whole picture would have to come over the network first.
 

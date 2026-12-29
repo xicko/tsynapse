@@ -32,7 +32,12 @@ const places = [
   }),
   placeOf('system', 'system', { folder: '/', can: ['watch', 'links'] }),
   placeOf('trash', 'trash', { can: ['write'] }),
-  placeOf('server:nas', 'server', { name: 'nas', server: 'smb', can: ['write', 'thumbnails'] }),
+  placeOf('server:nas', 'server', {
+    name: 'nas',
+    server: 'smb',
+    can: ['write', 'thumbnails'],
+    address: { host: 'nas.example', login: 'ada', folder: 'photos', isEncrypted: true },
+  }),
   placeOf('server:old', 'server', {
     name: 'old server',
     server: 'sftp',

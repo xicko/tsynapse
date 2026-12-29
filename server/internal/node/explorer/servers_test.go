@@ -4,7 +4,7 @@ package explorer
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -282,6 +282,13 @@ func TestAPasswordGoesToNoOtherAddress(t *testing.T) {
 	name := "Cellar"
 	if told := b.keep(nodelink.ExplorerServer{PlaceID: place.ID, Name: &name}); told.Name != name || told.ID != place.ID {
 		t.Errorf("the place is %+v", told)
+	}
+	told, err := json.Marshal(b.servers())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if at := b.servers()[0].Address; at == nil || at.Host != "127.0.0.1" || at.Port == 0 || at.Login != serverstest.Login || strings.Contains(string(told), serverstest.Password) {
+		t.Errorf("the places are %s", told)
 	}
 }
 

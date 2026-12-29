@@ -90,7 +90,10 @@ func (b *book) places() []nodelink.ExplorerPlace {
 }
 
 func (b *book) place(server servers.Server) nodelink.ExplorerPlace {
-	told := nodelink.ExplorerPlace{ID: serverPrefix + server.ID, Kind: kindServer, Name: server.Name, Server: server.Kind, State: stateReady, Can: serverAbilities}
+	told := nodelink.ExplorerPlace{
+		ID: serverPrefix + server.ID, Kind: kindServer, Name: server.Name, Server: server.Kind, State: stateReady, Can: serverAbilities,
+		Address: &nodelink.ExplorerAddress{Host: server.Host, Port: server.Port, Login: server.Login, Folder: server.Folder, IsEncrypted: server.IsEncrypted},
+	}
 	if problem := b.problems[server.ID]; problem != nil {
 		told.State, told.Reason = cmp.Or(stateOf(problem), stateReady), reasonOf(problem)
 		if told.State == stateUnknownKey {

@@ -5855,6 +5855,32 @@
         ],
         "type": "object"
       },
+      "ExplorerAddress": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "isEncrypted": {
+            "type": "boolean"
+          },
+          "login": {
+            "type": "string"
+          },
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "isEncrypted"
+        ],
+        "type": "object"
+      },
       "ExplorerAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -6234,6 +6260,9 @@
       "ExplorerPlace": {
         "additionalProperties": true,
         "properties": {
+          "address": {
+            "$ref": "#/components/schemas/ExplorerAddress"
+          },
           "can": {
             "items": {
               "type": "string"
