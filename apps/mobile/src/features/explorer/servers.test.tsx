@@ -17,7 +17,7 @@ const nas: ExplorerPlace = {
   state: 'ready',
   can: [],
 };
-const laptop = { ...computer('laptop'), capabilities: ['explorer'] };
+const laptop = { ...computer('laptop'), capabilities: ['explorer', 'terminal'] };
 
 const fingerprint = 'SHA256:made-up';
 const inNas = '/storage/browse?on=laptop&place=server:1';
@@ -145,4 +145,19 @@ test('a server is removed only after a question', async () => {
     if (sure) fireEvent.press(sure);
   });
   expect(await screen.findByText('nas removed')).toBeOnTheScreen();
+});
+
+test('a file on a server offers no terminal, since its folder is not on the computer', async () => {
+  const letter = { name: 'letter.docx', kind: 'file', sizeBytes: 5 } as const;
+  hub.answer('get', '/explorer/entries', {
+    items: [letter],
+    total: 1,
+    mark: 'as-it-is',
+    canWrite: false,
+  });
+  hub.answer('get', '/explorer/entry', { ...letter, folder: '/srv' });
+  await openApp(hub, inNas);
+  await press(/^letter/);
+  expect(await row('Copy the path')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open a terminal here' })).not.toBeOnTheScreen();
 });

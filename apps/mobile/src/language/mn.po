@@ -5726,7 +5726,7 @@ msgstr "Таны tailnet-ийн компьютерууд энэ утсыг уд�
 msgid "Computers send them by themselves"
 msgstr "Компьютерууд өөрсдөө илгээнэ"
 
-#: apps/mobile/src/features/folders/not-ready.tsx
+#: apps/mobile/src/features/folders/folders-tab.tsx
 msgid "Computers that cannot hold one yet"
 msgstr "Одоогоор хадгалж чадахгүй компьютерууд"
 
@@ -9669,7 +9669,7 @@ msgstr "Асаалттай байна. Үүнийг эндээс хийхийн 
 msgid "It is open on another screen, which then becomes as small as this one."
 msgstr "Өөр дэлгэц дээр нээлттэй байна, тэр нь энэ дэлгэц шиг жижиг болно."
 
-#: apps/mobile/src/features/folders/not-ready.tsx
+#: apps/mobile/src/features/nodes/not-ready.tsx
 msgid "It is ready and waits for your yes."
 msgstr "Бэлэн, таны зөвшөөрлийг хүлээж байна."
 
@@ -10185,6 +10185,11 @@ msgstr "{name}-г {target}-тэй нэгтгэх үү?"
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 msgid "Join the files"
 msgstr "Файлуудыг нэгтгэх"
+
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "Join the folders"
+msgstr "Фолдеруудыг нэгтгэх"
 
 #: apps/mobile/src/features/agents/projects/join-project-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
@@ -12982,6 +12987,7 @@ msgstr "хараахан аваагүй"
 msgid "Not trusted by the hub"
 msgstr "Хаб итгэмжлээгүй"
 
+#: apps/mobile/src/features/explorer/hosts.ts
 #: apps/mobile/src/features/folders/folder-text.ts
 msgid "Not turned on there"
 msgstr "Тэнд асаагаагүй байна"
@@ -14773,6 +14779,7 @@ msgstr "{displayName} дээрх байрлал"
 msgid "Place saved"
 msgstr "Байршлыг хадгаллаа"
 
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/explorer/use-other-places.ts
 #, fuzzy
 msgid "places"
@@ -22772,6 +22779,11 @@ msgstr "Хязгаар шинэчлэгдэхэд, {words}"
 #: apps/mobile/src/explained/facts.ts
 msgid "When you change the hub, everything that the old one could do here turns off."
 msgstr "Хабаа солиход хуучин хабад энд зөвшөөрсөн бүх үйлдлийг идэвхгүй болгоно."
+
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "When you join them, a file with the same name in both is replaced."
+msgstr "Нэгтгэвэл хоёуланд нь байгаа ижил нэртэй файл солигдоно."
 
 #: apps/mobile/src/features/later/moments.ts
 msgid "When you press it"

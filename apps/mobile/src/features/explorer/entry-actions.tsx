@@ -12,7 +12,7 @@ import { useFoundFileMenu } from '@/features/files/search/use-found-file-menu';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useTellMissing } from '@/queries/missing-parts';
 
-import { useExplorerOf } from './explorer-queries';
+import { useExplorerOf, usePlaces } from './explorer-queries';
 import type { EntryDetails } from './provider';
 import { opensAsFolder, type Spot } from './spot';
 
@@ -67,10 +67,14 @@ type EntryActionsProps = {
 export function EntryActions({ spot, entry, sheetId }: EntryActionsProps) {
   const query = useNodes();
   useTellMissing(query, t`computers`);
+  const places = usePlaces(spot.deviceId);
+  useTellMissing(places, t`places`);
+  const place = places.data?.find(({ id }) => id === spot.placeId);
   const { content } = useExplorerOf(spot.deviceId);
   const { name, folder, sizeBytes, changedAt, needsPhone } = entry;
   const isFolder = opensAsFolder(entry);
-  const node = query.data?.find(({ id }) => id === spot.deviceId);
+  const node =
+    place?.folder === undefined ? undefined : query.data?.find(({ id }) => id === spot.deviceId);
   const path = folder === undefined ? undefined : pathOn(folder, name);
   const leave = () => SheetManager.hide(sheetId);
   const save = downloadInBrowser;

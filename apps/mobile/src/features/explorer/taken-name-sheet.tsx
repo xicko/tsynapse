@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { CopyPlus, Folder, Replace, SkipForward } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Section } from '@tsynapse/ui';
+import { BottomSheet, Button, pictures, Section, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ import { FileRow } from '../files/file-row';
 import { useFactsOf } from './entry-text';
 import { useExplorerOf, useJobs } from './explorer-queries';
 import type { Entry, JobQuestion, WhenThere } from './provider';
-import { opensAsFolder } from './spot';
+import { here, opensAsFolder } from './spot';
 import { useStartedJobsStore } from './started-jobs';
 
 const sheetId = 'taken-name-sheet';
@@ -30,11 +30,17 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-const answers = [
-  { whenThere: 'both', label: t`Keep both`, icon: CopyPlus },
-  { whenThere: 'replace', label: t`Replace`, icon: Replace },
-  { whenThere: 'skip', label: t`Skip`, icon: SkipForward },
-] as const;
+const keepBoth = { whenThere: 'both', label: t`Keep both`, icon: CopyPlus } as const;
+const replace = { whenThere: 'replace', label: t`Replace`, icon: Replace } as const;
+const join = { whenThere: 'replace', label: t`Join the folders`, icon: pictures.join } as const;
+const skip = { whenThere: 'skip', label: t`Skip`, icon: SkipForward } as const;
+
+const isFolder = ({ kind }: Entry) => kind === 'folder';
+
+function answersTo({ here: arrives, there }: JobQuestion) {
+  if (isFolder(arrives) !== isFolder(there)) return [keepBoth, skip];
+  return [keepBoth, isFolder(there) ? join : replace, skip];
+}
 
 function OneOfTwo({ label, entry }: { readonly label: string; readonly entry: Entry }) {
   const facts = useFactsOf(entry);
@@ -69,9 +75,14 @@ function Choices({ deviceId, jobId, question }: Asked) {
     <YStack gap="$4" pb="$2">
       <OneOfTwo label={t`There now`} entry={question.there} />
       <OneOfTwo label={t`Arrives`} entry={question.here} />
+      {isFolder(question.here) && isFolder(question.there) && deviceId !== here ? (
+        <Text fontSize="$2" color="$textMuted">
+          {t`When you join them, a file with the same name in both is replaced.`}
+        </Text>
+      ) : null}
       <Checkbox label={t`The same for all others`} value={forAll} onChange={setForAll} />
       <YStack gap="$2">
-        {answers.map(({ whenThere, label, icon }) => (
+        {answersTo(question).map(({ whenThere, label, icon }) => (
           <Button
             key={whenThere}
             icon={icon}

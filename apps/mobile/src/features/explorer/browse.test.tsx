@@ -12,7 +12,13 @@ import { useFolderLookStore } from './folder-look';
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
-const home: ExplorerPlace = { id: 'home', kind: 'home', state: 'ready', can: ['write'] };
+const home: ExplorerPlace = {
+  id: 'home',
+  kind: 'home',
+  folder: '/home/someone',
+  state: 'ready',
+  can: ['write'],
+};
 const folder = (name: string): ExplorerEntry => ({ name, kind: 'folder' });
 const file = (name: string): ExplorerEntry => ({ name, kind: 'file', sizeBytes: 1_500 });
 
@@ -246,22 +252,14 @@ test('a picture opens large, and a file without a view shows its facts', async (
   expect(await row('Show rose.jpg large')).toBeOnTheScreen();
 });
 
-test('a key of another computer stays closed until the phone approves', async () => {
-  const locked: ExplorerDetails = { ...file('id_ed25519'), folder: '/home/ada', needsPhone: true };
-  offerFolders({ '': [file('id_ed25519')] });
-  let isLocked = true;
-  hub.answer('get', '/explorer/entry', () => ({ ...locked, needsPhone: isLocked }));
-  hub.answer('post', '/explorer/permissions', () => {
-    isLocked = false;
-    return undefined;
-  });
+test('a folder is read again when its computer is back', async () => {
+  hub.answer('get', '/nodes', { items: [computer('laptop', { connected: false })] });
+  hub.fail('get', '/explorer/places', 503, { type: 'about:blank', detail: 'not connected' });
   await openApp(hub, pageOf());
-  await press(/^id_ed25519/);
-  expect(await screen.findByText('Your phone has to approve this file')).toBeOnTheScreen();
-  await press('Ask the phone');
-  await waitFor(() =>
-    expect(screen.queryByText('Your phone has to approve this file')).not.toBeOnTheScreen(),
-  );
-  const [asked] = hub.requests.filter(({ path }) => path === '/explorer/permissions');
-  expect(asked?.body).toEqual({ deviceId: 'laptop' });
+  expect(await row('Retry')).toBeOnTheScreen();
+  offerFolders({ '': [file('a.txt')] });
+  hub.answer('get', '/explorer/places', { items: [home] });
+  hub.answer('get', '/nodes', { items: [laptop] });
+  hub.publish({ type: 'node.updated', data: { nodeId: 'laptop' } });
+  expect(await row(/^a\.txt/)).toBeOnTheScreen();
 });

@@ -24,6 +24,7 @@ import { here as thisPhone, type Spot } from './spot';
 import { TroubleState } from './trouble-state';
 import { useFolderChanges } from './use-changes';
 import { useFolderChoice } from './use-folder-choice';
+import { useReadWhenBack } from './use-read-when-back';
 import { mayStillShow, placeIsGone, stateSeen, troubleOf, troubleOfPlace } from './troubles';
 
 type WaysProps = {
@@ -142,6 +143,7 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
 export function FolderPane(ways: WaysProps) {
   const { spot } = ways;
   const places = usePlaces(spot.deviceId);
+  useReadWhenBack(spot.deviceId);
   return (
     <QueryView
       query={places}

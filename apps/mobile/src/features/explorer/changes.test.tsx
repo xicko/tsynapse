@@ -217,3 +217,20 @@ test('work that lasts shows how far it is, and stops', async () => {
   await press('Stop');
   await waitFor(() => expect(screen.queryByText('Copying 3 items')).not.toBeOnTheScreen());
 });
+
+test.each([
+  ['two folders are joined', folder('a'), 'Join the folders'],
+  ['a file never takes the place of a folder', file('a'), undefined],
+])('%s', async (_, arrives, wanted) => {
+  const question = { name: 'a', here: arrives, there: folder('a') };
+  hub.answer('get', '/explorer/jobs', {
+    items: [jobOf({ kind: 'copy', state: 'asks', question })],
+  });
+  offerFolders({ '': [folder('a')] });
+  await openApp(hub, pageOf());
+  await press('Choose');
+  expect(await row('Keep both')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Replace' })).not.toBeOnTheScreen();
+  const joining = screen.queryByRole('button', { name: 'Join the folders' });
+  expect(joining === null).toBe(wanted === undefined);
+});
