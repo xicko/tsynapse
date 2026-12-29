@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.explorer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.nio.file.Path
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 
@@ -10,20 +11,20 @@ private const val MOST_KEPT = 8
 private val keptFor = 2.minutes
 
 internal class KeptFolders(private val scope: CoroutineScope) {
-  private class Kept(val entries: List<Entry>, val canWrite: Boolean)
+  private class Kept(val place: Path, val entries: List<Entry>, val canWrite: Boolean)
 
   private val folders = LinkedHashMap<String, Kept>()
 
-  fun firstPage(entries: List<Entry>, canWrite: Boolean, limit: Int): Folder {
-    val folder = Kept(entries, canWrite)
+  fun firstPage(place: Path, entries: List<Entry>, canWrite: Boolean, limit: Int): Folder {
+    val folder = Kept(place, entries, canWrite)
     return page(folder, 0, limit) { keep(folder) }
   }
 
-  fun nextPage(cursor: String, limit: Int): Folder {
+  fun nextPage(place: Path, cursor: String, limit: Int): Folder {
     val id = cursor.substringBefore(':')
     val from = cursor.substringAfter(':', "").toIntOrNull()
     val folder = synchronized(folders) { folders[id] }
-    if (folder == null || from == null || from !in folder.entries.indices) {
+    if (folder == null || folder.place != place || from == null || from !in folder.entries.indices) {
       throw ExplorerException(Trouble.STALE, "The list is too old.")
     }
     return page(folder, from, limit) { id }

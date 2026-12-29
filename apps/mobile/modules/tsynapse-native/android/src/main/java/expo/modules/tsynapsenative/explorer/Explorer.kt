@@ -38,10 +38,10 @@ internal class Explorer(
 
   suspend fun list(wish: FolderWish): Folder = reading {
     val limit = wish.limit.coerceIn(1, LARGEST_PAGE)
-    if (wish.cursor != null) return@reading kept.nextPage(wish.cursor, limit)
     val folder = locate(wish.placeId, wish.path)
+    if (wish.cursor != null) return@reading kept.nextPage(folder, wish.cursor, limit)
     val order = folderOrder(wish.sort, wish.isDescending, names())
-    kept.firstPage(entriesOf(folder, choiceOf(wish)).sortedWith(order), Files.isWritable(folder), limit)
+    kept.firstPage(folder, entriesOf(folder, choiceOf(wish)).sortedWith(order), Files.isWritable(folder), limit)
   }
 
   suspend fun look(placeId: String, path: String): Details = reading {

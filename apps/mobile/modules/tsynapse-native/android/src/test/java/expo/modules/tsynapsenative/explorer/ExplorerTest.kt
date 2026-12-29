@@ -156,6 +156,21 @@ class ExplorerTest {
   }
 
   @Test
+  fun `looks at the right before each page`() {
+    listOf("a.txt", "b.txt", "Trip/a.txt").forEach(::file)
+    val explorer = explorer()
+    val cursor = runBlocking { explorer.list(FolderWish(PLACE, "", limit = 1)) }.nextCursor
+    fun refusal(path: String) = assertThrows(ExplorerException::class.java) {
+      runBlocking { explorer.list(FolderWish(PLACE, path, cursor = cursor)) }
+    }.trouble
+    assertEquals(Trouble.STALE, refusal("Trip"))
+    state = PlaceState.NEEDS_RIGHT
+    assertEquals(Trouble.DENIED, refusal(""))
+    state = PlaceState.READY
+    assertEquals(2, runBlocking { explorer.list(FolderWish(PLACE, "", cursor = cursor)) }.items.size)
+  }
+
+  @Test
   fun `says why it cannot show something`() {
     file("a.txt")
     assertEquals(Trouble.MISSING, troubleOf { list(FolderWish(PLACE, "away")) })
