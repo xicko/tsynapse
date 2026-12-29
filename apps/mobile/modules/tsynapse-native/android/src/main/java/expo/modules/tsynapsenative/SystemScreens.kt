@@ -23,12 +23,13 @@ internal class SystemScreens(private val context: Context) {
 
   fun openNotificationSettings(): Boolean = openFirst(notificationSettings(), appInfo())
 
-  fun openChannelSettings(channel: String): Boolean = openFirst(
-    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-      .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-      .putExtra(Settings.EXTRA_CHANNEL_ID, channel),
-    appInfo(),
-  )
+  fun openChannelSettings(channel: String): Boolean =
+    openFirst(channelSettings(context.packageName, channel), appInfo())
+
+  fun openKindSettings(app: String, channel: String): Boolean = when (channel) {
+    "" -> openFirst(notificationSettings(app))
+    else -> openFirst(channelSettings(app, channel), notificationSettings(app))
+  }
 
   fun openBubbleSettings(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return openNotificationSettings()
@@ -81,8 +82,12 @@ internal class SystemScreens(private val context: Context) {
     )
   }
 
-  private fun notificationSettings() =
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+  private fun notificationSettings(app: String = context.packageName) =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app)
+
+  private fun channelSettings(app: String, channel: String) = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+    .putExtra(Settings.EXTRA_APP_PACKAGE, app)
+    .putExtra(Settings.EXTRA_CHANNEL_ID, channel)
 
   private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
 

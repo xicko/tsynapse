@@ -51,6 +51,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   openApprovalSettings(): boolean;
   openCodeSettings(): boolean;
   openAtWorkSettings(): boolean;
+  openKindSettings(appId: string, channelId: string): boolean;
   openMirrorSettings(): boolean;
   openAppInfo(): boolean;
   askForUnrestrictedBattery(): boolean;
@@ -231,6 +232,7 @@ export const tsynapseNative: TsynapseNative = {
     openApprovalSettings: () => android.openApprovalSettings(),
     openCodeSettings: () => android.openCodeSettings(),
     openAtWorkSettings: () => android.openAtWorkSettings(),
+    openKindSettings: (appId, channelId) => android.openKindSettings(appId, channelId),
     openMirrorSettings: () => android.openMirrorSettings(),
     openAppInfo: () => android.openAppInfo(),
     askForUnrestrictedBattery: () => android.askForUnrestrictedBattery(),

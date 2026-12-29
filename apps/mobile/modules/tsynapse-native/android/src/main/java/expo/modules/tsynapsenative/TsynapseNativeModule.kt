@@ -103,6 +103,7 @@ class TsynapseNativeModule : Module() {
     Function("openApprovalSettings") { screens.openChannelSettings(Channels.APPROVALS) }
     Function("openCodeSettings") { screens.openChannelSettings(Channels.CODES) }
     Function("openAtWorkSettings") { screens.openChannelSettings(Channels.AT_WORK) }
+    Function("openKindSettings") { app: String, channel: String -> screens.openKindSettings(app, channel) }
     Function("openMirrorSettings") { screens.openMirrorSettings() }
     Function("openAppInfo") { screens.openAppInfo() }
     Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }

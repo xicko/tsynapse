@@ -14315,6 +14315,10 @@ msgstr "PDF-г нээж байна…"
 msgid "Opening…"
 msgstr "Нээж байна…"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "Opens its page in the settings of Android."
+msgstr "Android-ын тохиргооны хуудсыг нь нээнэ."
+
 #: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
 msgid "Opinion"
 msgstr "Санал"
@@ -17009,6 +17013,10 @@ msgstr "Унтарч байна…"
 #: apps/mobile/src/characters/characters.ts
 msgid "Siamese cat"
 msgstr "Сиам муур"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "Silence it on this phone"
+msgstr "Энэ утсан дээр дуугүй болгох"
 
 #: apps/mobile/src/features/services/permission-sections.tsx
 msgid "Silenced"

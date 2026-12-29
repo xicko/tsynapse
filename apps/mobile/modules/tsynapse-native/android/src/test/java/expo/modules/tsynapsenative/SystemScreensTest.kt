@@ -57,6 +57,16 @@ class SystemScreensTest {
   }
 
   @Test
+  fun `opens the settings of a kind of notification of another app`() {
+    val app = "com.example.weather"
+    val kind = assertOpens(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS) { screens.openKindSettings(app, "daily") }
+    assertEquals(app, kind.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    assertEquals("daily", kind.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+    val all = assertOpens(Settings.ACTION_APP_NOTIFICATION_SETTINGS) { screens.openKindSettings(app, "") }
+    assertEquals(app, all.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+  }
+
+  @Test
   fun `opens the page of Android for the bubbles of this app, or the next best one`() {
     assertEquals(
       context.packageName,

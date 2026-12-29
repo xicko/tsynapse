@@ -247,6 +247,7 @@ export const tsynapseNative: TsynapseNative = {
     openApprovalSettings: () => open('approval settings'),
     openCodeSettings: () => open('code settings'),
     openAtWorkSettings: () => open('at work settings'),
+    openKindSettings: (appId, channelId) => open(`settings of ${appId} ${channelId}`),
     openMirrorSettings: () => open('mirror settings'),
     openAppInfo: () => open('app info'),
     askForUnrestrictedBattery: () => open('battery question'),

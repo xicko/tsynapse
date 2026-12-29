@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { UnopenedKind } from '@tsynapse/api';
-import { Ban, Bell, BellOff, Ellipsis } from '@tamagui/lucide-icons';
+import { Ban, Bell, BellOff, Ellipsis, Settings } from '@tamagui/lucide-icons';
 import {
   Button,
   endGoesBelow,
@@ -14,9 +14,12 @@ import {
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { ScrollView, XStack, YStack } from 'tamagui';
+import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
+import { openScreen } from '@/features/services/open-screen';
+import { useThisDevice } from '@/features/settings/use-this-device';
 import { QueryView } from '@/queries/query-view';
 
 import { AppIcon } from './app-icon';
@@ -36,14 +39,29 @@ function countsOf({ came, rang, swiped }: UnopenedKind): string {
     .join(', ');
 }
 
+function settingsOf({ appId, channelId = '', deviceIds, withText }: UnopenedKind, here?: string) {
+  const services = tsynapseNative.services;
+  if (!services || withText || !here || !deviceIds.includes(here)) return [];
+  return [
+    {
+      name: 'settings',
+      label: t`Silence it on this phone`,
+      detail: t`Opens its page in the settings of Android.`,
+      icon: Settings,
+      run: () => openScreen(() => services.openKindSettings(appId, channelId)),
+    },
+  ];
+}
+
 type KindRowProps = {
   readonly kind: UnopenedKind;
   readonly days: number;
   readonly where: string;
+  readonly here: string | undefined;
   readonly choices: ReturnType<typeof useUnopenedChoices>;
 };
 
-function KindRow({ kind, days, where, choices }: KindRowProps) {
+function KindRow({ kind, days, where, here, choices }: KindRowProps) {
   const name = nameOfKind(kind);
   const app = appNameOf(kind);
   const key = keyOfKind(kind);
@@ -59,6 +77,7 @@ function KindRow({ kind, days, where, choices }: KindRowProps) {
       icon: BellOff,
       run: () => choices.collect(key, t`${name} is only collected`),
     },
+    ...settingsOf(kind, here),
     {
       name: 'keep',
       label: t`I want these`,
@@ -101,6 +120,7 @@ function KindRow({ kind, days, where, choices }: KindRowProps) {
 export function UnopenedScreen() {
   const { nameOf } = useTailnetDevices();
   const choices = useUnopenedChoices();
+  const { data: device } = useThisDevice();
   const whereOf = (deviceIds: readonly string[]) =>
     deviceIds.length > mostDevices
       ? plural(deviceIds.length, { one: '# device', other: '# devices' })
@@ -142,6 +162,7 @@ export function UnopenedScreen() {
                     kind={kind}
                     days={days}
                     where={whereOf(kind.deviceIds)}
+                    here={device?.deviceId}
                     choices={choices}
                   />
                 ))}

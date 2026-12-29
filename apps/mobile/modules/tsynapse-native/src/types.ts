@@ -104,6 +104,7 @@ export type BackgroundServices = {
   readonly openApprovalSettings: () => boolean;
   readonly openCodeSettings: () => boolean;
   readonly openAtWorkSettings: () => boolean;
+  readonly openKindSettings: (appId: string, channelId: string) => boolean;
   readonly openMirrorSettings: () => boolean;
   readonly openAppInfo: () => boolean;
   readonly askForUnrestrictedBattery: () => boolean;
