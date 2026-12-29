@@ -101,6 +101,16 @@ test('what the computer refuses is said in the sheet, which stays', async () => 
   expect(screen.getByLabelText('Name').props['value']).toBe('shop');
 });
 
+test('a hub that cannot make a project yet says what it needs', async () => {
+  hub.fail('post', '/agent-projects', 405, { detail: 'POST is not allowed here' });
+  await openForm();
+  await press('New project');
+  fireEvent.changeText(await screen.findByLabelText('Name'), 'shop');
+  await press('Make the project');
+  expect(await screen.findByText('The hub needs an update for this.')).toBeOnTheScreen();
+  expect(screen.queryByText(/not allowed here/)).toBeNull();
+});
+
 test('a computer that cannot make a folder does not offer it', async () => {
   await openForm([]);
   expect(await screen.findByRole('button', { name: 'Another folder or model' })).toBeOnTheScreen();

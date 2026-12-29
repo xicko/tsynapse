@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { AgentProvider, Node } from '@tsynapse/api';
+import { ApiError, type AgentProvider, type Node } from '@tsynapse/api';
 import { BottomSheet, Group, Swap, SwitchRow, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { Segments } from '@tsynapse/ui/choices/segments';
@@ -10,6 +10,7 @@ import { YStack } from 'tamagui';
 import { FormButtons } from '@/components/form-buttons';
 import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
+import { hubTooOld } from '@/hub/needs-update';
 import type { Answer } from '@/hub/unwrap';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -34,6 +35,8 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
+const isFromOlderHub = (error: unknown) => error instanceof ApiError && error.status === 405;
+
 export function openProjectFolder(request: ProjectRequest) {
   void openSheet(sheetId, request);
 }
@@ -45,7 +48,7 @@ function ProjectForm({ node, roots, onMade }: ProjectRequest) {
   const [existing, setExisting] = useState<string>();
   const [repository, setRepository] = useState(true);
   const { data: known } = useAgentFolders(node.id);
-  const { mutateAsync } = useMakeProject();
+  const { mutateAsync, error } = useMakeProject();
   const form = useSheetForm({
     sheetId,
     fields: ['name', 'directory'],
@@ -154,7 +157,11 @@ function ProjectForm({ node, roots, onMade }: ProjectRequest) {
         submitLabel={t`Make the project`}
         icon="agree"
         busy={form.busy}
-        problem={form.formProblem ?? (isNew ? undefined : form.problems.directory)}
+        problem={
+          isFromOlderHub(error)
+            ? hubTooOld
+            : (form.formProblem ?? (isNew ? undefined : form.problems.directory))
+        }
         onCancel={form.cancel}
         onSubmit={save}
       />
