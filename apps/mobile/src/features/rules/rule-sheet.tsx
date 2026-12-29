@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 
+import { ActionFields } from './action-fields';
 import {
   checkDraft,
   draftOf,
@@ -18,12 +19,12 @@ import {
   type RuleDraft,
   type RuleField,
 } from './rule-draft';
-import { ActionFields, TriggerFields } from './rule-fields';
 import { useRuleTargets, wordsOf } from './rule-targets';
 import type { RuleStart } from './rule-start';
 import { asName, inOneSentence, longestName } from './rule-words';
 import { useChangeRule, useCreateRule } from './rules-queries';
 import { SayRuleButton } from './say-rule-button';
+import { TriggerFields } from './trigger-fields';
 
 const sheetId = 'rule-sheet';
 

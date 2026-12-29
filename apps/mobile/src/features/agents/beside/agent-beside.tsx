@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useShownItem } from '@/navigation/details/shown-item';
 import { SidePanel } from '@/navigation/side-panel/side-panel';
 
-import { ChangesPage, PagePage, TerminalBeside } from './beside-pages';
+import { ChangesPage, PageOfAgent, TerminalBeside } from './beside-pages';
 
 type AgentBesideProps = { readonly sessionId: string; readonly children: ReactNode };
 
@@ -17,7 +17,7 @@ function useBeside(sessionId: string) {
     return {
       label: t`Page from the agent`,
       kind: 'page',
-      content: <PagePage sessionId={sessionId} pageId={page} />,
+      content: <PageOfAgent sessionId={sessionId} pageId={page} />,
     };
   }
   if (terminal) {

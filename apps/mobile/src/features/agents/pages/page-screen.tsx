@@ -151,7 +151,7 @@ function WantedPage({ sessionId, address }: WantedPageProps) {
   );
 }
 
-export function PagePage({ sessionId, pageId }: PageOfSession) {
+export function PageOfAgent({ sessionId, pageId }: PageOfSession) {
   const address = useWantedPagesStore(({ addresses }) => addresses[sessionId]);
   const isWanted = pageId === wantedPage;
   const attachmentId = attachedIn(pageId);
@@ -182,7 +182,7 @@ export function PageScreen() {
   const { sessionId, pageId } = useLocalSearchParams<PageOfSession>();
   return (
     <BesideList list="/agents" itemId={pageId} as="page" within={sessionId}>
-      <PagePage sessionId={sessionId} pageId={pageId} />
+      <PageOfAgent sessionId={sessionId} pageId={pageId} />
     </BesideList>
   );
 }
