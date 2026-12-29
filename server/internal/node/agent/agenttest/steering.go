@@ -150,8 +150,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		refusal = "Unsupported control request subtype: get_usage"
 	case order.Subtype == "get_usage":
 		answer = told(usageSuffix, claudeUsage())
-	case order.Subtype == "mcp_status":
-		answer = claudeMCPStatus()
+	case order.Subtype == "get_context_usage" && !c.dials.stiff:
+		answer = claudeContext(c.dials.spent)
 	case order.Subtype == "get_settings" && !c.dials.stiff:
 		answer = c.dials.applied()
 	case c.dials.stiff:
@@ -182,6 +182,21 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		response = map[string]any{"subtype": "error", "request_id": id, "error": refusal}
 	}
 	c.emit(map[string]any{"type": "control_response", "response": response})
+}
+
+func claudeContext(spent int64) map[string]any {
+	row := func(id, kind string, tokens int64) map[string]any {
+		return map[string]any{"id": id, "name": "Row " + id, "kind": kind, "tokens": tokens, "color": "blue"}
+	}
+	return map[string]any{
+		"totalTokens": spent + 20_000, "maxTokens": RoomSize - 33_000, "rawMaxTokens": RoomSize,
+		"categories": []map[string]any{
+			row("system_prompt", "used", 3_000), row("system_tools", "used", 12_000), row("mcp_tools", "used", 1_000),
+			row("mcp_tools_deferred", "deferred", 50_000), row("memory_files", "used", 4_000), row("messages", "used", spent),
+			row("of a later version", "used", 500), row("autocompact_buffer", "buffer", 33_000), row("free_space", "free", RoomSize-53_500-spent),
+		},
+		"messageBreakdown": map[string]any{"toolCallTokens": 1_000, "toolResultTokens": 30_000, "attachmentTokens": 9_000, "assistantMessageTokens": 5_000},
+	}
 }
 
 func claudeCommands() []map[string]any {

@@ -297,6 +297,7 @@ func (s *Service) Register(parent huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("change-agent-session", http.MethodPatch, "/agent-sessions/{sessionId}", tag, "Rename, pin or archive an agent session", http.StatusOK), s.changeSession)
 	huma.Register(api, core.Operation("delete-agent-session", http.MethodDelete, "/agent-sessions/{sessionId}", tag, "Delete an agent session that does not work, with everything it did", http.StatusNoContent), s.deleteSession)
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
+	huma.Register(api, core.Operation("get-agent-session-room", http.MethodGet, "/agent-sessions/{sessionId}/room", tag, "Tell what fills the conversation of an agent", http.StatusOK), s.readRoomParts)
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)
 	s.registerStopAll(api)
 	s.registerExport(api)

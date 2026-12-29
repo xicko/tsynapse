@@ -3941,6 +3941,11 @@ msgstr "Энэ хурдаар бол {comingTime} буюу төлөвлөснө�
 msgid "at work on {busy}"
 msgstr "{busy} дээр ажиллаж байна"
 
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "Attached files"
+msgstr "Хавсаргасан файлууд"
+
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
 msgid "Attached page"
 msgstr "Хавсаргасан хуудас"
@@ -6558,6 +6563,11 @@ msgstr "Шалтгаан хэлж татгалзах…"
 msgid "descending"
 msgstr "буурахаар эрэмбэлсэн"
 
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "Descriptions of tools"
+msgstr "Хэрэгслүүдийн тайлбар"
+
 #: apps/mobile/src/desktop/desktop-link.tsx
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
@@ -7273,6 +7283,7 @@ msgid "Everything allowed"
 msgstr "Бүгдийг зөвшөөрсөн"
 
 #: apps/mobile/src/features/agents/load/division-bar.tsx
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
 msgid "Everything else"
 msgstr "Бусад"
 
@@ -7703,6 +7714,7 @@ msgid "Found from the network of the phone. No location, no history."
 msgstr "Утасны сүлжээгээр тодорхойлсон. Байршил, түүх хадгалахгүй."
 
 #: apps/mobile/src/features/agents/load/division-bar.tsx
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
 #: apps/mobile/src/features/devices/disk-facts.ts
 #: apps/mobile/src/features/devices/history/disk-history.ts
 #: apps/mobile/src/features/devices/phone-storage.tsx
@@ -8532,12 +8544,10 @@ msgstr "{version} хувилбарыг суулгалаа"
 msgid "Installing updates"
 msgstr "Шинэчлэлт суулгах"
 
-#: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/agents/computers/computer-actions.ts
-#: apps/mobile/src/features/agents/instructions/instructions-sheet.tsx
-#: apps/mobile/src/features/settings/agent-settings-screen.tsx
-msgid "Instructions"
-msgstr "Заавар"
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "Instructions of the agent"
+msgstr "Агентын заавар"
 
 #: apps/mobile/src/features/agents/session-state.tsx
 msgid "Interrupted, continues by itself"
@@ -9420,6 +9430,11 @@ msgstr "Утас унтаж байхад ч ажиллах"
 #: apps/mobile/src/features/services/root/root-texts.ts
 msgid "Keeps its permissions while it is unused"
 msgstr "Ашиглаагүй үед зөвшөөрлөө хадгална"
+
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "Kept for summing up"
+msgstr "Товчлоход үлдээсэн зай"
 
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "Kept recording{length}"
@@ -10528,6 +10543,11 @@ msgstr "Дунд, секундэд 0.4 MB хүртэл"
 #: apps/mobile/src/features/devices/vitals/vital-section.tsx
 msgid "Memory"
 msgstr "Санах ой"
+
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "Memory files"
+msgstr "Санамжийн файлууд"
 
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
 msgid "Merge"
@@ -15739,11 +15759,10 @@ msgstr "tmux цонхны хэмжээ"
 msgid "Skills"
 msgstr "Ур чадвар"
 
-#: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/agents/skills/skills-screen.tsx
-#: apps/mobile/src/features/settings/agent-settings-screen.tsx
-msgid "Skills and MCP servers"
-msgstr "Ур чадвар ба MCP сервер"
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "Skills and helpers"
+msgstr "Ур чадвар ба туслахууд"
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Skills in the folder .claude/skills of this computer appear here."
@@ -20719,6 +20738,11 @@ msgstr "компьютер бүр юу илрүүлдэг"
 msgid "What each computer notices"
 msgstr "Компьютер бүр юу илрүүлдэг вэ"
 
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "What fills it"
+msgstr "Юу эзэлж байна"
+
 #: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
 msgid "What Go compiled"
 msgstr "Go-гийн compile хийсэн зүйл"
@@ -20863,6 +20887,11 @@ msgstr "Юуг блоклох вэ"
 msgid "What to show"
 msgstr "Юуг харуулах"
 
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "What tools returned"
+msgstr "Хэрэгслүүдийн буцаасан үр дүн"
+
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 msgid "What uses the space"
 msgstr "Юу зай эзэлж байна"
@@ -20871,9 +20900,10 @@ msgstr "Юу зай эзэлж байна"
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйлийг асуухгүй, зөвхөн унших эрхтэй бол асууна."
 
-#: apps/mobile/src/features/agents/take-back/take-back-text.ts
-msgid "What you changed by hand while the agent worked counts as the agent's."
-msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "What you and the agent wrote"
+msgstr "Та хоёрын бичсэн зүйл"
 
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 msgid "What you changed is in the message field."

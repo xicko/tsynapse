@@ -177,6 +177,37 @@ describe('the room of the conversation', () => {
     expect(await button('4% of the conversation is used')).toBeOnTheScreen();
   });
 
+  test('says what fills it when the agent tells', async () => {
+    offer();
+    const session = await openSession({ room });
+    hub.answer('get', '/agent-sessions/{sessionId}/room', {
+      size: 200_000,
+      parts: [
+        { kind: 'messages', tokens: 14_000 },
+        { kind: 'later' as 'other', tokens: 700 },
+        { kind: 'free', tokens: 119_000 },
+      ],
+    });
+    fireEvent.press(await button(full));
+    expect(await screen.findByText('What you and the agent wrote')).toBeOnTheScreen();
+    for (const text of ['14k', 'Everything else', '700', 'Free', '119k']) {
+      expect(screen.getByText(text)).toBeOnTheScreen();
+    }
+    expect(hub.requests.some(({ path }) => path === `/agent-sessions/${session.id}/room`)).toBe(
+      true,
+    );
+  });
+
+  test('says nothing more when the agent does not tell', async () => {
+    offer();
+    await openSession({ room });
+    hub.answer('get', '/agent-sessions/{sessionId}/room', { size: 0, parts: [] });
+    fireEvent.press(await button(full));
+    expect(await screen.findByText('81k of 200k tokens')).toBeOnTheScreen();
+    await agents.wait(500);
+    expect(screen.queryByText('What fills it')).toBeNull();
+  });
+
   test('cannot be made in the middle of a turn', async () => {
     offer();
     await openSession({ room, state: 'working' });

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -78,6 +79,10 @@ func TestAPhoneSeesTheRoomTheCommandsAndTheFiles(t *testing.T) {
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
+	parts := map[string]agents.AgentRoomParts{"codex": {Parts: []agents.AgentRoomPart{}}, "claude": {Size: agenttest.RoomSize, Parts: []agents.AgentRoomPart{
+		{Kind: "messages", Tokens: 110_000}, {Kind: "results", Tokens: 31_000}, {Kind: "files", Tokens: 9_000}, {Kind: "memory", Tokens: 4_000},
+		{Kind: "tools", Tokens: 13_000}, {Kind: "instructions", Tokens: 3_000}, {Kind: "other", Tokens: 500}, {Kind: "reserve", Tokens: 33_000},
+	}}}
 	for provider, mention := range map[string]string{"claude": "@secret-plan.md", "codex": "secret-plan.md"} {
 		folder := computer.Folder(provider)
 		if err := os.WriteFile(filepath.Join(folder, "secret-plan.md"), nil, 0o600); err != nil {
@@ -86,6 +91,11 @@ func TestAPhoneSeesTheRoomTheCommandsAndTheFiles(t *testing.T) {
 		id := s.start("spend 150000", target("workshop", provider, folder))[0].ID
 		if room := s.waitForState(id, "idle").Room; room == nil || room.Used != 150_000 || room.Size != agenttest.RoomSize {
 			t.Fatalf("%s: the room is %+v", provider, room)
+		}
+		var filled agents.AgentRoomParts
+		coretest.WantStatus(t, s.get("/agent-sessions/"+id+"/room", &filled), http.StatusOK)
+		if !reflect.DeepEqual(filled, parts[provider]) {
+			t.Fatalf("%s: the room is filled with %+v", provider, filled)
 		}
 		coretest.WantStatus(t, s.say(id, "/compact"), http.StatusAccepted)
 		until.True(t, provider+" made room", func() bool {

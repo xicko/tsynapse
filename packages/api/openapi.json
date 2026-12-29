@@ -3860,6 +3860,58 @@
         ],
         "type": "object"
       },
+      "AgentRoomPart": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "results is what tools were asked and answered, tools is their description, reserve is kept for summing up. A new kind can come, count it as other",
+            "enum": [
+              "messages",
+              "results",
+              "files",
+              "memory",
+              "tools",
+              "skills",
+              "instructions",
+              "other",
+              "reserve",
+              "free"
+            ],
+            "type": "string"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "AgentRoomParts": {
+        "additionalProperties": false,
+        "properties": {
+          "parts": {
+            "description": "What takes the space, estimated by the agent itself. Empty when it does not run, or does not say more than how full it is",
+            "items": {
+              "$ref": "#/components/schemas/AgentRoomPart"
+            },
+            "type": "array"
+          },
+          "size": {
+            "description": "The tokens that fit. 0 when nothing is known",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "parts"
+        ],
+        "type": "object"
+      },
       "AgentSearchHit": {
         "additionalProperties": false,
         "properties": {
@@ -20586,68 +20638,9 @@
         ]
       }
     },
-    "/agent-sessions/{sessionId}/rewinds": {
-      "post": {
-        "operationId": "rewind-agent-session",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sessionId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RewindInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentRewind"
-                }
-              }
-            },
-            "description": "OK",
-            "headers": {
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorModel"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "summary": "Take a conversation back to before a message of the owner, and the files with it if that is asked for. What was said since then stays readable",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/agent-sessions/{sessionId}/rewinds/{sequence}": {
+    "/agent-sessions/{sessionId}/room": {
       "get": {
-        "operationId": "look-at-agent-rewind",
+        "operationId": "get-agent-session-room",
         "parameters": [
           {
             "in": "path",
@@ -20657,18 +20650,6 @@
               "format": "uuid",
               "type": "string"
             }
-          },
-          {
-            "description": "The message of the owner",
-            "in": "path",
-            "name": "sequence",
-            "required": true,
-            "schema": {
-              "description": "The message of the owner",
-              "format": "int64",
-              "minimum": 1,
-              "type": "integer"
-            }
           }
         ],
         "responses": {
@@ -20676,18 +20657,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentRewind"
+                  "$ref": "#/components/schemas/AgentRoomParts"
                 }
               }
             },
-            "description": "OK",
-            "headers": {
-              "Cache-Control": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "description": "OK"
           },
           "default": {
             "content": {
@@ -20700,7 +20674,7 @@
             "description": "Error"
           }
         },
-        "summary": "Look at what happens when a conversation goes back to before a message of the owner",
+        "summary": "Tell what fills the conversation of an agent",
         "tags": [
           "agents"
         ]

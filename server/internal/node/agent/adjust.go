@@ -176,19 +176,28 @@ func (c *claudeConversation) replied(line []byte) bool {
 }
 
 func (c *claudeConversation) demand(ctx context.Context, request map[string]any) error {
-	answered := make(chan error, 1)
-	if err := c.ask(request, func(_ json.RawMessage, failure error) { answered <- failure }); err != nil {
-		return err
+	_, err := c.inquire(ctx, request)
+	return err
+}
+
+func (c *claudeConversation) inquire(ctx context.Context, request map[string]any) (json.RawMessage, error) {
+	type reply struct {
+		answer  json.RawMessage
+		failure error
+	}
+	answered := make(chan reply, 1)
+	if err := c.ask(request, func(answer json.RawMessage, failure error) { answered <- reply{answer, failure} }); err != nil {
+		return nil, err
 	}
 	enough := time.NewTimer(controlPatience * slowness)
 	defer enough.Stop()
 	select {
-	case failure := <-answered:
-		return failure
+	case told := <-answered:
+		return told.answer, told.failure
 	case <-ctx.Done():
-		return errNoAnswer
+		return nil, errNoAnswer
 	case <-enough.C:
-		return errNoAnswer
+		return nil, errNoAnswer
 	}
 }
 

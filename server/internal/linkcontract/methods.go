@@ -131,6 +131,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentSendNext:      call(nodelink.AgentSend{}, nothing{}),
 	nodelink.MethodAgentStop:          call(nodelink.AgentStop{}, nothing{}),
 	nodelink.MethodAgentInterrupt:     call(nodelink.AgentInterrupt{}, nothing{}),
+	nodelink.MethodAgentRoom:          call(nodelink.AgentRoomWanted{}, nodelink.AgentRoomParts{}),
 	nodelink.MethodAgentForget:        call(nodelink.AgentForget{}, nothing{}),
 	nodelink.MethodAgentWatch:         call(nodelink.AgentWatch{}, nothing{}).carrying(nothing{}, livetext.Frame{}),
 	nodelink.MethodAgentAdjust:        call(nodelink.AgentAdjust{}, nodelink.AgentAdjusted{}),

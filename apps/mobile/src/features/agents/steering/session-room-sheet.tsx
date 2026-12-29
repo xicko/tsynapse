@@ -17,6 +17,7 @@ import { useSendMessage, useSession } from '../sessions/session-queries';
 import { isOffered, useSessionProvider } from '../use-providers';
 
 import { inThousands, percentOf } from './room';
+import { RoomParts } from './room-parts';
 
 const sheetId = 'session-room-sheet';
 const makesRoom = '/compact';
@@ -76,6 +77,7 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
   return (
     <YStack gap="$5">
       <Conversation session={session} />
+      <RoomParts sessionId={session.id} />
       {isOffered(provider, 'room') ? <MakeRoom session={session} /> : null}
       {limits.length > 0 ? (
         <Section label={t`Your subscription`}>

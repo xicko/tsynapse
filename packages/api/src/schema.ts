@@ -1407,32 +1407,15 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/agent-sessions/{sessionId}/rewinds': {
+  readonly '/agent-sessions/{sessionId}/room': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    readonly get?: never;
-    readonly put?: never;
-    /** Take a conversation back to before a message of the owner, and the files with it if that is asked for. What was said since then stays readable */
-    readonly post: operations['rewind-agent-session'];
-    readonly delete?: never;
-    readonly options?: never;
-    readonly head?: never;
-    readonly patch?: never;
-    readonly trace?: never;
-  };
-  readonly '/agent-sessions/{sessionId}/rewinds/{sequence}': {
-    readonly parameters: {
-      readonly query?: never;
-      readonly header?: never;
-      readonly path?: never;
-      readonly cookie?: never;
-    };
-    /** Look at what happens when a conversation goes back to before a message of the owner */
-    readonly get: operations['look-at-agent-rewind'];
+    /** Tell what fills the conversation of an agent */
+    readonly get: operations['get-agent-session-room'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -6233,6 +6216,34 @@ export interface components {
        */
       readonly used: number;
     };
+    readonly AgentRoomPart: {
+      /**
+       * @description results is what tools were asked and answered, tools is their description, reserve is kept for summing up. A new kind can come, count it as other
+       * @enum {string}
+       */
+      readonly kind:
+        | 'messages'
+        | 'results'
+        | 'files'
+        | 'memory'
+        | 'tools'
+        | 'skills'
+        | 'instructions'
+        | 'other'
+        | 'reserve'
+        | 'free';
+      /** Format: int64 */
+      readonly tokens: number;
+    };
+    readonly AgentRoomParts: {
+      /** @description What takes the space, estimated by the agent itself. Empty when it does not run, or does not say more than how full it is */
+      readonly parts: readonly components['schemas']['AgentRoomPart'][];
+      /**
+       * Format: int64
+       * @description The tokens that fit. 0 when nothing is known
+       */
+      readonly size: number;
+    };
     readonly AgentSearchHit: {
       /** @description Missing when the title, the folder, the branch and the computer already hold all the words */
       readonly excerpt?: components['schemas']['AgentExcerpt'];
@@ -11027,6 +11038,8 @@ export type AgentRepairByItself = components['schemas']['AgentRepairByItself'];
 export type AgentRewind = components['schemas']['AgentRewind'];
 export type AgentRewoundPart = components['schemas']['AgentRewoundPart'];
 export type AgentRoom = components['schemas']['AgentRoom'];
+export type AgentRoomPart = components['schemas']['AgentRoomPart'];
+export type AgentRoomParts = components['schemas']['AgentRoomParts'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionBranch = components['schemas']['AgentSessionBranch'];
@@ -14531,50 +14544,12 @@ export interface operations {
       };
     };
   };
-  readonly 'rewind-agent-session': {
+  readonly 'get-agent-session-room': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path: {
         readonly sessionId: string;
-      };
-      readonly cookie?: never;
-    };
-    readonly requestBody: {
-      readonly content: {
-        readonly 'application/json': components['schemas']['RewindInputBody'];
-      };
-    };
-    readonly responses: {
-      /** @description OK */
-      readonly 200: {
-        headers: {
-          readonly 'Cache-Control'?: string;
-          readonly [name: string]: unknown;
-        };
-        content: {
-          readonly 'application/json': components['schemas']['AgentRewind'];
-        };
-      };
-      /** @description Error */
-      readonly default: {
-        headers: {
-          readonly [name: string]: unknown;
-        };
-        content: {
-          readonly 'application/problem+json': components['schemas']['ErrorModel'];
-        };
-      };
-    };
-  };
-  readonly 'look-at-agent-rewind': {
-    readonly parameters: {
-      readonly query?: never;
-      readonly header?: never;
-      readonly path: {
-        readonly sessionId: string;
-        /** @description The message of the owner */
-        readonly sequence: number;
       };
       readonly cookie?: never;
     };
@@ -14583,11 +14558,10 @@ export interface operations {
       /** @description OK */
       readonly 200: {
         headers: {
-          readonly 'Cache-Control'?: string;
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['AgentRewind'];
+          readonly 'application/json': components['schemas']['AgentRoomParts'];
         };
       };
       /** @description Error */
