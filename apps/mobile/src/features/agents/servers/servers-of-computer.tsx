@@ -49,9 +49,7 @@ function Servers({ list: { items, complete }, place, computer }: ListProps) {
     title: revealHidden(server.name),
     detail: stateOf(server),
     icon: <StatusDot tone={server.enabled ? tones[server.state] : 'neutral'} />,
-    children: (
-      <ServerPart server={server} onChoose={choose} provider={provider} computer={computer} />
-    ),
+    children: <ServerPart server={server} onChoose={choose} place={place} computer={computer} />,
   });
   return (
     <>

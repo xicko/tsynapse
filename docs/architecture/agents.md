@@ -190,6 +190,10 @@ Both update themselves. `node/agent/kinds.go` lists every message type that the 
 
 **MCP servers:** the node asks Claude Code with the control request `mcp_status` until none is pending any more, and Codex with `config/read` for the names and `mcpServerStatus/list` for each server alone. One question for all of them would wait for the slowest. After 12 seconds a server counts as too slow.
 
+The hub stores only the names that are off, for each computer and agent, and sends them with the start of a session. Claude Code gets them as `deniedMcpServers`. Codex gets `mcp_servers.<name>.enabled` in the config of the thread, only for names that `config/read` knows, because one that is gone keeps the thread from opening. The keys have dots because a nested object replaces the whole table, and with it the server that tsynapse adds. That server cannot be turned off.
+
+**The login to an MCP server** is begun by the agent itself, Claude Code with the control request `mcp_authenticate` and Codex with `mcpServer/oauth/login`. The browser of the phone arrives at a loopback address that only the computer can open, so the owner copies it into the app. The node checks it and gives it to Claude Code with `mcp_oauth_callback_url`, or opens it for Codex, which listens there. Both say whether the server gave them its keys. An MCP server of the account at the maker has no such login, so the app shows only the command.
+
 **Accounts and their limits** are read from the CLI, which the node starts for a moment without a prompt. An unknown limit is never shown as 0 %.
 
 The daily usage of a limit is the increase between two readings, which are kept for 35 days in intervals of 15 minutes. After a reset the whole new value counts. Usage right before the reset that was never read is missing.

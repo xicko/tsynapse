@@ -75,6 +75,9 @@ export function stateOf(server: ShownServer): string {
 export const isChoice = (server: ShownServer) =>
   !server.fixed && (!server.enabled || server.state !== 'off' || isUnseen(server));
 
+export const canLogInHere = ({ enabled, state, from }: ShownServer) =>
+  enabled && state === 'login' && from !== 'account';
+
 export function helpFor(server: ShownServer, provider: string): string | undefined {
   if (!server.enabled || isUnseen(server)) return undefined;
   switch (server.state) {
@@ -83,7 +86,10 @@ export function helpFor(server: ShownServer, provider: string): string | undefin
     case 'off':
       return t`The settings of ${{ providerName: providerName(provider) }} on this computer turn it off, so no session gets it.`;
     case 'login':
-      return t`Run this on the computer and log in there. New sessions can use it then.`;
+      if (loginCommand(server, provider) === undefined) return undefined;
+      return canLogInHere(server)
+        ? t`Or run this on the computer and log in there.`
+        : t`Run this on the computer and log in there. New sessions can use it then.`;
     case 'failed':
       return wordsOf(server).help;
   }

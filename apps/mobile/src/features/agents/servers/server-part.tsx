@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { AgentMcpTool } from '@tsynapse/api';
+import type { AgentMcpTool, AgentProvider } from '@tsynapse/api';
 import { Badge, Group, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -7,8 +7,9 @@ import { switchState } from '@/changes/switch-state';
 import { CommandToCopy } from '@/components/copy-button';
 import { PlainText } from '@/components/plain-text-view';
 
+import { ServerLogin } from './server-login';
 import type { ShownServer } from './server-queries';
-import { helpFor, isChoice, loginCommand, whereItIs } from './server-words';
+import { canLogInHere, helpFor, isChoice, loginCommand, whereItIs } from './server-words';
 
 const mostLines = 3;
 
@@ -34,14 +35,14 @@ function Tool({ tool: { name, title, about, readOnly, destructive } }: { tool: A
 type ServerPartProps = {
   readonly server: ShownServer;
   readonly onChoose: (name: string, enabled: boolean) => void;
-  readonly provider: string;
+  readonly place: AgentProvider;
   readonly computer: string;
 };
 
-export function ServerPart({ server, onChoose, provider, computer }: ServerPartProps) {
+export function ServerPart({ server, onChoose, place, computer }: ServerPartProps) {
   const { hint, saving = false } = switchState(server.unsaved, server.waits);
-  const help = helpFor(server, provider);
-  const command = loginCommand(server, provider);
+  const help = helpFor(server, place.name);
+  const command = loginCommand(server, place.name);
   return (
     <YStack gap="$3">
       {isChoice(server) ? (
@@ -56,6 +57,7 @@ export function ServerPart({ server, onChoose, provider, computer }: ServerPartP
           />
         </Group>
       ) : null}
+      {canLogInHere(server) ? <ServerLogin name={server.name} place={place} /> : null}
       {help ? <Text fontSize="$2">{help}</Text> : null}
       {command ? <CommandToCopy command={command} /> : null}
       <PlainText fontSize="$2" color="$textMuted">

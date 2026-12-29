@@ -30,7 +30,7 @@ export type ShownServers = Omit<AgentMcpServerList, 'items'> & {
   readonly items: readonly ShownServer[];
 };
 
-const serversOptions = (api: Api, { nodeId, name }: Place) =>
+export const serversOptions = (api: Api, { nodeId, name }: Place) =>
   queryOptions({
     queryKey: agentKeys.serversOf(nodeId, name),
     queryFn: ({ signal }): Promise<KnownServers> =>

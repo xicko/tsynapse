@@ -2826,6 +2826,10 @@ msgstr "Хаяг, нөөцлөлт"
 msgid "Address from Bark"
 msgstr "Bark-ийн хаяг"
 
+#: apps/mobile/src/features/agents/servers/server-login.tsx
+msgid "Address of the last page"
+msgstr "Сүүлийн хуудасны хаяг"
+
 #: apps/mobile/src/features/jobs/job-draft.ts
 msgid "Address to check"
 msgstr "Шалгах хаяг"
@@ -4221,6 +4225,10 @@ msgstr "Батарей: {battery}"
 #: apps/mobile/src/features/files/transfers/problems.ts
 msgid "because you stopped the app"
 msgstr "та аппыг зогсоосон тул"
+
+#: apps/mobile/src/features/agents/servers/server-login.tsx
+msgid "Begin again"
+msgstr "Дахин эхлэх"
 
 #: apps/mobile/src/features/agents/helpers/helper-row.tsx
 msgid "Begins"
@@ -5778,6 +5786,10 @@ msgstr "Хабаас асууж чадсангүй"
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
 msgid "could not be read"
 msgstr "уншиж чадсангүй"
+
+#: apps/mobile/src/features/agents/servers/login-queries.ts
+msgid "Could not begin the login"
+msgstr "Нэвтрэлтийг эхлүүлж чадсангүй"
 
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-queries.ts
 msgid "Could not bring back {name}"
@@ -7622,6 +7634,10 @@ msgstr "Өөр фолдер хайх"
 msgid "Find any file on your computers from here."
 msgstr "Компьютерууд дээрх ямар ч файлаа эндээс олно уу."
 
+#: apps/mobile/src/features/agents/servers/server-login.tsx
+msgid "Finish the login"
+msgstr "Нэвтрэлтийг дуусгах"
+
 #: apps/mobile/src/features/agents/helpers/helper-words.ts
 #: apps/mobile/src/features/agents/morning/morning-parts.ts
 #: apps/mobile/src/features/jobs/job-text.ts
@@ -8426,6 +8442,10 @@ msgstr "Хабаар дамжвал тэндээс устгах хугацаа"
 #: apps/mobile/src/features/agents/pulls/repair-words.ts
 msgid "If that one cannot continue, {0} starts in a new worktree on {computer}. It {1}."
 msgstr "Тэр нь үргэлжилж чадахгүй бол {0} {computer} дээр шинэ worktree-д эхэлнэ. Эрх нь: {1}."
+
+#: apps/mobile/src/features/agents/servers/server-login.tsx
+msgid "If the last page opens, the login is done, so check again. If not, copy its address and paste it here."
+msgstr "Сүүлийн хуудас нээгдвэл нэвтэрсэн гэсэн үг тул дахин шалгана уу. Нээгдэхгүй бол хаягийг нь хуулж энд буулгана уу."
 
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 msgid "Ignore the next copy"
@@ -10261,6 +10281,10 @@ msgstr "Git дотор түгжээтэй"
 #: apps/mobile/src/features/remote/command-kinds.ts
 msgid "Log"
 msgstr "Лог"
+
+#: apps/mobile/src/features/agents/servers/server-login.tsx
+msgid "Log in"
+msgstr "Нэвтрэх"
 
 #: apps/mobile/src/features/agents/accounts/accounts-screen.tsx
 msgid "Log in to Claude Code or Codex on a computer that runs agents."
@@ -13338,6 +13362,10 @@ msgstr "эсвэл баруун товч дарах"
 #: apps/mobile/src/features/devices/power/power-view.ts
 msgid "Or restart or lock it"
 msgstr "Эсвэл унтрааж асаах, түгжих"
+
+#: apps/mobile/src/features/agents/servers/server-words.ts
+msgid "Or run this on the computer and log in there."
+msgstr "Эсвэл компьютер дээр үүнийг ажиллуулж, тэндээ нэвтэрнэ үү."
 
 #: apps/mobile/src/theme/theme-store.ts
 msgid "Orange"
