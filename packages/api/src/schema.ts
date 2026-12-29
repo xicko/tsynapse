@@ -10118,6 +10118,7 @@ export interface components {
         | 'folders'
         | 'notifications'
         | 'backup'
+        | 'explorer'
       )[];
       readonly connected: boolean;
       /** Format: date-time */
@@ -11851,7 +11852,8 @@ export interface components {
         | 'files'
         | 'folders'
         | 'notifications'
-        | 'backup';
+        | 'backup'
+        | 'explorer';
       /** @description What the node said about it */
       readonly reason: string;
     };
@@ -12282,7 +12284,7 @@ export interface components {
     };
     readonly WithheldCapability: {
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent' | 'folders';
+      readonly capability: 'adb' | 'terminal' | 'agent' | 'folders' | 'explorer';
       /** @description Why, and which setting changes it */
       readonly reason: string;
     };

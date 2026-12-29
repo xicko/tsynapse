@@ -28,7 +28,7 @@ type Node struct {
 	Version        string                  `json:"version"`
 	OS             string                  `json:"os"`
 	Arch           string                  `json:"arch"`
-	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,power,adb,terminal,agent,files,folders,notifications,backup" doc:"What the hub uses this node for"`
+	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,power,adb,terminal,agent,files,folders,notifications,backup,explorer" doc:"What the hub uses this node for"`
 	Withheld       []WithheldCapability    `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
 	OffersCopies   bool                    `json:"offersCopies,omitempty" doc:"This computer can keep copies of the backups, and nobody allowed it yet"`
@@ -53,7 +53,7 @@ type NodeDisk struct {
 }
 
 type WithheldCapability struct {
-	Capability string `json:"capability" enum:"adb,terminal,agent,folders"`
+	Capability string `json:"capability" enum:"adb,terminal,agent,folders,explorer"`
 	Reason     string `json:"reason" doc:"Why, and which setting changes it" translate:"yes"`
 }
 

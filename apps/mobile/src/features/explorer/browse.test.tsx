@@ -10,6 +10,10 @@ import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useFolderLookStore } from './folder-look';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
+jest.mock('@/lock/authenticate', () => ({
+  ...jest.requireActual<object>('@/lock/authenticate'),
+  ownerAgrees: () => Promise.resolve(true),
+}));
 
 const hub = installFakeHub();
 const home: ExplorerPlace = {
@@ -262,4 +266,26 @@ test('a folder is read again when its computer is back', async () => {
   hub.answer('get', '/nodes', { items: [laptop] });
   hub.publish({ type: 'node.updated', data: { nodeId: 'laptop' } });
   expect(await row(/^a\.txt/)).toBeOnTheScreen();
+});
+
+test('a computer that waits for a yes is allowed from the list of places', async () => {
+  const waits = computer('laptop', {
+    capabilities: [],
+    withheldCapabilities: [{ capability: 'explorer', reason: 'not yet' }],
+    trust: { mayAllow: true, given: [] },
+  });
+  hub.answer('get', '/nodes', { items: [waits, computer('attic', { capabilities: [] })] });
+  hub.respond('PUT', '/nodes/laptop/trust/explorer', () => json(200, laptop));
+  await openApp(hub, '/storage?tab=browse');
+  expect(await screen.findByText('It is ready and waits for your yes.')).toBeOnTheScreen();
+  expect(screen.getByText('Not turned on there')).toBeOnTheScreen();
+  await press('Allow laptop to show all its files');
+  hub.answer('get', '/nodes', {
+    items: [computer('laptop', { capabilities: ['explorer'] })],
+  });
+  fireEvent.press((await screen.findAllByRole('button', { name: 'Allow' })).at(-1) ?? screen.root);
+  await waitFor(() =>
+    expect(hub.requests.map(({ path }) => path)).toContain('/nodes/laptop/trust/explorer'),
+  );
+  expect(await row(/^Home/)).toBeOnTheScreen();
 });

@@ -5730,6 +5730,11 @@ msgstr "Компьютерууд өөрсдөө илгээнэ"
 msgid "Computers that cannot hold one yet"
 msgstr "Одоогоор хадгалж чадахгүй компьютерууд"
 
+#: apps/mobile/src/features/explorer/place-list.tsx
+#, fuzzy
+msgid "Computers that do not show their files yet"
+msgstr "Одоогоор файлаа харуулахгүй байгаа компьютерууд"
+
 #: apps/mobile/src/features/devices/devices-screen.tsx
 msgid "computers that left the tailnet"
 msgstr "tailnet-ээс гарсан компьютерууд"
@@ -21097,6 +21102,10 @@ msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу.
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 msgid "Turn on \"Shell\" in the app there."
 msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу."
+
+#: apps/mobile/src/features/explorer/hosts.ts
+msgid "Turn on \"Show all files\" in the app there, or install again and add explorer to its --capabilities."
+msgstr "Тэндхийн апп дотор “Бүх файлыг харуулах”-г асаана уу. Аппгүй бол --capabilities дотор explorer нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/devices/power/turn-on.ts
 msgid "Turn on \"Sleep and shut down\" in the app on {displayName}. Or run this command in PowerShell as administrator."

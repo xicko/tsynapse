@@ -3,12 +3,13 @@ import { Group, ProgressBar, Row, Section, type MenuItem } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, YStack } from 'tamagui';
 
+import { NotReady } from '@/features/nodes/not-ready';
 import { QueryView } from '@/queries/query-view';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useExplorerOf, usePlaces } from './explorer-queries';
 import { nameOfHost } from './host-name';
-import type { Host, Hosts } from './hosts';
+import { capability, notOffered, type Host, type Hosts } from './hosts';
 import { factsOfPlace, hasFault, nameOfPlace, placeIcons, usedOf } from './place-words';
 import type { Place } from './provider';
 import type { Spot } from './spot';
@@ -96,7 +97,7 @@ function PlacesOf({ host, at, onOpen }: PlacesProps & { readonly host: Host }) {
 
 type PlaceListProps = PlacesProps & { readonly hosts: Hosts };
 
-export function PlaceList({ hosts: { open, away }, at, onOpen }: PlaceListProps) {
+export function PlaceList({ hosts: { open, away, waiting }, at, onOpen }: PlaceListProps) {
   return (
     <YStack gap="$4">
       {open.map((host) => (
@@ -118,6 +119,12 @@ export function PlaceList({ hosts: { open, away }, at, onOpen }: PlaceListProps)
           </Group>
         </Section>
       ) : null}
+      <NotReady
+        label={t`Computers that do not show their files yet`}
+        capability={capability}
+        computers={waiting}
+        notOffered={notOffered}
+      />
     </YStack>
   );
 }

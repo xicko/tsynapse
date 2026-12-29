@@ -8,6 +8,7 @@ import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { AddComputerButton } from '@/features/nodes/first-computer';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { NotReady } from '@/features/nodes/not-ready';
 import { isMissing } from '@/hub/is-missing';
 import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
@@ -18,10 +19,9 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { FolderCard } from './folder-card';
 import { useFolders, useFolderStates } from './folder-queries';
-import { helpersOf } from './folder-text';
+import { helpersOf, notOffered } from './folder-text';
 import { FoldersShape } from './folders-shape';
 import { NotABackup } from './not-a-backup';
-import { NotReady } from './not-ready';
 
 const fewest = 2;
 
@@ -90,7 +90,12 @@ export function FoldersTab() {
                   {folders.map((folder) => (
                     <FolderCard key={folder.id} folder={folder} nodes={nodes} states={states} />
                   ))}
-                  <NotReady helpers={helpers} />
+                  <NotReady
+                    label={t`Computers that cannot hold one yet`}
+                    capability="folders"
+                    computers={helpers}
+                    notOffered={notOffered}
+                  />
                 </PageColumn>
               </ScrollView>
               {wide ? (

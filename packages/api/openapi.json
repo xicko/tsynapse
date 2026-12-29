@@ -11606,7 +11606,8 @@
                 "files",
                 "folders",
                 "notifications",
-                "backup"
+                "backup",
+                "explorer"
               ],
               "type": "string"
             },
@@ -16221,7 +16222,8 @@
               "files",
               "folders",
               "notifications",
-              "backup"
+              "backup",
+              "explorer"
             ],
             "type": "string"
           },
@@ -17278,7 +17280,8 @@
               "adb",
               "terminal",
               "agent",
-              "folders"
+              "folders",
+              "explorer"
             ],
             "type": "string"
           },
