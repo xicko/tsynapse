@@ -69,8 +69,8 @@ func TestAComputerWhoseDiskIsNearlyFullIsFound(t *testing.T) {
 		t.Fatalf("it found %+v", found)
 	}
 	drive := found["C:"]
-	if drive.Level != diskspace.Low || drive.Title.String() != "C: of Laptop fills up in about 21 hours" || drive.DeviceID != laptop.DeviceID ||
-		!strings.HasPrefix(drive.Detail.String(), "It loses about 5.7 GB an hour, and 120 GB are left. It holds the disk file of Linux.") {
+	if drive.Level != diskspace.Low || drive.Title.String() != "C: of Laptop fills up in about 20 hours" || drive.DeviceID != laptop.DeviceID ||
+		!strings.HasPrefix(drive.Detail.String(), "It loses about 6 GB an hour, and 120 GB are left. It holds the disk file of Linux.") {
 		t.Fatalf("a drive that fills up gives %+v", drive)
 	}
 	node.has(diskWith(12, 0), driveOfWindows(1, 0))

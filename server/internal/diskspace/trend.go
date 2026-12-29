@@ -5,14 +5,17 @@ import (
 	"time"
 )
 
-const parts = 3
-
 type view struct {
-	window time.Duration
-	reach  time.Duration
+	part  time.Duration
+	parts int
+	calm  int
+	reach time.Duration
 }
 
-var views = []view{{window: 6 * time.Hour, reach: stillFullSoon}, {window: time.Hour, reach: fullAtOnce}}
+var views = []view{
+	{part: time.Hour, parts: 6, calm: 2, reach: stillFullSoon},
+	{part: 10 * time.Minute, parts: 9, calm: 0, reach: time.Hour},
+}
 
 type sample struct {
 	at   time.Time
@@ -29,7 +32,7 @@ func (t *Trend) Note(space Space, at time.Time) Outlook {
 	if space.Total != t.total {
 		t.total, t.samples = space.Total, nil
 	}
-	longest := views[0].window
+	longest := views[0].window()
 	t.samples = slices.DeleteFunc(t.samples, func(old sample) bool {
 		return old.at.After(at) || at.Sub(old.at) > longest+tolerance(longest)
 	})
@@ -40,15 +43,15 @@ func (t *Trend) Note(space Space, at time.Time) Outlook {
 func (t *Trend) fullIn(free int64, now time.Time) time.Duration {
 	var soonest time.Duration
 	for _, view := range views {
-		lost, isKnown := t.lostInPart(now, view.window)
-		if !isKnown || lost <= 0 {
+		lost := t.lostInPart(now, view)
+		if lost <= 0 {
 			continue
 		}
-		partsLeft := float64(free) / float64(lost)
-		if partsLeft > float64(view.reach)*parts/float64(view.window) {
+		partsLeft := float64(free) / lost
+		if partsLeft > float64(view.reach)/float64(view.part) {
 			continue
 		}
-		left := max(time.Duration(partsLeft*float64(view.window)/parts), time.Minute)
+		left := max(time.Duration(partsLeft*float64(view.part)), time.Minute)
 		if soonest == 0 || left < soonest {
 			soonest = left
 		}
@@ -56,31 +59,38 @@ func (t *Trend) fullIn(free int64, now time.Time) time.Duration {
 	return soonest
 }
 
-func (t *Trend) lostInPart(now time.Time, window time.Duration) (lost int64, isKnown bool) {
+func (t *Trend) lostInPart(now time.Time, view view) float64 {
+	start := now.Add(-view.window())
+	if t.samples[0].at.Sub(start) > tolerance(view.window()) {
+		return 0
+	}
+	first := t.freeAt(start)
+	before := first
 	var amounts []int64
-	before, isKnown := t.freeAt(now.Add(-window), tolerance(window))
-	for part := parts - 1; part >= 0 && isKnown; part-- {
-		var after int64
-		after, isKnown = t.freeAt(now.Add(-window*time.Duration(part)/parts), tolerance(window))
+	for part := range view.parts {
+		after := t.freeAt(start.Add(view.part * time.Duration(part+1)))
 		amounts = append(amounts, before-after)
 		before = after
 	}
-	if !isKnown {
-		return 0, false
-	}
 	last := amounts[len(amounts)-1]
+	average := float64(first-before) / float64(view.parts)
 	slices.Sort(amounts)
-	return min(last, amounts[len(amounts)/2]), true
+	return min(float64(min(last, amounts[view.calm])), average)
 }
 
-func (t *Trend) freeAt(moment time.Time, tolerated time.Duration) (free int64, isKnown bool) {
-	nearest := tolerated
+func (t *Trend) freeAt(moment time.Time) int64 {
+	free := t.samples[0].free
 	for _, one := range t.samples {
-		if off := one.at.Sub(moment).Abs(); off <= nearest {
-			nearest, free, isKnown = off, one.free, true
+		if one.at.After(moment) {
+			break
 		}
+		free = one.free
 	}
-	return free, isKnown
+	return free
+}
+
+func (v view) window() time.Duration {
+	return v.part * time.Duration(v.parts)
 }
 
 func tolerance(window time.Duration) time.Duration {

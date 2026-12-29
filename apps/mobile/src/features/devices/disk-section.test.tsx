@@ -44,14 +44,14 @@ const ago = (hours: number) => new Date(Date.now() - hours * hour).toISOString()
 
 test('Linux in WSL shows its own room and that of the drive below it', async () => {
   await openComputer({
-    disks: [disk(613), disk(54, { name: 'C:', holdsLinux: true, fullInSeconds: 9 * 3_600 })],
+    disks: [disk(613), disk(54, { name: 'C:', holdsLinux: true, fullInSeconds: 16 * 3_600 })],
     disksAt: ago(1),
   });
   expect(await screen.findByText('613 GB of 932 GB')).toBeOnTheScreen();
   expect(screen.getByText('This Linux')).toBeOnTheScreen();
   expect(screen.getByText('C: of Windows')).toBeOnTheScreen();
   expect(screen.getByText('54 GB of 932 GB')).toBeOnTheScreen();
-  expect(screen.getByText('In about 9 hours')).toBeOnTheScreen();
+  expect(screen.getByText('In about 15 hours')).toBeOnTheScreen();
   expect(screen.getByText(/^The disk file of this Linux is on C:/)).toBeOnTheScreen();
   expect(screen.queryByText('Measured')).toBeNull();
 });

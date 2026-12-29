@@ -2,6 +2,7 @@ package diskspace
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/wording"
@@ -17,6 +18,7 @@ const (
 	urgentFree   = 2 * gibibyte
 	gigabyte     = 1e9
 	roundedBelow = 10
+	roughStep    = 5
 
 	fullSoon        = 24 * time.Hour
 	stillFullSoon   = 36 * time.Hour
@@ -73,7 +75,7 @@ func (o Outlook) FillsUp() bool {
 }
 
 func (o Outlook) Soon() wording.Text {
-	switch hours := int(o.FullIn.Round(time.Hour) / time.Hour); hours {
+	switch hours := int(roughly(o.FullIn.Hours())); hours {
 	case 0:
 		return wording.Say("in less than an hour")
 	case 1:
@@ -87,7 +89,22 @@ func (o Outlook) Pace() wording.Text {
 	if o.FullIn <= 0 {
 		return wording.Text{}
 	}
-	return wording.Say("It loses about %s an hour, and %s are left.", InGigabytes(int64(float64(o.Free)/o.FullIn.Hours())), InGigabytes(o.Free))
+	return wording.Say("It loses about %s an hour, and %s are left.", aboutGigabytes(float64(o.Free)/o.FullIn.Hours()), InGigabytes(o.Free))
+}
+
+func aboutGigabytes(bytes float64) string {
+	amount := bytes / gigabyte
+	if amount < 1 {
+		return fmt.Sprintf("%.1f GB", amount)
+	}
+	return fmt.Sprintf("%.0f GB", roughly(amount))
+}
+
+func roughly(value float64) float64 {
+	if value < roundedBelow {
+		return math.Round(value)
+	}
+	return math.Round(value/roughStep) * roughStep
 }
 
 func InGigabytes(bytes int64) string {

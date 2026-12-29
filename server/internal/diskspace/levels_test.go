@@ -46,10 +46,10 @@ func TestHowSoonADiskIsFullCountsToo(t *testing.T) {
 func TestTheWordsForADiskThatFillsUp(t *testing.T) {
 	t.Parallel()
 	outlook := Outlook{Space: Space{Free: 54 * gigabyte, Total: 932 * gigabyte}, FullIn: 9 * time.Hour}
-	if pace := outlook.Pace().String(); pace != "It loses about 6.0 GB an hour, and 54 GB are left." || !outlook.FillsUp() {
+	if pace := outlook.Pace().String(); pace != "It loses about 6 GB an hour, and 54 GB are left." || !outlook.FillsUp() {
 		t.Errorf("the pace is %q", pace)
 	}
-	for fullIn, want := range map[time.Duration]string{20 * time.Minute: "in less than an hour", 70 * time.Minute: "in about an hour", 9 * time.Hour: "in about 9 hours"} {
+	for fullIn, want := range map[time.Duration]string{20 * time.Minute: "in less than an hour", 70 * time.Minute: "in about an hour", 9 * time.Hour: "in about 9 hours", 16 * time.Hour: "in about 15 hours"} {
 		if soon := (Outlook{FullIn: fullIn}).Soon().String(); soon != want {
 			t.Errorf("%s is %q, want %q", fullIn, soon, want)
 		}

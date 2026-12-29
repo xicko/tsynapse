@@ -19,8 +19,10 @@ export function roomOn({ freeBytes, totalBytes }: NodeDisk): string {
 
 export function fullSoon({ fullInSeconds }: NodeDisk): string | undefined {
   if (fullInSeconds === undefined) return undefined;
-  const hours = Math.round((fullInSeconds * 1_000) / hour);
-  if (hours > soon) return undefined;
+  const exact = (fullInSeconds * 1_000) / hour;
+  if (Math.round(exact) > soon) return undefined;
+  const step = exact < 10 ? 1 : 5;
+  const hours = Math.round(exact / step) * step;
   if (hours < 1) return t`In less than an hour`;
   return plural(hours, {
     1: 'In about an hour',

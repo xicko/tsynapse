@@ -155,7 +155,7 @@ Each feature lists its kinds in a function `Checks`, with the limits next to it.
 Every disk is checked in the same way (`diskspace`), on the hub and on the computers:
 
 - **Free space** (`levels.go`). On the hub, very little is urgent.
-- **Trend:** at the rate of the last hours the disk is full soon. A single large download does not count.
+- **Trend** (`trend.go`): at the rate of the last 6 hours the disk is full within 36 hours. It must have lost space in at least 4 of these hours and in the last one, so builds or a download of up to 2 hours do not count. A disk that would be full within an hour counts earlier, when it lost space in each 10 minutes of the last 90. The texts round the hours and the rate, because both are only an estimate.
 
 A computer measures the disk with the home folder, and on Windows also the system disk. **Linux in WSL also measures the Windows drive that contains its virtual disk.** Linux itself reports the maximum size of that file, so it can show hundreds of free GB until the drive is full and every program stops. If a computer goes offline with a full disk, the problem stays open for 3 days, because it may be the reason.
 
