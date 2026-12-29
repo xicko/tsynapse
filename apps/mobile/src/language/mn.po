@@ -20900,10 +20900,9 @@ msgstr "Юу зай эзэлж байна"
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйлийг асуухгүй, зөвхөн унших эрхтэй бол асууна."
 
-#: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
-msgid "What you and the agent wrote"
-msgstr "Та хоёрын бичсэн зүйл"
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "What you changed by hand while the agent worked counts as the agent's."
+msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
 
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 msgid "What you changed is in the message field."

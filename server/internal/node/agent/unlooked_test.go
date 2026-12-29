@@ -102,7 +102,7 @@ func TestFilesOfTheOwnerStayWhereATurnWasNotLookedAt(t *testing.T) {
 			wish.Files = &nodelink.AgentTakeBackAsk{SessionID: u.id}
 			look := b.rewind(wish)
 			if look.Obstacle != "" || look.Files == nil || look.Files.Obstacle != nodelink.ObstacleNotLooked {
-				t.Errorf("the look gives %+v, %+v", look, look.Files)
+				t.Fatalf("the look gives %+v, %+v", look, look.Files)
 			}
 			wish.Do, wish.Files.State = true, look.Files.State
 			if answer := b.rewind(wish); answer.Done || answer.Removed != 0 {
