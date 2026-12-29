@@ -25,14 +25,16 @@ beforeEach(() => {
 
 test('a project tells what it used today and in its week, without what the cache gave', async () => {
   const { id } = agents.project(sessionOf('claude'));
-  const weekBegan = new Date(startOfDay(Date.now()).getTime() + 60_000).toISOString();
+  const weekBegan = new Date(startOfDay(Date.now(), 1).getTime() + 60_000).toISOString();
   const week = { ...some, output: 13_400_000 };
   answer({ projectId: id, today: some, week, weekBegan, uncounted: ['laptop'] });
   await agents.open('/agents');
-  const line = '939k tokens today · 14M this week';
+  const line = '939k tokens today · 14M since the weekly limit reset';
   expect(await within(await card()).findByText(line)).toBeOnTheScreen();
   await agents.open(`/agents/projects/${id}`);
-  expect(await screen.findByText('939k tokens today · 14M since 00:01')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('939k tokens today · 14M since yesterday 00:01'),
+  ).toBeOnTheScreen();
   expect(screen.getByText('Tokens of laptop may be missing')).toBeOnTheScreen();
 });
 
@@ -40,7 +42,9 @@ test('a day without tokens is not told', async () => {
   const { id } = agents.project(sessionOf('claude'));
   answer({ projectId: id, today: none, week: some, uncounted: [] });
   await agents.open('/agents');
-  expect(await within(await card()).findByText('939k tokens this week')).toBeOnTheScreen();
+  expect(
+    await within(await card()).findByText('939k tokens since the weekly limit reset'),
+  ).toBeOnTheScreen();
 });
 
 test('a hub that does not know tokens leaves the card as it was', async () => {
@@ -70,4 +74,15 @@ test('the details name all four kinds exactly', async () => {
   for (const count of ['5,880', '748,911', '183,863', '21,744,129']) {
     expect(screen.getByText(count)).toBeOnTheScreen();
   }
+});
+
+test('a week that began today is not told beside the day', async () => {
+  const { id } = agents.project(sessionOf('claude'));
+  const week = { ...some, output: 13_400_000 };
+  const weekBegan = new Date(startOfDay(Date.now()).getTime()).toISOString();
+  answer({ projectId: id, today: some, week, weekBegan, uncounted: [] });
+  await agents.open('/agents');
+  expect(await within(await card()).findByText('939k tokens today')).toBeOnTheScreen();
+  await agents.open(`/agents/projects/${id}`);
+  expect(await screen.findByText('939k tokens today')).toBeOnTheScreen();
 });

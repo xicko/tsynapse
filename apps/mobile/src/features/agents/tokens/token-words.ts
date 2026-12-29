@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentTokens, ProjectTokenUse } from '@tsynapse/api';
 
-import { sinceTime } from '@/time/format-time';
+import { daysBetween, sinceTime } from '@/time/format-time';
 
 import { inThousands } from '../steering/room';
 
@@ -16,23 +16,33 @@ export function tokensShown(tokens: AgentTokens): string {
   return t`${used} tokens`;
 }
 
-const thisWeek = (used: string): string => t`${used} this week`;
+const sinceReset = (used: string): string => t`${used} since the weekly limit reset`;
 
-function usedShown({ today, week }: ProjectTokenUse, inWeek: (used: string) => string): string {
+function beganToday({ today, week, weekBegan }: ProjectTokenUse, now: number): boolean {
+  if (weekBegan && daysBetween(new Date(weekBegan), now) <= 0) return true;
+  return week !== undefined && usedOf(week) <= usedOf(today);
+}
+
+function usedShown(
+  use: ProjectTokenUse,
+  now: number,
+  inWeek: (used: string) => string = sinceReset,
+): string {
+  const { today, week } = use;
   const isUsedToday = usedOf(today) > 0;
-  const isUsedInWeek = week !== undefined && usedOf(week) > 0;
+  const isUsedInWeek = week !== undefined && usedOf(week) > 0 && !beganToday(use, now);
   if (!isUsedToday) return isUsedInWeek ? inWeek(tokensShown(week)) : '';
   const used = tokensShown(today);
   const inDay = t`${used} today`;
   return isUsedInWeek ? `${inDay} · ${inWeek(inThousands(usedOf(week)))}` : inDay;
 }
 
-export const usedInShort = (use: ProjectTokenUse): string => usedShown(use, thisWeek);
+export const usedInShort = (use: ProjectTokenUse, now: number): string => usedShown(use, now);
 
 export function usedInFull(use: ProjectTokenUse, now: number): string {
-  if (!use.weekBegan) return usedShown(use, thisWeek);
+  if (!use.weekBegan) return usedShown(use, now);
   const began = sinceTime(use.weekBegan, now);
-  return usedShown(use, (used) => t`${used} since ${began}`);
+  return usedShown(use, now, (used) => t`${used} since ${began}`);
 }
 
 export function uncountedShown(

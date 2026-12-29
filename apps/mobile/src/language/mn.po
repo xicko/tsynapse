@@ -2158,8 +2158,8 @@ msgid "{used} since {began}"
 msgstr "{began} үеэс: {used}"
 
 #: apps/mobile/src/features/agents/tokens/token-words.ts
-msgid "{used} this week"
-msgstr "7 хоногт {used}"
+msgid "{used} since the weekly limit reset"
+msgstr "7 хоногийн хязгаар шинэчлэгдсэнээс хойш {used}"
 
 #: apps/mobile/src/features/agents/tokens/token-words.ts
 msgid "{used} today"

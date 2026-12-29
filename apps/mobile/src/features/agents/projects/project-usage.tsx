@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
-import { oneLineOrTwo, Reveal, Text } from '@tsynapse/ui';
+import { Reveal, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
@@ -30,7 +30,7 @@ export function useProjectUsage({ id, computers }: AgentProject): UsageLines {
   return {
     inShort: [
       inFull.length > 1 ? takenShown(taken, nameOf) : (inFull[0] ?? ''),
-      used ? usedInShort(used) : '',
+      used ? usedInShort(used, now) : '',
     ].filter(isTold),
     inFull: [
       ...inFull,
@@ -55,7 +55,7 @@ export function ProjectUsage({ px, lines, inGap }: ProjectUsageProps) {
             text="left"
             fontSize="$2"
             color="$textMuted"
-            numberOfLines={oneLineOrTwo()}
+            numberOfLines={2}
             fontVariant={['tabular-nums']}
           >
             {line}
