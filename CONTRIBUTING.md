@@ -46,7 +46,7 @@ git push -u origin fix/battery
 
 ## What fits
 
-- **The code has no comments.** That is a choice of this project, not a judgement of your code. The reason is in the body of the commit, and `pnpm reason <file>:<line>` finds it. [decisions.md](docs/decisions.md) has the larger ones.
+- **The code has no comments.** That is a choice of this project, not a judgement of your code. The reason is in the body of the commit, and `pnpm reason <file>:<line>` finds it. [decisions.md](docs/decisions.md) has the choices that somebody could undo by mistake and do harm.
 - **Do not switch off a check,** for example with `eslint-disable`, `nolint` or `@ts-ignore`.
 - **A text that people read** is in English and Mongolian. You need no Mongolian: write the English twice, and say so in the pull request. The app has its texts in `apps/mobile/src/language/mn.po`, the hub its answers in `server/internal/wording/mongolian-answers.json`.
 - **Nothing real in code, tests, pictures and issues:** no devices, logins or keys. Use `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. `pnpm check:private <file>` scans a text.

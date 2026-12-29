@@ -6,18 +6,18 @@ Settled choices with the reason. Do not reopen one without a new reason.
 
 | File | About |
 | --- | --- |
-| [foundations.md](decisions/foundations.md) | The shape of the whole: programs, data, contract, checks. |
+| [foundations.md](decisions/foundations.md) | Who calls, checks that must not lie, and versions that must not move. |
 | [computers.md](decisions/computers.md) | How a computer is tied to the hub, what it may do, and how the link behaves. |
 | [devices.md](decisions/devices.md) | What the hub knows about a device, places, waking and turning off. |
 | [phones.md](decisions/phones.md) | ADB, root and the screen of a phone. |
 | [notifications.md](decisions/notifications.md) | Notifications that phones and computers send. |
-| [push.md](decisions/push.md) | What the hub sends, what it looks like, how it is removed, widgets and bubbles. |
+| [push.md](decisions/push.md) | Who may send, what Google and Android do with a message, and what others learn. |
 | [clipboard.md](decisions/clipboard.md) | What must not leave a device, and what each system can do. |
-| [files.md](decisions/files.md) | Uploads, downloads, groups of files, the way to a computer or a phone, the search on every computer, and synced folders. |
+| [files.md](decisions/files.md) | What could lose a file, send it to the wrong place, or open one that nobody chose. |
 | [terminals.md](decisions/terminals.md) | What would lose output, type into a shell or change the `tmux` of the owner. |
-| [agents.md](decisions/agents.md) | How agents are started, what they may do, how they wait, and how several work together. |
+| [agents.md](decisions/agents.md) | What an agent may do, what it may send, how its work is kept, and what uses up a subscription. |
 | [agent-pages.md](decisions/agent-pages.md) | What an answer, a page and a spoken message may do in the app. |
 | [schedules.md](decisions/schedules.md) | What would run twice, too late or for nobody. |
-| [operation.md](decisions/operation.md) | Releases, the hub in Docker, updates of every program, backups, and problems that the hub detects. |
+| [operation.md](decisions/operation.md) | Releases, updates of every program, the hub and its database, backups, and security events. |
 | [apps.md](decisions/apps.md) | Whose data shows up where, what a phone and a browser cannot do, and what we patch. |
 | [desktop.md](decisions/desktop.md) | What differs between macOS, Windows and Linux. |

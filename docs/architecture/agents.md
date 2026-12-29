@@ -131,7 +131,7 @@ The node snapshots the folder into a private Git directory when a turn begins an
 - **Where:** only in a worktree, while the session is idle and nobody else writes there. In a worktree that somebody created manually, no other session may be open except a read-only one. The hub sends the folders of the open sessions, and the node checks them and that the folder is not the main worktree of a repository.
 - **What is restored:** files that the turn changed, if nobody changed them afterwards. What somebody changes by hand while the agent works counts as the agent's, and the page says so.
 - **What stays:** commits, files over 5 MB, nested repositories, files that were replaced by something else, and files that a foreign commit changed. The app lists them.
-- **When nothing is restored:** when a snapshot is missing or was taken more than a second after the turn began or ended. Then nobody can tell the agent's changes from others. In a slow repository the node [leaves out snapshots](../decisions/agents.md). The app gives the reason.
+- **When nothing is restored:** when a snapshot is missing or was taken more than a second after the turn began or ended. Then nobody can tell the agent's changes from others. When a snapshot took more than half a second, the node leaves the next ones out for 20 times as long, so that the agent is not slowed down. The app gives the reason.
 - **The confirmation only applies to the state that the preview showed.** An undo is a turn in the list, so it can be undone in the same way.
 - **The agent is told once** that its files were restored, before the next message, unless that is a command such as `/compact`.
 
