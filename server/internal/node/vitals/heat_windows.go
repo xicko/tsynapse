@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/yusufpapurcu/wmi"
+	"github.com/xicko/tsynapse/server/internal/node/management"
 )
 
 const (
@@ -14,30 +14,20 @@ const (
 	freezesAt   = 273.15
 )
 
-type management struct {
-	services *wmi.SWbemServices
-}
-
 type thermalZone struct {
 	Name                     string
 	HighPrecisionTemperature uint32
 }
 
 func thermometer() func(ctx context.Context) ([]stat, error) {
-	return (&management{}).zones
+	windows := &management.Service{}
+	return func(context.Context) ([]stat, error) { return zonesOf(windows) }
 }
 
-func (m *management) zones(context.Context) ([]stat, error) {
-	if m.services == nil {
-		services, err := wmi.InitializeSWbemServices(&wmi.Client{})
-		if err != nil {
-			return nil, fmt.Errorf("connect to the management of Windows: %w", err)
-		}
-		m.services = services
-	}
+func zonesOf(windows *management.Service) ([]stat, error) {
 	var found []thermalZone
-	if err := m.services.Query(askForZones, &found); err != nil {
-		return nil, fmt.Errorf("ask Windows for its thermal zones: %w", err)
+	if err := windows.Ask(askForZones, &found); err != nil {
+		return nil, fmt.Errorf("read the thermal zones: %w", err)
 	}
 	stats := make([]stat, 0, len(found))
 	for _, zone := range found {

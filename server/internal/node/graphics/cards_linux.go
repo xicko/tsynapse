@@ -25,8 +25,10 @@ const (
 
 var makers = map[string]string{"0x1002": "AMD", "0x8086": "Intel", nvidiaVendor: "NVIDIA"}
 
-func lookAtCards(ctx context.Context) []nodelink.GraphicsVitals {
-	return cardsBelow(os.DirFS(systemFolder), func() []nodelink.GraphicsVitals { return askNvidia(ctx, programOfNvidia()) })
+func lookAtCards() func(ctx context.Context) []nodelink.GraphicsVitals {
+	return func(ctx context.Context) []nodelink.GraphicsVitals {
+		return cardsBelow(os.DirFS(systemFolder), func() []nodelink.GraphicsVitals { return askNvidia(ctx, programOfNvidia()) })
+	}
 }
 
 func cardsBelow(system fs.FS, askNvidia func() []nodelink.GraphicsVitals) []nodelink.GraphicsVitals {

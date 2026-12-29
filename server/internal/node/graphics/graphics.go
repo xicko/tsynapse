@@ -26,7 +26,7 @@ type Cards struct {
 }
 
 func New() *Cards {
-	return &Cards{look: lookAtCards, now: time.Now}
+	return &Cards{look: lookAtCards(), now: time.Now}
 }
 
 func (c *Cards) Read(ctx context.Context) []nodelink.GraphicsVitals {
