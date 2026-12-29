@@ -2,6 +2,7 @@
 
 | Problem | Solution |
 | --- | --- |
+| Port 8081 is taken when you [try it on one computer](../README.md#try-it-on-one-computer) | Accept the port that Expo offers, such as 8082. Then stop the hub with Ctrl+C and allow that page: `TSYN_ALLOWED_ORIGINS=http://localhost:8082 pnpm server:hub`. Without it, the page says that the hub did not answer |
 | The [command that adds a computer](setup.md#3-a-computer) ends without output | Tailscale is not connected on that computer, or it is logged in to another tailnet than the hub |
 | `403` while downloading the script | The Tailscale login of the computer is not allowed on the hub. See [step 2](setup.md#2-the-hub) |
 | `is not reached through Tailscale` | Connect Tailscale on that computer. The node retries automatically |
