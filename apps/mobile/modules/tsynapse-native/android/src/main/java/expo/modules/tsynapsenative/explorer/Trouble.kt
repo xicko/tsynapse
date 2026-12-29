@@ -7,6 +7,7 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.NotDirectoryException
 
 private const val NO_ROOM = "No space left"
+private const val TOO_LARGE = "File too large"
 
 internal enum class Trouble(val code: String) {
   MISSING("missing"),
@@ -15,6 +16,7 @@ internal enum class Trouble(val code: String) {
   DENIED("denied"),
   FULL("full"),
   BAD_NAME("bad_name"),
+  TOO_LARGE("too_large"),
   GONE("gone"),
   UNSUPPORTED("unsupported"),
   FAILED("failed"),
@@ -24,18 +26,18 @@ internal class ExplorerException(val trouble: Trouble, reason: String, cause: IO
 
 internal fun explained(failure: IOException): ExplorerException = when (failure) {
   is ExplorerException -> failure
-
   is NoSuchFileException -> ExplorerException(Trouble.MISSING, "It is not there any more.", failure)
-
   is NotDirectoryException -> ExplorerException(Trouble.UNSUPPORTED, "It is not a folder.", failure)
-
   is FileAlreadyExistsException -> ExplorerException(Trouble.EXISTS, "The name is taken.", failure)
-
   is AccessDeniedException -> ExplorerException(Trouble.DENIED, "Android does not let the app in.", failure)
+  else -> explainedByItsWords(failure)
+}
 
-  else -> if (NO_ROOM in failure.message.orEmpty()) {
-    ExplorerException(Trouble.FULL, "There is no room left.", failure)
-  } else {
-    ExplorerException(Trouble.FAILED, "The phone cannot do it.", failure)
+private fun explainedByItsWords(failure: IOException): ExplorerException {
+  val words = failure.message.orEmpty()
+  return when {
+    NO_ROOM in words -> ExplorerException(Trouble.FULL, "There is no room left.", failure)
+    TOO_LARGE in words -> ExplorerException(Trouble.TOO_LARGE, "The place takes no file of this size.", failure)
+    else -> ExplorerException(Trouble.FAILED, "The phone cannot do it.", failure)
   }
 }

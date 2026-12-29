@@ -12,8 +12,8 @@ internal fun namesOnDisk(path: String): List<String> {
   return path.split('/').map(::nameOnDisk)
 }
 
-private fun nameOnDisk(part: String): String {
-  if (part.isEmpty() || part == "." || part == ".." || '\u0000' in part) throw badName("A name in the path is not allowed.")
+internal fun nameOnDisk(part: String): String {
+  if (part.isEmpty() || part == "." || part == ".." || '/' in part || '\u0000' in part) throw badName("A name in the path is not allowed.")
   if (MARK in part.replace(MARK_ITSELF, "")) throw badName("$MARK stands alone in a name.")
   return part.replace(MARK_ITSELF, MARK)
 }

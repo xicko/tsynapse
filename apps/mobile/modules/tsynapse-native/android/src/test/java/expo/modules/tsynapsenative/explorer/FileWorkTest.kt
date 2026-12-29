@@ -62,7 +62,7 @@ class FileWorkTest {
 
   private fun renameInside(item: Path, target: Path) {
     if (volumeOf(item) != volumeOf(target)) throw AtomicMoveNotSupportedException("$item", "$target", "another volume")
-    rename(item, target)
+    renameInPlace(item, target)
   }
 
   private fun work() = FileWork(watcher, { Trash(volumeOf(it)) { LocalDateTime.of(2026, 12, 28, 1, 2, 3) } }, ::renameInside)

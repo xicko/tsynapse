@@ -54,6 +54,25 @@ internal class Explorer(
 
   suspend fun find(placeId: String, path: String): Path = reading { locate(placeId, path) }
 
+  suspend fun describe(item: Path): Entry = reading { entryNow(item) }
+
+  suspend fun makeFolder(placeId: String, path: String, name: String): Entry = reading {
+    entryNow(Files.createDirectory(locate(placeId, path).resolve(nameOnDisk(name))))
+  }
+
+  suspend fun rename(placeId: String, path: String, name: String): Entry = reading {
+    val item = locate(placeId, path)
+    if (path.isEmpty()) throw ExplorerException(Trouble.UNSUPPORTED, "A whole place keeps its name.")
+    val target = item.resolveSibling(nameOnDisk(name))
+    if (Files.exists(target, NOFOLLOW_LINKS) && !Files.isSameFile(item, target)) {
+      throw ExplorerException(Trouble.EXISTS, "The name is taken.")
+    }
+    renameInPlace(item, target)
+    entryNow(target)
+  }
+
+  private fun entryNow(item: Path) = entryOf(item, Files.readAttributes(item, BasicFileAttributes::class.java, NOFOLLOW_LINKS))
+
   private suspend fun <T> reading(work: suspend CoroutineScope.() -> T): T = withContext(Dispatchers.IO) {
     try {
       work()

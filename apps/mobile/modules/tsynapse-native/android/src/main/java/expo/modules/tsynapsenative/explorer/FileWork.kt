@@ -35,14 +35,14 @@ internal interface WorkWatcher {
   fun failed(item: Path, failure: ExplorerException)
 }
 
-internal fun rename(item: Path, target: Path) {
+internal fun renameInPlace(item: Path, target: Path) {
   Files.move(item, target, ATOMIC_MOVE)
 }
 
 internal class FileWork(
   private val watcher: WorkWatcher,
   private val trashOf: (Path) -> Trash?,
-  private val rename: (Path, Path) -> Unit = ::rename,
+  private val rename: (Path, Path) -> Unit = ::renameInPlace,
 ) {
   private val done = mutableListOf<Step>()
   val steps: List<Step>
