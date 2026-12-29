@@ -12,6 +12,7 @@ const (
 	newsWrote      = " writes to you:"
 	newsFailed     = " failed: "
 	newsStopped    = " was stopped by the owner."
+	newsAllowance  = " was stopped, because the allowance that the owner gave it is used up."
 	newsPaused     = "The owner stopped the turn of "
 	newsRests      = ". It rests."
 	newsLimit      = " reached its usage limit and "
@@ -23,7 +24,7 @@ const (
 )
 
 type AgentWorkerNews struct {
-	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended" doc:"What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event"`
+	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance" doc:"What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event"`
 	Worker   string `json:"worker" doc:"What the worker is called"`
 	Handle   string `json:"handle" doc:"The last characters of the id of its session"`
 	Computer string `json:"computer"`
@@ -40,6 +41,7 @@ var (
 		newsWrote:      noteMessage,
 		newsFailed:     noteFailed,
 		newsStopped:    noteStopped,
+		newsAllowance:  noteAllowance,
 		newsLimit:      noteLimit,
 		newsUnanswered: noteUnanswered,
 		newsEnded:      noteEnded,

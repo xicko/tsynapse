@@ -25,6 +25,7 @@ const (
 	noteMessage    = "message"
 	noteSent       = "sent"
 	noteEnded      = "ended"
+	noteAllowance  = "allowance"
 
 	mostMessagesRead = 20
 	stoppedByManager = "stopped by the manager"
@@ -50,19 +51,19 @@ func (s *Service) listCrew(ctx context.Context, asking seat, _ struct{}) (string
 }
 
 func (s *Service) describeWorker(ctx context.Context, worker store.AgentSession) (string, error) {
-	endedByManager, err := s.wasEndedByManager(ctx, worker)
-	return s.workerLine(worker, s.computer(ctx, worker.NodeID), endedByManager), err
+	ending, err := s.endingOf(ctx, worker)
+	return s.workerLine(worker, s.computer(ctx, worker.NodeID), ending), err
 }
 
-func (s *Service) wasEndedByManager(ctx context.Context, worker store.AgentSession) (bool, error) {
+func (s *Service) endingOf(ctx context.Context, worker store.AgentSession) (string, error) {
 	if worker.State != stateStopped {
-		return false, nil
+		return "", nil
 	}
 	kind, err := s.queries.GetLastAgentCrewNote(ctx, worker.ID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return false, fmt.Errorf("read who stopped a worker: %w", err)
+		return "", fmt.Errorf("read who stopped a worker: %w", err)
 	}
-	return kind == noteEnded, nil
+	return kind, nil
 }
 
 func (s *Service) readWorker(ctx context.Context, asking seat, wanted nodelink.CrewRead) (string, error) {
@@ -174,11 +175,18 @@ func (s *Service) mayWriteTo(ctx context.Context, asking seat, worker store.Agen
 	case reachOf(worker.ApprovalPolicy) > reachOf(mostOf(asking.session)):
 		return crewRefusalError(name + " " + policyWords[worker.ApprovalPolicy] + ", which is more than you may do. Only the owner can write to it, or change that.")
 	}
-	endedByManager, err := s.wasEndedByManager(ctx, worker)
+	allowances, err := s.allowancesOf(ctx, worker.ID)
 	if err != nil {
 		return err
 	}
-	if worker.State == stateStopped && !endedByManager {
+	if allowances[worker.ID].UsedUp {
+		return crewRefusalError("The allowance that the owner gave " + name + " is used up, so only the owner can let it go on.")
+	}
+	ending, err := s.endingOf(ctx, worker)
+	if err != nil {
+		return err
+	}
+	if worker.State == stateStopped && ending != noteEnded && ending != noteAllowance {
 		return crewRefusalError("The owner stopped " + name + ", so only the owner can let it go on.")
 	}
 	return s.crewHasRoom(ctx, asking.project, *asking.project.ManagerID, isResting(worker.State))

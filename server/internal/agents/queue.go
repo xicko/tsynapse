@@ -92,7 +92,9 @@ func (s *Service) deliverQueued(ctx context.Context, session store.AgentSession,
 	if !s.isLinked(session.NodeID) || !s.hasCompared(session.NodeID) {
 		return nothingLeft, nil
 	}
-	refusal := s.pass(ctx, session, requestOf(message))
+	next := requestOf(message)
+	next.renews = message.ID == asked.message
+	refusal := s.pass(ctx, session, next)
 	switch {
 	case refusal == nil:
 		return turnBegun, s.settle(ctx, message)

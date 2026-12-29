@@ -106,6 +106,10 @@ type AgentSession struct {
 
 	WithoutChecks *AgentWithoutChecks `json:"withoutChecks,omitempty" doc:"Set while the agent runs every command and changes every file without asking, because the owner allowed it with a fingerprint. Gone with the program of the agent, at a usage limit and with another approval policy"`
 
+	Rewound []AgentRewoundPart `json:"rewound,omitempty" nullable:"false" doc:"The parts that the agent forgot because the owner went back to an earlier message, the oldest first. They can be read, but nothing goes on from them"`
+
+	Allowance *AgentAllowanceUse `json:"allowance,omitempty" doc:"How much the session may use before it stops, and how much it used. Missing without one"`
+
 	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`
 }
 
@@ -135,8 +139,9 @@ type StartAgentsInput struct {
 
 		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the prompt"`
 
-		PlanFirst bool `json:"planFirst,omitempty" doc:"The agent changes nothing before its plan is approved. Not together with read_only"`
-		AsManager bool `json:"asManager,omitempty" doc:"The session becomes the manager of its project. Without it that happens only when the project has no manager, or one that ended"`
+		PlanFirst bool            `json:"planFirst,omitempty" doc:"The agent changes nothing before its plan is approved. Not together with read_only"`
+		Allowance *AgentAllowance `json:"allowance,omitempty" doc:"How much each of the sessions may use before it stops. Without it nothing stops them but the owner and the usage limit"`
+		AsManager bool            `json:"asManager,omitempty" doc:"The session becomes the manager of its project. Without it that happens only when the project has no manager, or one that ended"`
 	}
 }
 
@@ -325,6 +330,8 @@ func (s *Service) Register(parent huma.API, sockets chi.Router) {
 	s.registerTakeBack(api)
 	s.registerRewind(api)
 	s.registerLoops(api)
+	s.registerGoal(api)
+	s.registerAllowance(api)
 	s.registerUnfinished(api)
 	s.registerPush(api)
 	s.registerForks(api)

@@ -141,6 +141,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.showWork(ctx) })
 	group.Go(func() { s.keepPlaced(ctx) })
 	group.Go(func() { s.keepTokensCounted(ctx) })
+	group.Go(func() { s.keepAllowances(ctx) })
 	group.Go(func() { s.keepCleared(ctx) })
 	group.Go(func() { s.keepCaring(ctx, "merge pull requests that are ready", s.mergesMoved, s.mergeWhatIsReady) })
 	group.Go(func() { s.keepCaring(ctx, "repair pull requests", s.repairsMoved, s.repairWhatNeedsIt) })

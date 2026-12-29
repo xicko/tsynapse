@@ -47,6 +47,16 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
 - **A loop stays with its session** when somebody continues from one of its answers in a new session. Claude Code copies its timers into the new conversation, so the new session starts with them as stopped ones.
 
+### An allowance
+
+An allowance says how much a session may use before it stops: tokens, minutes of work, or both. It is set at the start or later (`agents/session_allowance.go`), and only the hub knows it. So it works the same for both agents and with every version of a node.
+
+- **Tokens count without what was read again from the cache,** like the number that the app shows. The node tells them once a minute, so a session can use about a minute more than its allowance.
+- **Time counts while the agent works.** Every 30 seconds the hub adds to each session that works. Waiting for the owner or for a usage limit does not count, and neither does a computer that is offline or paused.
+- **When it is used up, the hub stops the session** like the owner would, with its background work and its loops. The session and a push message say why. Messages that wait for the end of the turn are kept.
+- **Only a message of the owner continues it,** also one that the owner scheduled. The allowance then begins again. A manager, a loop, a queued message and the continuation after a restart are refused.
+- **An agent that takes over at a usage limit gets what is left.** The workers of a manager do not count, each has an allowance of its own or none.
+
 ### The suggested message
 
 Some seconds after an answer, Claude Code can suggest the next message of the owner in one line. The node enables this only if the switch in Settings > Agents is on and the installed version supports it. When the switch is turned off, the hub deletes the current suggestions and notifies running agents. Claude Code marks that request as internal, so a process that rejects it or keeps suggesting is stopped when it is idle, and the next message starts it again.

@@ -427,6 +427,65 @@
         ],
         "type": "object"
       },
+      "AgentAllowance": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "description": "The session stops after this many minutes of work. Time in which it waits for the owner or for a usage limit, or in which its computer is offline, does not count",
+            "format": "int64",
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tokens": {
+            "description": "The session stops after this many tokens. Those that were read again from the cache do not count. They are counted about once a minute, so it can use a little more",
+            "format": "int64",
+            "maximum": 1000000000000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AgentAllowanceUse": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "description": "The session stops after this many minutes of work. Time in which it waits for the owner or for a usage limit, or in which its computer is offline, does not count",
+            "format": "int64",
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tokens": {
+            "description": "The session stops after this many tokens. Those that were read again from the cache do not count. They are counted about once a minute, so it can use a little more",
+            "format": "int64",
+            "maximum": 1000000000000,
+            "minimum": 1000,
+            "type": "integer"
+          },
+          "usedTokens": {
+            "description": "Since the allowance was set or began again",
+            "format": "int64",
+            "type": "integer"
+          },
+          "usedUp": {
+            "description": "The session continues only with a message of the owner, and the allowance then begins again",
+            "type": "boolean"
+          },
+          "workedMinutes": {
+            "description": "Since the allowance was set or began again",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedTokens",
+          "workedMinutes",
+          "usedUp"
+        ],
+        "type": "object"
+      },
       "AgentAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -3922,6 +3981,10 @@
       "AgentSession": {
         "additionalProperties": false,
         "properties": {
+          "allowance": {
+            "$ref": "#/components/schemas/AgentAllowanceUse",
+            "description": "How much the session may use before it stops, and how much it used. Missing without one"
+          },
           "approvalPolicy": {
             "description": "With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide",
             "enum": [
@@ -5238,7 +5301,8 @@
               "paused",
               "limit",
               "unanswered",
-              "ended"
+              "ended",
+              "allowance"
             ],
             "type": "string"
           },
@@ -13794,6 +13858,10 @@
       "StartAgentsInputBody": {
         "additionalProperties": false,
         "properties": {
+          "allowance": {
+            "$ref": "#/components/schemas/AgentAllowance",
+            "description": "How much each of the sessions may use before it stops. Without it nothing stops them but the owner and the usage limit"
+          },
           "approvalPolicy": {
             "description": "Without it each session gets what the settings say for its node or its agent, and ask if they say nothing",
             "enum": [
@@ -19298,6 +19366,91 @@
           }
         },
         "summary": "Rename, pin or archive an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/allowance": {
+      "delete": {
+        "operationId": "remove-agent-allowance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a session work without an allowance",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "set-agent-allowance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentAllowance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Set how much a session may use from now on before it stops, in tokens, in minutes of work, or both",
         "tags": [
           "agents"
         ]

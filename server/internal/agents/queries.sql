@@ -1780,3 +1780,53 @@ ORDER BY artifact.id DESC;
 
 -- name: NoteReminderOfAgentArtifacts :exec
 UPDATE agent_artifacts SET reminded_at = sqlc.arg('now') WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: SetAgentAllowance :exec
+INSERT INTO agent_session_allowances (session_id, tokens, minutes, tokens_before)
+SELECT sqlc.arg('session_id')::uuid, sqlc.narg('tokens')::bigint, sqlc.narg('minutes')::bigint, COALESCE(sum(input + cache_write + output), 0)::bigint
+FROM agent_tokens
+WHERE agent_tokens.session_id = sqlc.arg('session_id')::uuid
+ON CONFLICT (session_id) DO UPDATE SET
+    tokens = excluded.tokens,
+    minutes = excluded.minutes,
+    tokens_before = excluded.tokens_before,
+    worked_seconds = 0;
+
+-- name: RenewAgentAllowance :exec
+UPDATE agent_session_allowances AS allowance
+SET worked_seconds = 0,
+    tokens_before = (SELECT COALESCE(sum(used.input + used.cache_write + used.output), 0)::bigint FROM agent_tokens AS used WHERE used.session_id = allowance.session_id)
+WHERE allowance.session_id = $1;
+
+-- name: InheritAgentAllowance :exec
+INSERT INTO agent_session_allowances (session_id, tokens, minutes, tokens_before, worked_seconds)
+SELECT sqlc.arg('heir_id')::uuid, before.tokens, before.minutes,
+    before.tokens_before - (SELECT COALESCE(sum(used.input + used.cache_write + used.output), 0)::bigint FROM agent_tokens AS used WHERE used.session_id = before.session_id),
+    before.worked_seconds
+FROM agent_session_allowances AS before
+WHERE before.session_id = sqlc.arg('session_id')::uuid;
+
+-- name: RemoveAgentAllowance :exec
+DELETE FROM agent_session_allowances WHERE session_id = $1;
+
+-- name: ListAgentAllowances :many
+SELECT
+    allowance.session_id,
+    allowance.tokens,
+    allowance.minutes,
+    allowance.worked_seconds,
+    GREATEST(0, (SELECT COALESCE(sum(used.input + used.cache_write + used.output), 0) FROM agent_tokens AS used WHERE used.session_id = allowance.session_id) - allowance.tokens_before)::bigint AS used_tokens
+FROM agent_session_allowances AS allowance
+WHERE allowance.session_id = ANY(sqlc.arg('session_ids')::uuid[]);
+
+-- name: ListAgentSessionsOnAllowance :many
+SELECT sqlc.embed(session)
+FROM agent_sessions AS session
+JOIN agent_session_allowances AS allowance ON allowance.session_id = session.id
+WHERE session.state IN ('starting', 'working', 'waiting') OR (session.state = 'idle' AND (session.background > 0 OR session.helpers > 0))
+ORDER BY session.id;
+
+-- name: AddWorkToAgentAllowances :exec
+UPDATE agent_session_allowances
+SET worked_seconds = worked_seconds + sqlc.arg('seconds')::bigint
+WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[]);

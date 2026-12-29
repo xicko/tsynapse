@@ -27,6 +27,8 @@ var titles = map[string]wording.Text{
 	"agent.answer":                       wording.Say("Answer a question of an agent"),
 	"agent.approval_rule.remove":         wording.Say("No longer always allow a command"),
 	"agent.approve_plan":                 wording.Say("Approve the plan of an agent"),
+	"agent.allowance":                    wording.Say("Set the allowance of a session"),
+	"agent.allowance.remove":             wording.Say("Remove the allowance of a session"),
 	"agent.artifact.save":                wording.Say("Save what an agent made to Files"),
 	"agent.crew.limit":                   wording.Say("Change the limit for the agents of a project"),
 	"agent.delete":                       wording.Say("Delete a session"),

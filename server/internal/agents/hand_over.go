@@ -217,6 +217,9 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("store the session of the next agent: %w", err)
 	}
+	if err := c.queries.InheritAgentAllowance(ctx, store.InheritAgentAllowanceParams{HeirID: id, SessionID: c.session.ID}); err != nil {
+		return store.AgentSession{}, fmt.Errorf("give the next agent what is left of the allowance: %w", err)
+	}
 	chainID := c.session.ID
 	if c.session.ChainID != nil {
 		chainID = *c.session.ChainID

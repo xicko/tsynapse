@@ -99,7 +99,7 @@ func (s *Service) named(worker store.AgentSession, computer string) string {
 	return fmt.Sprintf("%s (%s) on %s", calledIn(worker), handleOf(worker), computer)
 }
 
-func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string {
+func (s *Service) doing(worker store.AgentSession, ending string) string {
 	since := roughly(s.now().Sub(worker.UpdatedAt)).String()
 	switch {
 	case isUnlaunched(worker):
@@ -122,15 +122,17 @@ func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string
 		return fmt.Sprintf("ended its turn %s ago", since)
 	case worker.State == stateFailed:
 		return fmt.Sprintf("failed %s ago: %s", since, shorten.Line(worker.Failure, detailLimit))
-	case stoppedByManager:
+	case ending == noteEnded:
 		return "was stopped by you " + since + " ago"
+	case ending == noteAllowance:
+		return "was stopped " + since + " ago, because the allowance that the owner gave it is used up"
 	default:
 		return fmt.Sprintf("was stopped by the owner %s ago", since)
 	}
 }
 
-func (s *Service) workerLine(worker store.AgentSession, computer string, stoppedByManager bool) string {
-	parts := []string{s.named(worker, computer) + ", " + nameOf(worker.Provider) + ": " + s.doing(worker, stoppedByManager)}
+func (s *Service) workerLine(worker store.AgentSession, computer, ending string) string {
+	parts := []string{s.named(worker, computer) + ", " + nameOf(worker.Provider) + ": " + s.doing(worker, ending)}
 	switch {
 	case worker.WorktreeRemoved:
 		parts = append(parts, "its worktree was removed, so it cannot go on")

@@ -29,6 +29,7 @@ const states: Readonly<Record<Told['kind'], string>> = {
   limit: t`Reached its usage limit`,
   unanswered: t`Stopped its turn, because you did not answer`,
   ended: t`Ended its turn`,
+  allowance: t`Stopped, its allowance is used up`,
 };
 
 function asSentence(text: string): string {

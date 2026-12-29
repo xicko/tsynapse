@@ -156,11 +156,15 @@ func isCountable(used nodelink.AgentTokens) bool {
 }
 
 func (s *Service) tokensOf(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]AgentTokens, error) {
+	return s.sumTokens(ctx, sessionIDsOf(rows))
+}
+
+func sessionIDsOf(rows []store.AgentSession) []uuid.UUID {
 	ids := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
 		ids = append(ids, row.ID)
 	}
-	return s.sumTokens(ctx, ids)
+	return ids
 }
 
 func (s *Service) sumTokens(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]AgentTokens, error) {

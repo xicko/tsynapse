@@ -49,6 +49,8 @@ func (c *change) newsKind() string {
 	switch {
 	case c.byManager:
 		return noteEnded
+	case c.byAllowance:
+		return noteAllowance
 	case c.outcome.unanswered != "":
 		return noteUnanswered
 	case c.outcome.text == finishedOutcome:
@@ -106,10 +108,12 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 		name += newsFailed + shorten.Line(note.Body, detailLimit) + "."
 	case noteStopped:
 		return name + newsStopped, nil
+	case noteAllowance:
+		return name + newsAllowance, nil
 	case notePaused:
 		return newsPaused + name + newsRests, nil
 	case noteLimit:
-		return name + newsLimit + s.doing(worker, false) + ".", nil
+		return name + newsLimit + s.doing(worker, "") + ".", nil
 	case noteUnanswered:
 		name += newsUnanswered
 	default:
@@ -220,7 +224,7 @@ func (s *Service) tellManager(ctx context.Context, sessionID uuid.UUID) error {
 		return err
 	}
 	refusal := s.pass(ctx, session, request{text: text, messageID: newsID(told)})
-	if refusal != nil && (isAway(refusal) || mayWorkLater(refusal)) {
+	if refusal != nil && (isAway(refusal) || mayWorkLater(refusal) || errors.Is(refusal, errAllowanceUsed)) {
 		return nil
 	}
 	if refusal != nil {

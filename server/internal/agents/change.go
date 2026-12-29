@@ -42,7 +42,8 @@ type change struct {
 	left      bool
 	helpers   helperWork
 
-	maySuggest bool
+	maySuggest  bool
+	byAllowance bool
 }
 
 func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {

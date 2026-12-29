@@ -16512,6 +16512,10 @@ msgstr "Дараалан 3 удаа амжилтгүй болсон тул зо�
 msgid "Stopped, because nobody answered"
 msgstr "Хэн ч хариулаагүй тул зогссон"
 
+#: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
+msgid "Stopped, its allowance is used up"
+msgstr "Төсөв нь дууссан тул зогссон"
+
 #: apps/mobile/src/features/agents/session-state.tsx
 msgid "Stopped, nobody answered"
 msgstr "Зогссон, хэн ч хариулаагүй"

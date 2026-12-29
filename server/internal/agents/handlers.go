@@ -75,7 +75,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 	if err := checkTargets(input.Body.Targets, input.Body.AsManager); err != nil {
 		return nil, err
 	}
-	sessions, err := s.start(ctx, order{
+	wanted := order{
 		caller:  caller,
 		prompt:  prompt,
 		title:   input.Body.Title,
@@ -86,7 +86,14 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		attachments: attachments,
 		planFirst:   input.Body.PlanFirst,
 		asManager:   input.Body.AsManager,
-	})
+	}
+	if input.Body.Allowance != nil {
+		if input.Body.Allowance.isEmpty() {
+			return nil, errEmptyAllowance
+		}
+		wanted.allowance = *input.Body.Allowance
+	}
+	sessions, err := s.start(ctx, wanted)
 	s.noteStart(ctx, sessions...)
 	if err != nil {
 		return nil, problem(err)

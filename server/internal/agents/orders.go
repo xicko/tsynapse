@@ -28,6 +28,7 @@ type order struct {
 	planFirst   bool
 	asManager   bool
 	begunBy     string
+	allowance   AgentAllowance
 	runID       *uuid.UUID
 	manager     *uuid.UUID
 	fork        forkOrder

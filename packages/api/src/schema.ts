@@ -1045,6 +1045,24 @@ export interface paths {
     readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/allowance': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Set how much a session may use from now on before it stops, in tokens, in minutes of work, or both */
+    readonly put: operations['set-agent-allowance'];
+    readonly post?: never;
+    /** Let a session work without an allowance */
+    readonly delete: operations['remove-agent-allowance'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/artifacts': {
     readonly parameters: {
       readonly query?: never;
@@ -4736,6 +4754,42 @@ export interface components {
       /** @description True when tsynapse on that computer is too old to ask */
       readonly outdated?: boolean;
     };
+    readonly AgentAllowance: {
+      /**
+       * Format: int64
+       * @description The session stops after this many minutes of work. Time in which it waits for the owner or for a usage limit, or in which its computer is offline, does not count
+       */
+      readonly minutes?: number;
+      /**
+       * Format: int64
+       * @description The session stops after this many tokens. Those that were read again from the cache do not count. They are counted about once a minute, so it can use a little more
+       */
+      readonly tokens?: number;
+    };
+    readonly AgentAllowanceUse: {
+      /**
+       * Format: int64
+       * @description The session stops after this many minutes of work. Time in which it waits for the owner or for a usage limit, or in which its computer is offline, does not count
+       */
+      readonly minutes?: number;
+      /**
+       * Format: int64
+       * @description The session stops after this many tokens. Those that were read again from the cache do not count. They are counted about once a minute, so it can use a little more
+       */
+      readonly tokens?: number;
+      /**
+       * Format: int64
+       * @description Since the allowance was set or began again
+       */
+      readonly usedTokens: number;
+      /** @description The session continues only with a message of the owner, and the allowance then begins again */
+      readonly usedUp: boolean;
+      /**
+       * Format: int64
+       * @description Since the allowance was set or began again
+       */
+      readonly workedMinutes: number;
+    };
     readonly AgentAnswer: {
       /** @description The ids of uploaded pictures and files that belong to this answer, at most 20 for all answers together. They may go with a choice, with a text or alone. The event of the answer describes them */
       readonly attachments?: readonly string[];
@@ -6283,6 +6337,8 @@ export interface components {
       readonly session: components['schemas']['AgentSession'];
     };
     readonly AgentSession: {
+      /** @description How much the session may use before it stops, and how much it used. Missing without one */
+      readonly allowance?: components['schemas']['AgentAllowanceUse'];
       /**
        * @description With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide
        * @enum {string}
@@ -6904,7 +6960,15 @@ export interface components {
        * @description What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event
        * @enum {string}
        */
-      readonly kind: 'message' | 'failed' | 'stopped' | 'paused' | 'limit' | 'unanswered' | 'ended';
+      readonly kind:
+        | 'message'
+        | 'failed'
+        | 'stopped'
+        | 'paused'
+        | 'limit'
+        | 'unanswered'
+        | 'ended'
+        | 'allowance';
       /**
        * Format: int64
        * @description How many entries for the owner were open
@@ -10297,6 +10361,8 @@ export interface components {
       readonly items: readonly components['schemas']['SoughtComputer'][];
     };
     readonly StartAgentsInputBody: {
+      /** @description How much each of the sessions may use before it stops. Without it nothing stops them but the owner and the usage limit */
+      readonly allowance?: components['schemas']['AgentAllowance'];
       /**
        * @description Without it each session gets what the settings say for its node or its agent, and ask if they say nothing
        * @enum {string}
@@ -11004,6 +11070,8 @@ export type AgentAccountLimit = components['schemas']['AgentAccountLimit'];
 export type AgentAccountList = components['schemas']['AgentAccountList'];
 export type AgentAccountPlace = components['schemas']['AgentAccountPlace'];
 export type AgentAccountProblem = components['schemas']['AgentAccountProblem'];
+export type AgentAllowance = components['schemas']['AgentAllowance'];
+export type AgentAllowanceUse = components['schemas']['AgentAllowanceUse'];
 export type AgentAnswer = components['schemas']['AgentAnswer'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentApprovalCommand = components['schemas']['AgentApprovalCommand'];
@@ -13791,6 +13859,70 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentSession'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'set-agent-allowance': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AgentAllowance'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-agent-allowance': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

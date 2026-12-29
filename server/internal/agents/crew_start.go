@@ -179,7 +179,7 @@ func (s *Service) saidOfStart(ctx context.Context, computer crewComputer, id uui
 		}
 		return "", crewRefusalError("The worker did not start: " + shorten.Line(worker.Failure, detailLimit) + ".")
 	}
-	said := s.named(worker, computer.name) + " " + s.doing(worker, false) + "."
+	said := s.named(worker, computer.name) + " " + s.doing(worker, "") + "."
 	if worker.WorktreeBranch != "" {
 		said += " It has a worktree from " + worker.WorktreeFrom + " on the new branch " + worker.WorktreeBranch + "."
 	}

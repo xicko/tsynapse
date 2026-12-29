@@ -38,6 +38,22 @@ func (q *Queries) AddAgentCrewNote(ctx context.Context, arg AddAgentCrewNotePara
 	return err
 }
 
+const addWorkToAgentAllowances = `-- name: AddWorkToAgentAllowances :exec
+UPDATE agent_session_allowances
+SET worked_seconds = worked_seconds + $1::bigint
+WHERE session_id = ANY($2::uuid[])
+`
+
+type AddWorkToAgentAllowancesParams struct {
+	Seconds    int64
+	SessionIds []uuid.UUID
+}
+
+func (q *Queries) AddWorkToAgentAllowances(ctx context.Context, arg AddWorkToAgentAllowancesParams) error {
+	_, err := q.db.Exec(ctx, addWorkToAgentAllowances, arg.Seconds, arg.SessionIds)
+	return err
+}
+
 const allowGitHubChanges = `-- name: AllowGitHubChanges :exec
 INSERT INTO agent_github_changes (node_id, allowed_at) VALUES ($1, $2) ON CONFLICT DO NOTHING
 `
@@ -2572,6 +2588,25 @@ func (q *Queries) HoldAgentMessage(ctx context.Context, arg HoldAgentMessagePara
 	return i, err
 }
 
+const inheritAgentAllowance = `-- name: InheritAgentAllowance :exec
+INSERT INTO agent_session_allowances (session_id, tokens, minutes, tokens_before, worked_seconds)
+SELECT $1::uuid, before.tokens, before.minutes,
+    before.tokens_before - (SELECT COALESCE(sum(used.input + used.cache_write + used.output), 0)::bigint FROM agent_tokens AS used WHERE used.session_id = before.session_id),
+    before.worked_seconds
+FROM agent_session_allowances AS before
+WHERE before.session_id = $2::uuid
+`
+
+type InheritAgentAllowanceParams struct {
+	HeirID    uuid.UUID
+	SessionID uuid.UUID
+}
+
+func (q *Queries) InheritAgentAllowance(ctx context.Context, arg InheritAgentAllowanceParams) error {
+	_, err := q.db.Exec(ctx, inheritAgentAllowance, arg.HeirID, arg.SessionID)
+	return err
+}
+
 const isAddressInAnswer = `-- name: IsAddressInAnswer :one
 SELECT (count(*) > 0)::boolean AS is_named
 FROM (
@@ -3096,6 +3131,51 @@ func (q *Queries) LinkAgentHeir(ctx context.Context, arg LinkAgentHeirParams) (A
 		&i.StoppedLoops,
 	)
 	return i, err
+}
+
+const listAgentAllowances = `-- name: ListAgentAllowances :many
+SELECT
+    allowance.session_id,
+    allowance.tokens,
+    allowance.minutes,
+    allowance.worked_seconds,
+    GREATEST(0, (SELECT COALESCE(sum(used.input + used.cache_write + used.output), 0) FROM agent_tokens AS used WHERE used.session_id = allowance.session_id) - allowance.tokens_before)::bigint AS used_tokens
+FROM agent_session_allowances AS allowance
+WHERE allowance.session_id = ANY($1::uuid[])
+`
+
+type ListAgentAllowancesRow struct {
+	SessionID     uuid.UUID
+	Tokens        *int64
+	Minutes       *int64
+	WorkedSeconds int64
+	UsedTokens    int64
+}
+
+func (q *Queries) ListAgentAllowances(ctx context.Context, sessionIds []uuid.UUID) ([]ListAgentAllowancesRow, error) {
+	rows, err := q.db.Query(ctx, listAgentAllowances, sessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentAllowancesRow{}
+	for rows.Next() {
+		var i ListAgentAllowancesRow
+		if err := rows.Scan(
+			&i.SessionID,
+			&i.Tokens,
+			&i.Minutes,
+			&i.WorkedSeconds,
+			&i.UsedTokens,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAgentApprovalRules = `-- name: ListAgentApprovalRules :many
@@ -4861,6 +4941,124 @@ func (q *Queries) ListAgentSessionsInFolders(ctx context.Context, arg ListAgentS
 			&i.Rewound,
 			&i.Loops,
 			&i.StoppedLoops,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentSessionsOnAllowance = `-- name: ListAgentSessionsOnAllowance :many
+SELECT session.id, session.group_id, session.node_id, session.provider, session.directory, session.title, session.prompt, session.model, session.approval_policy, session.state, session.resume_token, session.failure, session.created_by, session.created_at, session.updated_at, session.ended_at, session.run, session.node_instance, session.node_event, session.last_sequence, session.agent_idle, session.unanswered, session.last_tool, session.quiet_since, session.told_quiet, session.told_away, session.request_key, session.position, session.pinned, session.removed_through, session.continues, session.continue_at, session.continue_told, session.background, session.is_question, session.attachments, session.plan, session.worktree_from, session.worktree_directory, session.worktree_branch, session.worktree_removed, session.effort, session.begun_model, session.begun_effort, session.begun_policy, session.settings_event, session.room_used, session.room_size, session.running_model, session.running_effort, session.queue_held, session.archived, session.tasks, session.seen_through, session.running_policy, session.without_auto, session.begun_by, session.hands_over, session.handed_from, session.handed_for, session.chain_id, session.helpers, session.helpers_revision, session.project_id, session.project_chosen, session.is_worker, session.forked_from, session.forked_at, session.tokens_counted_at, session.asked_login, session.asked_tags, session.opinion_of, session.opinion_at, session.opinion_on, session.conversation_from, session.title_by, session.suggested_message, session.shortened_through, session.rewound, session.without_checks_since, session.checks_event, session.loops, session.stopped_loops, session.opinion_changes, session.goal
+FROM agent_sessions AS session
+JOIN agent_session_allowances AS allowance ON allowance.session_id = session.id
+WHERE session.state IN ('starting', 'working', 'waiting') OR (session.state = 'idle' AND (session.background > 0 OR session.helpers > 0))
+ORDER BY session.id
+`
+
+type ListAgentSessionsOnAllowanceRow struct {
+	AgentSession AgentSession
+}
+
+func (q *Queries) ListAgentSessionsOnAllowance(ctx context.Context) ([]ListAgentSessionsOnAllowanceRow, error) {
+	rows, err := q.db.Query(ctx, listAgentSessionsOnAllowance)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentSessionsOnAllowanceRow{}
+	for rows.Next() {
+		var i ListAgentSessionsOnAllowanceRow
+		if err := rows.Scan(
+			&i.AgentSession.ID,
+			&i.AgentSession.GroupID,
+			&i.AgentSession.NodeID,
+			&i.AgentSession.Provider,
+			&i.AgentSession.Directory,
+			&i.AgentSession.Title,
+			&i.AgentSession.Prompt,
+			&i.AgentSession.Model,
+			&i.AgentSession.ApprovalPolicy,
+			&i.AgentSession.State,
+			&i.AgentSession.ResumeToken,
+			&i.AgentSession.Failure,
+			&i.AgentSession.CreatedBy,
+			&i.AgentSession.CreatedAt,
+			&i.AgentSession.UpdatedAt,
+			&i.AgentSession.EndedAt,
+			&i.AgentSession.Run,
+			&i.AgentSession.NodeInstance,
+			&i.AgentSession.NodeEvent,
+			&i.AgentSession.LastSequence,
+			&i.AgentSession.AgentIdle,
+			&i.AgentSession.Unanswered,
+			&i.AgentSession.LastTool,
+			&i.AgentSession.QuietSince,
+			&i.AgentSession.ToldQuiet,
+			&i.AgentSession.ToldAway,
+			&i.AgentSession.RequestKey,
+			&i.AgentSession.Position,
+			&i.AgentSession.Pinned,
+			&i.AgentSession.RemovedThrough,
+			&i.AgentSession.Continues,
+			&i.AgentSession.ContinueAt,
+			&i.AgentSession.ContinueTold,
+			&i.AgentSession.Background,
+			&i.AgentSession.IsQuestion,
+			&i.AgentSession.Attachments,
+			&i.AgentSession.Plan,
+			&i.AgentSession.WorktreeFrom,
+			&i.AgentSession.WorktreeDirectory,
+			&i.AgentSession.WorktreeBranch,
+			&i.AgentSession.WorktreeRemoved,
+			&i.AgentSession.Effort,
+			&i.AgentSession.BegunModel,
+			&i.AgentSession.BegunEffort,
+			&i.AgentSession.BegunPolicy,
+			&i.AgentSession.SettingsEvent,
+			&i.AgentSession.RoomUsed,
+			&i.AgentSession.RoomSize,
+			&i.AgentSession.RunningModel,
+			&i.AgentSession.RunningEffort,
+			&i.AgentSession.QueueHeld,
+			&i.AgentSession.Archived,
+			&i.AgentSession.Tasks,
+			&i.AgentSession.SeenThrough,
+			&i.AgentSession.RunningPolicy,
+			&i.AgentSession.WithoutAuto,
+			&i.AgentSession.BegunBy,
+			&i.AgentSession.HandsOver,
+			&i.AgentSession.HandedFrom,
+			&i.AgentSession.HandedFor,
+			&i.AgentSession.ChainID,
+			&i.AgentSession.Helpers,
+			&i.AgentSession.HelpersRevision,
+			&i.AgentSession.ProjectID,
+			&i.AgentSession.ProjectChosen,
+			&i.AgentSession.IsWorker,
+			&i.AgentSession.ForkedFrom,
+			&i.AgentSession.ForkedAt,
+			&i.AgentSession.TokensCountedAt,
+			&i.AgentSession.AskedLogin,
+			&i.AgentSession.AskedTags,
+			&i.AgentSession.OpinionOf,
+			&i.AgentSession.OpinionAt,
+			&i.AgentSession.OpinionOn,
+			&i.AgentSession.ConversationFrom,
+			&i.AgentSession.TitleBy,
+			&i.AgentSession.SuggestedMessage,
+			&i.AgentSession.ShortenedThrough,
+			&i.AgentSession.Rewound,
+			&i.AgentSession.WithoutChecksSince,
+			&i.AgentSession.ChecksEvent,
+			&i.AgentSession.Loops,
+			&i.AgentSession.StoppedLoops,
+			&i.AgentSession.OpinionChanges,
+			&i.AgentSession.Goal,
 		); err != nil {
 			return nil, err
 		}
@@ -8243,6 +8441,15 @@ func (q *Queries) RemindOfAgentApproval(ctx context.Context, arg RemindOfAgentAp
 	return i, err
 }
 
+const removeAgentAllowance = `-- name: RemoveAgentAllowance :exec
+DELETE FROM agent_session_allowances WHERE session_id = $1
+`
+
+func (q *Queries) RemoveAgentAllowance(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeAgentAllowance, sessionID)
+	return err
+}
+
 const removeAgentApprovalRule = `-- name: RemoveAgentApprovalRule :execrows
 DELETE FROM agent_approval_rules WHERE id = $1
 `
@@ -8449,6 +8656,18 @@ func (q *Queries) RemoveOpenAgentTodos(ctx context.Context, ids []uuid.UUID) (in
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const renewAgentAllowance = `-- name: RenewAgentAllowance :exec
+UPDATE agent_session_allowances AS allowance
+SET worked_seconds = 0,
+    tokens_before = (SELECT COALESCE(sum(used.input + used.cache_write + used.output), 0)::bigint FROM agent_tokens AS used WHERE used.session_id = allowance.session_id)
+WHERE allowance.session_id = $1
+`
+
+func (q *Queries) RenewAgentAllowance(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, renewAgentAllowance, sessionID)
+	return err
 }
 
 const repairAgentPullByItself = `-- name: RepairAgentPullByItself :exec
@@ -9149,6 +9368,29 @@ func (q *Queries) SendAgentMessageNow(ctx context.Context, arg SendAgentMessageN
 		&i.EditedUntil,
 	)
 	return i, err
+}
+
+const setAgentAllowance = `-- name: SetAgentAllowance :exec
+INSERT INTO agent_session_allowances (session_id, tokens, minutes, tokens_before)
+SELECT $1::uuid, $2::bigint, $3::bigint, COALESCE(sum(input + cache_write + output), 0)::bigint
+FROM agent_tokens
+WHERE agent_tokens.session_id = $1::uuid
+ON CONFLICT (session_id) DO UPDATE SET
+    tokens = excluded.tokens,
+    minutes = excluded.minutes,
+    tokens_before = excluded.tokens_before,
+    worked_seconds = 0
+`
+
+type SetAgentAllowanceParams struct {
+	SessionID uuid.UUID
+	Tokens    *int64
+	Minutes   *int64
+}
+
+func (q *Queries) SetAgentAllowance(ctx context.Context, arg SetAgentAllowanceParams) error {
+	_, err := q.db.Exec(ctx, setAgentAllowance, arg.SessionID, arg.Tokens, arg.Minutes)
+	return err
 }
 
 const setAgentArtifactApart = `-- name: SetAgentArtifactApart :exec

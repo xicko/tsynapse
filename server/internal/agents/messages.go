@@ -210,7 +210,9 @@ func (s *Service) deliverNext(ctx context.Context, sessionID uuid.UUID, asked ex
 	if !s.isLinked(session.NodeID) || !s.hasCompared(session.NodeID) {
 		return nothingLeft, nil
 	}
-	refusal := s.pass(ctx, session, requestOf(message))
+	now := requestOf(message)
+	now.renews = true
+	refusal := s.pass(ctx, session, now)
 	switch {
 	case refusal == nil:
 		return mayGoOn, s.settle(ctx, message)

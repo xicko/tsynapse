@@ -22,7 +22,6 @@ import (
 const (
 	startAction   = "agent.start"
 	messageAction = "agent.message"
-	stopAction    = "agent.stop"
 
 	titleLimit = 200
 )
@@ -48,6 +47,7 @@ type request struct {
 	fork        *nodelink.AgentFork
 	settles     *settledTodo
 	question    bool
+	renews      bool
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
@@ -150,6 +150,11 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 			}
 			if err := s.noteScheduled(ctx, queries, order.runID, id, resultWorking); err != nil {
 				return err
+			}
+			if !order.allowance.isEmpty() {
+				if err := order.allowance.set(ctx, queries, id); err != nil {
+					return err
+				}
 			}
 			if session, err = made.begin(ctx, session, siteOf(sites, session), order); err != nil {
 				return err
@@ -332,7 +337,7 @@ func mayHaveStarted(err error) bool {
 func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
-	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
+	case errors.Is(err, errAllowanceUsed), errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions), errors.Is(err, errNothingToJudge):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
@@ -362,6 +367,7 @@ func (s *Service) send(ctx context.Context, caller identity.Caller, sessionID uu
 		return err
 	}
 	ctx = context.WithoutCancel(ctx)
+	asked.renews = true
 	if err := s.pass(ctx, session, asked); err != nil {
 		return clientError(err)
 	}
@@ -369,6 +375,9 @@ func (s *Service) send(ctx context.Context, caller identity.Caller, sessionID uu
 }
 
 func (s *Service) pass(ctx context.Context, session store.AgentSession, asked request) error {
+	if err := s.spendOn(ctx, session.ID, asked); err != nil {
+		return err
+	}
 	asked, err := s.carry(ctx, asked)
 	if err != nil {
 		return err
@@ -465,64 +474,6 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 		made.session.Unanswered = before.Unanswered
 		made.session.EndedAt = before.EndedAt
 		made.session.Continues, made.session.ContinueAt, made.session.ContinueTold = before.Continues, before.ContinueAt, before.ContinueTold
-		return nil
-	})
-	return err
-}
-
-type halt struct {
-	detail    string
-	deviceID  string
-	byManager bool
-	rests     bool
-}
-
-func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uuid.UUID) error {
-	return s.endSession(ctx, sessionID, halt{detail: fmt.Sprintf("stopped from %s", core.CallerName(ctx, s.devices, caller)), deviceID: caller.DeviceID})
-}
-
-func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted halt) error {
-	ctx = context.WithoutCancel(ctx)
-	session, ended, err := s.markEnded(ctx, sessionID, wanted)
-	if err != nil {
-		return err
-	}
-	if ended && !s.stopRun(ctx, session) {
-		return s.warnUnconfirmed(ctx, sessionID)
-	}
-	return nil
-}
-
-func (s *Service) markEnded(ctx context.Context, sessionID uuid.UUID, wanted halt) (session store.AgentSession, ended bool, err error) {
-	session, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
-		if !goesOnByItself(made.session) {
-			return nil
-		}
-		ended = isActive(made.session.State)
-		if err := made.queries.DropWaitingAgentMessages(ctx, sessionID); err != nil {
-			return fmt.Errorf("drop waiting agent messages: %w", err)
-		}
-		err := made.end(ctx, stateStopped, wanted.detail)
-		made.outcome.deviceID, made.byManager = wanted.deviceID, wanted.byManager
-		if wanted.rests {
-			made.outcome = outcome{}
-		}
-		return err
-	})
-	if err != nil {
-		return session, false, err
-	}
-	s.announceTodos(sessionID)
-	return session, ended, nil
-}
-
-func (s *Service) warnUnconfirmed(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := s.change(ctx, sessionID, func(_ context.Context, made *change) error {
-		made.add(store.CreateAgentEventsParams{
-			Kind: kindError,
-			Body: "the computer did not confirm the stop, so the agent may still run there. It is stopped when the computer connects again",
-			At:   made.now,
-		})
 		return nil
 	})
 	return err
