@@ -13,6 +13,7 @@ import (
 const (
 	onlyPhoneApproves   = "only your phone or tablet can approve this"
 	noPersonApproves    = "only a person can approve this, and this device has no owner"
+	othersPhoneApproves = "only a phone or tablet can approve this. Open tsynapse once on yours"
 	testPhoneApprovesNo = "this phone is for tests by agents, so an agent could approve this in your place. Turn that off first, or use another phone"
 )
 
@@ -24,7 +25,7 @@ type Approver struct {
 type Approvers struct {
 	MayApprove bool   `json:"mayApprove" doc:"Whether the calling device may approve what agents ask for, and what gives them or a computer more"`
 	Refusal    string `json:"refusal,omitempty" doc:"Why it may not" translate:"yes"`
-	Because    string `json:"because" enum:"phone,no-phone,setting,hub" doc:"Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone of this login used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices"`
+	Because    string `json:"because" enum:"phone,no-phone,setting,hub" doc:"Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices"`
 
 	Items []Approver `json:"items" nullable:"false" doc:"The phones and tablets of the caller that may approve, and the devices that TSYN_TRUST_FROM names"`
 }
@@ -47,11 +48,10 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 	if err != nil {
 		return Approvers{}, fmt.Errorf("list the devices that may approve: %w", err)
 	}
-	refusal := onlyPhoneApproves
-	isControlled := s.dependencies.Devices.IsControlled(caller.DeviceID)
+	refusal, hasOthersPhone := onlyPhoneApproves, false
 	for _, device := range devices {
 		isCaller := device.ID == caller.DeviceID
-		if !isCaller && (device.OwnerLogin != caller.Login || !device.UsesHub) {
+		if !isCaller && (device.OwnerLogin == "" || device.BelongsToOther || !device.UsesHub) {
 			continue
 		}
 		why, err := s.whyNotAmongApprovers(ctx, device)
@@ -61,11 +61,11 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 		if isCaller {
 			refusal = why
 		}
-		if isCaller && why == "" && isControlled {
-			refusal = controlledPhone
-			continue
-		}
-		if why == "" && (isPhone(device) || s.trust.from.areKnownByID()) {
+		switch {
+		case why != "" || !isPhone(device) && !s.trust.from.areKnownByID():
+		case !isCaller && device.OwnerLogin != caller.Login:
+			hasOthersPhone = true
+		default:
 			known.Items = append(known.Items, Approver{DeviceID: device.ID, Name: device.DisplayName()})
 		}
 	}
@@ -80,7 +80,9 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 	switch {
 	case settings.ComputersApprove:
 		known.Because, known.MayApprove = "setting", true
-	case len(known.Items) == 0:
+	case len(known.Items) == 0 && hasOthersPhone && !s.trust.from.areKnownByID():
+		known.Refusal = othersPhoneApproves
+	case len(known.Items) == 0 && !s.trust.from.areKnownByID():
 		known.Because, known.MayApprove = "no-phone", true
 	default:
 		known.Refusal = refusal

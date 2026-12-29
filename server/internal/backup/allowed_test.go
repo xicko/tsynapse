@@ -26,6 +26,7 @@ func TestARestoreAsksAgainBeforeSavedCommandsRun(t *testing.T) {
 		`INSERT INTO agent_approvals (id, session_id, tool, summary, status, created_at, expires_at, kept_answer)
 			SELECT gen_random_uuid(), '0197c0de-0000-7000-8000-0000000000aa', 'Bash', decision, 'pending', now(), now() + interval '1 day', jsonb_build_object('decision', decision)
 			FROM unnest('{allow,deny}'::text[]) AS decision`,
+		"UPDATE settings SET computers_approve = true",
 	} {
 		source.run(t, statement)
 	}
@@ -48,6 +49,7 @@ func TestARestoreAsksAgainBeforeSavedCommandsRun(t *testing.T) {
 	}
 	for question, want := range map[string][]string{
 		"SELECT name FROM jobs WHERE allowed_at IS NOT NULL":                                              {"a reminder"},
+		"SELECT id::text FROM settings WHERE computers_approve":                                           nil,
 		"SELECT line FROM agent_approval_rules WHERE off_since IS NULL":                                   nil,
 		"SELECT summary FROM agent_approvals WHERE kept_answer IS NOT NULL":                               {"deny"},
 		"SELECT restored_from::text FROM backup_settings WHERE restored_from <> '2026-12-22 09:30:00+00'": nil,

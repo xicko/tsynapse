@@ -47,6 +47,15 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 	return id, err
 }
 
+const letOnlyPhonesApprove = `-- name: LetOnlyPhonesApprove :exec
+UPDATE settings SET computers_approve = false WHERE computers_approve
+`
+
+func (q *Queries) LetOnlyPhonesApprove(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, letOnlyPhonesApprove)
+	return err
+}
+
 const listAttachmentNames = `-- name: ListAttachmentNames :many
 SELECT name FROM agent_attachments WHERE id = ANY($1::uuid[]) ORDER BY name
 `

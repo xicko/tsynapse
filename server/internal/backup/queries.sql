@@ -72,6 +72,9 @@ UPDATE agent_approval_rules SET off_since = sqlc.arg('now')::timestamptz WHERE o
 -- name: ForgetKeptApprovals :exec
 UPDATE agent_approvals SET kept_answer = NULL WHERE kept_answer ->> 'decision' = 'allow';
 
+-- name: LetOnlyPhonesApprove :exec
+UPDATE settings SET computers_approve = false WHERE computers_approve;
+
 -- name: ListTrusted :many
 SELECT nodes.name, array_agg(node_grants.capability ORDER BY node_grants.capability)::text[] AS capabilities
 FROM node_grants JOIN nodes ON nodes.id = node_grants.node_id

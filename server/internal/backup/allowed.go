@@ -23,6 +23,7 @@ func takeBack(ctx context.Context, transaction pgx.Tx, savedAt time.Time) (allow
 		func() error { allowed.Commands, err = queries.TakeBackCommands(ctx); return err },
 		func() error { allowed.Rules, err = queries.TurnOffApprovalRules(ctx, now); return err },
 		func() error { return queries.ForgetKeptApprovals(ctx) },
+		func() error { return queries.LetOnlyPhonesApprove(ctx) },
 		func() error { return queries.NoteRestore(ctx, store.NoteRestoreParams{Now: now, SavedAt: savedAt}) },
 		func() error { allowed.Computers, err = queries.ListTrusted(ctx); return err },
 		func() error { allowed.Phones, err = queries.ListPhonesOfAgents(ctx); return err },

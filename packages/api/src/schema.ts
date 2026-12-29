@@ -7416,7 +7416,7 @@ export interface components {
     };
     readonly Approvers: {
       /**
-       * @description Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone of this login used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices
+       * @description Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices
        * @enum {string}
        */
       readonly because: 'phone' | 'no-phone' | 'setting' | 'hub';
