@@ -45,16 +45,41 @@ without an account for tsynapse. push messages and coding agents are optional an
 
 ---
 
+## who it is for
+
+for you, if you have several computers and phones and build things: mobile apps above all, but also desktop apps and servers.
+
+- **one app for all your devices.** see what is online, send a file, wake a computer or open a terminal on it, from the device in your hand.
+- **the work goes on while you are out.** a long command tells you when it has finished, and a coding agent that needs an answer asks on your phone.
+- **notifications and login codes come to you.** what arrives on an Android phone in another room is also on the device that you use now.
+- **the server is your own.** there is no account and no subscription for tsynapse.
+
+you do not need it, if
+
+- you have one laptop and one phone. what their makers give you is enough, and much less work.
+- you are a team. it is made for one person, and everyone you let in can do nearly everything.
+- you do not want to use Tailscale, or have no small Linux computer that is always on. it needs both.
+
+## why it exists
+
+i had so many phones and computers that looking after them had become work of its own. nobody gave me this problem, i made it myself. so i built something for it, and this is it. if you have made the same problem for yourself, maybe it helps you too.
+
 ## what it does
 
 - **devices**: online status and battery levels. wake a computer, put it to sleep or lock it.
-- **notifications**: the notifications of your Android phone appear on your other devices, with a button to copy one-time codes. dismiss one, and it is gone everywhere.
+- **notifications**: the notifications of your Android phone appear on your other devices, with a button to copy one-time codes. Android 15 and newer hides codes until you run one command that the app shows. dismiss one, and it is gone everywhere.
 - **files**: send files from the share sheet, and whole folders from the app or a script. transfers go directly to a computer that is online, and resume after an interruption.
 - **terminals**: a shell on every computer, also from the phone. it survives a lost connection.
 - **coding agents**: run [Claude Code](https://code.claude.com) and [Codex](https://openai.com/codex/) on your own computers from anywhere. follow their work, answer their requests, review the changes and schedule prompts for the night.
 - **Android control**: see and control the screen of a phone, unlock it, open apps and run `adb` commands. no root required.
 - **and more**: a chat between your devices, a shared clipboard, folder sync, reminders, health checks, and a notification when a long command has finished.
 - **maintenance**: nightly backups, copies of them on another computer if you choose one, signed updates, and a list of problems that need your attention.
+
+### coding agents
+
+one chat with one agent is the normal way. you choose a folder on a computer, write what you want, and answer from anywhere when it asks. one computer is enough for it.
+
+when a project has a lot to do, you can ask its agent to manage others. it gives work to more agents, on the same computer or on your other ones, and you talk only to it. that is a choice for each project, and nobody needs it. each agent uses your own subscription, so you also reach its limit sooner.
 
 ## what works where
 
@@ -99,12 +124,9 @@ Ctrl+C stops the hub and the app. the database keeps running: `docker compose -f
 ## before you install
 
 > [!WARNING]
-> tsynapse is made for **one person**. everyone whose login you allow can read what the hub stores and run commands on all devices that you connect.
+> tsynapse is made for **one person**. everyone whose login you allow can read most of what the hub stores and run commands on the devices that you connect.
 
-- **a new computer offers its battery level, Wake-on-LAN, sleep and shutdown, and `adb`.** shells, agents, received files, synced folders and shared notifications are off until you enable them there. `adb`, shells, agents and synced folders also need your approval on your phone.
-- **an agent runs with the permissions of your user** on that computer, and with your own subscription. the folder that you choose limits where it starts, not what an approved command can reach.
-- **the hub collects private things:** notifications with one-time codes, your chat, your sessions with agents. backups are not encrypted.
-- **start small:** only your own login, a computer without sensitive data, and only what you need. [docs/security.md](docs/security.md) says who can do what, and what is not protected.
+**start small:** only your own login, one computer without sensitive data, and only the features that you need. a new computer offers its battery level, Wake-on-LAN, sleep and shutdown, and `adb`. everything else is off until you turn it on there. [the risks](#the-risks), and what limits each of them, are further down.
 
 ## installation
 
@@ -136,6 +158,19 @@ it prints the address of your hub. open it in a browser on any device. there you
 3. **settings > hub > connect another device**, with a QR code that connects the phone.
 
 [docs/setup.md](docs/setup.md) covers each step in detail, also without SSH, with the Android app and with push messages. after that: [computers](docs/computers.md), [updates](docs/updates.md), [backups](docs/backups.md) and [troubleshooting](docs/troubleshooting.md).
+
+## the risks
+
+tsynapse connects your devices, and that is also its risk: whoever gets into one place may reach the others. this is what can go wrong. [docs/security.md](docs/security.md) has every detail.
+
+- **your Tailscale login is the key to everything.** tsynapse has no password of its own. whoever takes over that login, or holds one of your phones unlocked, can do nearly everything that you can.<br>**what limits it:** use a second factor for that login, and the app lock on phones. from another device you can take the access of a lost phone away. remove it from Tailscale, too.
+- **a shell on your computers.** a terminal can do everything that your user can do there.<br>**what limits it:** it is off until you enable it on that computer and allow it on your phone. a program on one computer cannot open a shell on another one without a yes on your phone.
+- **agents run commands, and can be tricked.** a web page, an issue or a package can contain instructions for them. an approved command runs as your user, also outside of the folder of the project.<br>**what limits it:** agents are off at first, and need the same two steps. with the policy `ask`, an agent asks before it changes anything, except for what you or your own settings have already allowed. in `auto` a model of its maker decides, and it can be wrong. use a folder that you can restore.
+- **the hub knows a lot.** it stores notifications, also those with codes, your chat, your sessions with agents and the files that went through it. it can read all of it, and so can whoever controls that computer.<br>**what limits it:** it is your own computer, and the hub answers only in your Tailscale network, and only the logins that you allow. notifications are deleted after 30 days, the output of agents after 90. you can block an app or a word.
+- **backups are not encrypted.** whoever has one can read everything in it.<br>**what limits it:** other users of that computer cannot open them. encrypt the disk, also on a computer that keeps copies.
+- **some things leave your network.** push messages go through Google, or through Bark and Apple, or ntfy, and these can read the text. what an agent reads goes to Anthropic or OpenAI.<br>**what limits it:** between your devices, Tailscale encrypts everything. push messages and agents are optional, and tsynapse itself sends nothing to its maker.
+- **control of a phone over `adb`.** a computer that a phone has paired with has a shell on it, and can see and use its screen.<br>**what limits it:** `adb` works only after you allowed it for that computer, and the phone has to accept the computer as well. to end it, remove the computer on the phone, too.
+- **a young project with one maintainer.** nobody from outside has audited it, and there are surely mistakes in it that nobody has found.<br>**what limits it:** many of the promises in the security documents have a test that fails when they break. updates install only with your own signature. it is MIT licensed, so it comes without a warranty.
 
 ---
 
