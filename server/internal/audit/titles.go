@@ -62,6 +62,7 @@ var titles = map[string]wording.Text{
 	"agent.skills":                       wording.Say("Change the skills of agents"),
 	"agent.start":                        wording.Say("Start an agent"),
 	"agent.stop":                         wording.Say("Stop an agent"),
+	"agent.stop_all":                     wording.Say("Stop all agents"),
 	"agent.take_back_answer":             wording.Say("Take back an answer to an agent"),
 	"agent.todo.change":                  wording.Say("Change a to-do of a project"),
 	"agent.turn.take_back":               wording.Say("Take back a turn of an agent"),

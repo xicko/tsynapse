@@ -68,6 +68,11 @@ msgstr "Агентын цэснээс “Архивлах” гэдгийг со
 msgid "\"Wake for network access\""
 msgstr "“Wake for network access”"
 
+#. placeholder {0}: unconfirmed.length
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "{0, plural, one {{names} did not confirm it. Its agents stop as soon as it connects.} other {{names} did not confirm it. Their agents stop as soon as they connect.}}"
+msgstr "{0, plural, one {{names} баталгаажуулсангүй. Холбогдмогц агентууд нь зогсоно.} other {{names} баталгаажуулсангүй. Холбогдмогц агентууд нь зогсоно.}}"
+
 #. placeholder {0}: away.length
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 msgid "{0, plural, one {{names} pauses as soon as it connects.} other {{names} pause as soon as they connect.}}"
@@ -1953,6 +1958,10 @@ msgstr "{step, plural, =1 {Цаг бүр} one {# цаг} other {# цаг}}"
 #: apps/mobile/src/features/jobs/schedule/schedule-fields.tsx
 msgid "{step, plural, =1 {Every minute} one {# minute} other {# minutes}}"
 msgstr "{step, plural, =1 {Минут бүр} one {# минут} other {# минут}}"
+
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "{stopped, plural, one {# agent was stopped} other {# agents were stopped}}"
+msgstr "{stopped, plural, one {# агентыг зогсоолоо} other {# агентыг зогсоолоо}}"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "{tag} is tapped"
@@ -6149,6 +6158,10 @@ msgstr "Үүнийг энд харуулж чадсангүй. Татаж авч
 #: apps/mobile/src/features/devices/not-back/not-back-queries.ts
 msgid "Could not start {name}"
 msgstr "{name}-г эхлүүлж чадсангүй"
+
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "Could not stop all agents"
+msgstr "Бүх агентыг зогсоож чадсангүй"
 
 #: apps/mobile/src/features/devices/use-wake.ts
 msgid "Could not wake {displayName}"
@@ -10779,6 +10792,10 @@ msgstr "Энэ компьютер дээр ажиллаж байгаа аген�
 #: apps/mobile/src/features/agents/days/token-days.tsx
 msgid "No agent used tokens in the last 7 days."
 msgstr "Сүүлийн 7 өдөрт ямар ч агент токен ашиглаагүй."
+
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "No agent was at work"
+msgstr "Ажиллаж байсан агент алга"
 
 #: apps/mobile/src/features/panel/now-part.tsx
 msgid "No agent works right now."
@@ -15792,6 +15809,18 @@ msgstr "{name}-г зогсоох"
 msgid "Stop {name}?"
 msgstr "{name}-г зогсоох уу?"
 
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "Stop all"
+msgstr "Бүгдийг зогсоох"
+
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "Stop all agents?"
+msgstr "Бүх агентыг зогсоох уу?"
+
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "Stop all agents…"
+msgstr "Бүх агентыг зогсоох…"
+
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Stop allowing {name} to control phones"
 msgstr "{name}-ийн adb-гээр утас удирдах эрхийг буцааж авах"
@@ -17483,6 +17512,10 @@ msgstr "Жагсаалт нь Codex-ийн үүнд зориулсан {1} то�
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "Their list takes about {0} tokens of every conversation."
 msgstr "Жагсаалт нь яриа бүрд {0} орчим токен эзэлнэ."
+
+#: apps/mobile/src/features/agents/load/stop-all.tsx
+msgid "Their work ends immediately on all computers. A message starts one again. Schedules still start new ones."
+msgstr "Бүх компьютер дээрх ажил нь шууд дуусна. Мессеж бичвэл агент дахин эхэлнэ. Хуваарь шинэ агент эхлүүлсээр байна."
 
 #: apps/mobile/src/features/settings/this-device/look-settings.tsx
 msgid "Theme"

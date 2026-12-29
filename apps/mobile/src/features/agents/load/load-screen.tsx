@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { ComputerLoadProblem, Node } from '@tsynapse/api';
 import { Text, WithInfo } from '@tsynapse/ui';
-import { ScrollView } from 'tamagui';
+import { ScrollView, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
@@ -19,6 +19,7 @@ import { ComputerLoad } from './computer-load';
 import { useAgentLoad } from './load-queries';
 import { LoadShape } from './load-shape';
 import { PauseAll } from './pause-all';
+import { StopAllButton } from './stop-all';
 
 const lookInterval = 3_000;
 const aboutLoad = t`How load and limits work`;
@@ -51,7 +52,12 @@ export function LoadScreen() {
         return (
           <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
             <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
-              {isEmpty ? null : <PauseAll />}
+              {isEmpty ? null : (
+                <YStack gap="$2">
+                  <PauseAll />
+                  <StopAllButton />
+                </YStack>
+              )}
               {items.map((load) => (
                 <ComputerLoad key={load.nodeId} name={nameOf(load.nodeId)} load={load} />
               ))}

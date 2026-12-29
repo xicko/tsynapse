@@ -151,6 +151,8 @@ A process belongs to an agent if it has the marker of the agent, if its parent d
 
 Each computer has one limit for all its agents together. The default is 70 percent while somebody uses the computer, and no limit otherwise. At 0 agents are paused, not ended. The hub sends a changed limit immediately, and the node also requests it once a minute, so that a lost message cannot leave agents paused. Active projects share the limit equally.
 
+**Pausing keeps the work, stopping ends it.** *Pause all agents* sets the limit of each computer to 0. *Stop all agents* (`POST /agents/stop`) ends every session that works, waits for an answer, has something in the background or would continue by itself, for example after a usage limit. Its waiting messages are dropped, and only a message of the owner starts it again. Sessions that finished their turn stay as they are. The hub stops managers first, and tells no manager about its workers, so that none starts again. A computer that does not confirm is named, and stops its agents when it connects. Not stopped are jobs in *Schedules*, automatic repairs of pull requests, and agents that somebody started in a terminal. The audit log gets one line.
+
 | | Linux with systemd | macOS, Linux without it | Windows |
 | --- | --- | --- | --- |
 | How | `cpu.max` for one slice of all agents, and for one per project while several are active | stops and continues the processes in intervals of 100 ms | nested job objects with a hard cap |

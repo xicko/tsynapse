@@ -4960,6 +4960,34 @@ func (q *Queries) ListAgentSessionsToSetApart(ctx context.Context, arg ListAgent
 	return items, nil
 }
 
+const listAgentSessionsToStop = `-- name: ListAgentSessionsToStop :many
+SELECT id FROM agent_sessions
+WHERE state IN ('starting', 'working', 'waiting') OR continues <> '' OR (state = 'idle' AND (background > 0 OR helpers > 0 OR EXISTS (
+        SELECT 1 FROM agent_messages WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting'
+    )))
+ORDER BY EXISTS (SELECT 1 FROM agent_projects WHERE agent_projects.manager_id = agent_sessions.id) DESC, id
+`
+
+func (q *Queries) ListAgentSessionsToStop(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAgentSessionsToStop)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentSessionsWithLongOutputs = `-- name: ListAgentSessionsWithLongOutputs :many
 SELECT agent_sessions.id FROM agent_sessions
 WHERE NOT agent_sessions.pinned

@@ -13189,6 +13189,28 @@
         ],
         "type": "object"
       },
+      "StoppedAgents": {
+        "additionalProperties": false,
+        "properties": {
+          "stopped": {
+            "description": "How many agents were stopped",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unconfirmed": {
+            "description": "The nodes that did not confirm it. An agent there may still run until its node connects again",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stopped",
+          "unconfirmed"
+        ],
+        "type": "object"
+      },
       "SummaryApp": {
         "additionalProperties": false,
         "properties": {
@@ -20456,6 +20478,37 @@
         "summary": "Let the agents in ordinary terminals of a computer tell when they wait or are done. This changes the settings of the agents there",
         "tags": [
           "terminals"
+        ]
+      }
+    },
+    "/agents/stop": {
+      "post": {
+        "operationId": "stop-all-agents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppedAgents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop every agent that works, waits or would go on by itself, on every node",
+        "tags": [
+          "agents"
         ]
       }
     },

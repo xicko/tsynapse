@@ -52,6 +52,13 @@ SELECT * FROM agent_sessions
 WHERE state IN ('starting', 'working', 'waiting') AND NOT is_question AND opinion_of IS NULL
 ORDER BY created_at, id;
 
+-- name: ListAgentSessionsToStop :many
+SELECT id FROM agent_sessions
+WHERE state IN ('starting', 'working', 'waiting') OR continues <> '' OR (state = 'idle' AND (background > 0 OR helpers > 0 OR EXISTS (
+        SELECT 1 FROM agent_messages WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting'
+    )))
+ORDER BY EXISTS (SELECT 1 FROM agent_projects WHERE agent_projects.manager_id = agent_sessions.id) DESC, id;
+
 -- name: NoteAgentSilence :exec
 UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHERE id = $1;
 

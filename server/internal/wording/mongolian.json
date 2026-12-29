@@ -421,6 +421,7 @@
   "Sticker": "Наалт",
   "Still waits on %s": "%s дээр хүлээсээр байна",
   "Stop a saved command": "Хадгалсан command-ыг зогсоох",
+  "Stop all agents": "Бүх агентыг зогсоох",
   "Stop an agent": "Агентыг зогсоох",
   "Stop an app on a phone": "Утсан дээрх апп-ыг зогсоох",
   "Stop syncing a folder": "Фолдерыг синк хийхээ болих",

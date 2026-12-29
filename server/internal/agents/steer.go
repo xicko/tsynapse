@@ -463,8 +463,18 @@ func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uu
 
 func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted halt) error {
 	ctx = context.WithoutCancel(ctx)
-	ended := false
-	session, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+	session, ended, err := s.markEnded(ctx, sessionID, wanted)
+	if err != nil {
+		return err
+	}
+	if ended && !s.stopRun(ctx, session) {
+		return s.warnUnconfirmed(ctx, sessionID)
+	}
+	return nil
+}
+
+func (s *Service) markEnded(ctx context.Context, sessionID uuid.UUID, wanted halt) (session store.AgentSession, ended bool, err error) {
+	session, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		if !isActive(made.session.State) && made.session.Continues == "" {
 			return nil
 		}
@@ -480,13 +490,10 @@ func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted ha
 		return err
 	})
 	if err != nil {
-		return err
+		return session, false, err
 	}
 	s.announceTodos(sessionID)
-	if ended && !s.stopRun(ctx, session) {
-		return s.warnUnconfirmed(ctx, sessionID)
-	}
-	return nil
+	return session, ended, nil
 }
 
 func (s *Service) warnUnconfirmed(ctx context.Context, sessionID uuid.UUID) error {

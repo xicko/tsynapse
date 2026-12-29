@@ -64,6 +64,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
     unasked: 'The row of the transfer asks, and the app also clears up after itself',
   },
   'POST /agent-projects/{projectId}/merge': 'question',
+  'POST /agents/stop': 'question',
   'POST /agent-sessions/{sessionId}/remove-worktree': 'question',
   'POST /agent-sessions/{sessionId}/stop': 'question',
   'POST /agent-sessions/{sessionId}/take-back': {

@@ -150,6 +150,7 @@ export const agentKeys = {
   loadLimits: ['agents', 'load-limits'],
   setLoadLimit: (nodeId: string) => ['agents', 'set-load-limit', nodeId],
   pauseAll: ['agents', 'pause-all'],
+  stopAll: ['agents', 'stop-all'],
   loadOf: (nodeId: string | undefined) => ['agents', 'load', nodeId ?? 'all'],
   handOvers: ['agents', 'hand-overs'],
   skills: ['agents', 'skills'],
