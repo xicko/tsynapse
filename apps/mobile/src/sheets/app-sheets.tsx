@@ -46,6 +46,7 @@ import { InstructionsSheet } from '@/features/agents/instructions/instructions-s
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { LetterSheet } from '@/features/agents/sessions/letters/letter-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
+import { StepGuardSheet } from '@/features/agents/dangers/step-guard-sheet';
 import { EverythingSheet } from '@/features/agents/everything/everything-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { RewindSheet } from '@/features/agents/rewind/rewind-sheet';
@@ -93,6 +94,7 @@ export const sheets = {
   'hand-over-sheet': HandOverSheet,
   'later-sheet': LaterSheet,
   'everything-sheet': EverythingSheet,
+  'step-guard-sheet': StepGuardSheet,
   'letter-sheet': LetterSheet,
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,

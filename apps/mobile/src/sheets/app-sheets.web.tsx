@@ -72,6 +72,9 @@ export const sheets = {
   'everything-sheet': lateSheet(
     async () => (await import('@/features/agents/everything/everything-sheet')).EverythingSheet,
   ),
+  'step-guard-sheet': lateSheet(
+    async () => (await import('@/features/agents/dangers/step-guard-sheet')).StepGuardSheet,
+  ),
   'letter-sheet': lateSheet(
     async () => (await import('@/features/agents/sessions/letters/letter-sheet')).LetterSheet,
   ),

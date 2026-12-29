@@ -26,6 +26,7 @@ export type Decision = {
   readonly decision: 'allow' | 'deny';
   readonly reason?: string;
   readonly forSession?: true;
+  readonly signature?: string;
   readonly always?: AlwaysAllow;
   readonly answers?: readonly AgentAnswer[];
 };

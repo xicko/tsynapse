@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
-import { Check, X } from '@tamagui/lucide-icons';
+import { Check, Fingerprint, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -12,6 +12,7 @@ import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
 import { openAlways } from '../always/always-sheet';
 import { whyItAsks } from '../always/always-words';
 import { MultilineField } from '../multiline-field';
+import { useSignedAllow } from '../dangers/use-signed-allow';
 import { useComputers } from '../use-computers';
 
 import { AnswerRow } from './answer-row';
@@ -69,11 +70,15 @@ export function DecisionBar({
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
   const { asks, always } = useAlways(approval, session, later !== undefined);
-  const approvers = useNeedsPhone();
+  const step = useSignedAllow(approval, session.nodeId, decide);
+  const needsPhone = useNeedsPhone();
+  const approvers = needsPhone ?? step?.elsewhere;
   const wasSent = asksPhone(error);
   const mayAllow = ready && blocked === undefined;
   const allow = () => {
-    if (mayAllow) mutate({ decision: 'allow' });
+    if (!mayAllow) return;
+    if (step) step.allow();
+    else mutate({ decision: 'allow' });
   };
   const allowForSession = () => {
     if (mayAllow) mutate({ decision: 'allow', forSession: true });
@@ -81,7 +86,8 @@ export function DecisionBar({
 
   return (
     <YStack gap="$2">
-      <FailedAnswer error={error} />
+      <FailedAnswer error={error ?? step?.error} />
+      {step?.refusal ? <Text color="$dangerText">{step.refusal}</Text> : null}
       {explaining ? (
         <MultilineField
           label={t`Reason for a no`}
@@ -128,9 +134,9 @@ export function DecisionBar({
               key={mayAllow ? 'allow' : 'allow later'}
               look="primary"
               px="$2"
-              icon={Check}
-              disabled={isPending || !mayAllow}
-              busy={sending === 'allow'}
+              icon={step ? Fingerprint : Check}
+              disabled={isPending || step?.isPending || !mayAllow}
+              busy={sending === 'allow' || step?.isPending === true}
               onPress={allow}
             >
               {t`Allow`}

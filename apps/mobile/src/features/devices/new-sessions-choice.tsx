@@ -3,6 +3,7 @@ import type { Device } from '@tsynapse/api';
 import { ChoiceGroup, Reveal } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
+import { StepGuardRow } from '@/features/agents/dangers/step-guard-row';
 import { policies, warningOf } from '@/features/agents/names';
 import { isForAgents } from '@/features/nodes/capabilities';
 import { useNode } from '@/features/nodes/nodes-queries';
@@ -26,19 +27,22 @@ export function NewSessionsChoice({ device }: { readonly device: Device }) {
   const isUnsaved = unsaved.agentPolicyExceptions?.[device.id] !== undefined;
   const isOffered = exceptions !== undefined && node !== undefined && isForAgents(node);
   return (
-    <Reveal open={isOffered || own !== undefined} inGap="$4">
-      <View py="$2">
-        <ChoiceGroup
-          label={t`New agent sessions here`}
-          choices={choices}
-          selected={own ?? 'default'}
-          hint={isUnsaved && waits ? t`Waits for the hub` : warningOf(own)}
-          onSelect={(chosen) => {
-            if (chosen === (own ?? 'default')) return;
-            mutate({ agentPolicyExceptions: { [device.id]: chosen } });
-          }}
-        />
-      </View>
-    </Reveal>
+    <>
+      <Reveal open={isOffered || own !== undefined} inGap="$4">
+        <View py="$2">
+          <ChoiceGroup
+            label={t`New agent sessions here`}
+            choices={choices}
+            selected={own ?? 'default'}
+            hint={isUnsaved && waits ? t`Waits for the hub` : warningOf(own)}
+            onSelect={(chosen) => {
+              if (chosen === (own ?? 'default')) return;
+              mutate({ agentPolicyExceptions: { [device.id]: chosen } });
+            }}
+          />
+        </View>
+      </Reveal>
+      {node ? <StepGuardRow node={node} /> : null}
+    </>
   );
 }

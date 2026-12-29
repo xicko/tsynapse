@@ -5,8 +5,6 @@ import { phone, resetPhone } from '@/testing/fake-phone';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
-import { allowCommand } from './allow-command';
-
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const agents = installFakeAgents();
@@ -151,10 +149,4 @@ test.each<[string, Partial<AgentSession>]>([
   fireEvent.press(await button(/^Change this session/));
   await button('Change');
   expect(screen.queryByRole('button', { name: 'Allow everything…' })).toBeNull();
-});
-
-test('a path with a quote stays one word of the command', () => {
-  expect(allowCommand("/Users/o'neil/tsyn", 'a2V5')).toBe(
-    `sudo '/Users/o'\\''neil/tsyn' owner-key --allow a2V5`,
-  );
 });

@@ -13,6 +13,7 @@ import { WorktreeFacts } from '../worktrees/worktree-details';
 
 import { useDecide } from './approval-queries';
 import { AskerNotices } from './asker-notices';
+import { DangerNotice } from '../dangers/danger-notice';
 import { DecisionBar } from './decision-bar';
 import { doubleTap, inParts, isCut, requestSize } from './request';
 import { RequestPage, type RequestProps } from './request-page';
@@ -60,6 +61,9 @@ export function PermissionRequest({ approval, session }: RequestProps) {
     if (cut) return t`It is too long to show here in full, so it can only be denied.`;
     if (asker.isLoading) return t`Looking up which computer asks…`;
     if (asker.isUnknown) return t`Without the computer it can only be denied.`;
+    if (approval.dangers?.length && asker.isAway) {
+      return t`A dangerous step can only be allowed while ${{ computer: asker.name }} is connected.`;
+    }
     if (ready && !reachedEnd) return t`Read the request to its end to allow it.`;
     return undefined;
   };
@@ -106,6 +110,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
           {approval.tool}
         </Fact>
       </Facts>
+      <DangerNotice dangers={approval.dangers} />
       {approval.status === 'pending' ? <AskerNotices asker={asker} /> : null}
       <Request summary={approval.summary} />
     </RequestPage>

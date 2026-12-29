@@ -3,8 +3,8 @@ import type { AgentSession } from '@tsynapse/api';
 import { Button } from '@tsynapse/ui';
 
 import { hasEnded } from '../overview/arrange-sessions';
+import { ownerKey } from '../owner-key/owner-key-queries';
 
-import { ownerKey } from './everything-queries';
 import { openEverything } from './everything-sheet';
 
 function mayHaveIt(session: AgentSession): boolean {
