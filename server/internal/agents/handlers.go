@@ -395,14 +395,14 @@ func problem(err error) error {
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared), errors.Is(err, errWorktreeJudged),
 		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
 		errors.Is(err, errManyRules), errors.Is(err, errStarForFile), errors.Is(err, errTodoSettled), errors.Is(err, errTodoChanged), errors.Is(err, errTodoToldOf),
-		errors.Is(err, errOpinionAtWork), errors.Is(err, errNoSuchAgent), errors.Is(err, errJudgesAnOpinion), errors.Is(err, errNothingChanged), errors.As(err, new(cannotJudgeError)):
+		errors.Is(err, errOpinionAtWork), errors.Is(err, errNoSuchAgent), errors.Is(err, errJudgesAnOpinion), errors.Is(err, errNothingChanged), errors.As(err, new(cannotJudgeError)), errors.As(err, new(takenFolderError)):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
 	case errors.Is(err, errUnknownAttachment):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errCutRequest), errors.Is(err, errNothingToPlan),
-		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject), errors.Is(err, errTodoAnswer), errors.Is(err, errTodoLaterWhen):
+		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject), errors.Is(err, errTodoAnswer), errors.Is(err, errTodoLaterWhen), errors.Is(err, errSeveralInFolder), errors.Is(err, errNoFolderThere):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping), errors.Is(err, errQuestionAway):
 		return huma.Error503ServiceUnavailable(err.Error())

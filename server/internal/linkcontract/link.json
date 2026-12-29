@@ -1596,6 +1596,18 @@
         ],
         "type": "object"
       },
+      "AgentFolderMade": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
       "AgentFolders": {
         "additionalProperties": true,
         "properties": {
@@ -2580,6 +2592,21 @@
           "path",
           "sha256",
           "seal"
+        ],
+        "type": "object"
+      },
+      "AgentNewFolder": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "folder"
         ],
         "type": "object"
       },
@@ -11653,6 +11680,32 @@
         }
       }
     },
+    "/agent.makeFolder": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentNewFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFolderMade"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.mcpLogin": {
       "post": {
         "requestBody": {
@@ -15206,6 +15259,7 @@
                   "name_work",
                   "nested",
                   "network-access",
+                  "new_folder",
                   "newest_only",
                   "no_access",
                   "no_address",

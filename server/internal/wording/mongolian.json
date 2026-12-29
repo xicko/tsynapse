@@ -376,6 +376,7 @@
   "Make a new folder": "Шинэ фолдер үүсгэх",
   "Make a new key in the Firebase console, put it into the credentials folder of the hub instead of the old one, and start the hub again.": "Firebase консолд шинэ түлхүүр үүсгэж, хабын түлхүүрийн фолдерт хуучныг нь солиод, хабыг дахин эхлүүлнэ үү.",
   "Make sure that this one is yours before you log in to it or send it files.": "Нэвтрэх, файл илгээхээс өмнө таных мөн эсэхийг шалгана уу.",
+  "Make the folder %s on %s": "%[2]s дээр %[1]s фолдер үүсгэх",
   "Manager": "Менежер",
   "Many failed logins from nearby on %s": "%s дээр ойроос олон амжилтгүй нэвтрэлт",
   "Many rules started each other": "Олон дүрэм бие биеэ эхлүүллээ",

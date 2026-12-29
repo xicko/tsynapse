@@ -94,6 +94,11 @@ func (a *arrangement) move(ctx context.Context, session store.AgentSession, want
 			return store.AgentSession{}, err
 		}
 	}
+	if wanted.newProject != "" {
+		if err := a.makeFor(ctx, session, wanted.newProject); err != nil {
+			return store.AgentSession{}, err
+		}
+	}
 	moved, err := a.queries.GetAgentSession(ctx, session.ID)
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("read a moved agent session: %w", err)

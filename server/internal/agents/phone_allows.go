@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 
@@ -103,6 +104,17 @@ func (s *Service) needPhoneToLead(ctx context.Context, sessionID uuid.UUID) erro
 		Kind: managerConsent, Subject: sessionID,
 		Says: wording.Say("Let “%s” start other agents on your computers", shorten.Line(session.Title, questionTitleLimit)),
 	})
+}
+
+func (s *Service) needPhoneToTakeOver(ctx context.Context, sessionID uuid.UUID) error {
+	managers, err := s.queries.ListAgentManagers(ctx, []uuid.UUID{sessionID})
+	if err != nil {
+		return fmt.Errorf("look for the manager of a project: %w", err)
+	}
+	if len(managers) > 0 {
+		return nil
+	}
+	return s.needPhoneToLead(ctx, sessionID)
 }
 
 func (s *Service) needPhoneToInstruct(ctx context.Context, wanted *SaveAgentInstructionsInput) error {

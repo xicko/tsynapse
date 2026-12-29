@@ -3285,6 +3285,28 @@
         ],
         "type": "object"
       },
+      "AgentProjectMade": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "Where the first session of the project starts",
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AgentProject",
+            "description": "It is not in the list before the first session"
+          }
+        },
+        "required": [
+          "project",
+          "nodeId",
+          "directory"
+        ],
+        "type": "object"
+      },
       "AgentPrompt": {
         "additionalProperties": false,
         "properties": {
@@ -3413,7 +3435,7 @@
             "type": "string"
           },
           "offers": {
-            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one",
+            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, and new_folder to make a folder for a new project. Missing for an older one",
             "items": {
               "type": "string"
             },
@@ -6833,6 +6855,11 @@
           "kept": {
             "description": "The same as pinned, for apps that know only this word",
             "type": "boolean"
+          },
+          "newProject": {
+            "description": "Make a project with this name and move the session there as its manager. Not together with projectId or role. The project goes when its last session leaves it",
+            "maxLength": 200,
+            "type": "string"
           },
           "pinned": {
             "description": "Pin the session, which takes it out of the archive",
@@ -11144,6 +11171,41 @@
         "required": [
           "deviceId",
           "name"
+        ],
+        "type": "object"
+      },
+      "MakeProjectInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "The full path of the folder of the project",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "new": {
+            "description": "Make the folder. Refused when something is there already. Without it the folder has to be there",
+            "type": "boolean"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "repository": {
+            "description": "Begin a Git repository in the new folder",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "nodeId",
+          "directory"
         ],
         "type": "object"
       },
@@ -20263,6 +20325,45 @@
           }
         },
         "summary": "List the projects that agents work on, the pinned ones first and then the last changed",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "make-agent-project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeProjectInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProjectMade"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a project in a folder of a computer, before the first session works there",
         "tags": [
           "agents"
         ]

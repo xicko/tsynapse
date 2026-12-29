@@ -134,6 +134,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentList:             call(nothing{}, nodelink.AgentProviders{}),
 	nodelink.MethodAgentFolders:          call(nothing{}, nodelink.AgentFolders{}),
 	nodelink.MethodAgentPlaces:           call(nodelink.AgentPlacesAsk{}, nodelink.AgentPlaces{}),
+	nodelink.MethodAgentMakeFolder:       call(nodelink.AgentNewFolder{}, nodelink.AgentFolderMade{}),
 	nodelink.MethodAgentStart:            call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
 	nodelink.MethodAgentStartAttached:    call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
 	nodelink.MethodAgentStartPlanned:     call(nodelink.AgentStart{}, nodelink.AgentStarted{}),

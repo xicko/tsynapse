@@ -1097,6 +1097,12 @@ INSERT INTO agent_projects (id, kind, name, repository, created_at) VALUES ($1, 
 -- name: GetAgentProject :one
 SELECT * FROM agent_projects WHERE id = $1;
 
+-- name: GetAgentProjectInUse :one
+SELECT COALESCE(NULLIF(project.title, ''), project.name)::text AS name FROM agent_projects AS project
+WHERE project.id = $1 AND EXISTS (
+    SELECT 1 FROM agent_sessions AS session WHERE session.project_id = project.id AND NOT session.archived AND session.opinion_of IS NULL
+);
+
 -- name: SaveAgentProject :exec
 UPDATE agent_projects SET kind = $2, name = $3, title = $4, repository = $5, hidden = $6, manager_id = $7, manager_chosen = $8 WHERE id = $1;
 

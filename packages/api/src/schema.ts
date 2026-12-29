@@ -845,7 +845,8 @@ export interface paths {
     /** List the projects that agents work on, the pinned ones first and then the last changed */
     readonly get: operations['list-agent-projects'];
     readonly put?: never;
-    readonly post?: never;
+    /** Make a project in a folder of a computer, before the first session works there */
+    readonly post: operations['make-agent-project'];
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -6670,6 +6671,13 @@ export interface components {
        */
       readonly updatedAt: string;
     };
+    readonly AgentProjectMade: {
+      /** @description Where the first session of the project starts */
+      readonly directory: string;
+      readonly nodeId: string;
+      /** @description It is not in the list before the first session */
+      readonly project: components['schemas']['AgentProject'];
+    };
     readonly AgentPrompt: {
       /**
        * @description For a new session. Without it the prompt gets the one of the settings when it is planned, and keeps it when they change. A session that exists keeps its own
@@ -6724,7 +6732,7 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one */
+      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, and new_folder to make a folder for a new project. Missing for an older one */
       readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
@@ -8237,6 +8245,8 @@ export interface components {
       readonly handOver?: 'default' | 'on' | 'off';
       /** @description The same as pinned, for apps that know only this word */
       readonly kept?: boolean;
+      /** @description Make a project with this name and move the session there as its manager. Not together with projectId or role. The project goes when its last session leaves it */
+      readonly newProject?: string;
       /** @description Pin the session, which takes it out of the archive */
       readonly pinned?: boolean;
       /** @description Move the session to this project, whatever folder it works in. Empty gives it back to the project of its folder */
@@ -9985,6 +9995,16 @@ export interface components {
     readonly LookoutComputer: {
       readonly deviceId: string;
       readonly name: string;
+    };
+    readonly MakeProjectInputBody: {
+      /** @description The full path of the folder of the project */
+      readonly directory: string;
+      readonly name: string;
+      /** @description Make the folder. Refused when something is there already. Without it the folder has to be there */
+      readonly new?: boolean;
+      readonly nodeId: string;
+      /** @description Begin a Git repository in the new folder */
+      readonly repository?: boolean;
     };
     readonly Me: {
       readonly deviceId: string;
@@ -12548,6 +12568,7 @@ export type AgentOpinionList = components['schemas']['AgentOpinionList'];
 export type AgentPage = components['schemas']['AgentPage'];
 export type AgentProject = components['schemas']['AgentProject'];
 export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];
+export type AgentProjectMade = components['schemas']['AgentProjectMade'];
 export type AgentPrompt = components['schemas']['AgentPrompt'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
@@ -12772,6 +12793,7 @@ export type LicenseTexts = components['schemas']['LicenseTexts'];
 export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Lookout = components['schemas']['Lookout'];
 export type LookoutComputer = components['schemas']['LookoutComputer'];
+export type MakeProjectInputBody = components['schemas']['MakeProjectInputBody'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MemoryVitals = components['schemas']['MemoryVitals'];
@@ -14730,6 +14752,39 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PageAgentProject'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'make-agent-project': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['MakeProjectInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentProjectMade'];
         };
       };
       /** @description Error */

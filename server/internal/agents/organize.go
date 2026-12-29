@@ -30,8 +30,9 @@ type ChangeSessionInput struct {
 		Kept     *bool   `json:"kept,omitempty" doc:"The same as pinned, for apps that know only this word"`
 		HandOver *string `json:"handOver,omitempty" enum:"default,on,off" doc:"Whether another agent goes on with the task at a usage limit. With default the setting for the agent counts"`
 
-		ProjectID *string `json:"projectId,omitempty" pattern:"^([0-9a-fA-F-]{36})?$" doc:"Move the session to this project, whatever folder it works in. Empty gives it back to the project of its folder"`
-		Role      *string `json:"role,omitempty" enum:"manager,worker,none" doc:"What the session is in its project. A new manager takes the place of the one before, which stays as another conversation. To replace a manager choose the next one, not none"`
+		ProjectID  *string `json:"projectId,omitempty" pattern:"^([0-9a-fA-F-]{36})?$" doc:"Move the session to this project, whatever folder it works in. Empty gives it back to the project of its folder"`
+		NewProject string  `json:"newProject,omitempty" maxLength:"200" doc:"Make a project with this name and move the session there as its manager. Not together with projectId or role. The project goes when its last session leaves it"`
+		Role       *string `json:"role,omitempty" enum:"manager,worker,none" doc:"What the session is in its project. A new manager takes the place of the one before, which stays as another conversation. To replace a manager choose the next one, not none"`
 	}
 }
 
@@ -42,6 +43,8 @@ type wishes struct {
 	handOver *string
 	project  *string
 	role     *string
+
+	newProject string
 }
 
 func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
@@ -50,11 +53,21 @@ func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) 
 		return nil, err
 	}
 	wanted := wishes{title: input.Body.Title, pinned: cmp.Or(input.Body.Pinned, input.Body.Kept), archived: input.Body.Archived, handOver: input.Body.HandOver, project: input.Body.ProjectID, role: input.Body.Role}
+	if input.Body.NewProject != "" {
+		if err := s.wishForProject(&wanted, input.Body.NewProject); err != nil {
+			return nil, err
+		}
+	}
 	if wants(wanted.pinned) && wants(wanted.archived) {
 		return nil, huma.Error422UnprocessableEntity("a session is pinned or archived, not both")
 	}
 	if wanted.leads() && wants(wanted.archived) {
 		return nil, huma.Error422UnprocessableEntity("a manager is not archived")
+	}
+	if wanted.leads() {
+		if err := s.needPhoneToTakeOver(ctx, sessionID); err != nil {
+			return nil, problem(err)
+		}
 	}
 	session, err := s.organize(ctx, sessionID, wanted)
 	if wanted.project != nil || wanted.role != nil {

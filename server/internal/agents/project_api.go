@@ -76,6 +76,7 @@ func (s *Service) registerProjects(api huma.API) {
 	huma.Register(api, core.Operation("list-agent-projects", http.MethodGet, "/agent-projects", tag, "List the projects that agents work on, the pinned ones first and then the last changed", http.StatusOK), s.listProjects)
 	huma.Register(api, core.Operation("get-agent-project", http.MethodGet, "/agent-projects/{projectId}", tag, "Read a project", http.StatusOK), s.getProject)
 	huma.Register(api, core.Operation("change-agent-project", http.MethodPatch, "/agent-projects/{projectId}", tag, "Rename or hide a project, or choose its manager", http.StatusOK), s.changeProject)
+	huma.Register(api, core.Operation("make-agent-project", http.MethodPost, "/agent-projects", tag, "Make a project in a folder of a computer, before the first session works there", http.StatusCreated), s.makeProject)
 	huma.Register(api, core.Operation("merge-agent-project", http.MethodPost, "/agent-projects/{projectId}/merge", tag, "Join a project with another one, which gets its sessions and folders", http.StatusOK), s.mergeProject)
 }
 

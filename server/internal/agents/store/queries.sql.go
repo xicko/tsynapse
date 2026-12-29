@@ -2276,6 +2276,20 @@ func (q *Queries) GetAgentProjectFolder(ctx context.Context, arg GetAgentProject
 	return i, err
 }
 
+const getAgentProjectInUse = `-- name: GetAgentProjectInUse :one
+SELECT COALESCE(NULLIF(project.title, ''), project.name)::text AS name FROM agent_projects AS project
+WHERE project.id = $1 AND EXISTS (
+    SELECT 1 FROM agent_sessions AS session WHERE session.project_id = project.id AND NOT session.archived AND session.opinion_of IS NULL
+)
+`
+
+func (q *Queries) GetAgentProjectInUse(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getAgentProjectInUse, id)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const getAgentPullMerge = `-- name: GetAgentPullMerge :one
 SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, fewer_since, at_github, told_github, refusals, look_at, seen_at, kept_by_github FROM agent_pull_merges WHERE project_id = $1 AND number = $2
 `

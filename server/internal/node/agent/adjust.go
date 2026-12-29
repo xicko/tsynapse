@@ -27,7 +27,7 @@ var (
 	policies      = []string{policyReadOnly, policyAsk, policyEdit, policyAuto}
 )
 
-var abilities = []string{nodelink.AgentOffersSettings, nodelink.AgentOffersRoom, nodelink.AgentOffersCommands, nodelink.AgentOffersFiles, nodelink.AgentOffersQueue, nodelink.AgentOffersQuestion}
+var abilities = []string{nodelink.AgentOffersSettings, nodelink.AgentOffersRoom, nodelink.AgentOffersCommands, nodelink.AgentOffersFiles, nodelink.AgentOffersQueue, nodelink.AgentOffersQuestion, nodelink.AgentOffersNewFolder}
 
 type choices struct {
 	model  string
