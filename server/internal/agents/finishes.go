@@ -61,6 +61,14 @@ func (f *finishes) due(now time.Time) (sessions []uuid.UUID) {
 	return sessions
 }
 
+func (f *finishes) keepForLater(sessionID uuid.UUID) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if _, isKnown := f.known[sessionID]; !isKnown {
+		f.known[sessionID] = finish{again: true}
+	}
+}
+
 func (s *Service) tellLaterFinishes(ctx context.Context) error {
 	var failures []error
 	for _, sessionID := range s.finishes.due(s.now()) {
@@ -68,6 +76,7 @@ func (s *Service) tellLaterFinishes(ctx context.Context) error {
 		switch {
 		case errors.Is(err, errUnknownSession):
 		case err != nil:
+			s.finishes.keepForLater(sessionID)
 			failures = append(failures, fmt.Errorf("tell that session %s finished again: %w", sessionID, err))
 		case session.State == stateIdle && session.Continues == "" && session.SeenThrough < session.LastSequence && !s.finishes.waits(sessionID, s.now()):
 			s.pushEnding(ctx, session, outcome{text: finishedOutcome}, wording.Text{})

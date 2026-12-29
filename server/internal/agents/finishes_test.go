@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -48,6 +49,26 @@ func TestTurnsThatBeginByThemselvesArePushedTogether(t *testing.T) {
 	b.wantPushed(finishedBody, finishedBody)
 	b.turnsAgain(id)
 	b.wantPushed(finishedBody, finishedBody, finishedBody)
+}
+
+func TestALaterFinishIsKeptWhileTheDatabaseFails(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.finishedOnce()
+	b.turnsAgain(id)
+	b.clock.advance(shortlyAfter)
+	broken, cancel := context.WithCancel(t.Context())
+	cancel()
+	for range 2 {
+		if err := b.service.tellLaterFinishes(broken); err == nil {
+			t.Fatal("a database that fails was not told")
+		}
+	}
+	b.wantPushed(finishedBody)
+	b.passes(time.Second)
+	b.wantPushed(finishedBody, finishedBody)
+	b.passes(shortlyAfter)
+	b.wantPushed(finishedBody, finishedBody)
 }
 
 func TestAnAnswerToAMessageIsPushedAtOnce(t *testing.T) {
