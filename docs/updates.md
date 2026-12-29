@@ -20,7 +20,6 @@ Both ways create a backup first and stop the hub for some seconds. If the new ve
 
 **Run the command from [step 3](setup.md#3-a-computer) again on a computer**
 
-- whose `tsyn` is too old to update itself,
 - when you lost the signing key without a spare one, and `pnpm release` created a new key, or
 - when the app says that it does not update automatically. The reason is next to it.
 

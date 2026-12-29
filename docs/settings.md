@@ -12,12 +12,12 @@ They are in `~/tsynapse/hub.env`. After a change run `~/tsynapse/hub.sh start`.
 | `TSYN_ALLOWED_TAGS` | Tags of the tailnet whose devices may call the hub too, such as `tag:server` | none |
 | `TSYN_TRUSTED_NODES` | Capabilities that are approved for a node independently of the app: `terminal:nEXAMPLE1CNTRL,agent:laptop.example.ts.net`. Possible values are `adb`, `terminal`, `agent`, `folders` and `backup`. `hub.sh trust` adds to it | only what was approved in the app |
 | `TSYN_TRUST_FROM` | Which devices may approve capabilities in the app: `phones`, `any`, `none` or a list of device IDs. See [security.md](security.md#trust-from-the-app) | phones and tablets while one login is allowed, nobody with several |
-| `TSYN_NOTIFICATION_RETENTION` | How long mirrored notifications are kept, in hours: `168h` is a week | `720h`, 30 days |
+| `TSYN_NOTIFICATION_RETENTION` | How long mirrored notifications, those that one device shows from another, are kept, in hours: `168h` is a week | `720h`, 30 days |
 | `TSYN_APP_ALIASES` | Clones of an app that are treated as the original app: `com.example.copy:com.example.app` | none |
 | `TSYN_FCM_CREDENTIALS_FILE` | Which Firebase key to use when `~/tsynapse/credentials` contains several: `/etc/tsynapse/credentials/<name>` | the only one there |
 | `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | Push messages through [ntfy](https://ntfy.sh): the server, and a long random topic | off |
 | `TSYN_NTFY_TOKEN` | The access token of the ntfy server, if it requires one | none |
-| `TSYN_NTFY_MIRRORED` | Which mirrored notifications go through ntfy: `some`, `all` or `none` | `some` |
+| `TSYN_NTFY_MIRRORED` | Which mirrored notifications go through ntfy: `some`, `all` or `none`. Choose `all` only for a server without a low daily limit | `some` |
 | `TSYN_LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 | `TSYN_ALLOWED_HOSTS` | Additional host names under which a browser may open the hub, for example your own DNS name. Its names and addresses in the tailnet always work | none |
 | `TSYN_ALLOWED_ORIGINS` | Additional origins that may call the API. A value replaces the default for the desktop app, so include it | `tauri://localhost,http://tauri.localhost` |
@@ -53,4 +53,4 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 
 The desktop app starts its own node with `TSYN_NODE_STOP_WITH_INPUT`, `TSYN_NOTIFICATION_READER`, `TSYN_NEWS_SILENT` and `TSYN_NEWS_CLIPBOARD`. They are internal.
 
-`pnpm release` reads `TSYN_RELEASE_DIR` and `TSYN_RELEASE_HOST`, see [setup.md](setup.md#1-build-a-release).
+`pnpm release` reads `TSYN_RELEASE_DIR` and `TSYN_RELEASE_HOST`, see [updates.md](updates.md).

@@ -2,6 +2,16 @@
 
 Build a release, install the hub, connect each computer, and then the phone.
 
+| Word | What it is |
+| --- | --- |
+| Tailnet | your private Tailscale network, with all devices that are logged in to your account |
+| Hub | your own server. It connects your devices and stores what they share |
+| Release | one archive with the hub, the web app, and the programs and apps for your devices |
+| Node | the program `tsyn` on a computer. It connects the computer to the hub |
+| Capability | something that a node offers to your other devices, such as a shell. You choose which ones |
+
+[words.md](words.md) explains all other names.
+
 ## What you need
 
 - **[Tailscale](https://tailscale.com/download) on every device,** logged in with the same account. On a Linux server:
@@ -62,9 +72,17 @@ mv ~/Android/Sdk/cmdline-tools/cmdline-tools ~/Android/Sdk/cmdline-tools/latest
 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 ```
 
-The last command asks you to accept Google's license. The build downloads all other dependencies. Before a release, a smoke test loads every page of the app in Hermes, the JavaScript engine of the phone. The first release builds Hermes for this, which takes some minutes and needs `sudo apt install build-essential cmake libicu-dev` on Linux. Without these packages the release is built without the test, and says so. If the SDK is not in `~/Android/Sdk`, or `~/Library/Android/sdk` on a Mac, set `ANDROID_HOME` to its location.
+The last command asks you to accept Google's license. The build downloads everything else. If the SDK is not in `~/Android/Sdk`, or `~/Library/Android/sdk` on a Mac, set `ANDROID_HOME` to its location.
 
-**Configure push messages before you build.** They need your own free Firebase project and its file `google-services.json`. Do steps 1 and 2 of [push messages](../apps/mobile/README.md#push-messages) now. Everything else works without them, and you can add them in a later release.
+Each release with the app opens every page once in Hermes, the JavaScript engine of the app, to find errors. The first time, this test builds Hermes, which takes some minutes and needs `sudo apt install build-essential cmake libicu-dev` on Linux. Without these packages the release is built without the test, and says so.
+
+### Push messages for Android
+
+They are optional and need your own Firebase project. Everything else works without it, and you can add it in a later release.
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com). It is free, and Analytics is not needed.
+2. In **Project settings > General**, add an Android app with the package `com.xicko.tsynapse`. Download its `google-services.json` and save it as `apps/mobile/google-services.json` before you build. Git ignores it.
+3. In **Project settings > Service accounts**, press **Generate new private key**. With this file the hub sends the messages, so do not share it. You need it in [step 4](#android).
 
 ### The desktop app
 
@@ -74,7 +92,7 @@ On a Mac, install [Rust](https://rustup.rs) and run this once. Then build with `
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 ```
 
-For Linux and Windows, see [updates.md](updates.md#the-desktop-app-for-linux-and-windows). The desktop app is optional: the hub also works in every browser.
+For Linux and Windows, see [updates.md](updates.md#the-desktop-app-for-linux-and-windows). The desktop app is optional, because the hub also works in every browser.
 
 ### Build it
 
@@ -131,11 +149,22 @@ This installs the node on a computer. It then shows its battery level, can be wo
 
 Run it in a terminal of the new computer as your own user, never with `sudo`. Tailscale has to be connected there.
 
-| System | Good to know |
-| --- | --- |
-| Linux | The node starts at boot. The desktop app is not installed with it. If your release contains it, open `/api/v1/programs/tsynapse-linux-amd64.deb` at the address of your hub, or the same name with `.appimage`. If the command asks for `sudo loginctl enable-linger`, run it, otherwise the node starts only after you log in. If it asks for `sudo usermod -aG systemd-journal`, run it and restart the computer, otherwise [Security](architecture/operation.md#security-events) misses some logins |
-| macOS 12 and newer | The node starts when you log in. macOS may ask whether `tsyn` may find devices on the local network: allow it. If the release contains the desktop app, the command also installs it into **Applications**. `--without-app` skips it |
-| Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without administrator rights. It starts with the computer, but Tailscale connects only after somebody logs in, so a computer that was woken or restarted stays offline until then. To connect it before that, run `tailscale set --unattended=true` there once. If the release contains the desktop app, the command installs it too. `--without-app` skips it. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a separate window |
+**Linux.** The node starts at boot.
+
+- If the command asks for `sudo loginctl enable-linger`, run it. Otherwise the node starts only after you log in.
+- If it asks for `sudo usermod -aG systemd-journal`, run it and restart the computer. Otherwise [Security](architecture/operation.md#security-events) misses some logins.
+- The desktop app is not installed with it. If your release contains it, open `/api/v1/programs/tsynapse-linux-amd64.deb` at the address of your hub, or the same name with `.appimage`.
+
+**macOS 12 and newer.** The node starts when you log in.
+
+- macOS may ask whether `tsyn` may find devices on the local network: allow it.
+- If the release contains the desktop app, the command also installs it into **Applications**. `--without-app` skips it.
+
+**Windows 10 and newer.** Open PowerShell with **Run as administrator**. The node itself runs without administrator rights.
+
+- The node starts with the computer, but Tailscale connects only after somebody logs in, so a computer that was woken or restarted stays offline until then. To connect it earlier, run `tailscale set --unattended=true` there once.
+- If the release contains the desktop app, the command installs it too. `--without-app` skips it. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a separate window.
+- The command also checks whether your other devices can wake the computer over its cable. If a setting prevents it, the command names the setting and offers to change it. Nothing is changed without a yes.
 
 The command prints `linked to http://…` or an error message. You can run it again at any time: it updates `tsyn` and keeps your settings.
 
@@ -167,8 +196,6 @@ In PowerShell, the options go before the last `}`:
 … 'http://…/api/v1/install.ps1'))) --capabilities battery,wake,adb,power,terminal }
 ```
 
-On Windows, the command also checks whether your other devices can wake the computer over its cable. If a setting prevents it, the command names the setting and offers to change it. Nothing is changed without a yes.
-
 | Capability | What it allows |
 | --- | --- |
 | `battery`, `wake` | show the battery level, and send Wake-on-LAN packets to other devices in the same network |
@@ -188,7 +215,7 @@ On Windows, the command also checks whether your other devices can wake the comp
 ~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL
 ```
 
-The app cannot change what you approve this way. To revoke it, edit `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file defines which devices may approve capabilities in the app: `phones`, `any`, `none` or a list of device IDs. See [security.md](security.md#trust-from-the-app).
+The app cannot change what you approve this way. To revoke it, edit `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`. [settings.md](settings.md#the-hub) also says how to choose the devices that may approve.
 
 ## 4. The phone
 
@@ -203,7 +230,14 @@ The app needs Android 8 or newer on a phone with a 64-bit system.
 5. Scan the code again and press **Open in the app**, then **Connect**. Or open the app: it detects a hub with the machine name `hub` or `tsynapse`. Otherwise enter the address.
 6. The app guides you through the three permissions that it needs. If Android calls one of them a restricted setting, open **App info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > This phone > Background services**.
 
-**For push messages** the hub also needs a key of your Firebase project: steps 3 and 4 of [push messages](../apps/mobile/README.md#push-messages). The hub detects it automatically. With several keys in `~/tsynapse/credentials/` it uses none and lists them in its log, until `~/tsynapse/hub.env` selects one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
+**For push messages,** put the key from [step 1](#push-messages-for-android) into `~/tsynapse/credentials/` on the computer of the hub, and restart the hub there:
+
+```bash
+~/tsynapse/hub.sh stop
+~/tsynapse/hub.sh start
+```
+
+After you press **Force stop** for the app in the settings of Android, no message arrives until you open the app again.
 
 **To test a change from this repository,** connect the phone with USB debugging instead. This build is signed with the public debug key, so it never installs updates from the hub:
 
@@ -224,7 +258,14 @@ An iPhone gets push messages through [Bark](https://github.com/Finb/Bark), a fre
 
 Messages are sent through the server in that address, by default the public Bark server. To use [your own server](https://github.com/Finb/bark-server), add it in Bark and paste the new address. The hub must be able to reach it.
 
-Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC` on the hub, install that app and subscribe to the same topic in it. Everyone who knows the topic can read the messages, so choose a long random name. A tap on a message opens the item in the browser. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. If your own server has a higher limit, set `TSYN_NTFY_MIRRORED=all`. `none` excludes them.
+Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC` [on the hub](settings.md#the-hub), install that app and subscribe to the same topic in it. Everyone who knows the topic can read the messages, so choose a long random name. A tap on a message opens the item in the browser. ntfy.sh takes 250 messages a day, so the hub sends it only some of the notifications of your other devices.
+
+## 5. First steps
+
+- **Send a file:** share it from any app of the phone to tsynapse and choose the computer. On a computer, run `tsyn send photo.jpg`.
+- **Open a shell:** open **Terminals** and choose the computer. The computer needs the capability `terminal`.
+- **Start a coding agent:** press the plus under **Agents**, choose the computer and a folder, and describe the task. The computer needs the capability `agent`. Install Claude Code or Codex there and log in once.
+- **See the notifications of your phone** on the computer, under **Notifications** in the browser or in the desktop app.
 
 ## What next
 

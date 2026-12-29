@@ -94,7 +94,7 @@ This moves the hub with all its devices, also when the old server is lost. Nothi
 
 6. **Wait a minute.** Phones, browsers and nodes reconnect automatically. Your computers stay approved. The app lists what is approved, and saved commands wait for a new approval. A node verifies that the new server has the key of your hub, which is in the backup, and logs `the hub moved to another computer`. A computer that is off now does this later. The computer that keeps copies continues in the same folder and only downloads new data.
 
-If a node logs `another computer answers at the address of the hub` instead, it never received the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](setup.md#3-a-computer) of the setup there again, with the same `--capabilities` and folders. In the desktop app, disable the capabilities and enable them again.
+If a node logs `another computer answers at the address of the hub` instead, see [troubleshooting.md](troubleshooting.md).
 
 **A macOS app that was added later** is not in a backup. Copy the folder `~/tsynapse/macos` as well, or add the app once more from a Mac.
 

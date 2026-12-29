@@ -7,6 +7,8 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | In the app | In code and documents | What it is |
 | --- | --- | --- |
 | hub | hub | the server of one person. It connects all devices and stores what they share |
+| owner | owner | the person who runs the hub |
+| tailnet | tailnet | a private Tailscale network: all devices that are logged in to one account |
 | device | device | any phone, tablet or computer in the tailnet |
 | computer | node | a computer on which `tsyn node` runs. The app never says "node" |
 | what a computer offers, and what you allow | capability, trust | a function of a node that the hub may use, such as `terminal`, and the approval for it |

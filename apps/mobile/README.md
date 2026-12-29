@@ -142,7 +142,18 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls automatically. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
 - **`pnpm --filter @tsynapse/mobile check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes up space, and when a row moves by anything else than the wheel. It also presses a menu that a sheet opened, and one of a sheet above a sheet. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
 - **`pnpm --filter @tsynapse/mobile measure:jumps`** opens the export with slow answers and reports layout shifts. It fails above a score of 0.1, the limit for a [good CLS](https://web.dev/articles/cls). Only the requests of agents are answered at once, because their banner above every page pushes the page down on purpose. Run it by hand, it takes about 7 minutes. Pass a folder and a name such as `settings-agents` to check one page.
-- **`pnpm --filter @tsynapse/mobile measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#memory-use-of-the-page).
+
+## Memory of the page
+
+An old Mac often has 8 GB of memory, so the page must not keep what is not visible.
+
+- **A tab that is not shown** stays mounted, so it opens at the same position, but it is not rendered. `useTabScenes` hides it after the fade.
+- **Earlier events of a session** are unloaded 5 minutes after the user left the page or scrolled back to the end. They load again when the user scrolls up.
+- **An animation in a row** takes its frames from `css.keyframes`, once for all rows. Frames written in the style insert a rule into the style sheet for each row that is mounted.
+
+`pnpm --filter @tsynapse/mobile measure:memory` measures the export in `dist` in WebKit with made-up data. It works only on a Mac, takes about 10 minutes and is not part of `pnpm verify`. The first time it needs `pnpm --filter @tsynapse/mobile exec playwright-core install webkit`. Add a folder to measure another export, and a name such as `notes` to measure one part.
+
+It fails when reading a list takes more than 400 MB, or when the page keeps 10 % more after switching through the tabs 40 times than after 20. The peak of the same build differs by up to 40 % from run to run. When a list is over the limit, run it again and look at the number of elements, which hardly changes. Never force a garbage collection before the last measurement: after one, the same reading takes two to three times as much memory.
 
 ## Android background services
 
@@ -189,12 +200,4 @@ After a change in that folder:
 
 ### Push messages
 
-A phone whose app was stopped with **Force stop** gets no messages until the app is opened again.
-
-The app builds and runs without Firebase, and then push messages are off. To turn them on:
-
-1. Create your own project in the [Firebase console](https://console.firebase.google.com). It is free, and Analytics is not needed.
-2. In **Project settings > General**, add an Android app with the package `com.xicko.tsynapse`. Download its `google-services.json` and save it as `apps/mobile/google-services.json`. Git ignores it.
-3. In **Project settings > Service accounts**, press **Generate new private key**. This file lets the hub send messages, so do not share it.
-4. On the computer of the hub, put that file into `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`.
-5. Build a release with `pnpm release` and install it. For a test build with a cable, start with `npx expo prebuild --platform android --clean`.
+The app builds and runs without Firebase, and then push messages are off. [docs/setup.md](../../docs/setup.md#push-messages-for-android) says how to turn them on. For a test build with a cable, put `google-services.json` there first and start with `npx expo prebuild --platform android --clean`.
