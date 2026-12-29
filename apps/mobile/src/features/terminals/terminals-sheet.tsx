@@ -8,7 +8,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
-import { useTerminals } from './terminals-queries';
+import { useAllTerminals } from './terminals-queries';
 import { useTmuxSessions } from './tmux/tmux-queries';
 
 const sheetId = 'terminals-sheet';
@@ -16,6 +16,7 @@ const sheetId = 'terminals-sheet';
 type TerminalChoice =
   | { readonly kind: 'show' | 'closed'; readonly terminalId: string }
   | { readonly kind: 'open' | 'folder'; readonly nodeId: string }
+  | { readonly kind: 'here' }
   | { readonly kind: 'phone'; readonly deviceId: string }
   | { readonly kind: 'tmux'; readonly session: TmuxSession };
 
@@ -35,7 +36,7 @@ export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoic
 }
 
 export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
-  const query = useTerminals(true);
+  const query = useAllTerminals(true);
   useTellMissing(query, t`open terminals`);
   const tmuxSessions = useTmuxSessions(true);
   const shown = useStillShown();
@@ -56,6 +57,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
         }}
         onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
         onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
+        onOpenHere={() => answer({ kind: 'here' })}
         onOpenPhone={(deviceId) => answer({ kind: 'phone', deviceId })}
         onOpenTmux={(session) => answer({ kind: 'tmux', session })}
       />

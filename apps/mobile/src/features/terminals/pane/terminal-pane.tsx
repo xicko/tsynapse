@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import type { Terminal } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
@@ -11,9 +10,11 @@ import { hideKeyboard, KeyboardFrame, useKeyboardShown } from '@/keyboard/keyboa
 import { useThemeStore } from '@/theme/theme-store';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
-import { useStream, useStreamAddress } from '../connection/use-stream';
+import { useStream, useTerminalLink } from '../connection/use-stream';
 import { emulatorTheme } from '../emulator/emulator-theme';
 import EmulatorView from '../emulator/emulator-view';
+import { savePicture } from '../here/save-picture';
+import type { OpenTerminal } from '../here/shells-here';
 import { KeyBar } from '../key-bar/key-bar';
 import { useTerminalStore } from '../terminal-store';
 import { useJoinTerminal, useTerminalExists } from '../terminals-queries';
@@ -46,7 +47,7 @@ const tellNotPasted = () =>
   showToast({ title: t`Not pasted`, message: t`The terminal is not connected.`, tone: 'error' });
 
 type TerminalPaneProps = {
-  readonly terminal: Terminal;
+  readonly terminal: OpenTerminal;
   readonly computer: string;
   readonly shown: boolean;
   readonly active: boolean;
@@ -79,14 +80,13 @@ export function TerminalPane({
   onFocusOut,
 }: TerminalPaneProps) {
   const { api } = useHub();
-  const addressOf = useStreamAddress(terminal.id);
-  const stillExists = useTerminalExists(terminal.id);
-  const join = useJoinTerminal(terminal.id);
+  const link = useTerminalLink(terminal);
+  const stillExists = useTerminalExists(terminal);
   const [session] = useState(() =>
-    createTerminalSession({ addressOf, stillExists, onNews: () => onNews?.() }),
+    createTerminalSession({ link, stillExists, onNews: () => onNews?.() }),
   );
   const { connection, holds, view, run } = session;
-  const state = useStream(connection, onEnd);
+  const state = useStream(terminal, connection, onEnd);
   const themeName = useThemeStore(({ theme }) => theme);
   const colors = useThemeColors();
   const screenReader = useScreenReader();
@@ -121,7 +121,9 @@ export function TerminalPane({
       tellNotPasted();
       return;
     }
-    const path = await sendPicture({ api, terminalId: terminal.id, computer }, address);
+    const path = await (terminal.here
+      ? savePicture(address)
+      : sendPicture({ api, terminalId: terminal.id, computer }, address));
     if (path === undefined) focus();
     else await paste(path);
   };
@@ -144,6 +146,7 @@ export function TerminalPane({
       nodeId={terminal.nodeId}
       computer={computer}
       phone={Boolean(terminal.deviceId)}
+      here={Boolean(terminal.here)}
       tmux={Boolean(terminal.tmux)}
       floats={!hasEnded}
       onRetry={connection.checkNow}

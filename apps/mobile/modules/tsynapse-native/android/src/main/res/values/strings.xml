@@ -19,6 +19,7 @@
   <string name="tsynapse_before_unlock">Something waits on tsynapse. Unlock to see it</string>
   <string name="tsynapse_channel_connection">Connection</string>
   <string name="tsynapse_channel_transfers">File transfers</string>
+  <string name="tsynapse_channel_shells">Open shells</string>
   <string name="tsynapse_copy">Copy</string>
   <string name="tsynapse_copy_code">Copy %1$s</string>
   <string name="tsynapse_copied">Copied</string>
@@ -301,4 +302,9 @@
   <string name="tsynapse_tag_old_hub">Your hub is too old for tags. Update it.</string>
   <string name="tsynapse_tag_refused">Nothing was done</string>
   <string name="tsynapse_tag_refused_because">Nothing was done: %1$s</string>
+  <plurals name="tsynapse_shells_open">
+    <item quantity="one">%1$d shell is open on this phone</item>
+    <item quantity="other">%1$d shells are open on this phone</item>
+  </plurals>
+  <string name="tsynapse_shells_close">Close all</string>
 </resources>

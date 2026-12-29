@@ -1,17 +1,18 @@
 import { t } from '@lingui/core/macro';
-import type { Terminal } from '@tsynapse/api';
 
 import { useComputers } from '@/features/agents/use-computers';
 import { useDevices } from '@/features/devices/devices-queries';
 
-import type { OnComputer, OnPhone } from './terminals-queries';
+import type { OpenTerminal } from './here/shells-here';
+import type { Place } from './terminals-queries';
 
-type Place = Pick<Terminal, 'nodeId' | 'deviceId'> | OnComputer | OnPhone;
+type Somewhere = Pick<OpenTerminal, 'nodeId' | 'deviceId' | 'here'> | Place;
 
-export function usePlaceName(): (place: Place) => string {
+export function usePlaceName(): (place: Somewhere) => string {
   const computers = useComputers();
   const { data: devices, isPending } = useDevices();
   return (place) => {
+    if ('here' in place && place.here) return t`This phone`;
     if (!('deviceId' in place) || !place.deviceId) {
       return 'nodeId' in place ? computers.nameOf(place.nodeId) : '';
     }

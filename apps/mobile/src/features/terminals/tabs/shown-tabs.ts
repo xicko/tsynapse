@@ -1,7 +1,6 @@
-import type { Terminal } from '@tsynapse/api';
-
 import { folderName } from '@/features/agents/names';
 
+import type { OpenTerminal } from '../here/shells-here';
 import type { Pane } from '../panes';
 import { sessionTitle } from '../tmux/tmux-text';
 
@@ -9,9 +8,9 @@ import type { Tabs } from './tabs';
 import type { TerminalTab } from './terminal-tabs';
 
 type Known = {
-  readonly terminals: readonly Terminal[];
+  readonly terminals: readonly OpenTerminal[];
   readonly panes: readonly Pane[];
-  readonly nameOfPlace: (terminal: Terminal) => string;
+  readonly nameOfPlace: (terminal: OpenTerminal) => string;
 };
 
 export function shownTabs(ids: Tabs, { terminals, panes, nameOfPlace }: Known): TerminalTab[] {

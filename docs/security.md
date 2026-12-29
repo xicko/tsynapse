@@ -170,6 +170,15 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 - **The app does not trust what a terminal prints.** A link opens after a question with its real host. No escape sequence reaches the clipboard or types anything, and output cannot fill the memory of the app.
 - **Pasted text loses its control characters,** and several lines are shown before they go in. A pasted picture gets its name from the node. (`TestAPastedPictureIsKeptForADayAndNamed`)
 
+### The shell on the phone itself
+
+The Android app opens a shell on its own phone. It runs as the app, so it reaches what the app reaches, including the app's own settings and stored messages, and no other app.
+
+- **Only a press in the app opens it or types into it.** Its service is not exported, and there is no request, link, tag, rule or tool for agents that leads to it. A link to the page Terminals only shows the page. (`ShellServiceTest`)
+- **The screen lock of the app covers it** like every page.
+- **What was typed or shown is never logged or stored.** It is in the memory of the app, at most 512 KiB for each shell, and leaves the phone only when a command in it sends it.
+- **It is visible.** While one is open, a notification says so and can close all of them.
+
 ### Phones over ADB
 
 - **Only listed subcommands run,** checked by the hub and the node, because others would reach the node itself. (`TestCommandsThatTouchTheNodeAreRefused`, `TestRunRefusesRequestsThatReachTheNode`)

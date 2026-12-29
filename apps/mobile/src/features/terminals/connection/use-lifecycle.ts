@@ -5,10 +5,13 @@ import { useHub } from '@/hub/hub-session';
 
 import type { TerminalConnection } from './terminal-connection';
 
-export function useLifecycle(connection: TerminalConnection) {
+type Lifecycle = { readonly followsHub: boolean };
+
+export function useLifecycle(connection: TerminalConnection, { followsHub }: Lifecycle) {
   const { listen, watchWay } = useHub();
 
   useEffect(() => {
+    if (!followsHub) return undefined;
     const onAppState = (state: AppStateStatus) => {
       if (Platform.OS === 'web') {
         if (state === 'active') connection.checkNow();
@@ -27,5 +30,5 @@ export function useLifecycle(connection: TerminalConnection) {
       stopWatching();
       stopListening();
     };
-  }, [connection, listen, watchWay]);
+  }, [connection, followsHub, listen, watchWay]);
 }

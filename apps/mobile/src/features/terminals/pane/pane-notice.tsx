@@ -20,6 +20,7 @@ type PaneNoticeProps = {
   readonly nodeId: Node['id'];
   readonly computer: Node['name'];
   readonly phone: boolean;
+  readonly here: boolean;
   readonly tmux: boolean;
   readonly floats: boolean;
   readonly onRetry: () => void;
@@ -49,17 +50,7 @@ const floating = {
 } as const;
 
 function noticeOf(
-  {
-    state,
-    computer,
-    phone,
-    tmux,
-    onRetry,
-    onTakeBack,
-    onJoin,
-    onReplace,
-    onLeave,
-  }: PaneNoticeProps,
+  { state, computer, phone, here, tmux, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
   offline: boolean,
 ): Notice | undefined {
   const endings = [
@@ -71,6 +62,7 @@ function noticeOf(
       return undefined;
     case 'idle':
     case 'connecting':
+      if (here) return undefined;
       return { title: t`Connecting to ${computer}…` };
     case 'away':
       return {
@@ -119,7 +111,9 @@ function noticeOf(
         return { title: t`This terminal no longer exists`, message: tmuxGoesOn, actions: endings };
       return {
         title: phone ? t`This live view no longer exists` : t`This terminal no longer exists`,
-        message: t`It was closed, its computer started again, or nobody looked at it for long.`,
+        message: here
+          ? t`It was closed.`
+          : t`It was closed, its computer started again, or nobody looked at it for long.`,
         actions: endings,
       };
     case 'exited':

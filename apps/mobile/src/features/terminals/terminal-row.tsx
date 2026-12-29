@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import type { Terminal } from '@tsynapse/api';
 import { X } from '@tamagui/lucide-icons';
 import { Button, confirm, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -11,11 +10,12 @@ import { showFailure } from '@/hub/show-failure';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import type { OpenTerminal } from './here/shells-here';
 import { useCloseTerminal } from './terminals-queries';
 import { sessionTitle } from './tmux/tmux-text';
 
 type TerminalRowProps = {
-  readonly terminal: Terminal;
+  readonly terminal: OpenTerminal;
   readonly computer: string;
   readonly title: string;
   readonly active: boolean;
@@ -23,14 +23,20 @@ type TerminalRowProps = {
   readonly onClosed: () => void;
 };
 
-type Closing = { readonly computer: string; readonly running?: string | undefined };
+type Closing = {
+  readonly computer: string;
+  readonly running?: string | undefined;
+  readonly here?: OpenTerminal['here'];
+};
 
-export function confirmClose({ computer, running }: Closing): Promise<boolean> {
+export function confirmClose({ computer, running, here }: Closing): Promise<boolean> {
   return confirm({
     title: t`Close this terminal?`,
     message: running
       ? t`${{ program: revealHidden(running) }} runs in it on ${computer} and is ended.`
-      : t`Programs that still run in it on ${computer} are ended.`,
+      : here
+        ? t`Programs that still run in it are ended.`
+        : t`Programs that still run in it on ${computer} are ended.`,
     confirmLabel: t`Close terminal`,
     icon: 'power',
     because: 'lost',
@@ -45,10 +51,10 @@ export function TerminalRow({
   onShow,
   onClosed,
 }: TerminalRowProps) {
-  const closing = useCloseTerminal(terminal.id);
+  const closing = useCloseTerminal(terminal);
   const computers = useComputers();
-  const { directory, createdAt, running, away, tmux, deviceId, nodeId } = terminal;
-  const os = deviceId ? 'android' : computers.get(nodeId)?.os;
+  const { directory, createdAt, running, away, tmux, deviceId, nodeId, here } = terminal;
+  const os = deviceId || here ? 'android' : computers.get(nodeId)?.os;
   const since = t`since ${{ time: clockTime(createdAt, useNow()) }}`;
   const details = [
     deviceId ? t`live over ADB` : '',
@@ -62,7 +68,7 @@ export function TerminalRow({
     .join(' · ');
 
   const close = async () => {
-    if (!tmux && !(await confirmClose({ computer, running }))) return;
+    if (!tmux && !(await confirmClose({ computer, running, here }))) return;
     await closing
       .mutateOnce()
       ?.then(onClosed, (error: unknown) => showFailure(t`Could not close the terminal`, error));
@@ -82,7 +88,7 @@ export function TerminalRow({
         aria-label={`${computer}, ${details}`}
         aria-current={active ? 'true' : undefined}
         onPress={onShow}
-        icon={<ComputerMark id={deviceId ?? nodeId} os={os} />}
+        icon={<ComputerMark id={here ?? deviceId ?? nodeId} os={os} />}
       >
         <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" text="left" numberOfLines={1}>

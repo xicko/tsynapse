@@ -10,10 +10,11 @@ import { showFailure } from '@/hub/show-failure';
 import { canDivide } from '@/navigation/split/can-divide';
 import { openSheet } from '@/sheets/open-sheet';
 
+import type { OpenTerminal } from './here/shells-here';
 import { canDetectScreenReader } from './pane/use-screen-reader';
 import { confirmClose } from './terminal-row';
 import { largestText, smallestText, useTerminalStore } from './terminal-store';
-import { useCloseTerminal, useTerminals } from './terminals-queries';
+import { useAllTerminals, useCloseTerminal } from './terminals-queries';
 import { confirmEnd } from './tmux/confirm-end';
 import { useEndTmux, useTmuxSessions } from './tmux/tmux-queries';
 import { sessionTitle } from './tmux/tmux-text';
@@ -21,7 +22,7 @@ import { usesTouch } from './uses-touch';
 
 const sheetId = 'terminal-options-sheet';
 
-type OptionsRequest = { readonly terminalId: string; readonly computer: string };
+type OptionsRequest = { readonly terminal: OpenTerminal; readonly computer: string };
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -159,14 +160,14 @@ function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
   );
 }
 
-function CloseTerminal({ terminalId, computer }: OptionsRequest) {
-  const closing = useCloseTerminal(terminalId);
+function CloseTerminal({ terminal: asked, computer }: OptionsRequest) {
+  const closing = useCloseTerminal(asked);
   const shown = useStillShown();
-  const { data: terminals } = useTerminals(true);
-  const terminal = terminals?.find(({ id }) => id === terminalId);
+  const { data: terminals } = useAllTerminals(true);
+  const terminal = terminals?.find(({ id }) => id === asked.id);
   const { running, tmux } = terminal ?? {};
   const close = async () => {
-    if (!tmux && !(await confirmClose({ computer, running }))) return;
+    if (!tmux && !(await confirmClose({ computer, running, here: asked.here }))) return;
     await closing.mutateOnce()?.then(
       () => {
         if (shown.current) void SheetManager.hide(sheetId, { payload: 'closed' });

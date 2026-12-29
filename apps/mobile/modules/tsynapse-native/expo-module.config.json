@@ -9,6 +9,7 @@
       "expo.modules.tsynapsenative.ownerkey.OwnerKeyModule",
       "expo.modules.tsynapsenative.screenshots.ScreenshotsModule",
       "expo.modules.tsynapsenative.share.ShareModule",
+      "expo.modules.tsynapsenative.shell.ShellModule",
       "expo.modules.tsynapsenative.tags.TagsModule",
       "expo.modules.tsynapsenative.tiles.TilesModule",
       "expo.modules.tsynapsenative.transfers.TransfersModule",

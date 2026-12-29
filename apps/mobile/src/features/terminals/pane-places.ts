@@ -1,7 +1,6 @@
-import type { Terminal } from '@tsynapse/api';
-
+import type { OpenTerminal } from './here/shells-here';
 import type { Pane } from './panes';
-import type { OnComputer, OnPhone } from './terminals-queries';
+import type { OnPhone, Place } from './terminals-queries';
 import { sessionTitle } from './tmux/tmux-text';
 
 export type NamedPane = Pick<Pane, 'terminal' | 'title'>;
@@ -19,22 +18,25 @@ export function nameBeside(place: string, pane: NamedPane): string {
   return joined([nameOfPane(place, pane), !title && !terminal.tmux && terminal.directory]);
 }
 
-export function placeId(place: OnComputer | OnPhone): string | undefined {
+export function placeId(place: Place): string | undefined {
+  if ('here' in place) return place.here;
   if ('deviceId' in place) return place.deviceId;
   return place.tmux ? undefined : place.nodeId;
 }
 
 export const shellOf = (deviceId: string): OnPhone => ({ deviceId, words: ['shell'] });
 
-export function besideIt({ nodeId, deviceId, directory }: Terminal): OnComputer | OnPhone {
+export function besideIt({ nodeId, deviceId, directory, here }: OpenTerminal): Place {
+  if (here) return { here };
   if (deviceId) return shellOf(deviceId);
   return { nodeId, ...(directory ? { directory } : {}) };
 }
 
 export function samePlace(
-  { nodeId, deviceId, tmux }: Terminal,
+  { nodeId, deviceId, tmux, here }: OpenTerminal,
   words: OnPhone['words'] | undefined,
-): OnComputer | OnPhone | undefined {
+): Place | undefined {
+  if (here) return { here };
   if (tmux) return { nodeId, tmux: { sessionId: tmux.sessionId } };
   if (!deviceId) return { nodeId };
   return words && { deviceId, words };

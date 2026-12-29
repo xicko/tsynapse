@@ -75,6 +75,7 @@ import expo.modules.tsynapsenative.screenshots.ScreenshotMemory
 import expo.modules.tsynapsenative.screenshots.ScreenshotSender
 import expo.modules.tsynapsenative.screenshots.Screenshots
 import expo.modules.tsynapsenative.share.ShareTargets
+import expo.modules.tsynapsenative.shell.Shells
 import expo.modules.tsynapsenative.storage.KeptMessages
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.Removals
@@ -303,7 +304,8 @@ internal class Services(
   )
   val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
-  val rest = Rest(transfers.engine::isMoving)
+  val shells = Shells(context, scope)
+  val rest = Rest({ transfers.engine.isMoving || shells.isAnyOpen })
   val failures = AppFailures(context, database)
   val updates = Updates(
     context = context,

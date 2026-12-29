@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import type { Terminal } from '@tsynapse/api';
 import { Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, type HostInstance } from 'react-native';
@@ -12,6 +11,7 @@ import { SplitView } from '@/navigation/split/split-view';
 import { useTitleInPage } from '@/navigation/use-window-title';
 import { QueryView } from '@/queries/query-view';
 
+import type { OpenTerminal } from './here/shells-here';
 import { useLiveArgumentsStore } from './live-arguments';
 import {
   besideIt,
@@ -32,7 +32,7 @@ import { useTerminalTabKeys } from './tabs/use-tab-keys';
 import { TerminalChoices } from './terminal-choices';
 import { TerminalActions, TerminalSelector } from './terminal-header';
 import { TerminalKeeper } from './terminal-keeper';
-import { useTerminals } from './terminals-queries';
+import { useAllTerminals } from './terminals-queries';
 import { TerminalsShape } from './terminals-shape';
 import { useTmuxSessions } from './tmux/tmux-queries';
 import { useNextTerminal } from './use-next-terminal';
@@ -43,7 +43,7 @@ const nameOfLine = (direction: Direction) =>
   direction === 'right' ? t`Width of the left terminals` : t`Height of the upper terminals`;
 
 type TerminalsProps = {
-  readonly terminals: readonly Terminal[];
+  readonly terminals: readonly OpenTerminal[];
   readonly activeId: string | undefined;
 };
 
@@ -147,18 +147,19 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               onClosed={leave}
               onOpen={(nodeId) => openAt({ nodeId })}
               onChooseFolder={(nodeId) => void openings.openInFolder(nodeId)}
+              onOpenHere={() => openAt({ here: 'app' })}
               onOpenPhone={(deviceId) => openAt(shellOf(deviceId))}
               onOpenTmux={(session) => void openings.showTmux(session)}
             />
           </PageColumn>
         </ScrollView>
       )}
-      {shown.kept.map(({ terminal: { id } }) => (
+      {shown.kept.map(({ terminal }) => (
         <TerminalKeeper
-          key={id}
-          terminalId={id}
-          onNews={() => shown.noteNews(id)}
-          onEnd={() => shown.markEnded(id)}
+          key={terminal.id}
+          terminal={terminal}
+          onNews={() => shown.noteNews(terminal.id)}
+          onEnd={() => shown.markEnded(terminal.id)}
         />
       ))}
       {hasHiddenTab ? (
@@ -192,7 +193,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
 
 export function TerminalScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, error, dataUpdatedAt, refetch } = useTerminals(useIsFocused());
+  const { data, error, dataUpdatedAt, refetch } = useAllTerminals(useIsFocused());
   const showsTerminal = data !== undefined && id !== undefined;
   return (
     <View flex={1} bg="$background">

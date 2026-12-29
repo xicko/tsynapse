@@ -12,6 +12,15 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import type { TerminalSize } from './connection/terminal-connection';
 import { placeOf as folderPlace, useFolderStore } from './folder-store';
+import {
+  canOpenHere,
+  closeHere,
+  isOpenHere,
+  openHere,
+  useTerminalsHere,
+  type OnThisPhone,
+  type OpenTerminal,
+} from './here/shells-here';
 import { terminalKeys } from './keys';
 import { rememberComputer } from './last-computer';
 import { useLiveArgumentsStore } from './live-arguments';
@@ -33,7 +42,8 @@ export type OnComputer = {
   readonly tmux?: OnTmux;
 };
 export type OnPhone = { readonly deviceId: Device['id']; readonly words: readonly string[] };
-export type NewTerminal = TerminalSize & (OnComputer | OnPhone);
+export type Place = OnComputer | OnPhone | OnThisPhone;
+export type NewTerminal = TerminalSize & Place;
 
 const isShell = (words: readonly string[]) => words.length === 1 && words[0] === 'shell';
 const isNewShell = (wanted: OnComputer | OnPhone) => 'nodeId' in wanted && !wanted.tmux;
@@ -61,17 +71,31 @@ export function useTerminals(watched: boolean) {
   });
 }
 
+export function useAllTerminals(watched: boolean) {
+  const here = useTerminalsHere();
+  const { data, error, isPaused, isLoading, dataUpdatedAt, refetch } = useTerminals(watched);
+  const isMissing = data === undefined && (error !== null || isPaused);
+  return {
+    dataUpdatedAt,
+    isLoading,
+    refetch,
+    data: data || (isMissing && canOpenHere()) ? [...(data ?? []), ...here] : undefined,
+    error: isMissing && canOpenHere() ? null : error,
+  };
+}
+
 export function useRefreshTerminals(): () => void {
   const queryClient = useQueryClient();
   return () => void queryClient.invalidateQueries({ queryKey: terminalKeys.list });
 }
 
-export function useTerminalExists(terminalId: string): () => Promise<boolean> {
+export function useTerminalExists({ id, here }: OpenTerminal): () => Promise<boolean> {
   const { api, queryClient } = useHub();
   return async () => {
+    if (here) return isOpenHere(id);
     const options = { ...terminalListOptions(api), staleTime: 0, retry: false };
     const { items } = await queryClient.query(options);
-    return items.some(({ id }) => id === terminalId);
+    return items.some((terminal) => terminal.id === id);
   };
 }
 
@@ -101,7 +125,8 @@ export function useOpenTerminal() {
   const rememberFolder = useFolderStore((state) => state.remember);
   return useSingleMutation({
     mutationKey: terminalKeys.open,
-    mutationFn: ({ columns, rows, ...wanted }: NewTerminal) => {
+    mutationFn: ({ columns, rows, ...wanted }: NewTerminal): Promise<OpenTerminal> => {
+      if ('here' in wanted) return openHere(columns, rows);
       const body = { ...placeOf(wanted), columns, rows };
       const header = { 'Idempotency-Key': newId('request') };
       const ask = (wish = {}) =>
@@ -109,6 +134,7 @@ export function useOpenTerminal() {
       return isNewShell(wanted) ? askForShell(ask) : ask();
     },
     onSuccess: async (opened, wanted) => {
+      if ('here' in wanted) return;
       if ('words' in wanted) remember(opened.id, wanted.words);
       else {
         const { nodeId, directory } = wanted;
@@ -123,23 +149,18 @@ export function useOpenTerminal() {
   });
 }
 
-export function useJoinTerminal(terminalId: string) {
-  const { api } = useHub();
-  return useSingleMutation({
-    mutationKey: [...terminalKeys.join, terminalId],
-    mutationFn: () =>
-      api.POST('/terminals/{terminalId}/joins', { params: { path: { terminalId } } }),
-    onError: (error) => showFailure(t`Could not open the terminal`, error),
-  });
-}
-
-export function useCloseTerminal(terminalId: string) {
+export function useCloseTerminal({ id: terminalId, here }: Pick<OpenTerminal, 'id' | 'here'>) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useSingleMutation({
     mutationKey: [...terminalKeys.close, terminalId],
-    mutationFn: () =>
-      ignoreMissing(api.DELETE('/terminals/{terminalId}', { params: { path: { terminalId } } })),
+    mutationFn: async () => {
+      if (here) await closeHere(terminalId);
+      else {
+        const params = { path: { terminalId } };
+        await ignoreMissing(api.DELETE('/terminals/{terminalId}', { params }));
+      }
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
   });
 }

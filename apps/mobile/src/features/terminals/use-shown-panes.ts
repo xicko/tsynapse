@@ -1,9 +1,9 @@
-import type { Terminal } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { Direction } from '@/navigation/split/layout';
 
+import type { OpenTerminal } from './here/shells-here';
 import {
   arrangePanes,
   changePane,
@@ -19,7 +19,7 @@ import { tabBeside } from './tabs/tabs';
 import { useTabs } from './tabs/use-tabs';
 import { useRefreshTerminals } from './terminals-queries';
 
-export function useShownPanes(terminals: readonly Terminal[], activeId: string | undefined) {
+export function useShownPanes(terminals: readonly OpenTerminal[], activeId: string | undefined) {
   const [known, setPanes] = useState<readonly Pane[]>([]);
   const [leaving, setLeaving] = useState<string>();
   const refresh = useRefreshTerminals();

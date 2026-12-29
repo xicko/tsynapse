@@ -16,6 +16,7 @@ import {
 } from '@/features/files/testing/engine-harness';
 import { FakeFiles } from '@/features/files/testing/fake-files';
 import { holdTerminal } from '@/features/terminals/connection/held-terminals';
+import { hubLink } from '@/features/terminals/connection/hub-link';
 import {
   createTerminalConnection,
   type ConnectionState,
@@ -148,11 +149,14 @@ test('a picture of a message keeps the page open until the hub has it or refuses
 
 test('an open terminal keeps the page open, because it would close soon after the page', () => {
   const { unmount } = renderHook(useKeepUnfinishedWork);
-  const connection = createTerminalConnection(() => 'ws://hub.test', {
-    onReplay: () => undefined,
-    onOutput: () => undefined,
-    stillExists: () => Promise.resolve(true),
-  });
+  const connection = createTerminalConnection(
+    hubLink(() => 'ws://hub.test'),
+    {
+      onReplay: () => undefined,
+      onOutput: () => undefined,
+      stillExists: () => Promise.resolve(true),
+    },
+  );
   const show = (kind: Exclude<ConnectionState['kind'], 'exited'>) =>
     jest.spyOn(connection, 'getState').mockReturnValue({ kind });
   const letGo = holdTerminal(connection);

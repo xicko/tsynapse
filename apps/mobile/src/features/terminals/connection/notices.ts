@@ -7,7 +7,7 @@ export type Replay = {
   readonly skipped?: number;
 };
 
-export type HubNotice =
+export type Notice =
   | { readonly kind: 'replay'; readonly replay: Replay }
   | { readonly kind: 'input'; readonly room: number }
   | { readonly kind: 'computer'; readonly isAway: boolean }
@@ -29,7 +29,7 @@ function readReplay(value: unknown): Replay | undefined {
     : undefined;
 }
 
-export function parseNotice(text: string): HubNotice | undefined {
+export function parseNotice(text: string): Notice | undefined {
   const notice = read(text);
   if (!isRecord(notice)) return undefined;
   const { exitCode, input, node } = notice;

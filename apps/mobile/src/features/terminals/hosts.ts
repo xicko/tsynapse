@@ -39,6 +39,6 @@ export function hostsOf(
 export const phonesToOpen = (devices: readonly Device[]) =>
   devices.filter((device) => isAndroid(device) && device.online && adbAddress(device));
 
-export function newestFirst(terminals: readonly Terminal[]): readonly Terminal[] {
+export function newestFirst<Any extends Terminal>(terminals: readonly Any[]): readonly Any[] {
   return [...terminals].reverse();
 }

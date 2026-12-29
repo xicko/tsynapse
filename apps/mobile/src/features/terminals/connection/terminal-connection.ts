@@ -1,21 +1,18 @@
 import { triedAgainLater } from '@/hub/let-pass';
 import { retryDelay } from '@/hub/retry-delay';
-import { openSocket } from '@/hub/traffic';
 
 import type { Bytes } from './bytes';
 import { createInputQueue } from './input-queue';
-import { parseNotice, type Replay } from './notices';
+import type { Notice, Replay } from './notices';
 
 const readyTimeout = 10_000;
-const quietLimit = 75_000;
 const staleAfter = 35_000;
 const redrawDelay = 150;
 const largestSide = 1000;
 
 const invalidMessage = 1008;
-const openedElsewhere = 4001;
-const terminalGone = 4004;
-const needsPhoneReason = 'needs-phone';
+export const openedElsewhere = 4001;
+export const terminalGone = 4004;
 
 export type TerminalSize = { readonly columns: number; readonly rows: number };
 
@@ -40,10 +37,26 @@ export const isConnected = ({ kind }: ConnectionState) => kind === 'open' || kin
 export const isLive = (state: ConnectionState) =>
   isConnected(state) || state.kind === 'connecting' || state.kind === 'waiting';
 
-const isHeldBack = ({ kind }: ConnectionState) =>
-  kind === 'replaced' || kind === 'refused' || kind === 'locked';
+type Viewing = { readonly takeover: boolean };
 
-export type StreamAddress = (options: { readonly takeover: boolean }) => string;
+export type ViewerMessage = TerminalSize | { readonly acknowledged: number };
+
+export type TerminalStream = {
+  readonly send: (bytes: Bytes) => void;
+  readonly tell: (message: ViewerMessage) => void;
+  readonly close: () => void;
+};
+
+export type StreamListener = {
+  readonly onNotice: (notice: Notice | undefined) => void;
+  readonly onOutput: (bytes: Uint8Array) => void;
+  readonly onEnd: (code: number | undefined) => void;
+};
+
+export type TerminalLink = {
+  readonly quietLimit?: number;
+  readonly open: (viewing: Viewing, listener: StreamListener) => TerminalStream;
+};
 
 type Handlers = {
   readonly onReplay: (stream: number, replay: Replay) => void;
@@ -75,12 +88,12 @@ function clamp({ columns, rows }: TerminalSize): TerminalSize {
 }
 
 export function createTerminalConnection(
-  addressOf: StreamAddress,
+  link: TerminalLink,
   handlers: Handlers,
 ): TerminalConnection {
   const listeners = new Set<() => void>();
   let state: ConnectionState = { kind: 'idle' };
-  let socket: WebSocket | undefined;
+  let current: TerminalStream | undefined;
   let stream = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let redraw: ReturnType<typeof setTimeout> | undefined;
@@ -90,7 +103,7 @@ export function createTerminalConnection(
   let takeover = true;
   let size: TerminalSize = { columns: 80, rows: 24 };
 
-  const input = createInputQueue((part) => socket?.send(part));
+  const input = createInputQueue((part) => current?.send(part));
 
   function become(next: ConnectionState) {
     if (state.kind === next.kind) return;
@@ -101,8 +114,8 @@ export function createTerminalConnection(
   function release() {
     clearTimeout(timer);
     clearTimeout(redraw);
-    const released = socket;
-    socket = undefined;
+    const released = current;
+    current = undefined;
     input.clear();
     released?.close();
   }
@@ -128,8 +141,8 @@ export function createTerminalConnection(
     if (!wasOpen) lookFor(stream);
   }
 
-  function tell(message: object) {
-    socket?.send(JSON.stringify(message));
+  function tell(message: ViewerMessage) {
+    current?.tell(message);
   }
 
   function askForRedraw() {
@@ -141,7 +154,8 @@ export function createTerminalConnection(
   function hear() {
     heardAt = Date.now();
     clearTimeout(timer);
-    timer = setTimeout(() => (active ? connect() : lose()), quietLimit);
+    if (link.quietLimit === undefined) return;
+    timer = setTimeout(() => (active ? connect() : lose()), link.quietLimit);
   }
 
   function open(replay: Replay) {
@@ -153,17 +167,16 @@ export function createTerminalConnection(
     else askForRedraw();
   }
 
-  function follow(isAway: boolean) {
+  function setAway(isAway: boolean) {
     if (!isConnected(state)) return;
     if (isAway) input.drop();
     become({ kind: isAway ? 'away' : 'open' });
   }
 
-  function receiveText(text: string) {
-    const notice = parseNotice(text);
+  function follow(notice: Notice | undefined) {
     if (notice?.kind === 'exit') finish({ kind: 'exited', exitCode: notice.exitCode });
     else if (notice?.kind === 'input') input.allow(notice.room);
-    else if (notice?.kind === 'computer') follow(notice.isAway);
+    else if (notice?.kind === 'computer') setAway(notice.isAway);
     else if (notice) open(notice.replay);
   }
 
@@ -179,27 +192,32 @@ export function createTerminalConnection(
     release();
     stream += 1;
     become({ kind: 'connecting' });
-    let opened: WebSocket;
+    let opened: TerminalStream | undefined;
     try {
-      opened = openSocket(addressOf({ takeover }));
+      opened = link.open(
+        { takeover },
+        {
+          onNotice: (notice) => {
+            if (current !== opened) return;
+            hear();
+            follow(notice);
+          },
+          onOutput: (bytes) => {
+            if (current !== opened) return;
+            hear();
+            if (bytes.length > 0) handlers.onOutput(stream, bytes);
+          },
+          onEnd: (code) => {
+            if (current === opened) end(code);
+          },
+        },
+      );
     } catch {
       lose();
       return;
     }
-    socket = opened;
-    opened.binaryType = 'arraybuffer';
+    current = opened;
     timer = setTimeout(lose, readyTimeout);
-    opened.onclose = ({ code, reason }) => {
-      if (socket === opened) end(code, reason);
-    };
-    opened.onmessage = ({ data }: MessageEvent<unknown>) => {
-      if (socket !== opened) return;
-      hear();
-      if (typeof data === 'string') receiveText(data);
-      else if (data instanceof ArrayBuffer && data.byteLength > 0) {
-        handlers.onOutput(stream, new Uint8Array(data));
-      }
-    };
   }
 
   return {
@@ -225,6 +243,7 @@ export function createTerminalConnection(
     },
     checkNow: () => {
       if (active && state.kind === 'waiting') connect();
+      if (link.quietLimit === undefined) return;
       if (isConnected(state) && Date.now() - heardAt >= staleAfter) connect();
     },
     interrupt: () => {

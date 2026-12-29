@@ -19,6 +19,7 @@
   <string name="tsynapse_before_unlock">tsynapse дээр ямар нэг зүйл хүлээж байна. Харахын тулд түгжээг тайлна уу</string>
   <string name="tsynapse_channel_connection">Холболт</string>
   <string name="tsynapse_channel_transfers">Файл дамжуулалт</string>
+  <string name="tsynapse_channel_shells">Нээлттэй shell</string>
   <string name="tsynapse_copy">Хуулах</string>
   <string name="tsynapse_copy_code">%1$s-г хуулах</string>
   <string name="tsynapse_copied">Хууллаа</string>
@@ -297,4 +298,9 @@
   <string name="tsynapse_tag_old_hub">Таны хаб таг ашиглахад хэт хуучин байна. Шинэчилнэ үү.</string>
   <string name="tsynapse_tag_refused">Юу ч хийгдсэнгүй</string>
   <string name="tsynapse_tag_refused_because">Юу ч хийгдсэнгүй: %1$s</string>
+  <plurals name="tsynapse_shells_open">
+    <item quantity="one">Энэ утсан дээр %1$d shell нээлттэй байна</item>
+    <item quantity="other">Энэ утсан дээр %1$d shell нээлттэй байна</item>
+  </plurals>
+  <string name="tsynapse_shells_close">Бүгдийг хаах</string>
 </resources>

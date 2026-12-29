@@ -1,16 +1,20 @@
-import type { Terminal } from '@tsynapse/api';
 import { Platform } from 'react-native';
+
+import type { OpenTerminal } from './here/shells-here';
 
 export const mostViews = Platform.OS === 'web' ? 8 : 3;
 
 export type Pane = {
-  readonly terminal: Terminal;
+  readonly terminal: OpenTerminal;
   readonly title: string;
   readonly ended: boolean;
   readonly hasNews: boolean;
 };
 
-export function showPanes(panes: readonly Pane[], terminals: readonly Terminal[]): readonly Pane[] {
+export function showPanes(
+  panes: readonly Pane[],
+  terminals: readonly OpenTerminal[],
+): readonly Pane[] {
   const newest = panes.slice(-terminals.length);
   if (terminals.every(({ id }, index) => newest[index]?.terminal.id === id)) return panes;
   const shown = terminals.map(

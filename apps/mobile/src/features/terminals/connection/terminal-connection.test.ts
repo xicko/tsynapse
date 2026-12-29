@@ -1,6 +1,7 @@
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
 
 import { fromCharacters } from './bytes';
+import { hubLink } from './hub-link';
 import { createTerminalConnection } from './terminal-connection';
 
 const addressOf = ({ takeover }: { readonly takeover: boolean }) =>
@@ -24,7 +25,7 @@ const told = () =>
 const settle = () => jest.advanceTimersByTimeAsync(0);
 
 function start() {
-  const connection = createTerminalConnection(addressOf, handlers);
+  const connection = createTerminalConnection(hubLink(addressOf), handlers);
   connection.start(size);
   return connection;
 }
@@ -397,7 +398,7 @@ describe('a terminal that may be in use on another device', () => {
   });
 
   test('is not taken by a connection that only keeps it open', () => {
-    createTerminalConnection(addressOf, handlers).start(size, { takeover: false });
+    createTerminalConnection(hubLink(addressOf), handlers).start(size, { takeover: false });
     expect(takesOver()).toBe(false);
   });
 });

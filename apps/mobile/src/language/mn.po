@@ -6239,6 +6239,10 @@ msgstr "{computer} дээр “{session}”-г нээж чадсангүй"
 msgid "Could not open a live view"
 msgstr "Шууд харагдацыг нээж чадсангүй"
 
+#: apps/mobile/src/features/terminals/use-openings.ts
+msgid "Could not open a shell on this phone"
+msgstr "Энэ утсан дээр shell нээж чадсангүй"
+
 #: apps/mobile/src/features/agents/beside/use-session-terminal.ts
 msgid "Could not open a terminal"
 msgstr "Терминал нээж чадсангүй"
@@ -9338,6 +9342,10 @@ msgstr "Зөвхөн цэнэглэгчтэй үед асна"
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "It was closed, its computer started again, or nobody looked at it for long."
 msgstr "Хаагдсан, компьютер нь унтраад ассан эсвэл удаан хугацаанд хэн ч хараагүй байна."
+
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
+msgid "It was closed."
+msgstr "Хаагдсан байна."
 
 #: apps/mobile/src/features/files/entry-text.ts
 #: apps/mobile/src/features/notifications/notification-view.tsx
@@ -13823,6 +13831,7 @@ msgstr "Агентын зураг"
 msgid "Picture from the agent, no longer on the hub"
 msgstr "Агентын зураг, хаб дээр байхгүй болсон"
 
+#: apps/mobile/src/features/terminals/here/save-picture.ts
 #: apps/mobile/src/features/terminals/pane/picture.ts
 msgid "Picture not pasted"
 msgstr "Зургийг буулгаж чадсангүй"
@@ -14082,6 +14091,10 @@ msgstr "Програм"
 #: apps/mobile/src/features/devices/programs/programs-queries.ts
 msgid "programs of other computers"
 msgstr "бусад компьютерийн програмууд"
+
+#: apps/mobile/src/features/terminals/terminal-row.tsx
+msgid "Programs that still run in it are ended."
+msgstr "Уг терминалд ажиллаж байгаа програмуудыг зогсооно."
 
 #: apps/mobile/src/features/terminals/terminal-row.tsx
 msgid "Programs that still run in it on {computer} are ended."
@@ -18768,6 +18781,10 @@ msgstr "Энэ төхөөрөмж"
 msgid "this device cannot allow it"
 msgstr "энэ төхөөрөмж үүнийг зөвшөөрч чадахгүй"
 
+#: apps/mobile/src/features/terminals/here/shells-here.ts
+msgid "This device cannot open a shell of its own"
+msgstr "Энэ төхөөрөмж өөр дээрээ shell нээх боломжгүй"
+
 #: apps/mobile/src/features/agents/attachments/uploads.ts
 msgid "This device could not keep a copy of it."
 msgstr "Энэ төхөөрөмж хуулбарыг нь хадгалж чадсангүй."
@@ -19036,6 +19053,8 @@ msgid "This page stopped working"
 msgstr "Энэ хуудас ажиллахаа больсон"
 
 #: apps/mobile/src/features/settings/this-device/this-device.ts
+#: apps/mobile/src/features/terminals/places.ts
+#: apps/mobile/src/features/terminals/terminal-choices.tsx
 msgid "This phone"
 msgstr "Энэ утас"
 

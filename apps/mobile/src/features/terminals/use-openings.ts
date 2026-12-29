@@ -13,7 +13,7 @@ import { usePlaceName } from './places';
 import { askForFolder } from './terminal-folder-sheet';
 import { showOptions } from './terminal-options-sheet';
 import { likelySize } from './terminal-store';
-import { useOpenTerminal, type OnComputer, type OnPhone } from './terminals-queries';
+import { useOpenTerminal, type Place } from './terminals-queries';
 import { chooseTerminal } from './terminals-sheet';
 import { useOpenTmux } from './tmux/use-open-tmux';
 import type { ShownPanes } from './use-shown-panes';
@@ -32,13 +32,16 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
   const { mutate, isPending, variables } = useOpenTerminal();
   const { open: openTmux, openingId } = useOpenTmux();
 
-  const openAt = (where: OnComputer | OnPhone, direction?: Direction) =>
+  const openAt = (where: Place, direction?: Direction) =>
     mutate(
       { ...where, ...likelySize(space) },
       {
         onSuccess: ({ id }) => place(id, direction),
         onError: (error) => {
-          const title = t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`;
+          const title =
+            'here' in where
+              ? t`Could not open a shell on this phone`
+              : t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`;
           const phone =
             'deviceId' in where ? devices?.find(({ id }) => id === where.deviceId) : undefined;
           if (phone) showObstacle(failureLook(title, error), error, phone);
@@ -67,6 +70,7 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
     if (choice?.kind === 'show') place(choice.terminalId, direction);
     else if (choice?.kind === 'closed') leave(choice.terminalId);
     else if (choice?.kind === 'open') openAt({ nodeId: choice.nodeId }, direction);
+    else if (choice?.kind === 'here') openAt({ here: 'app' }, direction);
     else if (choice?.kind === 'phone') openAt(shellOf(choice.deviceId), direction);
     else if (choice?.kind === 'tmux') void showTmux(choice.session, direction);
     onReturn();
@@ -74,7 +78,7 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
 
   const showOptionsOf = async ({ terminal }: Pane) => {
     const computer = nameOfPlace(terminal);
-    if ((await showOptions({ terminalId: terminal.id, computer })) === 'closed') leave(terminal.id);
+    if ((await showOptions({ terminal, computer })) === 'closed') leave(terminal.id);
     onReturn();
   };
 

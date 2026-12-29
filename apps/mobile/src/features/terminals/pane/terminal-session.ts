@@ -4,8 +4,8 @@ import { fromCharacters, encodeBase64 } from '../connection/bytes';
 import { createOutputWatch } from '../connection/new-output';
 import {
   createTerminalConnection,
-  type StreamAddress,
   type TerminalConnection,
+  type TerminalLink,
   type TerminalSize,
 } from '../connection/terminal-connection';
 import type { EmulatorCommand, EmulatorHandle } from '../emulator/emulator-types';
@@ -17,7 +17,7 @@ import { tellOfSkippedOutput } from './skipped-output';
 const encoder = new TextEncoder();
 
 type SessionOptions = {
-  readonly addressOf: StreamAddress;
+  readonly link: TerminalLink;
   readonly stillExists: () => Promise<boolean>;
   readonly onNews: () => void;
 };
@@ -35,7 +35,7 @@ export type TerminalSession = {
 };
 
 export function createTerminalSession({
-  addressOf,
+  link,
   stillExists,
   onNews,
 }: SessionOptions): TerminalSession {
@@ -46,7 +46,7 @@ export function createTerminalSession({
     if (ready) view.current?.run(command);
   };
   const watch = createOutputWatch(onNews);
-  const connection = createTerminalConnection(addressOf, {
+  const connection = createTerminalConnection(link, {
     stillExists,
     onReplay: (stream, replay) => {
       watch.replay(replay);

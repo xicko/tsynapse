@@ -1,11 +1,12 @@
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
 
 import { encodeBase64 } from '../connection/bytes';
+import { hubLink } from '../connection/hub-link';
 import { pressModifier } from '../key-bar/holds';
 
 import { createTerminalSession } from './terminal-session';
 
-const addressOf = () => 'ws://hub.test:7420/api/v1/terminals/one/stream';
+const link = hubLink(() => 'ws://hub.test:7420/api/v1/terminals/one/stream');
 const size = { columns: 80, rows: 24 };
 const original = globalThis.WebSocket;
 const run = jest.fn();
@@ -13,7 +14,7 @@ const onNews = jest.fn();
 
 function openSession() {
   const session = createTerminalSession({
-    addressOf,
+    link,
     stillExists: () => Promise.resolve(true),
     onNews,
   });

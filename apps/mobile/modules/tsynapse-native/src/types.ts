@@ -1,4 +1,5 @@
 import type { OwnerKey } from './owner-key';
+import type { PhoneShells } from './phone-shells';
 
 export type HubAddressStore = {
   readonly get: () => string | null;
@@ -522,6 +523,7 @@ export type TsynapseNative = {
   readonly language: PhoneLanguage | null;
   readonly push: PushMessages | null;
   readonly root: PhoneRoot | null;
+  readonly shells: PhoneShells | null;
   readonly wirelessAdb: WirelessAdb | null;
   readonly pairing: PhonePairing | null;
   readonly documents: Documents | null;

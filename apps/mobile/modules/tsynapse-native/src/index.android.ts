@@ -1,6 +1,7 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
 import type { OwnerKey } from './owner-key';
+import { phoneShells } from './shell-module';
 import type {
   CommandTile,
   AppUpdates,
@@ -27,6 +28,7 @@ import type {
 } from './types';
 
 export type * from './owner-key';
+export type * from './phone-shells';
 export type * from './types';
 
 type AndroidEvents = { onMessageOpened: () => void; onTailnetChanged: () => void };
@@ -262,6 +264,7 @@ export const tsynapseNative: TsynapseNative = {
     sendCodes: (enabled) => root.sendCodes(enabled),
     setUp: (step) => root.setUp(step),
   },
+  shells: phoneShells,
   wirelessAdb: {
     readState: () => android.readWirelessAdb(),
     askRoot: () => android.askRootAboutAdb(),

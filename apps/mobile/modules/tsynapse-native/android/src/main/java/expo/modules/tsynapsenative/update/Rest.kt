@@ -8,7 +8,7 @@ internal const val LEFT_ALONE_MINUTES = 10L
 private val leftAlone = TimeUnit.MINUTES.toMillis(LEFT_ALONE_MINUTES)
 
 internal class Rest(
-  private val transfersMove: () -> Boolean,
+  private val isAtWork: () -> Boolean,
   private val uptime: () -> Long = SystemClock::elapsedRealtime,
 ) {
   @Volatile
@@ -22,7 +22,7 @@ internal class Rest(
   private var leftAt: Long? = null
 
   val isDeep: Boolean
-    get() = !isInFront && !hasUnfinishedWork && !transfersMove() &&
+    get() = !isInFront && !hasUnfinishedWork && !isAtWork() &&
       leftAt.let { it == null || uptime() - it >= leftAlone }
 
   fun appIsInFront(inFront: Boolean) {

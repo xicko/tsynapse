@@ -1,6 +1,7 @@
 import type { TsynapseNative } from './types';
 
 export type * from './owner-key';
+export type * from './phone-shells';
 export type * from './types';
 
 export const tsynapseNative: TsynapseNative = {
@@ -13,6 +14,7 @@ export const tsynapseNative: TsynapseNative = {
   language: null,
   push: null,
   root: null,
+  shells: null,
   wirelessAdb: null,
   pairing: null,
   documents: null,
