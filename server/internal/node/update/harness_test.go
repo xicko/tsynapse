@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -268,15 +269,11 @@ func (l *laptop) mustLeave(t *testing.T, left <-chan bool) {
 
 func (l *laptop) waitFor(t *testing.T, state nodelink.UpdateState, reason string) {
 	t.Helper()
-	for deadline := time.Now().Add(patience); ; time.Sleep(time.Millisecond) {
-		now := l.Update()
-		if now.State == state && strings.Contains(now.Reason, reason) {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the update is %+v, want %s because of %q", now, state, reason)
-		}
-	}
+	var now nodelink.Update
+	until.TrueOr(t, func() bool {
+		now = l.Update()
+		return now.State == state && strings.Contains(now.Reason, reason)
+	}, func() string { return fmt.Sprintf("the update is %+v, want %s because of %q", now, state, reason) })
 }
 
 func (l *laptop) wantFiles(t *testing.T, program, previous string) {

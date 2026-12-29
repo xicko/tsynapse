@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/coder/websocket"
 
@@ -101,15 +100,18 @@ func (n movingNode) linkUntil(t *testing.T, reached func() bool) error {
 	defer cancel()
 	ended := make(chan error, 1)
 	go func() { ended <- n.connect(ctx) }()
-	for deadline := time.Now().Add(until.Patience()); !reached(); time.Sleep(5 * time.Millisecond) {
+	var early error
+	hasEnded := false
+	until.True(t, "the node gets that far", func() bool {
 		select {
-		case err := <-ended:
-			return err
+		case early = <-ended:
+			hasEnded = true
 		default:
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("the node did not get that far")
-		}
+		return hasEnded || reached()
+	})
+	if hasEnded {
+		return early
 	}
 	cancel()
 	if err := until.Received(t, ended); err != nil && !errors.Is(err, context.Canceled) {

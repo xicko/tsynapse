@@ -18,6 +18,13 @@ func True(t testing.TB, what string, isTrue func() bool) {
 	}
 }
 
+func TrueOr(t testing.TB, isTrue func() bool, seen func() string) {
+	t.Helper()
+	if patience := Patience(); !comes(patience, isTrue) {
+		t.Fatal(inVain(patience, ": "+seen(), busyness()))
+	}
+}
+
 func Equal[T comparable](t testing.TB, what string, want T, read func() T) {
 	t.Helper()
 	var got T

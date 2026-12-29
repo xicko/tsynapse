@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
@@ -60,25 +60,21 @@ func converseWithCodex(t *testing.T, settings run) *codexBench {
 
 func (b *codexBench) want(parts ...string) {
 	b.t.Helper()
-	deadline := time.Now().Add(until.Patience())
-	for {
+	var line string
+	until.True(b.t, fmt.Sprintf("codex receives %q", parts), func() bool {
 		b.mutex.Lock()
-		if b.read < len(b.written) {
-			line := b.written[b.read]
-			b.read++
-			b.mutex.Unlock()
-			for _, part := range parts {
-				if !strings.Contains(line, part) {
-					b.t.Fatalf("codex received %s, want %s", line, part)
-				}
-			}
-			return
+		defer b.mutex.Unlock()
+		if b.read == len(b.written) {
+			return false
 		}
-		b.mutex.Unlock()
-		if time.Now().After(deadline) {
-			b.t.Fatalf("codex received nothing, want %q", parts)
+		line = b.written[b.read]
+		b.read++
+		return true
+	})
+	for _, part := range parts {
+		if !strings.Contains(line, part) {
+			b.t.Fatalf("codex received %s, want %s", line, part)
 		}
-		time.Sleep(time.Millisecond)
 	}
 }
 

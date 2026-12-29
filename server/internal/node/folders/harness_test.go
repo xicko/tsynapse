@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -148,13 +149,10 @@ func (b *bench) want(folders ...nodelink.WantedFolder) {
 
 func (b *bench) until(what string, isSo func() bool) {
 	b.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if isSo() {
-			return
-		}
-	}
-	report, _ := b.keeper.reported()
-	b.Fatalf("not reached: %s. The report is %+v", what, report)
+	until.TrueOr(b, isSo, func() string {
+		report, _ := b.keeper.reported()
+		return fmt.Sprintf("%s. The report is %+v", what, report)
+	})
 }
 
 func (b *bench) engine() applied {

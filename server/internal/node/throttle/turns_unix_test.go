@@ -54,13 +54,7 @@ func TestNobodyWaitsWithoutALimit(t *testing.T) {
 	throttle.Set(t.Context(), percent)
 	throttle.Set(t.Context(), Unlimited)
 	taken := throttle.ways[0].(*turns)
-	began := time.Now()
-	for areTaken(taken) {
-		if time.Since(began) > busyPatience {
-			t.Fatal("turns are taken without a limit")
-		}
-		time.Sleep(turnLength / 10)
-	}
+	until.True(t, "no turns are taken without a limit", func() bool { return !areTaken(taken) })
 	waitForWork(t, 200*time.Millisecond, one)
 	if areTaken(taken) {
 		t.Error("turns are taken again without a limit")

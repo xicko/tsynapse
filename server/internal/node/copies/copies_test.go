@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -204,11 +205,7 @@ func (d desk) wantCopy(t *testing.T, name string, contents ...string) {
 
 func (d desk) eventually(t *testing.T, what string, reached func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(until.Patience()); !reached(); time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatalf("never happened: %s, the hub heard %+v", what, d.hub.last())
-		}
-	}
+	until.TrueOr(t, reached, func() string { return fmt.Sprintf("%s, the hub heard %+v", what, d.hub.last()) })
 }
 
 func (d desk) count(request string) (count int) {

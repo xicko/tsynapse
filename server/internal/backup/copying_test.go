@@ -312,9 +312,7 @@ func TestAComputerThatDiesWhileItCopiesGoesOnLater(t *testing.T) {
 			t.Fatal(err)
 		}
 		enough := stored() + total/5
-		for deadline := time.Now().Add(until.Patience()); stored() < min(enough, total) && time.Now().Before(deadline); {
-			time.Sleep(time.Millisecond)
-		}
+		until.True(t, "a part of the files is copied", func() bool { return stored() >= min(enough, total) })
 		if err := victim.Process.Kill(); err != nil {
 			t.Fatal(err)
 		}

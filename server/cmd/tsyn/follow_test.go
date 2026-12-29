@@ -180,7 +180,7 @@ type followingNode struct {
 func (c newComputer) waitForNode(t *testing.T, version, state, reason string) {
 	t.Helper()
 	var last followingNode
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+	until.TrueOr(t, func() bool {
 		var nodes struct {
 			Items []followingNode `json:"items"`
 		}
@@ -191,12 +191,11 @@ func (c newComputer) waitForNode(t *testing.T, version, state, reason string) {
 			t.Fatalf("the hub lists %+v", nodes.Items)
 		}
 		last = nodes.Items[0]
-		if last.Connected && last.Version == version && last.Update.State == state && strings.Contains(last.Update.Reason, reason) {
-			return
-		}
-	}
-	log, _ := c.run(t, `find "$HOME" -name node.log -exec cat {} +`)
-	t.Fatalf("the node is %+v, want %s and %s because of %q\n%s", last, version, state, reason, log)
+		return last.Connected && last.Version == version && last.Update.State == state && strings.Contains(last.Update.Reason, reason)
+	}, func() string {
+		log, _ := c.run(t, `find "$HOME" -name node.log -exec cat {} +`)
+		return fmt.Sprintf("the node is %+v, want %s and %s because of %q\n%s", last, version, state, reason, log)
+	})
 }
 
 func (c newComputer) wantInstalled(t *testing.T, version string) {

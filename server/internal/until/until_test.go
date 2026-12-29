@@ -50,6 +50,10 @@ func TestWhatNeverComesIsNamed(t *testing.T) {
 		" in vain: the hub is ready": func(t testing.TB) {
 			True(t, "the hub is ready", func() bool { return false })
 		},
+		" in vain: the last answer was 503": func(t testing.TB) {
+			answer := 0
+			TrueOr(t, func() bool { answer = 503; return false }, func() string { return fmt.Sprintf("the last answer was %d", answer) })
+		},
 		" in vain for this channel": func(t testing.TB) {
 			Received(t, make(chan int))
 		},

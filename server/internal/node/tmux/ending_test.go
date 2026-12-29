@@ -60,7 +60,7 @@ func (k *Keeper) everythingFrom(t *testing.T, path string, arguments []string, t
 	output := read(t, opened)
 	for _, key := range typed {
 		opened.Type([]byte(string(key)))
-		time.Sleep(5 * time.Millisecond)
+		<-time.After(5 * time.Millisecond)
 	}
 	overdue := time.After(until.Patience())
 	for {
