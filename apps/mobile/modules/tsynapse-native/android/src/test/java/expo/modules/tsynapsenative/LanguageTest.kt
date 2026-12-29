@@ -39,11 +39,11 @@ class LanguageTest {
 
   @Test
   fun `the names of the channels change with the language`() = TestServices().use {
-    val listener = TsynapseNativePackage().createApplicationLifecycleListeners(context).first()
-    listener.onCreate(context as Application)
+    val listeners = TsynapseNativePackage().createApplicationLifecycleListeners(context)
+    listeners.forEach { it.onCreate(context as Application) }
     assertEquals("Chat", nameOfTheChat())
     RuntimeEnvironment.setQualifiers("mn")
-    listener.onConfigurationChanged(context.resources.configuration)
+    listeners.forEach { it.onConfigurationChanged(context.resources.configuration) }
     assertEquals("Чат", nameOfTheChat())
   }
 
