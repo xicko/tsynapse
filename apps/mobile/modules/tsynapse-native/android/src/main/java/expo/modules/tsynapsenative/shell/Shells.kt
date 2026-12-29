@@ -76,7 +76,8 @@ internal class Shells(
 
   private fun asTheApp(): Plan {
     val home = File(context.filesDir, "home").apply { mkdirs() }
-    return Plan(SHELL, home.path, mapOf("HOME" to home.path, "TMPDIR" to context.cacheDir.path))
+    val own = mapOf("HOME" to home.path, "TMPDIR" to context.cacheDir.path)
+    return Plan(SHELL, home.path, own + shortPrompt(context.codeCacheDir))
   }
 
   private fun withRoot(): Plan {
