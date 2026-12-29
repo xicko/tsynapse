@@ -21,7 +21,7 @@ type scale struct {
 	shared map[occupied.Inode]uint64
 }
 
-func Weigh(ctx context.Context, folder string) (Weight, error) {
+func weigh(ctx context.Context, folder string) (Weight, error) {
 	on := scale{shared: map[occupied.Inode]uint64{}}
 	err := filepath.WalkDir(folder, func(_ string, entry fs.DirEntry, err error) error {
 		if err == nil {

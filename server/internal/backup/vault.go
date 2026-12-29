@@ -186,7 +186,7 @@ func (v *Vault) Open(name string) (*os.File, error) {
 }
 
 func (v *Vault) OpenContent(checksum string) (*os.File, error) {
-	if !IsChecksum(checksum) {
+	if !isChecksum(checksum) {
 		return nil, ErrUnknown
 	}
 	return v.open(contentName(checksum))

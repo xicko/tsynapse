@@ -63,7 +63,7 @@ func (w *Worktree) WhyItStays(ctx context.Context, program git.Program, now time
 			return one.reason, err
 		}
 	}
-	weight, err := Weigh(ctx, w.Path)
+	weight, err := weigh(ctx, w.Path)
 	w.Bytes = weight.Bytes
 	switch {
 	case err != nil:

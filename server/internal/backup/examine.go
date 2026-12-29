@@ -86,7 +86,7 @@ func (v *Vault) ExamineBackups(ctx context.Context, now time.Time, isDue func(na
 func (v *Vault) ExamineContents(ctx context.Context, isDue func(checksum string) bool) (damaged []string, err error) {
 	var due []Content
 	err = v.eachContent(func(name string, information fs.FileInfo) error {
-		if IsChecksum(name) && isDue(name) {
+		if isChecksum(name) && isDue(name) {
 			due = append(due, Content{SHA256: name, Size: information.Size()})
 		}
 		return nil

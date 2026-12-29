@@ -40,14 +40,14 @@ func readContents(described manifest, input io.Reader) ([]Content, error) {
 		return nil, fmt.Errorf("%w: its list of files cannot be read", ErrDamaged)
 	}
 	for _, content := range contents {
-		if !IsChecksum(content.SHA256) || content.Size < 0 {
+		if !isChecksum(content.SHA256) || content.Size < 0 {
 			return nil, fmt.Errorf("%w: its list of files is not valid", ErrDamaged)
 		}
 	}
 	return contents, nil
 }
 
-func IsChecksum(text string) bool {
+func isChecksum(text string) bool {
 	decoded, err := hex.DecodeString(text)
 	return err == nil && len(decoded) == sha256.Size && hex.EncodeToString(decoded) == text
 }

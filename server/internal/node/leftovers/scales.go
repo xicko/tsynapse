@@ -58,7 +58,7 @@ func (s *Scales) weigh(ctx context.Context, folders []string) {
 		s.isAtWork = false
 	}()
 	for _, folder := range folders {
-		weight, err := Weigh(ctx, folder)
+		weight, err := weigh(ctx, folder)
 		if err != nil {
 			return
 		}

@@ -207,7 +207,7 @@ func TestTheWeightIsWhatRemovingSetsFree(t *testing.T) {
 	if err := os.Chtimes(b.at("tree/own"), changedAt, changedAt); err != nil {
 		t.Fatal(err)
 	}
-	weight, err := Weigh(t.Context(), b.at("tree"))
+	weight, err := weigh(t.Context(), b.at("tree"))
 	if err != nil {
 		t.Fatal(err)
 	}
