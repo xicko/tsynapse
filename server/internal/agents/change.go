@@ -44,6 +44,7 @@ type change struct {
 
 	maySuggest  bool
 	byAllowance bool
+	isQuietStop bool
 }
 
 func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {

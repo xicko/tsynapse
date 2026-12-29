@@ -106,3 +106,38 @@ func TestAnInterruptedAgentDoesNotGoOnWhenAllAreStopped(t *testing.T) {
 	}
 	b.wantStarts(1)
 }
+
+func TestStoppingAllCountsForWorkersWithWaitingMessages(t *testing.T) {
+	t.Parallel()
+	b, known, worker := newFullBench(t)
+	b.manage(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "And the tests."}, "waits in the hub")
+	if answer := b.stopAll(); answer.Stopped != 3 {
+		t.Fatalf("the hub answers %+v", answer)
+	}
+	b.wantState(worker.ID, stateStopped)
+	known.set(attic, loaded(10, 30))
+	b.delivers()
+	b.wantSent(worker)
+	b.goesOn()
+	b.manage(nodelink.CrewListWorkers, nil, "fix ("+worker.ID[len(worker.ID)-handleLength:]+") on attic, Claude Code: was stopped by the owner")
+	b.refused(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "Go on."}, "The owner stopped fix")
+}
+
+func TestStoppingAllOutweighsAnEarlierStopOfTheManager(t *testing.T) {
+	t.Parallel()
+	b := newCrewBench(t)
+	worker := b.hired("attic", "fix")
+	b.reports(attic, worker, state(1, 1, stateWorking))
+	b.manage(nodelink.CrewStopWorker, nodelink.CrewStop{Worker: "fix"})
+	b.manage(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "Go on after all."})
+	b.stopAll()
+	b.goesOn()
+	b.refused(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "Go on."}, "The owner stopped fix")
+}
+
+func (b *crewBench) goesOn() {
+	b.t.Helper()
+	coretest.WantStatus(b.t, b.phone.Post("/agent-sessions/"+b.manager.ID+"/messages", map[string]any{"text": "Go on."}).Code, http.StatusAccepted)
+	run := b.runOf(b.manager.ID)
+	b.deliver(b.manager.ID, state(1, run, stateWorking))
+}

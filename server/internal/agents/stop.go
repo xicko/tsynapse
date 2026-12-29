@@ -59,7 +59,7 @@ func (s *Service) markEnded(ctx context.Context, sessionID uuid.UUID, wanted hal
 			made.outcome.then = wording.Say("its allowance is used up")
 		}
 		if wanted.rests {
-			made.outcome = outcome{}
+			made.outcome, made.isQuietStop = outcome{}, true
 		}
 		return err
 	})

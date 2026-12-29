@@ -115,13 +115,12 @@ func (s *Service) deliverToWorker(running context.Context, workerID uuid.UUID) e
 	}
 	defer release()
 	ctx := context.WithoutCancel(running)
-	queued, err := s.queuedFor(ctx, workerID)
-	if err != nil {
-		return err
-	}
-	for _, note := range queued {
-		hasLeft, err := s.deliverNote(ctx, note)
-		if err != nil || !hasLeft || running.Err() != nil {
+	for running.Err() == nil {
+		queued, err := s.queuedFor(ctx, workerID)
+		if err != nil || len(queued) == 0 {
+			return err
+		}
+		if hasLeft, err := s.deliverNote(ctx, queued[0]); err != nil || !hasLeft {
 			return err
 		}
 	}

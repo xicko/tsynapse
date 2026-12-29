@@ -24,6 +24,9 @@ func (c *change) noteForManager(ctx context.Context) error {
 	if kind == "" || !c.session.IsWorker || c.session.ProjectID == nil {
 		return nil
 	}
+	if c.isQuietStop {
+		return c.noteQuietStop(ctx)
+	}
 	if err := c.queries.OvertakeAgentCrewNotes(ctx, store.OvertakeAgentCrewNotesParams{WorkerID: c.session.ID, At: c.now}); err != nil {
 		return fmt.Errorf("replace what a manager was not told yet: %w", err)
 	}
@@ -45,8 +48,22 @@ func (c *change) noteForManager(ctx context.Context) error {
 	return nil
 }
 
+func (c *change) noteQuietStop(ctx context.Context) error {
+	id, err := newNoteID()
+	if err != nil {
+		return err
+	}
+	note := store.AddAgentCrewNoteParams{ID: id, WorkerID: c.session.ID, Kind: noteStopped, At: c.now, ToldAt: &c.now}
+	if err := c.queries.AddAgentCrewNote(ctx, note); err != nil {
+		return fmt.Errorf("note that the owner stopped a worker with all others: %w", err)
+	}
+	return nil
+}
+
 func (c *change) newsKind() string {
 	switch {
+	case c.isQuietStop:
+		return noteStopped
 	case c.byManager:
 		return noteEnded
 	case c.byAllowance:
