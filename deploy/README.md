@@ -5,7 +5,7 @@ How a commit becomes a release, and how a release gets onto the computer of the 
 ```bash
 pnpm release                            # an archive in deploy/dist
 pnpm release:keys                       # the keys that may sign your releases
-node --test "deploy/**/*.test.mjs"      # needs no Docker, it is made up
+node --test "deploy/**/*.test.mjs"      # two of them need Docker, the others a made-up one
 ```
 
 | Path | What |
