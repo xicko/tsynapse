@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -7,6 +8,7 @@ import android.os.LocaleList
 import androidx.core.os.UserManagerCompat
 import expo.modules.core.interfaces.ApplicationLifecycleListener
 import expo.modules.core.interfaces.Package
+import expo.modules.core.interfaces.ReactActivityHandler
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.transfers.ScreenWatch
@@ -22,6 +24,9 @@ class TsynapseNativePackage : Package {
 
   override fun createReactActivityLifecycleListeners(activityContext: Context): List<ReactActivityLifecycleListener> =
     listOf(overlap)
+
+  override fun createReactActivityHandlers(activityContext: Context): List<ReactActivityHandler> =
+    listOfNotNull((activityContext as? Activity)?.let(::SliderKeys))
 }
 
 private class TextsOfTheSystem : ApplicationLifecycleListener {
