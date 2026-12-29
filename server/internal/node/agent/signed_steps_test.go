@@ -163,7 +163,7 @@ func TestASignatureCountsForOneStep(t *testing.T) {
 	}
 	statement := ask(first)
 	if statement.Action != ownerkey.DangerousStep || statement.Subject != first.ID || statement.Computer != "nDESK1CNTRL" ||
-		!strings.Contains(statement.About, "In the folder “app”: ") || !strings.Contains(statement.About, "sudo make install") {
+		statement.About != "sudo make install in the folder “app”" {
 		t.Fatalf("the statement is %+v", statement)
 	}
 	statement.About = "Read one file."

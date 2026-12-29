@@ -133,8 +133,8 @@ func (e *Executor) askForStep(ctx context.Context, body json.RawMessage, _ *node
 	if !waits {
 		return nil, errNoStep
 	}
-	about := wording.Say("In the folder %s: %s", filepath.Base(step.folder), step.line)
-	return e.questionFor(ctx, request.PublicKey, ownerkey.Statement{
+	about := wording.Say("%s in the folder “%s”", step.line, folderInWords(step.folder))
+	return e.questionFor(ctx, running, request.PublicKey, ownerkey.Statement{
 		Action: ownerkey.DangerousStep, Subject: request.ApprovalID, About: about.In(wording.Nearest(request.Language)),
 	})
 }
