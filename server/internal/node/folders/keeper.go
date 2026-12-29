@@ -45,6 +45,9 @@ type keeper struct {
 	hubPatience time.Duration
 	lookAgain   time.Duration
 
+	hasMark func(full string) bool
+	looks   sync.Map
+
 	news chan struct{}
 	told chan struct{}
 
@@ -318,7 +321,7 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 		if err != nil {
 			return k.lastPlace(held), true, err
 		}
-		if !isMarked(at.full) {
+		if !k.hasMark(at.full) {
 			return at.full, true, errGone
 		}
 		if err := guard(at.full); err != nil {
@@ -352,9 +355,19 @@ func isMarked(full string) bool {
 }
 
 func (k *keeper) lookWhetherGone(id string) {
-	if held, isKept := k.current().Kept[id]; isKept && !isMarked(k.lastPlace(held)) {
-		poke.Send(k.news)
+	held, isKept := k.current().Kept[id]
+	if !isKept {
+		return
 	}
+	if _, isLooking := k.looks.LoadOrStore(id, true); isLooking {
+		return
+	}
+	go func() {
+		defer k.looks.Delete(id)
+		if !k.hasMark(k.lastPlace(held)) {
+			poke.Send(k.news)
+		}
+	}()
 }
 
 func (k *keeper) lastPlace(held kept) string {

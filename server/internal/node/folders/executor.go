@@ -64,6 +64,7 @@ func (e *Executor) Available(context.Context) error {
 		firstRetry:  firstRetry,
 		hubPatience: hubPatience,
 		lookAgain:   lookAgain,
+		hasMark:     isMarked,
 	}
 	if err := made.open(); err != nil {
 		return err

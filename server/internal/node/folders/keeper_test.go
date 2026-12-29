@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func isRunning(process int) bool {
@@ -131,6 +133,47 @@ func TestAFolderThatGoesAwayIsNoticedAndGoesOnWhenItIsBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.until("the folder goes on", func() bool { return b.problemOf(personal) == "" && !b.engine().Folders[0].Paused })
+}
+
+func TestADiskThatHangsHoldsNoAnswerUp(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal")
+	b.want(personal)
+	b.engineHolds("Personal")
+	b.end()
+
+	var hangs atomic.Bool
+	asked, goesOn := make(chan struct{}, 2), make(chan struct{})
+	b.keeper.hasMark = func(full string) bool {
+		if hangs.Load() {
+			asked <- struct{}{}
+			<-goesOn
+			return false
+		}
+		return isMarked(full)
+	}
+	b.start()
+	b.until("the engine can be asked", func() bool {
+		told, err := b.keeper.states(t.Context())
+		return err == nil && len(told.Folders) == 1
+	})
+	b.engineSays(map[string]string{personal.ID: `{"state":"error","error":"input/output error"}`})
+	hangs.Store(true)
+	for range 2 {
+		if phase := b.onlyState().Phase; phase != nodelink.FolderFails {
+			t.Fatalf("while its disk hangs the folder %q", phase)
+		}
+	}
+	until.Received(t, asked)
+	if err := os.RemoveAll(filepath.Join(b.home, "Synced", "Personal")); err != nil {
+		t.Fatal(err)
+	}
+	hangs.Store(false)
+	close(goesOn)
+	b.until("the loss is told", func() bool { return b.problemOf(personal) == errGone.Error() })
+	if len(asked) != 0 {
+		t.Error("a disk that hangs was asked twice at once")
+	}
 }
 
 func TestLettingGoOfAFolderLeavesItsFiles(t *testing.T) {
