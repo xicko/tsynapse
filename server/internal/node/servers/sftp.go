@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"regexp"
 	"strconv"
 
 	"github.com/pkg/sftp"
@@ -16,6 +17,8 @@ import (
 )
 
 const sshPort = 22
+
+var windowsRoot = regexp.MustCompile(`^/?[A-Za-z]:`)
 
 type sftpSession struct {
 	*sftp.Client
@@ -87,6 +90,8 @@ func asProblem(err error) error {
 func (s *sftpSession) Root() string { return s.root }
 
 func (s *sftpSession) KeyType() string { return s.keyType }
+
+func (s *sftpSession) IsWindows() bool { return windowsRoot.MatchString(s.root) }
 
 func (s *sftpSession) List(ctx context.Context, folder string) ([]fs.FileInfo, error) {
 	found, err := s.ReadDirContext(ctx, folder)

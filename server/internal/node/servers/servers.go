@@ -61,6 +61,7 @@ type File interface {
 type Session interface {
 	Root() string
 	KeyType() string
+	IsWindows() bool
 	List(ctx context.Context, folder string) ([]fs.FileInfo, error)
 	Look(path string) (fs.FileInfo, error)
 	Follow(path string) (fs.FileInfo, error)

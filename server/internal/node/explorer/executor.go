@@ -143,7 +143,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		}),
 		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
 			if isServer(spot.PlaceID) {
-				return onServer(ctx, e.book, spot, func(far remote) (nodelink.ExplorerDetails, error) { return far.look(ctx, spot) })
+				return onServer(ctx, e.book, spot, func(far remote) (nodelink.ExplorerDetails, error) { return far.look(spot) })
 			}
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerDetails, error) { return e.computer.look(ctx, spot) })
 		}),

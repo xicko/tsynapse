@@ -5,6 +5,7 @@ package explorer
 import (
 	"context"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/node/servers/serverstest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -105,6 +107,47 @@ func TestTheFolderOfTsynapseStaysClosedOnAServer(t *testing.T) {
 	if err != nil || slices.Contains(namesOf(folder), ".tsynapse-release") {
 		t.Errorf("the folder has %q, %v", namesOf(folder), err)
 	}
+}
+
+type windowsLike struct{ servers.Session }
+
+func (windowsLike) IsWindows() bool { return true }
+
+func (w windowsLike) List(ctx context.Context, folder string) ([]fs.FileInfo, error) {
+	found, err := w.Session.List(ctx, folder)
+	return slices.DeleteFunc(found, func(one fs.FileInfo) bool { return one.Name() == "TSYNAP~1" }), err
+}
+
+func (windowsLike) Target(string) (string, error) { return `C:\far\secret.`, nil }
+
+func TestAnotherWayToWriteANameOnWindowsLeadsNowhere(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.write("far/TSYNAP~1/key", "far/plain~1/a.txt")
+	b.link("plain~1", "far/link")
+	far := remote{ctx: t.Context(), Session: windowsLike{Session: b.session(serverstest.ServeSFTP(t, filepath.Join(b.home, "far")))}}
+	for inside, code := range map[string]nodelink.Code{
+		"TSYNAP~1": nodelink.CodeExplorerMissing, "TSYNAP~1/key": nodelink.CodeExplorerMissing, `plain~1\..\TSYNAP~1`: nodelink.CodeExplorerBadName,
+		".tsynapse-release.": nodelink.CodeExplorerBadName, "plain~1/a.txt:stream": nodelink.CodeExplorerBadName, "link": nodelink.CodeExplorerMissing,
+	} {
+		_, err := far.list(t.Context(), nodelink.ExplorerList{ExplorerSpot: nodelink.ExplorerSpot{Path: inside}})
+		b.wantRefused(inside, explained(err), code)
+	}
+	if found, err := far.list(t.Context(), nodelink.ExplorerList{ExplorerSpot: nodelink.ExplorerSpot{Path: "plain~1"}}); err != nil || len(found.entries) != 1 {
+		t.Errorf("a name with a tilde of its own is refused: %v", err)
+	}
+	_, err := far.look(nodelink.ExplorerSpot{Path: "TSYNAP~1"})
+	b.wantRefused("the details of a short name", explained(err), nodelink.CodeExplorerMissing)
+}
+
+func (b *bench) session(shown *serverstest.SFTP) servers.Session {
+	b.Helper()
+	made, err := servers.Connect(b.Context(), servers.Server{Kind: servers.SFTP, Host: shown.Host, Port: shown.Port, Login: serverstest.Login, Password: serverstest.Password, Fingerprint: shown.Fingerprint})
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Cleanup(func() { _ = made.Close() })
+	return made
 }
 
 func TestAServerIsKeptOnlyWhenItWorks(t *testing.T) {

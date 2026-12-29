@@ -35,7 +35,7 @@ func (c computer) locate(ctx context.Context, spot nodelink.ExplorerSpot) (place
 }
 
 func isPossibleOn(system, path string) bool {
-	if system != "windows" || path == "" {
+	if system != windows || path == "" {
 		return true
 	}
 	for part := range strings.SplitSeq(path, "/") {

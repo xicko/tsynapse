@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -22,6 +23,7 @@ import (
 )
 
 const (
+	windows         = "windows"
 	mostLinks       = 40
 	mostLinksShown  = 500
 	questionsAtOnce = 16
@@ -29,7 +31,13 @@ const (
 	readAhead       = 1 << 20
 )
 
-type remote struct{ servers.Session }
+var windowsDrive = regexp.MustCompile(`^/?[A-Za-z]:`)
+
+type remote struct {
+	servers.Session
+
+	ctx context.Context
+}
 
 func onServer[Answer any](ctx context.Context, known *book, spot nodelink.ExplorerSpot, ask func(far remote) (Answer, error)) (Answer, error) {
 	var none Answer
@@ -43,7 +51,7 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 			return none, err
 		}
 		defer done()
-		return ask(remote{session})
+		return ask(remote{Session: session, ctx: ctx})
 	})
 	if errors.Is(err, errSlow) {
 		known.pool.Drop(server.ID)
@@ -55,7 +63,7 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 
 func (r remote) locate(spot nodelink.ExplorerSpot) (string, error) {
 	inside, isPath := nodelink.ExplorerPathOnDisk(spot.Path)
-	if !isPath {
+	if !isPath || r.IsWindows() && !isPossibleOn(windows, inside) {
 		return "", errBadName
 	}
 	return path.Join(r.Root(), inside), nil
@@ -73,20 +81,65 @@ func above(full string) []string {
 
 func (r remote) follow(full string) (string, error) {
 	for range mostLinks {
+		if r.IsWindows() {
+			if err := r.hasItsLongName(full); err != nil {
+				return "", err
+			}
+		}
 		link, err := r.firstLink(full)
 		if err != nil || link == "" {
 			return full, err
 		}
-		target, err := r.Target(link)
+		target, err := r.target(link)
 		if err != nil {
 			return "", err
-		}
-		if !path.IsAbs(target) {
-			target = path.Join(path.Dir(link), target)
 		}
 		full = path.Join(target, strings.TrimPrefix(full, link))
 	}
 	return "", errMissing
+}
+
+func (r remote) target(link string) (string, error) {
+	target, err := r.Target(link)
+	if err != nil {
+		return "", err
+	}
+	if r.IsWindows() {
+		target = strings.TrimPrefix(strings.ReplaceAll(target, `\`, "/"), "//?/")
+		drive := windowsDrive.FindString(target)
+		inside := strings.Trim(strings.TrimPrefix(target, drive), "/")
+		if strings.HasPrefix(target, "//") || !isPossibleOn(windows, withoutDots(inside)) {
+			return "", errMissing
+		}
+		if drive != "" && drive[0] != '/' {
+			target = "/" + target
+		}
+	}
+	if !path.IsAbs(target) {
+		target = path.Join(path.Dir(link), target)
+	}
+	return target, nil
+}
+
+func withoutDots(inside string) string {
+	return strings.Join(slices.DeleteFunc(strings.Split(inside, "/"), func(part string) bool { return part == "" || part == "." || part == ".." }), "/")
+}
+
+func (r remote) hasItsLongName(full string) error {
+	for _, at := range above(full) {
+		name := path.Base(at)
+		if !strings.Contains(name, "~") {
+			continue
+		}
+		found, err := r.List(r.ctx, path.Dir(at))
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(found, func(one fs.FileInfo) bool { return strings.EqualFold(one.Name(), name) }) {
+			return errMissing
+		}
+	}
+	return nil
 }
 
 func (r remote) firstLink(full string) (string, error) {
@@ -136,6 +189,11 @@ func (r remote) reach(full string) (string, error) {
 	}
 	if isOurs(path.Base(full)) {
 		return "", errOwnFolder
+	}
+	if r.IsWindows() {
+		if err := r.hasItsLongName(path.Join(folder, path.Base(full))); err != nil {
+			return "", err
+		}
 	}
 	return path.Join(folder, path.Base(full)), nil
 }
@@ -243,7 +301,7 @@ func remoteEntry(details fs.FileInfo) nodelink.ExplorerEntry {
 	return entry
 }
 
-func (r remote) look(_ context.Context, spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, error) {
+func (r remote) look(spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, error) {
 	full, err := r.locate(spot)
 	if err != nil {
 		return nodelink.ExplorerDetails{}, err
@@ -331,7 +389,7 @@ func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) 
 		if err != nil {
 			return lent{}, err
 		}
-		opened, details, err := remote{session}.openFile(asked.ExplorerSpot)
+		opened, details, err := remote{Session: session, ctx: ctx}.openFile(asked.ExplorerSpot)
 		if err != nil {
 			done()
 			return lent{}, err
