@@ -98,7 +98,13 @@ func changedTwice(file *syntax.File, before map[string]string) map[string]bool {
 				times[node.Name.Value]++
 			}
 		case *syntax.WordIter:
-			times[node.Name.Value] += 2
+			names := node.Names
+			if node.Name != nil {
+				names = []*syntax.Lit{node.Name}
+			}
+			for _, name := range names {
+				times[name.Value] += 2
+			}
 		case *syntax.CallExpr:
 			for _, word := range node.Args {
 				if name := word.Lit(); syntax.ValidName(name) && readsValues.has(node.Args[0].Lit()) {
