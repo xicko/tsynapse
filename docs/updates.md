@@ -34,9 +34,7 @@ An open page of the web app reloads automatically. With unsaved text, an upload 
 - Press **Allow to install updates** there once. Without it, and on Android 11 and older, you have to confirm each update in a notification.
 - **An app that was installed over USB has a different signing key**, and Android does not accept an update with another key. Uninstall the app once, then install it as in [step 4](setup.md#4-the-phone). This deletes its settings and unsent data, so check **Files** and **Chat** first.
 
-**The desktop app updates automatically on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It installs a new version while its window is closed and no terminal, agent or transfer is active on that computer. **Settings > About** shows the state of the update. The app keeps the previous version until the new one has connected to the hub, and rolls back when the new one does not start. On Linux and Windows you have to confirm the update there, because the app cannot roll back automatically. It asks once a day. On a Mac, the command that adds a computer installs the app the first time.
-
-An iPhone only says that it is older than the hub.
+**The desktop app updates automatically on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It installs a new version while its window is closed and no terminal, agent or transfer is active on that computer. **Settings > About** shows the state of the update. The app keeps the previous version until the new one has connected to the hub, and rolls back when the new one does not start. On Linux and Windows you have to confirm the update there, because the app cannot roll back automatically. It asks once a day. On a Mac and on Windows, the command that adds a computer installs the app the first time.
 
 ## Roll back
 
@@ -94,7 +92,7 @@ cargo xwin cache xwin
 
 The last one downloads the Windows SDK and asks you to accept Microsoft's license.
 
-**The desktop app is not code-signed** by Apple or Microsoft, because you build it yourself. macOS refuses a copy that came through a browser until you allow it under **System Settings > Privacy & Security**, and Windows warns about one until you choose **More info > Run anyway**. The command of [step 3](setup.md#3-a-computer) downloads the app without a browser, so macOS opens it without a warning. This is not tested on Windows yet.
+**The desktop app is not code-signed** by Apple or Microsoft, because you build it yourself. macOS refuses a copy that came through a browser until you allow it under **System Settings > Privacy & Security**, and Windows warns about one until you choose **More info > Run anyway**. The command of [step 3](setup.md#3-a-computer) downloads the app without a browser, so it does not get the mark that causes these warnings.
 
 **The macOS app can only be built on a Mac.** After a release from Linux, the hub keeps offering its last macOS app, which works with the new hub. You can add a new one from a Mac at any time, from the same commit and with the same signing keys:
 

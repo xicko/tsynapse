@@ -153,7 +153,7 @@ Run it in a terminal of the new computer as your own user, never with `sudo`. Ta
 
 - If the command asks for `sudo loginctl enable-linger`, run it. Otherwise the node starts only after you log in.
 - If it asks for `sudo usermod -aG systemd-journal`, run it and restart the computer. Otherwise [Security](architecture/operation.md#security-events) misses some logins.
-- The desktop app is not installed with it. If your release contains it, open `/api/v1/programs/tsynapse-linux-amd64.deb` at the address of your hub, or the same name with `.appimage`.
+- The desktop app is not installed with it. If your release contains it, open the hub in the browser of that computer, then **Settings > This browser**, and choose a file under **Desktop app**.
 
 **macOS 12 and newer.** The node starts when you log in.
 
@@ -228,7 +228,7 @@ The app needs Android 8 or newer on a phone with a 64-bit system.
 3. The app is not installed yet, so press **Continue in the browser** on the phone. Then open **Settings > This browser > Get the Android app**. This entry only appears if the release contains the app, see [step 1](#the-android-app).
 4. Open the downloaded file and install it. Android asks once whether the browser may install apps.
 5. Scan the code again and press **Open in the app**, then **Connect**. Or open the app: it detects a hub with the machine name `hub` or `tsynapse`. Otherwise enter the address.
-6. The app guides you through the three permissions that it needs. If Android calls one of them a restricted setting, open **App info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > This phone > Background services**.
+6. The app guides you through the permissions that it needs. If Android calls one of them a restricted setting, open **App info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > This phone > Background services**.
 
 **For push messages,** put the key from [step 1](#push-messages-for-android) into `~/tsynapse/credentials/` on the computer of the hub, and restart the hub there:
 

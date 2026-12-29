@@ -105,7 +105,7 @@ Folders that end in `test`, `apart` and `until` are only for tests. Folders name
 
 - **The desktop app** holds the hub address, the switches for this computer and the programs in Rust. The page finds the commands for them only inside the desktop app. Elsewhere everything built on them is absent, so no control is left that does nothing. The programs end when their standard input closes, so nothing is left behind when the app is killed.
 - **On Android** `apps/mobile/modules/tsynapse-native` works while the app is closed: battery, notifications, files, updates. It uses the same REST API and has no socket.
-- **On a rooted phone** the same module uses root after one confirmation. Every such feature also works without root, and the rest of the app does not know which one was taken.
+- **On a rooted phone** the same module uses root after one confirmation. Updates also work without it. Keeping an ADB port open, restarting a Tailscale that hangs and finding the network cards of computers nearby need it.
 - **A terminal** is drawn by xterm.js in an Expo DOM component. The socket stays on the React Native side, and the page of the terminal loads nothing from the network.
 
 What every screen can rely on:
@@ -117,6 +117,6 @@ What every screen can rely on:
 
 ## Settings
 
-Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. [settings.md](settings.md) names all of them. A wrong value stops the program with a message that names the variable. A node started with `--settings` reads the same names from that file and ignores the environment.
+Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. [settings.md](settings.md) names all of them. A wrong value stops the program with a message that names the variable. Only an unknown capability is logged and ignored. A node started with `--settings` reads the same names from that file and ignores the environment.
 
 The node of the desktop app also takes changes while it runs, as lines of JSON on its input. Only what is different is touched. Another hub needs a new node.

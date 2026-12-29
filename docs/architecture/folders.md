@@ -15,7 +15,7 @@ The owner chooses a few small folders and the computers that share them. A chang
 **The app only shows "In sync" when it is proven.** One computer alone cannot know it: right after two Syncthing instances connect, both report "connected" and "nothing missing", since neither has received the index of the other. So the hub asks every computer. Each must have processed the index of the others up to its latest sequence number.
 
 - **A missing answer means unknown.** The app claims nothing if a computer has an older version, does not answer, or if its answer is older than 25 seconds.
-- **Not reached** means that the other computer is online but not reachable, mostly because of a firewall. An offline computer is not a problem. The owner gets one message after a day.
+- **"Cannot reach …"** means that the other computer is online but not reachable, mostly because of a firewall. An offline computer is not a problem. The owner gets one message after a day.
 - **Known gaps:** a file that was saved in the last few seconds, and for some minutes a connection that a firewall dropped silently.
 - **If Syncthing cannot watch a folder,** for example because the inotify limit on Linux is reached, it scans the folder once a day, and the page says so.
 

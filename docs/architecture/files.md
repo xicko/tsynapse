@@ -64,7 +64,7 @@ The page passes the ID, the name, the size and the SHA-256 of a file to the app,
 - **A download resumes at its last byte** after a pause, a crash or a restart of the app. The part, the offset and the state of the hash are saved every 64 MB and when the program ends. The page keeps the list of its downloads and asks for them again when it opens.
 - **The part is a hidden file** next to the finished one, `.tsynapse-….download`. A cancelled download removes it at once, and one that nobody continues is removed by the next download after 7 days. The node uses another ending, so neither removes the files of the other, also in the same folder.
 - **A group arrives as a folder,** and each of its files resumes separately. A browser still downloads it as a zip, which cannot resume.
-- **A running download keeps the page open** while the window is hidden. If the hub is offline for longer than 10 minutes, the hidden page closes and the download continues when the window opens again.
+- **A running download keeps the page open** while the window is hidden. When the window has been hidden for 10 minutes and the download only waits for the hub, the page can close. The download continues when the window opens again.
 - **Before the app quits,** it names a running download. An update on its own waits for its end.
 
 ## On a phone

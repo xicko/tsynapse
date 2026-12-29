@@ -33,7 +33,7 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | Setting | Option | What it does | Default |
 | --- | --- | --- | --- |
 | `TSYN_HUB_URL` | `--hub` | The address of the hub | set by the command that the hub prints |
-| `TSYN_HUB_DEVICE` | `--hub-device` | The device ID of the hub. The node refuses another device at its address | detected during the installation |
+| `TSYN_HUB_DEVICE` | `--hub-device` | The device ID of the hub. The node refuses another device at its address | set by the command that the hub prints |
 | `TSYN_NODE_CAPABILITIES` | `--capabilities` | The capabilities of the node: `battery`, `wake`, `adb`, `power`, `terminal`, `agent`, `notifications`, `files`, `folders`. The log of the node names a word that does not exist | `battery,wake,adb,power` for a new installation |
 | `TSYN_AGENT_ROOTS` | `--agent-roots` | The folders where coding agents may work | none, and no agents |
 | `TSYN_RECEIVE_DIR` | `--receive-dir` | The folder for files that are sent to this computer | none, and no files |

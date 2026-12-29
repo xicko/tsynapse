@@ -37,7 +37,7 @@ We recommend a second factor for the login of your tailnet, the app lock on phon
 
 The rest of this page has the details. Those about coding agents are in [security-of-agents.md](security-of-agents.md).
 
-A name in brackets is an automated test that fails when the main part of the sentence no longer holds: `Test…` in `server`, the others in the Android app. Where no name follows, no such test is named.
+A name in brackets is an automated test that fails when the main part of the sentence no longer holds: `Test…` in `server`, the others in the Android app or the desktop app. Where no name follows, no such test is named.
 
 ## Who may call
 
@@ -113,7 +113,7 @@ On any other device, open the page of the phone under **Devices**.
 What it does not do:
 
 - **The phone itself stays usable,** with the files that it received. Find Hub of Google and Find My of Apple can lock and erase it.
-- **It stays in your tailnet.** It still reaches your other devices without the hub, so remove it in the Tailscale console, too. Whoever can log in to Tailscale on it again gets a new device there, and that one has access. So end its session at the service behind your login. When it was your only phone, computers may approve again as soon as it is removed there, so open tsynapse on another phone or tablet first. (`TestWhoMayApprove`)
+- **It stays in your tailnet.** It still reaches your other devices without the hub, so remove it in the Tailscale console, too. Whoever can log in to Tailscale on it again gets a new device there, and that one has access. So end its session at the service behind your login. When it was your only phone, computers may approve again as soon as it is removed there, so open tsynapse on another phone or tablet first. (`TestWhoMayApprove`, `TestALostPhoneLetsNoComputerApprove`)
 - **What was allowed on it before stays,** such as rules, saved commands and a trusted computer. The audit log shows what it did. A [key of the owner](#the-key-of-the-owner) on it still needs the finger, and `sudo tsyn owner-key --forget` ends it.
 - **A phone that was off** can briefly show messages that Google already holds for it, until it learns that they were taken back.
 - **ntfy is not tied to a phone.** Whoever knows the topic still gets its messages, so change the topic.
@@ -186,7 +186,7 @@ A command that somebody saved runs with one press or at its time.
 - **From a computer, a terminal on another one needs the phone.** See [what a computer needs the phone for](security-of-agents.md#what-a-computer-needs-the-phone-for).
 - **It stays open when nobody looks at it.** Then it ends after an hour at its prompt, and after 24 hours while a program runs. When `terminal` is taken back it ends at once. If the computer is offline, it ends when it connects again or at these limits. One that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) goes on without its node, and ends after 24 hours if none comes back. (`TestHowLongATerminalStaysAlone`, `TestAServerEndsAfterTheLastNode`)
 - **A shell never sees the settings of the node** (`TSYN_…`). (`TestAShellInTmuxHasTheSameEnvironment`, `TestLoginShellStartsInTheHomeDirectory`)
-- **What was typed or shown is never logged or stored.** It is in the memory of the node and the hub, at most 256 KiB each, and in the tmux of the node.
+- **What was typed or shown is never logged or stored.** It is in the memory of the node and the hub, about 512 KiB each at most, and in the tmux of the node.
 - **Closing one ends everything in its session,** also what was started with `nohup`. A program with a session of its own, such as the owner's tmux, goes on. (`TestClosingEndsEveryProcess`, `TestAProcessThatLeftTheSessionDoesNotHoldTheTerminalOpen`)
 - **The tmux of the owner is not changed,** and what its panes show is never read. Sessions are chosen by id, never by name. (`TestOnlyIdsReachTmux`)
 - **Folders, names of files, the search for files, the programs of a computer and asking it for a file** need the same login and trust as a terminal. No log has one of them. The last list of programs stays on the hub, for a new computer, and each allowed login can read it there. (`TestOnlyAPersonSeesThePrograms`)
@@ -212,7 +212,7 @@ The Android app opens a shell on its own phone. It runs as the app, so it reache
 - **A standard ADB server of another account is not used** for a phone on a cable, because that account could read everything. (`TestTheServerOfAnotherAccountIsLeftAlone`)
 - **While a standard ADB server runs, every account on that computer can make it connect to the phone,** because it has the key that the phone allowed. Android Studio and `adb` in a terminal start one, and `adb kill-server` ends it.
 - **On Windows the servers of the node are open to the whole computer,** because `adb` can listen only on a port there. While one runs, every account can use the phone. Another account could also take the port first, pose as the server and read a PIN.
-- **An `adb` before 29.0.1** cannot leave cables out, so the node sends no phone anything through it. (`TestAnAdbThatCannotLeaveOutCablesGetsNoPhone`)
+- **An `adb` before 29.0.1,** except 28.0.2 of Debian, cannot leave cables out, so the node sends no phone anything through it. (`TestAnAdbThatCannotLeaveOutCablesGetsNoPhone`)
 - **A live view or the screen of a phone** has the rules of a terminal, with trust in `adb`. Neither opens on a port that the hub only found by trying it. Pictures, touches and keys are never stored or logged. The audit log names the kind of command, never what was in it. (`TestAScreenIsNotShownOverAPortThatWasOnlyTried`, `TestAPhoneIsShownLiveAsLongAsADBMayBeUsed`)
 - **The phone does not show that somebody looks at its screen.** The app says so before the first view.
 - **The clipboard of the phone does not leave it.** It is used to type some letters and gets its text back, but a picture in it is lost.
@@ -234,7 +234,7 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 
 ### The command from GitHub
 
-- **`install.sh` accepts only files that are signed** with a key that is in the script, for exactly its own version. Nothing runs before it was checked.
+- **`install.sh` accepts only files from GitHub that are signed** with a key that is in the script, for exactly its own version. Nothing from there runs before it was checked. To add a computer, it then runs the script of your hub, as above.
 - **The script itself comes over HTTPS from GitHub, and nothing else proves it.** Whoever can change it there can run programs on every computer that installs from then on. Installed computers refuse a release with other keys.
 - **Only a hub of the own tailnet counts,** a device of the same login or one with a tag.
 - **It refuses root.** Each step that needs it is shown whole and runs after a yes at the terminal.
@@ -301,7 +301,7 @@ On a rooted phone the Android app works with root after the owner said yes once,
 - **The hub cannot choose a command for root.** The app takes only its own updates from the hub, and checks them as below.
 - **By itself the app changes with root only what belongs to it,** and the port of ADB with its firewall rules. It changes no other module, no partition and not SELinux.
 - **Tailscale is the only other app that it touches.** It exempts Tailscale from battery saving, and restarts it when it hangs, as long as **Stay connected** is on. After **Disconnect** and beside another VPN it leaves it alone. A Tailscale that is a module of Magisk is started again with the script of that module, and never while the module is turned off.
-- **A permission that the owner takes away stays away,** and after a no the app does not ask again. But if the app did not check for more than 7 days, it cannot know who took the permission away, and gives it back.
+- **A permission that the owner takes away stays away,** and after a no the app does not ask again. But after an update of the app or of Android, or when the app did not check for more than 7 days, it cannot know who took the permission away, and gives it back.
 - **An update is checked twice:** by the app, and by root for exactly the bytes that Android gets. Root is never told to allow an older version.
 - **One switch turns it off again,** closes the port and takes the module away. The permissions that it gave stay.
 - **The app lists the last 30 things** that it did with root. The list stays on the phone.
@@ -426,7 +426,7 @@ A computer accepts files only with `files`, which is off at first.
 - **Public addresses** say roughly where somebody is. Those of your devices are compared in memory and never stored or logged. The address of a login is stored: 7 days for each login, and 180 days with the [event](architecture/operation.md#security-events) when it belongs to none of your devices.
 - **A backup holds everything in the database and every file,** and is not encrypted. To carry one elsewhere, use an encrypted disk or a program such as `age`. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.
 - **A restore brings back what was allowed on the day of the backup,** also what was taken back since then: the trust in computers, and the phones for tests. `hub.sh restore` lists these, and the app does until somebody says that they checked them. **A lost phone stays without access.** Only a new server does not know about a phone that you locked out after the backup, so take its access away there once more. Every saved command waits for a new yes, commands that agents could always run are off until the person who allowed them turns them on, an approval that was stored for an offline computer is gone, and computers may not approve until a phone lets them again. A move to a new server and `hub.sh back --restore` are restores, too. (`TestARestoreGivesNoLostPhoneItsAccessBack`, `TestANewServerSaysThatItKnowsNoLostPhone`, `TestARestoreAsksAgainBeforeSavedCommandsRun`, `TestARestoreIsTalkedAboutUntilSomebodyLooked`, `TestAProblemEndsByHandOnlyWhenAPersonSaysSo`)
-- **A copied text that looks like a secret** is held back on a computer. From a phone or a browser it reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. Each text names where it came from, because a device that somebody took over can put one into the clipboard. (`TestSecretsStayUntilSomebodySendsThem`, `TestWhatLooksLikeASecretIsNotRead`)
+- **A copied text that looks like a secret** is held back on a computer. From a phone or a browser it reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read (`what_a_password_manager_marks_stays_here`). Each text names where it came from, because a device that somebody took over can put one into the clipboard. (`TestSecretsStayUntilSomebodySendsThem`)
 - **Nothing looks into a copied picture.** A password in a screenshot goes along, so pictures have their own switch, and screenshots without a press a second one. Both are off at first. (`TestPicturesHaveTheirOwnSwitch`)
 - **Any app on the phone can open the window behind the menu of a marked text,** with a text of its own, such as a command that would then be in the clipboard of every computer. So the window names the app, shows the beginning of the text and waits for a press. No press counts in the first 0.7 seconds, without the focus, or while the window of another app covers any part of it. An app that the owner chose not to ask about again can send any text unseen.
 - **An Android phone takes what is copied elsewhere by itself,** also while it is locked, unless its switch is off. The app in front and the keyboard can read it then, and some keyboards keep a history. A sensitive text never arrives this way.
@@ -434,7 +434,7 @@ A computer accepts files only with `files`, which is off at first.
 - **On Linux the node sees every notification** that a program sends to the desktop, also hidden ones. On Windows unsent ones are encrypted for the user.
 - **A phone that the hub no longer lets in** forgets the messages that it showed. One that was taken out of the tailnet cannot ask, so there they stay until the 7 days are over. When all are forgotten, the log of the database is emptied, too. The text of a single deleted one can stay in that log until the app empties it, about every hour.
 - **Before the first unlock after a restart** the phone has no text of a message that can be read without the PIN. It stores only two numbers there: until when something waits, and during which start of the phone it already rang. Whoever holds the locked phone sees that something waits, and nothing else.
-- **Widgets and tiles show names and states** of devices and saved commands, a tile also on a locked phone. Nothing can be approved there.
+- **Widgets and tiles show names and states** of devices and saved commands, a tile also on a locked phone. One widget shows which tool an agent asks for. Nothing can be approved there.
 - **A press on a saved command** in the widget or on its tile runs it only when the phone is unlocked, the app has no lock and the command does not ask first. Otherwise the app opens at its page. The widget keeps the name of a command and how it ended, never the command itself.
 - **Photos for an agent lose their place** and other EXIF data before they leave the phone. A photo that is sent from Files goes as it is.
 - **The app lock** asks again after the time that the owner chose. The list of recent apps shows no picture of the app. Transfers, terminals and the connection go on behind it.

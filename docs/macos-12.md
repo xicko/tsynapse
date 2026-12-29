@@ -21,7 +21,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 | `pnpm --filter @tsynapse/desktop app` | the built app or its `tsyn` requires a newer system than `minimumSystemVersion` in `tauri.conf.json` |
 | `pnpm --filter @tsynapse/mobile build` | the web export uses syntax, an API or a style that Safari 15.6 lacks, without a check for support |
 
-`make -C server tidy` includes the first check, `make -C server lint` the second, and `make -C server monterey` is the next three. So `pnpm verify --quick` already finds code that does not compile, in the packages that changed. `make -C server check` and `pnpm verify` run all of them. Go downloads its older version automatically and installs nothing system wide.
+`make -C server tidy` includes the first check, `make -C server lint` the second, and `make -C server monterey` is the next three. So `pnpm verify --quick` already finds code that does not compile, in the packages that changed. `make -C server check` runs the checks of the server, and `pnpm verify` those of the page too. Go downloads its older version automatically and installs nothing system wide.
 
 The minimum system in a program is only what its build tools declare. It does not prove that every system call exists there.
 

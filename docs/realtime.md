@@ -47,7 +47,7 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `heartbeat` | every 30 seconds on each socket, or as often as its client asked. The client does nothing. It shows that the hub responds |
 | `device.updated` | something about one device changes: its settings, battery level, location, network card or details, it goes online or offline, is woken or turned off, or somebody starts or stops using it |
 | `devices.synced` | the tailnet sync adds or removes a device, several devices change their location, a place gets a name or becomes home, a node reports other networks, or the list becomes older than 2 minutes or is up to date again |
-| `node.updated` | a node connects, disconnects or offers other capabilities than before, its update continues, or its approvals change |
+| `node.updated` | a node connects, disconnects or offers other capabilities than before, its update continues, its approvals change, it is removed, or somebody changes whether it updates automatically |
 | `presence.updated` | the owner came home or left, the state became unknown, or the owner carries another phone now |
 | `notification.created` | notifications of one device, which the others show, are stored. One event stands for a whole batch and names the last shown. The client requests the first page again, and only gets what is new or changed |
 | `notification.deleted` | such a notification is deleted from the list |
@@ -55,14 +55,14 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `note.created` | a message is stored. `recipientId` only when it is for one device |
 | `note.deleted` | a message is deleted |
 | `note.delivered` | messages for one device arrived there. `noteId` is the newest of them |
-| `job.updated` | a job changes or a run finishes |
+| `job.updated` | a job changes, or a run wakes its computer, begins to wait or finishes |
 | `settings.updated` | settings change, also which computer watches the hub, the skills and MCP servers of agents, the rules for handing a session to another agent at a usage limit, and the apps of a summary |
 | `file.created` | an upload completes and its hash matches, or "Save to Files" created a copy |
-| `file.updated` | a computer received a file that was sent to it, or says why it cannot |
+| `file.updated` | a device received a file that was sent to it, or says why it cannot |
 | `file.deleted` | a file is deleted or expires |
 | `file.group.updated` | a group of files for every device is announced although some of its files did not arrive within 10 minutes |
 | `file.group.deleted` | a group of files is deleted |
-| `file.arrived` | a computer has a file in its folder, also one that was sent directly to it; `deviceId` is that computer |
+| `file.arrived` | a device has a file in its folder, also one that was sent directly to it; `deviceId` is that device |
 | `file.arrivals.cleared` | somebody clears that list |
 | `agent.session.updated` | an agent session changes its state, name, position in the list, settings, tasks, model or open requests, or a device read further. If only the context usage, the tokens and the last sequence changed, they are in `numbers`, and the client uses them without a request. Otherwise it fetches that session and puts it into its lists |
 | `agent.session.deleted` | an agent session is deleted, by hand or because of its age |
@@ -88,7 +88,7 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `message.announced` | a message was sent that only phones would get, such as a device alert or a problem. `tsyn news` reads it and shows it on its computer |
 | `message.withdrawn` | a message was read, answered or deleted somewhere. `tsyn news` removes it from the screen of its computer |
 
-A run of a job that starts has no event, except a prompt for an agent, which reports each step. While a run that the app knows is not finished, the app polls every 2 seconds in the first minute and every 30 seconds after that, because a prompt can wait for hours. A run that waits for its computer is not polled.
+A run of a job that starts has no event, except when it wakes or waits for its computer, and a prompt for an agent, which reports each step. While a run that the app knows is not finished, the app polls every 2 seconds in the first minute and every 30 seconds after that, because a prompt can wait for hours. A run that waits for its computer is not polled.
 
 ## Adding an event
 
