@@ -42,11 +42,13 @@ const ofOtherPrograms = [
   'Always',
   'Choose what the power buttons do',
   'Control Panel > Power Options',
+  'Message Contains',
   'Power Management',
   'S0ix power state',
   'System Settings > Privacy & Security > Local Network',
   'Wake for network access',
   'Wake on Magic Packet',
+  'Your code is 482913',
 ];
 
 const translatedByAndroid = {
