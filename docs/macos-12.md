@@ -43,6 +43,7 @@ A Mac on macOS 12 gets no security updates from Apple either.
 | Program | For | On macOS 12 |
 |---|---|---|
 | `/usr/bin/pmset -g batt` | the battery | same options and same text in Apple's source for macOS 12.5 (`PowerManagement-1303.140.2`) |
+| `/usr/sbin/ioreg -r -d -w -c` | the graphics card | not tried. Without an answer the graphics card is shown as not available |
 | `/usr/bin/id -P` | the login shell | same option and same fields in Apple's source for macOS 12.5 (`shell_cmds-240.100.15`) |
 | `lsof -n -a -u -c -F` | the Tailscale library uses it to find the App Store version of Tailscale | same options in Apple's source for macOS 12.5 (`lsof-70`) |
 | `launchctl list` | the Tailscale library uses it to explain why Tailscale does not respond | not checked, Apple does not publish the source |
