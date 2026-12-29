@@ -2302,7 +2302,6 @@ msgid "{used} since {began}"
 msgstr "{began} үеэс: {used}"
 
 #: apps/mobile/src/features/agents/tokens/token-words.ts
-#, fuzzy
 msgid "{used} since the weekly limit reset"
 msgstr "7 хоногийн хязгаар шинэчлэгдсэнээс хойш {used}"
 
@@ -4554,7 +4553,6 @@ msgid "because you stopped the app"
 msgstr "та аппыг зогсоосон тул"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Begin a Git repository"
 msgstr "Git repository эхлүүлэх"
 
@@ -5123,7 +5121,6 @@ msgid "Choose a folder"
 msgstr "Фолдер сонгох"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Choose a folder."
 msgstr "Фолдер сонгоно уу."
 
@@ -7978,7 +7975,6 @@ msgid "Exclamation mark"
 msgstr "Анхаарлын тэмдэг"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Existing folder"
 msgstr "Байгаа фолдер"
 
@@ -9260,7 +9256,6 @@ msgid "Indigo"
 msgstr "Индиго"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Inside of {roots}"
 msgstr "{roots} дотор"
 
@@ -10087,7 +10082,6 @@ msgid "Its first steps were removed to save space"
 msgstr "Зай хэмнэхийн тулд эхний алхмуудыг нь устгасан"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Its folder is chosen for this start."
 msgstr "Энэ удаад эхлүүлэхэд фолдерыг нь сонгосон."
 
@@ -11400,7 +11394,6 @@ msgstr "Зай гаргах"
 
 #: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Make the project"
 msgstr "Төсөл үүсгэх"
 
@@ -11763,7 +11756,6 @@ msgid "Moved a file"
 msgstr "Файл зөөсөн"
 
 #: apps/mobile/src/features/agents/projects/use-undo-move.ts
-#, fuzzy
 msgid "Moved back"
 msgstr "Буцааж зөөсөн"
 
@@ -12002,7 +11994,6 @@ msgstr "Шинэ зургийг ч мөн"
 #: apps/mobile/src/features/agents/projects/project-choices.tsx
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 #: apps/mobile/src/features/agents/start/computer-card.tsx
-#, fuzzy
 msgid "New project"
 msgstr "Шинэ төсөл"
 
@@ -12918,7 +12909,6 @@ msgid "Not moved"
 msgstr "Зөөж чадсангүй"
 
 #: apps/mobile/src/features/agents/projects/use-undo-move.ts
-#, fuzzy
 msgid "Not moved back"
 msgstr "Буцааж зөөж чадсангүй"
 
@@ -14608,7 +14598,6 @@ msgid "Path"
 msgstr "Зам"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Path of the new folder"
 msgstr "Шинэ фолдерын зам"
 
@@ -15090,7 +15079,6 @@ msgstr "Төсөл"
 
 #: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Project made"
 msgstr "Төсөл үүслээ"
 
@@ -19320,7 +19308,6 @@ msgstr "Тохиргоонд нь заасан програм энэ компь�
 
 #: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "The project was not made"
 msgstr "Төсөл үүсгэж чадсангүй"
 
@@ -20475,12 +20462,10 @@ msgid "This session cannot continue without it. A new one can begin with the sam
 msgstr "Энэ session түүнгүйгээр үргэлжлэх боломжгүй. Ижил prompt-оор шинийг эхлүүлж болно."
 
 #: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
-#, fuzzy
 msgid "This session is the manager of {name} now."
 msgstr "Энэ session одоо {name}-ийн менежер боллоо."
 
 #: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
-#, fuzzy
 msgid "This session moves there as its manager"
 msgstr "Энэ session менежер нь болно"
 
@@ -23241,7 +23226,6 @@ msgid "Workers"
 msgstr "Ажилтнууд"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
-#, fuzzy
 msgid "Workers can start after its first commit"
 msgstr "Анхны commit-ийн дараа ажилтнууд эхэлж болно"
 
