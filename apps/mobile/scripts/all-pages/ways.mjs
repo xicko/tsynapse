@@ -31,7 +31,13 @@ function readerOf(sources) {
   const partsOf = (file, name) => {
     const text = sources.get(file);
     if (isComponent(file)) return [text];
-    return text.split(declared).filter((part) => part.match(declaredName)?.[1] === name);
+    const passedOn = Array.from(text.matchAll(imported))
+      .filter(([line, names]) => line.startsWith('export') && wordsIn(names).has(name))
+      .map(([line]) => line);
+    return [
+      ...passedOn,
+      ...text.split(declared).filter((part) => part.match(declaredName)?.[1] === name),
+    ];
   };
 
   const usedBy = (file, part) => {

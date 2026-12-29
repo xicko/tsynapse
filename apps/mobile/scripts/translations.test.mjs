@@ -46,6 +46,7 @@ const ofOtherPrograms = [
   'Power Management',
   'S0ix power state',
   'System Settings > Energy',
+  'System Settings > Privacy & Security > Local Network',
   'Wake for network access',
   'Wake on Magic Packet',
 ];

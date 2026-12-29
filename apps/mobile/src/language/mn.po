@@ -8701,7 +8701,7 @@ msgstr "Холбогдож чадахгүй байна"
 
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 msgid "It cannot wake other computers"
-msgstr "Бусад компьютерыг асааж чадахгүй"
+msgstr "Бусад компьютерийг асааж чадахгүй"
 
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "It changed since the agent sent it, so this is the newer version."
