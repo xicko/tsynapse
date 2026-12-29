@@ -14,6 +14,7 @@ export const pages = [
   { name: 'agents-archive', path: '/agents?tab=archive', shows: 'Count the shelves' },
   { name: 'agent', path: `/agents/${session}`, shows: 'repaired' },
   { name: 'approval', path: `/agents/approvals/${approval}`, shows: 'pnpm test' },
+  { name: 'consent', path: '/consents/01940000-0000-7000-8000-000000000001', shows: 'make deploy' },
   { name: 'away', path: '/agents/away', shows: 'Count the shelves' },
   { name: 'changes', path: `/agents/changes/${session}`, shows: 'part-0.ts' },
   {
