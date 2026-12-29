@@ -64,10 +64,12 @@ func (o Offer) words() string {
 	return strings.TrimSpace(strings.Join(parts, "\n\n"))
 }
 
+var schemas = mcp.NewSchemaCache()
+
 func Open(offer Offer, ask Ask) (*Desk, error) {
 	opened := &Desk{ask: ask, agents: mcp.NewServer(
 		&mcp.Implementation{Name: Name, Version: version.Current()},
-		&mcp.ServerOptions{Instructions: offer.words(), Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}},
+		&mcp.ServerOptions{Instructions: offer.words(), SchemaCache: schemas, Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}},
 	)}
 	if offer.Pages {
 		opened.change(nil, pageTools)
