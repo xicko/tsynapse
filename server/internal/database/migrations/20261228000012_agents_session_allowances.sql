@@ -10,7 +10,7 @@ CREATE TABLE agent_session_allowances (
 
 ALTER TABLE agent_crew_notes DROP CONSTRAINT agent_crew_notes_kind_check;
 ALTER TABLE agent_crew_notes ADD CONSTRAINT agent_crew_notes_kind_check
-    CHECK (kind IN ('finished', 'unanswered', 'paused', 'stopped', 'failed', 'limit', 'message', 'sent', 'ended', 'allowance'));
+    CHECK (kind IN ('finished', 'unanswered', 'paused', 'stopped', 'failed', 'limit', 'message', 'sent', 'ended', 'allowance', 'queued', 'undelivered'));
 
 -- +goose Down
 UPDATE agent_crew_notes SET kind = 'stopped' WHERE kind = 'allowance';
