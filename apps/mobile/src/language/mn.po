@@ -18373,7 +18373,7 @@ msgstr "Тэдгээр нь хабаас устана. Аль ч төхөөрө�
 
 #: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
 msgid "They belong to the whole computer. tsynapse never deletes them. A command starts when you press Enter."
-msgstr "Эдгээр нь компьютерт бүхэлд нь хамаарна. tsynapse хэзээ ч устгахгүй. Команд нь Enter дарахад эхэлнэ."
+msgstr "Эдгээр нь компьютерт бүхэлд нь хамаарна. tsynapse хэзээ ч устгахгүй. Command нь Enter дарахад эхэлнэ."
 
 #: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "They can use it again at {time}"
