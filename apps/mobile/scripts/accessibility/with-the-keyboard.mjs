@@ -6,7 +6,11 @@ const drawsLater = 100;
 
 function lookAtFocus() {
   const element = document.activeElement;
-  if (!element || element === document.body) return undefined;
+  if (!element || element === document.body) {
+    const hasVanished = window.lastStop?.isConnected === false;
+    window.lastStop = undefined;
+    return hasVanished ? { hasVanished } : undefined;
+  }
   const stops = (window.stopsOfTab ??= new Set());
   const isAgain = stops.has(element) && element.localName !== 'iframe';
   stops.add(element);
@@ -57,6 +61,9 @@ function missedByTab() {
 
 function rememberWhatIsThere() {
   window.thereAtFirst = new WeakSet(document.querySelectorAll('*'));
+  document.addEventListener('focusin', ({ target }) => {
+    window.lastStop = target;
+  });
 }
 
 async function isMarkedLater(page) {
@@ -66,16 +73,22 @@ async function isMarkedLater(page) {
 
 export async function pressTabThrough(page) {
   const found = new Set();
+  let mayBeginAgain = false;
   await page.evaluate(rememberWhatIsThere);
   for (let pressed = 0; pressed < mostStops; pressed += 1) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(lookAtFocus);
     if (!stop && pressed === 0) continue;
     if (!stop) break;
+    if (stop.hasVanished) {
+      mayBeginAgain = true;
+      continue;
+    }
     if (stop.isAgain) {
-      found.add(`Tab does not go on after ${stop.name}`);
+      if (!mayBeginAgain) found.add(`Tab does not go on after ${stop.name}`);
       break;
     }
+    mayBeginAgain = false;
     if (!stop.isMarked && !(await isMarkedLater(page)))
       found.add(`Tab stops at ${stop.name} without a visible mark`);
     if (!stop.isInView) found.add(`Tab stops at ${stop.name}, which is out of view`);
