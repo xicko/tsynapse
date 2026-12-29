@@ -189,7 +189,7 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 
 A new computer runs a script that it got from the hub over plain HTTP. What makes that safe:
 
-- **Tailscale encrypts the way and proves the address.** The command first asks Tailscale whether the address belongs to the device of the hub. It uses no proxy. (`TestTheCommandRunsNothingOfAnotherDevice`)
+- **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub and first asks Tailscale whether it belongs to that device. It uses no proxy. (`TestTheCommandRunsNothingOfAnotherDevice`)
 - **The script has the SHA-256 of every program.** This finds a broken download. Whoever controls the hub at that time chooses the program. (`TestAProgramThatChangedOnTheHubIsNotRun`)
 - **It does nothing before its last line has arrived,** refuses root, and runs the node as the user who installed it. (`TestAScriptThatWasCutOffDoesNothing`, `TestOnlyTheRightAccountInstalls`)
 - **`node.env` and the log can only be read by that user.** `tsyn node` refuses a settings file that others can read. On Windows the installation sets the rights, and nothing looks later. (`TestAFileThatOthersCanReadIsRefused`, `TestAWrittenFileIsPrivateAlsoWhenItReplacesAnother`)
@@ -207,7 +207,9 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 
 ## What goes into a release
 
-- **npm, Go and Rust packages have a fixed version and a checksum** in the lock files. A release installs exactly these before it begins. No npm package may run a script when it is installed, and none is younger than a day. With every change of the lock file, `pnpm check:packages` refuses one with less proof of its origin than an earlier version, the usual sign of a stolen account at npm.
+The keys make sure that nobody changes a release later. What the build itself takes from outside comes before that.
+
+- **npm, Go and Rust packages have a fixed version and a checksum** in the lock files. A release installs exactly these before it begins. No npm package may run a script when it is installed, none is younger than a day, and `pnpm check:packages` refuses one with less proof of its origin than an earlier version. That is how a stolen account at npm usually shows. It runs with every change of the lock file, before it reaches `main`.
 - **The Android app** takes its libraries only from Google, Maven Central and React Native, not from JitPack, where anybody can publish. Gradle itself has a checksum, its libraries have none. What Maven Central has once does not change.
 - **The tools of the AppImage have a fixed version and a checksum** in `deploy/release/appimage.mjs`, also the small program with which every AppImage begins. The build gets no other tool.
 - **The key of the desktop app comes in last,** when everything is compiled. What takes part before that does not find it in its environment.
@@ -334,7 +336,7 @@ A computer accepts files only with `files`, which is off at first.
 ## NFC tags
 
 - **The code on a sticker is no key.** Only a device that may call the hub can use it. The hub keeps its hash. (`TestTheCodeIsAnsweredOnceAndNeverStored`)
-- **A tap does only what a person can do in the app,** and nothing that could lose work, except through a saved command that does not ask first. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it. (`TestOnlyAPromptAsksForTheAppLock`)
+- **A tap does only what a person can do in the app,** and nothing that could lose work, except through a saved command: that runs the line that the owner allowed, unless it asks first. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it. (`TestOnlyAPromptAsksForTheAppLock`)
 - **A sticker stays writable.** Somebody who can touch it can break it, but cannot make the hub do anything new.
 
 ## Rules
@@ -369,14 +371,14 @@ A computer accepts files only with `files`, which is off at first.
 
 - **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. No name leaves the journal. (`TestOnlyManyFailuresOfOneAddressNearbyNameIt`, `TestThousandsOfAddressesFromTheInternetAreOneNumber`)
 - **Of SSH keys** a computer sends the fingerprints of its own ones and that of the key of a login, never a key, a file name or a comment. The database and its backups have them until the computer no longer has the key, or was away for 180 days. The API gives them to nobody. (`TestOnlyKeysWithTheirPrivateHalfAreOwn`)
-- **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push has no text of the message, and no answer has a push token. (`TestNotificationTextIsNeverLogged`, `TestSecretsAndMessagesNeverReachTheLog`, `TestTheTextOfAnAnswerIsWrittenNowhere`)
+- **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error. (`TestNotificationTextIsNeverLogged`, `TestSecretsAndMessagesNeverReachTheLog`, `TestTheTextOfAnAnswerIsWrittenNowhere`)
 - **A chat between two devices is kept apart, but it is no secret.** The hub gives its text only to these two, but it lies readable in the database and in every backup. Other devices can see who writes to whom and when. (`TestAMessageForOneDeviceIsSeenByTheTwoAlone`)
 - **A device with a tag has no owner.** Every allowed login reads about it what only an owner reads otherwise.
 - **Public addresses** say roughly where somebody is. Those of your devices are compared in memory and never stored or logged. The address of a login over SSH is stored: 7 days for each login, and 180 days with the [event](architecture/operation.md#security-events) when it belongs to none of your devices.
 - **A backup holds everything in the database and every file,** and is not encrypted. An encrypted disk or `age` is the way to carry one elsewhere. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.
 - **A copied text that looks like a secret** is held back on a computer. From a phone or a browser it reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. Each text names where it came from, because a device that somebody took over can put one into the clipboard. (`TestSecretsStayUntilSomebodySendsThem`, `TestWhatLooksLikeASecretIsNotRead`)
 - **Nothing looks into a copied picture.** A password in a screenshot goes along, so pictures have their own switch, and screenshots without a press a second one. Both are off at first. (`TestPicturesHaveTheirOwnSwitch`)
-- **Any app on the phone can open the window behind the menu of a marked text,** with a text of its own that would then be in the clipboard of every computer. So the window names the app, shows the beginning of the text and waits for a press. No press counts in the first 0.7 seconds, without the focus, or while another window covers any part of it. An app that the owner no longer wants to be asked about sends any text unseen.
+- **Any app on the phone can open the window behind the menu of a marked text,** with a text of its own, such as a command that would then be in the clipboard of every computer. So the window names the app, shows the beginning of the text and waits for a press. No press counts in the first 0.7 seconds, without the focus, or while the window of another app covers any part of it. An app that the owner chose not to ask about again can send any text unseen.
 - **An Android phone takes what is copied elsewhere by itself,** also while it is locked, unless its switch is off. The app in front and the keyboard can read it then, and some keyboards keep a history. A sensitive text never arrives this way.
 - **Notifications of a phone are answered from elsewhere only after its owner turned that on, on the phone.** From then on every allowed login can write into the chats that it shows, in the name of its owner. The phone looks at its switch again before it sends. A device with a tag cannot answer. (`TestOnlyThePhoneItselfTakesAndSettles`)
 - **On Linux the node sees every notification** that a program sends to the desktop, also hidden ones. On Windows unsent ones are encrypted for the user.

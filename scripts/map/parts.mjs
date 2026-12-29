@@ -152,7 +152,7 @@ export function findParts(files, root) {
       read: documents
         .filter((one) => words.some((word) => one.words.has(word)))
         .map(({ file }) => file),
-      keep: promisesIn([...hub, ...mostFirst(node)]),
+      keep: promisesIn(name, [...hub, ...mostFirst(node)]),
     };
   });
 }

@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { trackedFiles } from './files.mjs';
-import { tellMap } from './map.mjs';
+import { tellMap, tellOtherPromises } from './map.mjs';
 import { findParts } from './map/parts.mjs';
+import { readSections } from './map/promises.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const files = trackedFiles();
@@ -53,16 +54,17 @@ test('without a word each part has one line', () => {
   assert.equal(lines.length, parts.length + 1);
 });
 
-test('each place of a promise is a heading that is there', () => {
-  const places = new Set(parts.flatMap(({ keep }) => keep));
-  assert.ok(places.size > 20);
-  for (const place of places) {
+test('every section with promises is named by a part or at the end', () => {
+  const sections = readSections((file) => readFileSync(join(root, file), 'utf8'));
+  const named = new Set(parts.flatMap(({ keep }) => keep));
+  const end = tellOtherPromises(files, root);
+  for (const { place } of sections) {
     const [page, anchor] = place.split('#');
-    const titles = readFileSync(join(root, page), 'utf8').match(/^#{2,3} .+$/gm);
-    const words = anchor.split('-').join('.*');
-    assert.ok(
-      titles.some((title) => new RegExp(words, 'i').test(title)),
-      place,
-    );
+    const isAtTheEnd = end
+      .split('\n')
+      .some((line) => line.includes(`  ${page}  `) && line.split(' ').includes(`#${anchor}`));
+    assert.notEqual(named.has(place), isAtTheEnd, place);
   }
+  assert.match(end, /#browsers .*#what-goes-into-a-release/);
+  assert.ok(parts.find(({ name }) => name === 'backups').keep.length > 0);
 });

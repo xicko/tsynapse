@@ -1,7 +1,9 @@
-import { posix } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
 
 import { trackedFiles } from './files.mjs';
 import { findParts } from './map/parts.mjs';
+import { promisesOfNoPart } from './map/promises.mjs';
 
 const most = 12;
 const searched = ['hub', 'routes', 'link', 'node', 'app', 'pages'];
@@ -67,10 +69,23 @@ export function tellMap(files, root, word = '') {
   return (answer.length > 0 ? answer : tellPaths('files', named)).join('\n\n');
 }
 
+export function tellOtherPromises(files, root) {
+  const read = (file) => readFileSync(join(root, file), 'utf8');
+  const places = promisesOfNoPart(findParts(files, root), read);
+  const pages = Map.groupBy(places, (place) => place.split('#')[0]);
+  return [
+    'promises of no part above, read the ones that your change touches',
+    ...[...pages].map(
+      ([page, those]) => `  ${page}  ${those.map((place) => place.slice(page.length)).join(' ')}`,
+    ),
+  ].join('\n');
+}
+
 if (import.meta.main) {
   const [word] = process.argv.slice(2);
-  const answer = tellMap(trackedFiles(), process.cwd(), word);
-  if (answer) console.log(answer);
+  const [files, root] = [trackedFiles(), process.cwd()];
+  const answer = tellMap(files, root, word);
+  if (answer) console.log(word ? `${answer}\n\n${tellOtherPromises(files, root)}` : answer);
   else {
     console.error(`Nothing here is named "${word}". pnpm map without a word shows all parts.`);
     process.exitCode = 1;
