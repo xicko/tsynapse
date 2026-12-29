@@ -449,6 +449,7 @@
   "name an adb command to run": "ажиллуулах adb command-аа бичнэ үү",
   "name either nodeId or deviceId": "nodeId эсвэл deviceId-ийн аль нэгийг заана уу",
   "name one thing, either from the list or by its content": "жагсаалтаас эсвэл агуулгаар нь нэг зүйлийг заана уу",
+  "name the files, or a whole folder": "файлуудыг эсвэл бүтэн фолдерыг заана уу",
   "names something that does not exist": "байхгүй зүйлийг нэрлэсэн байна",
   "newer messages needed its place": "шинэ мессежүүдэд зай нь хэрэг болсон",
   "no ADB port of this device is known. Open wireless ADB on it, or type the port. A phone with Android 10 or newer needs none while it is on the cable of one of your computers": "энэ төхөөрөмжийн ADB порт мэдэгдэхгүй байна. Тэнд утасгүй ADB-г нээх эсвэл портыг бичнэ үү. Android 10 ба түүнээс шинэ утсыг аль нэг компьютертэйгээ кабелиар холбосон үед порт хэрэггүй",

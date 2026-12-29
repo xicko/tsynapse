@@ -72,6 +72,7 @@ type EntriesInput struct {
 	Sort       string `query:"sort" enum:"name,size,changed,kind" default:"name"`
 	Descending bool   `query:"descending"`
 	Hidden     bool   `query:"hidden" doc:"Hidden entries, too"`
+	Search     string `query:"search" maxLength:"200" doc:"Only names of this folder that have every word in them, in any order"`
 	Limit      int    `query:"limit" minimum:"1" maximum:"1000" default:"200"`
 	Cursor     string `query:"cursor" maxLength:"200" doc:"The nextCursor of the previous page"`
 }

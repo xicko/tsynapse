@@ -6125,6 +6125,9 @@
           "placeId": {
             "type": "string"
           },
+          "search": {
+            "type": "string"
+          },
           "sort": {
             "type": "string"
           }
@@ -6159,6 +6162,9 @@
       "ExplorerNewJob": {
         "additionalProperties": true,
         "properties": {
+          "allIn": {
+            "$ref": "#/components/schemas/ExplorerWholeFolder"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ExplorerSpot"
@@ -6186,8 +6192,7 @@
         },
         "required": [
           "key",
-          "kind",
-          "items"
+          "kind"
         ],
         "type": "object"
       },
@@ -6310,6 +6315,42 @@
           }
         },
         "required": [
+          "placeId",
+          "path"
+        ],
+        "type": "object"
+      },
+      "ExplorerWholeFolder": {
+        "additionalProperties": true,
+        "properties": {
+          "except": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "search": {
+            "type": "string"
+          },
+          "seenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seenAt",
           "placeId",
           "path"
         ],

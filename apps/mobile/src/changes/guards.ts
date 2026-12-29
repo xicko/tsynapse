@@ -11,7 +11,7 @@ type Ending = Extract<
   | `${string}/merge`
   | `${string}/remove-worktree`
   | `${string}/take-back`
-  | `${string}/take-all-back`
+  | '/explorer/jobs'
 >;
 
 export type Destroying = `DELETE ${Deleted}` | `POST ${Ending}`;
@@ -45,6 +45,9 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /devices/{deviceId}/packages': 'question',
   'DELETE /devices/{deviceId}/push-tokens/{provider}': { unasked: 'The app sends it again' },
   'DELETE /devices/{deviceId}/ring': { unasked: 'It stops the noise' },
+  'DELETE /explorer/jobs/{jobId}': {
+    unasked: 'What is whole stays, and the rest can be copied again',
+  },
   'DELETE /file-arrivals': 'question',
   'DELETE /file-offers/{offerId}': { unasked: 'Only the sender of the file withdraws it' },
   'DELETE /file-groups/{groupId}': { unasked: 'The app deletes groups with /file-deletions' },
@@ -86,6 +89,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
     unasked: 'Its sheet shows every change first, and the same press brings them back',
   },
   'POST /devices/{deviceId}/running-programs/stop': 'question',
+  'POST /explorer/jobs': 'question',
   'POST /file-deletions': 'question',
   'POST /jobs/{jobId}/runs/{runId}/stop': 'question',
   'POST /agent-projects/{projectId}/pull-requests/{number}/merge': 'question',

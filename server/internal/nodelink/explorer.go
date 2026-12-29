@@ -76,6 +76,7 @@ type ExplorerList struct {
 	Sort       string `json:"sort,omitempty"`
 	Descending bool   `json:"descending,omitempty"`
 	Hidden     bool   `json:"hidden,omitempty"`
+	Search     string `json:"search,omitempty"`
 	Limit      int    `json:"limit"`
 	Cursor     string `json:"cursor,omitempty"`
 }
@@ -112,13 +113,23 @@ type ExplorerNamed struct {
 	Name string `json:"name"`
 }
 
+type ExplorerWholeFolder struct {
+	ExplorerSpot
+
+	Hidden bool      `json:"hidden,omitempty"`
+	Search string    `json:"search,omitempty"`
+	Except []string  `json:"except,omitempty"`
+	SeenAt time.Time `json:"seenAt"`
+}
+
 type ExplorerNewJob struct {
-	Key       string         `json:"key"`
-	Kind      string         `json:"kind"`
-	Items     []ExplorerSpot `json:"items"`
-	To        *ExplorerSpot  `json:"to,omitempty"`
-	Name      string         `json:"name,omitempty"`
-	WhenThere string         `json:"whenThere,omitempty"`
+	Key       string               `json:"key"`
+	Kind      string               `json:"kind"`
+	Items     []ExplorerSpot       `json:"items,omitempty"`
+	AllIn     *ExplorerWholeFolder `json:"allIn,omitempty"`
+	To        *ExplorerSpot        `json:"to,omitempty"`
+	Name      string               `json:"name,omitempty"`
+	WhenThere string               `json:"whenThere,omitempty"`
 }
 
 type ExplorerQuestion struct {

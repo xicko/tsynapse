@@ -8923,6 +8923,48 @@
         ],
         "type": "object"
       },
+      "ExplorerWholeFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "except": {
+            "description": "Names that stay out",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "hidden": {
+            "description": "Hidden entries, too",
+            "type": "boolean"
+          },
+          "path": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "placeId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "search": {
+            "description": "Only what this search shows",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "seenAt": {
+            "description": "When the app read the folder. What changed later stays out, because nobody chose it",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "placeId",
+          "path",
+          "seenAt"
+        ],
+        "type": "object"
+      },
       "File": {
         "additionalProperties": false,
         "properties": {
@@ -11241,6 +11283,10 @@
       "NewJobInputBody": {
         "additionalProperties": false,
         "properties": {
+          "allIn": {
+            "$ref": "#/components/schemas/ExplorerWholeFolder",
+            "description": "Everything in a folder, for more than the app has loaded"
+          },
           "deviceId": {
             "description": "The device that has the files. It does the work",
             "maxLength": 64,
@@ -11248,6 +11294,7 @@
             "type": "string"
           },
           "items": {
+            "description": "Either these or allIn",
             "items": {
               "$ref": "#/components/schemas/ExplorerItem"
             },
@@ -11291,8 +11338,7 @@
         },
         "required": [
           "deviceId",
-          "kind",
-          "items"
+          "kind"
         ],
         "type": "object"
       },
@@ -27851,6 +27897,17 @@
             "schema": {
               "description": "Hidden entries, too",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Only names of this folder that have every word in them, in any order",
+            "explode": false,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "description": "Only names of this folder that have every word in them, in any order",
+              "maxLength": 200,
+              "type": "string"
             }
           },
           {

@@ -87,7 +87,7 @@ func (s *Service) entries(ctx context.Context, input *EntriesInput) (*core.Outpu
 	}
 	var answer nodelink.ExplorerFolder
 	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerList, nodelink.ExplorerList{
-		ExplorerSpot: spot, Sort: input.Sort, Descending: input.Descending, Hidden: input.Hidden, Limit: input.Limit, Cursor: input.Cursor,
+		ExplorerSpot: spot, Sort: input.Sort, Descending: input.Descending, Hidden: input.Hidden, Search: input.Search, Limit: input.Limit, Cursor: input.Cursor,
 	}, &answer); err != nil {
 		return nil, err
 	}

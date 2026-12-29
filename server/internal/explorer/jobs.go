@@ -16,15 +16,25 @@ type ExplorerItem struct {
 	Path    string `json:"path" minLength:"1" maxLength:"4096"`
 }
 
+type ExplorerWholeFolder struct {
+	PlaceID string    `json:"placeId" minLength:"1" maxLength:"200"`
+	Path    string    `json:"path" maxLength:"4096"`
+	Hidden  bool      `json:"hidden,omitempty" doc:"Hidden entries, too"`
+	Search  string    `json:"search,omitempty" maxLength:"200" doc:"Only what this search shows"`
+	Except  []string  `json:"except,omitempty" nullable:"false" maxItems:"1000" doc:"Names that stay out"`
+	SeenAt  time.Time `json:"seenAt" doc:"When the app read the folder. What changed later stays out, because nobody chose it"`
+}
+
 type NewJobInput struct {
 	IdempotencyKey string `header:"Idempotency-Key" required:"true" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client. The same request sent again with it answers with that job"`
 	Body           struct {
-		DeviceID  string         `json:"deviceId" minLength:"1" maxLength:"64" doc:"The device that has the files. It does the work"`
-		Kind      string         `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip" doc:"delete is forever, and measure only counts"`
-		Items     []ExplorerItem `json:"items" nullable:"false" minItems:"1" maxItems:"1000"`
-		To        *ExplorerSpot  `json:"to,omitempty" doc:"The folder for copy, move, zip and unzip"`
-		Name      string         `json:"name,omitempty" maxLength:"255" doc:"The name of the zip"`
-		WhenThere string         `json:"whenThere,omitempty" enum:"ask,skip,replace,both" default:"ask" doc:"What happens when the name is taken. both: it gets a number"`
+		DeviceID  string               `json:"deviceId" minLength:"1" maxLength:"64" doc:"The device that has the files. It does the work"`
+		Kind      string               `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip" doc:"delete is forever, and measure only counts"`
+		Items     []ExplorerItem       `json:"items,omitempty" nullable:"false" minItems:"1" maxItems:"1000" doc:"Either these or allIn"`
+		AllIn     *ExplorerWholeFolder `json:"allIn,omitempty" doc:"Everything in a folder, for more than the app has loaded"`
+		To        *ExplorerSpot        `json:"to,omitempty" doc:"The folder for copy, move, zip and unzip"`
+		Name      string               `json:"name,omitempty" maxLength:"255" doc:"The name of the zip"`
+		WhenThere string               `json:"whenThere,omitempty" enum:"ask,skip,replace,both" default:"ask" doc:"What happens when the name is taken. both: it gets a number"`
 	}
 }
 
@@ -95,6 +105,16 @@ func (s *Service) start(ctx context.Context, input *NewJobInput) (*core.Output[E
 			return nil, err
 		}
 		wanted.Items = append(wanted.Items, spot)
+	}
+	if (len(wanted.Items) > 0) == (input.Body.AllIn != nil) {
+		return nil, huma.Error422UnprocessableEntity("name the files, or a whole folder", &huma.ErrorDetail{Location: "body.items", Message: "expected either items or allIn"})
+	}
+	if all := input.Body.AllIn; all != nil {
+		spot, err := spotOf(all.PlaceID, all.Path, "body.allIn.path")
+		if err != nil {
+			return nil, err
+		}
+		wanted.AllIn = &nodelink.ExplorerWholeFolder{ExplorerSpot: spot, Hidden: all.Hidden, Search: all.Search, Except: all.Except, SeenAt: all.SeenAt}
 	}
 	needsFolder := input.Body.Kind == "copy" || input.Body.Kind == "move" || input.Body.Kind == "zip" || input.Body.Kind == "unzip"
 	if needsFolder != (input.Body.To != nil) {

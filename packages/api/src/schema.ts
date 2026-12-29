@@ -8826,6 +8826,21 @@ export interface components {
       readonly path: string;
       readonly placeId: string;
     };
+    readonly ExplorerWholeFolder: {
+      /** @description Names that stay out */
+      readonly except?: readonly string[];
+      /** @description Hidden entries, too */
+      readonly hidden?: boolean;
+      readonly path: string;
+      readonly placeId: string;
+      /** @description Only what this search shows */
+      readonly search?: string;
+      /**
+       * Format: date-time
+       * @description When the app read the folder. What changed later stays out, because nobody chose it
+       */
+      readonly seenAt: string;
+    };
     readonly File: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -9839,9 +9854,12 @@ export interface components {
       readonly sentPerSecond: number;
     };
     readonly NewJobInputBody: {
+      /** @description Everything in a folder, for more than the app has loaded */
+      readonly allIn?: components['schemas']['ExplorerWholeFolder'];
       /** @description The device that has the files. It does the work */
       readonly deviceId: string;
-      readonly items: readonly components['schemas']['ExplorerItem'][];
+      /** @description Either these or allIn */
+      readonly items?: readonly components['schemas']['ExplorerItem'][];
       /**
        * @description delete is forever, and measure only counts
        * @enum {string}
@@ -12251,6 +12269,7 @@ export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];
 export type ExplorerProblem = components['schemas']['ExplorerProblem'];
 export type ExplorerQuestion = components['schemas']['ExplorerQuestion'];
 export type ExplorerSpot = components['schemas']['ExplorerSpot'];
+export type ExplorerWholeFolder = components['schemas']['ExplorerWholeFolder'];
 export type File = components['schemas']['File'];
 export type FileArrival = components['schemas']['FileArrival'];
 export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody'];
@@ -19642,6 +19661,8 @@ export interface operations {
         readonly descending?: boolean;
         /** @description Hidden entries, too */
         readonly hidden?: boolean;
+        /** @description Only names of this folder that have every word in them, in any order */
+        readonly search?: string;
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
