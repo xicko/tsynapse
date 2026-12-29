@@ -7,6 +7,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+func renameFresh(folder int, from, to string) error {
+	return unix.Renameat2(folder, from, folder, to, unix.RENAME_NOREPLACE)
+}
+
 func isMarkedHidden(fs.FileInfo) bool {
 	return false
 }

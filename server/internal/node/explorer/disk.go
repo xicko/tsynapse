@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -19,8 +20,6 @@ const (
 	kindLink   = "link"
 	kindOther  = "other"
 	toNothing  = "nothing"
-
-	neverOnWindows = `\:*?"<>|`
 )
 
 func (c computer) locate(ctx context.Context, spot nodelink.ExplorerSpot) (place, string, error) {
@@ -36,7 +35,15 @@ func (c computer) locate(ctx context.Context, spot nodelink.ExplorerSpot) (place
 }
 
 func isPossibleOn(system, path string) bool {
-	return system != "windows" || !strings.ContainsAny(path, neverOnWindows)
+	if system != "windows" || path == "" {
+		return true
+	}
+	for part := range strings.SplitSeq(path, "/") {
+		if !filename.SuitsWindows(part) {
+			return false
+		}
+	}
+	return true
 }
 
 func (c computer) follow(at place, full string) (string, error) {

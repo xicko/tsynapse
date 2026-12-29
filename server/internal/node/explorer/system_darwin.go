@@ -8,6 +8,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+func renameFresh(folder int, from, to string) error {
+	return unix.RenameatxNp(folder, from, folder, to, unix.RENAME_EXCL)
+}
+
 func isMarkedHidden(details fs.FileInfo) bool {
 	told, isKnown := details.Sys().(*syscall.Stat_t)
 	return isKnown && told.Flags&unix.UF_HIDDEN != 0

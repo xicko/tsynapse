@@ -87,6 +87,11 @@ func isUnsafe(character rune) bool {
 		strings.ContainsRune(`/\:*?"<>|`, character) || unicode.Is(unicode.Bidi_Control, character)
 }
 
+func SuitsWindows(name string) bool {
+	return !strings.ContainsAny(name, `/\:*?"<>|`) && !strings.ContainsFunc(name, func(character rune) bool { return character < ' ' }) &&
+		!strings.HasSuffix(name, ".") && !strings.HasSuffix(name, " ") && !isReserved(name)
+}
+
 func isReserved(stem string) bool {
 	device, _, _ := strings.Cut(stem, ".")
 	device = strings.ToUpper(strings.TrimRight(device, edges))

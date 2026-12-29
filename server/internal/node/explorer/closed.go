@@ -17,6 +17,38 @@ func isOurs(name string) bool {
 	return slices.ContainsFunc(foldersOfOurs, func(ours string) bool { return name == ours || strings.HasPrefix(name, ours+".") })
 }
 
+func isNameOfOurs(name string) bool {
+	return isOurs(name) || slices.Contains(settingsOfOurs, strings.ToLower(name))
+}
+
+func keptFolders(home, own string) []string {
+	kept := []string{own, filepath.Join(home, foldersOfOurs[0])}
+	if settings, err := os.UserConfigDir(); err == nil {
+		kept = append(kept, filepath.Join(settings, foldersOfOurs[1]))
+	}
+	return kept
+}
+
+func (c computer) holdsKept(real string) bool {
+	entry, err := os.Lstat(real)
+	if err != nil || !entry.IsDir() {
+		return false
+	}
+	return slices.ContainsFunc(c.kept, func(folder string) bool {
+		at, err := filepath.EvalSymlinks(folder)
+		for ; err == nil; at = filepath.Dir(at) {
+			above, err := os.Lstat(at)
+			if err == nil && os.SameFile(above, entry) {
+				return true
+			}
+			if at == filepath.Dir(at) {
+				return false
+			}
+		}
+		return false
+	})
+}
+
 func holdsSettings(folder string) bool {
 	return slices.ContainsFunc(settingsOfOurs, func(name string) bool {
 		_, err := os.Lstat(filepath.Join(folder, name))

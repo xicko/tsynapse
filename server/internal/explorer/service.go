@@ -51,7 +51,11 @@ func (s *Service) change(ctx context.Context, deviceID, action, method string, p
 		return err
 	}
 	err := s.call(ctx, deviceID, method, parameters, result)
-	s.note(ctx, action, deviceID, core.OutcomeOf(err))
+	outcome := core.OutcomeOf(err)
+	if nodelink.HasCode(err, nodelink.CodeExplorerUnreachable) {
+		outcome = core.Unanswered
+	}
+	s.note(ctx, action, deviceID, outcome)
 	return problemOf(err)
 }
 

@@ -172,7 +172,7 @@ func TestTheAuditLogTellsWhoRefusedAndWhoOnlyDidNotAnswer(t *testing.T) {
 			t.Errorf("the audit log has %+v, want %s", entries, want)
 		}
 	}
-	for err, want := range map[error]core.Outcome{nodelink.ErrDisconnected: core.Unanswered, nodelink.ErrNeverSent: core.Failed} {
+	for err, want := range map[error]core.Outcome{nodelink.ErrDisconnected: core.Unanswered, nodelink.ErrNeverSent: core.Failed, nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the disk is slow"): core.Unanswered} {
 		b := newBench(t, map[string]any{nodelink.MethodExplorerStart: err})
 		b.post("/explorer/jobs", body)
 		if entries := b.fixture.Audit.Entries(); len(entries) != 1 || entries[0].Outcome != want {

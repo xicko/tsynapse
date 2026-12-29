@@ -17,6 +17,12 @@ A device has **places**: the home folder, its usual folders such as Documents, e
 - **Folders come first,** and names sort as people count: `2.jpg` before `10.jpg`.
 - **Limits:** 200,000 entries in a folder, 8 kept lists.
 
+## A new folder and a new name
+
+- **Neither ever replaces something.** The node asks the system for a rename that fails when the name is taken (`renameat2` on Linux, `renameatx_np` on macOS, `MoveFileEx` on Windows). A disk that does not know this, such as a drive of Windows in WSL, gets a look first. A name with other capital letters works also where the disk takes both for the same.
+- **A name that the system cannot have is refused,** never changed in silence, such as `CON` or one with a dot at its end on Windows.
+- **A disk that hangs** can still do it later. The app gets `explorer:unreachable`, and the audit log says that nobody knows.
+
 ## The content of a file
 
 The link between hub and node carries JSON, and a video would hold up everything else. So the content takes its own way:

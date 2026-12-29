@@ -31,7 +31,7 @@ const (
 	spacePatience = 2 * time.Second
 )
 
-var abilities = []string{"links", "thumbnails"}
+var abilities = []string{"links", "thumbnails", "write"}
 
 type place struct {
 	id   string
@@ -46,6 +46,7 @@ type computer struct {
 	mounts  func(ctx context.Context) []string
 	guarded func() []string
 	own     string
+	kept    []string
 	facts   facts
 }
 
@@ -54,7 +55,7 @@ func thisComputer(own string) (computer, error) {
 	if err != nil {
 		return computer{}, err
 	}
-	return computer{home: home, usual: usualFolders, mounts: mounts, guarded: repositories.Protected, own: own, facts: facts{stat: os.Stat, lstat: os.Lstat}}, nil
+	return computer{home: home, usual: usualFolders, mounts: mounts, guarded: repositories.Protected, own: own, kept: keptFolders(home, own), facts: facts{stat: os.Stat, lstat: os.Lstat}}, nil
 }
 
 func usualFolders() []place {

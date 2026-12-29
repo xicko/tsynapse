@@ -26,6 +26,12 @@ var (
 	errNoDrawing = nodelink.Errorf(nodelink.CodeExplorerMissing, "there is no small picture of it")
 	errTooMany   = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this folder has more than %d entries", mostInFolder)
 	errSlow      = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "this disk answers too slowly")
+	errExists    = nodelink.Errorf(nodelink.CodeExplorerExists, "this name is taken")
+	errOurName   = nodelink.Errorf(nodelink.CodeExplorerBadName, "tsynapse needs this name for itself")
+	errHoldsOurs = nodelink.Errorf(nodelink.CodeExplorerDenied, "tsynapse keeps its keys and passwords in this folder, so it stays where it is")
+	errFull      = nodelink.Errorf(nodelink.CodeExplorerFull, "there is no room left on this disk")
+	errInUse     = nodelink.Errorf(nodelink.CodeExplorerBusy, "another program uses it")
+	errLocked    = nodelink.Errorf(nodelink.CodeExplorerDenied, "this disk can only be read")
 	errNotRead   = nodelink.Errorf(nodelink.CodeExplorerFailed, "the disk could not read it")
 )
 
@@ -40,6 +46,14 @@ func explained(err error) error {
 		return known
 	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ELOOP):
 		return errMissing
+	case errors.Is(err, fs.ErrExist):
+		return errExists
+	case isFull(err):
+		return errFull
+	case isInUse(err):
+		return errInUse
+	case errors.Is(err, syscall.EROFS):
+		return errLocked
 	case errors.Is(err, fs.ErrPermission):
 		return errDenied
 	case errors.Is(err, syscall.ENOTDIR):
