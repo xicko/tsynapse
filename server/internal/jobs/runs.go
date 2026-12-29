@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
-	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -219,7 +217,7 @@ func (s *Service) finish(ctx context.Context, job store.Job, runID uuid.UUID, re
 			}
 		}
 		count, err := queries.FinishRun(ctx, store.FinishRunParams{
-			JobID: job.ID, ID: runID, Status: status, Message: printable(result.message), At: s.dependencies.Now(), WasAway: result.away,
+			JobID: job.ID, ID: runID, Status: status, Message: shorten.Printable(result.message, messageLimit), At: s.dependencies.Now(), WasAway: result.away,
 		})
 		if err != nil {
 			return err
@@ -235,13 +233,4 @@ func missing(err error) error {
 		return core.ErrNotFound
 	}
 	return fmt.Errorf("read a job: %w", err)
-}
-
-func printable(message string) string {
-	return shorten.First(strings.Map(func(character rune) rune {
-		if unicode.IsPrint(character) {
-			return character
-		}
-		return -1
-	}, strings.ToValidUTF8(message, "")), messageLimit)
 }

@@ -40,6 +40,16 @@ func Line(text string, characters int) string {
 	return To(strings.Join(strings.Fields(printable), " "), characters)
 }
 
+func Printable(text string, characters int) string {
+	printable := strings.Map(func(character rune) rune {
+		if !unicode.IsPrint(character) {
+			return -1
+		}
+		return character
+	}, strings.ToValidUTF8(text, ""))
+	return First(strings.TrimSpace(printable), characters)
+}
+
 func Bytes(text string, bytes int) string {
 	if len(text) <= bytes {
 		return text

@@ -63,7 +63,7 @@ func TestReportMachine(t *testing.T) {
 	if err := bench.service.ReportMachine(t.Context(), phoneID, machine, "0.1.0"); err != nil {
 		t.Fatal(err)
 	}
-	bench.wantFacts(phoneID, DeviceFacts{Kind: "unknown", Model: "Mac mini M9", System: strings.Repeat("x", longestCardName), AppVersion: "0.1.0"})
+	bench.wantFacts(phoneID, DeviceFacts{Kind: "unknown", Model: "Mac mini M9", System: strings.Repeat("x", longestName), AppVersion: "0.1.0"})
 	if err := bench.service.ReportMachine(t.Context(), "not-synced-yet", machine, ""); err != nil {
 		t.Fatalf("a computer that is newer than the last look at the tailnet: %v", err)
 	}

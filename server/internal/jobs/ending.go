@@ -7,6 +7,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -75,5 +76,5 @@ func times(count int32) wording.Text {
 }
 
 func (s *Service) tellOver(ctx context.Context, ended ending) {
-	s.push(ctx, ended.job, uuid.Nil, ended.tells.Changed(func(_ wording.Language, told string) string { return printable(told) }), "")
+	s.push(ctx, ended.job, uuid.Nil, ended.tells.Changed(func(_ wording.Language, told string) string { return shorten.Printable(told, messageLimit) }), "")
 }

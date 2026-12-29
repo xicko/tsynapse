@@ -8,6 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 var knownKinds = []nodelink.MachineKind{
@@ -54,10 +55,10 @@ func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodel
 	stored, err := s.queries.StoreFacts(ctx, store.StoreFactsParams{
 		DeviceID:   deviceID,
 		Kind:       string(kind),
-		Model:      plainName(machine.Model),
-		System:     plainName(machine.System),
-		ChosenName: plainName(machine.ChosenName),
-		AppVersion: plainName(appVersion),
+		Model:      shorten.Printable(machine.Model, longestName),
+		System:     shorten.Printable(machine.System, longestName),
+		ChosenName: shorten.Printable(machine.ChosenName, longestName),
+		AppVersion: shorten.Printable(appVersion, longestName),
 		ReportedAt: s.dependencies.Now(),
 
 		ReceivesFiles:   app.files,

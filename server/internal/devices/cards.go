@@ -7,9 +7,7 @@ import (
 	"fmt"
 	"net"
 	"slices"
-	"strings"
 	"time"
-	"unicode"
 
 	"github.com/jackc/pgx/v5"
 
@@ -26,7 +24,7 @@ const (
 	mostReportedCards = 32
 	mostKeptCards     = 8
 	mostWokenCards    = 4
-	longestCardName   = 100
+	longestName       = 100
 	cardMemory        = 90 * 24 * time.Hour
 	macAddressLength  = 6
 )
@@ -113,7 +111,7 @@ func usableCards(reported []nodelink.WakeCard, source string) []store.DeviceCard
 		card := store.DeviceCard{
 			MacAddress: address,
 			Source:     source,
-			Name:       plainName(found.Name),
+			Name:       shorten.Printable(found.Name, longestName),
 			Medium:     string(nodelink.MediumUnknown),
 			Network:    found.Address.Masked(),
 			Address:    found.Address.Addr(),
@@ -134,16 +132,6 @@ func isBurnedIn(address net.HardwareAddr) bool {
 	return len(address) == macAddressLength &&
 		address[0]&(group|chosenLocally) == 0 &&
 		slices.ContainsFunc(address, func(part byte) bool { return part != 0 })
-}
-
-func plainName(name string) string {
-	printable := strings.Map(func(letter rune) rune {
-		if !unicode.IsPrint(letter) {
-			return -1
-		}
-		return letter
-	}, strings.ToValidUTF8(name, ""))
-	return shorten.First(strings.TrimSpace(printable), longestCardName)
 }
 
 func sameCard(first, second store.DeviceCard) bool {

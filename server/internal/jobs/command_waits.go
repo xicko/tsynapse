@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -228,7 +229,7 @@ func (s *Service) letWait(ctx context.Context, call commandCall, reason wording.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
 	defer cancel()
 	waits, err := s.queries.LetRunWait(ctx, store.LetRunWaitParams{
-		JobID: call.job.ID, ID: call.run.ID, WaitUntil: until, Message: printable(reason.String()), Parameters: call.job.Parameters,
+		JobID: call.job.ID, ID: call.run.ID, WaitUntil: until, Message: shorten.Printable(reason.String(), messageLimit), Parameters: call.job.Parameters,
 	})
 	if err != nil {
 		s.dependencies.Logger.Error("let a command wait for its computer", "job", call.job.ID, "error", err)

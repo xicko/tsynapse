@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -241,7 +240,7 @@ func makerOf(job store.Job) identity.Caller {
 }
 
 func shortName(about string) string {
-	return shorten.To(strings.TrimSpace(printable(about)), nameLimit)
+	return shorten.To(shorten.Printable(about, messageLimit), nameLimit)
 }
 
 func (s *Service) recordPrompt(ctx context.Context, row store.Job) {

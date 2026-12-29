@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -82,7 +83,7 @@ func usableChecks(reported []nodelink.WakeCheck) []WakeCheck {
 		if !slices.Contains(wakeCheckStates, found.State) {
 			found.State = nodelink.WakeCheckUnknown
 		}
-		checks = append(checks, WakeCheck{Name: name, State: string(found.State), Card: plainName(found.Card)})
+		checks = append(checks, WakeCheck{Name: name, State: string(found.State), Card: shorten.Printable(found.Card, longestName)})
 	}
 	return checks
 }

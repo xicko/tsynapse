@@ -47,6 +47,15 @@ func TestMakesOneLine(t *testing.T) {
 	}
 }
 
+func TestKeepsWhatCanBePrinted(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]string{"a\x00b\nc\xffd é": "abcd é", " a name\t": "a name", "өглөөний мэнд": "өглөө"} {
+		if got := Printable(text, len([]rune(want))); got != want {
+			t.Errorf("Printable(%q) = %q, want %q", text, got, want)
+		}
+	}
+}
+
 func TestCutsBytesBetweenCharacters(t *testing.T) {
 	t.Parallel()
 	text := strings.Repeat("aө👍", 3)

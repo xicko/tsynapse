@@ -6,6 +6,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 func (s *Service) grownFolder(ctx context.Context, input *vitalsInput) (*core.Output[GrownFolder], error) {
@@ -19,7 +20,7 @@ func (s *Service) grownFolder(ctx context.Context, input *vitalsInput) (*core.Ou
 	if err != nil && !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return nil, core.NodeError(err)
 	}
-	folder := printable(told.Folder, nodelink.LongestFolder)
+	folder := shorten.Printable(told.Folder, nodelink.LongestFolder)
 	if folder == "" || told.Bytes <= 0 {
 		return &core.Output[GrownFolder]{}, nil
 	}

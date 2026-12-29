@@ -382,13 +382,3 @@ func TestDayCount(t *testing.T) {
 		})
 	}
 }
-
-func TestPrintable(t *testing.T) {
-	t.Parallel()
-	if got := printable("a\x00b\nc\xffd é"); got != "abcd é" {
-		t.Fatalf("printable() = %q", got)
-	}
-	if got := printable(strings.Repeat("é", messageLimit+1)); got != strings.Repeat("é", messageLimit) {
-		t.Fatalf("printable() kept %d bytes", len(got))
-	}
-}

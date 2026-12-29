@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/poke"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -347,7 +348,7 @@ func (s *Service) noteProgress(ctx context.Context, run store.JobRun, progress c
 		return s.settleRun(ctx, run, progress)
 	}
 	changed, err := s.queries.NoteRunProgress(ctx, store.NoteRunProgressParams{
-		JobID: run.JobID, ID: run.ID, SessionID: progress.SessionID, Message: printable(progress.Reason),
+		JobID: run.JobID, ID: run.ID, SessionID: progress.SessionID, Message: shorten.Printable(progress.Reason, messageLimit),
 	})
 	if err != nil {
 		return fmt.Errorf("note how far a job run is: %w", err)
@@ -371,7 +372,7 @@ func (s *Service) settleRun(ctx context.Context, run store.JobRun, progress core
 			return fmt.Errorf("read a job: %w", err)
 		}
 		finished, err := queries.FinishPromptRun(ctx, store.FinishPromptRunParams{
-			JobID: run.JobID, ID: run.ID, Status: statusOf(progress.State), Message: printable(progress.Reason),
+			JobID: run.JobID, ID: run.ID, Status: statusOf(progress.State), Message: shorten.Printable(progress.Reason, messageLimit),
 			SessionID: progress.SessionID, At: s.dependencies.Now(),
 		})
 		if err != nil || finished == 0 {
