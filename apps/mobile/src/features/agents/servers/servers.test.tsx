@@ -91,3 +91,16 @@ test('a computer without an agent says what to install', async () => {
   expect(await screen.findByText('No agent installed')).toBeOnTheScreen();
   expect(asked()).toHaveLength(0);
 });
+
+test('a new connection to the hub does not start the servers again', async () => {
+  await open();
+  expect(await screen.findByRole('button', { name: 'weather, 4 tools' })).toBeOnTheScreen();
+  const others = () => hub.requests.filter(({ path }) => path === '/agent-providers').length;
+  await hub.connect();
+  const before = others();
+  hub.disconnect();
+  await agents.wait(5_000);
+  await hub.connect();
+  await waitFor(() => expect(others()).toBeGreaterThan(before));
+  expect(asked()).toHaveLength(1);
+});

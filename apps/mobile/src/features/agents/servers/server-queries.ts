@@ -24,9 +24,8 @@ export function useMcpServers({ nodeId, name }: Place) {
           signal,
         }),
       ),
-    staleTime: freshFor,
-    refetchOnReconnect: false,
-    refetchOnWindowFocus: false,
+    staleTime: 'static',
+    gcTime: freshFor,
     retry: false,
   });
 }
