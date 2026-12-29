@@ -1035,6 +1035,7 @@
   "the server answers, but it offers no files this way": "сервер хариулж байгаа ч ийм аргаар файл өгдөггүй",
   "the server does not answer": "сервер хариулахгүй байна",
   "the server refuses this name or password": "сервер энэ нэр эсвэл нууц үгийг зөвшөөрсөнгүй",
+  "the server sends one on to another address. Give that one": "сервер өөр хаяг руу шилжүүлж байна. Тэр хаягийг оруулна уу",
   "the server shows another key than before. Somebody may stand between, or it was set up anew": "сервер өмнөхөөс өөр түлхүүр үзүүлж байна. Дундуур нь хэн нэгэн орсон, эсвэл серверийг шинээр тохируулсан байж магадгүй",
   "the session bus closed the connection": "session bus холболтыг хаасан",
   "the session bus does not answer": "session bus хариулахгүй байна",

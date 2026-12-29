@@ -9047,11 +9047,11 @@
             "type": "string"
           },
           "isEncrypted": {
-            "description": "Only for FTP and WebDAV. SFTP always is, and for SMB the server decides",
+            "description": "Only for FTP and WebDAV, and on for a new one. Without it others in the network can read the password and the files. SFTP always is, and for SMB the server decides",
             "type": "boolean"
           },
           "login": {
-            "description": "Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\\ada",
+            "description": "Without one it is the account that tsynapse runs as for SFTP, and a guest for the others. For SMB it can have a domain in front, DOMAIN\\ada",
             "maxLength": 256,
             "type": "string"
           },
@@ -9084,7 +9084,7 @@
             "type": "string"
           },
           "trustFingerprint": {
-            "description": "The fingerprint of a check that the owner compared. From then on only this key is taken",
+            "description": "The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken",
             "maxLength": 200,
             "type": "string"
           }
@@ -15022,11 +15022,11 @@
             "type": "string"
           },
           "isEncrypted": {
-            "description": "Only for FTP and WebDAV. SFTP always is, and for SMB the server decides",
+            "description": "Only for FTP and WebDAV, and on for a new one. Without it others in the network can read the password and the files. SFTP always is, and for SMB the server decides",
             "type": "boolean"
           },
           "login": {
-            "description": "Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\\ada",
+            "description": "Without one it is the account that tsynapse runs as for SFTP, and a guest for the others. For SMB it can have a domain in front, DOMAIN\\ada",
             "maxLength": 256,
             "type": "string"
           },
@@ -15064,7 +15064,7 @@
             "type": "string"
           },
           "trustFingerprint": {
-            "description": "The fingerprint of a check that the owner compared. From then on only this key is taken",
+            "description": "The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken",
             "maxLength": 200,
             "type": "string"
           }
@@ -15094,11 +15094,11 @@
             "type": "string"
           },
           "isEncrypted": {
-            "description": "Only for FTP and WebDAV. SFTP always is, and for SMB the server decides",
+            "description": "Only for FTP and WebDAV, and on for a new one. Without it others in the network can read the password and the files. SFTP always is, and for SMB the server decides",
             "type": "boolean"
           },
           "login": {
-            "description": "Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\\ada",
+            "description": "Without one it is the account that tsynapse runs as for SFTP, and a guest for the others. For SMB it can have a domain in front, DOMAIN\\ada",
             "maxLength": 256,
             "type": "string"
           },
@@ -15131,7 +15131,7 @@
             "type": "string"
           },
           "trustFingerprint": {
-            "description": "The fingerprint of a check that the owner compared. From then on only this key is taken",
+            "description": "The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken",
             "maxLength": 200,
             "type": "string"
           }

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 var (
@@ -13,13 +14,23 @@ var (
 	foldersOfOurs  = []string{".tsynapse-release", "com.xicko.tsynapse.desktop"}
 )
 
+func folded(name string) string {
+	return strings.ToLower(strings.ToUpper(strings.Map(func(one rune) rune {
+		if unicode.Is(unicode.Cf, one) {
+			return -1
+		}
+		return one
+	}, name)))
+}
+
 func isOurs(name string) bool {
-	name = strings.ToLower(name)
+	name, _, _ = strings.Cut(folded(name), ":")
+	name = strings.TrimRight(name, ". ")
 	return slices.ContainsFunc(foldersOfOurs, func(ours string) bool { return name == ours || strings.HasPrefix(name, ours+".") })
 }
 
 func isNameOfOurs(name string) bool {
-	return isOurs(name) || slices.Contains(settingsOfOurs, strings.ToLower(name))
+	return isOurs(name) || slices.Contains(settingsOfOurs, folded(name))
 }
 
 func keptFolders(home, own string) []string {

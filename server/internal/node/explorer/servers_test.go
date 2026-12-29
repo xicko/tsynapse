@@ -32,6 +32,11 @@ func (b *bench) attic(shown *serverstest.SFTP) nodelink.ExplorerServer {
 	return nodelink.ExplorerServer{Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, Name: &name, TrustFingerprint: shown.Fingerprint}
 }
 
+func (b *bench) web(shown *serverstest.WebDAV) nodelink.ExplorerServer {
+	kind, host, port, login, password := servers.WebDAV, shown.Host, shown.Port, serverstest.Login, serverstest.Password
+	return nodelink.ExplorerServer{Server: &kind, Host: &host, Port: &port, Login: &login, Password: &password, TrustFingerprint: shown.Fingerprint}
+}
+
 func (b *bench) keep(asked nodelink.ExplorerServer) nodelink.ExplorerPlace {
 	b.Helper()
 	told, err := ask[nodelink.ExplorerPlace](b, nodelink.MethodExplorerKeepServer, asked)
@@ -96,6 +101,32 @@ func TestTheFilesOfAServerLookLikeAllOthers(t *testing.T) {
 	b.wantRefused("a new name", err, nodelink.CodeExplorerUnsupported)
 }
 
+func TestTheFilesOfAWebDAVServerLookLikeAllOthers(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.write("far/deep/b.txt", "far/a.txt", "far/set~1/node.env", "far/.tsynapse-release/key")
+	place := b.keep(b.web(serverstest.ServeWebDAV(t, filepath.Join(b.home, "far"), true)))
+	if place.Kind != kindServer || place.Server != servers.WebDAV || place.State != stateReady {
+		t.Errorf("the place is %+v", place)
+	}
+	folder, err := b.listAt(place.ID, "")
+	if want := []string{"deep", "set~1", "a.txt"}; err != nil || !slices.Equal(namesOf(folder), want) {
+		t.Errorf("the folder has %q, %v, want %q", namesOf(folder), err, want)
+	}
+	opened, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, nodelink.ExplorerSpot{PlaceID: place.ID, Path: "deep/b.txt"})
+	if err != nil || opened.Name != "b.txt" || string(opened.Start) != "far/deep/b.txt" || opened.Version == "" {
+		t.Errorf("the file is %+v, %v", opened, err)
+	}
+	for path, code := range map[string]nodelink.Code{
+		"set~1": nodelink.CodeExplorerDenied, "set~1/node.env": nodelink.CodeExplorerDenied, ".tsynapse-release/key": nodelink.CodeExplorerDenied,
+		".T\u017fynap\u200bse-release": nodelink.CodeExplorerDenied, ".tsynapse-release.": nodelink.CodeExplorerDenied, ".tsynapse-release::$DATA": nodelink.CodeExplorerDenied,
+		"TSYNAP~1": nodelink.CodeExplorerMissing, `deep\..\set~1`: nodelink.CodeExplorerBadName, "deep/missing": nodelink.CodeExplorerMissing,
+	} {
+		_, err := b.listAt(place.ID, path)
+		b.wantRefused(path, err, code)
+	}
+}
+
 func TestTheFolderOfTsynapseStaysClosedOnAServer(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
@@ -122,7 +153,7 @@ func TestTheFolderOfTsynapseStaysClosedOnAServer(t *testing.T) {
 
 type windowsLike struct{ servers.Session }
 
-func (windowsLike) IsWindows() bool { return true }
+func (windowsLike) System() servers.System { return servers.Windows }
 
 func (w windowsLike) List(ctx context.Context, folder string) ([]fs.FileInfo, error) {
 	found, err := w.Session.List(ctx, folder)

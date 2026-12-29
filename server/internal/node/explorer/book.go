@@ -142,7 +142,7 @@ func changed[Value comparable](into *Value, asked *Value) bool {
 }
 
 func (b *book) merged(asked nodelink.ExplorerServer) (made servers.Server, isOtherwise bool, err error) {
-	made = servers.Server{ID: strings.ToLower(rand.Text())}
+	made = servers.Server{ID: strings.ToLower(rand.Text()), IsEncrypted: true}
 	if asked.PlaceID != "" {
 		if made, err = b.find(asked.PlaceID); err != nil {
 			return made, false, err

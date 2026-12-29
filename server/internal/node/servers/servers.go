@@ -1,6 +1,7 @@
 package servers
 
 import (
+	"bufio"
 	"context"
 	"io"
 	"io/fs"
@@ -9,14 +10,26 @@ import (
 )
 
 const (
-	SFTP = "sftp"
-	SMB  = "smb"
+	SFTP   = "sftp"
+	SMB    = "smb"
+	WebDAV = "webdav"
+)
+
+const readAhead = 1 << 20
+
+type System int
+
+const (
+	AnySystem System = iota
+	Unix
+	Windows
 )
 
 var (
 	ErrLogin       = nodelink.Errorf(nodelink.CodeExplorerLogin, "the server refuses this name or password")
 	ErrUnreachable = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the server does not answer")
 	ErrNoFiles     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server answers, but it offers no files this way")
+	ErrElsewhere   = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "the server sends one on to another address. Give that one")
 	ErrNewKind     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "tsynapse on this computer cannot connect to such a server")
 
 	errUnknownKey = nodelink.Errorf(nodelink.CodeExplorerChangedKey, "this computer does not know the key of the server yet. Compare it before you trust it")
@@ -54,16 +67,29 @@ func (e *KeyError) Unwrap() error {
 }
 
 type File interface {
+	io.Closer
+
+	Stat() (fs.FileInfo, error)
+	Part(offset, length int64) (io.ReadCloser, error)
+}
+
+type direct interface {
 	io.ReaderAt
 	io.Closer
 
 	Stat() (fs.FileInfo, error)
 }
 
+type opened struct{ direct }
+
+func (o opened) Part(offset, length int64) (io.ReadCloser, error) {
+	return io.NopCloser(bufio.NewReaderSize(io.NewSectionReader(o.direct, offset, length), readAhead)), nil
+}
+
 type Session interface {
 	Root() string
 	KeyType() string
-	IsWindows() bool
+	System() System
 	List(ctx context.Context, folder string) ([]fs.FileInfo, error)
 	Look(path string) (fs.FileInfo, error)
 	Follow(path string) (fs.FileInfo, error)
@@ -79,6 +105,8 @@ func Connect(ctx context.Context, server Server) (Session, error) {
 		return connectSFTP(ctx, server)
 	case SMB:
 		return connectSMB(ctx, server)
+	case WebDAV:
+		return connectWebDAV(ctx, server)
 	default:
 		return nil, ErrNewKind
 	}

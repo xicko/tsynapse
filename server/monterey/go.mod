@@ -25,6 +25,7 @@ require (
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/skeema/knownhosts v1.3.3
+	github.com/studio-b12/gowebdav v0.13.0
 	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
 	github.com/yusufpapurcu/wmi v1.2.4
 	go.yaml.in/yaml/v3 v3.0.6

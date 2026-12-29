@@ -197,7 +197,7 @@ func (s *smbSession) Root() string { return s.root }
 
 func (s *smbSession) KeyType() string { return "" }
 
-func (s *smbSession) IsWindows() bool { return true }
+func (s *smbSession) System() System { return Windows }
 
 func (s *smbSession) List(ctx context.Context, folder string) ([]fs.FileInfo, error) {
 	if folder == "/" {
@@ -263,11 +263,11 @@ func (s *smbSession) Open(full string) (File, error) {
 	if err != nil {
 		return nil, err
 	}
-	opened, err := share.Open(inside)
+	file, err := share.Open(inside)
 	if err != nil {
 		return nil, s.problem(err)
 	}
-	return opened, nil
+	return opened{file}, nil
 }
 
 func (s *smbSession) Wait() {

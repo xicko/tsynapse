@@ -8985,9 +8985,9 @@ export interface components {
       readonly folder?: string;
       /** @description A name or an address that the computer can reach. Needed for a new one */
       readonly host?: string;
-      /** @description Only for FTP and WebDAV. SFTP always is, and for SMB the server decides */
+      /** @description Only for FTP and WebDAV, and on for a new one. Without it others in the network can read the password and the files. SFTP always is, and for SMB the server decides */
       readonly isEncrypted?: boolean;
-      /** @description Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\ada */
+      /** @description Without one it is the account that tsynapse runs as for SFTP, and a guest for the others. For SMB it can have a domain in front, DOMAIN\ada */
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
@@ -9003,7 +9003,7 @@ export interface components {
        * @enum {string}
        */
       readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
-      /** @description The fingerprint of a check that the owner compared. From then on only this key is taken */
+      /** @description The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken */
       readonly trustFingerprint?: string;
     };
     readonly ExplorerServerCheck: {
@@ -11372,9 +11372,9 @@ export interface components {
       readonly folder?: string;
       /** @description A name or an address that the computer can reach. Needed for a new one */
       readonly host?: string;
-      /** @description Only for FTP and WebDAV. SFTP always is, and for SMB the server decides */
+      /** @description Only for FTP and WebDAV, and on for a new one. Without it others in the network can read the password and the files. SFTP always is, and for SMB the server decides */
       readonly isEncrypted?: boolean;
-      /** @description Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\ada */
+      /** @description Without one it is the account that tsynapse runs as for SFTP, and a guest for the others. For SMB it can have a domain in front, DOMAIN\ada */
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
@@ -11392,7 +11392,7 @@ export interface components {
        * @enum {string}
        */
       readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
-      /** @description The fingerprint of a check that the owner compared. From then on only this key is taken */
+      /** @description The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken */
       readonly trustFingerprint?: string;
     };
     readonly ServerInputBody: {
@@ -11402,9 +11402,9 @@ export interface components {
       readonly folder?: string;
       /** @description A name or an address that the computer can reach. Needed for a new one */
       readonly host?: string;
-      /** @description Only for FTP and WebDAV. SFTP always is, and for SMB the server decides */
+      /** @description Only for FTP and WebDAV, and on for a new one. Without it others in the network can read the password and the files. SFTP always is, and for SMB the server decides */
       readonly isEncrypted?: boolean;
-      /** @description Without one it is the account that tsynapse runs as, and a guest for SMB. For SMB it can have a domain in front, DOMAIN\ada */
+      /** @description Without one it is the account that tsynapse runs as for SFTP, and a guest for the others. For SMB it can have a domain in front, DOMAIN\ada */
       readonly login?: string;
       /** @description How it is called in the list of places. Without one it is the host */
       readonly name?: string;
@@ -11420,7 +11420,7 @@ export interface components {
        * @enum {string}
        */
       readonly server?: 'smb' | 'sftp' | 'ftp' | 'webdav';
-      /** @description The fingerprint of a check that the owner compared. From then on only this key is taken */
+      /** @description The fingerprint of a check that the owner compared, of the key of an SFTP server or of the certificate of the others. From then on only this one is taken */
       readonly trustFingerprint?: string;
     };
     readonly SessionLoad: {

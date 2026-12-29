@@ -89,7 +89,12 @@ func (s *sftpSession) Root() string { return s.root }
 
 func (s *sftpSession) KeyType() string { return s.keyType }
 
-func (s *sftpSession) IsWindows() bool { return windowsRoot.MatchString(s.root) }
+func (s *sftpSession) System() System {
+	if windowsRoot.MatchString(s.root) {
+		return Windows
+	}
+	return Unix
+}
 
 func (s *sftpSession) List(ctx context.Context, folder string) ([]fs.FileInfo, error) {
 	found, err := s.ReadDirContext(ctx, folder)
@@ -112,11 +117,11 @@ func (s *sftpSession) Target(link string) (string, error) {
 }
 
 func (s *sftpSession) Open(path string) (File, error) {
-	opened, err := s.Client.Open(path)
+	file, err := s.Client.Open(path)
 	if err != nil {
 		return nil, asProblem(err)
 	}
-	return opened, nil
+	return opened{file}, nil
 }
 
 func (s *sftpSession) Wait() {

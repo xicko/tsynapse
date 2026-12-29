@@ -142,6 +142,10 @@ linters:
         linters:
           - gosec
         text: G124
+      - path: ^internal/node/servers/certificate\.go$
+        linters:
+          - gosec
+        text: G402
       - { path: ^cmd/tsyn/beside_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^cmd/tsyn/services_test\.go$, linters: [forbidigo], text: time\.Sleep }
       - { path: ^internal/agents/journey_test\.go$, linters: [forbidigo], text: time\.Sleep }

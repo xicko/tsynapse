@@ -1,7 +1,6 @@
 package explorer
 
 import (
-	"bufio"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -30,7 +29,6 @@ const (
 	mostLinksShown  = 500
 	questionsAtOnce = 16
 	linksPatience   = 2 * time.Second
-	readAhead       = 1 << 20
 )
 
 var windowsDrive = regexp.MustCompile(`^/?[A-Za-z]:`)
@@ -72,7 +70,7 @@ func onServer[Answer any](ctx context.Context, known *book, spot nodelink.Explor
 
 func (r remote) locate(spot nodelink.ExplorerSpot) (string, error) {
 	inside, isPath := nodelink.ExplorerPathOnDisk(spot.Path)
-	if !isPath || r.IsWindows() && !isPossibleOn(windowsNames, inside) {
+	if !isPath || r.System() == servers.Windows && !isPossibleOn(windows, inside) || r.System() == servers.AnySystem && strings.Contains(inside, `\`) {
 		return "", errBadName
 	}
 	return path.Join(r.Root(), inside), nil
@@ -90,7 +88,7 @@ func above(full string) []string {
 
 func (r remote) follow(full string) (string, error) {
 	for range mostLinks {
-		if r.IsWindows() {
+		if r.System() != servers.Unix {
 			if err := r.hasItsLongName(full); err != nil {
 				return "", err
 			}
@@ -113,7 +111,7 @@ func (r remote) target(link string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if r.IsWindows() {
+	if r.System() == servers.Windows {
 		target = strings.TrimPrefix(strings.ReplaceAll(target, `\`, "/"), "//?/")
 		drive := windowsDrive.FindString(target)
 		inside := strings.Trim(strings.TrimPrefix(target, drive), "/")
@@ -199,7 +197,7 @@ func (r remote) reach(full string) (string, error) {
 	if isOurs(path.Base(full)) {
 		return "", errOwnFolder
 	}
-	if r.IsWindows() {
+	if r.System() != servers.Unix {
 		if err := r.hasItsLongName(path.Join(folder, path.Base(full))); err != nil {
 			return "", err
 		}
@@ -379,8 +377,13 @@ func (r remote) describeFile(spot nodelink.ExplorerSpot) (nodelink.ExplorerOpene
 	}
 	defer func() { _ = opened.Close() }()
 	start := make([]byte, startBytes)
-	read, err := opened.ReadAt(start, 0)
-	if err != nil && !errors.Is(err, io.EOF) {
+	first, err := opened.Part(0, min(startBytes, details.Size()))
+	if err != nil {
+		return nodelink.ExplorerOpened{}, err
+	}
+	defer func() { _ = first.Close() }()
+	read, err := io.ReadFull(first, start)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return nodelink.ExplorerOpened{}, err
 	}
 	return nodelink.ExplorerOpened{Name: nodelink.ShownExplorerName(path.Base(spot.Path)), SizeBytes: details.Size(), Version: remoteVersion(details), Start: start[:read], IsPrivate: private.IsPrivate(opened.real)}, nil
@@ -448,5 +451,12 @@ func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) 
 		given.leave()
 		return err
 	}
-	return e.sender.send(content, bufio.NewReaderSize(io.NewSectionReader(content, asked.Offset, asked.Length), readAhead), asked)
+	part, err := content.Part(asked.Offset, asked.Length)
+	if err != nil {
+		return errors.Join(explained(err), content.Close())
+	}
+	return e.sender.send(lent{File: content.File, done: func() {
+		_ = part.Close()
+		content.done()
+	}}, part, asked)
 }
