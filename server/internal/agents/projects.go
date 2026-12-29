@@ -78,6 +78,7 @@ func (s *Service) announceProjects(made *arrangement) {
 		s.expectDeliveries()
 	}
 	for id := range made.changed {
+		s.crew.ring(id)
 		s.events.Publish(events.AgentProjectUpdated, events.AgentProjectData{ProjectID: id.String()})
 	}
 }

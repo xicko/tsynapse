@@ -154,6 +154,9 @@ func (s *Service) waitForWorkers(ctx context.Context, asking seat, wanted nodeli
 	defer over.Stop()
 	for {
 		bell := s.crew.bell(asking.project.ID)
+		if err := s.stillLeads(ctx, asking); err != nil {
+			return "", err
+		}
 		count, err := s.crewCount(ctx, asking.project.ID, asking.session.ID)
 		if err != nil {
 			return "", err
@@ -177,6 +180,21 @@ func (s *Service) waitForWorkers(ctx context.Context, asking seat, wanted nodeli
 		case <-bell:
 		}
 	}
+}
+
+func (s *Service) stillLeads(ctx context.Context, asking seat) error {
+	session, err := s.find(ctx, asking.session.ID)
+	if err != nil {
+		return err
+	}
+	now, err := s.seatFor(ctx, session)
+	if err != nil {
+		return err
+	}
+	if now.role != nodelink.CrewManager || now.project.ID != asking.project.ID || session.Run != asking.session.Run || !isActive(session.State) {
+		return errNotLeading
+	}
+	return nil
 }
 
 func (s *Service) tellManagers(ctx context.Context) error {

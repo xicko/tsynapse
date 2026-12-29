@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -162,6 +163,15 @@ func (b *crewBench) notes(which string) int {
 		b.t.Fatal(err)
 	}
 	return count
+}
+
+func (b *crewBench) wantWaiting() {
+	b.t.Helper()
+	until.True(b.t, "the manager waits", func() bool {
+		b.service.crew.mutex.Lock()
+		defer b.service.crew.mutex.Unlock()
+		return len(b.service.crew.bells) > 0
+	})
 }
 
 func (b *crewBench) rests() {
