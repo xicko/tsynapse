@@ -70,7 +70,8 @@ type DeviceInput struct {
 	DeviceID string `path:"deviceId" maxLength:"64"`
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := core.OnlyForAPerson(parent, "the programs of a computer belong to a person, and this device has no owner")
 	huma.Register(api, core.Operation("get-device-packages", http.MethodGet, "/devices/{deviceId}/packages", tag, "Read which programs are installed on a computer, as the hub remembers them", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("read-device-packages", http.MethodPost, "/devices/{deviceId}/package-readings", tag, "Ask a computer now which programs are installed. This can take four minutes", http.StatusOK), s.readNow)
 	huma.Register(api, core.Operation("list-package-lists", http.MethodGet, "/package-lists", tag, "List the computers whose programs the hub remembers, also those that are gone", http.StatusOK), s.listComputers)

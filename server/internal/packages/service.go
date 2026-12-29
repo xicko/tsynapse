@@ -16,7 +16,6 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/packages/store"
 	"github.com/xicko/tsynapse/server/internal/shorten"
@@ -63,9 +62,6 @@ func New(dependencies core.Dependencies) *Service {
 }
 
 func (s *Service) get(ctx context.Context, input *DeviceInput) (*core.Output[DevicePackages], error) {
-	if err := onlyForAPerson(ctx); err != nil {
-		return nil, err
-	}
 	kept, err := s.kept(ctx, input.DeviceID)
 	if err != nil {
 		return nil, err
@@ -81,9 +77,6 @@ func (s *Service) get(ctx context.Context, input *DeviceInput) (*core.Output[Dev
 }
 
 func (s *Service) readNow(ctx context.Context, input *DeviceInput) (*core.Output[DevicePackages], error) {
-	if err := onlyForAPerson(ctx); err != nil {
-		return nil, err
-	}
 	read, err := s.read(ctx, input.DeviceID)
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return nil, errOlderNode
@@ -92,17 +85,6 @@ func (s *Service) readNow(ctx context.Context, input *DeviceInput) (*core.Output
 		return nil, core.NodeError(err)
 	}
 	return &core.Output[DevicePackages]{Body: read.withOthersApart()}, nil
-}
-
-func onlyForAPerson(ctx context.Context) error {
-	caller, found := identity.FromContext(ctx)
-	if !found {
-		return huma.Error401Unauthorized("the caller is unknown")
-	}
-	if caller.Login == "" {
-		return huma.Error403Forbidden("the programs of a computer belong to a person, and this device has no owner")
-	}
-	return nil
 }
 
 func (s *Service) kept(ctx context.Context, nodeID string) (DevicePackages, error) {

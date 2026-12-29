@@ -20,9 +20,6 @@ const (
 )
 
 func (s *Service) listComputers(ctx context.Context, _ *core.Empty) (*core.Output[RememberedComputers], error) {
-	if err := onlyForAPerson(ctx); err != nil {
-		return nil, err
-	}
 	rows, err := s.queries.ListComputers(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list the computers with programs: %w", err)
@@ -56,9 +53,6 @@ func (s *Service) listComputers(ctx context.Context, _ *core.Empty) (*core.Outpu
 }
 
 func (s *Service) forget(ctx context.Context, input *DeviceInput) (*core.Empty, error) {
-	if err := onlyForAPerson(ctx); err != nil {
-		return nil, err
-	}
 	forgotten, err := s.queries.ForgetLists(ctx, input.DeviceID)
 	if err != nil {
 		return nil, fmt.Errorf("forget the programs of a computer: %w", err)
@@ -71,9 +65,6 @@ func (s *Service) forget(ctx context.Context, input *DeviceInput) (*core.Empty, 
 }
 
 func (s *Service) writeFile(ctx context.Context, input *FileInput) (*core.Output[PackageFile], error) {
-	if err := onlyForAPerson(ctx); err != nil {
-		return nil, err
-	}
 	chosen, err := chosenLists(input.Body.Lists)
 	if err != nil {
 		return nil, err

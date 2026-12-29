@@ -38,7 +38,7 @@ const (
 var (
 	notByItself = []string{"ended", "queue", mayNotWrite}
 
-	errOlderMerge = core.Problem(http.StatusConflict, olderNode, "tsynapse on this computer is too old to tell when a pull request is ready. Update it under Devices.")
+	errOlderMerge = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "tell when a pull request is ready"))
 )
 
 type AgentMergeWhenReady struct {

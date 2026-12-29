@@ -84,8 +84,7 @@ type RunsInput struct {
 }
 
 func (s *Service) Register(parent huma.API, _ chi.Router) {
-	api := huma.NewGroup(parent)
-	api.UseMiddleware(onlyForAPerson(parent))
+	api := core.OnlyForAPerson(parent, "a rule belongs to a person, and this device has no login")
 	huma.Register(api, core.Operation("list-rules", http.MethodGet, "/rules", group, "List the caller's rules, newest first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("create-rule", http.MethodPost, "/rules", group, "Create a rule: when something happens, do something", http.StatusCreated), s.create)
 	huma.Register(api, core.Operation("get-rule", http.MethodGet, "/rules/{ruleId}", group, "Read a rule", http.StatusOK), s.get)
@@ -93,16 +92,6 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-rule", http.MethodDelete, "/rules/{ruleId}", group, "Delete a rule and its runs", http.StatusNoContent), s.remove)
 	huma.Register(api, core.Operation("list-rule-runs", http.MethodGet, "/rules/{ruleId}/runs", group, "List when a rule ran or was skipped, newest first", http.StatusOK), s.listRuns)
 	huma.Register(api, core.Operation("try-rule", http.MethodPost, "/rules/{ruleId}/trials", group, "Say what a rule would do now, without doing it", http.StatusOK), s.try)
-}
-
-func onlyForAPerson(api huma.API) func(ctx huma.Context, next func(huma.Context)) {
-	return func(ctx huma.Context, next func(huma.Context)) {
-		if loginOf(ctx.Context()) == "" {
-			_ = huma.WriteErr(api, ctx, http.StatusForbidden, "a rule belongs to a person, and this device has no login")
-			return
-		}
-		next(ctx)
-	}
 }
 
 func loginOf(ctx context.Context) string {
