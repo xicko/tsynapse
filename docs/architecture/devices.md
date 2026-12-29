@@ -10,6 +10,7 @@ The list of devices comes from the Tailscale daemon on the computer of the hub, 
 - **A custom name** (`displayName`) is used in every list and message. The name in the tailnet does not change, because it is the address.
 - **The language of a device** (`config.language`) is reported by its app when it differs from the stored one. It only selects the language of the texts that the hub sends to this device. The default is English, also for a language that the hub does not support.
 - **A computer with a connected node is online,** regardless of what Tailscale reports. Tailscale can lose the connection to its control server while everything else works.
+- **A phone that Tailscale reports as offline is asked by the hub itself,** with a ping of Tailscale, which also goes through a relay (`phones_asked.go`). It is online as long as it answers. The hub asks at once and then every 5 minutes, for up to a day after Tailscale last saw it. Where the phone is, is not taken from this: Tailscale only knows its old addresses then, so it counts there as a phone that is silent.
 
 ### Devices of other people
 

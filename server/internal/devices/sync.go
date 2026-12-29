@@ -126,12 +126,13 @@ func (s *Service) keep(ctx context.Context, observed []store.Device) error {
 }
 
 func (s *Service) observe(ctx context.Context) ([]store.Device, error) {
-	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	asking, cancel := context.WithTimeout(ctx, statusTimeout)
 	defer cancel()
-	status, err := s.dependencies.Tailnet.Status(ctx)
+	status, err := s.dependencies.Tailnet.Status(asking)
 	if err != nil {
 		return nil, fmt.Errorf("ask tailscale for the devices: %w", err)
 	}
+	s.askLostPhones(ctx, status)
 	online := s.isOnlineNow()
 	devices, err := readTailnet(status, online, s.dependencies.Now())
 	if err != nil {

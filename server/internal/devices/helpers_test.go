@@ -233,3 +233,7 @@ func (f tailnetFunc) Status(ctx context.Context) (*ipnstate.Status, error) {
 func (f tailnetFunc) WhoIs(context.Context, string) (*apitype.WhoIsResponse, error) {
 	return nil, local.ErrPeerNotFound
 }
+
+func (f tailnetFunc) Ping(context.Context, netip.Addr, tailcfg.PingType) (*ipnstate.PingResult, error) {
+	return nil, local.ErrPeerNotFound
+}

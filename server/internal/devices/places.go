@@ -50,6 +50,7 @@ func (s *Service) locate(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list devices: %w", err)
 	}
+	rows = s.asLastPlaced(rows)
 	cards, err := s.queries.ListCards(ctx, "")
 	if err != nil {
 		return fmt.Errorf("list the network cards: %w", err)

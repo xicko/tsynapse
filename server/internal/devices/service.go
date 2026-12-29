@@ -46,7 +46,7 @@ type Service struct {
 	online         core.Lasting
 	givers         core.Givers
 	lostLines      lostLines
-	cannotWake     marked
+	phones         askedPhones
 	habits         Habits
 	tell           core.TellMoment
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/tailcfg"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -84,6 +85,7 @@ func (d Dependencies) BelongsToOther(ownerLogin string) bool {
 type Tailnet interface {
 	Status(ctx context.Context) (*ipnstate.Status, error)
 	WhoIs(ctx context.Context, remoteAddress string) (*apitype.WhoIsResponse, error)
+	Ping(ctx context.Context, address netip.Addr, kind tailcfg.PingType) (*ipnstate.PingResult, error)
 }
 
 type Nodes interface {

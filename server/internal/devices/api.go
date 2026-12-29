@@ -50,7 +50,7 @@ type Device struct {
 	Tags         []string     `json:"tags" nullable:"false"`
 	Online       bool         `json:"online" doc:"True when Tailscale sees it or its node is connected to the hub, unless it said that it goes to sleep or shuts down"`
 	Current      bool         `json:"current" doc:"True for the device making the request"`
-	LostLine     bool         `json:"lostLine,omitempty" doc:"True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back"`
+	LostLine     bool         `json:"lostLine,omitempty" doc:"True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, or while it answers the hub as a phone, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back"`
 	LastSeenAt   *time.Time   `json:"lastSeenAt,omitempty"`
 	KeyExpiresAt *time.Time   `json:"keyExpiresAt,omitempty"`
 	KeyExpired   bool         `json:"keyExpired,omitempty" doc:"The device left the tailnet, because its Tailscale key expired"`

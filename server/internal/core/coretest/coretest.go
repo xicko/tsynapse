@@ -17,10 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"tailscale.com/client/local"
-	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/ipn/ipnstate"
-	"tailscale.com/tailcfg"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -193,45 +190,6 @@ type AgentProjects map[uuid.UUID]uuid.UUID
 
 func (p AgentProjects) ProjectsOf(context.Context, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
 	return p, nil
-}
-
-type Tailnet struct {
-	Value     *ipnstate.Status
-	Endpoints map[string][]string
-	Err       error
-
-	mutex sync.Mutex
-	asked []string
-}
-
-func (t *Tailnet) Status(context.Context) (*ipnstate.Status, error) {
-	return t.Value, nil
-}
-
-func (t *Tailnet) WhoIs(_ context.Context, remoteAddress string) (*apitype.WhoIsResponse, error) {
-	t.mutex.Lock()
-	t.asked = append(t.asked, remoteAddress)
-	t.mutex.Unlock()
-	if t.Err != nil {
-		return nil, t.Err
-	}
-	named, found := t.Endpoints[remoteAddress]
-	if !found {
-		return nil, local.ErrPeerNotFound
-	}
-	node := &tailcfg.Node{}
-	for _, endpoint := range named {
-		node.Endpoints = append(node.Endpoints, netip.MustParseAddrPort(endpoint))
-	}
-	return &apitype.WhoIsResponse{Node: node}, nil
-}
-
-func (t *Tailnet) TakeAsked() []string {
-	t.mutex.Lock()
-	defer t.mutex.Unlock()
-	taken := t.asked
-	t.asked = nil
-	return taken
 }
 
 type Events struct {

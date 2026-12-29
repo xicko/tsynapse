@@ -18,6 +18,9 @@ func (s *Service) isOnlineNow() isOnline {
 	linked := s.dependencies.Nodes.NodeIDs()
 	return func(peer *ipnstate.PeerStatus) bool {
 		deviceID := string(peer.ID)
+		if _, answers := s.phones.lostBy(deviceID); answers {
+			return true
+		}
 		return peer.Online || slices.Contains(linked, deviceID) && !s.power.isLeaving(deviceID)
 	}
 }

@@ -91,6 +91,9 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	}
 	if s.mayLocate(seen.caller, row.Device) {
 		device.Place = toPlace(row)
+		if _, answers := s.phones.lostBy(row.Device.ID); answers && device.Place != nil {
+			device.Place.SeenAt = *row.PlaceSeenAt
+		}
 		device.Connection = s.connectionTo(row.Device.ID)
 		device.PhoneState = toPhoneState(row)
 		if device.Online {

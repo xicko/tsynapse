@@ -7684,7 +7684,7 @@ export interface components {
       readonly lastSeenAt?: string;
       /** @description The last attempt to wake it, for an hour */
       readonly lastWake?: components['schemas']['Wake'];
-      /** @description True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back */
+      /** @description True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, or while it answers the hub as a phone, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back */
       readonly lostLine?: boolean;
       /** @description The MagicDNS name */
       readonly name: string;

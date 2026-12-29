@@ -41,6 +41,7 @@ func (s *Service) keepPresence(ctx context.Context, now time.Time) error {
 		if err != nil {
 			return fmt.Errorf("read where the phones are: %w", err)
 		}
+		all = s.asLastSeen(all)
 		known, err := queries.ListPresence(ctx)
 		if err != nil {
 			return fmt.Errorf("read who is at home: %w", err)
