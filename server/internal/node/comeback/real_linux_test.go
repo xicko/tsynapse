@@ -58,6 +58,7 @@ func TestASessionOfTmuxIsOpenedAgainInItsFolders(t *testing.T) {
 	}
 	computer.Run("new-session", "-d", "-s", "work", "-n", "edit", "-c", folder)
 	computer.Run("new-window", "-d", "-t", "work", "-n", "logs", "-c", "/")
+	computer.WaitForFolders()
 	start := "monday"
 	node := func() *Keeper {
 		keeper := New(computer.Folder, slog.New(slog.DiscardHandler))
@@ -84,6 +85,7 @@ func TestASessionOfTmuxIsOpenedAgainInItsFolders(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantMissing(t, after)
+	computer.WaitForFolders()
 	found, err := sessionsOf(t.Context(), server)
 	if err != nil || len(found) != 1 || !slices.Equal(found[0].Windows, []Window{{Name: "edit", Folder: folder}, {Name: "logs", Folder: "/"}}) {
 		t.Errorf("opened again is %+v, %v", found, err)
@@ -95,6 +97,7 @@ func TestASessionOfTmuxIsKeptWithTheFoldersOfItsWindows(t *testing.T) {
 	computer := tmuxtest.New(t)
 	computer.Run("new-session", "-d", "-s", "work", "-n", "edit", "-c", computer.Folder)
 	computer.Run("new-window", "-d", "-t", "work", "-n", "logs", "-c", "/")
+	computer.WaitForFolders()
 	found, err := sessionsOf(t.Context(), tmux.Named(computer.Name))
 	if err != nil || len(found) != 1 || found[0].Name != "work" {
 		t.Fatalf("found %+v, %v", found, err)

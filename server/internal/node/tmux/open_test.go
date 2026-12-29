@@ -27,6 +27,7 @@ func TestANameIsNeverACommand(t *testing.T) {
 	if err := server.Open(t.Context(), order("session"), places); err != nil {
 		t.Fatal(err)
 	}
+	computer.WaitForFolders()
 	listed, err := server.List(t.Context())
 	if err != nil || len(listed) != 1 || listed[0].Name != order("session") {
 		t.Fatalf("the sessions are %+v, %v", listed, err)

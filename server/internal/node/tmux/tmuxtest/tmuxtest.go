@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/tools"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -114,6 +115,13 @@ func (c *Computer) Run(arguments ...string) string {
 		c.t.Fatalf("tmux %q: %v, %s", arguments, err, output)
 	}
 	return output
+}
+
+func (c *Computer) WaitForFolders() {
+	c.t.Helper()
+	until.True(c.t, "every window is in its folder", func() bool {
+		return !strings.Contains(c.Run("list-panes", "-a", "-F", "#{==:#{pane_current_path},#{pane_start_path}}"), "0")
+	})
 }
 
 func (c *Computer) Session(name string, command ...string) string {
