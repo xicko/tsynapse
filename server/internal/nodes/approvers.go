@@ -44,11 +44,49 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 	if s.trust.from.areKnownByID() || s.trust.from.group == config.TrustFromAny {
 		known.Because = "hub"
 	}
+	around, err := s.approversAround(ctx, caller)
+	if err != nil {
+		return Approvers{}, err
+	}
+	known.Items = around.items
+	if around.refusal == "" || around.refusal == testPhoneApprovesNo || around.refusal == controlledPhone {
+		known.Refusal, known.MayApprove = around.refusal, around.refusal == ""
+		return known, nil
+	}
+	settings, err := s.dependencies.Settings.Current(ctx)
+	if err != nil {
+		return Approvers{}, fmt.Errorf("read whether computers may approve: %w", err)
+	}
+	nobodyMay := len(around.items) == 0
+	switch {
+	case settings.ComputersApprove:
+		known.Because, known.MayApprove = "setting", true
+	case nobodyMay && around.isPhoneLost:
+		known.Refusal = lostPhoneApproves
+	case nobodyMay && around.hasOthersPhone && !s.trust.from.areKnownByID():
+		known.Refusal = othersPhoneApproves
+	case nobodyMay && !s.trust.from.areKnownByID():
+		known.Because, known.MayApprove = "no-phone", true
+	default:
+		known.Refusal = around.refusal
+	}
+	return known, nil
+}
+
+type approversAround struct {
+	items          []Approver
+	refusal        string
+	hasOthersPhone bool
+	isPhoneLost    bool
+}
+
+func (s *Service) approversAround(ctx context.Context, caller identity.Caller) (approversAround, error) {
 	devices, err := s.dependencies.Devices.List(ctx)
 	if err != nil {
-		return Approvers{}, fmt.Errorf("list the devices that may approve: %w", err)
+		return approversAround{}, fmt.Errorf("list the devices that may approve: %w", err)
 	}
-	refusal, hasOthersPhone := onlyPhoneApproves, false
+	around := approversAround{items: []Approver{}, refusal: onlyPhoneApproves}
+	isControlled := s.dependencies.Devices.IsControlled(caller.DeviceID)
 	for _, device := range devices {
 		isCaller := device.ID == caller.DeviceID
 		if !isCaller && (device.OwnerLogin == "" || device.BelongsToOther || !device.UsesHub) {
@@ -56,38 +94,24 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 		}
 		why, err := s.whyNotAmongApprovers(ctx, device)
 		if err != nil {
-			return Approvers{}, err
+			return approversAround{}, err
 		}
 		if isCaller {
-			refusal = why
+			around.refusal = why
 		}
 		switch {
+		case isCaller && why == "" && isControlled:
+			around.refusal = controlledPhone
 		case why != "" || !isPhone(device) && !s.trust.from.areKnownByID():
 		case !isCaller && device.OwnerLogin != caller.Login:
-			hasOthersPhone = true
+			around.hasOthersPhone = true
+		case isPhone(device) && device.HasNoAccess:
+			around.isPhoneLost = true
 		default:
-			known.Items = append(known.Items, Approver{DeviceID: device.ID, Name: device.DisplayName()})
+			around.items = append(around.items, Approver{DeviceID: device.ID, Name: device.DisplayName()})
 		}
 	}
-	if refusal == "" || refusal == testPhoneApprovesNo || refusal == controlledPhone {
-		known.Refusal, known.MayApprove = refusal, refusal == ""
-		return known, nil
-	}
-	settings, err := s.dependencies.Settings.Current(ctx)
-	if err != nil {
-		return Approvers{}, fmt.Errorf("read whether computers may approve: %w", err)
-	}
-	switch {
-	case settings.ComputersApprove:
-		known.Because, known.MayApprove = "setting", true
-	case len(known.Items) == 0 && hasOthersPhone && !s.trust.from.areKnownByID():
-		known.Refusal = othersPhoneApproves
-	case len(known.Items) == 0 && !s.trust.from.areKnownByID():
-		known.Because, known.MayApprove = "no-phone", true
-	default:
-		known.Refusal = refusal
-	}
-	return known, nil
+	return around, nil
 }
 
 func (s *Service) whyNotAmongApprovers(ctx context.Context, device core.Device) (string, error) {
