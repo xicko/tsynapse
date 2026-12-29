@@ -21,6 +21,7 @@ type worker struct {
 	ctx      context.Context
 	jobs     *jobs
 	job      *job
+	items    []chosen
 	isAgain  bool
 	isSilent bool
 	obstacle error
@@ -134,10 +135,11 @@ func (w *worker) begin(here computer) {
 	w.computer = here
 	w.closed = here.guarded()
 	w.ours, _ = os.Stat(here.own)
+	w.items = w.withoutTwinItems()
 }
 
 func (w *worker) all(do errand) {
-	for _, item := range w.job.items {
+	for _, item := range w.items {
 		if w.ctx.Err() != nil {
 			return
 		}
@@ -293,5 +295,8 @@ func namesIn(folder *os.Root) ([]string, error) {
 		return nil, err
 	}
 	names, err := opened.Readdirnames(-1)
+	if err == nil {
+		names = withoutTwins(folder, opened, names)
+	}
 	return names, errors.Join(err, opened.Close())
 }

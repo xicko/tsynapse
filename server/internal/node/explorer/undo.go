@@ -55,9 +55,9 @@ func (w *worker) throwAway() {
 		item chosen
 		real string
 	}
-	all := make([]found, 0, len(w.job.items))
+	all := make([]found, 0, len(w.items))
 	var files, bytes int64
-	for _, item := range w.job.items {
+	for _, item := range w.items {
 		real, _, isThere := w.find(item, true)
 		if !isThere {
 			continue

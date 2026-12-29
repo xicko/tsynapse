@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -440,6 +441,9 @@ func TestAMoveLeavesASourceThatWasSavedMeanwhile(t *testing.T) {
 
 func TestAStoppedCopyLeavesNoHalfFile(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS == "darwin" {
+		t.Skip("a Mac copies a file on the same disk at once")
+	}
 	b := newBench(t)
 	b.write("one/a.txt", "to/")
 	large := filepath.Join(b.home, "one", "large")

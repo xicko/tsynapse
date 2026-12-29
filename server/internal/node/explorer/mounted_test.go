@@ -73,6 +73,51 @@ func TestAMoveToAnotherDiskLeavesAFolderThatIsMountedThere(t *testing.T) {
 	}
 }
 
+func TestAMoveToAnotherDiskKeepsMarksAndRulesOrSaysSo(t *testing.T) {
+	if !hasOwnMounts(t) {
+		return
+	}
+	for _, kind := range []string{"tmpfs", "ramfs", "the same disk"} {
+		t.Run(kind, func(t *testing.T) {
+			b := newBench(t)
+			b.write("one/a.txt", "one/b.txt", "far/")
+			job, left := jobCopy, 2
+			if kind != "the same disk" {
+				job, left = jobMove, 1
+				b.mount("none", "far", kind, 0)
+			}
+			b.works()
+			rules := "\x02\x00\x00\x00\x01\x00\x06\x00\xff\xff\xff\xff\x02\x00\x04\x00\x00\x00\x00\x00\x04\x00\x00\x00\xff\xff\xff\xff\x10\x00\x04\x00\xff\xff\xff\xff\x20\x00\x00\x00\xff\xff\xff\xff"
+			b.mark("one/a.txt", "user.note", "of the file")
+			b.mark("one/a.txt", linuxRules, rules)
+			keeps := func(name string) bool {
+				return syscall.Setxattr(filepath.Join(b.home, "far"), name, []byte(rules), 0) == nil
+			}
+			keepsNotes, keepsRules := keeps("user.note"), keeps(linuxRules)
+			var reasons []string
+			if !keepsNotes {
+				reasons = append(reasons, errNoMarks.Message)
+			}
+			if !keepsRules {
+				reasons = append(reasons, errNoRules.Message)
+			}
+			b.mark("one/b.txt", ofBrowsers[0], "https://example.com")
+			told := b.ended(b.carry(job, "far", "", "one").ID)
+			var said []string
+			for _, problem := range told.Problems {
+				said = append(said, problem.Reason)
+			}
+			if told.State != jobDone || told.DoneFiles != 2 || !slices.Equal(said, reasons) || b.content("far/one/a.txt") != "one/a.txt" || len(b.left(".")) != left {
+				t.Errorf("the job ended as %+v", told)
+			}
+			arrived := filepath.Join(b.home, "far", "one", "a.txt")
+			if note, kept := readMark(arrived, "user.note"), readMark(arrived, linuxRules); (note == "of the file") != keepsNotes || (kept == rules) != keepsRules {
+				t.Errorf("%q and %q arrived", note, kept)
+			}
+		})
+	}
+}
+
 func (b *bench) wantLeft(kind string, left []string) {
 	b.Helper()
 	told := b.ended(b.start(kind, "system").ID)

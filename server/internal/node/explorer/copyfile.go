@@ -47,12 +47,20 @@ func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 		w.moved(-sizeOnDisk(one.details))
 		return asNewName(err)
 	}
+	var lost error
+	if keepsMarks && one.details.Mode().IsRegular() {
+		if lost, err = w.finishFile(one, part, as, replaces); err != nil {
+			w.moved(-sizeOnDisk(one.details))
+			return err
+		}
+	}
 	made := step{Kind: stepCopied, Key: one.key(), Path: one.path, To: filepath.Join(one.into.Path, as), Files: 1, Bytes: sizeOnDisk(one.details), ChangedAt: one.details.ModTime(), SourceAt: one.details.ModTime(), IsFinal: replaces || w.moves()}
 	if there, err := one.into.Root.Lstat(as); err == nil {
 		made.ChangedAt = there.ModTime()
 	}
 	w.remember(made)
 	w.did(as, 1, 0)
+	w.tellLost(one.path, lost)
 	if w.moves() {
 		return leaveOnlyTheCopy(one)
 	}
@@ -129,11 +137,10 @@ func (w *worker) copyContent(one load, part string) (err error) {
 	} else if !os.SameFile(opened, one.details) {
 		return errMoved
 	}
-	to, err := one.into.Root.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode)
-	if err != nil {
+	to, written, err := w.fill(from, one, part)
+	if to == nil {
 		return err
 	}
-	written, err := w.pour(from, to)
 	if err == nil && w.moves() {
 		err = to.Sync()
 	}
@@ -152,6 +159,27 @@ func (w *worker) copyContent(one load, part string) (err error) {
 	_ = one.into.Root.Chmod(part, one.details.Mode().Perm())
 	_ = one.into.Root.Chtimes(part, one.details.ModTime(), one.details.ModTime())
 	return nil
+}
+
+func (w *worker) fill(from *os.File, one load, part string) (to *os.File, written int64, err error) {
+	if made, isMade := clone(from, one.into.Root, part); isMade {
+		details, err := made.Stat()
+		if err == nil {
+			written = details.Size()
+			w.moved(written)
+		}
+		return made, written, err
+	}
+	if to, err = one.into.Root.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode); err != nil {
+		return nil, 0, err
+	}
+	if written, err = w.pour(from, to); err != nil {
+		return to, written, err
+	}
+	if missing := keepMarks(from, to); isFull(missing) || w.moves() && errors.Is(missing, errNoFork) {
+		err = missing
+	}
+	return to, written, err
 }
 
 func (w *worker) pour(from io.Reader, to io.Writer) (written int64, err error) {

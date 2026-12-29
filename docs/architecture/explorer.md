@@ -63,7 +63,11 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **Two folders of the same name are joined.** Replacing counts for each file in them, never for the folder. A file does not replace a folder, nor a folder a file.
 - **On the same disk a move is only a new name,** also for a large folder. When something closed is below, or on another disk, each file goes alone. There its source goes only after the copy and its name are written through to the disk, and only when the name still leads to the file that was read. A folder that is mounted below stays.
 - **Bringing back** takes away what was made and is still as it was. What somebody changed since stays and is among the problems. A job that replaced something, or that moved to another disk, cannot be undone (`canUndo`).
-- **A copy keeps** the time, the permissions and a link as a link. It does not keep the owner, extended attributes and tags of the Finder.
+- **A copy keeps** the time, the permissions and a link as a link, not the owner. On Linux and on a Mac it keeps the extended attributes and the access rules, too, and on a Mac so the tags, the comments, the resource fork and whether something is hidden, but not a lock. Rules that a file only has from its folder come from the new folder. On Windows only the content arrives, and what belongs to a link itself stays behind everywhere.
+- **On one disk a Mac clones a file,** so a large one is there at once and takes no more room.
+- **What a disk cannot keep is said,** as a problem of that file, although it arrived. A stick with exFAT or FAT keeps the tags and the resource fork, in a file `._name` that macOS makes beside it, but no access rules. The answer of macOS is not enough: on a full disk it says that half a resource fork is whole, so the node compares what arrived.
+- **A resource fork is content.** When it cannot arrive, a move leaves the file where it is.
+- **`._name` beside `name` is not a file of its own** on a disk that keeps attributes that way. It is not counted, and it goes where its file goes.
 
 A folder is opened from the one above it, and its number on the disk is compared before and after, so one that is swapped for a link meanwhile is not entered. Deleting stops where another disk begins. A folder of the same disk that is mounted a second time (`mount --bind`, as for a `chroot`) has the same number of its disk, so Linux is asked for that, too.
 

@@ -44,7 +44,7 @@ func (w *worker) carry() {
 		return
 	}
 	w.countFirst()
-	for _, item := range w.job.items {
+	for _, item := range w.items {
 		if w.ctx.Err() != nil || w.isFull {
 			return
 		}
@@ -357,6 +357,11 @@ func (w *worker) bringInside(one load, inside *os.Root, as string, isNew bool) (
 	}
 	into := freename.Folder{Root: root, Path: real}
 	defer func() { _ = into.Close() }()
+	if isNew {
+		if err := passRulesOn(inside, root); err != nil {
+			return false, err
+		}
+	}
 	names, err := namesIn(inside)
 	if err != nil {
 		return false, err
@@ -371,8 +376,7 @@ func (w *worker) bringInside(one load, inside *os.Root, as string, isNew bool) (
 		}
 	}
 	if made := w.done[one.key()]; isNew || made.Kind == stepMade {
-		_ = one.into.Root.Chmod(as, one.details.Mode().Perm())
-		_ = one.into.Root.Chtimes(as, one.details.ModTime(), one.details.ModTime())
+		err = w.finishFolder(one, inside, root, as)
 	}
-	return isWhole, nil
+	return isWhole, err
 }
