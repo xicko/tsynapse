@@ -37,4 +37,5 @@ type AgentSiteOpened struct {
 type AgentSiteClose struct {
 	SessionID string `json:"sessionId"`
 	Port      uint16 `json:"port"`
+	DeviceID  string `json:"deviceId,omitempty"`
 }

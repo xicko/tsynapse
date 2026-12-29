@@ -177,6 +177,10 @@ func (k *Keeper) CloseSession(sessionID string) {
 	maps.DeleteFunc(k.cookies, func(candidate view, _ *cookies) bool { return candidate.sessionID == sessionID })
 }
 
+func (k *Keeper) CloseDevice(deviceID string) {
+	k.closeAll(func(candidate view) bool { return candidate.deviceID == deviceID })
+}
+
 func (k *Keeper) Shut() {
 	k.mutex.Lock()
 	k.closed = true

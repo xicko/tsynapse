@@ -262,6 +262,19 @@ func TestThereAreOnlySoManyDoors(t *testing.T) {
 	}
 }
 
+func TestTheDoorsOfOneDeviceClose(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, http.NotFoundHandler())
+	wish := b.wish()
+	b.open(wish)
+	wish.DeviceID = laptop
+	b.open(wish)
+	b.keeper.CloseDevice(phone)
+	if len(b.keeper.OpenPorts("one", phone)) != 0 || len(b.keeper.OpenPorts("one", laptop)) != 1 {
+		t.Fatalf("open are %+v", b.keeper.doors)
+	}
+}
+
 func TestWhereAPageOpens(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, http.NotFoundHandler())

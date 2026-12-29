@@ -67,7 +67,12 @@ func (e *Executor) openSite(ctx context.Context, body json.RawMessage, _ *nodeli
 
 func (e *Executor) closeSite(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var asked nodelink.AgentSiteClose
-	if err := json.Unmarshal(body, &asked); err != nil || !isPlainID(asked.SessionID) {
+	err := json.Unmarshal(body, &asked)
+	if err == nil && asked.DeviceID != "" {
+		e.sites.CloseDevice(asked.DeviceID)
+		return struct{}{}, nil
+	}
+	if err != nil || !isPlainID(asked.SessionID) {
 		return nil, errBadSite
 	}
 	e.sites.Close(asked.SessionID, asked.Port)

@@ -4122,6 +4122,9 @@
       "AgentSiteClose": {
         "additionalProperties": true,
         "properties": {
+          "deviceId": {
+            "type": "string"
+          },
           "port": {
             "format": "int32",
             "maximum": 65535,

@@ -252,7 +252,7 @@ A development server has no authentication and often serves more than its page. 
 - **An address with 128 random bits** becomes a cookie, so another program on that device has no access. The proxy refuses every request with another `Origin`, and every WebSocket without the right one. A `GET` without an `Origin` is allowed, such as for a picture in a page on another port, but that page cannot read the response. (`TestAnotherPageOfTheSameComputerGetsNothingDone`)
 - **The development server sees only cookies that it set itself,** not the logins of other services on that computer. (`TestTheProgramSeesOnlyItsOwnCookies`)
 - **Only programs of this session.** The node checks again before each connection, and there is no proxy when another program could answer on that port. (`TestThePortOfAnotherProgramIsNeverShown`)
-- **It closes** 30 minutes after the last request, 12 hours after it was opened last, and with the session. There are at most 5. (`TestADoorClosesByItself`, `TestADoorClosesAtLastAlsoWhenItIsUsed`, `TestThereAreOnlySoManyDoors`)
+- **It closes** 30 minutes after the last request, 12 hours after it was opened last, with the session, and when the phone that opened it loses its access. A computer that the hub does not reach at that moment closes it by itself later. There are at most 5. (`TestADoorClosesByItself`, `TestADoorClosesAtLastAlsoWhenItIsUsed`, `TestThereAreOnlySoManyDoors`, `TestEveryComputerClosesThePagesOfALostPhone`, `TestTheDoorsOfOneDeviceClose`)
 - **What this does not prevent:** the page runs in the browser and can do what every web page can, also reach the internet. It cannot control the hub. It can set cookies for the address of its computer.
 
 ## Notifications that an agent reads

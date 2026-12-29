@@ -94,6 +94,18 @@ func isAt(written string, computer netip.Addr) bool {
 	return err == nil && named == computer
 }
 
+func (s *Service) CloseSitesOf(ctx context.Context, deviceID string) {
+	ctx = context.WithoutCancel(ctx)
+	for _, nodeID := range s.nodes.WithCapability(nodelink.CapabilityAgent) {
+		go func() {
+			err := s.call(ctx, siteTimeout, nodeID, nodelink.MethodAgentCloseSite, nodelink.AgentSiteClose{DeviceID: deviceID}, nil)
+			if err != nil {
+				s.logger.Warn("a computer did not close the pages that a device without access has open", "node", nodeID, "device", deviceID, "error", err)
+			}
+		}()
+	}
+}
+
 func (s *Service) closeViews(ctx context.Context, sessionID uuid.UUID, port uint16) error {
 	session, err := s.find(ctx, sessionID)
 	if err != nil {

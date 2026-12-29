@@ -45,6 +45,7 @@ type Service struct {
 	heard          heard
 	doors          *doors
 	shades         Shades
+	sites          Sites
 	testPhones     core.MarkedPhones
 	online         core.Lasting
 	givers         core.Givers

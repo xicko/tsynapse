@@ -160,6 +160,7 @@ func (h *Hub) introduce(m *modules) {
 	m.nodes.UseTestPhones(m.testPhones)
 	m.devices.UseTestPhones(m.testPhones)
 	m.devices.UseShades(m.push)
+	m.devices.UseSites(m.agents)
 	m.rules.UseTags(m.tags)
 	m.rules.UseJobs(m.jobs)
 	m.rules.KnowProblems(m.care.Labels())

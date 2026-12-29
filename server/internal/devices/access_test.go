@@ -26,6 +26,7 @@ var (
 type clearedShades struct {
 	mutex   sync.Mutex
 	cleared []string
+	shut    []string
 }
 
 func (c *clearedShades) Clear(deviceID string) {
@@ -35,6 +36,12 @@ func (c *clearedShades) Clear(deviceID string) {
 }
 
 type phonesForTests []string
+
+func (c *clearedShades) CloseSitesOf(_ context.Context, deviceID string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.shut = append(c.shut, deviceID)
+}
 
 func (p phonesForTests) IsTestPhone(_ context.Context, deviceID string) (bool, error) {
 	return slices.Contains(p, deviceID), nil
@@ -46,6 +53,7 @@ func newAccessBench(t *testing.T) (*bench, *clearedShades) {
 	tablet.ID, tablet.DNSName, tablet.HostName = spareID, "tablet.example.ts.net.", "tablet"
 	current, shades := newBench(t, phone(), tablet), &clearedShades{}
 	current.service.UseShades(shades)
+	current.service.UseSites(shades)
 	current.service.UseTestPhones(phonesForTests{})
 	return current, shades
 }
@@ -102,6 +110,9 @@ func TestALostPhoneLosesItsAccessAndGetsItBack(t *testing.T) {
 	}
 	if !slices.Equal(shades.cleared, []string{phoneID}) {
 		t.Fatalf("messages were taken from %q", shades.cleared)
+	}
+	if !slices.Equal(shades.shut, []string{phoneID}) {
+		t.Fatalf("the pages of %q were closed", shades.shut)
 	}
 	b.wantAlerts("phone: It cannot use the hub any more. laptop took its access away", "phone: It can use the hub again, allowed by tablet")
 	for _, sent := range b.Push.Sent() {

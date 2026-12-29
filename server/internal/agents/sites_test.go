@@ -85,6 +85,24 @@ func TestARunningPageOpensForTheDeviceThatAsks(t *testing.T) {
 	}
 }
 
+func TestEveryComputerClosesThePagesOfALostPhone(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.linked(workshop, attic)
+	closed := make(chan string, 2)
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentCloseSite] = func(nodeID string, parameters any) (any, error) {
+		if parameters != any(nodelink.AgentSiteClose{DeviceID: phone.DeviceID}) {
+			t.Errorf("%s was asked for %+v", nodeID, parameters)
+		}
+		closed <- nodeID
+		return struct{}{}, nil
+	}
+	b.service.CloseSitesOf(t.Context(), phone.DeviceID)
+	if asked := []string{<-closed, <-closed}; !slices.Contains(asked, workshop) || !slices.Contains(asked, attic) {
+		t.Fatalf("only %q closed their pages", asked)
+	}
+}
+
 func TestOnTheSameComputerTheAddressIsItsOwn(t *testing.T) {
 	t.Parallel()
 	for written, want := range map[string]bool{"http://localhost:5173/cart": true, "http://localhost/": false, "http://localhost.elsewhere.test:80/": false, "file://localhost:1/etc": false} {
