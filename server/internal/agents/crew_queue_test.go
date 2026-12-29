@@ -136,3 +136,54 @@ func TestAStartNeedsRoomSomewhere(t *testing.T) {
 	}
 	b.manage(nodelink.CrewStartWorker, nodelink.CrewStart{Name: "more", Task: "x"}, "The hub chose")
 }
+
+func TestAWaitingMessageStartsItsWorkerOnlyOnce(t *testing.T) {
+	t.Parallel()
+	b, known, worker := newFullBench(t)
+	b.manage(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "And the tests."}, "waits in the hub")
+	known.set(attic, loaded(10, 30))
+	b.refuseNext(nodelink.Errorf(nodelink.CodeNotFound, "the agent does not run"))
+	starts := 0
+	loses := func(string, any) (any, error) {
+		starts++
+		return nil, nodelink.ErrDisconnected
+	}
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentStart], b.fixture.Nodes.Handlers[nodelink.MethodAgentStartWorktree] = loses, loses
+	b.delivers()
+	if left := b.notes("kind = 'queued'"); left != 1 {
+		t.Fatalf("%d messages wait after the connection was lost", left)
+	}
+	b.refuseNext(nil)
+	report := nodelink.AgentSync{Instance: "second", KnowsMessages: true, KnowsQueue: true, Running: []nodelink.AgentRun{{SessionID: worker.ID, Run: 2}}}
+	var answer nodelink.AgentSyncResult
+	if err := b.link(t.Context(), attic, nodelink.MethodAgentSync, report, &answer); err != nil {
+		t.Fatal(err)
+	}
+	if len(answer.Stop) != 0 {
+		t.Fatalf("the worker that has the message must stop: %+v", answer.Stop)
+	}
+	b.reports(attic, worker, state(4, 2, stateWorking))
+	b.delivers()
+	if left := b.notes("kind = 'queued'"); left != 0 {
+		t.Fatalf("%d messages still wait", left)
+	}
+	if starts != 1 {
+		t.Fatalf("the worker started %d times", starts)
+	}
+}
+
+func TestAWaitingMessageOutlivesARestartOfTheHub(t *testing.T) {
+	t.Parallel()
+	b, known, worker := newFullBench(t)
+	b.manage(nodelink.CrewMessageWorker, nodelink.CrewMessage{Worker: "fix", Text: "And the tests."}, "waits in the hub")
+	known.set(attic, loaded(10, 30))
+	b.service.compared.Delete(attic)
+	b.delivers()
+	b.wantSent(worker)
+	report := nodelink.AgentSync{Instance: instance, KnowsMessages: true, KnowsQueue: true, Running: []nodelink.AgentRun{{SessionID: worker.ID, Run: 1}}}
+	if err := b.link(t.Context(), attic, nodelink.MethodAgentSync, report, &nodelink.AgentSyncResult{}); err != nil {
+		t.Fatal(err)
+	}
+	b.delivers()
+	b.wantSent(worker, "> And the tests.")
+}

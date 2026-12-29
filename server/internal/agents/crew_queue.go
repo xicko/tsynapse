@@ -152,7 +152,7 @@ func (s *Service) deliverNote(ctx context.Context, note store.AgentCrewNote) (ha
 			return false, err
 		}
 	}
-	refusal := s.pass(ctx, worker, request{text: fromManager(messageOpening, note.Body), messageID: note.ID.String()})
+	refusal := s.pass(ctx, worker, request{text: fromManager(messageOpening, note.Body), messageID: note.ID.String(), isKept: true})
 	settles(refusal == nil)
 	switch {
 	case refusal == nil:
