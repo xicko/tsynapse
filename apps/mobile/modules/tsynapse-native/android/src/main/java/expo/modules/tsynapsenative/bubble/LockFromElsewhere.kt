@@ -39,7 +39,7 @@ internal class LockFromElsewhere(
     return when {
       answer is HubAnswer.Refused && answer.isAboutThisDevice -> true
 
-      answer is HubAnswer.Accepted || answer is HubAnswer.Refused && (answer.isFinal || answer.status in unknownRoute) -> {
+      answer is HubAnswer.Accepted || (answer is HubAnswer.Refused && (answer.isFinal || answer.status in unknownRoute)) -> {
         settings.untoldLock = null
         true
       }
