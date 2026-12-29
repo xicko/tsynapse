@@ -5,6 +5,7 @@ import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { obstacleTo, offersOnceOn, type Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import type { Host } from '@/features/terminals/hosts';
+import { useItemsOf } from '@/queries/items-of';
 
 const notOffered: Obstacle = { title: t`Does not offer agents`, help: '' };
 
@@ -21,6 +22,6 @@ function computersWithAgents(
 }
 
 export function useComputersWithAgents(): readonly Host[] {
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   return computersWithAgents(nodes, useSleepers().mayWake);
 }

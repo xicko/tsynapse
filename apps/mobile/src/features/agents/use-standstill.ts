@@ -1,3 +1,4 @@
+import { useItemsOf } from '@/queries/items-of';
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
@@ -10,8 +11,8 @@ import { useComputers } from './use-computers';
 export function useStandstill() {
   const computers = useComputers();
   const { data: limits } = useLoadLimits();
-  const { data: kept = [] } = useKeptAnswers();
-  const { data: waiting = [] } = useWaitingApprovals();
+  const kept = useItemsOf(useKeptAnswers(), t`requests of agents`);
+  const waiting = useItemsOf(useWaitingApprovals(), t`requests of agents`);
   const isAnswered = ({ id, state }: AgentSession) =>
     state === 'waiting' &&
     kept.some(({ sessionId }) => sessionId === id) &&

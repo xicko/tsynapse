@@ -6,6 +6,7 @@ import { useSettings } from '@/features/settings/settings-queries';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { useSingleMutation } from '@/queries/use-single-mutation';
+import { useItemsOf } from '@/queries/items-of';
 
 import { agentKeys } from '../keys';
 import { policyForNew } from '../policies-for-new';
@@ -22,7 +23,7 @@ const offersLastFor = 5 * 60_000;
 
 function useAgentHere(place: PullPlace) {
   const { hubUrl } = useHub();
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   const { data: offers = { items: [], problems: [] } } = useProviders(offersLastFor);
   const remembered = useLastStartStore((state) => state.byHub[hubUrl]?.choices) ?? {};
   return choiceIn(place, remembered, startOptions(nodes, offers))[place.nodeId];

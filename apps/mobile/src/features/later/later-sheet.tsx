@@ -10,6 +10,7 @@ import { FormButtons } from '@/components/form-buttons';
 import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useNoAutoAtNight } from '../agents/auto-at-night';
 import { MultilineField } from '../agents/multiline-field';
@@ -59,7 +60,7 @@ function useReset({ sessionId, nodeId, provider }: AgentPrompt, now: number) {
 
 function useMayWake({ sessionId, nodeId }: AgentPrompt): boolean {
   const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   return canWakeLater(devices, sessionId ? session?.nodeId : nodeId);
 }
 

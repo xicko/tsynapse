@@ -8,6 +8,7 @@ import { revealHidden } from '@/components/plain-text';
 import { lastPart } from '@/features/agents/unpushed/unpushed-words';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useItemsOf } from '@/queries/items-of';
 
 import type { JobDraft, JobField } from './job-draft';
 import { jobKeys } from './keys';
@@ -48,7 +49,7 @@ type FromProjectProps = {
 };
 
 export function FromProject({ draft, onChange }: FromProjectProps) {
-  const { data: commands = [] } = useProjectCommands(draft.nodeId);
+  const commands = useItemsOf(useProjectCommands(draft.nodeId), t`commands`);
   const chosen = commands.find(({ value }) => value === `${draft.folder}\n${draft.line}`);
   const choose = (wanted: string | undefined) => {
     const found = commands.find(({ value }) => value === wanted);

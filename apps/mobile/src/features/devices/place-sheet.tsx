@@ -11,6 +11,7 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 import { useTellMissing } from '@/queries/missing-parts';
+import { useItemsOf } from '@/queries/items-of';
 
 import { besideOf, homeChoiceOf, placeName, type HomeChoice } from './device-place';
 import { useDevice, useDevices } from './devices-queries';
@@ -109,7 +110,7 @@ function PlaceOf({ deviceId }: { readonly deviceId: string }) {
   const query = useDevice(deviceId);
   const { data: device } = query;
   useTellMissing(query, t`device`);
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   const there = device && [device.displayName, ...besideOf(device, devices)].join(', ');
   return (
     <BottomSheet id={sheetId} title={t`Place`} subtitle={there}>

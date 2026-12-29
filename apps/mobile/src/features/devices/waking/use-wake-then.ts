@@ -10,6 +10,7 @@ import { nodeKeys } from '@/features/nodes/keys';
 import { failureMessage } from '@/hub/failure';
 import { timePassed } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useDevices } from '../devices-queries';
 import { deviceKeys } from '../keys';
@@ -81,7 +82,9 @@ function noteOf({ wish, ending }: WishState, around: Around): WakingNote | undef
 export function useWakeThen(errand: Errand) {
   const { computers, isReady, about, here, then, missing = usuallyMissing } = errand;
   const { hindrance, go } = errand;
-  const { data: devices = [], refetch } = useDevices();
+  const query = useDevices();
+  const { refetch } = query;
+  const devices = useItemsOf(query, t`devices`);
   const [keeper] = useState(() => new WishKeeper());
   const { wish, ending } = useSyncExternalStore(keeper.subscribe, keeper.read, keeper.read);
   const sendWake = useQuietWaker();

@@ -47,9 +47,9 @@ function textFor(requests: readonly AgentApproval[]): string {
 }
 
 export function RequestLine() {
-  const requests = useNewRequests();
   const waiting = useWaitingApprovals();
   useTellMissing(waiting, t`requests of agents`);
+  const requests = useNewRequests(waiting.data ?? []);
   const isPageSeen = useIsPageSeen();
   const look = useLookedAtStore((state) => state.look);
   const text = textFor(requests);

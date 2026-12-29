@@ -4,6 +4,7 @@ import { YStack } from 'tamagui';
 
 import { problemOf } from '@/hub/failure';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useDevices } from './devices-queries';
 import { useWake, type Sleeper } from './use-wake';
@@ -11,7 +12,7 @@ import { whoWakes, whyNobodyWakes } from './wake-help';
 
 export function WakeButton({ device }: { readonly device: Sleeper }) {
   const { wake, sending, waking, result, error } = useWake(device);
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   const now = useNow();
   const before = [whoWakes(device, devices, now), result?.text].filter(Boolean).join('. ');
   return (

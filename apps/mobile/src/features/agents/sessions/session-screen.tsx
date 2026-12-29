@@ -16,6 +16,7 @@ import { useAddressHere } from '@/navigation/details/side';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { sequenceOf } from '../agent-routes';
 import { useKeptAnswers, useWaitingApprovals } from '../approvals/approval-queries';
@@ -86,7 +87,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const waiting = useWaitingApprovals();
   useTellMissing(waiting, t`requests of agents`);
   const approvals = waiting.data ?? [];
-  const { data: kept = [] } = useKeptAnswers();
+  const kept = useItemsOf(useKeptAnswers(), t`requests of agents`);
   const approval =
     approvals.find(({ sessionId }) => sessionId === session.id) ??
     (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined) ??

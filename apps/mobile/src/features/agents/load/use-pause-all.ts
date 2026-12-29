@@ -8,6 +8,7 @@ import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { hubNeedsUpdate } from '@/hub/needs-update';
 import { unwrap } from '@/hub/unwrap';
+import { useItemsOf } from '@/queries/items-of';
 
 import { agentKeys } from '../keys';
 import { asSentence } from '../left-out';
@@ -20,7 +21,7 @@ export function usePauseAll() {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const { nameOf } = useComputers();
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   const { data: { items: limits } = { items: [] } } = useLoadLimits();
   const paused = limits.filter(({ pausedAt }) => pausedAt !== undefined);
   const isPaused = paused.length > 0;

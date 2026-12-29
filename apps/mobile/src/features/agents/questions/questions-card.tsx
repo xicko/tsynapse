@@ -7,6 +7,7 @@ import { View, XStack } from 'tamagui';
 import { useHub } from '@/hub/hub-session';
 import type { ShownItem } from '@/navigation/details/shown-item';
 import { shortTime } from '@/time/format-time';
+import { useItemsOf } from '@/queries/items-of';
 
 import { isRunning } from '../overview/arrange-sessions';
 import { hasNews, useSeenStore, type Seen } from '../overview/seen-store';
@@ -38,7 +39,9 @@ type QuestionsCardProps = { readonly sessions: ShownItem; readonly now: number }
 export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
   const { hubUrl } = useHub();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
-  const { data: questions = [], hasNextPage, isFetchingNextPage, fetchNextPage } = useQuestions();
+  const query = useQuestions();
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const questions = useItemsOf(query, t`questions`);
   const unfolded = useUnfoldedStore((state) => state.unfolded);
   const toggle = useUnfoldedStore((state) => state.toggle);
   const open = unfolded.has(unfoldedName);

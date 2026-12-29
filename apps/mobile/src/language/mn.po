@@ -3759,6 +3759,11 @@ msgstr "Аппууд"
 msgid "Apps for agents"
 msgstr "Агентуудад нээлттэй аппууд"
 
+#: apps/mobile/src/features/clipboard/trusted-apps.ts
+#, fuzzy
+msgid "apps that send without asking"
+msgstr "асуулгүй илгээдэг аппууд"
+
 #: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
 msgid "Apps that send without asking"
 msgstr "Асуухгүй илгээдэг аппууд"
@@ -4707,6 +4712,7 @@ msgid "Chats"
 msgstr "Чатууд"
 
 #: apps/mobile/src/features/notes/chat-places.ts
+#: apps/mobile/src/features/notes/notes-queries.ts
 msgid "chats with one device"
 msgstr "нэг төхөөрөмжтэй чатууд"
 
@@ -5309,6 +5315,7 @@ msgid "Command or project"
 msgstr "Command эсвэл төсөл"
 
 #: apps/mobile/src/features/jobs/computer-commands.tsx
+#: apps/mobile/src/features/jobs/from-project.tsx
 msgid "commands"
 msgstr "command-ууд"
 
@@ -5429,8 +5436,19 @@ msgstr "Компьютер холболтгүй"
 msgid "Computer offline since {clockTime}"
 msgstr "Компьютер {clockTime} үеэс хойш холболтгүй"
 
+#: apps/mobile/src/features/agents/beside/use-session-terminal.ts
+#: apps/mobile/src/features/agents/computers/computer-actions.ts
+#: apps/mobile/src/features/agents/conversations/computers-with-agents.ts
+#: apps/mobile/src/features/agents/load/pause-all.tsx
+#: apps/mobile/src/features/agents/load/use-pause-all.ts
+#: apps/mobile/src/features/agents/publish/git-hub-help.tsx
+#: apps/mobile/src/features/agents/pulls/merge-button.tsx
+#: apps/mobile/src/features/agents/pulls/pull-repair.ts
+#: apps/mobile/src/features/agents/questions/nobody-answers.tsx
 #: apps/mobile/src/features/agents/search/filter-choices.ts
 #: apps/mobile/src/features/agents/use-computers.ts
+#: apps/mobile/src/features/devices/adb-port-sheet.tsx
+#: apps/mobile/src/features/devices/characters/use-working-agents.ts
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 #: apps/mobile/src/features/jobs/command-fields.tsx
 #: apps/mobile/src/features/jobs/job-row.tsx
@@ -6851,12 +6869,24 @@ msgstr "Төхөөрөмж: {name}"
 msgid "Device: {phone}, {state}"
 msgstr "Төхөөрөмж: {phone}, {state}"
 
+#: apps/mobile/src/features/agents/computers/named-device.ts
+#: apps/mobile/src/features/agents/text/answer/named-computers.tsx
+#: apps/mobile/src/features/devices/characters/character-sheet.tsx
+#: apps/mobile/src/features/devices/device-actions.tsx
 #: apps/mobile/src/features/devices/network-section.tsx
+#: apps/mobile/src/features/devices/place-sheet.tsx
+#: apps/mobile/src/features/devices/power/power-section.tsx
 #: apps/mobile/src/features/devices/presence-sheet.tsx
 #: apps/mobile/src/features/devices/use-tailnet-devices.ts
+#: apps/mobile/src/features/devices/wake-button.tsx
+#: apps/mobile/src/features/devices/waking/use-sleepers.ts
+#: apps/mobile/src/features/devices/waking/use-wake-then.ts
 #: apps/mobile/src/features/files/files-queries.ts
+#: apps/mobile/src/features/jobs/job-sheet.tsx
+#: apps/mobile/src/features/later/later-sheet.tsx
 #: apps/mobile/src/features/panel/limits-and-devices.tsx
 #: apps/mobile/src/features/rules/rule-targets.ts
+#: apps/mobile/src/features/services/use-browser-on-iphone.ts
 #: apps/mobile/src/features/terminals/terminal-choices.tsx
 msgid "devices"
 msgstr "төхөөрөмжүүд"
@@ -7869,6 +7899,11 @@ msgstr "Фолдер"
 #: apps/mobile/src/features/settings/receive-folder.tsx
 msgid "Folder for files"
 msgstr "Файлын фолдер"
+
+#: apps/mobile/src/features/terminals/known-folders.tsx
+#, fuzzy
+msgid "folders"
+msgstr "фолдерууд"
 
 #: apps/mobile/src/features/agents/start/computer-card.tsx
 #: apps/mobile/src/features/agents/start/start-computer.tsx
@@ -13423,6 +13458,8 @@ msgstr "Tailscale-г нээх"
 msgid "Open terminal"
 msgstr "Терминал нээх"
 
+#: apps/mobile/src/features/agents/beside/use-session-terminal.ts
+#: apps/mobile/src/features/remote/live-view.ts
 #: apps/mobile/src/features/terminals/terminals-sheet.tsx
 msgid "open terminals"
 msgstr "нээлттэй терминал"
@@ -14395,6 +14432,11 @@ msgstr "Асуулт"
 msgid "Question mark"
 msgstr "Асуултын тэмдэг"
 
+#: apps/mobile/src/features/agents/questions/questions-card.tsx
+#, fuzzy
+msgid "questions"
+msgstr "асуултууд"
+
 #: apps/mobile/src/features/agents/approvals/question-request.tsx
 #: apps/mobile/src/features/agents/questions/questions-card.tsx
 msgid "Questions"
@@ -14616,6 +14658,8 @@ msgstr "{received} хүлээн авч, {sent} илгээж байна"
 msgid "receiving files"
 msgstr "файл хүлээн авах"
 
+#: apps/mobile/src/features/agents/auto-at-night.ts
+#: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/share/share-sheet.tsx
 msgid "recent agents"
 msgstr "сүүлийн агентууд"
@@ -14897,6 +14941,7 @@ msgstr "Хүсэлт үргэлж ирэх"
 #: apps/mobile/src/features/agents/approvals/request-line.tsx
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
 #: apps/mobile/src/features/agents/sessions/session-screen.tsx
+#: apps/mobile/src/features/agents/use-standstill.ts
 msgid "requests of agents"
 msgstr "агентын хүсэлтүүд"
 
@@ -15280,10 +15325,6 @@ msgstr "{name}-г өөр газар хадгалах"
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
-
-#: apps/mobile/src/features/agents/sessions/use-export-item.ts
-#~ msgid "Save as Markdown"
-#~ msgstr "Markdown болгож хадгалах"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx

@@ -8,6 +8,7 @@ import { inOneLine } from '@/features/devices/names';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useComputers } from '../use-computers';
 
@@ -32,7 +33,7 @@ export function PauseAllButton({ short = false }: { readonly short?: boolean }) 
 }
 
 function useStateOf(paused: readonly AgentLoadLimit[], goingOn: readonly string[]): string {
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   const { nameOf } = useComputers();
   const now = useNow();
   const since = paused[0]?.pausedAt;

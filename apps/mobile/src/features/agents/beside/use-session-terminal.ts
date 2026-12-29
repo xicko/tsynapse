@@ -7,6 +7,7 @@ import { likelySize } from '@/features/terminals/terminal-store';
 import { useOpenTerminal, useTerminals } from '@/features/terminals/terminals-queries';
 import { showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
+import { useItemsOf } from '@/queries/items-of';
 
 import { openTerminalBeside } from '../open-agent';
 
@@ -28,8 +29,8 @@ export function terminalIn(
 
 export function useSessionTerminal(session: Workplace) {
   const { id: sessionId, nodeId, directory, worktree } = session;
-  const { data: nodes = [] } = useNodes();
-  const { data: terminals = [] } = useTerminals(false);
+  const nodes = useItemsOf(useNodes(), t`computers`);
+  const terminals = useItemsOf(useTerminals(false), t`open terminals`);
   const { mutate, isPending } = useOpenTerminal();
   const size = likelySize(useContentSize());
   const host = hostsOf(nodes).find(({ node }) => node.id === nodeId);

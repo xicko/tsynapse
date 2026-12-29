@@ -1,6 +1,8 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useDevices } from '../devices-queries';
 import { whoIsMissing, whoWakes } from '../wake-help';
@@ -21,7 +23,7 @@ function outlook(device: Device, devices: readonly Device[], now: number): strin
 }
 
 export function useSleepers(): Sleepers {
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   const now = useNow();
   const find = (deviceId: string) => devices.find(({ id }) => id === deviceId);
   return {

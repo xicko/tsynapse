@@ -1,7 +1,9 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { tailnetNameOf } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
+import { useItemsOf } from '@/queries/items-of';
 
 type Named = Pick<Device, 'id' | 'name' | 'displayName'>;
 
@@ -21,5 +23,5 @@ export function deviceNamed<Known extends Named>(
 }
 
 export function useNamedDevice(name: string): Device | undefined {
-  return deviceNamed(name, useDevices().data ?? []);
+  return deviceNamed(name, useItemsOf(useDevices(), t`devices`));
 }

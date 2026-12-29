@@ -16,6 +16,7 @@ import { HowToOffer } from '@/features/nodes/unusable-computer';
 import { fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
+import { useItemsOf } from '@/queries/items-of';
 
 import { sessionHref } from '../agent-routes';
 import { AllowanceChoice } from '../allowance/allowance-choice';
@@ -82,7 +83,7 @@ export function StartForm({
 }: StartFormProps) {
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
-  const sessions = useRecentSessions().data ?? [];
+  const sessions = useItemsOf(useRecentSessions(), t`recent agents`);
   const { text, setText, forgetIfStill, keyFor } = useDraft(draftName, prompt);
   const attachments = useAttachments(draftName, attached);
   const voice = useVoice(draftName, prompt);

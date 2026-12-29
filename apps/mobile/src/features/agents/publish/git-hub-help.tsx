@@ -7,13 +7,14 @@ import { PlainText } from '@/components/plain-text-view';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
+import { useItemsOf } from '@/queries/items-of';
 
 import { askToOpen } from '../text/answer/ask-to-open';
 
 import type { Help } from './branch-words';
 
 function TerminalButton({ nodeId }: { readonly nodeId: string }) {
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   const { openOn, openingOn } = useNewTerminal();
   const host = hostsOf(nodes).find(({ node }) => node.id === nodeId);
   if (!host || host.obstacle) return null;

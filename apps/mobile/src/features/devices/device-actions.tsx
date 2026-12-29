@@ -5,6 +5,7 @@ import { IconButton, showMenu, type MenuItem } from '@tsynapse/ui';
 
 import { openShell } from '@/features/remote/open-shell';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
 import { useDevices } from './devices-queries';
@@ -32,7 +33,7 @@ function wakeLabel(name: string, now: { restarting: boolean; waking: boolean }):
 export function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);
   const restarting = isRestarting(device);
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   const now = useNow();
   const action = wakeLabel(device.displayName, { restarting, waking });
   const helper = restarting || waking ? undefined : whoWakes(device, devices, now);

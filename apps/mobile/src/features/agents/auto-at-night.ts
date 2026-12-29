@@ -1,3 +1,4 @@
+import { useItemsOf } from '@/queries/items-of';
 import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentPrompt, AgentSession } from '@tsynapse/api';
 
@@ -35,7 +36,7 @@ export function useNoAutoAtNight(
 ): string | undefined {
   const { nodeId, provider } = session ?? agent;
   const there = useProviderAt(nodeId && provider ? { nodeId, provider } : undefined);
-  const { data: sessions = [] } = useRecentSessions();
+  const sessions = useItemsOf(useRecentSessions(), t`recent agents`);
   if ((session ?? agent).approvalPolicy !== 'auto') return undefined;
   const reason = reasonOf(there, session ?? lastInAuto(sessions, agent));
   return reason && t`${{ lack: lacks[reason] }} It would wait for your answer at night.`;

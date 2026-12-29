@@ -4,6 +4,7 @@ import { Wifi } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
 import { useAdbConnections } from '@/features/remote/adb-connections';
+import { useItemsOf } from '@/queries/items-of';
 
 import { ConfigForm, type ConfigSheet } from './config-form';
 import { adbPortOf, originOfFoundPort } from './device-facts';
@@ -37,7 +38,7 @@ function portsInUse(
 
 function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
   const { data: device } = useDevice(deviceId);
-  const { data: connections = [] } = useAdbConnections();
+  const connections = useItemsOf(useAdbConnections(), t`computers`);
   const ports = device ? portsInUse(device, connections) : [];
   const found = device?.foundAdbPort;
   return (

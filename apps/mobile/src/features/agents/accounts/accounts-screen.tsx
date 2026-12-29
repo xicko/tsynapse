@@ -84,7 +84,7 @@ export function AccountsScreen() {
     >
       {({ items, without }) => {
         const places = [...without, ...items.flatMap((account) => account.places)];
-        const away = notAsked(nodes ?? [], places);
+        const away = nodes ? notAsked(nodes, places) : [];
         const isEmpty = items.length + without.length + problems.length + away.length === 0;
         return (
           <ScrollView

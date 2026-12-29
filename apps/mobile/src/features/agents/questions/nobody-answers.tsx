@@ -4,6 +4,7 @@ import { YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { WakeOffer } from '@/features/files/wake-offer';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useStartOptions } from '../start/start-queries';
 import { useComputers } from '../use-computers';
@@ -14,7 +15,7 @@ type NobodyAnswersProps = { readonly obstacles: readonly AgentQuestionObstacle[]
 
 export function NobodyAnswers({ obstacles }: NobodyAnswersProps) {
   const { nameOf } = useComputers();
-  const { data: options = [] } = useStartOptions();
+  const options = useItemsOf({ ...useStartOptions(), isLoading: false }, t`computers`);
   const asleep = options.filter(({ sleeps }) => sleeps === true);
   const reasons = obstacles.map((obstacle) => obstacleLine(obstacle, nameOf));
   return (

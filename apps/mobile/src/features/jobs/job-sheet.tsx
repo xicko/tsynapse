@@ -18,6 +18,7 @@ import { YStack } from 'tamagui';
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { timeHereAndIn } from '@/time/format-time';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useDevices } from '../devices/devices-queries';
 import { canWakeLater } from '../later/can-wake-later';
@@ -88,7 +89,8 @@ function JobForm({ job, commandOn }: JobFormProps) {
     form.forget(...fields);
   };
 
-  const mayWake = canWakeLater(useDevices().data ?? [], draft.nodeId) && draft.kind === 'command';
+  const devices = useItemsOf(useDevices(), t`devices`);
+  const mayWake = canWakeLater(devices, draft.nodeId) && draft.kind === 'command';
   const isPrompt = draft.kind === 'agent_prompt';
   const isCommand = draft.kind === 'command';
   const isTimed = !isPrompt && !(isCommand && draft.pressed);

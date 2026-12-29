@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node } from '@tsynapse/api';
 import { useIsMutating } from '@tanstack/react-query';
 import { Button, Group, Reveal, Row, showMenu, Text } from '@tsynapse/ui';
@@ -5,6 +6,7 @@ import { YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useNow } from '@/time/use-now';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useDevices } from '../devices-queries';
 import { deviceKeys } from '../keys';
@@ -53,7 +55,7 @@ export function PowerSection({ device, node }: PowerSectionProps) {
   const change = useChangePower();
   const waking = useWake(device);
   const asking = useIsMutating({ mutationKey: deviceKeys.power(device.id) }) > 0;
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   const now = useNow();
   const helper = whoWakes(device, devices, now);
   const wake = wakeRowOf(device, waking.waking, helper);

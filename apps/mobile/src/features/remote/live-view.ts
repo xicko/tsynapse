@@ -7,6 +7,7 @@ import { useOpenTerminal, useTerminals } from '@/features/terminals/terminals-qu
 import { useContentSize } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 import { failureLook } from '@/hub/show-failure';
+import { useItemsOf } from '@/queries/items-of';
 
 import { kindOf, showObstacle } from './obstacles';
 
@@ -15,8 +16,8 @@ export function showLiveView(terminalId: string): void {
 }
 
 export function useLiveViews(deviceId: string) {
-  const { data = [] } = useTerminals(useIsFocused());
-  return data.filter((terminal) => terminal.deviceId === deviceId);
+  const terminals = useItemsOf(useTerminals(useIsFocused()), t`open terminals`);
+  return terminals.filter((terminal) => terminal.deviceId === deviceId);
 }
 
 export function useStartLiveView(device: Device) {

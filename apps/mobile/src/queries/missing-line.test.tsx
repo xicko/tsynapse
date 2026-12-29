@@ -13,6 +13,7 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ArrivesTogether } from './arrives-together';
 import { HearsPage } from './hears-page';
+import { useItemsOf } from './items-of';
 import { MissingLine } from './missing-line';
 import { PartsOfPage, usePageParts, useTellMissing } from './missing-parts';
 import { QueryView } from './query-view';
@@ -65,6 +66,10 @@ function PageOfComputer() {
       <Button onPress={() => setAway(false)}>Computer is back</Button>
     </>
   );
+}
+
+function CountOfDevices() {
+  return <Text>{`${useItemsOf(useDevices(), 'devices').length} devices`}</Text>;
 }
 
 function RowOfAgent() {
@@ -252,4 +257,18 @@ test('leaves the word to a sheet above the page, until it is closed', async () =
   await waitFor(() => expect(line()).not.toBeOnTheScreen());
   turn();
   expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+});
+
+test('a list that did not come is empty, and the page names it', async () => {
+  hub.answer('get', '/nodes', { items: [] });
+  hub.answer('get', '/folders', { items: [] });
+  hub.fail('get', '/devices', 500);
+  renderWithHub(
+    hub,
+    <Page expectsDevices={false}>
+      <CountOfDevices />
+    </Page>,
+  );
+  expect(await screen.findByText('Did not load: devices')).toBeOnTheScreen();
+  expect(screen.getByText('0 devices')).toBeOnTheScreen();
 });

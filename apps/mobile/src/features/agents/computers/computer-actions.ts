@@ -8,6 +8,7 @@ import { useDeviceMenu } from '@/features/devices/use-device-menu';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
+import { useItemsOf } from '@/queries/items-of';
 
 export type ComputerAction = MenuItem & { readonly busy?: boolean };
 
@@ -15,7 +16,7 @@ const reaching = new Set(['screen', 'shell', 'wake']);
 
 export function useComputerActions(device: Device, directory?: string): readonly ComputerAction[] {
   const items = useDeviceMenu(device);
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   const { openOn, openingOn } = useNewTerminal();
   const actions: ComputerAction[] = items.filter(
     ({ name, blocked }) =>

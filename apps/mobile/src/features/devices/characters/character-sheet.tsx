@@ -11,6 +11,7 @@ import { Character } from '@/characters/character';
 import { characterOf, characters, noCharacter } from '@/characters/characters';
 import { failureMessage } from '@/hub/failure';
 import { openSheet } from '@/sheets/open-sheet';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useConfigSwitch, useUnsavedConfig } from '../device-config';
 import { KindPicture } from '../device-mark';
@@ -47,7 +48,7 @@ function othersWith(name: string, own: string, devices: readonly Device[]): stri
 }
 
 function CharacterChoices({ device }: { readonly device: Device }) {
-  const { data: devices = [] } = useDevices();
+  const devices = useItemsOf(useDevices(), t`devices`);
   const { change: unsaved } = useUnsavedConfig()(device.id);
   const { change, error } = useConfigSwitch(device.id);
   const own = unsaved.character ?? device.config.character;

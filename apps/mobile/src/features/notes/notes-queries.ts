@@ -10,6 +10,7 @@ import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { withoutItem, type Page } from '@/queries/pages';
 import { feedOptions, useFeed } from '@/queries/use-feed';
+import { useItemsOf } from '@/queries/items-of';
 
 import { noteKeys } from './keys';
 
@@ -46,8 +47,8 @@ export function useChats() {
 }
 
 export function useHasChat(): (deviceId: string) => boolean {
-  const { data = [] } = useChats();
-  return (wanted) => data.some(({ deviceId }) => deviceId === wanted);
+  const chats = useItemsOf(useChats(), t`chats with one device`);
+  return (wanted) => chats.some(({ deviceId }) => deviceId === wanted);
 }
 
 export function refreshNotes(queryClient: QueryClient): void {

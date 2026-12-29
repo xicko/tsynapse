@@ -8,6 +8,7 @@ import { revealHidden } from '@/components/plain-text';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
+import { useItemsOf } from '@/queries/items-of';
 
 import { useComputers } from '../use-computers';
 
@@ -28,7 +29,7 @@ function MergeByCommand({ place, command, old }: ByCommandProps) {
   const { number, nodeId } = place;
   const { line, script, directory } = command;
   const { nameOf, loading } = useComputers();
-  const { data: nodes = [] } = useNodes();
+  const nodes = useItemsOf(useNodes(), t`computers`);
   const { openOn, openingOn } = useNewTerminal();
   const host = hostsOf(nodes).find(({ node, obstacle }) => node.id === nodeId && !obstacle);
   const ask = async () => {

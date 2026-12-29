@@ -10,6 +10,7 @@ import { findFolders, isFullPath } from '@/features/agents/start/find-folders';
 import { useAgentFolders } from '@/features/agents/start/folder-queries';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
+import { useItemsOf } from '@/queries/items-of';
 
 import { placeOf, useFolderStore } from './folder-store';
 import { useFolderCompletion } from './terminals-queries';
@@ -78,9 +79,9 @@ function Known({ label, folders, busy, onOpen }: KnownProps) {
 type CompletionProps = Pick<FoldersProps, 'nodeId' | 'typed' | 'onPick'>;
 
 export function FolderCompletion({ nodeId, typed, onPick }: CompletionProps) {
-  const { data = [] } = useFolderCompletion(nodeId, typed);
+  const folders = useItemsOf(useFolderCompletion(nodeId, typed), t`folders`);
   const start = lastPart(typed.trim().toLowerCase());
-  const others = data.filter(
+  const others = folders.filter(
     (folder) => folder !== typed && lastPart(folder.toLowerCase()).startsWith(start),
   );
   if (others.length === 0) return null;

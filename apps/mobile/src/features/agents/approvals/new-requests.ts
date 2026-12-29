@@ -46,10 +46,9 @@ export function NewRequestWatch() {
   return null;
 }
 
-export function useNewRequests(): readonly AgentApproval[] {
+export function useNewRequests(waiting: readonly AgentApproval[]): readonly AgentApproval[] {
   const page = usePageOnScreen();
   const isShown = useIsShown();
-  const { data: waiting = [] } = useWaitingApprovals();
   const lookedAt = useLookedAtStore((state) => state.ids);
   if (page === overviewPage || page.startsWith(requestPages)) return [];
   return waiting.filter((approval) => !lookedAt.has(approval.id) && !isShown(approval));
