@@ -8,8 +8,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
-import android.os.Bundle
-import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -21,6 +19,7 @@ import expo.modules.tsynapsenative.commands.jobAnswer
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.schedule.WidgetWorker
+import expo.modules.tsynapsenative.testing.HomeScreen
 import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
@@ -49,7 +48,7 @@ import java.util.concurrent.TimeUnit.MINUTES
 class WidgetsTest {
   private val test = TestServices()
   private val services = test.current
-  private val manager = AppWidgetManager.getInstance(context)
+  private val homeScreen = HomeScreen()
   private val now = System.currentTimeMillis()
   private var devices = emptyList<JSONObject>()
   private var requests = emptyList<JSONObject>()
@@ -105,17 +104,7 @@ class WidgetsTest {
     .put("createdAt", timestamp(now))
     .put("expiresAt", timestamp(expiresAt))
 
-  private fun add(source: WidgetSource, height: Float? = null): Int {
-    val id = shadowOf(manager).createWidget(providerOf(source), R.layout.tsynapse_widget)
-    if (height != null) {
-      val sizes = Bundle().apply {
-        putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(300f, height)))
-      }
-      manager.updateAppWidgetOptions(id, sizes)
-    }
-    waitForWork()
-    return id
-  }
+  private fun add(source: WidgetSource, height: Float? = null) = homeScreen.addWithoutTellingTheApp(source, height)
 
   private fun refresh() {
     runBlocking { services.widgets.refreshNow() }
@@ -124,7 +113,10 @@ class WidgetsTest {
 
   private fun waitForWork() = waitUntil("the widgets are refreshed") { test.active("widgets").isEmpty() }
 
-  private fun view(id: Int): View = shadowOf(manager).getViewFor(id)
+  private fun waitForTheRefreshAtTheEnd() =
+    waitUntil("the background work ended with a refresh") { test.work("widgets").any { it.state.isFinished } }
+
+  private fun view(id: Int): View = homeScreen.view(id)
 
   private fun View.texts(): List<String> = when {
     visibility != View.VISIBLE -> emptyList()
@@ -279,7 +271,8 @@ class WidgetsTest {
     assertTrue(wants())
     agents = listOf(agent("one"))
     services.showAgentsAtWork(AgentsAtWork(count = 1))
-    waitUntil("the widget shows it") { rows(id).size == 1 }
+    waitForWork()
+    assertEquals(1, rows(id).size)
   }
 
   @Test
@@ -352,7 +345,18 @@ class WidgetsTest {
     devices = listOf(device("laptop", online = true))
     val networks = shadowOf(context.getSystemService(ConnectivityManager::class.java))
     networks.networkCallbacks.forEach { it.onAvailable(ShadowNetwork.newInstance(7)) }
-    waitUntil("the widget shows the laptop") { rows(id).size == 1 }
+    waitForWork()
+    assertEquals(1, rows(id).size)
+  }
+
+  @Test
+  fun `one that was just added asks the hub by itself`() {
+    devices = listOf(device("laptop", online = true))
+    services.useHub(test.hub.url)
+    val id = add(WidgetSource.DEVICES, height = 400f)
+    DevicesWidget().onUpdate(context, AppWidgetManager.getInstance(context), intArrayOf(id))
+    waitForTheRefreshAtTheEnd()
+    assertEquals(listOf("laptop"), rows(id).map { it.first() })
   }
 
   @Test
@@ -423,7 +427,8 @@ class WidgetsTest {
 
     jobs = listOf(jobAnswer("web", "Restart", status = "running", startedAt = timestamp(now)))
     press(id, row = 1)
-    waitUntil("the widget shows it") { rows(id) == listOf(listOf("Restart", "Running")) }
+    waitForTheRefreshAtTheEnd()
+    assertEquals(listOf(listOf("Restart", "Running")), rows(id))
     assertEquals(1, runs)
     assertEquals(15_000L, services.widgets.untilNextChange())
     jobs = listOf(jobAnswer("web", "Restart", status = "running", startedAt = timestamp(now - HOURS.toMillis(2))))

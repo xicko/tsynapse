@@ -2,10 +2,7 @@ package expo.modules.tsynapsenative.widgets
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
-import android.os.Bundle
-import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
@@ -14,6 +11,7 @@ import androidx.core.view.children
 import androidx.work.WorkInfo
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.hub.timestamp
+import expo.modules.tsynapsenative.testing.HomeScreen
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
@@ -35,12 +33,10 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(RobolectricTestRunner::class)
 class DevicesOfWidgetTest {
   private val test = TestServices()
-  private val manager = AppWidgetManager.getInstance(context)
+  private val homeScreen = HomeScreen()
   private var names = listOf("desk", "laptop", "tablet")
-  private var newest = 0
 
   init {
-    shadowOf(manager).setAllowedToBindAppWidgets(true)
     test.hub.respond = { if (it.path.endsWith("/devices")) devices() else null }
   }
 
@@ -57,14 +53,7 @@ class DevicesOfWidgetTest {
 
   private fun timesAsked() = test.hub.requests.count { it.path.endsWith("/devices") }
 
-  private fun add(): Int {
-    val sizes = Bundle().apply {
-      putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(300f, 400f)))
-    }
-    newest += 1
-    assertTrue(manager.bindAppWidgetIdIfAllowed(newest, ComponentName(context, DevicesWidget::class.java), sizes))
-    return newest
-  }
+  private fun add() = homeScreen.addWithoutTellingTheApp(WidgetSource.DEVICES, height = 400f)
 
   private fun refresh() {
     runBlocking { test.current.widgets.refreshNow() }
@@ -72,7 +61,7 @@ class DevicesOfWidgetTest {
   }
 
   private fun shown(id: Int): List<String> {
-    val rows = shadowOf(manager).getViewFor(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
+    val rows = homeScreen.view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
     return rows.children.map { it.findViewById<TextView>(R.id.tsynapse_widget_name_online).text.toString() }.toList()
   }
 
