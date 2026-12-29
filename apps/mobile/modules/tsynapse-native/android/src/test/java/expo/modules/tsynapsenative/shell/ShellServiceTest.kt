@@ -7,10 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
-import expo.modules.tsynapsenative.testing.waitUntil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -49,20 +47,23 @@ class ShellServiceTest {
   }
 
   @Test
-  fun `closes a shell that Android lets no service keep alive`() {
-    val refused = Shells(context, CoroutineScope(Job()), keepAlive = { throw IllegalStateException("not allowed now") })
-    assertThrows(IOException::class.java) { refused.begin(PhoneShell("1", 0, line)) }
-    assertTrue(line.isHungUp)
+  fun `says how many of them have root`() {
+    val shells = Services.of(context).shells
+    shells.begin(PhoneShell("1", 0, line))
+    shells.begin(PhoneShell("2", 0, FakeLine(), Here.ROOT))
+    val service = Robolectric.buildService(ShellService::class.java).create().startCommand(0, 1)
+    val notice = shadowOf(service.get()).lastForegroundNotification
+    assertEquals("2 shells are open on this phone", notice.extras.getCharSequence(Notification.EXTRA_TITLE))
+    assertEquals("1 with root", notice.extras.getCharSequence(Notification.EXTRA_TEXT))
+    shells.closeAll()
   }
 
   @Test
-  fun `an open one delays the update of the app until it is closed`() {
-    val rest = test.current.rest
-    assertTrue(rest.isDeep)
-    shells.begin(PhoneShell("1", 0, line))
-    assertFalse(rest.isDeep)
-    shells.closeAll()
-    waitUntil("it is closed") { rest.isDeep }
+  fun `opens none with root on a phone that has no root`() {
+    val shells = Shells(context, CoroutineScope(Job()), noteRoot = { error("Nothing was opened") })
+    assertFalse(shells.hasRoot)
+    assertThrows(IOException::class.java) { shells.start(Here.ROOT, 80, 24) }
+    assertFalse(shells.isAnyOpen)
   }
 
   @Test

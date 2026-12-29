@@ -14,8 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 internal const val SHELLS_OPEN = 7_202
@@ -30,7 +28,7 @@ internal class ShellService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     lastStart = startId
     val shells = Services.of(this).shells
-    startInFront(shells.open.value.size)
+    startInFront(shells.open.value)
     if (intent?.action == CLOSE_ALL) shells.closeAll()
     if (watching == null) watching = scope.launch { follow(shells) }
     if (!shells.isAnyOpen) stopSelf(startId)
@@ -38,16 +36,19 @@ internal class ShellService : Service() {
   }
 
   private suspend fun follow(shells: Shells) =
-    shells.open.map { it.size }.distinctUntilChanged().collect { count ->
-      if (count == 0) stopSelf(lastStart) else postNotice(this, null, SHELLS_OPEN) { shellNotice(this, count) }
+    shells.open.collect { open ->
+      if (open.isEmpty()) stopSelf(lastStart) else postNotice(this, null, SHELLS_OPEN) { noticeOf(open) }
     }
 
-  private fun startInFront(count: Int) {
+  private fun noticeOf(open: List<PhoneShell>) =
+    shellNotice(this, open.size.coerceAtLeast(1), withRoot = open.count { it.here == Here.ROOT })
+
+  private fun startInFront(open: List<PhoneShell>) {
     val type = when {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
       else -> 0
     }
-    ServiceCompat.startForeground(this, SHELLS_OPEN, shellNotice(this, count.coerceAtLeast(1)), type)
+    ServiceCompat.startForeground(this, SHELLS_OPEN, noticeOf(open), type)
   }
 
   override fun onDestroy() {

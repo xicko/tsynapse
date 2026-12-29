@@ -146,7 +146,7 @@ export function TerminalPane({
       nodeId={terminal.nodeId}
       computer={computer}
       phone={Boolean(terminal.deviceId)}
-      here={Boolean(terminal.here)}
+      here={terminal.here}
       tmux={Boolean(terminal.tmux)}
       floats={!hasEnded}
       onRetry={connection.checkNow}

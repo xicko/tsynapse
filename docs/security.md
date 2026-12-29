@@ -292,13 +292,22 @@ For health checks and the address of a Bark server, which a person types:
 
 On a rooted phone the Android app works with root after the owner said yes once, in the app and in Magisk: to set itself up, to update without a dialog, to stay reachable, and to read what Android hides from apps, such as one-time codes. Whoever takes over this app on such a phone has root there, and the app says so before it asks.
 
-- **The commands are fixed in the app.** Text from the hub, a push message, a web page or an agent never becomes part of one. A value from outside, such as a port, is checked first and quoted.
+- **The commands are fixed in the app,** except in a [shell with root](#a-shell-with-root) that the owner opens and types into. Text from the hub, a push message, a web page or an agent never becomes part of one. A value from outside, such as a port, is checked first and quoted.
 - **The hub can only name an action from a list.** At present there is none.
-- **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. The one other app is Tailscale: while **Stay connected** is on, root takes it out of the battery saving, and ends and starts it when it hangs, but not after **Disconnect** or beside another VPN. A Tailscale that is a module of Magisk is started with the script of that module, and never while the module is turned off. Root changes no other module, no partition and not SELinux.
+- **By itself the app changes with root only what belongs to it,** and the port of ADB with its firewall rules. Of other apps it touches only Tailscale: it takes it out of the battery saving, and ends and starts it when it hangs, while **Stay connected** is on. After **Disconnect** and beside another VPN it leaves it alone. A Tailscale that is a module of Magisk is started again with the script of that module, which Magisk runs at each start of the phone, and never while the module is turned off. Root changes no other module, no partition and not SELinux.
 - **What the owner takes away stays away,** and a no is not asked again. But after more than 7 days without a look the app cannot know who took it away, and repairs it.
 - **An update is checked twice:** by the app, and by root for exactly the bytes that Android gets. Root is never told to allow an older version.
 - **One switch turns it off again,** closes the port and takes the module away. The permissions that it gave stay.
 - **The app lists the last 30 things** that it did with root. The list stays on the phone.
+
+### A shell with root
+
+- **Only a press in the app opens one, and the app asks before each one.** It says what root can do. A yes is not kept, and the switch **Use root** neither opens one nor allows it.
+- **The root app of the phone decides as well.** When it refuses, the shell ends at once.
+- **Each request is in the list of what the app did with root,** also a refused one. What was typed is in no list and no log.
+- **While one is open, the notification says so.** **Close all** there ends it.
+- **`su` typed into the shell without root works too** where the root app allows it. The app does not see that, so it is neither asked for nor listed.
+- Everything else is as with [the shell without root](#the-shell-on-the-phone-itself): no other app, no link, no agent and no hub can open one or type into it.
 
 ### Wireless ADB on a rooted phone
 

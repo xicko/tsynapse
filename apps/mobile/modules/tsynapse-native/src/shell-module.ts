@@ -13,6 +13,7 @@ type ShellEvents = {
 
 declare class ShellModule extends NativeModule<ShellEvents> {
   list: PhoneShells['list'];
+  hasRoot: PhoneShells['hasRoot'];
   open: PhoneShells['open'];
   close: PhoneShells['close'];
   join(id: string): (OfViewer & ShellReplay) | null;
@@ -41,7 +42,8 @@ export const phoneShells: PhoneShells = {
     const subscription = shell.addListener('onChanged', listener);
     return () => subscription.remove();
   },
-  open: (columns, rows) => shell.open(columns, rows),
+  hasRoot: () => shell.hasRoot(),
+  open: (here, columns, rows) => shell.open(here, columns, rows),
   close: (id) => shell.close(id),
   join: (id, listener) => {
     const joined = shell.join(id);

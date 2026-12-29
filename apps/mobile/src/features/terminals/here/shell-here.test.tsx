@@ -94,7 +94,7 @@ test('opening and closing do not wait for a hub that is away', async () => {
 
 test('stands in the list with the others and is closed there', async () => {
   answerTerminals(hub, [createTerminal('far')]);
-  await shells.native.open(80, 24);
+  await shells.native.open('app', 80, 24);
   await openTerminalTab(hub);
   expect(await screen.findAllByRole('button', { name: /^(?!Close).*since/ })).toHaveLength(2);
   fireEvent.press(screen.getByRole('button', { name: /^Close the terminal on This phone/ }));
@@ -111,7 +111,7 @@ test('says how it ended and opens a new one', async () => {
   const app = await openOne();
   act(() => shells.end('here-1', 3));
   expect(await screen.findByText('The shell ended with code 3')).toBeOnTheScreen();
-  await act(() => shells.native.open(80, 24));
+  await act(() => shells.native.open('app', 80, 24));
   fireEvent.press(screen.getByRole('button', { name: 'Open a new one' }));
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=here-2'));
 });
@@ -121,4 +121,44 @@ test('is not offered where the app opens no shell', async () => {
   await openTerminalTab(hub);
   expect(await screen.findByRole('button', { name: 'Open a terminal on laptop' })).toBeVisible();
   expect(screen.queryByRole('button', { name: opens })).toBeNull();
+});
+
+describe('with root', () => {
+  const opensWithRoot = 'Open with root on this phone';
+  const question = 'Open a shell with root?';
+  const agree = () => fireEvent.press(screen.getByRole('button', { name: 'Open with root' }));
+
+  test('asks before each one', async () => {
+    shells.root();
+    const app = await openTerminalTab(hub);
+    fireEvent.press(await screen.findByRole('button', { name: opensWithRoot }));
+    expect(await screen.findByText(question)).toBeOnTheScreen();
+    expect(shells.native.list()).toEqual([]);
+    agree();
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=here-1'));
+    await waitFor(() => expect(written()).toEqual(['# ']));
+    expect(shells.native.list()).toMatchObject([{ here: 'root' }]);
+
+    act(() => shells.end('here-1', 13));
+    expect(await screen.findByText(/^When your root app refused it/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Open a new one' }));
+    expect(await screen.findByText(question)).toBeOnTheScreen();
+    expect(shells.native.list()).toEqual([]);
+  });
+
+  test('opens nothing after a no', async () => {
+    shells.root();
+    await openTerminalTab(hub);
+    fireEvent.press(await screen.findByRole('button', { name: opensWithRoot }));
+    await screen.findByText(question);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByText(question)).not.toBeOnTheScreen());
+    expect(shells.native.list()).toEqual([]);
+  });
+
+  test('is not offered without it', async () => {
+    await openTerminalTab(hub);
+    expect(await screen.findByRole('button', { name: opens })).toBeVisible();
+    expect(screen.queryByRole('button', { name: opensWithRoot })).toBeNull();
+  });
 });

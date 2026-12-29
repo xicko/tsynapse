@@ -9,6 +9,7 @@ export function createFakeShells() {
   const listeners = new Set<() => void>();
   const typed: string[] = [];
   const sizes: string[] = [];
+  let hasRoot = false;
   let acknowledged = 0;
 
   const tell = () => {
@@ -21,13 +22,15 @@ export function createFakeShells() {
     tell();
   };
   const native: PhoneShells = {
-    list: () => [...shells.values()].map(({ id, openedAt }) => ({ id, openedAt })),
+    list: () => [...shells.values()].map(({ id, openedAt, here }) => ({ id, openedAt, here })),
     onChanged: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    open: () => {
-      const shell = { id: `here-${shells.size + 1}`, openedAt: Date.now(), output: '$ ' };
+    hasRoot: () => hasRoot,
+    open: (here) => {
+      const output = here === 'root' ? '# ' : '$ ';
+      const shell = { id: `here-${shells.size + 1}`, openedAt: Date.now(), here, output };
       shells.set(shell.id, shell);
       tell();
       return Promise.resolve(shell);
@@ -66,6 +69,9 @@ export function createFakeShells() {
     sizes,
     end,
     acknowledged: () => acknowledged,
+    root: () => {
+      hasRoot = true;
+    },
     print: (id: string, text: string) => shells.get(id)?.listener?.onOutput(encoder.encode(text)),
   };
 }

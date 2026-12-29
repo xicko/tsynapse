@@ -306,5 +306,6 @@
     <item quantity="one">%1$d shell is open on this phone</item>
     <item quantity="other">%1$d shells are open on this phone</item>
   </plurals>
+  <string name="tsynapse_shells_with_root">%1$d with root</string>
   <string name="tsynapse_shells_close">Close all</string>
 </resources>

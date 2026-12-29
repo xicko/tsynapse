@@ -19,6 +19,8 @@ private const val TIME_TO_LEAVE = 2_000L
 internal class Shells(
   private val context: Context,
   private val scope: CoroutineScope,
+  private val rootProgram: () -> File? = { null },
+  private val noteRoot: () -> Unit = {},
   private val keepAlive: (Context) -> Unit = ShellService::start,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -29,13 +31,19 @@ internal class Shells(
   val isAnyOpen: Boolean
     get() = shells.value.isNotEmpty()
 
+  val hasRoot: Boolean
+    get() = rootProgram() != null
+
   fun find(id: String): PhoneShell? = shells.value.find { it.id == id }
 
-  fun start(columns: Int, rows: Int): PhoneShell {
-    val home = File(context.filesDir, "home").apply { mkdirs() }
-    val (master, process) = Pty.start(arrayOf(SHELL), environment(home), home.path, columns, rows)
+  fun start(here: Here, columns: Int, rows: Int): PhoneShell {
+    val plan = when (here) {
+      Here.APP -> asTheApp()
+      Here.ROOT -> withRoot()
+    }
+    val (master, process) = Pty.start(arrayOf(plan.program), plan.environment(), plan.directory, columns, rows)
     val line = PtyLine(master, process)
-    val shell = PhoneShell(UUID.randomUUID().toString(), now(), line)
+    val shell = PhoneShell(UUID.randomUUID().toString(), now(), line, here)
     thread(name = "shell-end", isDaemon = true) { shell.hasExited(line.waitForItsEnd()) }
     begin(shell, whenOver = line::killWhatIsLeft)
     return shell
@@ -66,13 +74,23 @@ internal class Shells(
 
   fun closeAll() = shells.value.forEach(PhoneShell::close)
 
-  private fun environment(home: File): Array<String> {
-    val own = mapOf(
-      "HOME" to home.path,
-      "TMPDIR" to context.cacheDir.path,
-      "TERM" to "xterm-256color",
-      "COLORTERM" to "truecolor",
-    )
-    return (System.getenv() + own).map { (name, value) -> "$name=$value" }.toTypedArray()
+  private fun asTheApp(): Plan {
+    val home = File(context.filesDir, "home").apply { mkdirs() }
+    return Plan(SHELL, home.path, mapOf("HOME" to home.path, "TMPDIR" to context.cacheDir.path))
+  }
+
+  private fun withRoot(): Plan {
+    val program = rootProgram() ?: throw IOException("This phone has no root at the moment.")
+    noteRoot()
+    return Plan(program.path, directory = "/")
+  }
+
+  private class Plan(val program: String, val directory: String, private val own: Map<String, String> = emptyMap()) {
+    fun environment(): Array<String> =
+      (System.getenv() + own + terminal).map { (name, value) -> "$name=$value" }.toTypedArray()
+  }
+
+  private companion object {
+    val terminal = mapOf("TERM" to "xterm-256color", "COLORTERM" to "truecolor")
   }
 }

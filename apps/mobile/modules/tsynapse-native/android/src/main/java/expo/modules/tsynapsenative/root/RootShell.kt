@@ -28,8 +28,11 @@ internal class RootShell(
   private var session: ShellSession? = null
   private var closing: Job? = null
 
+  val program: File?
+    get() = searchPath.split(":").map { File(it, "su") }.find { it.canExecute() }
+
   val isAvailable: Boolean
-    get() = find() != null
+    get() = program != null
 
   suspend fun run(command: RootCommand): RootAnswer = turn.inTurn {
     try {
@@ -72,10 +75,8 @@ internal class RootShell(
     session = null
   }
 
-  private fun find(): File? = searchPath.split(":").map { File(it, "su") }.find { it.canExecute() }
-
   private fun start(): Process? {
-    val builder = ProcessBuilder((find() ?: return null).path)
+    val builder = ProcessBuilder((program ?: return null).path)
     builder.environment().keys.retainAll(setOf("PATH"))
     return try {
       builder.redirectErrorStream(true).start()

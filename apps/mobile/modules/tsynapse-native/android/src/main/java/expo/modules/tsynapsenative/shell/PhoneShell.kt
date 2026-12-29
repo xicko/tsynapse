@@ -14,7 +14,12 @@ internal interface ShellViewer {
   fun ended(exitCode: Int?)
 }
 
-internal class PhoneShell(val id: String, val openedAt: Long, private val line: ShellLine) {
+internal class PhoneShell(
+  val id: String,
+  val openedAt: Long,
+  private val line: ShellLine,
+  val here: Here = Here.APP,
+) {
   private val kept = KeptOutput(WINDOW)
   private val typed = Buffer()
   private var viewer: ShellViewer? = null

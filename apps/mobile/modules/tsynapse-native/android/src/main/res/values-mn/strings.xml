@@ -302,5 +302,6 @@
     <item quantity="one">Энэ утсан дээр %1$d shell нээлттэй байна</item>
     <item quantity="other">Энэ утсан дээр %1$d shell нээлттэй байна</item>
   </plurals>
+  <string name="tsynapse_shells_with_root">%1$d нь root эрхтэй</string>
   <string name="tsynapse_shells_close">Бүгдийг хаах</string>
 </resources>

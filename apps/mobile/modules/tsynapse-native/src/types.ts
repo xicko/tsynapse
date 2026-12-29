@@ -55,7 +55,8 @@ export type RootDeed = {
     | 'adb-closed'
     | 'module-installed'
     | 'bubbles-allowed'
-    | 'tailscale-started';
+    | 'tailscale-started'
+    | 'shell-opened';
   readonly at: number;
   readonly detail: string | null;
 };

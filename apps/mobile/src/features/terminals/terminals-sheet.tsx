@@ -7,6 +7,7 @@ import { useStillShown } from '@/components/use-still-shown';
 import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 
+import type { OnThisPhone } from './here/shells-here';
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
 import { useAllTerminals } from './terminals-queries';
 import { useTmuxSessions } from './tmux/tmux-queries';
@@ -16,7 +17,7 @@ const sheetId = 'terminals-sheet';
 type TerminalChoice =
   | { readonly kind: 'show' | 'closed'; readonly terminalId: string }
   | { readonly kind: 'open' | 'folder'; readonly nodeId: string }
-  | { readonly kind: 'here' }
+  | ({ readonly kind: 'here' } & OnThisPhone)
   | { readonly kind: 'phone'; readonly deviceId: string }
   | { readonly kind: 'tmux'; readonly session: TmuxSession };
 
@@ -57,7 +58,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
         }}
         onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
         onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
-        onOpenHere={() => answer({ kind: 'here' })}
+        onOpenHere={(on) => answer({ kind: 'here', ...on })}
         onOpenPhone={(deviceId) => answer({ kind: 'phone', deviceId })}
         onOpenTmux={(session) => answer({ kind: 'tmux', session })}
       />

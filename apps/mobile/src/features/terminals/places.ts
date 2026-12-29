@@ -12,7 +12,9 @@ export function usePlaceName(): (place: Somewhere) => string {
   const computers = useComputers();
   const { data: devices, isPending } = useDevices();
   return (place) => {
-    if ('here' in place && place.here) return t`This phone`;
+    if ('here' in place && place.here) {
+      return place.here === 'root' ? t`This phone (root)` : t`This phone`;
+    }
     if (!('deviceId' in place) || !place.deviceId) {
       return 'nodeId' in place ? computers.nameOf(place.nodeId) : '';
     }

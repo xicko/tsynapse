@@ -7,6 +7,7 @@ import { WakeOffer } from '@/features/files/wake-offer';
 import { useOffline } from '@/hub/use-offline';
 
 import type { ConnectionState } from '../connection/terminal-connection';
+import type { OpenTerminal } from '../here/shells-here';
 
 type Action = { readonly label: string; readonly onPress: () => void };
 type Notice = {
@@ -20,7 +21,7 @@ type PaneNoticeProps = {
   readonly nodeId: Node['id'];
   readonly computer: Node['name'];
   readonly phone: boolean;
-  readonly here: boolean;
+  readonly here: OpenTerminal['here'];
   readonly tmux: boolean;
   readonly floats: boolean;
   readonly onRetry: () => void;
@@ -30,6 +31,8 @@ type PaneNoticeProps = {
   readonly onLeave: () => void;
 };
 
+const refusedByRoot = 13;
+const allowRoot = t`When your root app refused it, allow tsynapse there.`;
 const tmuxGoesOn = t`The tmux session continues, unless it was ended or its last program was done.`;
 
 const againLabel = (phone: boolean, tmux: boolean) =>
@@ -120,6 +123,7 @@ function noticeOf(
       if (tmux) return { title: t`Left tmux`, message: tmuxGoesOn, actions: endings };
       return {
         title: endedText(phone, state.exitCode),
+        ...(here === 'root' && state.exitCode === refusedByRoot ? { message: allowRoot } : {}),
         actions: endings,
       };
   }

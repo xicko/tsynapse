@@ -45,9 +45,11 @@ class ShellModule : Module() {
 
     Function("list") { shells.open.value.map { it.toMap() } }
 
-    AsyncFunction("open") { columns: Int, rows: Int ->
+    Function("hasRoot") { shells.hasRoot }
+
+    AsyncFunction("open") { here: String, columns: Int, rows: Int ->
       try {
-        shells.start(columns, rows).toMap()
+        shells.start(Here.of(here), columns, rows).toMap()
       } catch (failure: IOException) {
         throw NoShellException(failure)
       }
@@ -90,7 +92,7 @@ class ShellModule : Module() {
     joined.remove(number)?.let { it.shell.leave(it) }
   }
 
-  private fun PhoneShell.toMap() = mapOf("id" to id, "openedAt" to openedAt)
+  private fun PhoneShell.toMap() = mapOf("id" to id, "openedAt" to openedAt, "here" to here.value)
 
   @Synchronized
   private fun watch() {

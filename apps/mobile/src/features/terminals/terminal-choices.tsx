@@ -11,7 +11,8 @@ import { HowToOffer } from '@/features/nodes/unusable-computer';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 
-import { canOpenHere, type OpenTerminal } from './here/shells-here';
+import { ShellsHere } from './here/shells-here-rows';
+import { canOpenHere, type OnThisPhone, type OpenTerminal } from './here/shells-here';
 import { hostsOf, newestFirst, notOffered, phonesToOpen } from './hosts';
 import { usePlaceName } from './places';
 import { OpenButton, StartRow } from './start-row';
@@ -33,12 +34,10 @@ type TerminalChoicesProps = {
   readonly onClosed: (terminalId: string) => void;
   readonly onOpen: (nodeId: string) => void;
   readonly onChooseFolder: (nodeId: string) => void;
-  readonly onOpenHere: () => void;
+  readonly onOpenHere: (on: OnThisPhone) => void;
   readonly onOpenPhone: (deviceId: string) => void;
   readonly onOpenTmux: (session: SeenTmuxSession) => void;
 };
-
-const thisPhone = { id: 'app', os: 'android', displayName: t`This phone` };
 
 type PlacesProps = { readonly alone: boolean; readonly children: ReactNode };
 
@@ -137,9 +136,7 @@ export function TerminalChoices({
       ) : null}
       {isHere ? (
         <Places alone>
-          <XStack>
-            <OpenButton on={thisPhone} busy={openingOn === 'app'} onOpen={onOpenHere} />
-          </XStack>
+          <ShellsHere openingOn={openingOn} onOpen={onOpenHere} />
           {computers}
         </Places>
       ) : (

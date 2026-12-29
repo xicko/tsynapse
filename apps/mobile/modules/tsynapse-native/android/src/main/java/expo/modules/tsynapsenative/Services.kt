@@ -160,7 +160,8 @@ internal class Services(
   )
   private val thisApp = AppOnPhone(context.packageName, Process.myUid())
   private val rootMemory = RootMemory(database)
-  private val root = RootAccess(RootShell(scope, searchPath), rootMemory)
+  private val rootShell = RootShell(scope, searchPath)
+  private val root = RootAccess(rootShell, rootMemory)
   private val updateMemory = UpdateMemory(database)
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
@@ -304,7 +305,7 @@ internal class Services(
   )
   val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
-  val shells = Shells(context, scope)
+  val shells = Shells(context, scope, rootShell::program, noteRoot = { rootMemory.note(RootDeed.SHELL_OPENED) })
   val rest = Rest({ transfers.engine.isMoving || shells.isAnyOpen })
   val failures = AppFailures(context, database)
   val updates = Updates(

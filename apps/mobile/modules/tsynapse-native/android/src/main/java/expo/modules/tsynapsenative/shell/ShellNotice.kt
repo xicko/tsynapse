@@ -14,9 +14,10 @@ import expo.modules.tsynapsenative.push.openAppIntent
 private const val TAG = "tsynapse-shells"
 private const val TERMINALS_PAGE = "tsynapse://terminal"
 
-internal fun shellNotice(context: Context, count: Int): Notification =
+internal fun shellNotice(context: Context, count: Int, withRoot: Int): Notification =
   noticeOn(context, Channels.SHELLS)
     .setContentTitle(context.resources.getQuantityString(R.plurals.tsynapse_shells_open, count, count))
+    .setContentText(if (withRoot > 0) context.getString(R.string.tsynapse_shells_with_root, withRoot) else null)
     .setContentIntent(
       openAppIntent(context, TAG) {
         action = Intent.ACTION_VIEW

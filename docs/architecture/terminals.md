@@ -72,6 +72,7 @@ The Android app opens `/system/bin/sh` on its own phone, without a computer and 
 - **It lives as long as the process of the app.** While a shell is open, a foreground service with a notification keeps that process running, also after a swipe from Recents. **Close all** in the notification ends every shell. Without an open shell there is no service.
 - **An open shell delays the automatic update of the app,** because an update ends it. **Install now** still works.
 - **Closing one ends everything in its session,** also what was started with `nohup`.
+- **On a rooted phone there is a second button for a shell with root.** It starts `su` in the same kind of pseudo-terminal, in the folder `/`. The app asks before each one, and the root app of the phone decides as well. The notification says how many of the open shells have root. A program that was started there with `nohup` can go on after the shell is closed, because the app may not end a program of root.
 
 ## The owner's tmux sessions
 

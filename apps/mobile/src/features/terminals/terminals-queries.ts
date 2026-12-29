@@ -132,7 +132,7 @@ export function useOpenTerminal() {
   return useSingleMutation({
     mutationKey: terminalKeys.open,
     mutationFn: ({ columns, rows, ...wanted }: NewTerminal): Promise<OpenTerminal> => {
-      if ('here' in wanted) return openHere(columns, rows);
+      if ('here' in wanted) return openHere(wanted, columns, rows);
       const body = { ...placeOf(wanted), columns, rows };
       const header = { 'Idempotency-Key': newId('request') };
       const ask = (wish = {}) =>

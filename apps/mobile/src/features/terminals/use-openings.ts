@@ -8,6 +8,7 @@ import { failureLook, showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
 import type { Direction } from '@/navigation/split/layout';
 
+import { askForRoot } from './here/shells-here';
 import { shellOf } from './pane-places';
 import type { Pane } from './panes';
 import { usePlaceName } from './places';
@@ -33,7 +34,8 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
   const { mutate, isPending, variables } = useOpenTerminal();
   const { open: openTmux, openingId } = useOpenTmux();
 
-  const openAt = (where: Place, direction?: Direction) =>
+  const openAt = async (where: Place, direction?: Direction) => {
+    if ('here' in where && where.here === 'root' && !(await askForRoot())) return;
     mutate(
       { ...where, ...likelySize(space) },
       {
@@ -52,6 +54,7 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
         },
       },
     );
+  };
 
   const showTmux = async (session: TmuxSession, direction?: Direction) => {
     const terminalId = await openTmux({ session });
@@ -72,9 +75,9 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
     }
     if (choice?.kind === 'show') place(choice.terminalId, direction);
     else if (choice?.kind === 'closed') leave(choice.terminalId);
-    else if (choice?.kind === 'open') openAt({ nodeId: choice.nodeId }, direction);
-    else if (choice?.kind === 'here') openAt({ here: 'app' }, direction);
-    else if (choice?.kind === 'phone') openAt(shellOf(choice.deviceId), direction);
+    else if (choice?.kind === 'open') await openAt({ nodeId: choice.nodeId }, direction);
+    else if (choice?.kind === 'here') await openAt({ here: choice.here }, direction);
+    else if (choice?.kind === 'phone') await openAt(shellOf(choice.deviceId), direction);
     else if (choice?.kind === 'tmux') void showTmux(choice.session, direction);
     onReturn();
   };

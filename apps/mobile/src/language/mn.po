@@ -3920,6 +3920,10 @@ msgstr "Агентын өгсөн даалгавар"
 msgid "Asked for"
 msgstr "Хүссэн зүйл"
 
+#: apps/mobile/src/features/services/root/root-texts.ts
+msgid "Asked for a shell with root"
+msgstr "Root эрхтэй shell хүссэн"
+
 #: apps/mobile/src/features/services/connect-tailscale.ts
 msgid "Asked Tailscale to connect"
 msgstr "Tailscale-д холбогдох хүсэлт илгээлээ"
@@ -8916,9 +8920,9 @@ msgstr "Их олон байж магадгүй."
 msgid "It can be merged when its conflicts are solved."
 msgstr "Зөрчлийг нь шийдсэний дараа merge хийж болно."
 
-#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
-msgid "It can delete, send and change whatever you can on {computer}, also because of a text that it reads."
-msgstr "{computer} дээр таны устгаж, илгээж, өөрчилж чадах бүхнийг хийж чадна. Уншсан бичвэрээсээ болж ч ингэж магадгүй."
+#: apps/mobile/src/features/terminals/here/shells-here.ts
+msgid "It can change and delete everything on this phone, also other apps and Android. Your root app may ask too."
+msgstr "Энэ нь утсан дээрх бүхнийг, бусад апп болон Android-ыг ч өөрчилж, устгаж чадна. Танай root апп бас асууж магадгүй."
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-sheet.tsx
 msgid "It can never do more than the session that stopped."
@@ -13139,6 +13143,10 @@ msgstr "Pull request нээх…"
 msgid "Open a shell on any of your computers from here."
 msgstr "Аль ч компьютер дээрээ shell-ийг эндээс нээнэ үү."
 
+#: apps/mobile/src/features/terminals/here/shells-here.ts
+msgid "Open a shell with root?"
+msgstr "Root эрхтэй shell нээх үү?"
+
 #: apps/mobile/src/features/agents/publish/git-hub-help.tsx
 msgid "Open a terminal"
 msgstr "Терминал нээх"
@@ -13502,6 +13510,14 @@ msgstr "{phone} дээр tsynapse-г нээнэ үү."
 #: apps/mobile/src/features/terminals/start-row.tsx
 msgid "Open when it is on"
 msgstr "Асахад нь нээх"
+
+#: apps/mobile/src/features/terminals/here/shells-here.ts
+msgid "Open with root"
+msgstr "Root-оор нээх"
+
+#: apps/mobile/src/features/terminals/here/shells-here-rows.tsx
+msgid "Open with root on this phone"
+msgstr "Энэ утсан дээр root-оор нээх"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "Opened {page}"
@@ -19202,9 +19218,12 @@ msgstr "Энэ хуудас ажиллахаа больсон"
 
 #: apps/mobile/src/features/settings/this-device/this-device.ts
 #: apps/mobile/src/features/terminals/places.ts
-#: apps/mobile/src/features/terminals/terminal-choices.tsx
 msgid "This phone"
 msgstr "Энэ утас"
+
+#: apps/mobile/src/features/terminals/places.ts
+msgid "This phone (root)"
+msgstr "Энэ утас (root)"
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 msgid "This phone could not limit the port to your tailnet, so the port was closed."
@@ -21654,6 +21673,10 @@ msgstr "Та дарахад"
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "When you press them"
 msgstr "Та дарахад"
+
+#: apps/mobile/src/features/terminals/pane/pane-notice.tsx
+msgid "When your root app refused it, allow tsynapse there."
+msgstr "Root апп зөвшөөрөөгүй бол тэнд tsynapse-г зөвшөөрнө үү."
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx

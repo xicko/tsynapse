@@ -99,7 +99,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
             name: longNameOf({ terminal, title: titles[terminal.id] ?? '' }),
           }))}
         keysWork={isFocused}
-        onNew={(direction) => openAt(besideIt(pane.terminal), direction)}
+        onNew={(direction) => void openAt(besideIt(pane.terminal), direction)}
         onElsewhere={(direction) => void openings.choose(direction)}
         onOptions={() => void openings.showOptionsOf(pane)}
       />
@@ -119,7 +119,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
         onTitle={(title) => shown.rename(id, title)}
         onNews={() => shown.noteNews(id)}
         onEnd={() => shown.markEnded(id)}
-        onReplace={again && (() => openAt(again))}
+        onReplace={again && (() => void openAt(again))}
         onLeave={() => leave(id)}
         onFocusOut={focusSelector}
       />
@@ -145,10 +145,10 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               openingTmux={openings.openingTmux}
               onShow={(id) => place(id)}
               onClosed={leave}
-              onOpen={(nodeId) => openAt({ nodeId })}
+              onOpen={(nodeId) => void openAt({ nodeId })}
               onChooseFolder={(nodeId) => void openings.openInFolder(nodeId)}
-              onOpenHere={() => openAt({ here: 'app' })}
-              onOpenPhone={(deviceId) => openAt(shellOf(deviceId))}
+              onOpenHere={(on) => void openAt(on)}
+              onOpenPhone={(deviceId) => void openAt(shellOf(deviceId))}
               onOpenTmux={(session) => void openings.showTmux(session)}
             />
           </PageColumn>

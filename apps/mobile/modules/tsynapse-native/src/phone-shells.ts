@@ -1,4 +1,6 @@
-export type OpenShell = { readonly id: string; readonly openedAt: number };
+export type Here = 'app' | 'root';
+
+export type OpenShell = { readonly id: string; readonly openedAt: number; readonly here: Here };
 
 export type ShellReplay = {
   readonly output: Uint8Array;
@@ -25,7 +27,8 @@ export type JoinedShell = {
 export type PhoneShells = {
   readonly list: () => readonly OpenShell[];
   readonly onChanged: (listener: () => void) => () => void;
-  readonly open: (columns: number, rows: number) => Promise<OpenShell>;
+  readonly hasRoot: () => boolean;
+  readonly open: (here: Here, columns: number, rows: number) => Promise<OpenShell>;
   readonly close: (id: string) => Promise<void>;
   readonly join: (id: string, listener: ShellListener) => JoinedShell | null;
 };
