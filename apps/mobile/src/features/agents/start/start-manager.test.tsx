@@ -16,7 +16,7 @@ const started = () =>
     .map(({ body }) => (body as StartAgentsInputBody).asManager);
 
 function managerIn(fields: Partial<AgentSession>) {
-  agents.project(agents.session({ directory, ...fields }));
+  agents.project(agents.session({ directory, ...fields }), [agents.session({ role: 'worker' })]);
 }
 
 async function openStart() {
@@ -38,6 +38,16 @@ test('beside a manager at work the owner chooses who leads the project', async (
   fireEvent.press(screen.getByRole('switch', { name: 'Make it the manager' }));
   fireEvent.press(screen.getByRole('button', { name: 'Start' }));
   await waitFor(() => expect(started()).toEqual([true]));
+});
+
+test('an agent without workers is no manager, so there is nothing to choose', async () => {
+  agents.project(agents.session({ directory, state: 'idle' }));
+  await openStart();
+  pick(/^desk/);
+  await waitFor(() =>
+    expect(hub.requests.some(({ path }) => path === '/agent-projects')).toBe(true),
+  );
+  expect(lead()).toBeNull();
 });
 
 test('it works beside the manager when nothing else was chosen', async () => {

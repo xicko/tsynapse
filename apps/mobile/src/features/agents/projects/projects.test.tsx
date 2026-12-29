@@ -129,6 +129,14 @@ test('the page of a project shows the manager, the workers, the computers and th
   expect(await button('About the project. Worker of shop')).toBeOnTheScreen();
 });
 
+test('one agent alone is called an agent and no manager', async () => {
+  const { project } = garden();
+  await agents.open(`/agents/projects/${project.id}`);
+  expect(await button(/^Beds, Your turn, laptop/)).toBeOnTheScreen();
+  expect(screen.getByText('Agent')).toBeOnTheScreen();
+  expect(screen.queryByText('Manager')).not.toBeOnTheScreen();
+});
+
 test('a request of a worker shows on the card, at the manager and at the project, once', async () => {
   const { project, manager, cards } = shop({ waiting: 1 });
   agents.approval(cards, { projectId: project.id, role: 'worker', summary: 'command: pnpm add x' });

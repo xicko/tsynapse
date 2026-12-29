@@ -4,6 +4,7 @@ import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 import { hasEnded } from '../overview/arrange-sessions';
 import { useProjects } from '../projects/project-queries';
+import { hasWorkers } from '../projects/project-words';
 
 import type { FolderTarget } from './choices';
 
@@ -19,7 +20,8 @@ export function useLedProject(targets: readonly FolderTarget[]): AgentProject | 
   const [target, ...more] = targets;
   if (!target || more.length > 0) return undefined;
   const project = projects?.find(isIn(target));
-  return project?.manager && !hasEnded(project.manager) ? project : undefined;
+  if (!project?.manager || !hasWorkers(project)) return undefined;
+  return hasEnded(project.manager) ? undefined : project;
 }
 
 type LeadChoiceProps = {

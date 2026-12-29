@@ -32,6 +32,7 @@ import { useProject, useProjectSessions } from './project-queries';
 import { ProjectSessionRow } from './project-session-row';
 import { ProjectSessionsShape } from './project-sessions-shape';
 import { ProjectUsage, useProjectUsage } from './project-usage';
+import { hasWorkers } from './project-words';
 import { hideWords, useOrganizeProject } from './use-project-menu';
 
 const fewOthers = 5;
@@ -133,6 +134,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   const usage = useProjectUsage(project);
   const sessions = [...(query.data ?? [])].sort(workFirst);
   const namesProgram = new Set(sessions.map(({ provider }) => provider)).size > 1;
+  const isLed = hasWorkers(project);
   const managerId = project.manager?.id;
   const manager = sessions.find(({ id }) => id === managerId) ?? project.manager;
   const workers = sessions.filter(({ id, role }) => role === 'worker' && id !== managerId);
@@ -177,12 +179,14 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
             </Section>
           </LatePart>
           <ProjectTodos project={project} />
-          <Section label={t`Manager`}>
+          <Section label={isLed ? t`Manager` : t`Agent`}>
             {manager ? (
               <Sessions sessions={[manager]} namesProgram={namesProgram} />
             ) : (
               <Text px="$1" color="$textMuted">
-                {t`None. The next agent that you start leads the project.`}
+                {isLed
+                  ? t`None. The next agent that you start leads the project.`
+                  : t`None. The next agent that you start appears here.`}
               </Text>
             )}
           </Section>

@@ -25,6 +25,9 @@ export function withoutMarks(markdown: string): string {
 
 export const isLoneSession = ({ kind }: Pick<AgentProject, 'kind'>): boolean => kind === 'session';
 
+export const hasWorkers = ({ workers }: Pick<AgentProject, 'workers'>): boolean =>
+  workers.total > 0;
+
 export function hasOthers({ workers, others }: Pick<AgentProject, 'workers' | 'others'>): boolean {
   return workers.total + others.total > 0;
 }
