@@ -47,6 +47,22 @@ func TestTheHubBeginsTheRoundsOfALoopOnTime(t *testing.T) {
 	}
 }
 
+func TestOnlyFailuresInARowEndALoop(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.resting(7, setsLoop(6, "look", 10*time.Minute))
+	for round, end := range []string{stateFailed, stateFailed, stateIdle, stateFailed, stateFailed, stateIdle} {
+		b.clock.advance(20 * time.Minute)
+		b.runLoops()
+		b.wantStarts(round + 2)
+		number, run := int64(9+2*round), int64(round+2)
+		b.deliver(id, state(number, run, stateWorking), state(number+1, run, end))
+	}
+	if loops := b.session(id).Loops; len(loops) != 1 {
+		t.Fatalf("the session shows %+v, and its timeline says %q", loops, b.told(id))
+	}
+}
+
 func TestTheSamePromptAgainChangesTheTimeOfItsLoop(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
