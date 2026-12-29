@@ -3688,7 +3688,6 @@ msgid "Android gets English now"
 msgstr "Android одоо англи хэлний багцыг татаж байна"
 
 #: apps/mobile/src/features/notifications/sender-problems.tsx
-#, fuzzy
 msgid "Android hides its one-time codes"
 msgstr "Android нэг удаагийн кодыг нь нууж байна"
 
@@ -8791,7 +8790,6 @@ msgid "Hidden"
 msgstr "Нуулаа"
 
 #: apps/mobile/src/features/devices/sender-section.tsx
-#, fuzzy
 msgid "Hidden by Android"
 msgstr "Android нуусан"
 
@@ -14039,7 +14037,6 @@ msgid "Open its session"
 msgstr "Session-ийг нь нээх"
 
 #: apps/mobile/src/features/devices/sender-section.tsx
-#, fuzzy
 msgid "Open Notifications in tsynapse on that phone."
 msgstr "Тэр утсан дээрх tsynapse-ийн Мэдэгдэл хэсгийг нээнэ үү."
 
