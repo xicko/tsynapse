@@ -52,11 +52,11 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 3. The feature's service does the work through its own queries, then publishes an event.
 4. Clients that hear the event read the changed resource again over REST. See [realtime.md](realtime.md).
 
-To follow one, read `httpx`, then the `api.go`, `service.go` and `queries.sql` of its feature. `settings` is the smallest complete feature. Copy its shape.
+To follow one, read `httpx`, then the `api.go`, `service.go` and `queries.sql` of its feature. `settings` is a small feature with all of these parts. Copy its shape.
 
 ## The server
 
-The code is in `server/internal`, one folder for each part.
+The code is in `server/internal`, one folder for each part. [Its first page](../server/README.md) says where to begin.
 
 - **Features of the hub** have the names of what they do, such as `devices`, `files` or `agents`, each with its routes, tables and tests. **They do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 - **The node** is `node`. Each capability has a folder below it, such as `adb`, `agent`, `files` or `terminal`. The other folders are helpers, or belong to another command of `tsyn`.
@@ -67,6 +67,7 @@ Names that do not say what is inside:
 | Package | Job |
 | --- | --- |
 | `accounts`, `load` | the usage limits of the accounts of coding agents, and the limit for agents on a computer |
+| `node`, `nodes`, `nodelink` | what runs on a computer, the list of these computers in the hub with what each may do, and the messages between both |
 | `vitals`, `packages` | CPU, memory, disk and temperature of a computer, and the programs that are installed on it |
 | `programs`, `release`, `installed` | downloads of `tsyn` and the apps, the signature of a release, and where the installed binary is |
 | `backup`, `backups`, `backuplink` | one backup, the schedule of backups, and their copies on other computers |
@@ -80,9 +81,19 @@ Names that do not say what is inside:
 | `hubproof`, `node/succession` | how a hub proves on a new server that it is the same one, and how a node believes it |
 | `livetext`, `scrollback` | the text that an agent is still writing, and the last output of a terminal |
 | `secrecy` | finds one-time codes, keys and passwords in a text that must not leave |
+| `consents`, `ownerkey` | the question on the phone before the hub may do something on a computer, and the key of the phone that allows an agent what it may never allow itself |
+| `commandline`, `commandline/danger` | whether a command of an agent can be allowed for good, and whether it can destroy something |
+| `screens`, `node/screen` | the screen of an Android phone in the app |
 | `node/seat`, `node/bell` | lets only one node work on a computer, and asks a running one for its active work |
 | `node/straight`, `node/room` | the port for direct file transfers, and the free disk space with the folder that grew |
 | `node/comeback`, `node/leftovers`, `node/unfinished` | programs after a restart, finished worktrees, and work that was never pushed |
+| `node/repositories`, `node/checkouts` | finds the Git repositories of a computer, and all worktrees of each |
+| `node/copies`, `node/deliveries` | copies of the backups on this computer, and the work of `tsyn deliver` |
+| `node/tell`, `node/agenthooks` | `tsyn tell`, and news from agents that somebody started in a terminal |
+| `node/applines` | the lines of JSON between `tsyn` and the desktop app |
+| `node/simulated` | runs an Android app without a phone, for tests by agents |
+| `node/occupied`, `node/private` | how much of the disk a file really takes, and which files another device gets only after a yes on the phone |
+| `node/management`, `node/wts`, `node/systemlibrary` | asks Windows about its hardware and its sessions, and opens the libraries of macOS |
 | `node/throttle`, `node/heavy` | holds agents under a limit, and lets heavy commands wait for each other |
 | `node/agent/crew` | gives an agent the tools of tsynapse |
 
