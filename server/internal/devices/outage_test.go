@@ -275,3 +275,12 @@ func TestAnOutageDuringAPowerCutOfTheHubIsToldSoonAfter(t *testing.T) {
 	home.pass(20)
 	home.wantTold("Solved: Home is online again.")
 }
+
+func TestAPhoneThatAnswersFromElsewhereHidesNoOutage(t *testing.T) {
+	t.Parallel()
+	home := newFarHome(t, serverID)
+	home.Tailnet.Reachable = map[string]bool{tabletAddress: true}
+	home.turnOff(serverID, tvID, tabletID)
+	home.pass(7)
+	home.wantTold("Home: offline since 14:05: server and tv are offline. Check that the router there has power and internet.")
+}

@@ -41,8 +41,9 @@ func (s *Service) crewsWithoutHub(rows []store.ListDevicesRow, now time.Time) ma
 	var ofHub uuid.UUID
 	for _, row := range rows {
 		device := row.Device
+		_, isUnplaced := s.phones.lostBy(device.ID)
 		switch {
-		case row.PlaceID == nil || isForgotten(device, now):
+		case row.PlaceID == nil || isUnplaced || isForgotten(device, now):
 		case device.ID == hubDevice:
 			ofHub = placeOf(row)
 		case !device.Online && (device.LastSeenAt == nil || device.KeyExpired || s.power.excuses(s.power.latest(device.ID), now)):
