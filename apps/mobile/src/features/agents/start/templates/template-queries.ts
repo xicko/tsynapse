@@ -79,5 +79,5 @@ export function useDeleteTemplate(): (template: AgentTemplate) => void {
     onError: (error) => showFailure(t`The template was not deleted`, error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   });
-  return ({ id, name }) => remove(id, t`${name} deleted`);
+  return ({ id }) => remove(id, t`Template deleted`);
 }

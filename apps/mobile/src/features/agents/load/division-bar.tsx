@@ -6,7 +6,7 @@ import type { Division } from './load-words';
 
 const parts = [
   { name: 'agents', label: t`Agents`, color: '$accent', edge: '$accent', room: 3 },
-  { name: 'others', label: t`Everything else`, color: '$textFaint', edge: '$textFaint', room: 4 },
+  { name: 'others', label: t`Other`, color: '$textFaint', edge: '$textFaint', room: 4 },
   { name: 'free', label: t`Free`, color: '$borderColor', edge: '$textFaint', room: 3 },
 ] as const;
 

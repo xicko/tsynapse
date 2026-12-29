@@ -35,9 +35,7 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
           label={t`Alerts`}
           icon="notifications"
           hint={
-            hasBattery(device)
-              ? t`Online, offline and an empty battery`
-              : t`When it goes online or offline`
+            hasBattery(device) ? t`Online, offline, battery` : t`When it goes online or offline`
           }
           value={alertsEnabled}
           {...stateOf('alertsEnabled')}

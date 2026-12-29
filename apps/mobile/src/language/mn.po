@@ -1498,7 +1498,6 @@ msgstr "{name} үүнийг авч чадсангүй: {deliveryProblem}."
 msgid "{name} created"
 msgstr "{name}-г үүсгэлээ"
 
-#: apps/mobile/src/features/agents/start/templates/template-queries.ts
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 #: apps/mobile/src/features/rules/rules-queries.ts
 #: apps/mobile/src/features/tags/tags-queries.ts
@@ -1612,8 +1611,9 @@ msgid "{name} on {computer}"
 msgstr "{computer} дээрх {name}"
 
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
-msgid "{name} replaced your text"
-msgstr "{name} загвар таны текстийг сольсон"
+#, fuzzy
+#~ msgid "{name} replaced your text"
+#~ msgstr "{name} загвар таны текстийг сольсон"
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 msgid "{name} reviewed"
@@ -2976,6 +2976,10 @@ msgstr "Ажиллаж буй агентууд"
 msgid "Agents continue"
 msgstr "Агентууд үргэлжлүүлэн ажиллана"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Agents could approve, too"
+msgstr "Агент ч зөвшөөрч чадна"
+
 #: apps/mobile/src/features/devices/agent-use.ts
 msgid "Agents do not see it."
 msgstr "Агентууд үүнийг харахгүй."
@@ -2993,8 +2997,8 @@ msgid "Agents on {computer} are paused"
 msgstr "{computer} дээрх агентууд түр зогссон"
 
 #: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
-msgid "Agents on {computer} then need your fingerprint for sudo, for deleting outside of their folder and the like."
-msgstr "Ингэснээр {computer} дээрх агентуудад sudo ажиллуулах, фолдерынхоо гадна устгах зэрэгт таны хурууны хээ хэрэгтэй болно."
+#~ msgid "Agents on {computer} then need your fingerprint for sudo, for deleting outside of their folder and the like."
+#~ msgstr "Ингэснээр {computer} дээрх агентуудад sudo ажиллуулах, фолдерынхоо гадна устгах зэрэгт таны хурууны хээ хэрэгтэй болно."
 
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 msgid "Agents on {others} are not paused."
@@ -3009,8 +3013,8 @@ msgid "Agents that wait"
 msgstr "Хүлээж буй агентууд"
 
 #: apps/mobile/src/features/security/who-approves.tsx
-msgid "Agents there could approve themselves"
-msgstr "Тэндхийн агент өөрөө зөвшөөрч чадна"
+#~ msgid "Agents there could approve themselves"
+#~ msgstr "Тэндхийн агент өөрөө зөвшөөрч чадна"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Agents work as you in the folders below"
@@ -3734,7 +3738,7 @@ msgstr "Зөвшөөрөх"
 
 #: apps/mobile/src/hub/phone-consent.ts
 msgid "Approve this on your phone"
-msgstr "Үүнийг утсан дээрээ зөвшөөрнө үү"
+msgstr "Утсан дээрээ зөвшөөрнө үү"
 
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "approved"
@@ -4039,7 +4043,7 @@ msgstr "Хэрэглээний хязгаарт хүрэхэд"
 
 #: apps/mobile/src/features/devices/ring-rows.tsx
 msgid "At alarm volume, also when silent"
-msgstr "Чимээгүй горимд ч сэрүүлгийн дууны түвшнээр дуугарна"
+msgstr "Чимээгүй үед ч чанга дуугарна"
 
 #: apps/mobile/src/features/rules/rule-targets.ts
 msgid "At alarm volume, also when silent, for 2 minutes."
@@ -5460,7 +5464,7 @@ msgstr "Компьютерууд"
 
 #: apps/mobile/src/features/security/who-approves.tsx
 msgid "Computers may approve, too"
-msgstr "Компьютер бас зөвшөөрч болно"
+msgstr "Компьютер ч зөвшөөрнө"
 
 #: apps/mobile/src/features/services/wireless-adb/wireless-adb-section.tsx
 msgid "Computers of your tailnet can control this phone."
@@ -7558,7 +7562,6 @@ msgstr "{lastLook}-р ээлжээс хойших бүх зүйл"
 msgid "Everything allowed"
 msgstr "Бүгдийг зөвшөөрсөн"
 
-#: apps/mobile/src/features/agents/load/division-bar.tsx
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
 msgid "Everything else"
 msgstr "Бусад"
@@ -9682,6 +9685,10 @@ msgstr "Tailscale нэр эсвэл хаяг нь"
 msgid "Its text is deleted: {name}"
 msgstr "Текст нь устана: {name}"
 
+#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+msgid "Its text, folders and choices"
+msgstr "Текст, фолдер болон агентын тохиргоо"
+
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
 msgid "Its whole text appears here. The arrow keys move through the list."
 msgstr "Бүтэн текст нь энд гарна. Сумтай товчлуураар жагсаалт дотор шилжинэ."
@@ -11434,7 +11441,7 @@ msgstr "Дараагийн хүсэлт ({count} хүлээж байна)"
 
 #: apps/mobile/src/features/agents/loops/loop-words.ts
 msgid "Next round at {comingTime}"
-msgstr "Дараагийн удаа нь {comingTime}"
+msgstr "Дараагийнх {comingTime}"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Next run: {time}"
@@ -13016,8 +13023,12 @@ msgid "Online now"
 msgstr "Одоо холбогдсон"
 
 #: apps/mobile/src/features/devices/config-switches.tsx
-msgid "Online, offline and an empty battery"
-msgstr "Холбогдох, салах, батарей дуусах үед"
+#~ msgid "Online, offline and an empty battery"
+#~ msgstr "Холбогдох, салах, батарей дуусах үед"
+
+#: apps/mobile/src/features/devices/config-switches.tsx
+msgid "Online, offline, battery"
+msgstr "Холболт, батарей"
 
 #: apps/mobile/src/features/notes/chat-view.tsx
 msgid "Only {name} gets what you write here. The hub and its backups keep the text readable."
@@ -13686,6 +13697,10 @@ msgstr "Үйлдлийн систем"
 #: apps/mobile/src/features/notifications/notification-filter.ts
 msgid "OS: {name}"
 msgstr "ҮС: {name}"
+
+#: apps/mobile/src/features/agents/load/division-bar.tsx
+msgid "Other"
+msgstr "Бусад"
 
 #: apps/mobile/src/features/agents/always/always-sheet.tsx
 msgid "other computers"
@@ -15296,6 +15311,10 @@ msgstr "{name}-г өөр газар хадгалах"
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
+
+#: apps/mobile/src/features/agents/sessions/use-export-item.ts
+#~ msgid "Save as Markdown"
+#~ msgstr "Markdown болгож хадгалах"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
@@ -17201,7 +17220,7 @@ msgstr "Санал болгосон мессежийг авах"
 
 #: apps/mobile/src/features/devices/access-row.tsx
 msgid "Taken away on {by}, {ago}"
-msgstr "{by} төхөөрөмжөөс {ago} хассан"
+msgstr "Хассан: {by}, {ago}"
 
 #: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "Taken back from the agents"
@@ -17272,6 +17291,10 @@ msgstr "Температур"
 #: apps/mobile/src/features/agents/start/templates/template-choice.tsx
 msgid "Template"
 msgstr "Загвар"
+
+#: apps/mobile/src/features/agents/start/templates/template-queries.ts
+msgid "Template deleted"
+msgstr "Загварыг устгалаа"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 msgid "Template saved"
@@ -17403,7 +17426,7 @@ msgstr "Агент үүнийг ажиллуулахад юу гүйцэтгэх
 
 #: apps/mobile/src/features/agents/loops/loop-words.ts
 msgid "The agent chooses when"
-msgstr "Хэзээ гэдгийг агент сонгоно"
+msgstr "Агент өөрөө сонгоно"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
 msgid "The agent continues with it when you send a message."
@@ -18596,6 +18619,10 @@ msgstr "Даалгавар, төлөвлөгөө {company} руу очно. Зө
 msgid "The task, the answer and the changes go to {company}. It only reads."
 msgstr "Даалгавар, хариу, өөрчлөлтүүд {company} руу очно. Зөвхөн уншина."
 
+#: apps/mobile/src/features/agents/start/templates/use-template.ts
+msgid "The template replaced your text"
+msgstr "Загвар таны текстийг сольсон"
+
 #: apps/mobile/src/features/agents/start/templates/template-queries.ts
 msgid "The template was not deleted"
 msgstr "Загварыг устгаж чадсангүй"
@@ -18617,8 +18644,9 @@ msgid "the text"
 msgstr "текст"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
-msgid "The text, the folders and the choices for the agent"
-msgstr "Текст, фолдер болон агентын тохиргоо"
+#, fuzzy
+#~ msgid "The text, the folders and the choices for the agent"
+#~ msgstr "Текст, фолдер болон агентын тохиргоо"
 
 #: apps/mobile/src/features/settings/agent-notifications.tsx
 msgid "The texts go to Anthropic or OpenAI"
@@ -19634,8 +19662,8 @@ msgid "To do"
 msgstr "Хийх"
 
 #: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
-msgid "To end this, run this there in a terminal:"
-msgstr "Үүнийг болиулахын тулд тэнд терминалд үүнийг ажиллуулна уу:"
+#~ msgid "To end this, run this there in a terminal:"
+#~ msgstr "Үүнийг болиулахын тулд тэнд терминалд үүнийг ажиллуулна уу:"
 
 #: apps/mobile/src/features/agents/servers/servers-of-computer.tsx
 msgid "To look at them, each server is started once and ended again. Those of a project are never loaded."
@@ -19672,6 +19700,10 @@ msgstr "Дэлгэцийн зураг илгээхийн тулд нэг ком�
 #: apps/mobile/src/features/agents/todos/todo-words.ts
 msgid "To try"
 msgstr "Туршиж үзэх"
+
+#: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
+msgid "To turn it off, run this there in a terminal:"
+msgstr "Унтраахын тулд тэнд терминалд үүнийг ажиллуулна уу:"
 
 #: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
 msgid "To turn it on, run this there once, in a terminal:"
@@ -21686,6 +21718,10 @@ msgstr "Тэр компьютер дээрх агентын тохиргоонд
 msgid "What you and the agent wrote"
 msgstr "Та хоёрын бичсэн зүйл"
 
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "What you and the agent wrote, with commands and results in short. Pictures and files are only named."
+msgstr "Та болон агентын бичсэн зүйлс. Command, үр дүн нь товчилсон. Зураг, файлын зөвхөн нэр нь бий."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "What you changed by hand while the agent worked counts as the agent's."
 msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
@@ -21999,6 +22035,10 @@ msgstr "Эдгээр үгтэй"
 #: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "With these words (optional)"
 msgstr "Эдгээр үгтэй (заавал биш)"
+
+#: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
+msgid "With this, agents on {computer} need your fingerprint for sudo, for deleting outside of their folder and the like."
+msgstr "Ингэснээр {computer} дээрх агентуудад sudo ажиллуулах, фолдерынхоо гадна устгах зэрэгт таны хурууны хээ хэрэгтэй болно."
 
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "without a limit"

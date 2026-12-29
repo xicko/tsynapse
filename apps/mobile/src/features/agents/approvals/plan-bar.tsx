@@ -79,6 +79,7 @@ export function PlanBar({
       )}
       <AnswerRow
         until={approval.expiresAt}
+        asksPhone={approvers !== undefined && !changing}
         first={
           <Button px="$2" disabled={isPending} onPress={() => setChanging(!changing)}>
             {changing ? t`Back` : t`Change it…`}

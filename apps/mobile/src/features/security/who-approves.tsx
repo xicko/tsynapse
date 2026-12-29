@@ -31,7 +31,7 @@ export function WhoApproves() {
           <SwitchRow
             label={t`Computers may approve, too`}
             icon="computer"
-            hint={t`Agents there could approve themselves`}
+            hint={t`Agents could approve, too`}
             value={computersMay}
             {...switchState(unsaved.computersApprove !== undefined, waits)}
             onChange={(computersApprove) => mutate({ computersApprove })}

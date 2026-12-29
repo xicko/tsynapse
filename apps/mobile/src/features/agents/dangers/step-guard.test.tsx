@@ -51,6 +51,15 @@ test('a computer is protected with a command, and says how to end it', async () 
   ).toBeOnTheScreen();
 });
 
+test('a phone without a key says what the key is for', async () => {
+  phone.ownerKey = { state: 'missing', publicKey: null, code: null };
+  guardIs();
+  await open();
+  fireEvent.press(await row('Need no fingerprint'));
+  expect(await screen.findByRole('button', { name: 'Create the key' })).toBeOnTheScreen();
+  expect(screen.getByText(/^With this, agents on desk need your fingerprint/)).toBeOnTheScreen();
+});
+
 test('a computer that cannot do it has no such row', async () => {
   hub.fail('post', guardPath, 409, { detail: 'too old' });
   await open();

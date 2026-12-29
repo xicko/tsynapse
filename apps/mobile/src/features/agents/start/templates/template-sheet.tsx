@@ -101,7 +101,7 @@ export function TemplateSheet({ payload }: SheetProps<'template-sheet'>) {
     <BottomSheet
       id={sheetId}
       title={t`Save as template`}
-      subtitle={t`The text, the folders and the choices for the agent`}
+      subtitle={t`Its text, folders and choices`}
     >
       {payload ? <TemplateForm {...payload} /> : null}
     </BottomSheet>

@@ -28,9 +28,33 @@ function CreateKey({ isInvalid }: { readonly isInvalid: boolean }) {
   );
 }
 
-type WithOwnerKeyProps = { readonly children: (key: PhoneKey) => ReactNode };
+type WithOwnerKeyProps = {
+  readonly about?: ReactNode;
+  readonly children: (key: PhoneKey) => ReactNode;
+};
 
-export function WithOwnerKey({ children }: WithOwnerKeyProps) {
+function WithoutKey({
+  about,
+  state,
+}: Pick<WithOwnerKeyProps, 'about'> & { readonly state: string | undefined }) {
+  const isInvalid = state === 'invalid';
+  return (
+    <YStack gap="$4">
+      {about}
+      {isInvalid || state === 'missing' ? (
+        <CreateKey isInvalid={isInvalid} />
+      ) : (
+        <Text>
+          {state === 'no-fingerprint'
+            ? t`Set up a fingerprint or face on this device first.`
+            : t`This needs Android 12 and a phone that keeps keys in its hardware.`}
+        </Text>
+      )}
+    </YStack>
+  );
+}
+
+export function WithOwnerKey({ about, children }: WithOwnerKeyProps) {
   return (
     <QueryView
       query={useOwnerKey()}
@@ -42,13 +66,7 @@ export function WithOwnerKey({ children }: WithOwnerKeyProps) {
         if (key?.state === 'there' && key.publicKey && key.code) {
           return children({ publicKey: key.publicKey, code: key.code });
         }
-        if (key?.state === 'no-fingerprint') {
-          return <Text>{t`Set up a fingerprint or face on this device first.`}</Text>;
-        }
-        if (key?.state === 'missing' || key?.state === 'invalid') {
-          return <CreateKey isInvalid={key.state === 'invalid'} />;
-        }
-        return <Text>{t`This needs Android 12 and a phone that keeps keys in its hardware.`}</Text>;
+        return <WithoutKey about={about} state={key?.state} />;
       }}
     </QueryView>
   );

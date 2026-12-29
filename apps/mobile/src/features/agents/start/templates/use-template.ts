@@ -32,14 +32,14 @@ export function useTemplate({ text, setText, settings, replaceAll }: Form) {
   const use = (id: string) => {
     const template = items.find((one) => one.id === id);
     if (!template) return;
-    const { prompt = '', name } = template;
+    const { prompt = '' } = template;
     const losesText = prompt !== '' && ![prompt, chosen?.prompt ?? '', ''].includes(text.trim());
     replaceAll(settingsWith(template, settings));
     if (prompt !== '') setText(prompt);
     setChosenId(id);
     if (!losesText) return;
     showToast({
-      title: t`${name} replaced your text`,
+      title: t`The template replaced your text`,
       action: {
         label: t`Undo`,
         onPress: () => {

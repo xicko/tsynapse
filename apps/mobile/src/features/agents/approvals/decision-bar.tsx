@@ -109,6 +109,7 @@ export function DecisionBar({
       ) : null}
       <AnswerRow
         until={approval.expiresAt}
+        asksPhone={approvers !== undefined}
         first={
           <Button
             key={ready ? 'deny' : 'deny later'}

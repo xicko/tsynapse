@@ -45,7 +45,7 @@ function Muted({ children }: { readonly children: string }) {
 function What({ computer }: { readonly computer: string }) {
   return (
     <YStack gap="$2">
-      <Text>{t`Agents on ${computer} then need your fingerprint for sudo, for deleting outside of their folder and the like.`}</Text>
+      <Text>{t`With this, agents on ${computer} need your fingerprint for sudo, for deleting outside of their folder and the like.`}</Text>
       <Muted>{t`This guards against mistakes. It does not stop an agent that wants to get around it.`}</Muted>
       <Muted>{t`Codex works without Auto there, and commands that cannot be read are refused.`}</Muted>
     </YStack>
@@ -56,7 +56,7 @@ function IsOn({ computer, command, onDone }: GuardPartProps) {
   return (
     <YStack gap="$4">
       <Text>{t`Dangerous steps of agents on ${computer} need your fingerprint.`}</Text>
-      <Muted>{t`To end this, run this there in a terminal:`}</Muted>
+      <Muted>{t`To turn it off, run this there in a terminal:`}</Muted>
       <RunCommand command={command} onDone={onDone} />
     </YStack>
   );
@@ -111,8 +111,13 @@ function Guard({ nodeId, phoneKey }: Guarded & { readonly phoneKey?: PhoneKey })
 }
 
 function GuardFor({ nodeId }: Guarded) {
+  const computer = useComputers().nameOf(nodeId);
   if (!ownerKey) return <Guard nodeId={nodeId} />;
-  return <WithOwnerKey>{(key) => <Guard nodeId={nodeId} phoneKey={key} />}</WithOwnerKey>;
+  return (
+    <WithOwnerKey about={<What computer={computer} />}>
+      {(key) => <Guard nodeId={nodeId} phoneKey={key} />}
+    </WithOwnerKey>
+  );
 }
 
 export function StepGuardSheet({ payload }: SheetProps<'step-guard-sheet'>) {
