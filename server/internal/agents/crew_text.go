@@ -17,6 +17,7 @@ const (
 	taskOpening    = "The manager of this project, another agent, gives you this task:"
 	messageOpening = "The manager of this project, another agent, writes:"
 	newsOpening    = "News of the workers of this project, put together by tsynapse. The owner did not write this."
+	newsShortened  = " Where " + shorten.LeftOut + " stands, the middle of a long message is left out. Read the whole message with read_worker when you need it."
 
 	crewTextLimit  = 50_000
 	crewSaidLimit  = 8_000

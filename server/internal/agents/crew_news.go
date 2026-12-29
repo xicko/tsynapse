@@ -17,7 +17,13 @@ import (
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
-const newsAtOnce = 12
+const (
+	newsAtOnce = 12
+
+	newsWhole = 1_500
+	newsFirst = 400
+	newsLast  = 800
+)
 
 func (c *change) noteForManager(ctx context.Context) error {
 	kind := c.newsKind()
@@ -106,9 +112,12 @@ func (s *Service) newsOf(ctx context.Context, projectID uuid.UUID) (text string,
 	limit := min(max(crewTotalLimit/len(news), leastSaid), crewSaidLimit)
 	parts := []string{newsOpening}
 	for _, item := range news {
-		part, err := s.newsLine(ctx, item.AgentCrewNote, item.AgentSession, limit)
+		part, isCut, err := s.newsLine(ctx, item.AgentCrewNote, item.AgentSession, limit)
 		if err != nil {
 			return "", nil, err
+		}
+		if isCut {
+			parts[0] = newsOpening + newsShortened
 		}
 		parts = append(parts, part)
 		told = append(told, item.AgentCrewNote.ID)
@@ -116,23 +125,23 @@ func (s *Service) newsOf(ctx context.Context, projectID uuid.UUID) (text string,
 	return strings.Join(parts, "\n\n"), told, nil
 }
 
-func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker store.AgentSession, limit int) (string, error) {
+func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker store.AgentSession, limit int) (line string, isCut bool, err error) {
 	name := s.named(worker, s.computer(ctx, worker.NodeID))
 	switch note.Kind {
 	case noteMessage:
-		return name + newsWrote + "\n\n" + quoted(shorten.Counted(note.Body, limit)), nil
+		return name + newsWrote + "\n\n" + quoted(shorten.Counted(note.Body, limit)), false, nil
 	case noteFailed:
 		name += newsFailed + shorten.Line(note.Body, detailLimit) + "."
 	case noteUndelivered:
-		return name + newsMissed + shorten.Line(note.Body, detailLimit) + ".", nil
+		return name + newsMissed + shorten.Line(note.Body, detailLimit) + ".", false, nil
 	case noteStopped:
-		return name + newsStopped, nil
+		return name + newsStopped, false, nil
 	case noteAllowance:
-		return name + newsAllowance, nil
+		return name + newsAllowance, false, nil
 	case notePaused:
-		return newsPaused + name + newsRests, nil
+		return newsPaused + name + newsRests, false, nil
 	case noteLimit:
-		return name + newsLimit + s.doing(worker, "") + ".", nil
+		return name + newsLimit + s.doing(worker, "") + ".", false, nil
 	case noteUnanswered:
 		name += newsUnanswered
 	default:
@@ -143,16 +152,17 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 	}
 	left, err := s.queries.ListOpenAgentTodos(ctx, worker.ID)
 	if err != nil {
-		return "", fmt.Errorf("list what a worker left for the owner: %w", err)
+		return "", false, fmt.Errorf("list what a worker left for the owner: %w", err)
 	}
 	if len(left) > 0 {
 		name += newsLeft + strconv.Itoa(len(left)) + "."
 	}
 	said, err := s.lastSaid(ctx, worker.ID, 1)
 	if err != nil || len(said) == 0 {
-		return name, err
+		return name, false, err
 	}
-	return name + newsSaid + "\n\n" + quoted(shorten.Counted(said[0], limit)), nil
+	short, isCut := shorten.Ends(said[0], newsWhole, newsFirst, newsLast)
+	return name + newsSaid + "\n\n" + quoted(short), isCut, nil
 }
 
 func (s *Service) noteTold(ctx context.Context, told []uuid.UUID) error {

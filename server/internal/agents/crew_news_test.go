@@ -202,3 +202,26 @@ func TestWhatWorkersWroteGoesWithTheirOutput(t *testing.T) {
 		t.Fatalf("%d notes stay", left)
 	}
 }
+
+func TestTheNewsHaveTheBeginningAndTheEndOfALongReport(t *testing.T) {
+	t.Parallel()
+	b := newCrewBench(t)
+	worker, other := b.hired("attic", "fix"), b.hired("workshop", "docs")
+	report := "The login works again.\n" + strings.Repeat("One more step of the work.\n", 300) + "The old browser is not checked."
+	question := strings.Repeat("Which colour? ", 200) + "Blue?"
+	b.rests()
+	b.finishes(worker, report)
+	if answer := b.use(workshop, other, nodelink.CrewMessageManager, nodelink.CrewReport{Text: question}); answer.Failed {
+		t.Fatal(answer.Text)
+	}
+	b.tells()
+	sent := b.sentTo(b.manager)
+	if len(sent) != 1 {
+		t.Fatalf("the manager was told %q", sent)
+	}
+	wantParts(t, sent[0], newsOpening+newsShortened, "> The login works again.\n", "> […]\n", "> The old browser is not checked.", question)
+	if length := len(sent[0]) - len(question); length > 2_000 {
+		t.Fatalf("the report still takes %d bytes", length)
+	}
+	b.manage(nodelink.CrewReadWorker, nodelink.CrewRead{Worker: "fix"}, strings.TrimSpace(strings.Repeat("> One more step of the work.\n", 300)))
+}
