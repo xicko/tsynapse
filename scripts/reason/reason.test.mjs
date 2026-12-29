@@ -104,7 +104,16 @@ test('a commit of a stacked request belongs to the nearest one', async (t) => {
   merge('below', 'feat(tools): write below (#1)\n\n**Why:** below.');
   assert.match(ask('above.txt:1'), /#2 .*\n\nWhy: above\.$/);
   assert.match(ask('below.txt:1'), /#1 .*\n\nWhy: below\.$/);
-  assert.match(ask('later.txt:1'), /came without a pull request/);
+  assert.match(ask('later.txt:1'), /^\w+ \S+ feat\(tools\): write later$/);
+});
+
+test('a commit that is not on main yet says so', async (t) => {
+  const { ask, git, save } = await newHistory(t);
+  git('switch', '--quiet', '--create', 'new');
+  save('a.txt', 'one\n', 'feat(tools): write a line');
+  assert.match(ask('a.txt:1'), /write a line\n\nIt is not on main yet\.$/);
+  git('push', '--quiet', 'origin', 'new:main');
+  assert.match(ask('a.txt:1'), /write a line$/);
 });
 
 test('a request from before is read at GitHub, and a lost connection is no end', async (t) => {

@@ -14,8 +14,9 @@ function section(name, text) {
 function tell(history, commit, told) {
   const parts = [history.describe(commit)];
   const request = history.requestOf(commit);
-  if (!request) parts.push('It came without a pull request, or is not on main yet.');
-  else if (told.has(request.title)) parts.push(`${request.title}, see above`);
+  if (!request) {
+    if (!history.isOnMain(commit)) parts.push('It is not on main yet.');
+  } else if (told.has(request.title)) parts.push(`${request.title}, see above`);
   else {
     const { title, problem, why, ideas, plans } = request;
     told.add(title);

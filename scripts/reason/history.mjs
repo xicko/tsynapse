@@ -74,6 +74,8 @@ export function openHistory({ folder, environment }) {
       return git('show', '--no-patch', '--format=%h %as %s%n%b', commit);
     },
 
+    isOnMain: (commit) => holds(commit, main),
+
     requestOf(commit) {
       const merge = mergeOf(commit);
       if (!merge) return undefined;
