@@ -1367,7 +1367,7 @@ msgstr "{lower} – {upper}"
 
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 msgid "{made} on {name}"
-msgstr "{name} дээр {made}"
+msgstr "{made}, {name} дээр"
 
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 msgid "{made}, checked"
@@ -1595,7 +1595,6 @@ msgid "{name} reviewed, and the review was dismissed"
 msgstr "{name} хянасан ч хяналтыг хүчингүй болгосон"
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
-#, fuzzy
 msgid "{name} reviews the changes"
 msgstr "{name} өөрчлөлтийг хянаж байна"
 
@@ -3511,7 +3510,6 @@ msgid "Answer in your own words: {text}"
 msgstr "Өөрийн үгээр хариулах: {text}"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Answer the agent, then send /goal resume."
 msgstr "Агентад хариулаад /goal resume гэж илгээнэ үү."
 
@@ -3951,7 +3949,6 @@ msgid "at work on {busy}"
 msgstr "{busy} дээр ажиллаж байна"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Attached files"
 msgstr "Хавсаргасан файлууд"
 
@@ -6041,7 +6038,6 @@ msgid "Could not load what the agent made"
 msgstr "Агентын хийсэн зүйлсийг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "Could not load what was done"
 msgstr "Хийсэн үйлдлүүдийг ачаалж чадсангүй"
 
@@ -6578,7 +6574,6 @@ msgid "descending"
 msgstr "буурахаар эрэмбэлсэн"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Descriptions of tools"
 msgstr "Хэрэгслүүдийн тайлбар"
 
@@ -6683,7 +6678,6 @@ msgid "Did not start: no reason given"
 msgstr "Эхэлсэнгүй: шалтгааныг хэлээгүй"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "Did not work"
 msgstr "Амжилтгүй болсон"
 
@@ -7983,37 +7977,30 @@ msgid "Go to the terminal beside it"
 msgstr "Хажуугийн терминал руу очих"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal"
 msgstr "Зорилго"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal needs your help"
 msgstr "Зорилгод таны тусламж хэрэгтэй"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal not reached"
 msgstr "Зорилгод хүрээгүй"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal paused"
 msgstr "Зорилгыг түр зогсоосон"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal reached"
 msgstr "Зорилгод хүрсэн"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal stopped"
 msgstr "Зорилгын ажил зогссон"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Goal stopped by the usage limit"
 msgstr "Зорилго хэрэглээний хязгаараас болж зогссон"
 
@@ -8046,7 +8033,6 @@ msgid "Greyed out? App info, top right: Allow restricted settings"
 msgstr "Саарал байна уу? Аппын мэдээлэл, баруун дээд талд: Хязгаарлагдсан тохиргоог зөвшөөрөх"
 
 #: apps/mobile/src/features/agents/opinions/hand-on-button.tsx
-#, fuzzy
 msgid "Handed on"
 msgstr "Дамжуулсан"
 
@@ -8155,7 +8141,6 @@ msgid "Hide the details"
 msgstr "Дэлгэрэнгүйг нуух"
 
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
-#, fuzzy
 msgid "Hide the goal"
 msgstr "Зорилгыг нуух"
 
@@ -8567,7 +8552,6 @@ msgid "Installing updates"
 msgstr "Шинэчлэлт суулгах"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Instructions of the agent"
 msgstr "Агентын заавар"
 
@@ -9474,7 +9458,6 @@ msgid "Keeps its permissions while it is unused"
 msgstr "Ашиглаагүй үед зөвшөөрлөө хадгална"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Kept for summing up"
 msgstr "Товчлоход үлдээсэн зай"
 
@@ -9555,7 +9538,6 @@ msgstr "Сүүлийн нөөцлөлт"
 
 #. placeholder {0}: revealHidden(goal.reason)
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
-#, fuzzy
 msgid "Last check: {0}"
 msgstr "Сүүлийн шалгалт: {0}"
 
@@ -9766,7 +9748,6 @@ msgid "Let all agents continue"
 msgstr "Бүх агентын ажлыг үргэлжлүүлэх"
 
 #: apps/mobile/src/features/agents/opinions/review-button.tsx
-#, fuzzy
 msgid "Let an agent review them"
 msgstr "Агентаар хянуулах"
 
@@ -9783,7 +9764,6 @@ msgid "Let root do all of this"
 msgstr "Бүгдийг root-оор хийлгэх"
 
 #: apps/mobile/src/features/agents/opinions/hand-on-button.tsx
-#, fuzzy
 msgid "Let the agent repair it"
 msgstr "Агентаар засуулах"
 
@@ -10128,7 +10108,6 @@ msgid "Loading what the agent made…"
 msgstr "Агентын хийсэн зүйлсийг ачаалж байна…"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "Loading what was done…"
 msgstr "Хийсэн үйлдлүүдийг ачаалж байна…"
 
@@ -10596,7 +10575,6 @@ msgid "Memory"
 msgstr "Санах ой"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Memory files"
 msgstr "Санамжийн файлууд"
 
@@ -11847,7 +11825,6 @@ msgid "Not everything was added"
 msgstr "Зарим нь нэмэгдсэнгүй"
 
 #: apps/mobile/src/features/agents/opinions/hand-on-button.tsx
-#, fuzzy
 msgid "Not handed on"
 msgstr "Дамжуулж чадсангүй"
 
@@ -12271,7 +12248,6 @@ msgid "Nothing was done with {name}"
 msgstr "{name} дээр юу ч хийгээгүй"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "Nothing was done yet"
 msgstr "Одоогоор юу ч хийгээгүй"
 
@@ -14237,7 +14213,6 @@ msgid "Refresh"
 msgstr "Сэргээх"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "Refused"
 msgstr "Татгалзсан"
 
@@ -14345,7 +14320,6 @@ msgid "Remove the comment on {place}"
 msgstr "{place} дээрх сэтгэгдлийг хасах"
 
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
-#, fuzzy
 msgid "Remove the goal"
 msgstr "Зорилгыг хасах"
 
@@ -14542,12 +14516,10 @@ msgid "Review"
 msgstr "Хянах"
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
-#, fuzzy
 msgid "Review of {name}"
 msgstr "{name}-ийн хяналт"
 
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
-#, fuzzy
 msgid "Review the changes"
 msgstr "Өөрчлөлтийг хянах"
 
@@ -14556,7 +14528,6 @@ msgid "Review the request for {title}, {place}"
 msgstr "Хүсэлтийг хянах: {title}, {place}"
 
 #: apps/mobile/src/features/agents/opinions/review-button.tsx
-#, fuzzy
 msgid "Review…"
 msgstr "Хянуулах…"
 
@@ -15152,12 +15123,10 @@ msgid "send {page}"
 msgstr "{page}-г илгээх"
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Send /goal resume after the reset."
 msgstr "Хязгаар шинэчлэгдсэний дараа /goal resume гэж илгээнэ үү."
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "Send /goal resume to continue."
 msgstr "Үргэлжлүүлэхийн тулд /goal resume гэж илгээнэ үү."
 
@@ -15688,7 +15657,6 @@ msgid "Show the device: {title}"
 msgstr "Төхөөрөмжийг харуулах: {title}"
 
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
-#, fuzzy
 msgid "Show the goal"
 msgstr "Зорилгыг харуулах"
 
@@ -15858,6 +15826,10 @@ msgstr "Ур чадвар ба туслахууд"
 #: apps/mobile/src/features/settings/agent-settings-screen.tsx
 msgid "Skills and MCP servers"
 msgstr "Ур чадвар ба MCP сервер"
+
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+msgid "Skills and helpers"
+msgstr "Ур чадвар ба туслахууд"
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Skills in the folder .claude/skills of this computer appear here."
@@ -16900,7 +16872,6 @@ msgid "The agent can change what this runs, so this allows anything it writes he
 msgstr "Агент үүнийг ажиллуулахад юу гүйцэтгэхийг өөрчилж чадна. Иймээс энд бичсэн бүхнийг нь зөвшөөрнө гэсэн үг."
 
 #: apps/mobile/src/features/agents/goal/goal-words.ts
-#, fuzzy
 msgid "The agent continues with it when you send a message."
 msgstr "Та мессеж илгээхэд агент үүнийг үргэлжлүүлнэ."
 
@@ -17341,12 +17312,10 @@ msgid "The GitHub account on {computer} cannot see this repository, so its pull 
 msgstr "{computer} дээр GitHub-д нэвтэрсэн бүртгэлээр энэ repository-г үзэх эрхгүй тул pull request нь тодорхойгүй байна."
 
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
-#, fuzzy
 msgid "The goal is removed at the end of this turn"
 msgstr "Энэ ээлжийн төгсгөлд зорилгыг хасна"
 
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
-#, fuzzy
 msgid "The goal was not removed"
 msgstr "Зорилгыг хасаж чадсангүй"
 
@@ -17367,7 +17336,6 @@ msgid "The hub at {hubUrl} says that it is the one from {before}. If it is, all 
 msgstr "{hubUrl} хаягтай хаб өөрийгөө {before} хаягтай байсан хаб гэж байна. Хэрэв мөн бол түүнд зориулж бичсэн, асаасан бүхэн тань хамт шилжинэ."
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "The hub by itself"
 msgstr "Хаб өөрөө"
 
@@ -18063,7 +18031,6 @@ msgid "The tag that starts it was deleted"
 msgstr "Эхлүүлдэг таг нь алга болсон"
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
-#, fuzzy
 msgid "The task and the changes go to {company}. It only reads."
 msgstr "Даалгавар, өөрчлөлт {company} руу очно. Агент зөвхөн уншина."
 
@@ -20847,9 +20814,8 @@ msgid "What {provider} may do"
 msgstr "{provider} юу хийж болох вэ"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "What a device or the hub does appears here, such as a computer that was woken."
-msgstr "Төхөөрөмж эсвэл хабын хийсэн үйлдэл энд гарна, жишээ нь компьютер асаасан."
+msgstr "Төхөөрөмж эсвэл хабын хийсэн үйлдэл, жишээ нь компьютер асаасан нь энд гарна."
 
 #: apps/mobile/src/features/agents/use-providers.ts
 msgid "what agents can do"
@@ -20913,7 +20879,6 @@ msgid "What each computer notices"
 msgstr "Компьютер бүр юу илрүүлдэг вэ"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "What fills it"
 msgstr "Юу эзэлж байна"
 
@@ -21070,7 +21035,6 @@ msgid "What to show"
 msgstr "Юуг харуулах"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "What tools returned"
 msgstr "Хэрэгслүүдийн буцаасан үр дүн"
 
@@ -21087,7 +21051,6 @@ msgid "What you allowed in the settings of the agent on that computer does not a
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйлийг асуухгүй, зөвхөн унших эрхтэй бол асууна."
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "What you and the agent wrote"
 msgstr "Та хоёрын бичсэн зүйл"
 
@@ -21281,7 +21244,6 @@ msgid "Who answers"
 msgstr "Хэн хариулах"
 
 #: apps/mobile/src/features/security/security-screen.tsx
-#, fuzzy
 msgid "Who did what"
 msgstr "Хэн юу хийсэн"
 
@@ -21290,7 +21252,6 @@ msgid "Who is asked"
 msgstr "Хэнээс асуух"
 
 #: apps/mobile/src/features/security/audit-log-screen.tsx
-#, fuzzy
 msgid "Who opened, allowed or changed something in the last 180 days. Texts, commands and names of files are not in here."
 msgstr "Сүүлийн 180 хоногт хэн юу нээсэн, зөвшөөрсөн эсвэл өөрчилсөн. Текст, command, файлын нэр энд байхгүй."
 
