@@ -31,7 +31,7 @@ func (s *Subscription) Messages() <-chan []byte {
 	return s.messages
 }
 
-type Hub struct {
+type Stream struct {
 	logger         *slog.Logger
 	release        string
 	hubID          func(ctx context.Context) (string, error)
@@ -40,51 +40,51 @@ type Hub struct {
 	subscribers    map[*Subscription]struct{}
 }
 
-func NewHub(release string, logger *slog.Logger) *Hub {
+func NewStream(release string, logger *slog.Logger) *Stream {
 	unknown := func(context.Context) (string, error) { return "", nil }
-	return &Hub{release: release, hubID: unknown, logger: logger, heartbeatEvery: usualHeartbeat, subscribers: map[*Subscription]struct{}{}}
+	return &Stream{release: release, hubID: unknown, logger: logger, heartbeatEvery: usualHeartbeat, subscribers: map[*Subscription]struct{}{}}
 }
 
-func (h *Hub) UseHubID(hubID func(ctx context.Context) (string, error)) {
-	h.hubID = hubID
+func (s *Stream) UseHubID(hubID func(ctx context.Context) (string, error)) {
+	s.hubID = hubID
 }
 
-func (h *Hub) Subscribe() *Subscription {
+func (s *Stream) Subscribe() *Subscription {
 	subscription := &Subscription{messages: make(chan []byte, subscriberBuffer)}
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
-	h.subscribers[subscription] = struct{}{}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.subscribers[subscription] = struct{}{}
 	return subscription
 }
 
-func (h *Hub) Unsubscribe(subscription *Subscription) {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
-	h.remove(subscription)
+func (s *Stream) Unsubscribe(subscription *Subscription) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.remove(subscription)
 }
 
-func (h *Hub) Publish(eventType Type, data any) {
+func (s *Stream) Publish(eventType Type, data any) {
 	message, err := encode(eventType, data)
 	if err != nil {
-		h.logger.Error("encode an event", "type", eventType, "error", err)
+		s.logger.Error("encode an event", "type", eventType, "error", err)
 		return
 	}
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
-	for subscription := range h.subscribers {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	for subscription := range s.subscribers {
 		select {
 		case subscription.messages <- message:
 		default:
-			h.remove(subscription)
+			s.remove(subscription)
 		}
 	}
 }
 
-func (h *Hub) remove(subscription *Subscription) {
-	if _, found := h.subscribers[subscription]; !found {
+func (s *Stream) remove(subscription *Subscription) {
+	if _, found := s.subscribers[subscription]; !found {
 		return
 	}
-	delete(h.subscribers, subscription)
+	delete(s.subscribers, subscription)
 	close(subscription.messages)
 }
 

@@ -98,12 +98,12 @@ func TestAPhoneThatDoesNotAnswerIsTriedAgainLater(t *testing.T) {
 }
 
 type countedEvents struct {
-	*events.Hub
+	*events.Stream
 	subscriptions []*events.Subscription
 }
 
 func (c *countedEvents) Subscribe() *events.Subscription {
-	c.subscriptions = append(c.subscriptions, c.Hub.Subscribe())
+	c.subscriptions = append(c.subscriptions, c.Stream.Subscribe())
 	return c.subscriptions[len(c.subscriptions)-1]
 }
 
@@ -111,7 +111,7 @@ func TestLinksAreStillNoticedAfterFallingBehindTheEvents(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		service, fixture, nodes := newService(map[string]*fakeNode{"a": listing().connectsAs("device")}, phone)
-		counted := &countedEvents{Hub: nodes.events}
+		counted := &countedEvents{Stream: nodes.events}
 		service.dependencies.Events = counted
 		startService(t, service)
 		wantConnects(t, nodes, "a connect "+phoneSerial)

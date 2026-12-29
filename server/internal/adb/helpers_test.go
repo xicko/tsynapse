@@ -38,7 +38,7 @@ type fakeNodes struct {
 	mutex   sync.Mutex
 	linked  map[string]*fakeNode
 	history []string
-	events  *events.Hub
+	events  *events.Stream
 }
 
 type fakeNode struct {
@@ -228,7 +228,7 @@ func (r *rememberedGrants) deny(_ context.Context, deviceID, nodeID string) erro
 func newService(nodes map[string]*fakeNode, devices ...core.Device) (*Service, *coretest.Fixture, *fakeNodes) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = devices
-	fake := &fakeNodes{linked: nodes, events: events.NewHub("test", slog.New(slog.DiscardHandler))}
+	fake := &fakeNodes{linked: nodes, events: events.NewStream("test", slog.New(slog.DiscardHandler))}
 	fixture.Dependencies.Nodes = fake
 	fixture.Dependencies.Events = fake.events
 	service := New(fixture.Dependencies)

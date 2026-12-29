@@ -13,8 +13,8 @@ import (
 )
 
 func TestSocketDeliversEvents(t *testing.T) {
-	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
-	server := httptest.NewServer(hub)
+	stream := NewStream("1.2.3", slog.New(slog.DiscardHandler))
+	server := httptest.NewServer(stream)
 	defer server.Close()
 
 	connection, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1), nil)
@@ -27,7 +27,7 @@ func TestSocketDeliversEvents(t *testing.T) {
 	if hello, _ := first.Data.(map[string]any); first.Type != Ready || hello["release"] != "1.2.3" {
 		t.Fatalf("first event = %+v, want %s with the release", first, Ready)
 	}
-	hub.Publish(DeviceUpdated, DeviceData{DeviceID: "n1"})
+	stream.Publish(DeviceUpdated, DeviceData{DeviceID: "n1"})
 	got := read(t, connection)
 	data, _ := got.Data.(map[string]any)
 	if got.Type != DeviceUpdated || data["deviceId"] != "n1" || got.ID == "" {
@@ -36,9 +36,9 @@ func TestSocketDeliversEvents(t *testing.T) {
 }
 
 func TestAQuietSocketHearsAHeartbeat(t *testing.T) {
-	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
-	hub.heartbeatEvery = 20 * time.Millisecond
-	server := httptest.NewServer(hub)
+	stream := NewStream("1.2.3", slog.New(slog.DiscardHandler))
+	stream.heartbeatEvery = 20 * time.Millisecond
+	server := httptest.NewServer(stream)
 	defer server.Close()
 
 	connection, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1), nil)
@@ -58,9 +58,9 @@ func TestAQuietSocketHearsAHeartbeat(t *testing.T) {
 }
 
 func TestAClientChoosesHowOftenItHearsFromTheHub(t *testing.T) {
-	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
-	hub.UseHubID(func(context.Context) (string, error) { return "hub-1", nil })
-	server := httptest.NewServer(hub)
+	stream := NewStream("1.2.3", slog.New(slog.DiscardHandler))
+	stream.UseHubID(func(context.Context) (string, error) { return "hub-1", nil })
+	server := httptest.NewServer(stream)
 	defer server.Close()
 	for query, want := range map[string]float64{"": 30, "?heartbeat=12": 12, "?heartbeat=1": 5, "?heartbeat=90": 30, "?heartbeat=-1": 5, "?heartbeat=soon": 30} {
 		connection, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1)+query, nil)
@@ -76,10 +76,10 @@ func TestAClientChoosesHowOftenItHearsFromTheHub(t *testing.T) {
 }
 
 func TestSlowSubscriberIsDropped(t *testing.T) {
-	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
-	subscription := hub.Subscribe()
+	stream := NewStream("1.2.3", slog.New(slog.DiscardHandler))
+	subscription := stream.Subscribe()
 	for range subscriberBuffer + 1 {
-		hub.Publish(DevicesSynced, nil)
+		stream.Publish(DevicesSynced, nil)
 	}
 	received := 0
 	for range subscription.Messages() {
@@ -88,7 +88,7 @@ func TestSlowSubscriberIsDropped(t *testing.T) {
 	if received != subscriberBuffer {
 		t.Fatalf("received %d events, want %d", received, subscriberBuffer)
 	}
-	hub.Unsubscribe(subscription)
+	stream.Unsubscribe(subscription)
 }
 
 func read(t *testing.T, connection *websocket.Conn) Event {

@@ -26,7 +26,7 @@ type eventSource interface {
 }
 
 var (
-	_ eventSource = (*events.Hub)(nil)
+	_ eventSource = (*events.Stream)(nil)
 
 	errNoSubscriptions = errors.New("connect adb when a computer links: the events cannot be followed")
 )

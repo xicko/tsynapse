@@ -34,7 +34,7 @@ type Hub struct {
 	config   config.Hub
 	database *pgxpool.Pool
 	tailnet  *local.Client
-	events   *events.Hub
+	events   *events.Stream
 	modules  []core.Module
 	care     *care.Service
 	devices  *devices.Service
@@ -45,7 +45,7 @@ type Hub struct {
 
 func New(settings config.Hub, pool *pgxpool.Pool, logger *slog.Logger) *Hub {
 	tailnet := tailnetClient(settings)
-	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewHub(version.Current(), logger), logger: logger}
+	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewStream(version.Current(), logger), logger: logger}
 	built := hub.build()
 	hub.modules, hub.care, hub.devices = built.all(), built.care, built.devices
 	hub.framed = func(origins []string) {
