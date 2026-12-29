@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Folder, FolderOpen } from '@tamagui/lucide-icons';
+import { Folder, FolderOpen, PackageOpen } from '@tamagui/lucide-icons';
 import { BottomSheet, Button } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
@@ -23,7 +23,11 @@ import { useViewed } from './use-viewed';
 
 const sheetId = 'entry-sheet';
 
-type Shown = { readonly spot: Spot; readonly onOpen?: (() => void) | undefined };
+type Shown = {
+  readonly spot: Spot;
+  readonly onOpen?: (() => void) | undefined;
+  readonly onUnpack?: (() => void) | undefined;
+};
 type DetailsProps = Shown & { readonly entry: EntryDetails };
 
 declare module '@tsynapse/ui/sheets' {
@@ -32,7 +36,7 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-function Details({ spot, entry, onOpen }: DetailsProps) {
+function Details({ spot, entry, onOpen, onUnpack }: DetailsProps) {
   const viewed = useViewed(spot, entry);
   const now = useNow();
   const { name, folder, target, changedAt, createdAt, isReadOnly = false } = entry;
@@ -50,6 +54,13 @@ function Details({ spot, entry, onOpen }: DetailsProps) {
           icon={FolderOpen}
           onPress={() => void SheetManager.hide(sheetId).then(onOpen)}
         >{t`Open the folder`}</Button>
+      ) : null}
+      {onUnpack ? (
+        <Button
+          look="primary"
+          icon={PackageOpen}
+          onPress={() => void SheetManager.hide(sheetId).then(onUnpack)}
+        >{t`Unpack`}</Button>
       ) : null}
       {entry.needsPhone ? <LockedFile deviceId={spot.deviceId} /> : null}
       {viewed ? (
@@ -80,7 +91,7 @@ function Details({ spot, entry, onOpen }: DetailsProps) {
   );
 }
 
-function EntryOf({ spot, onOpen }: Shown) {
+function EntryOf({ spot, ...ways }: Shown) {
   return (
     <QueryView
       query={useEntry(spot)}
@@ -92,7 +103,7 @@ function EntryOf({ spot, onOpen }: Shown) {
         message: t`It was renamed, moved or deleted.`,
       }}
     >
-      {(entry) => <Details spot={spot} entry={entry} onOpen={onOpen} />}
+      {(entry) => <Details spot={spot} entry={entry} {...ways} />}
     </QueryView>
   );
 }

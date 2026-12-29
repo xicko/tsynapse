@@ -28,9 +28,11 @@ export function runningTitle({ kind, itemCount }: Job): string {
     case 'trash':
     case 'delete':
       return plural(itemCount, { one: 'Deleting # item', other: 'Deleting # items' });
-    case 'measure':
     case 'zip':
+      return plural(itemCount, { one: 'Packing # item', other: 'Packing # items' });
     case 'unzip':
+      return plural(itemCount, { one: 'Unpacking # zip', other: 'Unpacking # zips' });
+    case 'measure':
       return plural(itemCount, { one: 'Working on # item', other: 'Working on # items' });
   }
 }
@@ -49,11 +51,29 @@ export function progressOf(job: Job): string {
 }
 
 export function nothingDone(kind: Job['kind']): string {
-  if (kind === 'copy') return t`Nothing was copied`;
-  return kind === 'move' ? t`Nothing was moved` : t`Nothing was deleted`;
+  switch (kind) {
+    case 'copy':
+      return t`Nothing was copied`;
+    case 'move':
+      return t`Nothing was moved`;
+    case 'zip':
+      return t`Could not make the zip`;
+    case 'unzip':
+      return t`Could not unpack it`;
+    case 'trash':
+    case 'delete':
+    case 'measure':
+      return t`Nothing was deleted`;
+  }
 }
 
+const makesNew: readonly Job['kind'][] = ['zip', 'unzip'];
+
+export const notUndone = (kind: Job['kind']): string =>
+  makesNew.includes(kind) ? t`Could not undo it` : t`Nothing was brought back`;
+
 function doneTitle({ kind, itemCount }: Job, bringsBack: boolean): string {
+  if (bringsBack && makesNew.includes(kind)) return t`Undone`;
   if (bringsBack) return plural(itemCount, { one: '# item is back', other: '# items are back' });
   switch (kind) {
     case 'copy':
@@ -65,10 +85,12 @@ function doneTitle({ kind, itemCount }: Job, bringsBack: boolean): string {
         one: '# item is in the trash',
         other: '# items are in the trash',
       });
+    case 'zip':
+      return plural(itemCount, { one: '# item packed', other: '# items packed' });
+    case 'unzip':
+      return plural(itemCount, { one: '# zip unpacked', other: '# zips unpacked' });
     case 'delete':
     case 'measure':
-    case 'zip':
-    case 'unzip':
       return plural(itemCount, { one: '# item deleted', other: '# items deleted' });
   }
 }
@@ -81,23 +103,32 @@ function whyNot({ problems }: Job): string | undefined {
   return name === undefined ? reason : `${name}: ${reason}`;
 }
 
-const leftOut = ({ kind, problemCount }: Job): string =>
-  kind === 'copy'
-    ? plural(problemCount, { one: '# item was not copied', other: '# items were not copied' })
-    : plural(problemCount, {
-        one: '# item stayed where it was',
-        other: '# items stayed where they were',
-      });
+function leftOut({ kind, problemCount }: Job, bringsBack: boolean): string {
+  if (kind === 'copy') {
+    return plural(problemCount, {
+      one: '# item was not copied',
+      other: '# items were not copied',
+    });
+  }
+  if (makesNew.includes(kind) && !bringsBack) {
+    return plural(problemCount, { one: '# item was left out', other: '# items were left out' });
+  }
+  return plural(problemCount, {
+    one: '# item stayed where it was',
+    other: '# items stayed where they were',
+  });
+}
 
 export function endOf(job: Job, bringsBack: boolean): Told {
   const { state, kind, problemCount } = job;
   if (state === 'stopped') {
-    return { title: t`Stopped`, message: t`What was finished stays.`, tone: 'info' };
+    const leaves = kind === 'zip' ? t`No zip was made.` : t`What was finished stays.`;
+    return { title: t`Stopped`, message: leaves, tone: 'info' };
   }
   if (state === 'failed') {
-    const title = bringsBack ? t`Nothing was brought back` : nothingDone(kind);
+    const title = bringsBack ? notUndone(kind) : nothingDone(kind);
     return { title, message: whyNot(job), tone: 'error' };
   }
   if (problemCount === 0) return { title: doneTitle(job, bringsBack) };
-  return { title: leftOut(job), message: whyNot(job), tone: 'warning' };
+  return { title: leftOut(job, bringsBack), message: whyNot(job), tone: 'warning' };
 }

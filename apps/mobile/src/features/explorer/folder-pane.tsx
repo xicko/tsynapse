@@ -83,7 +83,7 @@ function useFolderHere(spot: Spot, place: Place) {
   usePlaceAgain(spot.deviceId, place, seen);
   const { entries = [], total = 0, mark, canWrite = false } = folder ?? {};
   const choice = useFolderChoice({ wish, entries, total, mark, hasMore });
-  const changes = useFolderChanges(spot, place, { canWrite, choice });
+  const changes = useFolderChanges(spot, place, { canWrite, entries, choice });
   const state = mayAsk(place) ? (seen ?? place.state) : place.state;
   return { rows, state, total: folder?.total, typed, setTyped, search, choice, changes };
 }
@@ -112,7 +112,11 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
             onNewFolder={changes.makeFolder}
             instead={
               selection.choosing ? (
-                <SelectionBar selection={selection} actions={changes.actions} />
+                <SelectionBar
+                  selection={selection}
+                  actions={changes.actions}
+                  more={changes.packing}
+                />
               ) : undefined
             }
           />

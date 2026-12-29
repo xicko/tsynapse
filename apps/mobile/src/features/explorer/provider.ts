@@ -46,8 +46,9 @@ export type ChosenEntries =
     };
 
 export type JobWish = ChosenEntries & {
-  readonly kind: 'copy' | 'move' | 'trash' | 'delete';
+  readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'zip' | 'unzip';
   readonly to?: Spot;
+  readonly name?: string;
   readonly whenThere?: 'ask' | 'both';
 };
 

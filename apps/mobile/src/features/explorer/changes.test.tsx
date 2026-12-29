@@ -218,6 +218,81 @@ test('work that lasts shows how far it is, and stops', async () => {
   await waitFor(() => expect(screen.queryByText('Copying 3 items')).not.toBeOnTheScreen());
 });
 
+const packs: ExplorerPlace = { ...home, can: ['write', 'zip'] };
+
+test('what is chosen goes into a zip named after the folder, and that can be undone', async () => {
+  hub.answer('get', '/explorer/places', { items: [packs] });
+  offerFolders({ Trips: [file('a.jpg'), folder('b')] });
+  hub.answer(
+    'post',
+    '/explorer/jobs',
+    jobOf({ kind: 'zip', itemCount: 2, state: 'done', canUndo: true }),
+  );
+  const back = jobOf({ id: 'job-2', kind: 'zip', state: 'done' });
+  hub.answer('post', '/explorer/jobs/{jobId}/undo', back);
+  await openApp(hub, pageOf('Trips'));
+  await choose('a.jpg');
+  await press('More');
+  await press('Select all');
+  expect(await screen.findByText('2 selected')).toBeOnTheScreen();
+  await press('More');
+  expect(screen.queryByRole('button', { name: 'Unpack' })).not.toBeOnTheScreen();
+  await press('Make a zip');
+  expect(await screen.findByText('2 items packed')).toBeOnTheScreen();
+  expect(bodies('/explorer/jobs')).toMatchObject([
+    {
+      kind: 'zip',
+      items: [{ path: 'Trips/a.jpg' }, { path: 'Trips/b' }],
+      to: { placeId: 'home', path: 'Trips' },
+      name: 'Trips.zip',
+    },
+  ]);
+  expect(screen.queryByText('2 selected')).not.toBeOnTheScreen();
+  await press('Undo');
+  expect(await screen.findByText('Undone')).toBeOnTheScreen();
+});
+
+test('a zip is unpacked where it lies, and what stays out is told', async () => {
+  hub.answer('get', '/explorer/places', { items: [packs] });
+  offerFolders({ '': [file('plans.zip')] });
+  const path = 'plans.zip/link';
+  const reason = 'a link in a zip can lead anywhere, so it was left out';
+  const problems = [{ path, code: 'denied', reason }] satisfies ExplorerJob['problems'];
+  const ended = jobOf({ kind: 'unzip', state: 'done', problems, problemCount: 1 });
+  hub.answer('get', '/explorer/entry', { ...file('plans.zip'), folder: '/home/someone' });
+  hub.answer('post', '/explorer/jobs', ended);
+  await openApp(hub, pageOf());
+  await press(/^plans\.zip/);
+  await press('Unpack');
+  expect(await screen.findByText('1 item was left out')).toBeOnTheScreen();
+  expect(bodies('/explorer/jobs')).toMatchObject([
+    { kind: 'unzip', items: [{ path: 'plans.zip' }], to: { path: '' } },
+  ]);
+});
+
+test.each([
+  ['zip', 'Could not make the zip', 'No zip was made.'],
+  ['unzip', 'Could not unpack it', 'What was finished stays.'],
+] as const)('%s that fails or is stopped says so', async (kind, failed, left) => {
+  hub.answer('get', '/explorer/places', { items: [packs] });
+  offerFolders({ '': [file('plans.zip')] });
+  const label = kind === 'zip' ? 'Make a zip' : 'Unpack';
+  const reason = 'it is locked with a password';
+  const problems = [
+    { path: 'plans.zip', code: 'unsupported', reason },
+  ] satisfies ExplorerJob['problems'];
+  hub.answer('post', '/explorer/jobs', jobOf({ kind, state: 'failed', problems, problemCount: 1 }));
+  await openApp(hub, pageOf());
+  fireEvent(await row(/^plans\.zip/), 'longPress');
+  await press(label);
+  expect(await screen.findByText(failed)).toBeOnTheScreen();
+  expect(await screen.findByText(/locked with a password/)).toBeOnTheScreen();
+  hub.answer('post', '/explorer/jobs', jobOf({ kind, state: 'stopped' }));
+  fireEvent(await row(/^plans\.zip/), 'longPress');
+  await press(label);
+  expect(await screen.findByText(left)).toBeOnTheScreen();
+});
+
 test.each([
   ['two folders are joined', folder('a'), 'Join the folders'],
   ['a file never takes the place of a folder', file('a'), undefined],

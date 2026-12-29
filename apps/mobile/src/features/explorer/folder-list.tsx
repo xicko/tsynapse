@@ -57,7 +57,11 @@ export function FolderList({
     const mayBeFolder = entry.kind === 'link' && entry.leadsTo === undefined;
     const openOwn = () => onOpen(own);
     const seeDetails = () =>
-      void openSheet('entry-sheet', { spot: own, onOpen: mayBeFolder ? openOwn : undefined });
+      void openSheet('entry-sheet', {
+        spot: own,
+        onOpen: mayBeFolder ? openOwn : undefined,
+        onUnpack: changes.unpackOf(entry),
+      });
     const changing = changes.menuOf(entry);
     const details = { name: 'details', label: t`Details`, icon: Info, run: seeDetails };
     return {
@@ -65,7 +69,7 @@ export function FolderList({
       spot: own,
       chosen: selection.isChosen(row),
       actions: selection.choosing
-        ? selectionMenu(selection, changes.actions)
+        ? selectionMenu(selection, [...changes.packing, ...changes.actions])
         : [details, ...changing],
       onPress: (event: unknown) => {
         if (changing.length > 0 && selection.takesPress(event, row)) return;

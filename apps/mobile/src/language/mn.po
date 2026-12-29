@@ -1265,6 +1265,16 @@ msgid "{itemCount, plural, one {# item moved} other {# items moved}}"
 msgstr "{itemCount, plural, one {# зүйл зөөлөө} other {# зүйл зөөлөө}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {# item packed} other {# items packed}}"
+msgstr "{itemCount, plural, one {# зүйл zip боллоо} other {# зүйл zip боллоо}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {# zip unpacked} other {# zips unpacked}}"
+msgstr "{itemCount, plural, one {# zip задаллаа} other {# zip задаллаа}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {Copying # item} other {Copying # items}}"
 msgstr "{itemCount, plural, one {# зүйл хуулж байна} other {# зүйл хуулж байна}}"
 
@@ -1275,6 +1285,16 @@ msgstr "{itemCount, plural, one {# зүйл устгаж байна} other {# з
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {Moving # item} other {Moving # items}}"
 msgstr "{itemCount, plural, one {# зүйл зөөж байна} other {# зүйл зөөж байна}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {Packing # item} other {Packing # items}}"
+msgstr "{itemCount, plural, one {# зүйлийг zip болгож байна} other {# зүйлийг zip болгож байна}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {Unpacking # zip} other {Unpacking # zips}}"
+msgstr "{itemCount, plural, one {# zip задалж байна} other {# zip задалж байна}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {Working on # item} other {Working on # items}}"
@@ -1970,6 +1990,11 @@ msgid "{problemCount, plural, one {# item stayed where it was} other {# items st
 msgstr "{problemCount, plural, one {# зүйл байрандаа үлдлээ} other {# зүйл байрандаа үлдлээ}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{problemCount, plural, one {# item was left out} other {# items were left out}}"
+msgstr "{problemCount, plural, one {# зүйл орсонгүй} other {# зүйл орсонгүй}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
 msgid "{problemCount, plural, one {# item was not copied} other {# items were not copied}}"
 msgstr "{problemCount, plural, one {# зүйл хуулагдсангүй} other {# зүйл хуулагдсангүй}}"
 
@@ -2559,7 +2584,7 @@ msgstr "Татаж дууссан файл энэ компьютерийн Downl
 msgid "A folder cannot go into itself."
 msgstr "Фолдерыг өөрийнх нь дотор хийх боломжгүй."
 
-#: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "A health check counts when its result changes."
 msgstr "Ажиллагааны шалгалтын үр дүн өөрчлөгдсөн үед л шалгалтыг тооцно."
 
@@ -6523,6 +6548,11 @@ msgstr "Branch-ийг нь хайж чадсангүй"
 msgid "Could not look for worktrees"
 msgstr "Worktree-үүдийг хайж чадсангүй"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Could not make the zip"
+msgstr "Zip үүсгэж чадсангүй"
+
 #: apps/mobile/src/features/agents/attachments/prepare.ts
 msgid "Could not make this picture smaller."
 msgstr "Энэ зургийг багасгаж чадсангүй."
@@ -6733,6 +6763,16 @@ msgstr "{name}-г эхлүүлж чадсангүй"
 #: apps/mobile/src/features/agents/load/stop-all.tsx
 msgid "Could not stop all agents"
 msgstr "Бүх агентыг зогсоож чадсангүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Could not undo it"
+msgstr "Буцааж чадсангүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Could not unpack it"
+msgstr "Задалж чадсангүй"
 
 #: apps/mobile/src/features/devices/use-wake.ts
 msgid "Could not wake {displayName}"
@@ -11245,6 +11285,11 @@ msgstr "Дүрэм үүсгэх: {title}"
 msgid "Make a rule: when"
 msgstr "Дүрэм үүсгэх:"
 
+#: apps/mobile/src/features/explorer/use-packing.ts
+#, fuzzy
+msgid "Make a zip"
+msgstr "Zip болгох"
+
 #: apps/mobile/src/palette/size-entries.ts
 msgid "Make everything bigger"
 msgstr "Бүгдийг томруулах"
@@ -11545,6 +11590,7 @@ msgstr "Ийм өдөргүй сарыг алгасна."
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
+#: apps/mobile/src/selection/selection-bar.tsx
 msgid "More"
 msgstr "Бусад"
 
@@ -12429,6 +12475,11 @@ msgstr "Энд тусдаа worktree байхгүй: {0}"
 msgid "No worktrees"
 msgstr "Worktree алга"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "No zip was made."
+msgstr "Zip үүсээгүй."
+
 #: apps/mobile/src/features/connect/use-hub-change.tsx
 msgid "No, it is another hub"
 msgstr "Үгүй, өөр хаб"
@@ -13131,7 +13182,6 @@ msgstr "Хадгалах зүйл алга"
 msgid "Nothing was added"
 msgstr "Юу ч нэмэгдсэнгүй"
 
-#: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Nothing was brought back"
 msgstr "Юу ч буцаагдсангүй"
@@ -21154,6 +21204,11 @@ msgstr "{name}ийг буцаах"
 msgid "Undo the whole session"
 msgstr "Session-ийг бүхэлд нь буцаах"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Undone"
+msgstr "Буцаасан"
+
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "Uninstall"
@@ -21205,6 +21260,12 @@ msgstr "tsynapse-ийн түгжээг тайлах"
 #: apps/mobile/src/features/remote/unlock-card.tsx
 msgid "Unlocking…"
 msgstr "Түгжээг тайлж байна…"
+
+#: apps/mobile/src/features/explorer/entry-sheet.tsx
+#: apps/mobile/src/features/explorer/use-packing.ts
+#, fuzzy
+msgid "Unpack"
+msgstr "Задлах"
 
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts

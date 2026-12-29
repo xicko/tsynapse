@@ -9,7 +9,7 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { readAgain, useExplorerOf } from './explorer-queries';
 import { explorerKeys } from './keys';
-import { endOf, hasEnded, lookEvery } from './job-words';
+import { endOf, hasEnded, lookEvery, notUndone } from './job-words';
 import type { Job } from './provider';
 import { useStartedJobsStore, type StartedJob } from './started-jobs';
 
@@ -44,7 +44,7 @@ function WatchedJob({ started }: { readonly started: StartedJob }) {
   const bringBack = () =>
     void changes?.undo(deviceId, job.id).then(
       (back) => follow(deviceId, back, true),
-      (error: unknown) => showFailure(t`Nothing was brought back`, error),
+      (error: unknown) => showFailure(notUndone(job.kind), error),
     );
   const tell = ({ canUndo, ...ended }: Job) => {
     const end = endOf({ canUndo, ...ended }, bringsBack);
