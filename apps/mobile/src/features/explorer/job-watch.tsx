@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent } from 'react';
 
 import { isWorthRetrying } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { explorerKeys, readAgain, useExplorerOf } from './explorer-queries';
 import { endOf, hasEnded } from './job-words';
@@ -29,8 +30,10 @@ function useJobNow({ deviceId, job, startedAt }: StartedJob) {
   return { now: now ?? job, isLost: now === undefined || isRefused };
 }
 
+const stillLooks = 10_000;
+
 function WatchedJob({ started }: { readonly started: StartedJob }) {
-  const { deviceId, job, bringsBack } = started;
+  const { deviceId, job, bringsBack, touchedAt } = started;
   const queryClient = useQueryClient();
   const { changes } = useExplorerOf(deviceId);
   const follow = useStartedJobsStore((state) => state.follow);
@@ -45,7 +48,6 @@ function WatchedJob({ started }: { readonly started: StartedJob }) {
     );
   const tell = ({ canUndo, ...ended }: Job) => {
     const end = endOf({ canUndo, ...ended }, bringsBack);
-    if (!end) return;
     const undo = canUndo && !bringsBack;
     showToast({ ...end, ...(undo ? { action: { label: t`Undo`, onPress: bringBack } } : {}) });
   };
@@ -57,6 +59,24 @@ function WatchedJob({ started }: { readonly started: StartedJob }) {
   useEffect(() => {
     if (isOver) conclude();
   }, [isOver]);
+
+  const question = isOver ? undefined : now.question;
+  const ask = useEffectEvent(() => {
+    if (!question) return;
+    const choose = () => void openSheet('taken-name-sheet', { deviceId, jobId: job.id, question });
+    if (Date.now() - touchedAt < stillLooks) {
+      choose();
+      return;
+    }
+    const { name } = question;
+    showToast({
+      title: t`“${name}” is there already`,
+      tone: 'warning',
+      action: { label: t`Choose`, onPress: choose },
+    });
+  });
+  const asked = question && [now.doneFiles, question.name].join(' ');
+  useEffect(() => ask(), [asked]);
   return null;
 }
 

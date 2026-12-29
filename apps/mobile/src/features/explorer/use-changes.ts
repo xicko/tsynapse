@@ -1,81 +1,67 @@
-import { plural, t } from '@lingui/core/macro';
-import { ListChecks, Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
-import { useQueryClient } from '@tanstack/react-query';
+import { t } from '@lingui/core/macro';
+import { Copy, ListChecks, Pencil, Scissors, Trash2 } from '@tamagui/lucide-icons';
+import { showToast, type MenuItem } from '@tsynapse/ui';
 
-import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 
-import { readAgain, useExplorerOf } from './explorer-queries';
-import type { ChosenEntries, Entry, Place } from './provider';
-import { joined, type Spot } from './spot';
-import { useStartedJobsStore } from './started-jobs';
-import { codeOf } from './troubles';
+import { useExplorerOf } from './explorer-queries';
+import { useHeldEntriesStore } from './held-entries';
+import { nameOfPlace } from './place-words';
+import type { Entry, Place } from './provider';
+import { joined, partsOf, type Spot } from './spot';
 import { mostChosen, type FolderChoice } from './use-folder-choice';
-
-type ChosenOnes = {
-  readonly wanted: ChosenEntries | undefined;
-  readonly count: number;
-  readonly name: string | undefined;
-};
+import { useRemoval, type ChosenOnes } from './use-removal';
 
 export type FolderChanges = {
   readonly makeFolder: (() => void) | undefined;
+  readonly mayPaste: boolean;
   readonly actions: readonly MenuItem[];
   readonly menuOf: (entry: Entry) => readonly MenuItem[];
 };
 
-const question = ({ count, name }: ChosenOnes, hasTrash: boolean) => ({
-  title:
-    name === undefined
-      ? plural(count, { one: 'Delete # item?', other: 'Delete # items?' })
-      : t`Delete “${name}”?`,
-  message: hasTrash
-    ? t`This cannot be undone.`
-    : t`This place has no trash, so this cannot be undone.`,
-  confirmLabel: t`Delete`,
-  icon: 'delete' as const,
-  because: 'lost' as const,
-});
+type Rights = { readonly mayWrite: boolean; readonly mayRemove: boolean };
+type Chosen = () => ChosenOnes | undefined;
 
-function useRemoval(spot: Spot, place: Place, onStarted: () => void) {
-  const { deviceId } = spot;
-  const { changes } = useExplorerOf(deviceId);
-  const queryClient = useQueryClient();
-  const follow = useStartedJobsStore((state) => state.follow);
-  const isTrash = place.kind === 'trash';
-  const goesToTrash = place.can.includes('trash') && !isTrash;
+const tellTooMany = () =>
+  showToast({
+    title: t`These are too many at once`,
+    message: t`Select at most ${mostChosen}, or all of them.`,
+    tone: 'warning',
+  });
 
-  const remove = async (chosen: ChosenOnes) => {
-    const { wanted } = chosen;
-    if (!changes) return;
-    if (!wanted) {
-      showToast({
-        title: t`These are too many at once`,
-        message: t`Select at most ${mostChosen}, or all of them.`,
-        tone: 'warning',
+function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove }: Rights) {
+  const { goesToTrash, remove } = useRemoval(spot.deviceId, place);
+  const hold = useHeldEntriesStore((state) => state.hold);
+  const folderName = partsOf(spot.path).at(-1) ?? nameOfPlace(place);
+
+  return (chosen: Chosen, onTaken: () => void): readonly MenuItem[] => {
+    const take = (work: (ones: ChosenOnes) => void) => () => {
+      const ones = chosen();
+      if (ones) work(ones);
+      else tellTooMany();
+    };
+    const holdThem = (moves: boolean) =>
+      take((ones) => {
+        hold({ from: spot, folderName, moves, ...ones });
+        onTaken();
       });
-      return;
-    }
-    if (!goesToTrash && !(await confirm(question(chosen, isTrash)))) return;
-    try {
-      const kind = goesToTrash ? 'trash' : 'delete';
-      follow(deviceId, await changes.start({ deviceId, kind, ...wanted }));
-      onStarted();
-    } catch (error) {
-      if (codeOf(error) !== 'stale') {
-        showFailure(t`Nothing was deleted`, error);
-        return;
-      }
-      void readAgain(queryClient, deviceId);
-      showToast({
-        title: t`This folder has changed`,
-        message: t`Look at it, then select again.`,
-        tone: 'warning',
-      });
-    }
+    const removeThem = take((ones) => {
+      void remove(ones).then((isTaken) => isTaken && onTaken());
+    });
+    const move = { name: 'move', label: t`Move`, icon: Scissors, run: holdThem(true) };
+    const removal = {
+      name: 'delete',
+      label: goesToTrash ? t`Move to the trash` : t`Delete`,
+      icon: Trash2,
+      danger: true,
+      run: removeThem,
+    };
+    return [
+      { name: 'copy', label: t`Copy`, icon: Copy, run: holdThem(false) },
+      ...(mayWrite ? [move] : []),
+      ...(mayRemove ? [removal] : []),
+    ];
   };
-  return { goesToTrash, remove };
 }
 
 export function useFolderChanges(
@@ -85,50 +71,38 @@ export function useFolderChanges(
 ): FolderChanges {
   const { selection, wanted } = choice;
   const { changes } = useExplorerOf(spot.deviceId);
-  const { goesToTrash, remove } = useRemoval(spot, place, selection.clear);
-  const mayWrite = changes !== undefined && canWrite && place.can.includes('write');
-  const mayRemove = mayWrite || (changes !== undefined && place.kind === 'trash');
-  const removal = {
-    name: 'delete',
-    label: goesToTrash ? t`Move to the trash` : t`Delete`,
-    icon: Trash2,
-    danger: true,
-  } as const;
-  const actions: readonly MenuItem[] = [
-    {
-      ...removal,
-      run: () =>
-        void remove({
-          wanted: wanted(),
-          count: selection.count,
-          name: selection.count === 1 ? selection.ids[0] : undefined,
-        }),
-    },
-  ];
-  const menuOf = (entry: Entry): readonly MenuItem[] => {
-    const { name } = entry;
+  const mayChange = changes !== undefined;
+  const mayWrite = mayChange && canWrite && place.can.includes('write');
+  const mayRemove = mayWrite || (mayChange && place.kind === 'trash');
+  const actionsOn = useActionsOn(spot, place, { mayWrite, mayRemove });
+
+  const allChosen = () => {
+    const { count, ids } = selection;
+    const ones = wanted();
+    return ones && { wanted: ones, count, name: count === 1 ? ids[0] : undefined };
+  };
+  const menuOf = ({ name }: Entry): readonly MenuItem[] => {
     const { deviceId, placeId, path } = spot;
     const own = { placeId, path: joined(path, name) };
+    const one = () => ({ wanted: { items: [own] }, count: 1, name });
     const rename = {
       name: 'rename',
       label: t`Rename`,
       icon: Pencil,
       run: () => void openSheet('entry-name-sheet', { at: { deviceId, ...own }, name }),
     };
-    return [
-      ...(mayWrite ? [rename] : []),
-      {
-        name: 'choose',
-        label: t`Select`,
-        icon: ListChecks,
-        run: () => selection.choose([name]),
-      },
-      { ...removal, run: () => void remove({ wanted: { items: [own] }, count: 1, name }) },
-    ];
+    const choose = {
+      name: 'choose',
+      label: t`Select`,
+      icon: ListChecks,
+      run: () => selection.choose([name]),
+    };
+    return [choose, ...(mayWrite ? [rename] : []), ...actionsOn(one, () => undefined)];
   };
   return {
     makeFolder: mayWrite ? () => void openSheet('entry-name-sheet', { at: spot }) : undefined,
-    actions,
-    menuOf: mayRemove ? menuOf : () => [],
+    mayPaste: mayWrite && place.kind !== 'trash',
+    actions: actionsOn(allChosen, selection.clear),
+    menuOf: mayChange ? menuOf : () => [],
   };
 }

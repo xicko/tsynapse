@@ -38,16 +38,25 @@ export type ChosenEntries =
       };
     };
 
-export type NewJob = ChosenEntries & {
-  readonly deviceId: string;
-  readonly kind: 'trash' | 'delete';
+export type JobWish = ChosenEntries & {
+  readonly kind: 'copy' | 'move' | 'trash' | 'delete';
+  readonly to?: Spot;
+  readonly whenThere?: 'ask' | 'both';
 };
+
+export type NewJob = JobWish & { readonly deviceId: string };
+
+export type JobQuestion = NonNullable<Job['question']>;
+export type WhenThere = 'skip' | 'replace' | 'both';
+export type JobAnswer = { readonly whenThere: WhenThere; readonly forAll: boolean };
 
 export type Changes = {
   readonly makeFolder: (at: Spot, name: string) => Promise<Entry>;
   readonly rename: (at: Spot, name: string) => Promise<Entry>;
   readonly start: (job: NewJob) => Promise<Job>;
   readonly jobs: (deviceId: string, signal: AbortSignal) => Promise<readonly Job[]>;
+  readonly answer: (deviceId: string, jobId: string, answer: JobAnswer) => Promise<unknown>;
+  readonly stop: (deviceId: string, jobId: string) => Promise<unknown>;
   readonly undo: (deviceId: string, jobId: string) => Promise<Job>;
 };
 

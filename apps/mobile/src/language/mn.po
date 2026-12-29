@@ -28,6 +28,12 @@ msgstr "“{name}” бүх файлтайгаа хабаас устана. Ал
 msgid "\"{name}\" is deleted from the hub for every device."
 msgstr "“{name}” хабаас устана. Аль ч төхөөрөмжөөс хандах боломжгүй болно."
 
+#: apps/mobile/src/features/explorer/job-line.tsx
+#: apps/mobile/src/features/explorer/job-watch.tsx
+#, fuzzy
+msgid "“{name}” is there already"
+msgstr "“{name}” аль хэдийн байна"
+
 #: apps/mobile/src/features/notifications/answer-area.tsx
 msgid "“{title}” pressed on {place}"
 msgstr "{place} дээр “{title}”-г дарсан"
@@ -638,6 +644,11 @@ msgstr "{count, plural, one {# олдсон} other {# олдсон}}"
 msgid "{count, plural, one {# helper works} other {# helpers work}}"
 msgstr "{count, plural, one {# туслах ажиллаж байна} other {# туслах ажиллаж байна}}"
 
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "{count, plural, one {# item} other {# items}}"
+msgstr "{count, plural, one {# зүйл} other {# зүйл}}"
+
 #: apps/mobile/src/navigation/use-notices.ts
 msgid "{count, plural, one {# job fails} other {# jobs fail}}"
 msgstr "{count, plural, one {# ажил амжилтгүй байна} other {# ажил амжилтгүй байна}}"
@@ -734,7 +745,7 @@ msgstr "{count, plural, one {# компьютерийг харсан} other {# �
 msgid "{count, plural, one {Delete # file?} other {Delete # files?}}"
 msgstr "{count, plural, one {# файл устгах уу?} other {# файл устгах уу?}}"
 
-#: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-removal.ts
 #, fuzzy
 msgid "{count, plural, one {Delete # item?} other {Delete # items?}}"
 msgstr "{count, plural, one {# зүйлийг устгах уу?} other {# зүйлийг устгах уу?}}"
@@ -995,6 +1006,11 @@ msgstr "{displayName} дээрх дохиог зогсоож чадсангүй"
 msgid "{does}, because {why}"
 msgstr "{does}: {why}"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{done} of {all}"
+msgstr "{done} / {all}"
+
 #: apps/mobile/src/releases/minutes-on-screen.ts
 msgid "{done} of {needed} minutes"
 msgstr "{done} / {needed} минут"
@@ -1006,6 +1022,11 @@ msgstr "{done} / {size}"
 #: apps/mobile/src/features/agents/tasks/task-words.ts
 msgid "{done} of {total} done"
 msgstr "{done}/{total}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{doneFiles} of {files} files"
+msgstr "{doneFiles} / {files} файл"
 
 #: apps/mobile/src/features/remote/device-input.ts
 msgid "{dropped, plural, one {(# more was not sent)} other {(# more were not sent)}}"
@@ -1222,6 +1243,11 @@ msgstr "{inUseNow}, мессеж дээр дарж нээнэ"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 #, fuzzy
+msgid "{itemCount, plural, one {# item copied} other {# items copied}}"
+msgstr "{itemCount, plural, one {# зүйл хууллаа} other {# зүйл хууллаа}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
 msgid "{itemCount, plural, one {# item deleted} other {# items deleted}}"
 msgstr "{itemCount, plural, one {# зүйлийг устгалаа} other {# зүйлийг устгалаа}}"
 
@@ -1234,6 +1260,31 @@ msgstr "{itemCount, plural, one {# зүйлийг буцаалаа} other {# з�
 #, fuzzy
 msgid "{itemCount, plural, one {# item is in the trash} other {# items are in the trash}}"
 msgstr "{itemCount, plural, one {# зүйлийг хогийн саванд хийлээ} other {# зүйлийг хогийн саванд хийлээ}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {# item moved} other {# items moved}}"
+msgstr "{itemCount, plural, one {# зүйл зөөлөө} other {# зүйл зөөлөө}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {Copying # item} other {Copying # items}}"
+msgstr "{itemCount, plural, one {# зүйл хуулж байна} other {# зүйл хуулж байна}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {Deleting # item} other {Deleting # items}}"
+msgstr "{itemCount, plural, one {# зүйл устгаж байна} other {# зүйл устгаж байна}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {Moving # item} other {Moving # items}}"
+msgstr "{itemCount, plural, one {# зүйл зөөж байна} other {# зүйл зөөж байна}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{itemCount, plural, one {Working on # item} other {Working on # items}}"
+msgstr "{itemCount, plural, one {# зүйл дээр ажиллаж байна} other {# зүйл дээр ажиллаж байна}}"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "{job} fails"
@@ -1814,6 +1865,11 @@ msgstr "{open} {old}."
 msgid "{others} and {last}"
 msgstr "{others} болон {last}"
 
+#: apps/mobile/src/features/explorer/job-line.tsx
+#, fuzzy
+msgid "{others} more after this"
+msgstr "Үүний дараа {others}"
+
 #: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 msgid "{over, plural, one {The next backup deletes the oldest one. This cannot be undone.} other {The next backup deletes the # oldest ones. This cannot be undone.}}"
 msgstr "{over, plural, one {Хамгийн хуучин нь дараагийн нөөцлөлтөөр бүрмөсөн устана.} other {Хамгийн хуучин # нь дараагийн нөөцлөлтөөр бүрмөсөн устана.}}"
@@ -1911,6 +1967,11 @@ msgstr "“{problemAfterWhen}” гэсэн асуудал гарахад"
 #, fuzzy
 msgid "{problemCount, plural, one {# item stayed where it was} other {# items stayed where they were}}"
 msgstr "{problemCount, plural, one {# зүйл байрандаа үлдлээ} other {# зүйл байрандаа үлдлээ}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "{problemCount, plural, one {# item was not copied} other {# items were not copied}}"
+msgstr "{problemCount, plural, one {# зүйл хуулагдсангүй} other {# зүйл хуулагдсангүй}}"
 
 #: apps/mobile/src/features/devices/running/end-program.ts
 msgid "{processes, plural, one {All # of its processes end.} other {All # of its processes end.}}"
@@ -3852,6 +3913,11 @@ msgstr "Ирсэн"
 msgid "Arrived on {name}. It was sent directly."
 msgstr "{name} дээр шууд очлоо."
 
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "Arrives"
+msgstr "Ирж байгаа"
+
 #: apps/mobile/src/features/remote/quick-actions.ts
 msgid "Arrow down"
 msgstr "Доош сум"
@@ -4559,6 +4625,7 @@ msgstr "Зөвхөн унших боломжтой"
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/connect/use-hub-change.tsx
 #: apps/mobile/src/features/devices/waking/waking-note.tsx
+#: apps/mobile/src/features/explorer/paste-line.tsx
 #: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/features/panel/panel-question.tsx
 #: apps/mobile/src/features/tags/write-sticker.tsx
@@ -4869,6 +4936,12 @@ msgstr "Шалгалтууд"
 #: apps/mobile/src/characters/characters.ts
 msgid "Chinchilla"
 msgstr "Чинчилла"
+
+#: apps/mobile/src/features/explorer/job-line.tsx
+#: apps/mobile/src/features/explorer/job-watch.tsx
+#, fuzzy
+msgid "Choose"
+msgstr "Сонгох"
 
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 msgid "Choose \"All conversations can bubble\" and come back."
@@ -5849,6 +5922,7 @@ msgstr "Мессежийг хуулна"
 #: apps/mobile/src/features/clipboard/picture-row.tsx
 #: apps/mobile/src/features/clipboard/pin-row.tsx
 #: apps/mobile/src/features/devices/device-facts-tab.tsx
+#: apps/mobile/src/features/explorer/use-changes.ts
 #: apps/mobile/src/features/jobs/run-output.tsx
 #: apps/mobile/src/features/notes/note-menu.ts
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
@@ -5883,6 +5957,11 @@ msgstr "Command хуулах"
 #: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
 msgid "Copy document"
 msgstr "Баримтыг хуулах"
+
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "Copy here"
+msgstr "Энд хуулах"
 
 #: apps/mobile/src/features/devices/device-now.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
@@ -6621,9 +6700,10 @@ msgstr "Жагсаалтыг бичиж чадсангүй"
 msgid "Count from"
 msgstr "Тоолж эхлэх өдөр"
 
-#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
-msgid "Counts from now on. When it is used up, the agent stops until you send a message."
-msgstr "Одооноос тоолно. Дуусмагц агент зогсож, таныг мессеж илгээхэд үргэлжилнэ."
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Counting…"
+msgstr "Тоолж байна…"
 
 #: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
 msgid "Crates that Cargo downloaded"
@@ -6760,6 +6840,7 @@ msgstr "Үндсэн модель"
 #: apps/mobile/src/features/clipboard/picture-row.tsx
 #: apps/mobile/src/features/clipboard/search-row.tsx
 #: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-removal.ts
 #: apps/mobile/src/features/files/entry-actions.tsx
 #: apps/mobile/src/features/files/use-chosen-entries.ts
 #: apps/mobile/src/features/files/use-entry-menu.ts
@@ -6779,7 +6860,7 @@ msgstr "Үндсэн модель"
 msgid "Delete"
 msgstr "Устгах"
 
-#: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-removal.ts
 #, fuzzy
 msgid "Delete “{name}”?"
 msgstr "“{name}”-г устгах уу?"
@@ -8205,6 +8286,11 @@ msgstr "Эхлэх"
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 msgid "from {device}"
 msgstr "{device} дээрээс"
+
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "From {folderName}"
+msgstr "{folderName} фолдероос"
 
 #: packages/ui/src/dates/parts/choose-span.tsx
 msgid "From {from}"
@@ -9716,6 +9802,11 @@ msgstr "Үүнийг хадгалаагүй байна."
 msgid "It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes."
 msgstr "Хуваалцаагүй. Үүнийг илгээж болно. Жагсаалтад харагдахгүй бөгөөд 10 минутын дараа хабаас устана."
 
+#: apps/mobile/src/features/explorer/job-line.tsx
+#, fuzzy
+msgid "It was not stopped"
+msgstr "Зогссонгүй"
+
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
 #: apps/mobile/src/features/agents/pulls/pull-repair.ts
 msgid "It was not turned on"
@@ -9966,6 +10057,11 @@ msgstr "дөнгөж сая"
 #: apps/mobile/src/features/agents/sessions/waiting-messages.tsx
 msgid "Keep as draft"
 msgstr "Ноорогт үлдээх"
+
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "Keep both"
+msgstr "Хоёуланг нь үлдээх"
 
 #: apps/mobile/src/features/settings/backups/copies-question.tsx
 msgid "Keep copies"
@@ -10787,7 +10883,7 @@ msgstr "{name}-г харах"
 msgid "Look at Bubbles in the notification settings of tsynapse."
 msgstr "tsynapse-ийн мэдэгдлийн тохиргооноос Бөмбөлгийг шалгана уу."
 
-#: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-start-job.ts
 #, fuzzy
 msgid "Look at it, then select again."
 msgstr "Дахин хараад, дахин сонгоно уу."
@@ -11368,6 +11464,11 @@ msgstr "Нэмэх: {label}"
 msgid "Most used first, sorted while you are away."
 msgstr "Хамгийн их ашигладаг нь эхэнд гарна. Таныг байхгүй үед эрэмбэлнэ."
 
+#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Move"
+msgstr "Зөөх"
+
 #: apps/mobile/src/navigation/tab-order-sheet.tsx
 msgid "Move {title} back"
 msgstr "{title}: ухраах"
@@ -11375,6 +11476,11 @@ msgstr "{title}: ухраах"
 #: apps/mobile/src/navigation/tab-order-sheet.tsx
 msgid "Move {title} forward"
 msgstr "{title}: урагшлуулах"
+
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "Move here"
+msgstr "Энд зөөх"
 
 #: apps/mobile/src/features/agents/projects/move-session-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
@@ -12736,6 +12842,11 @@ msgstr "Юу ч ирээгүй"
 msgid "Nothing blocks it now, so it happens in a moment."
 msgstr "Одоо саад болох зүйл алга тул удахгүй хийгдэнэ."
 
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "Nothing can be put here"
+msgstr "Энд юу ч хийх боломжгүй"
+
 #: apps/mobile/src/features/devices/power/power-words.ts
 msgid "Nothing can wake it: no card is known"
 msgstr "Асаах боломжгүй: сүлжээний карт нь тодорхойгүй"
@@ -12925,7 +13036,11 @@ msgid "Nothing was changed."
 msgstr "Юу ч өөрчлөгдөөгүй."
 
 #: apps/mobile/src/features/explorer/job-words.ts
-#: apps/mobile/src/features/explorer/use-changes.ts
+#, fuzzy
+msgid "Nothing was copied"
+msgstr "Юу ч хуулагдсангүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
 #, fuzzy
 msgid "Nothing was deleted"
 msgstr "Юу ч устсангүй"
@@ -12937,6 +13052,11 @@ msgstr "{name} дээр юу ч хийгээгүй"
 #: apps/mobile/src/features/security/audit-log-screen.tsx
 msgid "Nothing was done yet"
 msgstr "Одоогоор юу ч хийгээгүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Nothing was moved"
+msgstr "Юу ч зөөгдсөнгүй"
 
 #: apps/mobile/src/features/agents/voice/dictation.ts
 msgid "Nothing was recorded"
@@ -13436,9 +13556,10 @@ msgstr "“{0}” зөвхөн од тэмдэгтэй учраас хадгал
 msgid "Only this app"
 msgstr "Зөвхөн энэ апп"
 
-#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
-msgid "Only this kind of notification from {appName}. Its others still come."
-msgstr "{appName} аппын зөвхөн энэ төрлийн мэдэгдэл. Бусад нь ирсээр байна."
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "Only to a folder on {host}"
+msgstr "Зөвхөн {host} дээрх фолдерт"
 
 #: apps/mobile/src/features/rules/rule-trial.tsx
 msgid "Only tried. Nothing was done."
@@ -15224,7 +15345,8 @@ msgstr "Автоматаар засах"
 msgid "Repeat"
 msgstr "Давтах"
 
-#: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
 msgid "Replace"
 msgstr "Солих"
 
@@ -16714,6 +16836,11 @@ msgstr "Ур чадвар ба MCP сервер"
 msgid "Skills in the folder .claude/skills of this computer appear here."
 msgstr "Энэ компьютерийн .claude/skills фолдер доторх ур чадвар энд гарна."
 
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "Skip"
+msgstr "Алгасах"
+
 #: apps/mobile/src/features/later/when-off-choice.tsx
 msgid "Skip it when the computer is off"
 msgstr "Компьютер унтраалттай бол алгасах"
@@ -17171,6 +17298,7 @@ msgstr "Нээлттэй байгаа"
 
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/folders/folder-card.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 #: apps/mobile/src/features/jobs/run-output.tsx
@@ -17333,6 +17461,7 @@ msgstr "Root ашиглахаа болих уу?"
 #: apps/mobile/src/features/agents/live/use-work.ts
 #: apps/mobile/src/features/agents/session-state.tsx
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
+#: apps/mobile/src/features/explorer/job-words.ts
 msgid "Stopped"
 msgstr "Зогссон"
 
@@ -17917,6 +18046,11 @@ msgstr "хариу"
 #: apps/mobile/src/features/agents/publish/publish-sheet.tsx
 msgid "The answer comes in the session."
 msgstr "Хариу нь session дотор ирнэ."
+
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "The answer did not arrive"
+msgstr "Хариу хүрсэнгүй"
 
 #: apps/mobile/src/features/notifications/answer-area.tsx
 msgid "The app {app} gets it on {place}. What it does there cannot be undone here."
@@ -18877,6 +19011,11 @@ msgstr "Хэд хэдэн компьютер дээр ижил файлууд"
 msgid "The same folder, {0}, with the files as they are now."
 msgstr "Яг энэ фолдер, {0}, одоогийн файлуудтайгаа."
 
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "The same for all others"
+msgstr "Бусад бүгдэд нь мөн адил"
+
 #: apps/mobile/src/features/remote/screen/screen-pane.tsx
 msgid "The screen of {phone}"
 msgstr "{phone}-ийн дэлгэц"
@@ -19282,6 +19421,11 @@ msgstr "Буцаах зүйл алга"
 msgid "There may be more. Another word narrows it down."
 msgstr "Дахиад байж магадгүй. Өөр нэг үг нэмбэл цөөрнө."
 
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "There now"
+msgstr "Одоо байгаа"
+
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 msgid "There was more than the computer could check."
 msgstr "Тоо нь компьютерийн шалгаж чадах хэмжээнээс хэтэрсэн байна."
@@ -19401,7 +19545,7 @@ msgid "This browser"
 msgstr "Энэ хөтөч"
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
-#: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-removal.ts
 msgid "This cannot be undone."
 msgstr "Үүнийг буцаах боломжгүй."
 
@@ -19604,11 +19748,7 @@ msgstr "Энэ файл алга болсон"
 msgid "This file was changed or deleted since you chose it."
 msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
 
-#: apps/mobile/src/features/explorer/troubles.ts
-msgid "This folder cannot be opened"
-msgstr "Энэ фолдерыг нээх боломжгүй"
-
-#: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-start-job.ts
 #, fuzzy
 msgid "This folder has changed"
 msgstr "Энэ фолдер өөрчлөгдсөн байна"
@@ -19747,6 +19887,11 @@ msgstr "Энэ модельд Автомат горим алга."
 msgid "This name is taken here."
 msgstr "Ийм нэр энд аль хэдийн байна."
 
+#: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
+msgid "This name is there already"
+msgstr "Ийм нэр аль хэдийн байна"
+
 #: apps/mobile/src/features/files/upload-sheet.tsx
 msgid "This needs {needed}, and the hub has {free} free."
 msgstr "Үүнд {needed} хэрэгтэй, хабад {free} сул байна."
@@ -19846,7 +19991,7 @@ msgstr "Энэ утас холболтгүй байна."
 msgid "This picture cannot be read here. Save it as JPEG or PNG and add that."
 msgstr "Энэ зургийг энд уншиж чадахгүй. JPEG эсвэл PNG болгон хадгалаад нэмнэ үү."
 
-#: apps/mobile/src/features/explorer/use-changes.ts
+#: apps/mobile/src/features/explorer/use-removal.ts
 #, fuzzy
 msgid "This place has no trash, so this cannot be undone."
 msgstr "Энэ байршилд хогийн сав байхгүй тул буцаах боломжгүй."
@@ -20097,6 +20242,11 @@ msgstr "Харахын тулд сервер бүрийг нэг удаа эхл
 #: apps/mobile/src/releases/update-texts.ts
 msgid "To move once: save what you need, uninstall this app, and get the new one in your browser under Settings, This browser."
 msgstr "Шинэ апп руу нэг удаа шилжихийн тулд хэрэгтэй зүйлээ хадгалаад энэ аппыг устгана уу. Дараа нь хөтчөөрөө Тохиргоо, Энэ хөтөч дотроос шинэ аппыг авна уу."
+
+#: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
+msgid "To move, open another folder"
+msgstr "Зөөхийн тулд өөр фолдер нээнэ үү"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
 msgid "to review"
@@ -21408,6 +21558,11 @@ msgstr "Нэвтрэхийг хүлээж байна"
 msgid "waits for a review"
 msgstr "хяналт хүлээж байна"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "Waits for its turn"
+msgstr "Ээлжээ хүлээж байна"
+
 #: apps/mobile/src/changes/switch-state.ts
 #: apps/mobile/src/features/devices/config-choice.tsx
 #: apps/mobile/src/features/devices/new-sessions-choice.tsx
@@ -21434,6 +21589,7 @@ msgstr "Таныг хүлээж байна"
 
 #: apps/mobile/src/features/agents/session-state.tsx
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
+#: apps/mobile/src/features/explorer/job-words.ts
 msgid "Waits for your answer"
 msgstr "Таны хариуг хүлээж байна"
 
@@ -22152,9 +22308,10 @@ msgstr "Хэрэгслүүдийн буцаасан үр дүн"
 msgid "What uses the space"
 msgstr "Юу зай эзэлж байна"
 
-#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
-msgid "What was said since then stays readable."
-msgstr "Дараах яриаг уншиж болно."
+#: apps/mobile/src/features/explorer/job-words.ts
+#, fuzzy
+msgid "What was finished stays."
+msgstr "Хийж дууссан нь хэвээр үлдэнэ."
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What you allowed in the settings of the agent on that computer runs without asking, but not when it may only read."

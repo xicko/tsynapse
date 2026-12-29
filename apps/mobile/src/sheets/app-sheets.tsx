@@ -15,6 +15,7 @@ import { PlaceSheet } from '@/features/devices/place-sheet';
 import { PresenceSheet } from '@/features/devices/presence-sheet';
 import { EntryNameSheet } from '@/features/explorer/entry-name-sheet';
 import { EntrySheet } from '@/features/explorer/entry-sheet';
+import { TakenNameSheet } from '@/features/explorer/taken-name-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { FoundFileSheet } from '@/features/files/search/found-file-sheet';
 import { GroupSheet } from '@/features/files/group-sheet';
@@ -88,6 +89,7 @@ export const sheets = {
   'explained-sheet': ExplainedSheet,
   'entry-name-sheet': EntryNameSheet,
   'entry-sheet': EntrySheet,
+  'taken-name-sheet': TakenNameSheet,
   'file-sheet': FileSheet,
   'folder-sheet': FolderSheet,
   'fork-sheet': ForkSheet,

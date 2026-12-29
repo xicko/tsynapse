@@ -175,7 +175,7 @@ function HubPages() {
       <Stack.Screen
         name="storage/browse"
         dangerouslySingular={folderIdOf}
-        options={{ title: t`Files`, headerLeft: BackToPlaces }}
+        options={{ ...page(t`Files`), headerLeft: BackToPlaces }}
       />
       <Stack.Screen
         name="notifications/blocked"

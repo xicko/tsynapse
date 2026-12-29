@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { ExplorerEntry, ExplorerJob, ExplorerPlace } from '@tsynapse/api';
+import type { ExplorerEntry, ExplorerPlace } from '@tsynapse/api';
 
 import { installFakeHub, json, problem, type FakeRequest } from '@/testing/fake-hub';
 import { phone, resetPhone } from '@/testing/fake-phone';
@@ -37,6 +37,7 @@ beforeEach(() => {
   hub.answer('get', '/devices', { items: [] });
   hub.answer('get', '/nodes', { items: [] });
   hub.answer('get', '/agent-approvals', { items: [] });
+  hub.answer('get', '/explorer/jobs', { items: [] });
   hub.answer('get', '/explorer/places', { items: [home] });
 });
 
@@ -178,113 +179,4 @@ test('a file shows its details', async () => {
   await press(/^plan\.pdf/);
   expect(await screen.findByText('/home/someone')).toBeOnTheScreen();
   expect(await row('Copy path')).toBeOnTheScreen();
-});
-
-const jobOf = (more: Partial<ExplorerJob> = {}): ExplorerJob => ({
-  id: 'job-1',
-  deviceId: 'laptop',
-  kind: 'trash',
-  state: 'running',
-  names: ['old.txt'],
-  itemCount: 1,
-  doneFiles: 0,
-  doneBytes: 0,
-  problems: [],
-  problemCount: 0,
-  canUndo: false,
-  startedAt: '2026-01-01T00:00:00Z',
-  ...more,
-});
-
-const chosen = (name: string | RegExp) => screen.findByRole('checkbox', { name });
-const bodies = (path: string) =>
-  hub.requests
-    .filter((sent) => sent.method === 'POST' && sent.path === path)
-    .map(({ body }) => body);
-
-async function choose(name: string) {
-  fireEvent(await row(new RegExp(`^${name}`)), 'longPress');
-  await press('Select');
-}
-
-test('what goes to the trash can be brought back', async () => {
-  const withTrash: ExplorerPlace = { ...home, can: ['write', 'trash'] };
-  hub.answer('get', '/explorer/places', { items: [withTrash] });
-  offerFolders({ '': [file('old.txt'), file('new.txt')] });
-  hub.answer('post', '/explorer/jobs', jobOf());
-  hub.answer('get', '/explorer/jobs', { items: [jobOf({ state: 'done', canUndo: true })] });
-  const back = jobOf({ id: 'job-2', state: 'done' });
-  hub.answer('post', '/explorer/jobs/{jobId}/undo', back);
-  await openApp(hub, pageOf());
-  await choose('old.txt');
-  fireEvent.press(await chosen(/^new\.txt/));
-  expect(await screen.findByText('2 selected')).toBeOnTheScreen();
-  offerFolders({ '': [] });
-  await press('Move to the trash');
-  expect(await screen.findByText('1 item is in the trash')).toBeOnTheScreen();
-  expect(bodies('/explorer/jobs')).toMatchObject([
-    { kind: 'trash', items: [{ path: 'old.txt' }, { path: 'new.txt' }] },
-  ]);
-  expect(await screen.findByText('This folder is empty')).toBeOnTheScreen();
-
-  await press('Undo');
-  expect(await screen.findByText('1 item is back')).toBeOnTheScreen();
-});
-
-test('without a trash it asks, and a long folder goes as a whole but for some', async () => {
-  hub.answer('get', '/explorer/entries', {
-    items: [file('a.txt'), file('b.txt')],
-    total: 9_000,
-    nextCursor: 'more',
-    mark: 'as-it-is',
-    canWrite: true,
-  });
-  hub.answer('post', '/explorer/jobs', jobOf({ kind: 'delete', state: 'failed', problemCount: 1 }));
-  await openApp(hub, pageOf());
-  await choose('a.txt');
-  await press('Select all');
-  fireEvent.press(await chosen(/^b\.txt/));
-  expect(await screen.findByText('8999 selected')).toBeOnTheScreen();
-  await press('Delete');
-  expect(await screen.findByText('Delete 8,999 items?')).toBeOnTheScreen();
-  expect(bodies('/explorer/jobs')).toHaveLength(0);
-  const answers = screen.getAllByRole('button', { name: 'Delete' });
-  const sure = answers.at(-1);
-  if (sure) fireEvent.press(sure);
-  expect(await screen.findByText('Nothing was deleted')).toBeOnTheScreen();
-  expect(bodies('/explorer/jobs')).toMatchObject([
-    { kind: 'delete', allIn: { placeId: 'home', path: '', except: ['b.txt'], mark: 'as-it-is' } },
-  ]);
-});
-
-test('a name that is taken is told at the field', async () => {
-  offerFolders({ '': [file('a.txt')] });
-  hub.fail('post', '/explorer/renames', 409, {
-    type: 'urn:tsynapse:explorer:exists',
-    detail: 'the name is taken',
-  });
-  await openApp(hub, pageOf());
-  fireEvent(await row(/^a\.txt/), 'longPress');
-  await press('Rename');
-  const field = await screen.findByLabelText('Name');
-  fireEvent.changeText(field, 'b.txt');
-  await press('Save');
-  expect(await screen.findByText('This name is taken here.')).toBeOnTheScreen();
-  hub.answer('post', '/explorer/renames', file('b.txt'));
-  await press('Save');
-  expect(await screen.findByText('Renamed')).toBeOnTheScreen();
-  expect(bodies('/explorer/renames').at(-1)).toMatchObject({
-    at: { path: 'a.txt' },
-    name: 'b.txt',
-  });
-});
-
-test('a folder that may only be read offers no change', async () => {
-  hub.answer('get', '/explorer/places', { items: [{ ...home, can: [] }] });
-  offerFolders({ '': [file('a.txt')] });
-  await openApp(hub, pageOf());
-  fireEvent(await row(/^a\.txt/), 'longPress');
-  expect(await row('Details')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Select' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull();
 });

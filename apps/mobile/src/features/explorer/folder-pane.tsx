@@ -13,6 +13,8 @@ import { useFolder, usePlaces } from './explorer-queries';
 import { FolderBar, FolderPath } from './folder-head';
 import { FolderList } from './folder-list';
 import { useFolderLookStore } from './folder-look';
+import { JobLine } from './job-line';
+import { PasteLine } from './paste-line';
 import { openAllFilesAccess } from './phone-provider';
 import type { Place } from './provider';
 import { here as thisPhone, type Spot } from './spot';
@@ -94,6 +96,8 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
           onOpen={onOpen}
         />
       )}
+      <JobLine deviceId={spot.deviceId} />
+      <PasteLine spot={spot} mayPaste={changes.mayPaste && !trouble} />
     </YStack>
   );
 }

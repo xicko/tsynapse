@@ -9,6 +9,7 @@ import { useHub } from '@/hub/hub-session';
 import { withRows } from '@/queries/with-data';
 
 import { explorerOfHub } from './hub-provider';
+import { hasEnded } from './job-words';
 import { explorerOfPhone } from './phone-provider';
 import type { Entry, Explorer, FolderPage, FolderWish } from './provider';
 import { here, type Spot } from './spot';
@@ -91,6 +92,21 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
     folder: data,
     hasMore: hasNextPage,
   };
+}
+
+const whileItRuns = 1_000;
+const freshFor = 10_000;
+
+export function useJobs(deviceId: string) {
+  const { changes } = useExplorerOf(deviceId);
+  return useQuery({
+    queryKey: explorerKeys.jobs(deviceId),
+    queryFn: ({ signal }) => changes?.jobs(deviceId, signal) ?? [],
+    staleTime: freshFor,
+    refetchInterval: ({ state }) =>
+      !state.error && state.data?.some((job) => !hasEnded(job)) ? whileItRuns : false,
+    enabled: changes !== undefined,
+  });
 }
 
 export function useEntry(spot: Spot) {

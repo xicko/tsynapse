@@ -33,6 +33,14 @@ export const explorerOfHub = (api: Api): Explorer => ({
       const query = { deviceId };
       return (await unwrap(api.GET('/explorer/jobs', { params: { query }, signal }))).items;
     },
+    answer: (deviceId, jobId, body) => {
+      const params = { query: { deviceId }, path: { jobId } };
+      return api.POST('/explorer/jobs/{jobId}/answers', { params, body });
+    },
+    stop: (deviceId, jobId) => {
+      const params = { query: { deviceId }, path: { jobId } };
+      return api.DELETE('/explorer/jobs/{jobId}', { params });
+    },
     undo: (deviceId, jobId) => {
       const params = { query: { deviceId }, path: { jobId } };
       return unwrap(api.POST('/explorer/jobs/{jobId}/undo', { params }));
