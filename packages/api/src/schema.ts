@@ -7421,6 +7421,8 @@ export interface components {
       readonly outdated?: boolean;
     };
     readonly ComputerVitals: {
+      /** @description Its graphics cards. They are read only while somebody looks, at most every 15 seconds */
+      readonly graphics?: readonly components['schemas']['GraphicsVitals'][];
       /** Format: date-time */
       readonly measuredAt: string;
       readonly memory?: components['schemas']['MemoryVitals'];
@@ -8225,6 +8227,19 @@ export interface components {
        * @enum {string}
        */
       readonly source: 'setting' | 'app';
+    };
+    readonly GraphicsVitals: {
+      /** @description The system turned it off because nothing needs it. It is not woken to read more */
+      readonly asleep?: boolean;
+      /** @description Its own memory. Missing when it has none or its driver does not say it */
+      readonly memory?: components['schemas']['MemoryVitals'];
+      /** @description As its maker calls it, or only the maker */
+      readonly name: string;
+      /**
+       * Format: double
+       * @description How busy it is. Missing when its driver does not say it
+       */
+      readonly percent?: number;
     };
     readonly GroupMembership: {
       /**
@@ -11160,6 +11175,7 @@ export type FoundFile = components['schemas']['FoundFile'];
 export type GitHubChangesInputBody = components['schemas']['GitHubChangesInputBody'];
 export type GiveAppInputBody = components['schemas']['GiveAppInputBody'];
 export type GivenTrust = components['schemas']['GivenTrust'];
+export type GraphicsVitals = components['schemas']['GraphicsVitals'];
 export type GroupMembership = components['schemas']['GroupMembership'];
 export type HeavyWork = components['schemas']['HeavyWork'];
 export type HeldLimit = components['schemas']['HeldLimit'];

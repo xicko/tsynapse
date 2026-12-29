@@ -65,6 +65,8 @@ The app detects fast drops in it: 10 points or more within an hour, and at least
 
 The hub asks each connected node once a minute for CPU, memory, disk and temperature. The node returns counters since its start, so that the hub can calculate the average of any period. **Not available is never shown as zero.** Only the owner can read the values, because they show when somebody works there. In WSL and in a virtual machine they are those of that system.
 
+**Graphics cards are read only while somebody looks at the page,** and at most every 15 seconds, so that a card in a laptop can sleep in between. A card that the system turned off is shown as asleep, and nothing asks it for more, because that would wake it. On Linux the node asks `nvidia-smi` for cards of NVIDIA and reads the files of the driver for those of AMD. The driver of Intel tells an ordinary account nothing, so such a card is not available.
+
 On Linux the node only reads the temperature sensor of the CPU, because reading the one of a disk or a graphics card can keep it from sleeping. Many desktop computers with Windows have no readable temperature.
 
 **The history covers 7 days.** The state is stored once a minute and read in intervals, each with the average of its minutes. The free disk space is stored when a computer reports it: once an hour, and within 5 minutes after a change of one percent or when little is left. A longer gap means that the computer was off or offline.

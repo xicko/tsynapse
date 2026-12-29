@@ -70,9 +70,40 @@ test('what a computer cannot measure is not zero', async () => {
   });
   await openComputer();
   expect(await screen.findByText('23%')).toBeOnTheScreen();
-  expect(screen.getAllByText('Not available')).toHaveLength(4);
+  expect(screen.getAllByText('Not available')).toHaveLength(5);
   expect(screen.getByRole('button', { name: /^Processor/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Temperature/ })).not.toBeOnTheScreen();
+});
+
+test.each([
+  {
+    of: 'one card',
+    graphics: [
+      {
+        name: 'Example 6',
+        percent: 41.3,
+        memory: { usedBytes: 2 * gibibyte, totalBytes: 8 * gibibyte },
+      },
+    ],
+    shown: '41%, 2 of 8 GB',
+    said: 'Example 6: 41%, 2 of 8 GB',
+  },
+  {
+    of: 'a card that sleeps',
+    graphics: [{ name: 'Example 6', asleep: true }],
+    shown: 'Asleep',
+    said: 'Example 6: Asleep',
+  },
+  {
+    of: 'two cards',
+    graphics: [{ name: 'Example 6', percent: 0 }, { name: 'Intel' }],
+    shown: 'Example 6: 0%\nIntel: Not available',
+    said: 'Example 6: 0%, Intel: Not available',
+  },
+])('the graphics of $of', async ({ graphics, shown, said }) => {
+  hub.answer('get', '/devices/{deviceId}/vitals', { ...everything, graphics });
+  await openComputer();
+  expect(await screen.findByLabelText(said)).toHaveTextContent(shown, { normalizer: String });
 });
 
 test('an older computer says why it has no numbers', async () => {

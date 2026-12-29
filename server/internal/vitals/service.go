@@ -99,7 +99,7 @@ func (s *Service) keep(ctx context.Context, minute time.Time) error {
 	group.SetLimit(askedAtOnce)
 	for place, nodeID := range linked {
 		group.Go(func() error {
-			answer, err := s.ask(ctx, nodeID)
+			answer, err := s.ask(ctx, nodeID, nodelink.VitalsRequest{})
 			if err == nil {
 				told[place] = &answer
 			}
@@ -163,10 +163,10 @@ func meanBytes(mean float64) *int64 {
 	return &whole
 }
 
-func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.Vitals, err error) {
+func (s *Service) ask(ctx context.Context, nodeID string, wish nodelink.VitalsRequest) (told nodelink.Vitals, err error) {
 	ctx, cancel := context.WithTimeout(ctx, askTimeout)
 	defer cancel()
-	err = s.nodes.Call(ctx, nodeID, nodelink.MethodVitals, struct{}{}, &told)
+	err = s.nodes.Call(ctx, nodeID, nodelink.MethodVitals, wish, &told)
 	return told, err
 }
 
@@ -174,7 +174,9 @@ func (s *Service) live(ctx context.Context, input *vitalsInput) (*core.Output[Co
 	if err := s.requireOwner(ctx, input.DeviceID, onlyOwner); err != nil {
 		return nil, err
 	}
-	asked := func(ctx context.Context) (nodelink.Vitals, error) { return s.ask(ctx, input.DeviceID) }
+	asked := func(ctx context.Context) (nodelink.Vitals, error) {
+		return s.ask(ctx, input.DeviceID, nodelink.VitalsRequest{Graphics: true})
+	}
 	read, err := s.computer(input.DeviceID).read(ctx, asked, s.now)
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return nil, core.Problem(http.StatusConflict, problemTooOld, "tsynapse on this computer is too old to measure")

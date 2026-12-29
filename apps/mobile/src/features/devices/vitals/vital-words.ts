@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { ComputerVitals } from '@tsynapse/api';
+import type { ComputerVitals, MemoryVitals } from '@tsynapse/api';
 
 import { percentShown } from '@/features/agents/load/load-words';
 import { formatSpeed } from '@/features/files/file-facts';
@@ -10,7 +10,7 @@ import type { VitalPart } from './vital-line';
 const second = 1_000;
 const gibibyte = 1024 ** 3;
 
-type Words = { readonly shown: string; readonly said?: string };
+export type Words = { readonly shown: string; readonly said?: string };
 
 export const notAvailable = t`Not available`;
 
@@ -19,14 +19,15 @@ function gibibytes(bytes: number): number {
   return Number(amount.toFixed(amount < 10 ? 1 : 0));
 }
 
+export function memoryShown({ usedBytes, totalBytes }: MemoryVitals): string {
+  return t`${{ gibibytes: gibibytes(usedBytes) }} of ${{ gibibytes2: gibibytes(totalBytes) }} GB`;
+}
+
 const wholeCelsius = (celsius: number) => `${Math.round(celsius)} °C`;
 
 export const wordsOf: Record<VitalPart, (vitals: ComputerVitals) => Words | undefined> = {
   processor: ({ processor }) => processor && { shown: percentShown(processor.percent) },
-  memory: ({ memory }) =>
-    memory && {
-      shown: t`${{ gibibytes: gibibytes(memory.usedBytes) }} of ${{ gibibytes2: gibibytes(memory.totalBytes) }} GB`,
-    },
+  memory: ({ memory }) => memory && { shown: memoryShown(memory) },
   temperature: ({ temperature }) => temperature && { shown: wholeCelsius(temperature.celsius) },
   network: ({ network }) => {
     if (!network) return undefined;

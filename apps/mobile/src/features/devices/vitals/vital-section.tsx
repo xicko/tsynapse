@@ -17,6 +17,7 @@ import type { Period } from '../history/periods';
 import { useIsOwn } from '../history/use-is-own';
 import { LargestPrograms } from '../running/largest-programs';
 
+import { graphicsOf } from './graphics-words';
 import { VitalChart } from './vital-chart';
 import { wasMeasured, type VitalPart } from './vital-line';
 import { isHidden, isTooOld, useVitalHistory, useVitals } from './vital-queries';
@@ -53,6 +54,7 @@ function Vitals({ device, isConnected }: VitalsProps) {
   const [period, setPeriod] = useState<Period>(isConnected ? 'day' : 'week');
   const allowsTerminals = useNode(deviceId)?.capabilities.includes('terminal');
   const title = isConnected ? now : before;
+  const graphics = vitals && graphicsOf(vitals);
   if (isHidden(error) || isHidden(problem)) return null;
   if (isTooOld(error)) {
     return (
@@ -94,6 +96,15 @@ function Vitals({ device, isConnected }: VitalsProps) {
           </VitalRow>
         );
       })}
+      {isConnected ? (
+        <VitalWords
+          icon="graphics"
+          label={t`Graphics`}
+          value={graphics?.shown ?? (vitals ? notAvailable : '')}
+          said={graphics?.said}
+          isKnown={graphics !== undefined}
+        />
+      ) : null}
       {isConnected ? (
         <VitalWords
           icon="since"

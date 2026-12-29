@@ -4,6 +4,10 @@ import "time"
 
 const MethodVitals = "node.vitals"
 
+type VitalsRequest struct {
+	Graphics bool `json:"graphics,omitempty"`
+}
+
 type Vitals struct {
 	CountedSince  time.Time          `json:"countedSince"`
 	AtMillis      int64              `json:"atMillis"`
@@ -12,6 +16,14 @@ type Vitals struct {
 	Memory        *MemoryVitals      `json:"memory,omitempty"`
 	Temperature   *TemperatureVitals `json:"temperature,omitempty"`
 	Network       *NetworkVitals     `json:"network,omitempty"`
+	Graphics      []GraphicsVitals   `json:"graphics,omitempty"`
+}
+
+type GraphicsVitals struct {
+	Name        string        `json:"name"`
+	Asleep      bool          `json:"asleep,omitempty"`
+	BusyPercent *float64      `json:"busyPercent,omitempty"`
+	Memory      *MemoryVitals `json:"memory,omitempty"`
 }
 
 type ProcessorVitals struct {

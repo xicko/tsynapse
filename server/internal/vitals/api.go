@@ -24,6 +24,14 @@ type ComputerVitals struct {
 	Memory        *MemoryVitals      `json:"memory,omitempty"`
 	Temperature   *TemperatureVitals `json:"temperature,omitempty"`
 	Network       *NetworkVitals     `json:"network,omitempty"`
+	Graphics      []GraphicsVitals   `json:"graphics,omitempty" nullable:"false" doc:"Its graphics cards. They are read only while somebody looks, at most every 15 seconds"`
+}
+
+type GraphicsVitals struct {
+	Name    string        `json:"name" doc:"As its maker calls it, or only the maker"`
+	Asleep  bool          `json:"asleep,omitempty" doc:"The system turned it off because nothing needs it. It is not woken to read more"`
+	Percent *float64      `json:"percent,omitempty" doc:"How busy it is. Missing when its driver does not say it"`
+	Memory  *MemoryVitals `json:"memory,omitempty" doc:"Its own memory. Missing when it has none or its driver does not say it"`
 }
 
 type ProcessorVitals struct {

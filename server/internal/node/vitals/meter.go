@@ -15,6 +15,7 @@ import (
 	"github.com/shirou/gopsutil/v4/sensors"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/node/graphics"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -24,6 +25,7 @@ type Meter struct {
 	uptime   func(ctx context.Context) (uint64, error)
 	counters func(ctx context.Context) ([]net.IOCountersStat, error)
 	heat     heat
+	graphics *graphics.Cards
 
 	logger *slog.Logger
 
@@ -40,12 +42,21 @@ func New(logger *slog.Logger) *Meter {
 		uptime:    host.UptimeWithContext,
 		counters:  countCards,
 		heat:      heat{ask: thermometer()},
+		graphics:  graphics.New(),
 		startedAt: time.Now(),
 	}
 }
 
-func (m *Meter) Answer(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-	return m.read(ctx), nil
+func (m *Meter) Answer(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var asked nodelink.VitalsRequest
+	if err := json.Unmarshal(body, &asked); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the question about the state of this computer is not valid")
+	}
+	read := m.read(ctx)
+	if asked.Graphics {
+		read.Graphics = m.graphics.Read(ctx)
+	}
+	return read, nil
 }
 
 func (m *Meter) read(ctx context.Context) nodelink.Vitals {

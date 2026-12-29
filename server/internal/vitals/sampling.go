@@ -74,6 +74,7 @@ func between(before, after nodelink.Vitals) ComputerVitals {
 			read.Temperature.LimitCelsius = &warm.LimitCelsius
 		}
 	}
+	read.Graphics = graphicsOf(after.Graphics)
 	if !canCompare(before, after) {
 		return read
 	}

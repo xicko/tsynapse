@@ -6602,6 +6602,13 @@
       "ComputerVitals": {
         "additionalProperties": false,
         "properties": {
+          "graphics": {
+            "description": "Its graphics cards. They are read only while somebody looks, at most every 15 seconds",
+            "items": {
+              "$ref": "#/components/schemas/GraphicsVitals"
+            },
+            "type": "array"
+          },
           "measuredAt": {
             "format": "date-time",
             "type": "string"
@@ -8590,6 +8597,32 @@
         "required": [
           "capability",
           "source"
+        ],
+        "type": "object"
+      },
+      "GraphicsVitals": {
+        "additionalProperties": false,
+        "properties": {
+          "asleep": {
+            "description": "The system turned it off because nothing needs it. It is not woken to read more",
+            "type": "boolean"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryVitals",
+            "description": "Its own memory. Missing when it has none or its driver does not say it"
+          },
+          "name": {
+            "description": "As its maker calls it, or only the maker",
+            "type": "string"
+          },
+          "percent": {
+            "description": "How busy it is. Missing when its driver does not say it",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },

@@ -3865,6 +3865,10 @@ msgstr "эхлээд асууна"
 msgid "Asks outside of its folder"
 msgstr "Фолдероосоо гадуур бол асууна"
 
+#: apps/mobile/src/features/devices/vitals/graphics-words.ts
+msgid "Asleep"
+msgstr "Sleep-хийсэн"
+
 #: apps/mobile/src/features/devices/power/power-view.ts
 msgid "Asleep since {time}"
 msgstr "{time} үеэс хойш sleep-хийсэн байна"
@@ -8006,6 +8010,10 @@ msgstr "Sleep-хийж байна…"
 #: apps/mobile/src/features/services/root/root-texts.ts
 msgid "Got the notifications back that Android had stopped"
 msgstr "Android-ын зогсоосон мэдэгдлийг буцааж авлаа"
+
+#: apps/mobile/src/features/devices/vitals/vital-section.tsx
+msgid "Graphics"
+msgstr "Видео карт"
 
 #: apps/mobile/src/theme/theme-store.ts
 msgid "Graphite"

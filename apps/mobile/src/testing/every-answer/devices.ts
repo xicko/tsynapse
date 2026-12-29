@@ -250,6 +250,9 @@ export const deviceAnswers = {
     memory: { totalBytes: 16e9, usedBytes: 9e9 },
     network: { receivedPerSecond: 90_000, sentPerSecond: 24_000 },
     temperature: { celsius: 51, limitCelsius: 95 },
+    graphics: [
+      { name: 'Example Graphics 6', percent: 12, memory: { totalBytes: 8e9, usedBytes: 2e9 } },
+    ],
     uptimeSeconds: 260_000,
   },
   '/nodes': { items: nodes },
