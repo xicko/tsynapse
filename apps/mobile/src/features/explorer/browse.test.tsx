@@ -23,7 +23,7 @@ const listed = () => hub.requests.filter(({ path }) => path === '/explorer/entri
 function offerFolders(folders: Readonly<Record<string, readonly ExplorerEntry[]>>) {
   hub.answer('get', '/explorer/entries', ({ query }: FakeRequest) => {
     const items = [...(folders[query['path'] ?? ''] ?? [])];
-    return { items, total: items.length, canWrite: true };
+    return { items, total: items.length, mark: 'as-it-is', canWrite: true };
   });
 }
 
