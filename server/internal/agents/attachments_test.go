@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/fileanswer"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -139,7 +140,7 @@ func TestOnlyPicturesAreShownInAPage(t *testing.T) {
 		t.Fatalf("a page comes as %v", saved)
 	}
 	for _, header := range []http.Header{shown, saved} {
-		if header.Get("X-Content-Type-Options") != "nosniff" || header.Get("Content-Security-Policy") != runsNothing || !strings.HasPrefix(header.Get("Cache-Control"), "private") {
+		if header.Get("X-Content-Type-Options") != "nosniff" || header.Get("Content-Security-Policy") != fileanswer.RunsNothing || !strings.HasPrefix(header.Get("Cache-Control"), "private") {
 			t.Fatalf("the headers are %v", header)
 		}
 	}

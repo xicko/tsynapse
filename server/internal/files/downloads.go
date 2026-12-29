@@ -4,17 +4,15 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/deadline"
-	"github.com/xicko/tsynapse/server/internal/filename"
+	"github.com/xicko/tsynapse/server/internal/fileanswer"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 )
 
@@ -32,10 +30,7 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 }
 
 func asAttachment(row store.File, _ *os.File) (http.Header, error) {
-	return http.Header{
-		"Content-Disposition": {filename.Disposition("attachment", row.Name)},
-		"Content-Type":        {defaultMediaType},
-	}, nil
+	return fileanswer.ToSave(row.Name), nil
 }
 
 func etagOf(row store.File) string {
@@ -43,15 +38,10 @@ func etagOf(row store.File) string {
 }
 
 func (s *Service) stream(ctx context.Context, row store.File, input *ContentInput, present presenter) (*huma.StreamResponse, error) {
-	etag := etagOf(row)
-	requested := input.Range
-	if input.IfRange != "" && input.IfRange != etag {
-		requested = ""
-	}
-	selected, partial, err := selectSection(requested, row.SizeBytes)
+	asked := fileanswer.Asked{Range: input.Range, IfRange: input.IfRange, ETag: etagOf(row)}
+	part, err := fileanswer.PartOf(asked, row.SizeBytes)
 	if err != nil {
-		problem := huma.NewError(http.StatusRequestedRangeNotSatisfiable, err.Error())
-		return nil, huma.ErrorWithHeaders(problem, http.Header{"Content-Range": {fmt.Sprintf("bytes */%d", row.SizeBytes)}})
+		return nil, err
 	}
 	content, err := s.openFile(ctx, row.ID)
 	if err != nil {
@@ -63,20 +53,8 @@ func (s *Service) stream(ctx context.Context, row store.File, input *ContentInpu
 	}
 	return &huma.StreamResponse{Body: func(response huma.Context) {
 		defer content.Close()
-		for name, values := range header {
-			response.SetHeader(name, values[0])
-		}
-		response.SetHeader("Accept-Ranges", "bytes")
-		response.SetHeader("Content-Length", strconv.FormatInt(selected.length, 10))
-		response.SetHeader("ETag", etag)
-		response.SetHeader("X-Content-Type-Options", "nosniff")
-		if partial {
-			response.SetHeader("Content-Range", selected.contentRange())
-			response.SetStatus(http.StatusPartialContent)
-		} else {
-			response.SetStatus(http.StatusOK)
-		}
-		s.send(response, content, selected, row)
+		part.Begin(response, header)
+		s.send(response, content, part, row.ID)
 	}}, nil
 }
 
@@ -101,19 +79,14 @@ func (s *Service) openFile(ctx context.Context, id uuid.UUID) (*os.File, error) 
 	}
 }
 
-func (s *Service) send(response huma.Context, content *os.File, selected section, row store.File) {
-	if _, err := content.Seek(selected.start, io.SeekStart); err != nil {
-		s.dependencies.Logger.Error("find a range in the content", "file", row.ID, "error", err)
+func (s *Service) send(response huma.Context, content *os.File, part fileanswer.Part, id uuid.UUID) {
+	if _, err := content.Seek(part.Start, io.SeekStart); err != nil {
+		s.dependencies.Logger.Error("find a range in the content", "file", id, "error", err)
 		return
 	}
 	ctx, done := s.untilStopped(response.Context())
 	defer done()
-	if isWaitingForCaller(ctx, row) {
-		var left func()
-		ctx, left = s.fetches.begin(ctx, row.ID)
-		defer left()
-	}
-	err := deadline.Send(ctx, response, content, selected.length, s.idle)
+	err := deadline.Send(ctx, response, content, part.Length, s.idle)
 	switch {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
 		s.dependencies.Logger.Error("the content is shorter than its row says", "file", row.ID)

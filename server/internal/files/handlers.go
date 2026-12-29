@@ -18,7 +18,6 @@ import (
 
 const (
 	defaultMediaType = "application/octet-stream"
-	askAgain         = "private, no-cache"
 )
 
 func (s *Service) listFiles(ctx context.Context, input *ListInput) (*core.Output[core.Page[File]], error) {

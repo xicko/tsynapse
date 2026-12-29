@@ -23,6 +23,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/deadline"
+	"github.com/xicko/tsynapse/server/internal/fileanswer"
 	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -38,7 +39,6 @@ const (
 	portableType = "application/pdf"
 
 	attachmentCaching = "private, max-age=604800, immutable"
-	runsNothing       = "default-src 'none'; sandbox"
 	attachmentGone    = "attachment-gone"
 	sendingPatience   = 30 * time.Second
 )
@@ -131,7 +131,7 @@ func (s *Service) getAttachmentContent(ctx context.Context, input *AttachmentPat
 		defer content.Close()
 		response.SetHeader("Cache-Control", attachmentCaching)
 		response.SetHeader("Content-Length", strconv.FormatInt(row.SizeBytes, 10))
-		response.SetHeader("Content-Security-Policy", runsNothing)
+		response.SetHeader("Content-Security-Policy", fileanswer.RunsNothing)
 		response.SetHeader("Referrer-Policy", "no-referrer")
 		response.SetHeader("X-Content-Type-Options", "nosniff")
 		if isPicture(row.MediaType) {
