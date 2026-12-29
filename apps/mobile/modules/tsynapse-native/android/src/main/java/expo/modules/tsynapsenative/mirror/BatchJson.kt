@@ -3,6 +3,9 @@ package expo.modules.tsynapsenative.mirror
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.storage.WaitingBatch
 import expo.modules.tsynapsenative.storage.WaitingNotification
+import org.json.JSONObject
+
+private val sinceBatches = listOf("channelId", "channelName", "category", "answerable", "buttons")
 
 internal fun WaitingBatch.toJson(sentAt: Long, state: String): String = buildString {
   append("""{"queueId":"$queueId","sentAt":"${timestamp(sentAt)}","state":"$state","leftOut":$leftOut,""")
@@ -11,6 +14,8 @@ internal fun WaitingBatch.toJson(sentAt: Long, state: String): String = buildStr
   items.joinTo(this, ",") { it.toJson() }
   append("]}")
 }
+
+internal fun WaitingNotification.plainBody(): String = JSONObject(body).apply { sinceBatches.forEach(::remove) }.toString()
 
 private fun WaitingNotification.toJson(): String = buildString {
   append("""{"sequence":$sequence,""")

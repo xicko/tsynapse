@@ -15,9 +15,13 @@ import (
 
 const inaccurateClock = 2 * time.Second
 
+var endingsOfDevice = []string{"opened", "swiped", "by-app"}
+
 type NotificationRemoval struct {
+	_         struct{}  `json:"-" additionalProperties:"true"`
 	ShownAs   string    `json:"shownAs" minLength:"1" maxLength:"64" doc:"What the device called it when it sent it"`
 	RemovedAt time.Time `json:"removedAt" doc:"By the clock of the device"`
+	Ending    string    `json:"ending,omitempty" doc:"How it went away: opened, swiped or by-app. Absent when the device cannot say it"`
 }
 
 type RemovalsInput struct {
@@ -39,6 +43,7 @@ func (s *Service) remove(ctx context.Context, input *RemovalsInput) (*core.Empty
 	wanted := store.DismissNotificationsParams{DeviceID: caller.DeviceID}
 	for _, item := range input.Body.Items {
 		wanted.ShownAs = append(wanted.ShownAs, item.ShownAs)
+		wanted.Endings = append(wanted.Endings, item.ending())
 		wanted.RemovedAt = append(wanted.RemovedAt, removalTime(item.RemovedAt, input.Body.SentAt, now))
 	}
 	dismissed, err := s.queries.DismissNotifications(ctx, wanted)
@@ -51,6 +56,13 @@ func (s *Service) remove(ctx context.Context, input *RemovalsInput) (*core.Empty
 	s.events.Publish(events.NotificationDismissed, events.DeviceData{DeviceID: caller.DeviceID})
 	s.push.Withdraw(s.copiesOf(caller.DeviceID, dismissed)...)
 	return nil, nil
+}
+
+func (r NotificationRemoval) ending() string {
+	if slices.Contains(endingsOfDevice, r.Ending) {
+		return r.Ending
+	}
+	return ""
 }
 
 func (s *Service) copiesOf(deviceID string, dismissed []store.DismissNotificationsRow) []string {

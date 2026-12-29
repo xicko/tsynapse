@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.mirror
 import android.database.SQLException
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.logFailure
+import expo.modules.tsynapsenative.storage.Ending
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -49,10 +50,10 @@ internal class NotificationMirror(
     scope.launch(inOrder) { attempt("storing a notification") { store(notification, standing) } }
   }
 
-  fun removed(notification: StatusBarNotification, byOwnerOrApp: Boolean) {
+  fun removed(notification: StatusBarNotification, ending: Ending?) {
     scope.launch(inOrder) {
       attempt("removing a notification") {
-        if (keeper.removed(notification.key, byOwnerOrApp && filter.accepts(notification))) deliverSoon()
+        if (keeper.removed(notification.key, ending.takeIf { filter.accepts(notification) })) deliverSoon()
       }
     }
   }

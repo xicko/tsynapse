@@ -50,6 +50,7 @@ internal class NotificationReader(
       postedAt = posted.postTime,
       offer = if (offers()) readOffer(posted.notification) else OfferedActions.none,
       channelId = posted.notification.channelId.orEmpty(),
+      category = posted.notification.category.orEmpty(),
     )
   }
 

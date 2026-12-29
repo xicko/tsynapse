@@ -140,24 +140,34 @@ func (q *Queries) DeleteNotifications(ctx context.Context, ids []uuid.UUID) ([]u
 
 const dismissNotifications = `-- name: DismissNotifications :many
 WITH removed AS (
-    SELECT unnest($1::text[]) AS shown_as, unnest($2::timestamptz[]) AS removed_at
+    SELECT
+        unnest($1::text[]) AS shown_as,
+        unnest($2::timestamptz[]) AS removed_at,
+        nullif(unnest($3::text[]), '') AS ending
 ), dismissed AS (
-    UPDATE notifications SET dismissed_at = removed.removed_at
-    FROM removed, notification_sources
+    UPDATE notifications
+    SET dismissed_at = coalesce(notifications.dismissed_at, removed.removed_at),
+        ending = coalesce(notifications.ending, removed.ending)
+    FROM removed, notification_sources, notifications AS earlier
     WHERE notification_sources.id = notifications.source_id
-      AND notification_sources.device_id = $3
+      AND earlier.id = notifications.id
+      AND notification_sources.device_id = $4
       AND notifications.shown_as = removed.shown_as
       AND notifications.shown_as <> ''
-      AND notifications.dismissed_at IS NULL
       AND notifications.posted_at <= removed.removed_at
-    RETURNING notifications.id, notifications.shown_as, notifications.silent
+      AND (
+        notifications.dismissed_at IS NULL
+        OR (notifications.ending IS NULL AND removed.ending IS NOT NULL AND notifications.dismissed_at >= removed.removed_at)
+      )
+    RETURNING notifications.id, notifications.shown_as, notifications.silent, earlier.dismissed_at IS NULL AS was_shown
 )
-SELECT id, shown_as, silent FROM dismissed ORDER BY id
+SELECT id, shown_as, silent FROM dismissed WHERE was_shown ORDER BY id
 `
 
 type DismissNotificationsParams struct {
 	ShownAs   []string
 	RemovedAt []time.Time
+	Endings   []string
 	DeviceID  string
 }
 
@@ -168,7 +178,12 @@ type DismissNotificationsRow struct {
 }
 
 func (q *Queries) DismissNotifications(ctx context.Context, arg DismissNotificationsParams) ([]DismissNotificationsRow, error) {
-	rows, err := q.db.Query(ctx, dismissNotifications, arg.ShownAs, arg.RemovedAt, arg.DeviceID)
+	rows, err := q.db.Query(ctx, dismissNotifications,
+		arg.ShownAs,
+		arg.RemovedAt,
+		arg.Endings,
+		arg.DeviceID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -187,10 +202,18 @@ func (q *Queries) DismissNotifications(ctx context.Context, arg DismissNotificat
 	return items, nil
 }
 
-const endHandedOver = `-- name: EndHandedOver :execrows
-UPDATE notification_answers
-SET outcome = $1
-WHERE key = $2 AND device_id = $3 AND outcome = 'unknown' AND handed_over_at > $4
+const endHandedOver = `-- name: EndHandedOver :one
+WITH ended AS (
+    UPDATE notification_answers
+    SET outcome = $1
+    WHERE key = $2 AND device_id = $3 AND outcome = 'unknown' AND handed_over_at > $4
+    RETURNING notification_id, outcome
+), answered AS (
+    UPDATE notifications SET ending = 'answered'
+    FROM ended
+    WHERE notifications.id = ended.notification_id AND ended.outcome = 'done'
+)
+SELECT count(*) FROM ended
 `
 
 type EndHandedOverParams struct {
@@ -201,16 +224,15 @@ type EndHandedOverParams struct {
 }
 
 func (q *Queries) EndHandedOver(ctx context.Context, arg EndHandedOverParams) (int64, error) {
-	result, err := q.db.Exec(ctx, endHandedOver,
+	row := q.db.QueryRow(ctx, endHandedOver,
 		arg.Outcome,
 		arg.Key,
 		arg.DeviceID,
 		arg.Since,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const expireNotifications = `-- name: ExpireNotifications :execrows

@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.mirror
 
 import android.app.Notification
 import android.service.notification.StatusBarNotification
+import expo.modules.tsynapsenative.storage.Ending
 import expo.modules.tsynapsenative.storage.NewNotification
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.RemovalKind
@@ -45,11 +46,11 @@ internal class NotificationKeeper(
     }
   }
 
-  fun removed(key: String, byOwnerOrApp: Boolean): Boolean = outbox.atOnce {
+  fun removed(key: String, ending: Ending?): Boolean = outbox.atOnce {
     val shownAs = fingerprint(key)
     shown.forget(shownAs)
-    if (byOwnerOrApp) outbox.dismiss(shownAs)
-    byOwnerOrApp && removals.add(RemovalKind.SHOWN, shownAs)
+    if (ending != null) outbox.dismiss(shownAs)
+    ending != null && removals.add(RemovalKind.SHOWN, shownAs, ending = ending)
   }
 
   private fun mirrorsSince(): Long? {

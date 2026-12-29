@@ -8,7 +8,7 @@ private const val MOST_IN_REPORT = 100
 
 internal enum class RemovalKind { SHOWN, PUSHED, ARRIVED }
 
-internal data class Removal(val id: Long, val key: String, val messageId: String, val removedAt: Long)
+internal data class Removal(val id: Long, val key: String, val messageId: String, val removedAt: Long, val ending: String)
 
 internal data class RemovalBatch(val hubUrl: String, val kind: RemovalKind, val items: List<Removal>)
 
@@ -23,24 +23,26 @@ internal class Removals(
       rows.getInt(0)
     }
 
-  fun add(kind: RemovalKind, key: String, messageId: String = ""): Boolean = addAll(kind, mapOf(key to messageId))
+  fun add(kind: RemovalKind, key: String, messageId: String = "", ending: Ending = Ending.UNCLEAR): Boolean =
+    addAll(kind, mapOf(key to messageId), ending)
 
-  fun addAll(kind: RemovalKind, messageIds: Map<String, String>): Boolean = database.writableDatabase.transaction {
-    val hasHub = readSetting(SettingName.HUB_URL) != null
-    if (hasHub) {
-      messageIds.forEach { (key, messageId) ->
+  fun addAll(kind: RemovalKind, messageIds: Map<String, String>, ending: Ending = Ending.UNCLEAR): Boolean =
+    database.writableDatabase.transaction {
+      val hasHub = readSetting(SettingName.HUB_URL) != null
+      if (hasHub) {
+        messageIds.forEach { (key, messageId) ->
+          execSQL(
+            "INSERT OR REPLACE INTO removals (kind, item_key, message_id, removed_at, ending) VALUES (?, ?, ?, ?, ?)",
+            arrayOf<Any>(kind.name, key, messageId, now(), ending.word),
+          )
+        }
         execSQL(
-          "INSERT OR REPLACE INTO removals (kind, item_key, message_id, removed_at) VALUES (?, ?, ?, ?)",
-          arrayOf<Any>(kind.name, key, messageId, now()),
+          "DELETE FROM removals WHERE removed_at < ? OR id <= (SELECT max(id) FROM removals) - ?",
+          arrayOf<Any>(now() - longestWait, MOST_REMOVALS),
         )
       }
-      execSQL(
-        "DELETE FROM removals WHERE removed_at < ? OR id <= (SELECT max(id) FROM removals) - ?",
-        arrayOf<Any>(now() - longestWait, MOST_REMOVALS),
-      )
+      hasHub
     }
-    hasHub
-  }
 
   fun next(): RemovalBatch? {
     val stored = database.readableDatabase
@@ -65,11 +67,11 @@ internal class Removals(
   }
 
   private fun oldest(kind: RemovalKind): List<Removal> = database.readableDatabase.rawQuery(
-    "SELECT id, item_key, message_id, removed_at FROM removals WHERE kind = ? ORDER BY id LIMIT ?",
+    "SELECT id, item_key, message_id, removed_at, ending FROM removals WHERE kind = ? ORDER BY id LIMIT ?",
     arrayOf(kind.name, MOST_IN_REPORT.toString()),
   ).use { rows ->
     generateSequence { if (rows.moveToNext()) rows else null }
-      .map { Removal(it.getLong(0), it.getString(1), it.getString(2), it.getLong(3)) }
+      .map { Removal(it.getLong(0), it.getString(1), it.getString(2), it.getLong(3), it.getString(4)) }
       .toList()
   }
 }

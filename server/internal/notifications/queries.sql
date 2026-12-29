@@ -50,7 +50,7 @@ WITH claimed AS (
     SELECT coalesce(sqlc.narg('id')::uuid, uuidv7()) AS id FROM claimed
 ), added AS (
 INSERT INTO notifications (
-    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, chat_id
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, category, chat_id
 )
 SELECT
     fresh.id,
@@ -68,6 +68,7 @@ SELECT
     sqlc.narg('dismissed_at')::timestamptz,
     sqlc.arg('answerable')::boolean,
     sqlc.narg('buttons')::jsonb,
+    nullif(sqlc.arg('category')::text, ''),
     CASE WHEN sqlc.arg('is_chat_line')::boolean THEN coalesce((
         SELECT open_line.chat_id FROM notifications AS open_line
         JOIN notification_sources AS open_source ON open_source.id = open_line.source_id
@@ -87,19 +88,28 @@ SELECT id FROM changed UNION ALL SELECT id FROM added;
 
 -- name: DismissNotifications :many
 WITH removed AS (
-    SELECT unnest(sqlc.arg('shown_as')::text[]) AS shown_as, unnest(sqlc.arg('removed_at')::timestamptz[]) AS removed_at
+    SELECT
+        unnest(sqlc.arg('shown_as')::text[]) AS shown_as,
+        unnest(sqlc.arg('removed_at')::timestamptz[]) AS removed_at,
+        nullif(unnest(sqlc.arg('endings')::text[]), '') AS ending
 ), dismissed AS (
-    UPDATE notifications SET dismissed_at = removed.removed_at
-    FROM removed, notification_sources
+    UPDATE notifications
+    SET dismissed_at = coalesce(notifications.dismissed_at, removed.removed_at),
+        ending = coalesce(notifications.ending, removed.ending)
+    FROM removed, notification_sources, notifications AS earlier
     WHERE notification_sources.id = notifications.source_id
+      AND earlier.id = notifications.id
       AND notification_sources.device_id = sqlc.arg('device_id')
       AND notifications.shown_as = removed.shown_as
       AND notifications.shown_as <> ''
-      AND notifications.dismissed_at IS NULL
       AND notifications.posted_at <= removed.removed_at
-    RETURNING notifications.id, notifications.shown_as, notifications.silent
+      AND (
+        notifications.dismissed_at IS NULL
+        OR (notifications.ending IS NULL AND removed.ending IS NOT NULL AND notifications.dismissed_at >= removed.removed_at)
+      )
+    RETURNING notifications.id, notifications.shown_as, notifications.silent, earlier.dismissed_at IS NULL AS was_shown
 )
-SELECT id, shown_as, silent FROM dismissed ORDER BY id;
+SELECT id, shown_as, silent FROM dismissed WHERE was_shown ORDER BY id;
 
 -- name: OpenMirrorQueue :one
 INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
@@ -279,10 +289,18 @@ SELECT
 FROM notification_answers
 WHERE key = sqlc.arg('key') AND handed_over_at > sqlc.arg('since');
 
--- name: EndHandedOver :execrows
-UPDATE notification_answers
-SET outcome = sqlc.arg('outcome')
-WHERE key = sqlc.arg('key') AND device_id = sqlc.arg('device_id') AND outcome = 'unknown' AND handed_over_at > sqlc.arg('since');
+-- name: EndHandedOver :one
+WITH ended AS (
+    UPDATE notification_answers
+    SET outcome = sqlc.arg('outcome')
+    WHERE key = sqlc.arg('key') AND device_id = sqlc.arg('device_id') AND outcome = 'unknown' AND handed_over_at > sqlc.arg('since')
+    RETURNING notification_id, outcome
+), answered AS (
+    UPDATE notifications SET ending = 'answered'
+    FROM ended
+    WHERE notifications.id = ended.notification_id AND ended.outcome = 'done'
+)
+SELECT count(*) FROM ended;
 
 -- name: ForgetHandedOver :exec
 DELETE FROM notification_answers WHERE handed_over_at <= sqlc.arg('before');

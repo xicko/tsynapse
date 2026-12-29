@@ -148,6 +148,10 @@ func TestAnAnswerReachesThePhoneOnce(t *testing.T) {
 	if noted := h.Audit.Entries(); !slices.Equal(noted, []coretest.AuditEntry{{Action: answerAction, Target: phone.DeviceID, Outcome: core.Succeeded}}) {
 		t.Fatalf("noted %+v", noted)
 	}
+	h.endedAs(t, phoneAPI, phone, 0, familyChat, "by-app")
+	if _, ending := h.kept(t, id); ending != "answered" {
+		t.Errorf("an answered notification ended as %q", ending)
+	}
 }
 
 func TestAPhoneSaysThatItsOwnerDidNotTurnItOn(t *testing.T) {

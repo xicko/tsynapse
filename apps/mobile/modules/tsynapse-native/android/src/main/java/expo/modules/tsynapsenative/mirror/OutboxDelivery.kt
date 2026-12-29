@@ -97,7 +97,7 @@ internal class OutboxDelivery(
 
   private suspend fun deliverOne(): Step {
     val single = outbox.nextBatch(mostItems = 1) ?: return whenNothingIsReady()
-    val answer = hub.asDevice(single.hubUrl) { hubUrl, deviceId -> mirror(hubUrl, deviceId, single.items.first().body) }
+    val answer = hub.asDevice(single.hubUrl) { hubUrl, deviceId -> mirror(hubUrl, deviceId, single.items.first().plainBody()) }
     return settleSingle(single, answer)
   }
 

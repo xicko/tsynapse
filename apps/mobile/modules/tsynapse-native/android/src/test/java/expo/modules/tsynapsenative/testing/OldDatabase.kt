@@ -23,6 +23,7 @@ internal fun ServiceDatabase.goBackTo(version: Int, change: (SQLiteDatabase) -> 
   SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
     if (version < 9) newInNine.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
     if (version < 6) newInSix.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
+    if (version in 5..10) old.execSQL("ALTER TABLE removals DROP COLUMN ending")
     if (version < 5) {
       old.execSQL("DROP TABLE removals")
       old.execSQL("ALTER TABLE waiting DROP COLUMN is_silent")

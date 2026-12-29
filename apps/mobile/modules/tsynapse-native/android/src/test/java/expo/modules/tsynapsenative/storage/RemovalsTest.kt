@@ -94,6 +94,18 @@ class RemovalsTest {
   }
 
   @Test
+  fun `an update from the version before keeps what was removed`() {
+    settings.useHub(HUB)
+    removals.add(RemovalKind.SHOWN, "a")
+    database.goBackTo(version = 10)
+    ServiceDatabase(context).use { updated ->
+      val removed = Removals(updated)
+      removed.add(RemovalKind.SHOWN, "b", ending = Ending.OPENED)
+      assertEquals(listOf("a" to "", "b" to "opened"), removed.next()?.items?.map { it.key to it.ending })
+    }
+  }
+
+  @Test
   fun `an update keeps what waits and adds the table`() {
     settings.useHub(HUB)
     Outbox(database).add("waiting")

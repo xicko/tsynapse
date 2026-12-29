@@ -10403,6 +10403,10 @@
               "null"
             ]
           },
+          "category": {
+            "description": "What Android calls its category, such as call, alarm or msg",
+            "type": "string"
+          },
           "channelId": {
             "description": "What Android calls the channel of its app",
             "type": "string"
@@ -11270,8 +11274,12 @@
         "type": "object"
       },
       "NotificationRemoval": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
+          "ending": {
+            "description": "How it went away: opened, swiped or by-app. Absent when the device cannot say it",
+            "type": "string"
+          },
           "removedAt": {
             "description": "By the clock of the device",
             "format": "date-time",

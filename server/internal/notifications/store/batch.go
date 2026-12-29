@@ -70,7 +70,7 @@ WITH claimed AS (
     SELECT coalesce($19::uuid, uuidv7()) AS id FROM claimed
 ), added AS (
 INSERT INTO notifications (
-    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, chat_id
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, category, chat_id
 )
 SELECT
     fresh.id,
@@ -88,7 +88,8 @@ SELECT
     $16::timestamptz,
     $14::boolean,
     $15::jsonb,
-    CASE WHEN $23::boolean THEN coalesce((
+    nullif($23::text, ''),
+    CASE WHEN $24::boolean THEN coalesce((
         SELECT open_line.chat_id FROM notifications AS open_line
         JOIN notification_sources AS open_source ON open_source.id = open_line.source_id
         WHERE open_source.device_id = $6::text
@@ -135,6 +136,7 @@ type InsertNotificationsParams struct {
 	Conversation  string
 	ShownAt       time.Time
 	Silent        bool
+	Category      string
 	IsChatLine    bool
 }
 
@@ -164,6 +166,7 @@ func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificat
 			a.Conversation,
 			a.ShownAt,
 			a.Silent,
+			a.Category,
 			a.IsChatLine,
 		}
 		batch.Queue(insertNotifications, vals...)

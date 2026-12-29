@@ -8,6 +8,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.logFailure
+import expo.modules.tsynapsenative.storage.Ending
 
 internal class MirrorListener : NotificationListenerService() {
   override fun onListenerConnected() {
@@ -23,11 +24,11 @@ internal class MirrorListener : NotificationListenerService() {
   }
 
   override fun onNotificationRemoved(notification: StatusBarNotification?) {
-    if (notification != null) Services.of(this).mirror.removed(notification, byOwnerOrApp = false)
+    if (notification != null) Services.of(this).mirror.removed(notification, ending = null)
   }
 
   override fun onNotificationRemoved(notification: StatusBarNotification?, ranking: RankingMap?, reason: Int) {
-    if (notification != null) Services.of(this).mirror.removed(notification, byOwnerOrApp = reason in dismissals)
+    if (notification != null) Services.of(this).mirror.removed(notification, ending = endings[reason])
   }
 
   override fun onListenerDisconnected() {
@@ -61,13 +62,13 @@ internal class MirrorListener : NotificationListenerService() {
   companion object {
     private val silentImportances = NotificationManager.IMPORTANCE_MIN..NotificationManager.IMPORTANCE_LOW
 
-    private val dismissals = setOf(
-      REASON_CLICK,
-      REASON_CANCEL,
-      REASON_CANCEL_ALL,
-      REASON_APP_CANCEL,
-      REASON_APP_CANCEL_ALL,
-      REASON_GROUP_SUMMARY_CANCELED,
+    private val endings = mapOf(
+      REASON_CLICK to Ending.OPENED,
+      REASON_CANCEL to Ending.SWIPED,
+      REASON_CANCEL_ALL to Ending.SWIPED,
+      REASON_APP_CANCEL to Ending.BY_APP,
+      REASON_APP_CANCEL_ALL to Ending.BY_APP,
+      REASON_GROUP_SUMMARY_CANCELED to Ending.UNCLEAR,
     )
 
     @Volatile

@@ -74,7 +74,7 @@ func (b MirrorBatch) report() senderReport {
 }
 
 func (i MirrorBatchItem) appearance() appearance {
-	made := appearance{shownAs: storable(i.ShownAs), distinct: i.Distinct, dismissed: i.Dismissed, silent: i.Silent, isUpdate: i.Update, offer: i.offer()}
+	made := appearance{shownAs: storable(i.ShownAs), distinct: i.Distinct, dismissed: i.Dismissed, silent: i.Silent, isUpdate: i.Update, offer: i.offer(), category: shorten.To(storable(i.Category), longestShownAs)}
 	if len(made.shownAs) > longestShownAs {
 		made.shownAs = ""
 	}

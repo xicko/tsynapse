@@ -12,7 +12,7 @@ A device queues its notifications and sends them in batches, a phone over REST a
 - **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
 - **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, ongoing ones such as music, and transient notifications. The hub also recognizes its own push messages when they come back.
 - **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked.
-- **Notifications that are opened or dismissed on the phone** are removed from the other devices.
+- **Notifications that are opened or dismissed on the phone** are removed from the other devices. The hub keeps how each one ended: opened, swiped away, removed by its app, or answered from another device. Only Android says it.
 - **One-time codes** are hidden from the app by Android 15 and newer, unless it has permission to see them.
 
 | System | How notifications are read |

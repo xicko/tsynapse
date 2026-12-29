@@ -9338,6 +9338,8 @@ export interface components {
       readonly body?: string;
       /** @description Its own buttons that other devices may press. The hub keeps the first five, and leaves out one with a title of more than 100 characters */
       readonly buttons?: readonly components['schemas']['MirroredButton'][] | null;
+      /** @description What Android calls its category, such as call, alarm or msg */
+      readonly category?: string;
       /** @description What Android calls the channel of its app */
       readonly channelId?: string;
       /** @description The name of the channel as the settings of Android show it. A device may leave it out when it knows only the id */
@@ -9658,6 +9660,8 @@ export interface components {
       readonly order?: readonly string[];
     };
     readonly NotificationRemoval: {
+      /** @description How it went away: opened, swiped or by-app. Absent when the device cannot say it */
+      readonly ending?: string;
       /**
        * Format: date-time
        * @description By the clock of the device
@@ -9665,6 +9669,8 @@ export interface components {
       readonly removedAt: string;
       /** @description What the device called it when it sent it */
       readonly shownAs: string;
+    } & {
+      readonly [key: string]: unknown;
     };
     readonly NotificationRule: {
       /** @description The name of the app of the rule, when the hub knows it */

@@ -70,6 +70,7 @@ type MirrorBatchItem struct {
 	Conversation string   `json:"conversation,omitempty"`
 	ChannelID    string   `json:"channelId,omitempty" doc:"What Android calls the channel of its app"`
 	ChannelName  string   `json:"channelName,omitempty" doc:"The name of the channel as the settings of Android show it. A device may leave it out when it knows only the id"`
+	Category     string   `json:"category,omitempty" doc:"What Android calls its category, such as call, alarm or msg"`
 	PostedAt     string   `json:"postedAt" doc:"RFC 3339, by the clock of the device"`
 	Distinct     bool     `json:"distinct,omitempty" doc:"True for one message of a conversation, where the same text twice is two messages"`
 	Dismissed    bool     `json:"dismissed,omitempty" doc:"True when it was already removed on the device"`

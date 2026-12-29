@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.mirror
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat.MessagingStyle
 import androidx.core.app.Person
+import expo.modules.tsynapsenative.storage.Ending
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.Removals
 import expo.modules.tsynapsenative.storage.ServiceDatabase
@@ -174,8 +175,8 @@ class NotificationKeeperTest {
   fun `says which waiting ones were dismissed on the phone`() {
     keep(posted(text = "read", id = 1))
     keep(posted(text = "timed out", id = 2))
-    keeper.removed(posted(id = 1).key, byOwnerOrApp = true)
-    keeper.removed(posted(id = 2).key, byOwnerOrApp = false)
+    keeper.removed(posted(id = 1).key, ending = Ending.SWIPED)
+    keeper.removed(posted(id = 2).key, ending = null)
     assertEquals(listOf(true, false), outbox.nextBatch(mostItems = 9)?.items?.map { it.isDismissed })
     assertTrue("it came back", keep(posted(text = "read", id = 1)))
   }
@@ -183,11 +184,13 @@ class NotificationKeeperTest {
   @Test
   fun `the hub hears only of what was removed by the owner or the app`() {
     val removals = Removals(database)
-    assertFalse(keeper.removed(posted(id = 1).key, byOwnerOrApp = false))
+    assertFalse(keeper.removed(posted(id = 1).key, ending = null))
     assertEquals(0, removals.size)
     keep(posted(id = 2))
-    assertTrue(keeper.removed(posted(id = 2).key, byOwnerOrApp = true))
-    assertEquals(outbox.nextBatch(mostItems = 1)?.items?.single()?.key, removals.next()?.items?.single()?.key)
+    assertTrue(keeper.removed(posted(id = 2).key, ending = Ending.SWIPED))
+    val told = removals.next()?.items?.single()
+    assertEquals(outbox.nextBatch(mostItems = 1)?.items?.single()?.key, told?.key)
+    assertEquals("swiped", told?.ending)
   }
 
   @Test

@@ -27,6 +27,7 @@ type appearance struct {
 	silent    bool
 	isUpdate  bool
 	offer     NotificationOffer
+	category  string
 }
 
 type incoming struct {
@@ -87,6 +88,7 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			DismissedAt:   item.dismissedAt(now),
 			Answerable:    item.offer.Answerable,
 			Buttons:       buttons,
+			Category:      item.category,
 			IsChatLine:    item.distinct && item.shownAs != "",
 		})
 	}

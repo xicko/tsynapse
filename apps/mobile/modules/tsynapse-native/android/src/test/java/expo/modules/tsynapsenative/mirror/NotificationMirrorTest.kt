@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import expo.modules.tsynapsenative.storage.Ending
 import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.testing.Fixture
@@ -77,7 +78,7 @@ class NotificationMirrorTest {
     mirror.posted(posted(postTime = 1_767_323_099_000))
     mirror.posted(posted(text = "Dinner?"))
     mirror.posted(posted(text = "Dinner?", shownTime = 2_000))
-    mirror.removed(posted(), byOwnerOrApp = true)
+    mirror.removed(posted(), ending = Ending.SWIPED)
     mirror.posted(posted(text = "Dinner?", shownTime = 2_000))
     mirror.posted(posted(text = "end", id = 9))
     waitUntil("the last one arrives") { bodies().lastOrNull() == "end" }

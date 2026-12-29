@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import expo.modules.tsynapsenative.storage.Ending
 import expo.modules.tsynapsenative.storage.RemovalKind
 import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.testing.Fixture
@@ -138,6 +139,20 @@ class OutboxDeliveryTest {
     assertFalse(delivery.isDue)
   }
 
+  @Test
+  fun `says how each one ended, and leaves it out for a hub that does not know it`() {
+    fixture.removals.add(RemovalKind.SHOWN, "a", ending = Ending.OPENED)
+    fixture.removals.add(RemovalKind.SHOWN, "b")
+    hub.respond = { if ("removals" in it.path && "ending" in it.body) TestHub.problem(422) else null }
+    assertTrue(deliver())
+    val (full, plain) = told("/notification-removals")
+    assertEquals("opened", full.getJSONObject(0).getString("ending"))
+    assertFalse(full.getJSONObject(1).has("ending"))
+    assertFalse(plain.getJSONObject(0).has("ending"))
+    assertEquals(2, plain.length())
+    assertFalse(delivery.isDue)
+  }
+
   private fun reports() = hub.requests.filter { it.isBatch }.map { it.json }
 
   @Test
@@ -269,7 +284,7 @@ class OutboxDeliveryTest {
   fun `an older hub gets one at a time and only what it knows`() {
     hub.takesBatches = false
     outbox.add(waiting("a", key = "one"))
-    outbox.add(waiting("b").copy(isMessage = true))
+    outbox.add(waiting("b").copy(body = """{"title":"b","channelId":"daily","category":"event"}""", isMessage = true))
     outbox.dismiss("one")
     assertTrue(deliver())
     assertEquals(listOf(setOf("title"), setOf("title")), hub.stored.map { it.keys().asSequence().toSet() })

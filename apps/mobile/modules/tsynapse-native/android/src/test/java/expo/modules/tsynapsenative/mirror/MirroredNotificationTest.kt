@@ -21,6 +21,7 @@ class MirroredNotificationTest {
     postedAt = 1_767_323_045_678,
     channelId = "messages",
     channelName = "Messages",
+    category = "msg",
   )
 
   private fun payload(notification: MirroredNotification) = JSONObject(notification.toJson())
@@ -37,12 +38,13 @@ class MirroredNotificationTest {
     assertEquals("2026-01-02T03:04:05.678Z", sent.getString("postedAt"))
     assertEquals("messages", sent.getString("channelId"))
     assertEquals("Messages", sent.getString("channelName"))
-    assertEquals(9, sent.length())
+    assertEquals("msg", sent.getString("category"))
+    assertEquals(10, sent.length())
   }
 
   @Test
   fun `leaves empty fields out`() {
-    val sent = payload(full.copy(appName = "", title = " ", conversation = "", channelId = "", channelName = ""))
+    val sent = payload(full.copy(appName = "", title = " ", conversation = "", channelId = "", channelName = "", category = ""))
     assertEquals(setOf("platform", "appId", "body", "postedAt"), sent.keys().asSequence().toSet())
   }
 
