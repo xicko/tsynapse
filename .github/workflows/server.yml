@@ -22,22 +22,10 @@ jobs:
   check:
     name: Lint, test and build
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_DB: tsynapse
-          POSTGRES_USER: tsynapse
-          POSTGRES_PASSWORD: tsynapse
-        ports: ['54820:5432']
-        options: >-
-          --health-cmd "pg_isready -U tsynapse"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: make database
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: server/go.mod

@@ -16,7 +16,7 @@ MONTEREY_PROGRAMS := bin/monterey/tsyn-darwin-amd64 bin/monterey/tsyn-darwin-arm
 PACKAGES ?= ./...
 NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/installed ./internal/node/... ./internal/nodelink ./internal/release/...
 
-.PHONY: build check contract cross current current-contract generate hub lint lint-other-systems queries test tidy vuln
+.PHONY: build check contract cross current current-contract database generate hub lint lint-other-systems queries test tidy vuln
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vet monterey-vuln
 
 build cross lint-other-systems test monterey-tidy monterey-build monterey-test: | bin/CACHEDIR.TAG
@@ -44,6 +44,9 @@ current: generate
 
 current-contract: contract
 	git diff --exit-code -- . ../packages/api/openapi.json
+
+database:
+	docker compose -f compose.dev.yml up -d --wait tests
 
 generate: queries
 	@$(MAKE) --no-print-directory contract

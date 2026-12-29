@@ -14,6 +14,7 @@ const onlyInActions = {
   'node scripts/check-commit.mjs --title ': 'only GitHub knows the title',
   'sudo apt-get ': 'prepares an empty computer',
   'rustup toolchain install ': 'prepares an empty computer',
+  'make -C server database': 'prepares an empty computer',
 };
 const onlyHere = {
   'pnpm check:packages': 'loads the whole history of every package on an empty computer',
