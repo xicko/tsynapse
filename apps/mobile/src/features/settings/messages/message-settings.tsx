@@ -71,7 +71,7 @@ export function MessageSettings() {
           )}
           <Row
             title={t`Often, and never opened`}
-            icon="quiet"
+            icon="stillOpen"
             onPress={() => router.push('/notifications/never-opened')}
           />
           <Row

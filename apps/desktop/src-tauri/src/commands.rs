@@ -221,16 +221,12 @@ pub async fn set_explorer(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let switch = |settings: &mut Settings| {
+    let question = &words().explorer;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         settings.allowed.explorer = on;
         Ok(())
-    };
-    if on {
-        let question = &words().explorer;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]

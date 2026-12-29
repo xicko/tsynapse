@@ -374,6 +374,7 @@
   "Login with a new key on %s": "%s дээр шинэ түлхүүрээр нэвтэрлээ",
   "Look at the backups in the settings. The hub tries again every few hours.": "Тохиргоон дахь нөөцлөлтийг шалгана уу. Хаб хэдэн цаг тутам дахин оролдоно.",
   "Make a new folder": "Шинэ фолдер үүсгэх",
+  "Make a project": "Төсөл үүсгэх",
   "Make a new key in the Firebase console, put it into the credentials folder of the hub instead of the old one, and start the hub again.": "Firebase консолд шинэ түлхүүр үүсгэж, хабын түлхүүрийн фолдерт хуучныг нь солиод, хабыг дахин эхлүүлнэ үү.",
   "Make sure that this one is yours before you log in to it or send it files.": "Нэвтрэх, файл илгээхээс өмнө таных мөн эсэхийг шалгана уу.",
   "Make the folder %s on %s": "%[2]s дээр %[1]s фолдер үүсгэх",

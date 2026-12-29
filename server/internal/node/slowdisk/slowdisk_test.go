@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -38,11 +39,11 @@ func TestADiskThatHangsHoldsNobodyUp(t *testing.T) {
 
 func TestADeadDiskKeepsOnlyAFewWaiting(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		hangs, begun := make(chan struct{}), 0
+		hangs, begun := make(chan struct{}), atomic.Int64{}
 		ask := func(place string) error {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
-			_, err := slowdisk.Ask(ctx, place, func() (int, error) { begun++; <-hangs; return 0, nil })
+			_, err := slowdisk.Ask(ctx, place, func() (int, error) { begun.Add(1); <-hangs; return 0, nil })
 			return err
 		}
 		began := time.Now()
@@ -51,8 +52,8 @@ func TestADeadDiskKeepsOnlyAFewWaiting(t *testing.T) {
 				t.Fatalf("a dead disk says %v", err)
 			}
 		}
-		if waited := time.Since(began); begun != slowdisk.MostAtOnce || waited != slowdisk.MostAtOnce*time.Second {
-			t.Errorf("%d wait for a dead disk, and it took %s", begun, waited)
+		if waited := time.Since(began); begun.Load() != slowdisk.MostAtOnce || waited != slowdisk.MostAtOnce*time.Second {
+			t.Errorf("%d wait for a dead disk, and it took %s", begun.Load(), waited)
 		}
 		if answer, err := slowdisk.Ask(t.Context(), "/home/ada", func() (int, error) { return 7, nil }); answer != 7 || err != nil {
 			t.Errorf("another disk says %d, %v", answer, err)
