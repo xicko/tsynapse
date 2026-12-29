@@ -4,6 +4,7 @@ package agent
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,5 +66,40 @@ func TestARoundThatBeginsMovesItsLoop(t *testing.T) {
 	running.beginsRound(time.Now())
 	if left := latest(b.hub.received(id)); left.Loops == nil || len(left.Loops.Items) != 1 {
 		t.Fatalf("a round that is not due changed the loops: %+v", left)
+	}
+}
+
+func TestAGoalLeavesTheLoopOfItsSession(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	id := b.start(b.request(claudeName, folder, timer("a", true, 50*time.Minute)+"\nsay set"))
+	b.waitFor(id, "the loop is told", tellsLoops("a"))
+	b.waitForRests(id, 1)
+	b.say(id, "/goal reach 3")
+	b.waitFor(id, "the last step", func(event nodelink.AgentEvent) bool { return strings.HasPrefix(event.Text, "step 3 ") })
+	b.waitForRests(id, 2)
+	running := b.executor.find(id)
+	running.closeIdle()
+	if running.context.Err() != nil {
+		t.Fatal("the process ended, although the loop comes back soon")
+	}
+	told := 0
+	for _, event := range b.hub.received(id) {
+		if event.Loops != nil {
+			told++
+		}
+	}
+	if told != 1 {
+		t.Fatalf("the loop was told %d times", told)
+	}
+
+	b.say(id, "/goal reach 100000")
+	b.waitFor(id, "a step of the second goal", func(event nodelink.AgentEvent) bool { return strings.HasPrefix(event.Text, "step 5 ") })
+	b.stopTurn(id)
+	wish := b.wishToRewind(claudeName, folder, id, 1)
+	wish.Do = true
+	if done := b.rewind(wish); !done.Done || b.pursues(claudeName, wish) {
+		t.Fatalf("going back to before the goal gives %+v", done)
 	}
 }

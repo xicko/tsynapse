@@ -210,6 +210,7 @@ func (c *fakeClaude) goesTowardGoal(isLocal bool) {
 		c.emit(map[string]any{"type": "user", "isSynthetic": true, "message": map[string]any{"role": "user", "content": []any{map[string]any{
 			"type": "text", "text": "Stop hook feedback:\n[" + goal.Condition + "]: looked",
 		}}}})
+		c.tellTimers()
 		perform(c, goal.Condition)
 	}
 }

@@ -188,7 +188,7 @@ func (s *Service) stopWorker(ctx context.Context, asking seat, wanted nodelink.C
 		return "", err
 	}
 	name := s.named(worker, s.computer(ctx, worker.NodeID))
-	if !isActive(worker.State) && worker.Continues == "" {
+	if !goesOnByItself(worker) {
 		return name + " does not run any more.", nil
 	}
 	err = s.endSession(ctx, worker.ID, halt{detail: stoppedByManager, byManager: true})

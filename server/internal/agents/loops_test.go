@@ -174,3 +174,51 @@ func TestALoopWaitsForItsComputer(t *testing.T) {
 	b.runLoops()
 	b.wantStarts(2)
 }
+
+func TestAStoppedFleetDoesNotWakeAgainForALoop(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	resting, broken := b.asleep(b.hourly("a", 2*time.Hour)), b.asleep(b.hourly("b", 2*time.Hour))
+	b.deliver(broken, state(6, 1, stateWorking), state(7, 1, stateFailed))
+	starts := len(b.starts())
+	if answer := b.stopAll(); answer.Stopped != 2 {
+		t.Fatalf("the hub answers %+v", answer)
+	}
+	for _, id := range []string{resting, broken} {
+		b.wantState(id, stateStopped)
+		if told := b.told(id); !slices.Contains(told, "The loop ended, because "+stoppedReason) {
+			t.Fatalf("the timeline says %q", told)
+		}
+	}
+	b.deliver(resting, looping(6, 1, b.hourly("a", time.Hour)))
+	b.clock.advance(3 * time.Hour)
+	b.runLoops()
+	b.wantStarts(starts)
+	if again := b.stopAll(); again.Stopped != 0 {
+		t.Fatalf("a second press stopped %d agents", again.Stopped)
+	}
+}
+
+func TestALoopGoesBackWithTheConversation(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.asleep()
+	early, late := b.ownPace("early", 2*time.Hour), b.ownPace("late", time.Hour)
+	b.deliver(id,
+		wrote(6, "set the first", "a", true), state(7, 1, stateWorking), looping(8, 1, early), state(9, 1, stateIdle),
+		wrote(10, "set the second", "b", true), state(11, 1, stateWorking), looping(12, 1, early, late), state(13, 1, stateIdle),
+	)
+	starts := len(b.starts())
+	b.rewinds(nodelink.AgentRewound{Done: true, Removed: 1})
+	if done := b.rewind(id, b.sequenceOf(id, "set the second")); !done.Rewound {
+		t.Fatalf("going back gives %+v", done)
+	}
+	b.clock.advance(90 * time.Minute)
+	b.runLoops()
+	b.wantStarts(starts)
+	b.clock.advance(time.Hour)
+	b.runLoops()
+	if next := b.wantStarts(starts + 1); next.Prompt != early.Prompt {
+		t.Fatalf("the round began with %q", next.Prompt)
+	}
+}

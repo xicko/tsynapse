@@ -37,6 +37,7 @@ type keptLoop struct {
 
 	Since    time.Time `json:"since"`
 	Run      int64     `json:"run"`
+	Heard    int64     `json:"heard"`
 	Begun    string    `json:"begun,omitempty"`
 	Failures int       `json:"failures,omitempty"`
 }
@@ -63,7 +64,7 @@ func (c *change) keepLoops(loops []keptLoop) error {
 }
 
 func (c *change) takeLoops(told *nodelink.AgentLoops) error {
-	if told == nil {
+	if told == nil || c.session.State == stateStopped {
 		return nil
 	}
 	known, loops := keptLoops(c.session), []keptLoop{}
@@ -79,7 +80,7 @@ func (c *change) takeLoops(told *nodelink.AgentLoops) error {
 }
 
 func (c *change) heardLoop(told nodelink.AgentLoop, known []keptLoop) keptLoop {
-	loop := keptLoop{Since: c.now, Run: c.session.Run, AgentLoop: nodelink.AgentLoop{
+	loop := keptLoop{Since: c.now, Run: c.session.Run, Heard: c.session.LastSequence, AgentLoop: nodelink.AgentLoop{
 		ID:           shorten.To(storable(told.ID), loopIDLimit),
 		Prompt:       shorten.To(storable(told.Prompt), promptLimit),
 		Schedule:     shorten.Line(told.Schedule, scheduleLimit),
@@ -89,7 +90,7 @@ func (c *change) heardLoop(told nodelink.AgentLoop, known []keptLoop) keptLoop {
 	}}
 	if index := slices.IndexFunc(known, loop.isSameAs); index >= 0 {
 		before := known[index]
-		loop.Since = before.Since
+		loop.Since, loop.Heard = before.Since, before.Heard
 		if before.ID == loop.ID && len(before.Prompt) > len(loop.Prompt) {
 			loop.Prompt = before.Prompt
 		}
@@ -132,6 +133,14 @@ func (c *change) beginRound(messageID uuid.UUID) (bool, error) {
 func (c *change) stopRounds() error {
 	loops := keptLoops(c.session)
 	return c.keepLoops(slices.DeleteFunc(loops, func(loop keptLoop) bool { return loop.Begun != "" && !loop.Repeats() }))
+}
+
+func (c *change) forgetLoopsFrom(sequence int64) error {
+	return c.keepLoops(slices.DeleteFunc(keptLoops(c.session), func(loop keptLoop) bool { return loop.Heard >= sequence }))
+}
+
+func goesOnByItself(session store.AgentSession) bool {
+	return isActive(session.State) || session.Continues != "" || session.State != stateStopped && len(session.Loops) > 0
 }
 
 func (c *change) endWithLoops(state string) error {

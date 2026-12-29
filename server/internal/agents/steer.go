@@ -480,7 +480,7 @@ func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted ha
 
 func (s *Service) markEnded(ctx context.Context, sessionID uuid.UUID, wanted halt) (session store.AgentSession, ended bool, err error) {
 	session, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
-		if !isActive(made.session.State) && made.session.Continues == "" {
+		if !goesOnByItself(made.session) {
 			return nil
 		}
 		ended = isActive(made.session.State)

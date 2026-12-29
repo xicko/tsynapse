@@ -225,7 +225,7 @@ func (s *Service) foldAway(ctx context.Context, before store.AgentSession, way w
 			return err
 		}
 		made.forgetFrom(from)
-		return nil
+		return made.forgetLoopsFrom(from)
 	})
 	if err != nil {
 		return fmt.Errorf("note what an agent forgot: %w", err)

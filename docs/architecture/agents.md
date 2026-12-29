@@ -31,6 +31,14 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **[Going back](#going-back-to-an-earlier-message) to before the goal removes the goal,** for both agents. Their programs keep it. Codex would also begin a turn while it goes back, so the node pauses the goal first.
 - **`/goal`, `/goal pause` and `/goal clear` begin no turn.** So they are no message to go back to.
 
+### A loop
+
+`/loop` and the timers of Claude Code live in its process. The node reports them after each turn, and the hub keeps them with the session (`loops`). When the process is gone, the hub begins the next round itself (`agents/loops.go`).
+
+- **The node keeps the process** while the next round is less than an hour away.
+- **Stopping the session ends its loops,** also with "Stop all agents", which counts an idle session with a loop as one that goes on by itself.
+- **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
+
 ### The suggested message
 
 Some seconds after an answer, Claude Code can suggest the next message of the owner in one line. The node enables this only if the switch in Settings > Agents is on and the installed version supports it. When the switch is turned off, the hub deletes the current suggestions and notifies running agents. Claude Code marks that request as internal, so a process that rejects it or keeps suggesting is stopped when it is idle, and the next message starts it again.
