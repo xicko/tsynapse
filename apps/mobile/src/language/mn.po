@@ -14483,6 +14483,10 @@ msgstr "{name}-г өөр газар хадгалах"
 msgid "Save {name} to a folder"
 msgstr "{name}-г фолдерт хадгалах"
 
+#: apps/mobile/src/features/agents/sessions/use-export-item.ts
+msgid "Save as Markdown"
+msgstr "Markdown болгож хадгалах"
+
 #: apps/mobile/src/features/jobs/computer-commands.tsx
 msgid "Save it once, then run it with one press"
 msgstr "Нэг удаа хадгалаад нэг даралтаар ажиллуулна"

@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -22,6 +23,10 @@ import (
 )
 
 func (s *Service) Keep(ctx context.Context, wanted core.Copy) (core.StoredFile, error) {
+	if wanted.Written != nil {
+		digest := sha256.Sum256(wanted.Written)
+		wanted.SizeBytes, wanted.SHA256 = int64(len(wanted.Written)), digest[:]
+	}
 	s.keeping.Lock()
 	defer s.keeping.Unlock()
 	known, err := s.queries.FindKeptContent(ctx, store.FindKeptContentParams{Sha256: wanted.SHA256, SizeBytes: wanted.SizeBytes})
@@ -72,10 +77,7 @@ func (s *Service) keepCopy(ctx context.Context, root *os.Root, id uuid.UUID, wan
 }
 
 func copyContent(root *os.Root, id uuid.UUID, wanted core.Copy) (err error) {
-	source, err := openContent(root, wanted.ContentID)
-	if errors.Is(err, errContentLost) {
-		return errNoCopy
-	}
+	source, err := sourceOf(root, wanted)
 	if err != nil {
 		return err
 	}
@@ -99,6 +101,17 @@ func copyContent(root *os.Root, id uuid.UUID, wanted core.Copy) (err error) {
 		return fmt.Errorf("flush the copy: %w", err)
 	}
 	return nil
+}
+
+func sourceOf(root *os.Root, wanted core.Copy) (io.ReadCloser, error) {
+	if wanted.Written != nil {
+		return io.NopCloser(bytes.NewReader(wanted.Written)), nil
+	}
+	source, err := openContent(root, wanted.ContentID)
+	if errors.Is(err, errContentLost) {
+		return nil, errNoCopy
+	}
+	return source, err
 }
 
 func (s *Service) freeName(ctx context.Context, name string) (string, error) {

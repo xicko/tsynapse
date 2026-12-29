@@ -14,6 +14,7 @@ import { useSendLater } from '../queue/use-send-later';
 import { leaveSession } from '../sides/shown-sides';
 import { windowItems } from '../window/window-items';
 
+import { useExportItem } from './use-export-item';
 import { archiveWords, pinWords, projectItems } from './use-session-menu';
 import { useSessionRemoval } from './use-session-removal';
 
@@ -44,6 +45,7 @@ type OrganizeButtonsProps = {
 function OrganizeButtons({ session, organizing }: OrganizeButtonsProps) {
   const { pinned, archived, knowsArchive, changing, archiveBlocked } = organizing;
   const sendLater = useSendLater(session);
+  const exported = useExportItem(session);
   const pin = pinWords(pinned);
   const archive = archiveWords(archived);
   return (
@@ -72,6 +74,7 @@ function OrganizeButtons({ session, organizing }: OrganizeButtonsProps) {
         ...projectItems(session, organizing),
         ...windowItems(session.id),
         ...bubbleItems(session),
+        exported,
       ].map(({ name, label, icon, run }) => (
         <Button key={name} {...(icon ? { icon } : {})} onPress={run}>
           {label}

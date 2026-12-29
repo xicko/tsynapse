@@ -27,6 +27,7 @@ type Contents interface {
 
 type Copy struct {
 	ContentID   uuid.UUID
+	Written     []byte
 	Name        string
 	MediaType   string
 	SizeBytes   int64

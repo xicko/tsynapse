@@ -427,6 +427,17 @@ WHERE session_id = $1 AND sequence > sqlc.arg('after')
 ORDER BY sequence
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: ListSpokenAgentEvents :many
+SELECT * FROM agent_events
+WHERE session_id = $1 AND sequence > sqlc.arg('after') AND kind <> 'result' AND (kind <> 'state' OR asked IS NOT NULL)
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
+ORDER BY sequence
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListDecidedAgentPlans :many
+SELECT summary, decided_at::timestamptz AS decided_at FROM agent_approvals
+WHERE session_id = $1 AND kind = 'plan' AND decided_at IS NOT NULL;
+
 -- name: RestedAgentSince :one
 SELECT EXISTS (
     SELECT 1 FROM agent_events

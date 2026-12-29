@@ -9,7 +9,7 @@ const textsWith = (words, message, within = '') =>
 
 const names = [
   'Allow|Android|Anthropic|Bark|Cargo|Claude|Code|Codex|Debian|December|Desktop|Disturb|Do|English|Enter|February|Files|Go',
-  'Git|Google|Gradle|Homebrew|Linux|Mac|Mongolian|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Ubuntu|Wake|Wi',
+  'Git|Google|Gradle|Homebrew|Linux|Mac|Markdown|Mongolian|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Ubuntu|Wake|Wi',
 ].join('|');
 
 const lookedAt = '(checked|tested|translated|proofread)';

@@ -5644,6 +5644,36 @@ func (q *Queries) ListBusyAgentSessions(ctx context.Context, nodeID string) ([]u
 	return items, nil
 }
 
+const listDecidedAgentPlans = `-- name: ListDecidedAgentPlans :many
+SELECT summary, decided_at::timestamptz AS decided_at FROM agent_approvals
+WHERE session_id = $1 AND kind = 'plan' AND decided_at IS NOT NULL
+`
+
+type ListDecidedAgentPlansRow struct {
+	Summary   string
+	DecidedAt time.Time
+}
+
+func (q *Queries) ListDecidedAgentPlans(ctx context.Context, sessionID uuid.UUID) ([]ListDecidedAgentPlansRow, error) {
+	rows, err := q.db.Query(ctx, listDecidedAgentPlans, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDecidedAgentPlansRow{}
+	for rows.Next() {
+		var i ListDecidedAgentPlansRow
+		if err := rows.Scan(&i.Summary, &i.DecidedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExistingAgentSessions = `-- name: ListExistingAgentSessions :many
 SELECT id FROM agent_sessions WHERE node_id = $1 AND id = ANY($2::uuid[])
 `
@@ -6848,6 +6878,59 @@ func (q *Queries) ListSessionsWithWaitingMessages(ctx context.Context, tooOld ti
 	for rows.Next() {
 		var i ListSessionsWithWaitingMessagesRow
 		if err := rows.Scan(&i.SessionID, &i.NodeID, &i.Outlived); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSpokenAgentEvents = `-- name: ListSpokenAgentEvents :many
+SELECT session_id, sequence, kind, body, tool, detail, at, attachments, call, action, about, changes, asked, starts, conversation, place, left_out, begins FROM agent_events
+WHERE session_id = $1 AND sequence > $2 AND kind <> 'result' AND (kind <> 'state' OR asked IS NOT NULL)
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
+ORDER BY sequence
+LIMIT $3::bigint
+`
+
+type ListSpokenAgentEventsParams struct {
+	SessionID uuid.UUID
+	After     int64
+	RowLimit  int64
+}
+
+func (q *Queries) ListSpokenAgentEvents(ctx context.Context, arg ListSpokenAgentEventsParams) ([]AgentEvent, error) {
+	rows, err := q.db.Query(ctx, listSpokenAgentEvents, arg.SessionID, arg.After, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentEvent{}
+	for rows.Next() {
+		var i AgentEvent
+		if err := rows.Scan(
+			&i.SessionID,
+			&i.Sequence,
+			&i.Kind,
+			&i.Body,
+			&i.Tool,
+			&i.Detail,
+			&i.At,
+			&i.Attachments,
+			&i.Call,
+			&i.Action,
+			&i.About,
+			&i.Changes,
+			&i.Asked,
+			&i.Starts,
+			&i.Conversation,
+			&i.Place,
+			&i.LeftOut,
+			&i.Begins,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

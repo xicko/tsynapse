@@ -19112,6 +19112,48 @@
         ]
       }
     },
+    "/agent-sessions/{sessionId}/export": {
+      "post": {
+        "operationId": "export-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedArtifact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write a session as a Markdown document into Files: what was said, asked and answered, and one line for each step, without the output of the tools",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-sessions/{sessionId}/files": {
       "get": {
         "operationId": "find-agent-files",

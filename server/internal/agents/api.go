@@ -292,6 +292,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)
 	s.registerStopAll(api)
+	s.registerExport(api)
 	s.registerSteering(api)
 	s.registerApprovalRules(api)
 	s.registerSearch(api)

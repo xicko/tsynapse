@@ -64,6 +64,23 @@ func TestACopyOfAContentIsAFileOfItsOwn(t *testing.T) {
 	}
 }
 
+func TestATextThatTheHubWroteIsAFile(t *testing.T) {
+	t.Parallel()
+	h := newShelf(t)
+	text := []byte("# Cart\n\n> fix it\n")
+	kept := h.keep(core.Copy{Written: text, Name: "Cart.md", MediaType: "text/markdown", DeviceID: maker, ProjectName: "shop"})
+	file := h.file(kept.ID.String())
+	if file.Name != "Cart.md" || file.SHA256 != hashOf(text) || file.SizeBytes != int64(len(text)) {
+		t.Fatalf("the file is %+v", file)
+	}
+	if got := h.get("/files/" + file.ID + "/content"); got.status != http.StatusOK || !bytes.Equal(got.body, text) {
+		t.Fatalf("the file has %q and answers %d", got.body, got.status)
+	}
+	if again := h.keep(core.Copy{Written: text, Name: "Again.md"}); !again.WasThere || again.ID != kept.ID {
+		t.Fatalf("the same text is kept twice: %+v", again)
+	}
+}
+
 func TestTheSameContentIsKeptOnce(t *testing.T) {
 	t.Parallel()
 	h := newShelf(t)

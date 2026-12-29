@@ -36,6 +36,7 @@ var titles = map[string]wording.Text{
 	"agent.device.run_command":           wording.Say("Run a command for an agent on another computer"),
 	"agent.device.send":                  wording.Say("Send a file for an agent"),
 	"agent.device.wake":                  wording.Say("Wake a device for an agent"),
+	"agent.export":                       wording.Say("Save a session to Files"),
 	"agent.fork":                         wording.Say("Continue a conversation in a new session"),
 	"agent.github.allow":                 wording.Say("Allow comments and merges through a computer"),
 	"agent.github.comment":               wording.Say("Comment on a pull request"),

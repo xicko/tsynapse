@@ -79,6 +79,10 @@ The owner can take the conversation back to just before one of their own message
 - **The files can go back too,** by the rules of [undoing the last turn](#what-changed), over all turns since that message. What others changed between those turns stays. The conversation goes back first, then the files. If only the first one works, the app says so.
 - **The agent is told once,** with the next message, that it may have done something that it no longer knows.
 
+### Saving a session as Markdown
+
+`POST /agent-sessions/{sessionId}/export` writes a session as one Markdown document into *Files*, from where it can be opened, shared, sent or downloaded. It has the prompts, the answers, plans and questions with what the owner said, and one line for each step. **The input and output of tools are left out,** because they are long and can hold secrets, and the names of attached files stand in place of the files. A command or a path in such a line, and what was said, stay as they are. What the agent forgot by [going back](#going-back-to-an-earlier-message) is left out, and the document says so. The same session without news is the same document, so *Files* keeps it once. The document stays when the session is deleted.
+
 ### What changed
 
 The node snapshots the folder into a private Git directory when a turn begins and when it ends, and compares both. So changes by commands are included, and ignored files are not. The repository of the owner is not modified. **Changes from other commits are excluded,** for example when the agent merged the main branch, and one line shows how many files this affects. For this Git computes the state of the folder without the work of the session, and the comparison uses that state. This needs Git 2.38, an older version shows everything. **The node never commits here:** the button for it sends a fixed message to the agent.

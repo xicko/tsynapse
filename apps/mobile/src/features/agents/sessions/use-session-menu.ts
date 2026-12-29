@@ -21,6 +21,7 @@ import { leaveSession } from '../sides/shown-sides';
 import { useBesideItem } from '../sides/use-beside-item';
 import { windowItems } from '../window/window-items';
 
+import { useExportItem } from './use-export-item';
 import { useSessionRemoval } from './use-session-removal';
 
 type Words = { readonly label: string; readonly icon: typeof X };
@@ -53,6 +54,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   const organizing = useOrganizing(session);
   const { pinned, archived, knowsArchive, archiveBlocked } = organizing;
   const sendLater = useSendLater(session);
+  const exported = useExportItem(session);
   const beside = [...useBesideItem(session.id, shown), ...windowItems(session.id)];
   if (!possible) return beside;
   return [
@@ -72,6 +74,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
         ]
       : []),
     ...projectItems(session, organizing),
+    exported,
     {
       name: 'delete',
       label: t`Delete`,
