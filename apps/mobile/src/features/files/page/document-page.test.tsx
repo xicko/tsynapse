@@ -26,7 +26,8 @@ async function open() {
   await press(/^paper\.pdf, /);
   await press('Open');
   await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${id}`));
-  expect(await pages()).toBeVisible();
+  const drawn = await pages();
+  await waitFor(() => expect(drawn).toBeVisible());
   expect(screen.getByText('Opening the PDF…')).toBeOnTheScreen();
 }
 
