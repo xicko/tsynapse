@@ -176,11 +176,11 @@ SELECT * FROM notification_senders WHERE device_id = $1 FOR UPDATE;
 -- name: SaveNotificationSender :exec
 INSERT INTO notification_senders (
     device_id, state, state_since, told_at, waiting, waiting_since,
-    left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at
+    left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at, codes_hidden
 )
 VALUES (
     @device_id, @state, @state_since, @told_at, @waiting, @waiting_since,
-    @left_out, @left_out_since, @last_left_out_at, @last_shown_at, @last_heard_at
+    @left_out, @left_out_since, @last_left_out_at, @last_shown_at, @last_heard_at, @codes_hidden
 )
 ON CONFLICT (device_id) DO UPDATE
 SET state = excluded.state,
@@ -192,7 +192,8 @@ SET state = excluded.state,
     left_out_since = excluded.left_out_since,
     last_left_out_at = excluded.last_left_out_at,
     last_shown_at = excluded.last_shown_at,
-    last_heard_at = excluded.last_heard_at;
+    last_heard_at = excluded.last_heard_at,
+    codes_hidden = excluded.codes_hidden;
 
 -- name: ListNotificationSenders :many
 SELECT * FROM notification_senders ORDER BY device_id;

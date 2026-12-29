@@ -37,7 +37,7 @@ class NotificationMirrorTest {
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
     keeper = NotificationKeeper(ShownNotifications(fixture.database), outbox, fixture.removals),
-    delivery = OutboxDelivery(outbox, fixture.link, SentReport(fixture.database), fixture.report, { "ok" }, pause),
+    delivery = OutboxDelivery(outbox, fixture.link, SentReport(fixture.database), fixture.report, { "ok" }, pause = pause),
     pause = pause,
     scope = scope,
     inOrder = Dispatchers.IO.limitedParallelism(1),
@@ -149,6 +149,17 @@ class NotificationMirrorTest {
     mirror.networkArrived()
     Thread.sleep(3 * GATHERING)
     assertTrue(hub.requests.isEmpty())
+  }
+
+  @Test
+  fun `the opened app tells the hub once how the phone is`() {
+    val reports = { hub.requests.count { it.path.endsWith("/batch") } }
+    mirror.appCameToFront()
+    waitUntil("the hub knows it") { reports() == 1 }
+    Thread.sleep(2 * GATHERING)
+    mirror.appCameToFront()
+    Thread.sleep(3 * GATHERING)
+    assertEquals(1, reports())
   }
 
   @Test

@@ -3687,6 +3687,11 @@ msgstr "Android tsynapse-д мэдэгдэл харуулахыг зөвшөөр
 msgid "Android gets English now"
 msgstr "Android одоо англи хэлний багцыг татаж байна"
 
+#: apps/mobile/src/features/notifications/sender-problems.tsx
+#, fuzzy
+msgid "Android hides its one-time codes"
+msgstr "Android нэг удаагийн кодыг нь нууж байна"
+
 #: apps/mobile/src/features/services/phone-troubles.ts
 msgid "Android hides one-time codes on this phone"
 msgstr "Android энэ утсан дээр нэг удаагийн кодыг нууж байна"
@@ -8785,6 +8790,11 @@ msgctxt "a project was just hidden"
 msgid "Hidden"
 msgstr "Нуулаа"
 
+#: apps/mobile/src/features/devices/sender-section.tsx
+#, fuzzy
+msgid "Hidden by Android"
+msgstr "Android нуусан"
+
 #: apps/mobile/src/features/explorer/folder-head.tsx
 msgid "Hidden files"
 msgstr "Далд файлууд"
@@ -13629,6 +13639,7 @@ msgstr "Нэг удаад нэг push"
 msgid "One that you made by hand stays, unless an agent worked in it."
 msgstr "Таны гараар үүсгэсэн нь агент дотор нь ажиллаагүй бол үлдэнэ."
 
+#: apps/mobile/src/features/devices/sender-section.tsx
 #: apps/mobile/src/features/services/iphone-codes.tsx
 #: apps/mobile/src/features/services/one-time-codes.tsx
 #: apps/mobile/src/features/services/root/root-texts.ts
@@ -14026,6 +14037,11 @@ msgstr "Хуудсыг нь нээх"
 #: apps/mobile/src/features/agents/sessions/letters/open-worker.tsx
 msgid "Open its session"
 msgstr "Session-ийг нь нээх"
+
+#: apps/mobile/src/features/devices/sender-section.tsx
+#, fuzzy
+msgid "Open Notifications in tsynapse on that phone."
+msgstr "Тэр утсан дээрх tsynapse-ийн Мэдэгдэл хэсгийг нээнэ үү."
 
 #: apps/mobile/src/features/pages/use-page-entries.ts
 msgid "Open on {name}"

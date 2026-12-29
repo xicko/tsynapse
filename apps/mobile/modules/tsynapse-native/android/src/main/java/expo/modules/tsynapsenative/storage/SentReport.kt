@@ -11,13 +11,16 @@ internal class SentReport(
   private val database: ServiceDatabase,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
-  fun isDue(state: String, leftOut: Long): Boolean {
+  fun isDue(state: String, missesCodes: Boolean, leftOut: Long): Boolean {
     val sent = database.readSetting(REPORT_SENT) ?: return true
     val sentAt = sent.substringAfterLast(' ').toLongOrNull() ?: return true
-    return sent.substringBeforeLast(' ') != "$state $leftOut" || now() - sentAt !in 0..<atLeastEvery
+    return sent.substringBeforeLast(' ') != written(state, missesCodes, leftOut) || now() - sentAt !in 0..<atLeastEvery
   }
 
-  fun remember(hubUrl: String, state: String, leftOut: Long) = database.writableDatabase.transaction {
-    if (readSetting(HUB_URL) == hubUrl) saveSetting(REPORT_SENT, "$state $leftOut ${now()}")
+  fun remember(hubUrl: String, state: String, missesCodes: Boolean, leftOut: Long) = database.writableDatabase.transaction {
+    if (readSetting(HUB_URL) == hubUrl) saveSetting(REPORT_SENT, "${written(state, missesCodes, leftOut)} ${now()}")
   }
+
+  private fun written(state: String, missesCodes: Boolean, leftOut: Long) =
+    listOfNotNull(state, "without-codes".takeIf { missesCodes }, leftOut).joinToString(" ")
 }

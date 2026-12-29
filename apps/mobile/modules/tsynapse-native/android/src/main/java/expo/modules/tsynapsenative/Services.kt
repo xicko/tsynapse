@@ -164,6 +164,7 @@ internal class Services(
     sent = SentReport(database),
     removals = RemovalReport(removals, hub),
     state = { if (MirrorListener.isAllowed(context)) "ok" else "no-access" },
+    missesCodes = oneTimeCodes::areMissed,
     pause = pause,
   )
   private val thisApp = AppOnPhone(context.packageName, Process.myUid())

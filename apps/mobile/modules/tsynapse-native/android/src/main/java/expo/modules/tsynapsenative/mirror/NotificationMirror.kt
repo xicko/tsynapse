@@ -77,6 +77,10 @@ internal class NotificationMirror(
     stored.trySend(Unit)
   }
 
+  fun appCameToFront() {
+    scope.launch(inOrder) { attempt("looking for something to report") { if (delivery.mustReport) sendNow() } }
+  }
+
   fun networkArrived() {
     arrivals.trySend(Unit)
   }

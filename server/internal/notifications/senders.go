@@ -38,6 +38,7 @@ type senderReport struct {
 	state        string
 	leftOut      int64
 	waitingSince *time.Time
+	codesHidden  bool
 }
 
 func (r senderReport) settledState() string {
@@ -58,8 +59,9 @@ func (r *settlement) reportSender(ctx context.Context, queries *store.Queries, l
 	if isNew && state != senderWorks && len(r.batch.items) == 0 {
 		return nil
 	}
-	r.senderChanged = isNew || sender.State != state
-	if r.senderChanged {
+	hasNewState := isNew || sender.State != state
+	r.senderChanged = hasNewState || sender.CodesHidden != report.codesHidden
+	if hasNewState {
 		sender.State, sender.StateSince = state, r.now
 	}
 	if state == senderWorks {
@@ -93,6 +95,7 @@ func (r *settlement) reportSender(ctx context.Context, queries *store.Queries, l
 		LastLeftOutAt: sender.LastLeftOutAt,
 		LastShownAt:   sender.LastShownAt,
 		LastHeardAt:   r.now,
+		CodesHidden:   report.codesHidden,
 	}); err != nil {
 		return fmt.Errorf("keep what a device said about its notifications: %w", err)
 	}
@@ -143,6 +146,7 @@ func (s *Service) toSender(sender store.NotificationSender) NotificationSender {
 		WaitingSince: sender.WaitingSince,
 		LastShownAt:  sender.LastShownAt,
 		LastHeardAt:  sender.LastHeardAt,
+		CodesHidden:  sender.CodesHidden && sender.State == senderWorks,
 	}
 	if sender.LastLeftOutAt != nil && s.now().Sub(*sender.LastLeftOutAt) <= rememberLeftOutFor {
 		listed.LeftOut, listed.LeftOutSince = sender.LeftOut, sender.LeftOutSince

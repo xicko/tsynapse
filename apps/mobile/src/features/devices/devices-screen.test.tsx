@@ -262,6 +262,20 @@ describe('details', () => {
     expect(screen.getByText('1 was left out')).toBeOnTheScreen();
   });
 
+  test('say how a phone may send the codes that Android hides', async () => {
+    const at = new Date().toISOString();
+    const sender = { deviceId: 'phone', state: 'ok' as const, stateSince: at, lastHeardAt: at };
+    hub.answer('get', '/notification-senders', {
+      items: [{ ...sender, waiting: 0, leftOut: 0, codesHidden: true }],
+    });
+    await openPhone();
+    expect(await screen.findByText('Hidden by Android')).toBeOnTheScreen();
+    expect(screen.getByText('Open Notifications in tsynapse on that phone.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/appops set com.xicko.tsynapse RECEIVE_SENSITIVE_NOTIFICATIONS allow/),
+    ).toBeOnTheScreen();
+  });
+
   test('open from a direct link and follow the events of that device', async () => {
     await openApp(hub, '/devices/desk?tab=facts');
     expect(await screen.findByText('00:00:5e:00:53:01')).toBeOnTheScreen();

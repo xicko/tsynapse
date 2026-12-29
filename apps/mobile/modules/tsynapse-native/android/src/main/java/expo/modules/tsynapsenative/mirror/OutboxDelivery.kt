@@ -24,6 +24,7 @@ internal class OutboxDelivery(
   private val sent: SentReport,
   private val removals: RemovalReport,
   private val state: () -> String,
+  private val missesCodes: () -> Boolean = { false },
   private val pause: DeliveryPause = DeliveryPause(),
   private val now: () -> Long = System::currentTimeMillis,
   private val uptime: () -> Long = SystemClock::elapsedRealtime,
@@ -34,6 +35,9 @@ internal class OutboxDelivery(
 
   val isDue: Boolean
     get() = outbox.size > 0 || removals.isDue
+
+  val mustReport: Boolean
+    get() = sent.isDue(state(), missesCodes(), outbox.leftOutInAll)
 
   suspend fun deliverAll(): Boolean = turn.withLock {
     val delivered = deliverWhatWaits() && removals.send()
@@ -82,16 +86,17 @@ internal class OutboxDelivery(
   }
 
   private suspend fun report() {
-    if (uptime() < oneByOneUntil || !sent.isDue(state(), outbox.leftOutInAll) || !hub.knowsThisDevice()) return
+    if (uptime() < oneByOneUntil || !mustReport || !hub.knowsThisDevice()) return
     val answer = send(outbox.emptyBatch() ?: return)
     if (answer is HubAnswer.Refused && answer.status in unknownRoute) oneByOneUntil = uptime() + untilTheHubIsNewer
   }
 
   private suspend fun send(batch: WaitingBatch): HubAnswer {
     val state = state()
-    val body = batch.toJson(now(), state)
+    val missesCodes = missesCodes()
+    val body = batch.toJson(now(), state, missesCodes)
     val answer = hub.asDevice(batch.hubUrl) { hubUrl, deviceId -> mirrorBatch(hubUrl, deviceId, body) }
-    if (answer is HubAnswer.Accepted) sent.remember(batch.hubUrl, state, batch.leftOut)
+    if (answer is HubAnswer.Accepted) sent.remember(batch.hubUrl, state, missesCodes, batch.leftOut)
     return answer
   }
 

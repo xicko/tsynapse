@@ -857,7 +857,7 @@ func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificatio
 }
 
 const listNotificationSenders = `-- name: ListNotificationSenders :many
-SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders ORDER BY device_id
+SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at, codes_hidden FROM notification_senders ORDER BY device_id
 `
 
 func (q *Queries) ListNotificationSenders(ctx context.Context) ([]NotificationSender, error) {
@@ -881,6 +881,7 @@ func (q *Queries) ListNotificationSenders(ctx context.Context) ([]NotificationSe
 			&i.LastLeftOutAt,
 			&i.LastShownAt,
 			&i.LastHeardAt,
+			&i.CodesHidden,
 		); err != nil {
 			return nil, err
 		}
@@ -1293,7 +1294,7 @@ func (q *Queries) ListSharers(ctx context.Context, sharedSince time.Time) ([]Not
 }
 
 const listSilentSenders = `-- name: ListSilentSenders :many
-SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders
+SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at, codes_hidden FROM notification_senders
 WHERE state = ANY($1::text[]) AND told_at IS NULL AND state_since <= $2
 ORDER BY device_id
 `
@@ -1324,6 +1325,7 @@ func (q *Queries) ListSilentSenders(ctx context.Context, arg ListSilentSendersPa
 			&i.LastLeftOutAt,
 			&i.LastShownAt,
 			&i.LastHeardAt,
+			&i.CodesHidden,
 		); err != nil {
 			return nil, err
 		}
@@ -1660,7 +1662,7 @@ func (q *Queries) ListUnopenedKinds(ctx context.Context, arg ListUnopenedKindsPa
 }
 
 const lockNotificationSender = `-- name: LockNotificationSender :one
-SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders WHERE device_id = $1 FOR UPDATE
+SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at, codes_hidden FROM notification_senders WHERE device_id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockNotificationSender(ctx context.Context, deviceID string) (NotificationSender, error) {
@@ -1678,6 +1680,7 @@ func (q *Queries) LockNotificationSender(ctx context.Context, deviceID string) (
 		&i.LastLeftOutAt,
 		&i.LastShownAt,
 		&i.LastHeardAt,
+		&i.CodesHidden,
 	)
 	return i, err
 }
@@ -1894,11 +1897,11 @@ func (q *Queries) SaveApp(ctx context.Context, arg SaveAppParams) error {
 const saveNotificationSender = `-- name: SaveNotificationSender :exec
 INSERT INTO notification_senders (
     device_id, state, state_since, told_at, waiting, waiting_since,
-    left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at
+    left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at, codes_hidden
 )
 VALUES (
     $1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10, $11
+    $7, $8, $9, $10, $11, $12
 )
 ON CONFLICT (device_id) DO UPDATE
 SET state = excluded.state,
@@ -1910,7 +1913,8 @@ SET state = excluded.state,
     left_out_since = excluded.left_out_since,
     last_left_out_at = excluded.last_left_out_at,
     last_shown_at = excluded.last_shown_at,
-    last_heard_at = excluded.last_heard_at
+    last_heard_at = excluded.last_heard_at,
+    codes_hidden = excluded.codes_hidden
 `
 
 type SaveNotificationSenderParams struct {
@@ -1925,6 +1929,7 @@ type SaveNotificationSenderParams struct {
 	LastLeftOutAt *time.Time
 	LastShownAt   *time.Time
 	LastHeardAt   time.Time
+	CodesHidden   bool
 }
 
 func (q *Queries) SaveNotificationSender(ctx context.Context, arg SaveNotificationSenderParams) error {
@@ -1940,6 +1945,7 @@ func (q *Queries) SaveNotificationSender(ctx context.Context, arg SaveNotificati
 		arg.LastLeftOutAt,
 		arg.LastShownAt,
 		arg.LastHeardAt,
+		arg.CodesHidden,
 	)
 	return err
 }

@@ -141,7 +141,11 @@ export const messageAnswers = {
     ],
   },
   '/notification-senders': {
-    items: [senderOf('phone', 'ok'), senderOf('laptop', 'no-access')],
+    items: [
+      senderOf('phone', 'ok'),
+      { ...senderOf('server', 'ok'), codesHidden: true },
+      senderOf('laptop', 'no-access'),
+    ],
   },
   '/notification-summary-apps': {
     items: [

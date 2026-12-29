@@ -34,6 +34,7 @@ class OutboxDeliveryTest {
   private var uptime = 0L
   private var clock = 1_767_323_045_678
   private var state = "ok"
+  private var missesCodes = false
   private val pause = DeliveryPause { uptime }
   private val delivery = OutboxDelivery(
     outbox,
@@ -41,6 +42,7 @@ class OutboxDeliveryTest {
     SentReport(fixture.database, now = { clock }),
     fixture.report,
     state = { state },
+    missesCodes = { missesCodes },
     pause = pause,
     uptime = { uptime },
   )
@@ -172,6 +174,18 @@ class OutboxDeliveryTest {
     clock += 1
     assertTrue(deliver())
     assertEquals(3, reports().size)
+  }
+
+  @Test
+  fun `says once that Android hides the codes, and once that it shows them again`() {
+    assertTrue(deliver())
+    assertFalse(delivery.mustReport)
+    missesCodes = true
+    assertTrue(delivery.mustReport && !delivery.isDue)
+    repeat(3) { assertTrue(deliver()) }
+    missesCodes = false
+    repeat(3) { assertTrue(deliver()) }
+    assertEquals(listOf(false, true, false), reports().map { it.optBoolean("codesHidden") })
   }
 
   @Test

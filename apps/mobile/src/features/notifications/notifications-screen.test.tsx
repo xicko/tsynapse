@@ -154,6 +154,24 @@ describe('a device that stopped sending', () => {
     expect(screen.queryByRole('button', { name: /^My phone: / })).toBeNull();
   });
 
+  test('is named when Android hides its codes, but not on the phone itself', async () => {
+    hub.answer('get', '/devices', {
+      items: [
+        createDevice({ id: 'phone', displayName: 'My phone', current: true }),
+        createDevice({ id: 'tablet', displayName: 'Tablet' }),
+      ],
+    });
+    const works = { ...quiet, state: 'ok' as const, lastHeardAt: soon(), codesHidden: true };
+    hub.answer('get', '/notification-senders', {
+      items: [works, { ...works, deviceId: 'phone' }],
+    });
+    await open();
+    expect(
+      await screen.findByRole('button', { name: 'Tablet, Android hides its one-time codes' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^My phone, / })).toBeNull();
+  });
+
   test('is followed through its events', async () => {
     let sender: NotificationSender = { ...quiet, state: 'ok', lastHeardAt: soon() };
     hub.answer('get', '/notification-senders', () => ({ items: [sender] }));

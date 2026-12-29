@@ -7,9 +7,10 @@ import org.json.JSONObject
 
 private val sinceBatches = listOf("channelId", "channelName", "category", "answerable", "buttons")
 
-internal fun WaitingBatch.toJson(sentAt: Long, state: String): String = buildString {
+internal fun WaitingBatch.toJson(sentAt: Long, state: String, missesCodes: Boolean = false): String = buildString {
   append("""{"queueId":"$queueId","sentAt":"${timestamp(sentAt)}","state":"$state","leftOut":$leftOut,""")
   if (waitingSince != null) append(""""waitingSince":"${timestamp(waitingSince)}",""")
+  if (missesCodes) append(""""codesHidden":true,""")
   append(""""remaining":$remaining,"items":[""")
   items.joinTo(this, ",") { it.toJson() }
   append("]}")

@@ -84,6 +84,27 @@ func TestASenderSaysHowItIs(t *testing.T) {
 	}
 }
 
+func TestASenderSaysThatItsCodesAreHidden(t *testing.T) {
+	t.Parallel()
+	h, api := newSenderHarness(t)
+	h.mirrorBatch(t, api, phone, h.batch(map[string]any{"state": "ok"}, item(1, nil)))
+	since := onlySender(t, api).StateSince
+	for _, isHidden := range []bool{true, true, false} {
+		h.clock.advance(time.Minute)
+		h.report(t, api, map[string]any{"state": "ok", "codesHidden": isHidden})
+		if got := onlySender(t, api); got.CodesHidden != isHidden || got.State != "ok" || !got.StateSince.Equal(since) {
+			t.Fatalf("after %t it says %+v", isHidden, got)
+		}
+	}
+	if h.changes() != 3 {
+		t.Fatalf("told the apps %d times, want 3", h.changes())
+	}
+	h.report(t, api, map[string]any{"state": "no-access", "codesHidden": true})
+	if onlySender(t, api).CodesHidden {
+		t.Fatal("a phone that sends nothing speaks of codes")
+	}
+}
+
 func TestADeviceThatNeverSentIsNotMissed(t *testing.T) {
 	t.Parallel()
 	h, api := newSenderHarness(t)

@@ -70,7 +70,7 @@ func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*co
 }
 
 func (b MirrorBatch) report() senderReport {
-	return senderReport{state: b.State, leftOut: b.LeftOut, waitingSince: b.WaitingSince}
+	return senderReport{state: b.State, leftOut: b.LeftOut, waitingSince: b.WaitingSince, codesHidden: b.CodesHidden}
 }
 
 func (i MirrorBatchItem) appearance() appearance {

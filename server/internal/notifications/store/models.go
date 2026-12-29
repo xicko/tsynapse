@@ -34,6 +34,7 @@ type NotificationSender struct {
 	LastLeftOutAt *time.Time
 	LastShownAt   *time.Time
 	LastHeardAt   time.Time
+	CodesHidden   bool
 }
 
 type NotificationSharer struct {

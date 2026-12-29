@@ -10054,6 +10054,8 @@ export interface components {
       readonly items: readonly components['schemas']['MessageComputer'][];
     };
     readonly MirrorBatch: {
+      /** @description True when the system of the device hides the text of one-time codes from tsynapse, and codes are missed because of it: the device has a SIM card, and its owner did not say that codes stay there */
+      readonly codesHidden?: boolean;
       /** @description Oldest first. A text that is too long is cut. An empty list only reports the state */
       readonly items: readonly components['schemas']['MirrorBatchItem'][];
       /**
@@ -10453,6 +10455,8 @@ export interface components {
       readonly withText?: string;
     };
     readonly NotificationSender: {
+      /** @description True when one-time codes that arrive on the device do not reach the hub, because its system hides them from tsynapse */
+      readonly codesHidden?: boolean;
       readonly deviceId: string;
       /** Format: date-time */
       readonly lastHeardAt: string;

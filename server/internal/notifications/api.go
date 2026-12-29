@@ -100,6 +100,7 @@ type MirrorBatch struct {
 	State        string     `json:"state,omitempty" doc:"Whether the device gets to see its notifications: ok, no-access or reader-failed"`
 	LeftOut      int64      `json:"leftOut,omitempty" minimum:"0" doc:"How many notifications of this queue will never be sent, because they were too old or too many"`
 	WaitingSince *time.Time `json:"waitingSince,omitempty" doc:"When the oldest one that still waits was stored, by the clock of the device"`
+	CodesHidden  bool       `json:"codesHidden,omitempty" doc:"True when the system of the device hides the text of one-time codes from tsynapse, and codes are missed because of it: the device has a SIM card, and its owner did not say that codes stay there"`
 }
 
 type NotificationSender struct {
@@ -112,6 +113,7 @@ type NotificationSender struct {
 	LeftOutSince *time.Time `json:"leftOutSince,omitempty"`
 	LastShownAt  *time.Time `json:"lastShownAt,omitempty" doc:"When its last notification was shown"`
 	LastHeardAt  time.Time  `json:"lastHeardAt"`
+	CodesHidden  bool       `json:"codesHidden,omitempty" doc:"True when one-time codes that arrive on the device do not reach the hub, because its system hides them from tsynapse"`
 }
 
 type NotificationSenderList struct {

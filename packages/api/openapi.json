@@ -11315,6 +11315,10 @@
       "MirrorBatch": {
         "additionalProperties": true,
         "properties": {
+          "codesHidden": {
+            "description": "True when the system of the device hides the text of one-time codes from tsynapse, and codes are missed because of it: the device has a SIM card, and its owner did not say that codes stay there",
+            "type": "boolean"
+          },
           "items": {
             "description": "Oldest first. A text that is too long is cut. An empty list only reports the state",
             "items": {
@@ -12349,6 +12353,10 @@
       "NotificationSender": {
         "additionalProperties": false,
         "properties": {
+          "codesHidden": {
+            "description": "True when one-time codes that arrive on the device do not reach the hub, because its system hides them from tsynapse",
+            "type": "boolean"
+          },
           "deviceId": {
             "type": "string"
           },

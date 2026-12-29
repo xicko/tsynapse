@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+import type { Device, NotificationSender } from '@tsynapse/api';
 import { Group, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
@@ -8,13 +10,17 @@ import { useNow } from '@/time/use-now';
 import { senderProblem } from './sender-text';
 import { useNotificationSenders } from './senders-queries';
 
+const hiddenCodes = ({ codesHidden }: NotificationSender, { current }: Device) =>
+  codesHidden && !current ? t`Android hides its one-time codes` : undefined;
+
 export function SenderProblems() {
   const now = useNow();
   const senders = useNotificationSenders();
   const { devices } = useTailnetDevices();
   const problems = senders.flatMap((sender) => {
     const device = devices.find(({ id }) => id === sender.deviceId);
-    const text = device && senderProblem(sender, device.online, now);
+    if (!device) return [];
+    const text = senderProblem(sender, device.online, now) ?? hiddenCodes(sender, device);
     return text ? [{ device, text }] : [];
   });
   return (
@@ -28,7 +34,10 @@ export function SenderProblems() {
               title={device.displayName}
               detail={text}
               onPress={() =>
-                router.push({ pathname: '/devices/[deviceId]', params: { deviceId: device.id } })
+                router.push({
+                  pathname: '/devices/[deviceId]',
+                  params: { deviceId: device.id, tab: 'facts' },
+                })
               }
             />
           ))}
