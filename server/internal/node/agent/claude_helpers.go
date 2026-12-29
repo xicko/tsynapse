@@ -13,6 +13,7 @@ import (
 
 const (
 	claudeForwards    = "CLAUDE_CODE_FORWARD_SUBAGENT_TEXT=1"
+	claudeNoTimers    = "CLAUDE_CODE_DISABLE_CRON=1"
 	claudeHelperTask  = "local_agent"
 	claudeInterrupted = "[Request interrupted by user"
 	claudeRejected    = "The user doesn't want to proceed"

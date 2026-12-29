@@ -33,6 +33,9 @@ func TestNoPolicySkipsPermissionChecks(t *testing.T) {
 		if hasHook := strings.Contains(arguments, permissionEvent); hasHook == (policy == policyReadOnly) {
 			t.Errorf("%s: a request can reach a person = %v", policy, hasHook)
 		}
+		if bringsTimersBack := !slices.Contains(launched.environment, claudeNoTimers); bringsTimersBack == (policy == policyReadOnly) {
+			t.Errorf("%s: a round can begin without the hub = %v", policy, bringsTimersBack)
+		}
 		limits, err := json.Marshal(codexPolicies[policy])
 		if err != nil {
 			t.Fatal(err)

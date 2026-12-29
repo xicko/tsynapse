@@ -51,7 +51,9 @@ func (c claude) launch(run run) (launch, error) {
 		settings["disableAutoMode"] = "disable"
 	}
 	release := func() {}
-	if run.policy != policyReadOnly {
+	if run.policy == policyReadOnly {
+		variables = append(variables, claudeNoTimers)
+	} else {
 		desk, err := openDesk(run)
 		if err != nil {
 			return launch{}, err
