@@ -40,8 +40,10 @@ private class TextsOfTheSystem : ApplicationLifecycleListener {
 }
 
 private class ScreenWatcher : ApplicationLifecycleListener {
-  override fun onCreate(application: Application) =
+  override fun onCreate(application: Application) {
+    application.registerActivityLifecycleCallbacks(PageInFront)
     application.registerActivityLifecycleCallbacks(
       ScreenWatch { isInFront -> Services.of(application).appIsInFront(isInFront) },
     )
+  }
 }

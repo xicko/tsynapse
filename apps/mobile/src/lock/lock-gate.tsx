@@ -19,12 +19,25 @@ async function tryUnlock() {
   await authenticate();
 }
 
+const timeNow = () => tsynapseNative.privacy?.timeSinceStart() ?? Date.now();
+
+const isInFront = () => tsynapseNative.privacy?.isInFront() ?? AppState.currentState === 'active';
+
+const comeBack = () => useLockStore.getState().comeBack(timeNow());
+
 function LockScreen({ canAsk }: { readonly canAsk: boolean }) {
   useEffect(() => {
     if (canAsk && !useLockStore.getState().asking) void tryUnlock();
   }, [canAsk]);
   return (
-    <View flex={1} items="center" justify="center" bg="$background">
+    <View
+      flex={1}
+      items="center"
+      justify="center"
+      bg="$background"
+      testID="lock-screen"
+      onPress={canAsk ? undefined : comeBack}
+    >
       {canAsk ? (
         <Button icon={Fingerprint} onPress={() => void tryUnlock()}>
           {t`Unlock`}
@@ -34,16 +47,22 @@ function LockScreen({ canAsk }: { readonly canAsk: boolean }) {
   );
 }
 
-const timeNow = () => tsynapseNative.privacy?.timeSinceStart() ?? Date.now();
+function lookAgain() {
+  if (useLockStore.getState().covered && isInFront()) comeBack();
+}
 
 function followApp(): () => void {
-  const { cover, leave, comeBack } = useLockStore.getState();
-  const subscription = AppState.addEventListener('change', (state) => {
-    if (state === 'background') leave(timeNow());
-    else if (state === 'inactive') cover();
-    else comeBack(timeNow());
-  });
-  return () => subscription.remove();
+  const { cover, leave } = useLockStore.getState();
+  const subscriptions = [
+    AppState.addEventListener('change', (state) => {
+      if (state === 'background') leave(timeNow());
+      else if (state === 'inactive') cover();
+      else comeBack();
+    }),
+    AppState.addEventListener('focus', lookAgain),
+  ];
+  lookAgain();
+  return () => subscriptions.forEach((subscription) => subscription.remove());
 }
 
 function NativeLockGate({ children }: { readonly children: ReactNode }) {
@@ -51,8 +70,10 @@ function NativeLockGate({ children }: { readonly children: ReactNode }) {
   const lockAfter = useLockStore((state) => state.lockAfter);
   const locked = useLockStore(isLocked);
   const covered = useLockStore((state) => state.covered);
-  const [started, setStarted] = useState(!locked);
-  if (!locked && !started) setStarted(true);
+  const hidden = locked || (enabled && covered);
+  const canAsk = locked && !covered;
+  const [started, setStarted] = useState(!hidden);
+  if (!hidden && !started) setStarted(true);
 
   useEffect(followApp, []);
   useEffect(() => {
@@ -65,13 +86,13 @@ function NativeLockGate({ children }: { readonly children: ReactNode }) {
     tsynapseNative.bubbles?.useLock(enabled ? lockAfter : null);
   }, [enabled, lockAfter]);
 
-  if (!started) return <LockScreen canAsk={!covered} />;
+  if (!started) return <LockScreen canAsk={canAsk} />;
   return (
     <>
       {children}
-      {locked || (enabled && covered) ? (
+      {hidden ? (
         <LockCover>
-          <LockScreen canAsk={locked && !covered} />
+          <LockScreen canAsk={canAsk} />
         </LockCover>
       ) : null}
     </>

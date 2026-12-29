@@ -155,6 +155,61 @@ describe('after the app was away', () => {
     await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
   });
 
+  async function closeWhileAway(time: number) {
+    await openUnlocked();
+    phone.uptime = () => 1_000;
+    phone.isInFront = false;
+    appState.change('background');
+    screen.unmount();
+    phone.uptime = () => 1_000 + time;
+    appState.change('active');
+  }
+
+  test('a new screen that missed how the app came back asks, too', async () => {
+    await closeWhileAway(5 * minute);
+    phone.isInFront = true;
+    open();
+    expect(screen.queryByText('private')).toBeNull();
+    await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
+    expect(unlockButton()).toBeOnTheScreen();
+    expect(screen.queryByText('private')).toBeNull();
+  });
+
+  test('a new screen after a short time opens without a question', async () => {
+    await closeWhileAway(5 * minute - 1);
+    phone.isInFront = true;
+    open();
+    expect(await screen.findByText('private')).toBeOnTheScreen();
+    expect(unlockButton()).toBeNull();
+    expect(device.authenticateAsync).not.toHaveBeenCalled();
+  });
+
+  test('a new screen that is not in front shows and asks nothing, until somebody taps it', async () => {
+    await closeWhileAway(5 * minute);
+    open();
+    expect(screen.queryByText('private')).toBeNull();
+    expect(unlockButton()).toBeNull();
+    expect(device.authenticateAsync).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId('lock-screen'));
+    await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
+    expect(unlockButton()).toBeOnTheScreen();
+    expect(screen.queryByText('private')).toBeNull();
+  });
+
+  test('the focus of the window helps when the app missed how it came back', async () => {
+    await openUnlocked();
+    phone.uptime = () => 1_000;
+    phone.isInFront = false;
+    appState.change('background');
+    phone.uptime = () => 1_000 + 5 * minute;
+    appState.focus();
+    expect(device.authenticateAsync).not.toHaveBeenCalled();
+    phone.isInFront = true;
+    appState.focus();
+    await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
+  });
+
   test('the screen for the PIN of the device is no time away', async () => {
     await openUnlocked();
     act(() => useLockStore.getState().setLockAfter(0));

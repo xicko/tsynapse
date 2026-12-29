@@ -77,6 +77,7 @@ class TsynapseNativeModule : Module() {
     }
     Function("setColor") { color: String -> AppColor.keep(context, color) }
     AsyncFunction("fadeOutPicture") Coroutine { -> appContext.currentActivity?.let { fadeOutPictureOf(it) } }
+    Function("isInFront") { PageInFront.isThere }
     Function("timeSinceStart") { SystemClock.elapsedRealtime().toDouble() }
 
     Function("canChooseLanguage") { language.isSupported }

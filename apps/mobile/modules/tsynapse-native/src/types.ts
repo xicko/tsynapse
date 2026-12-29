@@ -125,6 +125,7 @@ export type AppLook = {
 
 export type AppPrivacy = {
   readonly hideContentInRecentApps: (hidden: boolean) => void;
+  readonly isInFront: () => boolean;
   readonly timeSinceStart: () => number;
 };
 

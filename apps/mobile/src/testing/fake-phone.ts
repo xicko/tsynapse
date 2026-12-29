@@ -121,6 +121,7 @@ export const phone = {
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
+  isInFront: true,
   processStartedAt: 1,
   update: upToDate,
   updateListeners: new Set<(state: AppUpdateState) => void>(),
@@ -171,6 +172,7 @@ export function resetPhone() {
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
+  phone.isInFront = true;
   phone.processStartedAt = 1;
   phone.update = upToDate;
   phone.updateListeners.clear();
@@ -297,6 +299,7 @@ export const tsynapseNative: TsynapseNative = {
   privacy: {
     hideContentInRecentApps: (hidden) =>
       phone.calls.push(`recent apps ${hidden ? 'hidden' : 'shown'}`),
+    isInFront: () => phone.isInFront,
     timeSinceStart: () => phone.uptime(),
   },
   language: {

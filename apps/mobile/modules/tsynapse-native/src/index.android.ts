@@ -57,6 +57,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   setColor(color: string): void;
   fadeOutPicture(): Promise<void>;
   hideContentInRecentApps(hidden: boolean): void;
+  isInFront(): boolean;
   timeSinceStart(): number;
   processStartedAt(): number;
   canChooseLanguage(): boolean;
@@ -230,6 +231,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   privacy: {
     hideContentInRecentApps: (hidden) => android.hideContentInRecentApps(hidden),
+    isInFront: () => android.isInFront(),
     timeSinceStart: () => android.timeSinceStart(),
   },
   language: {
