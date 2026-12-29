@@ -18,6 +18,10 @@ const (
 	steadyAfter     = time.Minute
 	unknownExit     = -1
 	startOver       = "\x1bc"
+
+	fillsAPipe = 16 << 10
+	quietAfter = 100 * time.Millisecond
+	release    = "display-message -p ''"
 )
 
 type KeptShell struct {
@@ -179,8 +183,16 @@ func (s *KeptShell) print(output []byte) {
 
 func (s *KeptShell) forward(from *control) {
 	defer from.wait()
+	quiet := time.AfterFunc(quietAfter, func() { from.tell(release) })
+	quiet.Stop()
+	defer quiet.Stop()
+	flowed := 0
 	for {
 		output, err := from.output()
+		if wasReleased := !quiet.Stop() && flowed >= fillsAPipe; wasReleased {
+			flowed = 0
+		}
+		flowed += len(output)
 		output = s.questions.without(output)
 		if behind, ok := errors.AsType[fellBehindError](err); ok {
 			output, err = s.catchUp(from, behind.pane)
@@ -189,6 +201,9 @@ func (s *KeptShell) forward(from *control) {
 			return
 		}
 		s.print(output)
+		if flowed >= fillsAPipe {
+			quiet.Reset(quietAfter)
+		}
 	}
 }
 
