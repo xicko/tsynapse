@@ -157,6 +157,7 @@ export const agentKeys = {
   skills: ['agents', 'skills'],
   skillsOf: (nodeId: string) => ['agents', 'skills', nodeId],
   chooseSkills: ['agents', 'choose-skills'],
+  chooseServers: ['agents', 'choose-mcp-servers'],
   serversOf: (nodeId: string, provider: string) => ['agents', 'mcp-servers', nodeId, provider],
   morning: ['agents', 'sessions', 'morning'],
   changeHandOver: (provider: string) => ['agents', 'change-hand-over', provider],

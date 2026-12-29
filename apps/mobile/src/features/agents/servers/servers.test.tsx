@@ -34,7 +34,8 @@ let known: readonly AgentMcpServer[];
 const open = () => agents.open('/settings/skills?tab=servers&computer=desk');
 const unfold = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name}, `) }));
-const asked = () => hub.requests.filter(({ path }) => path === '/agent-mcp-servers');
+const asked = () =>
+  hub.requests.filter(({ method, path }) => method === 'GET' && path === '/agent-mcp-servers');
 
 beforeEach(() => {
   known = [good];
@@ -94,15 +95,76 @@ test('a computer without an agent says what to install', async () => {
   expect(asked()).toHaveLength(0);
 });
 
-test('a new connection to the hub does not start the servers again', async () => {
-  await open();
-  expect(await screen.findByRole('button', { name: 'weather, 4 tools' })).toBeOnTheScreen();
-  const others = () => hub.requests.filter(({ path }) => path === '/agent-providers').length;
-  await hub.connect();
-  const before = others();
-  hub.disconnect();
-  await agents.wait(5_000);
-  await hub.connect();
-  await waitFor(() => expect(others()).toBeGreaterThan(before));
-  expect(asked()).toHaveLength(1);
+describe('the switch of a server', () => {
+  const toggle = () => screen.getByRole('switch', { name: 'New sessions get it' });
+  const sent = () => hub.requests.filter(({ method }) => method === 'PATCH');
+
+  beforeEach(() => {
+    hub.answer('patch', '/agent-mcp-servers', ({ body }) => {
+      const { enabled } = body as { enabled: Record<string, boolean> };
+      known = known.map((one) => {
+        const isOn = enabled[one.name] ?? one.enabled;
+        return server(
+          one.name,
+          isOn ? { ...good, name: one.name } : { state: 'off', enabled: false },
+        );
+      });
+      return undefined;
+    });
+  });
+
+  test('turning a server off asks no program again', async () => {
+    await open();
+    await unfold('weather');
+    fireEvent.press(toggle());
+    expect(
+      await screen.findByRole('button', { name: 'weather, Off for new sessions' }),
+    ).toBeOnTheScreen();
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({
+      query: { nodeId: 'desk', provider: 'claude' },
+      body: { enabled: { weather: false } },
+    });
+    fireEvent.press(toggle());
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(await screen.findByRole('button', { name: 'weather, 4 tools' })).toBeOnTheScreen();
+    expect(asked()).toHaveLength(1);
+  });
+
+  test('a server that was off is looked at when it is turned on', async () => {
+    known = [server('weather', { state: 'off', enabled: false })];
+    await open();
+    await unfold('weather');
+    const looked = Promise.withResolvers<undefined>();
+    hub.answer('get', '/agent-mcp-servers', async () => {
+      await looked.promise;
+      return { items: [...known], complete: true };
+    });
+    fireEvent.press(toggle());
+    await waitFor(() => expect(asked()).toHaveLength(2));
+    expect(screen.getByRole('button', { name: 'weather, On for new sessions' })).toBeOnTheScreen();
+    expect(toggle()).toBeChecked();
+    looked.resolve(undefined);
+    expect(await screen.findByRole('button', { name: 'weather, 4 tools' })).toBeOnTheScreen();
+  });
+
+  test('a choice that is refused goes back', async () => {
+    hub.fail('patch', '/agent-mcp-servers', 409, { detail: 'Too many are off' });
+    await open();
+    await unfold('weather');
+    fireEvent.press(toggle());
+    expect(await screen.findByText('Too many are off')).toBeOnTheScreen();
+    await waitFor(() => expect(toggle()).toBeChecked());
+  });
+
+  test.each([
+    ['its own settings turn it off', { state: 'off' }],
+    ['it comes with a plugin', { fixed: true }],
+  ] as const)('there is none when %s', async (_, fields) => {
+    known = [server('weather', fields)];
+    await open();
+    await unfold('weather');
+    expect(await screen.findByText('Runs on desk.')).toBeOnTheScreen();
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
 });

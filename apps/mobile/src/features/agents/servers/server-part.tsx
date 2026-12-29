@@ -1,12 +1,14 @@
 import { t } from '@lingui/core/macro';
-import type { AgentMcpServer, AgentMcpTool } from '@tsynapse/api';
-import { Badge, Text } from '@tsynapse/ui';
+import type { AgentMcpTool } from '@tsynapse/api';
+import { Badge, Group, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { switchState } from '@/changes/switch-state';
 import { CommandToCopy } from '@/components/copy-button';
 import { PlainText } from '@/components/plain-text-view';
 
-import { helpFor, loginCommand, whereItIs } from './server-words';
+import type { ShownServer } from './server-queries';
+import { helpFor, isChoice, loginCommand, whereItIs } from './server-words';
 
 const mostLines = 3;
 
@@ -30,16 +32,30 @@ function Tool({ tool: { name, title, about, readOnly, destructive } }: { tool: A
 }
 
 type ServerPartProps = {
-  readonly server: AgentMcpServer;
+  readonly server: ShownServer;
+  readonly onChoose: (name: string, enabled: boolean) => void;
   readonly provider: string;
   readonly computer: string;
 };
 
-export function ServerPart({ server, provider, computer }: ServerPartProps) {
+export function ServerPart({ server, onChoose, provider, computer }: ServerPartProps) {
+  const { hint, saving = false } = switchState(server.unsaved, server.waits);
   const help = helpFor(server, provider);
   const command = loginCommand(server, provider);
   return (
     <YStack gap="$3">
+      {isChoice(server) ? (
+        <Group>
+          <SwitchRow
+            label={t`New sessions get it`}
+            icon={withoutPicture('the only switch of its server')}
+            hint={hint}
+            value={server.enabled}
+            saving={saving}
+            onChange={(enabled) => onChoose(server.name, enabled)}
+          />
+        </Group>
+      ) : null}
       {help ? <Text fontSize="$2">{help}</Text> : null}
       {command ? <CommandToCopy command={command} /> : null}
       <PlainText fontSize="$2" color="$textMuted">

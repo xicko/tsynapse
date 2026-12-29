@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { AgentMcpServer, AgentMcpServerList, AgentProvider, Node } from '@tsynapse/api';
+import type { AgentProvider, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Section, StatusDot, Text } from '@tsynapse/ui';
 import { Accordion } from '@tsynapse/ui/show/accordion';
@@ -16,18 +16,27 @@ import { whoIsOlder } from '../changes/change-queries';
 import { providerName } from '../names';
 
 import { ServerPart } from './server-part';
-import { useMcpServers } from './server-queries';
+import {
+  useChooseServers,
+  useMcpServers,
+  type ShownServer,
+  type ShownServers,
+} from './server-queries';
 import { stateOf } from './server-words';
 
 const tones = { ready: 'success', off: 'neutral', login: 'warning', failed: 'danger' } as const;
 
 type ListProps = {
-  readonly list: AgentMcpServerList;
-  readonly provider: string;
+  readonly list: ShownServers;
+  readonly place: AgentProvider;
   readonly computer: string;
 };
 
-function Servers({ list: { items, complete }, provider, computer }: ListProps) {
+function Servers({ list: { items, complete }, place, computer }: ListProps) {
+  const { nodeId, name: provider } = place;
+  const { mutate } = useChooseServers();
+  const choose = (name: string, isOn: boolean) =>
+    mutate({ nodeId, name: provider, enabled: { [name]: isOn } });
   if (items.length === 0) {
     return (
       <Text px="$1" fontSize="$2" color="$textMuted">
@@ -35,12 +44,14 @@ function Servers({ list: { items, complete }, provider, computer }: ListProps) {
       </Text>
     );
   }
-  const partOf = (server: AgentMcpServer) => ({
+  const partOf = (server: ShownServer) => ({
     value: server.name,
     title: revealHidden(server.name),
     detail: stateOf(server),
-    icon: <StatusDot tone={tones[server.state]} />,
-    children: <ServerPart server={server} provider={provider} computer={computer} />,
+    icon: <StatusDot tone={server.enabled ? tones[server.state] : 'neutral'} />,
+    children: (
+      <ServerPart server={server} onChoose={choose} provider={provider} computer={computer} />
+    ),
   });
   return (
     <>
@@ -73,7 +84,7 @@ function ServersOfProvider({ provider, computer }: OfProviderProps) {
       >
         {(list) => (
           <>
-            <Servers list={list} provider={provider.name} computer={computer} />
+            <Servers list={list} place={provider} computer={computer} />
             <Button
               look="ghost"
               self="flex-start"

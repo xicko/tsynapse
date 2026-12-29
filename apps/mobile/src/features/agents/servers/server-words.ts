@@ -3,6 +3,8 @@ import type { AgentMcpServer } from '@tsynapse/api';
 
 import { providerName } from '../names';
 
+import { isUnseen, type ShownServer } from './server-queries';
+
 type Reason = NonNullable<AgentMcpServer['reason']>;
 type Words = { readonly short: string; readonly help: string };
 
@@ -53,7 +55,9 @@ const origins: Readonly<Record<NonNullable<AgentMcpServer['from']>, string>> = {
 
 const wordsOf = ({ reason = 'other' }: AgentMcpServer): Words => reasons[reason];
 
-export function stateOf(server: AgentMcpServer): string {
+export function stateOf(server: ShownServer): string {
+  if (!server.enabled) return t`Off for new sessions`;
+  if (isUnseen(server)) return t`On for new sessions`;
   switch (server.state) {
     case 'ready': {
       const count = server.tools.length + server.moreTools;
@@ -68,7 +72,11 @@ export function stateOf(server: AgentMcpServer): string {
   }
 }
 
-export function helpFor(server: AgentMcpServer, provider: string): string | undefined {
+export const isChoice = (server: ShownServer) =>
+  !server.fixed && (!server.enabled || server.state !== 'off' || isUnseen(server));
+
+export function helpFor(server: ShownServer, provider: string): string | undefined {
+  if (!server.enabled || isUnseen(server)) return undefined;
   switch (server.state) {
     case 'ready':
       return undefined;
@@ -90,7 +98,12 @@ export function whereItIs({ host, from }: AgentMcpServer, computer: string): str
 const plainName = /^[\w.@:/ -]+$/;
 
 export function loginCommand(server: AgentMcpServer, provider: string): string | undefined {
-  if (server.state !== 'login' || !plainName.test(server.name) || server.name.startsWith('-')) {
+  if (
+    !server.enabled ||
+    server.state !== 'login' ||
+    !plainName.test(server.name) ||
+    server.name.startsWith('-')
+  ) {
     return undefined;
   }
   const name = server.name.includes(' ') ? `"${server.name}"` : server.name;
