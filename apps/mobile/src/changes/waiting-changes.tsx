@@ -9,6 +9,7 @@ import { jobSwitch } from '@/features/jobs/jobs-queries';
 import { noteRemoval } from '@/features/notes/notes-queries';
 import { ruleRemoval } from '@/features/notifications/rules-queries';
 import { summaryAppChoice } from '@/features/notifications/summary-apps-queries';
+import { unopenedChoice } from '@/features/notifications/unopened-queries';
 import { notificationRemoval } from '@/features/notifications/notification-removal';
 import { muteChange } from '@/features/problems/problems-queries';
 import { securityChoice } from '@/features/security/security-queries';
@@ -36,6 +37,9 @@ function restore(session: HubSession): void {
   register(notificationRemoval(session));
   register(ruleRemoval(session));
   register(summaryAppChoice(session));
+  register(unopenedChoice(session, 'block'));
+  register(unopenedChoice(session, 'collect'));
+  register(unopenedChoice(session, 'keep'));
   register(muteChange(session));
   register(securityChoice(session));
   restoreChanges(queryClient, hubUrl);

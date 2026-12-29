@@ -59,6 +59,7 @@ export const pages = [
   { name: 'chat', path: '/message?show=laptop', shows: 'Then leave it on' },
   { name: 'notifications', path: '/notifications', shows: 'Message 0' },
   { name: 'blocked', path: '/notifications/blocked', shows: 'com.example.game' },
+  { name: 'never-opened', path: '/notifications/never-opened', shows: 'Daily forecast' },
   { name: 'rule', path: '/rules/01940000-0000-7000-8000-000000000710', shows: 'Coming home' },
   { name: 'services', path: '/services', shows: 'Not in a browser' },
   { name: 'settings', path: '/settings', shows: 'What rings, and how loud' },

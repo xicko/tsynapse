@@ -181,6 +181,10 @@ function HubPages() {
         name="notifications/blocked"
         options={{ title: t`Blocked apps and words`, headerLeft: BackToNotifications }}
       />
+      <Stack.Screen
+        name="notifications/never-opened"
+        options={{ title: t`Often, and never opened`, headerLeft: BackToNotifications }}
+      />
       <Stack.Screen name="agents/away" options={agentPage(t`While you were away`)} />
       <Stack.Screen name="agents/in-tmux" options={agentPage(t`In tmux`)} />
       <Stack.Screen name="agents/start" options={agentPage(t`Start an agent`)} />

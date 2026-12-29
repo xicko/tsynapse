@@ -114,10 +114,10 @@ export const messageAnswers = {
         example: 'Sampletown 14°, rain from noon',
       },
       {
-        platform: 'windows',
-        appId: 'Example.Player',
+        platform: 'android',
+        appId: 'com.example.player',
         appName: 'Player',
-        deviceIds: ['laptop'],
+        deviceIds: ['phone'],
         came: 23,
         rang: 4,
         swiped: 23,

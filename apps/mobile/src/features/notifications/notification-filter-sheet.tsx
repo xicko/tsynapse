@@ -48,9 +48,9 @@ const platformChoices: readonly Choice<Platform | 'all'>[] = [
   })),
 ];
 
-async function showBlocked() {
+async function show(page: '/notifications/blocked' | '/notifications/never-opened') {
   await closeSheets();
-  router.push('/notifications/blocked');
+  router.push(page);
 }
 
 export function NotificationFilterSheet({ payload }: SheetProps<'notification-filter-sheet'>) {
@@ -105,7 +105,16 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
         />
       </Group>
       <Group>
-        <Row title={t`Blocked apps and words`} icon="blocked" onPress={() => void showBlocked()} />
+        <Row
+          title={t`Often, and never opened`}
+          icon="quiet"
+          onPress={() => void show('/notifications/never-opened')}
+        />
+        <Row
+          title={t`Blocked apps and words`}
+          icon="blocked"
+          onPress={() => void show('/notifications/blocked')}
+        />
       </Group>
       <SheetButtons>
         <SheetButton icon="takeBack" onPress={() => change({ ...noFilter, search: filter.search })}>

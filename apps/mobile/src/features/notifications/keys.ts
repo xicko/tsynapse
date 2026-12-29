@@ -10,6 +10,12 @@ export const notificationKeys = {
   senders: ['notifications', 'senders'],
   rules: ['notifications', 'rules'],
   removeRule: ['notifications', 'remove-rule'],
+  unopened: ['notifications', 'unopened'],
+  unopenedChoices: {
+    block: ['notifications', 'block-unopened'],
+    collect: ['notifications', 'collect-unopened'],
+    keep: ['notifications', 'keep-unopened'],
+  },
   summaryApps: ['notifications', 'summary-apps'],
   chooseSummaryApp: ['notifications', 'choose-summary-app'],
 } as const;

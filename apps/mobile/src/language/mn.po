@@ -93,6 +93,11 @@ msgstr "{0, plural, one {# яриа} other {# яриа}}"
 msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, one {# өдөр} other {# өдөр}}"
 
+#. placeholder {0}: deviceIds.length
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{0, plural, one {# device} other {# devices}}"
+msgstr "{0, plural, one {# төхөөрөмж} other {# төхөөрөмж}}"
+
 #. placeholder {0}: pull.files
 #: apps/mobile/src/features/agents/pulls/pull-screen.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -363,6 +368,10 @@ msgstr "{began} – {ended}"
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
 msgid "{branch} from {from}"
 msgstr "{branch}, {from} дээрээс"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{came, plural, one {Came # time} other {Came # times}}"
+msgstr "{came, plural, one {# удаа ирсэн} other {# удаа ирсэн}}"
 
 #: apps/mobile/src/components/printed-text.tsx
 msgid "{characters, plural, one {Show # more character above} other {Show # more characters above}}"
@@ -906,6 +915,10 @@ msgstr "{days, plural, one {Үүний {size} нь сүүлийн нэг өдө�
 #: packages/ui/src/dates/parts/spans.ts
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# өдөр} other {# өдөр}}"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{days, plural, one {Since yesterday, nobody opened one of these.} other {In the last # days, nobody opened one of these.}}"
+msgstr "{days, plural, one {Өчигдрөөс хойш эдгээрийн нэгийг ч нээгээгүй.} other {Сүүлийн # хоногт эдгээрийн нэгийг ч нээгээгүй.}}"
 
 #: apps/mobile/src/features/jobs/schedule/schedule.ts
 msgid "{days} at {time}"
@@ -1626,6 +1639,10 @@ msgstr "{name}-г зөвшөөрлөө"
 msgid "{name} is back"
 msgstr "{name}-г сэргээлээ"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{name} is blocked. It came {came} times in {days} days."
+msgstr "{name}: блоклосон. {days} хоногт {came} удаа ирсэн."
+
 #: apps/mobile/src/features/notes/chat-view.tsx
 msgid "{name} is no longer on your tailnet."
 msgstr "{name} таны tailnet-д байхаа больсон."
@@ -1659,6 +1676,10 @@ msgstr "{name} одоо унтраалттай"
 #: apps/mobile/src/features/devices/wake-help.ts
 msgid "{name} is on in the network of {displayName}, but tsynapse does not answer there"
 msgstr "{displayName}-ийн сүлжээнд {name} асаалттай боловч tsynapse тэнд хариулахгүй байна"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{name} is only collected"
+msgstr "{name}: зөвхөн цуглуулна"
 
 #: apps/mobile/src/features/remote/apps.ts
 msgid "{name} is open on {phone}"
@@ -1721,6 +1742,10 @@ msgstr "{name}-г хадгаллаа"
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 msgid "{name} started"
 msgstr "{name} эхэллээ"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{name} stays as it is"
+msgstr "{name}: хэвээр үлдэнэ"
 
 #: apps/mobile/src/features/devices/access-row.tsx
 msgid "{name} still has access"
@@ -2054,6 +2079,10 @@ msgstr "Өнгөрсөн удаагийнх шиг {providerName}. Бусдыг 
 msgid "{quiet}, last: {revealHidden}"
 msgstr "{quiet}, сүүлийнх: {revealHidden}"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{rang, plural, one {rang # time} other {rang # times}}"
+msgstr "{rang, plural, one {# удаа дуугарсан} other {# удаа дуугарсан}}"
+
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "{ready, plural, one {# is in Files} other {# are in Files}}"
 msgstr "{ready, plural, one {# нь Файл дотор байна} other {# нь Файл дотор байна}}"
@@ -2134,6 +2163,10 @@ msgstr "{step, plural, =1 {Минут бүр} one {# минут} other {# мин
 #: apps/mobile/src/features/agents/load/stop-all.tsx
 msgid "{stopped, plural, one {# agent was stopped} other {# agents were stopped}}"
 msgstr "{stopped, plural, one {# агентыг зогсоолоо} other {# агентыг зогсоолоо}}"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "{swiped, plural, one {swiped away # time} other {swiped away # times}}"
+msgstr "{swiped, plural, one {# удаа шударч хаасан} other {# удаа шударч хаасан}}"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "{tag} is tapped"
@@ -2622,6 +2655,10 @@ msgstr "түлхүүр"
 #: apps/mobile/src/explained/facts.ts
 msgid "A kind of login sends at most 3 messages a day for each computer. The list has all of them."
 msgstr "Компьютер тус бүрийн нэвтрэлтийн төрөл бүрээр өдөрт дээд тал нь 3 мэдэгдэл илгээнэ. Жагсаалтад бүгд нь бий."
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "A kind of notification appears here when it came at least 5 times and nobody opened one of them."
+msgstr "Нэг төрлийн мэдэгдэл дор хаяж 5 удаа ирсэн ч нэгийг нь ч нээгээгүй бол энд гарна."
 
 #: apps/mobile/src/explained/facts.ts
 msgid "A limit is for all agents on a computer together. Projects that work at the same time share it evenly."
@@ -4540,8 +4577,13 @@ msgid "Blink without a sound"
 msgstr "Дуугүй анивчуулах"
 
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
 msgid "Block"
 msgstr "Блоклох"
+
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "Block {name}"
+msgstr "{name}: блоклох"
 
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Block this app"
@@ -5434,9 +5476,9 @@ msgstr "Код {exitCode}"
 msgid "Code with the address of the hub"
 msgstr "Хабын хаягтай код"
 
-#: apps/mobile/src/features/services/codes-command.tsx
-msgid "Codes still hidden after that? Restart the phone."
-msgstr "Дараа нь ч код нуугдсаар байна уу? Утсаа унтрааж асаана уу."
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "Codes, calls, alarms, chats, and what is about money are never listed."
+msgstr "Код, дуудлага, сэрүүлэг, чат, мөнгөтэй холбоотой мэдэгдэл энд хэзээ ч гарахгүй."
 
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 msgid "Codes, passwords and news about money are left out."
@@ -6209,6 +6251,10 @@ msgstr "Фолдерыг харьцуулж чадсангүй"
 msgid "Could not copy"
 msgstr "Хуулж чадсангүй"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "Could not count the notifications"
+msgstr "Мэдэгдлүүдийг тоолж чадсангүй"
+
 #: apps/mobile/src/features/page-view/page-file.web.ts
 msgid "Could not download the page"
 msgstr "Хуудсыг татаж чадсангүй"
@@ -6784,6 +6830,8 @@ msgid "Count from"
 msgstr "Тоолж эхлэх өдөр"
 
 #: apps/mobile/src/features/explorer/job-words.ts
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+#, fuzzy
 msgid "Counting…"
 msgstr "Тоолж байна…"
 
@@ -8986,6 +9034,10 @@ msgstr "Шалгасан: {title}"
 msgid "I ran it"
 msgstr "Ажиллуулсан"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "I want these"
+msgstr "Эдгээр надад хэрэгтэй"
+
 #: apps/mobile/src/features/jobs/command-fields.tsx
 msgid "Icon"
 msgstr "Дүрс"
@@ -9849,6 +9901,7 @@ msgid "It sleeps"
 msgstr "Sleep-хийсэн байна"
 
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
 msgid "It stays in the list, and no other device shows a message for it."
 msgstr "Жагсаалтад үлдэнэ, харин өөр төхөөрөмж дээр мэдэгдэл гарахгүй."
 
@@ -11590,6 +11643,10 @@ msgstr "Бусад"
 msgid "More for {displayName}"
 msgstr "{displayName}: бусад"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "More for {name}"
+msgstr "{name}: бусад"
+
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
 #: apps/mobile/src/features/agents/pages/page-actions.tsx
 msgid "More for {title}"
@@ -13014,6 +13071,10 @@ msgstr "Юу ч өөрчлөгдөөгүй"
 msgid "Nothing changes on this phone. Root only checks that ADB answers there."
 msgstr "Энэ утсанд юу ч өөрчлөгдөхгүй. Root зөвхөн тэнд ADB хариулж байгааг шалгана."
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "Nothing comes often without being opened"
+msgstr "Олон ирдэг ч нээдэггүй мэдэгдэл алга"
+
 #: apps/mobile/src/features/agents/changes/range-text.ts
 msgid "Nothing else is different"
 msgstr "Өөр ялгаа алга"
@@ -13392,6 +13453,11 @@ msgstr "{since} үеэс хойш холболтгүй."
 msgid "Offline, seen {timeAgo}"
 msgstr "Холболтгүй, {timeAgo} харагдсан"
 
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
+msgid "Often, and never opened"
+msgstr "Олон ирдэг ч нээдэггүй"
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Old values, read {ago}"
 msgstr "Хуучин утга, {ago} уншсан"
@@ -13615,6 +13681,7 @@ msgid "Only a phone with Android and the tsynapse app can ring."
 msgstr "Зөвхөн tsynapse апптай Android утас дуугарч чадна."
 
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
 msgid "Only collect"
 msgstr "Зөвхөн цуглуулах"
 
@@ -13723,6 +13790,7 @@ msgid "Only this kind of notification from {appName}. Its others still come."
 msgstr "{appName} аппын зөвхөн энэ төрлийн мэдэгдэл. Бусад нь ирсээр байна."
 
 #: apps/mobile/src/features/explorer/paste-line.tsx
+#, fuzzy
 msgid "Only to a folder on {host}"
 msgstr "Зөвхөн {host} дээрх фолдерт"
 
@@ -15516,6 +15584,7 @@ msgstr "Давтах"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/explorer/taken-name-sheet.tsx
+#, fuzzy
 msgid "Replace"
 msgstr "Солих"
 
@@ -15709,6 +15778,7 @@ msgid "Rule deleted"
 msgstr "Дүрмийг устгалаа"
 
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+#: apps/mobile/src/features/notifications/unopened-queries.ts
 msgid "Rule not added"
 msgstr "Дүрмийг нэмж чадсангүй"
 
@@ -17459,6 +17529,10 @@ msgstr "Наалт"
 #: apps/mobile/src/features/agents/always/always-queries.ts
 msgid "Still allowed"
 msgstr "Зөвшөөрөлтэй хэвээр"
+
+#: apps/mobile/src/features/notifications/unopened-queries.ts
+msgid "Still in the list"
+msgstr "Жагсаалтад хэвээр байна"
 
 #: apps/mobile/src/queries/missing-line.tsx
 msgid "Still loading: {names}"
@@ -20084,6 +20158,10 @@ msgstr "Энэ Linux"
 msgid "This list"
 msgstr "Энэ жагсаалт"
 
+#: apps/mobile/src/features/notifications/unopened-screen.tsx
+msgid "This list does not name it again."
+msgstr "Энэ жагсаалтад дахин гарахгүй."
+
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 msgid "This list was read {time}."
 msgstr "Энэ жагсаалтыг {time} уншсан."
@@ -20189,6 +20267,7 @@ msgid "This phone (root)"
 msgstr "Энэ утас (root)"
 
 #: apps/mobile/src/features/explorer/phone-reasons.ts
+#, fuzzy
 msgid "This phone cannot do that."
 msgstr "Энэ утас үүнийг хийх боломжгүй."
 
