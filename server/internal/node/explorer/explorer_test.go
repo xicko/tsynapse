@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -286,6 +287,9 @@ func TestWhatIsNoFolderSaysSo(t *testing.T) {
 }
 
 func TestAFileWithAnOldNameCanBeOpened(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("macOS takes only names in UTF-8")
+	}
 	t.Parallel()
 	b := newBench(t)
 	b.write("caf\xe9/a\nb.txt")
