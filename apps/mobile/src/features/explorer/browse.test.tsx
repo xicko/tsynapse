@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { ExplorerEntry, ExplorerPlace } from '@tsynapse/api';
+import type { ExplorerDetails, ExplorerEntry, ExplorerPlace } from '@tsynapse/api';
 
+import { computer } from '@/features/agents/testing/fake-agents';
 import { installFakeHub, json, problem, type FakeRequest } from '@/testing/fake-hub';
 import { phone, resetPhone } from '@/testing/fake-phone';
 import { openApp } from '@/testing/open-app';
@@ -119,7 +120,7 @@ test('the order, hidden files and the search go to the computer', async () => {
 
 test('a list that the computer has forgotten is read again from the start', async () => {
   let isForgotten = true;
-  hub.respond('get', '/explorer/entries', ({ query }) => {
+  hub.respond('GET', '/explorer/entries', ({ query }) => {
     if (query['cursor'] && isForgotten) {
       isForgotten = false;
       return problem(409, { type: 'urn:tsynapse:explorer:stale', detail: 'too old' });
@@ -178,7 +179,7 @@ test('a file shows its details', async () => {
   await openApp(hub, pageOf());
   await press(/^plan\.pdf/);
   expect(await screen.findByText('/home/someone')).toBeOnTheScreen();
-  expect(await row('Copy path')).toBeOnTheScreen();
+  expect(await row('Copy the path')).toBeOnTheScreen();
 });
 
 test('a link of a slow disk opens once its details know the folder', async () => {
@@ -194,4 +195,53 @@ test('a link of a slow disk opens once its details know the folder', async () =>
   await press('Open the folder');
   expect(await row(/^a\.jpg/)).toBeOnTheScreen();
   expect(app.getSearchParams()).toMatchObject({ path: 'photos' });
+});
+
+const laptop = computer('laptop', { capabilities: ['terminal'] });
+const detailsOf = (name: string, more: Partial<ExplorerDetails> = {}): ExplorerDetails => ({
+  name,
+  kind: 'file',
+  sizeBytes: 1_500,
+  folder: '/home/someone',
+  ...more,
+});
+
+test('a text is read from its computer, and the file can be fetched', async () => {
+  hub.answer('get', '/me', {
+    deviceId: 'desk',
+    deviceName: 'desk',
+    displayName: 'Someone',
+    login: 'someone@example.com',
+    hubId: 'hub',
+  });
+  hub.answer('get', '/nodes', { items: [laptop] });
+  offerFolders({ '': [file('notes.txt')] });
+  hub.answer('get', '/explorer/entry', detailsOf('notes.txt'));
+  const ranges: (string | null)[] = [];
+  hub.respond('GET', '/explorer/content', ({ headers }) => {
+    ranges.push(headers.get('Range'));
+    return new Response('water the roses');
+  });
+  await openApp(hub, pageOf());
+  await press(/^notes\.txt/);
+  expect(await screen.findByText('water the roses')).toBeOnTheScreen();
+  const [asked] = hub.requests.filter(({ path }) => path === '/explorer/content');
+  expect(asked?.query).toMatchObject({ deviceId: 'laptop', path: 'notes.txt', view: 'true' });
+  expect(ranges).toEqual(['bytes=0-63999']);
+  for (const name of ['Get it here', 'Copy the path', 'Open a terminal here']) {
+    expect(await row(name)).toBeOnTheScreen();
+  }
+  expect(screen.queryByRole('button', { name: 'Start an agent here' })).not.toBeOnTheScreen();
+});
+
+test('a picture opens large, and a file without a view shows its facts', async () => {
+  offerFolders({ '': [file('rose.jpg'), file('letter.docx')] });
+  hub.answer('get', '/explorer/entry', ({ query }: FakeRequest) => detailsOf(query['path'] ?? ''));
+  await openApp(hub, pageOf());
+  await press(/^letter\.docx/);
+  expect(await screen.findByText('/home/someone')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /large$/ })).not.toBeOnTheScreen();
+  await press('Close');
+  await press(/^rose\.jpg/);
+  expect(await row('Show rose.jpg large')).toBeOnTheScreen();
 });

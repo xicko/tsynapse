@@ -1,26 +1,29 @@
 import { t } from '@lingui/core/macro';
-import { Copy, Folder, FolderOpen } from '@tamagui/lucide-icons';
+import { Folder, FolderOpen } from '@tamagui/lucide-icons';
 import { BottomSheet, Button } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
-import { copyText } from '@/components/copy-text';
 import { Fact, Facts } from '@/components/facts';
 import { QueryView } from '@/queries/query-view';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { FileRow } from '../files/file-row';
+import { ContentView } from '../files/view/content-view';
+import { OpenViewedElsewhere } from '../files/view/open-elsewhere';
 
+import { EntryActions } from './entry-actions';
 import { sizeOf } from './entry-text';
 import { useEntry } from './explorer-queries';
 import type { EntryDetails } from './provider';
 import { opensAsFolder, type Spot } from './spot';
+import { useViewed } from './use-viewed';
 
 const sheetId = 'entry-sheet';
 
 type Shown = { readonly spot: Spot; readonly onOpen?: (() => void) | undefined };
-type DetailsProps = Pick<Shown, 'onOpen'> & { readonly entry: EntryDetails };
+type DetailsProps = Shown & { readonly entry: EntryDetails };
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -28,12 +31,8 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-function pathOn(folder: string, name: string): string {
-  const separator = folder.includes('\\') ? '\\' : '/';
-  return folder.endsWith(separator) ? `${folder}${name}` : `${folder}${separator}${name}`;
-}
-
-function Details({ entry, onOpen }: DetailsProps) {
+function Details({ spot, entry, onOpen }: DetailsProps) {
+  const viewed = useViewed(spot, entry);
   const now = useNow();
   const { name, folder, target, changedAt, createdAt, isReadOnly = false } = entry;
   return (
@@ -51,12 +50,13 @@ function Details({ entry, onOpen }: DetailsProps) {
           onPress={() => void SheetManager.hide(sheetId).then(onOpen)}
         >{t`Open the folder`}</Button>
       ) : null}
-      {folder === undefined ? null : (
-        <Button
-          icon={Copy}
-          onPress={() => void copyText(pathOn(folder, name), t`Path`)}
-        >{t`Copy path`}</Button>
-      )}
+      {viewed ? (
+        <>
+          <ContentView viewed={viewed} inRow={false} onReadHere={undefined} />
+          <OpenViewedElsewhere viewed={viewed} place="column" />
+        </>
+      ) : null}
+      <EntryActions spot={spot} entry={entry} sheetId={sheetId} />
       <Facts>
         <Fact label={t`Folder`} icon="folder">
           {folder}
@@ -90,7 +90,7 @@ function EntryOf({ spot, onOpen }: Shown) {
         message: t`It was renamed, moved or deleted.`,
       }}
     >
-      {(entry) => <Details entry={entry} onOpen={onOpen} />}
+      {(entry) => <Details spot={spot} entry={entry} onOpen={onOpen} />}
     </QueryView>
   );
 }

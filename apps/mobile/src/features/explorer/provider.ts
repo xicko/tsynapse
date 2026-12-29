@@ -60,6 +60,18 @@ export type Changes = {
   readonly undo: (deviceId: string, jobId: string) => Promise<Job>;
 };
 
+export type Part = { readonly begin: number; readonly end: number };
+
+export type Content = {
+  readonly address: (spot: Spot) => Promise<string>;
+  readonly download: ((spot: Spot) => string) | undefined;
+  readonly readPart: (
+    spot: Spot,
+    part: Part,
+    signal: AbortSignal,
+  ) => Promise<ArrayBuffer | undefined>;
+};
+
 export type Explorer = {
   readonly places: (deviceId: string, signal: AbortSignal) => Promise<readonly Place[]>;
   readonly list: (
@@ -69,7 +81,8 @@ export type Explorer = {
   ) => Promise<FolderPage>;
   readonly look: (spot: Spot, signal: AbortSignal) => Promise<EntryDetails>;
   readonly changes: Changes | undefined;
-  readonly thumbnail: ((spot: Spot) => Promise<string | null>) | undefined;
+  readonly content: Content;
+  readonly thumbnail: (spot: Spot, changedAt: string | undefined) => Promise<string | null>;
 };
 
 export const mostInPage = 500;

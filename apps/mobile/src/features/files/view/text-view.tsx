@@ -1,17 +1,16 @@
 import { t } from '@lingui/core/macro';
-import type { File as HubFile } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { codeFont, FadeIn, SmoothHeight, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import { useHub } from '@/hub/hub-session';
 import { WaitingState } from '@/queries/waiting-state';
 
 import { formatBytes } from '../file-facts';
 import { fileKeys } from '../keys';
 import { NotShown } from './not-shown';
+import type { Viewed } from './viewed';
 
 const mostRead = 64_000;
 const firstLines = 16;
@@ -20,25 +19,21 @@ const firstLetters = 3_000;
 const beginningOf = (text: string) =>
   text.split('\n', firstLines).join('\n').slice(0, firstLetters);
 
-function Beginning({ file }: { readonly file: HubFile }) {
-  const { api } = useHub();
+function Beginning({ viewed }: { readonly viewed: Viewed }) {
+  const { id, sizeBytes, readPart } = viewed;
   const [whole, setWhole] = useState(false);
   const { data, error, refetch } = useQuery({
-    queryKey: fileKeys.text(file.id),
+    queryKey: fileKeys.text(id),
     staleTime: Infinity,
     queryFn: async ({ signal }) => {
-      const { data: bytes } = await api.GET('/files/{fileId}/view', {
-        params: { path: { fileId: file.id }, header: { Range: `bytes=0-${mostRead - 1}` } },
-        parseAs: 'arrayBuffer',
-        signal,
-      });
+      const bytes = await readPart(0, mostRead, signal);
       return new TextDecoder().decode(bytes ?? new ArrayBuffer(0));
     },
   });
   if (error) return <NotShown onRetry={() => void refetch()} />;
   if (data === undefined) return <WaitingState message={t`Loading the text…`} />;
   const beginning = beginningOf(data);
-  const cut = file.sizeBytes > mostRead;
+  const cut = sizeBytes > mostRead;
   return (
     <FadeIn>
       <YStack gap="$2" items="flex-start">
@@ -58,10 +53,10 @@ function Beginning({ file }: { readonly file: HubFile }) {
   );
 }
 
-export function TextView({ file }: { readonly file: HubFile }) {
+export function TextView({ viewed }: { readonly viewed: Viewed }) {
   return (
     <SmoothHeight>
-      <Beginning file={file} />
+      <Beginning viewed={viewed} />
     </SmoothHeight>
   );
 }

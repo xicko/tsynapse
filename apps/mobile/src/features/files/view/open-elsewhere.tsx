@@ -6,12 +6,10 @@ import { YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { WideButton } from '@/components/wide-button';
-import { useHubAddress } from '@/hub/use-hub-address';
 
 import { openOnHub, type Outcome } from '../transfers/download-deeds';
 import { OutcomeLine } from '../transfers/outcome-line';
-import { viewAddress } from './addresses';
-import { viewKindOf } from './view-kind';
+import { useViewOfFile, type Viewed } from './viewed';
 
 const places = {
   row: { self: 'flex-start' },
@@ -19,23 +17,21 @@ const places = {
   middle: { self: 'stretch', items: 'center' },
 } as const;
 
-type OpenElsewhereProps = { readonly file: HubFile; readonly place: keyof typeof places };
+type InPlace = { readonly place: keyof typeof places };
+type OpenElsewhereProps = InPlace & { readonly file: HubFile };
+type OpenViewedProps = InPlace & { readonly viewed: Viewed };
 
-export function OpenElsewhere({ file, place }: OpenElsewhereProps) {
-  const hubAddress = useHubAddress();
+export function OpenViewedElsewhere({ viewed, place }: OpenViewedProps) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
-  const kind = viewKindOf(file);
+  const { kind, viewType, name, address } = viewed;
   const { transfers } = tsynapseNative;
-  if (!transfers || !file.viewType || !kind || kind === 'text') return null;
+  if (!transfers || !viewType || !kind || kind === 'text') return null;
 
-  const { id, name, viewType } = file;
   const open = async () => {
     setBusy(true);
     setOutcome(undefined);
-    setOutcome(
-      await openOnHub(transfers, { address: viewAddress(hubAddress, id), viewType, name }),
-    );
+    setOutcome(await openOnHub(transfers, { address, viewType, name }));
     setBusy(false);
   };
   return (
@@ -48,4 +44,8 @@ export function OpenElsewhere({ file, place }: OpenElsewhereProps) {
       <OutcomeLine outcome={outcome} centered={place === 'middle'} />
     </YStack>
   );
+}
+
+export function OpenElsewhere({ file, place }: OpenElsewhereProps) {
+  return <OpenViewedElsewhere viewed={useViewOfFile(file)} place={place} />;
 }

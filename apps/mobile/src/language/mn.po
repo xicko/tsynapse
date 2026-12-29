@@ -5604,6 +5604,7 @@ msgstr "Компьютер {clockTime} үеэс хойш холболтгүй"
 #: apps/mobile/src/features/devices/adb-port-sheet.tsx
 #: apps/mobile/src/features/devices/characters/use-working-agents.ts
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/explorer/hosts.ts
 #: apps/mobile/src/features/jobs/command-fields.tsx
 #: apps/mobile/src/features/jobs/job-row.tsx
@@ -5992,8 +5993,8 @@ msgstr "Гаралтыг хуулах"
 
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
 #, fuzzy
-msgid "Copy path"
-msgstr "Замыг хуулах"
+#~ msgid "Copy path"
+#~ msgstr "Замыг хуулах"
 
 #: apps/mobile/src/features/clipboard/send-tile-row.tsx
 msgid "Copy something, pull them down and press “Send what I copied”."
@@ -6037,6 +6038,7 @@ msgstr "Холбоосыг хуулах"
 #: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
 #: apps/mobile/src/features/devices/left-by-agents/removed-worktrees.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/files/search/use-found-file-menu.ts
 msgid "Copy the path"
 msgstr "Замыг хуулах"
@@ -7349,7 +7351,7 @@ msgstr "Доош"
 msgid "Down arrow"
 msgstr "Доош сум"
 
-#: apps/mobile/src/features/agents/sessions/giving-session.web.ts
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/files/entry-actions.tsx
 #: apps/mobile/src/features/files/file-details.tsx
 #: apps/mobile/src/features/files/group-details.tsx
@@ -13595,7 +13597,7 @@ msgstr "Агентуудын хүсэлтийг зөвхөн таны утас �
 #: apps/mobile/src/features/agents/start/start-results.tsx
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
-#: apps/mobile/src/features/files/view/file-view.tsx
+#: apps/mobile/src/features/files/view/content-view.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
 msgid "Open"
@@ -14290,7 +14292,7 @@ msgstr "Сонгомогц буулгах"
 #: apps/mobile/src/features/devices/left-by-agents/build-caches.tsx
 #: apps/mobile/src/features/devices/left-by-agents/removed-worktrees.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
-#: apps/mobile/src/features/explorer/entry-sheet.tsx
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/features/files/search/use-found-file-menu.ts
@@ -14638,7 +14640,7 @@ msgstr "Төлөвлөлөө"
 msgid "planned messages"
 msgstr "төлөвлөсөн мессежүүд"
 
-#: apps/mobile/src/features/files/view/file-view.tsx
+#: apps/mobile/src/features/files/view/content-view.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 msgid "Play"
 msgstr "Тоглуулах"
@@ -16516,7 +16518,7 @@ msgstr "Алдаа гараагүй өөр {hidden} шалгалтыг хару�
 msgid "Show {hidden} older ones"
 msgstr "Хуучин {hidden}-г харуулах"
 
-#: apps/mobile/src/features/files/view/file-view.tsx
+#: apps/mobile/src/features/files/view/content-view.tsx
 msgid "Show {name} large"
 msgstr "{name}-г томоор харуулах"
 
@@ -23043,6 +23045,7 @@ msgstr "Таны хариу баталгаажаагүй"
 msgid "Your answer was not needed any more"
 msgstr "Таны хариу хэрэггүй болсон"
 
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/files/use-entry-menu.ts
 msgid "Your browser downloads the file"
 msgstr "Хөтөч файлыг татаж байна"

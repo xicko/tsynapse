@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 import { withRows } from '@/queries/with-data';
 
 import { explorerOfHub } from './hub-provider';
@@ -22,6 +23,8 @@ export const explorerKeys = {
     ['explorer', spot.deviceId, 'folder', spot.placeId, spot.path, rest] as const,
   entry: ({ deviceId, placeId, path }: Spot) =>
     ['explorer', deviceId, 'entry', placeId, path] as const,
+  address: ({ deviceId, placeId, path }: Spot, hubAddress: string) =>
+    ['explorer', deviceId, 'address', placeId, path, hubAddress] as const,
   thumbnail: ({ deviceId, placeId, path }: Spot, changedAt: string | undefined) =>
     ['explorer', deviceId, 'thumbnail', placeId, path, changedAt] as const,
 };
@@ -35,7 +38,8 @@ export async function readAgain(queryClient: QueryClient, deviceId: string): Pro
 
 export function useExplorerOf(deviceId: string): Explorer {
   const { api } = useHub();
-  return deviceId === here && explorerOfPhone ? explorerOfPhone : explorerOfHub(api);
+  const hubAddress = useHubAddress();
+  return deviceId === here && explorerOfPhone ? explorerOfPhone : explorerOfHub(api, hubAddress);
 }
 
 export function usePlaces(deviceId: string) {
@@ -122,10 +126,10 @@ export function useThumbnail(spot: Spot, { hasThumbnail, changedAt }: Entry): st
   const { thumbnail } = useExplorerOf(spot.deviceId);
   const { data } = useQuery({
     queryKey: explorerKeys.thumbnail(spot, changedAt),
-    queryFn: () => thumbnail?.(spot) ?? null,
+    queryFn: () => thumbnail(spot, changedAt),
     staleTime: Infinity,
     gcTime: 60_000,
-    enabled: hasThumbnail === true && thumbnail !== undefined,
+    enabled: hasThumbnail === true,
   });
   return data ?? undefined;
 }

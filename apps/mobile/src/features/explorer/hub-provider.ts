@@ -3,9 +3,10 @@ import type { Api } from '@tsynapse/api';
 import { newId } from '@/features/files/transfers/transfer';
 import { unwrap } from '@/hub/unwrap';
 
+import { downloadAddress, thumbnailAddress, viewAddress } from './addresses';
 import { mostInPage, startsLargest, type Explorer } from './provider';
 
-export const explorerOfHub = (api: Api): Explorer => ({
+export const explorerOfHub = (api: Api, hubAddress: string): Explorer => ({
   places: async (deviceId, signal) => {
     const query = { deviceId };
     return (await unwrap(api.GET('/explorer/places', { params: { query }, signal }))).items;
@@ -46,5 +47,15 @@ export const explorerOfHub = (api: Api): Explorer => ({
       return unwrap(api.POST('/explorer/jobs/{jobId}/undo', { params }));
     },
   },
-  thumbnail: undefined,
+  content: {
+    address: (spot) => Promise.resolve(viewAddress(hubAddress, spot)),
+    download: (spot) => downloadAddress(hubAddress, spot),
+    readPart: async (spot, { begin, end }, signal) => {
+      const header = { Range: `bytes=${begin}-${end - 1}` };
+      const params = { query: { ...spot, view: true }, header };
+      const request = { params, parseAs: 'arrayBuffer', signal } as const;
+      return (await api.GET('/explorer/content', request)).data;
+    },
+  },
+  thumbnail: (spot, changedAt) => Promise.resolve(thumbnailAddress(hubAddress, spot, changedAt)),
 });
