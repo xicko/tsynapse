@@ -31,6 +31,16 @@ func tellsLoops(ids ...string) func(nodelink.AgentEvent) bool {
 	}
 }
 
+func timesTold(events []nodelink.AgentEvent) int {
+	told := 0
+	for _, event := range events {
+		if event.Loops != nil {
+			told++
+		}
+	}
+	return told
+}
+
 func TestAnAgentStaysWhileItsLoopComesBackSoon(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct {
@@ -67,10 +77,10 @@ func TestARoundThatBeginsMovesItsLoop(t *testing.T) {
 	b.waitFor(id, "a round that sets its own time runs until it sets the next", func(event nodelink.AgentEvent) bool {
 		return tellsLoops("hourly", "own")(event) && event.Loops.Items[1].Runs
 	})
-	seen := len(b.hub.received(id))
+	before := timesTold(b.hub.received(id))
 	running.beginsRound(time.Now())
-	if left := b.hub.received(id); len(left) != seen {
-		t.Fatalf("a round that is not due changed the loops: %+v", left)
+	if after := timesTold(b.hub.received(id)); after != before {
+		t.Fatalf("a round that is not due told the loops %d times", after-before)
 	}
 }
 
@@ -89,13 +99,7 @@ func TestAGoalLeavesTheLoopOfItsSession(t *testing.T) {
 	if running.context.Err() != nil {
 		t.Fatal("the process ended, although the loop comes back soon")
 	}
-	told := 0
-	for _, event := range b.hub.received(id) {
-		if event.Loops != nil {
-			told++
-		}
-	}
-	if told != 1 {
+	if told := timesTold(b.hub.received(id)); told != 1 {
 		t.Fatalf("the loop was told %d times", told)
 	}
 
