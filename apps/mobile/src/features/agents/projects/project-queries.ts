@@ -1,5 +1,10 @@
 import { t } from '@lingui/core/macro';
-import type { AgentApproval, Api, ChangeProjectInputBody } from '@tsynapse/api';
+import type {
+  AgentApproval,
+  Api,
+  ChangeProjectInputBody,
+  MakeProjectInputBody,
+} from '@tsynapse/api';
 import { queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { revealHidden } from '@/components/plain-text';
@@ -112,6 +117,19 @@ export function useChangeProject(projectId: string) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
       void queryClient.invalidateQueries({ queryKey: agentKeys.openSessions });
+    },
+  });
+}
+
+export function useMakeProject() {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useSingleMutation({
+    mutationKey: agentKeys.makeProject,
+    mutationFn: (body: MakeProjectInputBody) => unwrap(api.POST('/agent-projects', { body })),
+    onSettled: (_made, _error, { nodeId }) => {
+      void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
+      void queryClient.invalidateQueries({ queryKey: agentKeys.folders(nodeId) });
     },
   });
 }

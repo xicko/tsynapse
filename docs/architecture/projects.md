@@ -7,6 +7,9 @@ How sessions are grouped into projects, and how an agent manages other agents.
 A project groups the sessions that work on the same thing, on any computer. The list of agents has one card for each project, with one main session: the manager.
 
 - **The URL of the Git remote identifies it,** without login, port and protocol, so the same repository on two computers is one project. A token in the URL never leaves the computer. A repository without a remote, and a folder without Git, form a project only on their own computer. A worktree belongs to its repository. A folder without Git that contains a repository is not a project.
+- **The owner can make a project by hand** (`agents/project_make.go`). Two ways lead there, and neither needs a table or a column of its own:
+  - From a session, with "New project" under "Move to a project". The project has only its name, and the session belongs to it because the owner moved it there. It goes when its last session leaves, so Undo leaves nothing behind.
+  - In a folder, with "New project" where an agent starts. The folder identifies the project from the first moment, and later its Git remote as well, so every session there lands in it. It is in the list as soon as it has a session. A folder that belongs to a project already is refused, and so is one with several repositories.
 - **Changes by the owner win.** A name, a move, a merge and the choice of a manager are kept, whatever a computer reports later.
 - **The `role` of a session** is `manager`, `worker` or empty. Only the hub sets it, never a text of an agent. A project never has two managers. If nobody chose one, the hub prefers a session that a person started over a scheduled one, and a running one over one that ended (`queries.sql`). After a hand-over the next agent is the manager.
 

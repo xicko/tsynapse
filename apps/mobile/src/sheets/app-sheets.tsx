@@ -44,6 +44,8 @@ import { TemplateSheet } from '@/features/agents/start/templates/template-sheet'
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
+import { NewProjectSheet } from '@/features/agents/projects/new-project-sheet';
+import { ProjectFolderSheet } from '@/features/agents/projects/project-folder-sheet';
 import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet';
 import { PullCommentSheet } from '@/features/agents/pulls/pull-comment-sheet';
 import { PublishSheet } from '@/features/agents/publish/publish-sheet';
@@ -112,6 +114,8 @@ export const sheets = {
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,
   'move-session-sheet': MoveSessionSheet,
+  'new-project-sheet': NewProjectSheet,
+  'project-folder-sheet': ProjectFolderSheet,
   'note-text-sheet': NoteTextSheet,
   'artifact-filter-sheet': ArtifactFilterSheet,
   'session-filter-sheet': SessionFilterSheet,

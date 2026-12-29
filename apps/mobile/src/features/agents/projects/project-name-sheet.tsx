@@ -10,9 +10,9 @@ import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import { useChangeProject, useProject } from './project-queries';
+import { longestName } from './project-words';
 
 const sheetId = 'project-name-sheet';
-const longestName = 200;
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {

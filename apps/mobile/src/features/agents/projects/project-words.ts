@@ -5,6 +5,8 @@ import { revealHidden } from '@/components/plain-text';
 
 import { isRunning } from '../overview/arrange-sessions';
 
+export const longestName = 200;
+
 const fence = /```\w*/g;
 const link = /!?\[([^\]]*)\]\([^)]*\)/g;
 const marks = /(^|\s)(#{1,6}|[-*+>]|\d+\.)\s+/g;

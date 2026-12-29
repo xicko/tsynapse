@@ -19,7 +19,8 @@ type Offer =
   | 'auto'
   | 'fork'
   | 'fork_earlier'
-  | 'rewind';
+  | 'rewind'
+  | 'new_folder';
 
 export function useProviders(freshFor = 0) {
   const { api } = useHub();

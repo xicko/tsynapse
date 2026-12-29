@@ -15,13 +15,14 @@ type ProjectChoicesProps = {
   readonly except: string | undefined;
   readonly busy: string | undefined;
   readonly onChoose: (project: AgentProject) => void;
+  readonly onNew?: () => void;
 };
 
 function byName(left: AgentProject, right: AgentProject): number {
   return left.name.localeCompare(right.name);
 }
 
-export function ProjectChoices({ except, busy, onChoose }: ProjectChoicesProps) {
+export function ProjectChoices({ except, busy, onChoose, onNew }: ProjectChoicesProps) {
   const { nameOf } = useComputers();
   return (
     <QueryView
@@ -34,7 +35,7 @@ export function ProjectChoices({ except, busy, onChoose }: ProjectChoicesProps) 
         const possible = (projects ?? [])
           .filter((project) => !isLoneSession(project) && project.id !== except)
           .sort(byName);
-        if (possible.length === 0) {
+        if (possible.length === 0 && !onNew) {
           return (
             <EmptyState
               title={t`No other project yet`}
@@ -55,6 +56,14 @@ export function ProjectChoices({ except, busy, onChoose }: ProjectChoicesProps) 
                 onPress={() => onChoose(project)}
               />
             ))}
+            {onNew ? (
+              <Row
+                title={t`New project`}
+                icon="addFolder"
+                disabled={busy !== undefined}
+                onPress={onNew}
+              />
+            ) : null}
           </Group>
         );
       }}

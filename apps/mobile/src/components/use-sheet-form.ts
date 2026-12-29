@@ -12,7 +12,7 @@ type Problems<Field extends string> = {
   readonly fields: FieldProblems<Field>;
   readonly form?: string;
 };
-type Success = { readonly title: string; readonly message?: string | undefined };
+type Success = Pick<Parameters<typeof showToast>[0], 'title' | 'message' | 'action'>;
 
 type SheetFormOptions<Field extends string> = {
   readonly sheetId: keyof Sheets;

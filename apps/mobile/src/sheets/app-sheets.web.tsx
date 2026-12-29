@@ -100,6 +100,13 @@ export const sheets = {
   'move-session-sheet': lateSheet(
     async () => (await import('@/features/agents/projects/move-session-sheet')).MoveSessionSheet,
   ),
+  'new-project-sheet': lateSheet(
+    async () => (await import('@/features/agents/projects/new-project-sheet')).NewProjectSheet,
+  ),
+  'project-folder-sheet': lateSheet(
+    async () =>
+      (await import('@/features/agents/projects/project-folder-sheet')).ProjectFolderSheet,
+  ),
   'note-text-sheet': lateSheet(
     async () => (await import('@/features/notes/note-text-sheet')).NoteTextSheet,
   ),

@@ -89,9 +89,15 @@ beforeEach(() => {
   hub.answer('patch', '/agent-sessions/{sessionId}', ({ path, body }) => {
     const session = agents.known.sessions.find(({ id }) => path.endsWith(id));
     if (!session) throw new Error('No such session');
-    const { projectId, role } = body as ChangeSessionInputBody;
+    const {
+      projectId,
+      newProject,
+      role = newProject ? 'manager' : undefined,
+    } = body as ChangeSessionInputBody;
+    const { role: before, ...rest } = session;
     return {
-      ...session,
+      ...rest,
+      ...(before && projectId === undefined ? { role: before } : {}),
       ...(projectId ? { projectId, moved: true } : {}),
       ...(role === 'manager' || role === 'worker' ? { role } : {}),
     };
@@ -220,32 +226,85 @@ test('two projects are joined only after the owner agreed', async () => {
   await waitFor(() => expect(toast.mock.lastCall?.[0]).toMatchObject({ title: 'Joined' }));
 });
 
-test('a session of a general folder moves to a project and becomes its manager', async () => {
+test('a session moves without taking the place of the manager, and back again', async () => {
   const { project } = shop();
   const lone = sessionWith({ title: 'All my work', state: 'idle', directory: '/home/me' });
   agents.project(lone, [], { kind: 'session', name: 'All my work' });
   await agents.open('/agents');
   await openMenuOf(/^All my work/);
   await press('Move to a project');
-  expect(await screen.findByRole('switch', { name: 'Make it the manager' })).toBeChecked();
+  expect(await screen.findByRole('switch', { name: 'Make it the manager' })).not.toBeChecked();
   await press(/^shop, desk/);
-  await waitFor(() => expect(sent('PATCH')).toEqual([{ projectId: project.id, role: 'manager' }]));
+  await waitFor(() => expect(sent('PATCH')).toEqual([{ projectId: project.id }]));
   await waitFor(() =>
-    expect(toast.mock.lastCall?.[0]).toMatchObject({
-      message: 'It belongs to shop as its manager now.',
-    }),
+    expect(toast.mock.lastCall?.[0]).toMatchObject({ message: 'It belongs to shop now.' }),
   );
+  toast.mock.lastCall?.[0].action?.onPress();
+  await waitFor(() => expect(sent('PATCH').at(-1)).toEqual({ projectId: '', role: 'manager' }));
+  await waitFor(() => expect(toast.mock.lastCall?.[0]).toMatchObject({ title: 'Moved back' }));
 });
 
-test('a session that has a project moves without becoming the manager, unless it is asked', async () => {
-  const { question } = shop();
-  const { project } = garden();
+test('undo gives the project the manager back that was replaced', async () => {
+  const { project, question } = shop();
+  const { project: other, manager: replaced } = garden();
+  agents.change(question, { moved: true });
   await agents.open(`/agents/${question.id}`);
   await press(/^Show the details/);
   await press('Move to a project');
-  expect(await screen.findByRole('switch', { name: 'Make it the manager' })).not.toBeChecked();
+  fireEvent.press(await screen.findByRole('switch', { name: 'Make it the manager' }));
   await press(/^garden/);
-  await waitFor(() => expect(sent('PATCH')).toEqual([{ projectId: project.id }]));
+  await waitFor(() => expect(sent('PATCH')).toEqual([{ projectId: other.id, role: 'manager' }]));
+  await waitFor(() =>
+    expect(toast.mock.lastCall?.[0]).toMatchObject({
+      message: 'It belongs to garden as its manager now.',
+    }),
+  );
+  toast.mock.lastCall?.[0].action?.onPress();
+  await waitFor(() =>
+    expect(sent('PATCH').slice(1)).toEqual([{ projectId: project.id }, { role: 'manager' }]),
+  );
+  expect(hub.requests.findLast(({ method }) => method === 'PATCH')?.path).toContain(replaced.id);
+});
+
+test('a session gets a new project although there is no other one', async () => {
+  const lone = sessionWith({ title: 'All my work', state: 'idle', directory: '/home/me' });
+  agents.project(lone, [], { kind: 'session', name: 'All my work' });
+  await agents.open('/agents');
+  await openMenuOf(/^All my work/);
+  await press('Move to a project');
+  await press('New project');
+  const name = await screen.findByLabelText('Name');
+  expect(name.props.value).toBe('All my work');
+  fireEvent.changeText(name, ' ');
+  await press('Make the project');
+  expect(await screen.findByText('Give it a name.')).toBeOnTheScreen();
+  expect(sent('PATCH')).toEqual([]);
+  fireEvent.changeText(name, 'The shops');
+  await press('Make the project');
+  await waitFor(() => expect(sent('PATCH')).toEqual([{ newProject: 'The shops' }]));
+  await waitFor(() =>
+    expect(toast.mock.lastCall?.[0]).toMatchObject({
+      title: 'Project made',
+      message: 'This session is the manager of The shops now.',
+    }),
+  );
+  toast.mock.lastCall?.[0].action?.onPress();
+  await waitFor(() => expect(sent('PATCH').at(-1)).toMatchObject({ projectId: '' }));
+});
+
+test('a hub that cannot make a project yet says what it needs', async () => {
+  const lone = sessionWith({ title: 'All my work', state: 'idle', directory: '/home/me' });
+  agents.project(lone, [], { kind: 'session', name: 'All my work' });
+  hub.fail('patch', '/agent-sessions/{sessionId}', 422, {
+    detail: 'validation failed',
+    errors: [{ location: 'body.newProject', message: 'unexpected property' }],
+  });
+  await agents.open('/agents');
+  await openMenuOf(/^All my work/);
+  await press('Move to a project');
+  await press('New project');
+  await press('Make the project');
+  expect(await screen.findByText('The hub needs an update for this.')).toBeOnTheScreen();
 });
 
 test('another conversation of the project becomes the manager from its menu', async () => {

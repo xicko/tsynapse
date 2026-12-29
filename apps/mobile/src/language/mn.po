@@ -4553,6 +4553,11 @@ msgstr "Батарей: {battery}"
 msgid "because you stopped the app"
 msgstr "та аппыг зогсоосон тул"
 
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Begin a Git repository"
+msgstr "Git repository эхлүүлэх"
+
 #: apps/mobile/src/features/agents/servers/server-login.tsx
 msgid "Begin again"
 msgstr "Дахин эхлэх"
@@ -5116,6 +5121,11 @@ msgstr "Файл сонгоно уу"
 #: apps/mobile/src/features/files/choose-buttons.tsx
 msgid "Choose a folder"
 msgstr "Фолдер сонгох"
+
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Choose a folder."
+msgstr "Фолдер сонгоно уу."
 
 #: apps/mobile/src/features/jobs/jobs-screen.tsx
 msgid "Choose a job"
@@ -7967,6 +7977,11 @@ msgstr "Яг энэ command энэ фолдер, session дотор дахин �
 msgid "Exclamation mark"
 msgstr "Анхаарлын тэмдэг"
 
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Existing folder"
+msgstr "Байгаа фолдер"
+
 #: apps/mobile/src/features/remote/command-card.tsx
 msgid "Exit code {exitCode}"
 msgstr "Гарах код {exitCode}"
@@ -8257,6 +8272,7 @@ msgid "Fit to this screen"
 msgstr "Энэ дэлгэцэд тааруулах"
 
 #: apps/mobile/src/features/agents/folder-fact.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/files/search/found-file-sheet.tsx
@@ -8617,6 +8633,8 @@ msgstr "Хадгалахыг хүссэн зүйлдээ од өгнө үү. О�
 msgid "Give back"
 msgstr "Буцааж өгөх"
 
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 msgid "Give it a name."
 msgstr "Нэр өгнө үү."
@@ -9240,6 +9258,11 @@ msgstr "Өөрийн үгээр"
 #: apps/mobile/src/theme/theme-store.ts
 msgid "Indigo"
 msgstr "Индиго"
+
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Inside of {roots}"
+msgstr "{roots} дотор"
 
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 msgid "Install and start again"
@@ -10062,6 +10085,11 @@ msgstr "Яг нэр нь"
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Its first steps were removed to save space"
 msgstr "Зай хэмнэхийн тулд эхний алхмуудыг нь устгасан"
+
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Its folder is chosen for this start."
+msgstr "Энэ удаад эхлүүлэхэд фолдерыг нь сонгосон."
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 msgid "Its folder is deleted from the computer and the session cannot continue. The branch stays when it has commits of its own."
@@ -11370,6 +11398,12 @@ msgstr "Менежер болгох"
 msgid "Make space"
 msgstr "Зай гаргах"
 
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Make the project"
+msgstr "Төсөл үүсгэх"
+
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 msgid "Making one now"
 msgstr "Нөөцөлж байна"
@@ -11728,6 +11762,11 @@ msgstr "{file} зөөсөн"
 msgid "Moved a file"
 msgstr "Файл зөөсөн"
 
+#: apps/mobile/src/features/agents/projects/use-undo-move.ts
+#, fuzzy
+msgid "Moved back"
+msgstr "Буцааж зөөсөн"
+
 #: apps/mobile/src/features/explorer/place-words.ts
 #: apps/mobile/src/features/jobs/commands.ts
 msgid "Music"
@@ -11755,6 +11794,8 @@ msgid "My reminder"
 msgstr "Миний сануулга"
 
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-name-sheet.tsx
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
@@ -11928,6 +11969,7 @@ msgstr "Шинэ төхөөрөмж, нэвтрэлт, терминал, ута�
 msgid "New file"
 msgstr "Шинэ файл"
 
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 #: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/folders/folders-tab.tsx
@@ -11955,6 +11997,14 @@ msgstr "Шинэ мессежүүд"
 #: apps/mobile/src/features/clipboard/pictures-switch.tsx
 msgid "New pictures, too"
 msgstr "Шинэ зургийг ч мөн"
+
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#: apps/mobile/src/features/agents/projects/project-choices.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#: apps/mobile/src/features/agents/start/computer-card.tsx
+#, fuzzy
+msgid "New project"
+msgstr "Шинэ төсөл"
 
 #: apps/mobile/src/features/rules/rule-sheet.tsx
 #: apps/mobile/src/features/rules/rules-tab.tsx
@@ -12866,6 +12916,11 @@ msgstr "Тэмдэглэж чадсангүй"
 #: apps/mobile/src/features/agents/projects/move-session-sheet.tsx
 msgid "Not moved"
 msgstr "Зөөж чадсангүй"
+
+#: apps/mobile/src/features/agents/projects/use-undo-move.ts
+#, fuzzy
+msgid "Not moved back"
+msgstr "Буцааж зөөж чадсангүй"
 
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/connect/join-screen.tsx
@@ -14552,6 +14607,11 @@ msgstr "Сонгомогц буулгах"
 msgid "Path"
 msgstr "Зам"
 
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Path of the new folder"
+msgstr "Шинэ фолдерын зам"
+
 #: apps/mobile/src/features/jobs/use-job-menu.ts
 #: apps/mobile/src/features/rules/use-rule-menu.ts
 msgid "Pause"
@@ -15027,6 +15087,12 @@ msgstr "төсөл"
 #: apps/mobile/src/palette/entry-row.web.tsx
 msgid "Project"
 msgstr "Төсөл"
+
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Project made"
+msgstr "Төсөл үүслээ"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/search/filter-choices.ts
@@ -19252,6 +19318,12 @@ msgstr "Програм эхэлсэн ч хариу өгөхөөс өмнө зо
 msgid "The program that its settings name is not on this computer. Install it, or correct the path."
 msgstr "Тохиргоонд нь заасан програм энэ компьютер дээр алга. Програмыг суулгах эсвэл замыг засна уу."
 
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "The project was not made"
+msgstr "Төсөл үүсгэж чадсангүй"
+
 #: apps/mobile/src/features/later/later-sheet.tsx
 msgid "The prompt was not changed"
 msgstr "Prompt-ыг өөрчилж чадсангүй"
@@ -20402,6 +20474,16 @@ msgstr "Энэ session"
 msgid "This session cannot continue without it. A new one can begin with the same prompt."
 msgstr "Энэ session түүнгүйгээр үргэлжлэх боломжгүй. Ижил prompt-оор шинийг эхлүүлж болно."
 
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#, fuzzy
+msgid "This session is the manager of {name} now."
+msgstr "Энэ session одоо {name}-ийн менежер боллоо."
+
+#: apps/mobile/src/features/agents/projects/new-project-sheet.tsx
+#, fuzzy
+msgid "This session moves there as its manager"
+msgstr "Энэ session менежер нь болно"
+
 #: apps/mobile/src/features/agents/dangers/use-signed-allow.ts
 msgid "This step needs your fingerprint on an Android phone."
 msgstr "Энэ алхамд Android утсан дээрх таны хурууны хээ хэрэгтэй."
@@ -21290,6 +21372,7 @@ msgstr "Доогуур зураас"
 #: apps/mobile/src/features/agents/changes/use-comments.ts
 #: apps/mobile/src/features/agents/organize/use-organizing.ts
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
+#: apps/mobile/src/features/agents/projects/use-undo-move.ts
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #: apps/mobile/src/features/agents/todos/use-settling.ts
@@ -23156,6 +23239,11 @@ msgstr "{name}-ийн ажилтан"
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
 msgid "Workers"
 msgstr "Ажилтнууд"
+
+#: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
+#, fuzzy
+msgid "Workers can start after its first commit"
+msgstr "Анхны commit-ийн дараа ажилтнууд эхэлж болно"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 #: apps/mobile/src/features/agents/live/use-work.ts

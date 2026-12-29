@@ -183,6 +183,7 @@ const providerOf = (name: string, nodeId: string): AgentProvider => ({
     'fork',
     'fork_earlier',
     'rewind',
+    'new_folder',
   ],
   plans: true,
   efforts: ['low', 'medium', 'high'],

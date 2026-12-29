@@ -52,6 +52,8 @@ export const agentKeys = {
   tokenUse: (today: string) => ['agents', 'token-use', today],
   tokenDays: (timeZone: string) => ['agents', 'token-days', timeZone],
   changeProject: (projectId: string) => ['agents', 'change-project', projectId],
+  makeProject: ['agents', 'make-project'],
+  undoMove: (sessionId: string) => ['agents', 'undo-move', sessionId],
   joinProject: (projectId: string) => ['agents', 'join-project', projectId],
   todos: ['agents', 'todos'],
   openTodos: ['agents', 'todos', 'open'],

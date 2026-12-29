@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProvider } from '@tsynapse/api';
-import { Plus } from '@tamagui/lucide-icons';
+import { FolderPlus, Plus } from '@tamagui/lucide-icons';
 import { Button, Card, FadeIn, Reveal } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
@@ -18,6 +18,8 @@ import { sentence } from '@/sentences/sentence';
 import { LimitsHere } from '../accounts/limits-here';
 import { effortsFor } from '../efforts';
 import { providerName } from '../names';
+import { openProjectFolder } from '../projects/project-folder-sheet';
+import { isOffered } from '../use-providers';
 import { WorktreeChoice } from '../worktrees/worktree-choice';
 
 import { firstChoice, withBranch, type ComputerChoice } from './choices';
@@ -34,6 +36,7 @@ type ChoiceProps = {
 type AgentsProps = ChoiceProps & { readonly agents: readonly Answer<AgentProvider>[] };
 
 type FoldersProps = ChoiceProps & {
+  readonly node: StartOption['node'];
   readonly agent: Answer<AgentProvider>;
   readonly recent: readonly string[];
 };
@@ -52,7 +55,7 @@ function AgentChoice({ agents, choice, onChange }: AgentsProps) {
   );
 }
 
-function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
+function FolderChoice({ node, agent, recent, choice, onChange }: FoldersProps) {
   const { directories, branches = {} } = choice;
   const { directories: roots, missing = [] } = agent;
   const folders = [...new Set([...roots, ...recent, ...directories])];
@@ -92,7 +95,29 @@ function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
           {t`Cannot be opened now: ${{ missing: missing.join(', ') }}`}
         </PlainText>
       ) : null}
-      <MoreOptions choice={choice} onChange={onChange} agent={agent} listed={folders} onAdd={add} />
+      <YStack gap="$2">
+        <MoreOptions
+          choice={choice}
+          onChange={onChange}
+          agent={agent}
+          listed={folders}
+          onAdd={add}
+        />
+        {isOffered(agent, 'new_folder') ? (
+          <Button
+            look="outline"
+            self="flex-start"
+            icon={FolderPlus}
+            onPress={() =>
+              openProjectFolder({
+                node,
+                roots,
+                onMade: (folder) => onChange({ ...choice, directories: [folder] }),
+              })
+            }
+          >{t`New project`}</Button>
+        ) : null}
+      </YStack>
     </YStack>
   );
 }
@@ -179,7 +204,13 @@ export function ComputerCard({ option, outlook, recent, choice, onChange }: Comp
               />
             ) : null}
             <LimitsHere nodeId={node.id} provider={agent.name} />
-            <FolderChoice agent={agent} recent={recent} choice={choice} onChange={onChange} />
+            <FolderChoice
+              node={node}
+              agent={agent}
+              recent={recent}
+              choice={choice}
+              onChange={onChange}
+            />
           </YStack>
         ) : null}
       </Reveal>

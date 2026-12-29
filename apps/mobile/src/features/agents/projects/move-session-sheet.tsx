@@ -9,12 +9,13 @@ import { revealHidden } from '@/components/plain-text';
 import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
+import { openSheet } from '@/sheets/open-sheet';
+
 import { useOrganizeSession } from '../organize/organize-queries';
 import { useSession } from '../sessions/session-queries';
 
 import { ProjectChoices } from './project-choices';
-import { useProject } from './project-queries';
-import { isLoneSession } from './project-words';
+import { useUndoMove } from './use-undo-move';
 
 const sheetId = 'move-session-sheet';
 
@@ -25,20 +26,23 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 function MoveForm({ session }: { readonly session: AgentSession }) {
-  const { data: project } = useProject(session.projectId);
-  const [wanted, setWanted] = useState<boolean>();
+  const [leads, setLeads] = useState(false);
   const { mutateAsync, isPending, variables } = useOrganizeSession(session);
   const shown = useStillShown();
-  const leads = wanted ?? (project !== undefined && isLoneSession(project));
+  const undo = useUndoMove(session);
 
-  const move = (projectId: string, message: string) =>
+  const move = (projectId: string, message: (leads: boolean) => string, manager?: string) =>
     void mutateAsync({
       projectId,
       ...(leads && projectId ? { role: 'manager' as const } : {}),
     }).then(
-      () => {
+      ({ role }) => {
         if (shown.current) void SheetManager.hide(sheetId);
-        showToast({ title: t`Moved`, message });
+        showToast({
+          title: t`Moved`,
+          message: message(role === 'manager'),
+          action: undo(leads ? manager : undefined),
+        });
       },
       (error: unknown) => showFailure(t`Not moved`, error),
     );
@@ -51,21 +55,24 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
           icon="manager"
           hint={t`The manager before stays in the project`}
           value={leads}
-          onChange={setWanted}
+          onChange={setLeads}
         />
       </Group>
       <ProjectChoices
         except={session.projectId}
         busy={isPending ? variables.projectId : undefined}
-        onChoose={({ id, name }) => {
+        onChoose={({ id, name, manager }) => {
           const project = revealHidden(name);
           move(
             id,
-            leads
-              ? t`It belongs to ${project} as its manager now.`
-              : t`It belongs to ${project} now.`,
+            (isManager) =>
+              isManager
+                ? t`It belongs to ${project} as its manager now.`
+                : t`It belongs to ${project} now.`,
+            manager?.id,
           );
         }}
+        onNew={() => void openSheet('new-project-sheet', { sessionId: session.id })}
       />
       {session.moved ? (
         <Group>
@@ -74,7 +81,7 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
             detail={session.directory}
             icon="takeBack"
             busy={isPending && variables.projectId === ''}
-            onPress={() => move('', t`It belongs to the project of its folder again.`)}
+            onPress={() => move('', () => t`It belongs to the project of its folder again.`)}
           />
         </Group>
       ) : null}
