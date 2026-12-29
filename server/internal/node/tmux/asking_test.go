@@ -31,8 +31,10 @@ func TestOnlyATmuxThatSaysSoHasNoServer(t *testing.T) {
 	}
 }
 
-func TestAnAnswerIsReadToItsEndOnABusyComputer(t *testing.T) {
-	if answer, err := answeringWith(t, "sleep 1 &\necho answered").run(t.Context(), "list-sessions"); err != nil || answer != "answered\n" {
+func TestAnAnswerCountsAlsoWhenItsOutputClosesTooLate(t *testing.T) {
+	t.Parallel()
+	answer, err := answeringWith(t, "sleep 6 &\necho answered").run(t.Context(), "list-sessions")
+	if err != nil || answer != "answered\n" {
 		t.Fatalf("the answer is %q, %v", answer, err)
 	}
 }

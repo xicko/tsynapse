@@ -96,7 +96,7 @@ func ask(ctx context.Context, program string, arguments []string) (string, error
 	asked.Env = Environment(os.Environ())
 	asked.Stdout = output
 	asked.WaitDelay = ClosesWithin
-	if err := asked.Run(); err != nil {
+	if err := asked.Run(); err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		var exit *exec.ExitError
 		if ctx.Err() == nil && errors.As(err, &exit) && exit.Exited() {
 			return "", ErrNotRunning
