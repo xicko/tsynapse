@@ -34,7 +34,7 @@ type counter struct {
 }
 
 type Keeper struct {
-	sessions sessions
+	sessions []sessions
 	read     reader
 	logger   *slog.Logger
 	news     chan struct{}
@@ -45,6 +45,7 @@ type Keeper struct {
 	failed  map[counter]nodelink.FailedLogins
 	offered []nodelink.FailedLogins
 	sees    nodelink.LoginSight
+	open    int
 }
 
 func New(logger *slog.Logger) *Keeper {
@@ -54,36 +55,46 @@ func New(logger *slog.Logger) *Keeper {
 	return keeper
 }
 
-func keeping(open sessions, read reader, logger *slog.Logger) *Keeper {
+func keeping(open []sessions, read reader, logger *slog.Logger) *Keeper {
 	return &Keeper{sessions: open, read: read, logger: logger, news: make(chan struct{}, 1), keys: func() []string { return nil }, failed: map[counter]nodelink.FailedLogins{}}
 }
 
 func (k *Keeper) Run(ctx context.Context) {
 	var watching sync.WaitGroup
 	defer watching.Wait()
-	if k.sessions != nil {
-		watching.Go(func() { k.followSessions(ctx) })
+	for _, from := range k.sessions {
+		watching.Go(func() { k.followSessions(ctx, from) })
 	}
 	if k.read != nil {
 		watching.Go(func() { k.readFailures(ctx) })
 	}
 }
 
-func (k *Keeper) followSessions(ctx context.Context) {
+func (k *Keeper) followSessions(ctx context.Context, from sessions) {
 	problem, wait := "", firstPause
 	for ctx.Err() == nil {
-		err := k.sessions.watch(ctx, func() {
-			problem, wait = "", firstPause
-			k.look(func(sees *nodelink.LoginSight) { sees.Logins = true })
+		isOpen := false
+		err := from.watch(ctx, func() {
+			problem, wait, isOpen = "", firstPause, true
+			k.follows(1)
 		}, func(seen session) { k.add(k.withKey(ctx, seen)) })
 		if ctx.Err() != nil {
 			return
 		}
-		k.look(func(sees *nodelink.LoginSight) { sees.Logins = false })
+		if isOpen {
+			k.follows(-1)
+		}
 		problem = k.note("logins from other computers are not seen here", problem, err)
 		tstime.Sleep(ctx, wait)
 		wait = min(wait*2, longestPause)
 	}
+}
+
+func (k *Keeper) follows(more int) {
+	k.look(func(sees *nodelink.LoginSight) {
+		k.open += more
+		sees.Logins = k.open > 0
+	})
 }
 
 func (k *Keeper) readFailures(ctx context.Context) {

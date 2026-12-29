@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { View } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
+import { useComputers } from '@/features/agents/use-computers';
 import { isMissing } from '@/hub/is-missing';
 import { GroupedList } from '@/queries/grouped-list';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -28,13 +29,15 @@ function EventRow({ event }: { readonly event: SecurityEvent }) {
 
 function MoreRows() {
   const query = useSecurityWatchers();
+  const { get } = useComputers();
+  const missesSome = query.data?.items.some((watcher) => missesLogins(watcher, get));
   useTellMissing(query, t`what each computer notices`);
   return (
     <View pb="$5">
       <Group>
         <Row
           title={t`What is noted`}
-          detail={query.data?.items.some(missesLogins) ? t`Not every login is seen` : undefined}
+          detail={missesSome ? t`Not every login is seen` : undefined}
           icon="noted"
           onPress={() => router.push('/settings/noted')}
         />

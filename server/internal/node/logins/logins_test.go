@@ -37,7 +37,7 @@ func loginAt(second int, address string) nodelink.Login {
 func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		source := &tries{login: loginAt(1, "100.64.0.1"), begins: 12}
-		keeper := keeping(source, nil, slog.New(slog.DiscardHandler))
+		keeper := keeping([]sessions{source}, nil, slog.New(slog.DiscardHandler))
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
 		go keeper.Run(ctx)
@@ -57,6 +57,42 @@ func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 		if want := []time.Duration{10, 20, 40, 80, 160, 320, 640, 1280, 2560, 3600, 3600, 10, 20}; !slices.Equal(pauses, want) {
 			t.Errorf("the pauses are %d s, want %d", pauses, want)
 		}
+	})
+}
+
+type steady struct {
+	mayEnd chan struct{}
+}
+
+func (s *steady) watch(_ context.Context, began func(), _ func(session)) error {
+	began()
+	<-s.mayEnd
+	return errors.New("ended")
+}
+
+func TestAComputerSeesLoginsAsLongAsOneSourceIsOpen(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		one, other := &steady{mayEnd: make(chan struct{})}, &steady{mayEnd: make(chan struct{})}
+		keeper := keeping([]sessions{&tries{}, one, other}, nil, slog.New(slog.DiscardHandler))
+		ctx, end := context.WithCancel(t.Context())
+		go keeper.Run(ctx)
+		want := func(sees bool) {
+			t.Helper()
+			synctest.Wait()
+			if got := keeper.Waiting().Sees.Logins; got != sees {
+				t.Errorf("it sees logins: %v, want %v", got, sees)
+			}
+		}
+		want(true)
+		one.mayEnd <- struct{}{}
+		want(true)
+		other.mayEnd <- struct{}{}
+		want(false)
+		until.StillAfter(firstPause)
+		want(true)
+		end()
+		close(one.mayEnd)
+		close(other.mayEnd)
 	})
 }
 

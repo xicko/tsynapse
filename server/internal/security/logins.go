@@ -27,8 +27,8 @@ const (
 )
 
 var (
-	loginServices   = []string{string(nodelink.LoginSSH), string(nodelink.LoginRemote)}
-	failureServices = []string{string(nodelink.LoginSSH) + failedMark, string(nodelink.LoginRemote) + failedMark}
+	loginServices   = []string{string(nodelink.LoginSSH), string(nodelink.LoginRemote), string(nodelink.LoginScreen)}
+	failureServices = []string{string(nodelink.LoginSSH) + failedMark, string(nodelink.LoginRemote) + failedMark, string(nodelink.LoginScreen) + failedMark}
 )
 
 type attempt struct {

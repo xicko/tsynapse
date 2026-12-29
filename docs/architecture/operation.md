@@ -178,7 +178,14 @@ Security-relevant events of the devices are collected in a short list. It is not
 - **A row shows two names if they differ,** the one in the hub and the one in the tailnet. Any device can set its name in the hub, so an unknown one could call itself "Laptop".
 - **Each computer has a limit:** at most 20 rows with an address in 24 hours per kind. Further ones are combined into one row.
 
-**Logins** are read from `systemd-logind`, currently only on Linux. This covers SSH, Tailscale SSH and everything else that opens such a session. It does not cover logins that started and ended while `tsyn` was not running, and those of an SSH server without PAM. The user name stays on the computer. An address is known if it is the tailnet address of a device. For a device that was online then, its private address at the same [place](devices.md#places) and its public IPv6 address count, too. The public IPv4 address of the home alone counts as unknown, because all devices there share it.
+**Logins on Linux** are read from `systemd-logind`. This covers SSH, Tailscale SSH and everything else that opens such a session. It does not cover logins that started and ended while `tsyn` was not running, and those of an SSH server without PAM. The user name stays on the computer. An address is known if it is the tailnet address of a device. For a device that was online then, its private address at the same [place](devices.md#places) and its public IPv6 address count, too. The public IPv4 address of the home alone counts as unknown, because all devices there share it.
+
+**Logins on a Mac** come from two places, and `tsyn` changes the rights of neither:
+
+- **SSH** from `/var/run/utmpx`, the list of open terminals, which every account may read. It names the address and the time. A connection without a terminal, such as `scp` or a single command, is not in it, and the SSH server writes neither failed logins nor keys into the system log.
+- **Screen sharing** from the system log, which `log stream` follows and filters. Only the line that the screen sharing service of macOS writes after a successful login counts, and only its address and time are used. It has the name of the account too, which stays on the computer. Whoever chooses that name cannot forge the address, because the last one in the line counts. macOS shows its log only to administrators. For another account only SSH is seen.
+
+Windows is still missing.
 
 **The SSH key identifies the computer behind a shared address.** The journal contains the fingerprint of the key that the SSH server accepted, and each node reports the fingerprints of its own keys: the `.pub` files in `~/.ssh` that have a private key next to them, which `tsyn` never opens. A login only counts as one from that computer if both match, the key and the public address from which Tailscale sees it at that time. So using a stolen key elsewhere causes a message, and so does a stranger at the same address. The first login with a key also causes a message. The login stays unknown without permission to read the journal, with a certificate, and with a key that only exists in an SSH agent.
 

@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { SecurityKind, SecurityWatcher } from '@tsynapse/api';
+import type { Node, SecurityKind, SecurityWatcher } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
@@ -60,8 +60,10 @@ export function useSecurityKinds() {
   };
 }
 
-export const missesLogins = ({ logins, failedLogins }: SecurityWatcher): boolean =>
-  logins && !failedLogins;
+export const missesLogins = (
+  { deviceId, logins, failedLogins }: SecurityWatcher,
+  get: (nodeId: string) => Node | undefined,
+): boolean => logins && !failedLogins && get(deviceId)?.os === 'linux';
 
 export function useSecurityWatchers() {
   const { api } = useHub();

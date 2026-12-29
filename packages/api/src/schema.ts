@@ -10114,7 +10114,7 @@ export interface components {
        * @description How somebody logged in
        * @enum {string}
        */
-      readonly service?: 'ssh' | 'remote';
+      readonly service?: 'ssh' | 'remote' | 'screen';
       /** @description For a person to read */
       readonly title: string;
     };
@@ -10133,7 +10133,7 @@ export interface components {
     };
     readonly SecurityWatcher: {
       readonly deviceId: string;
-      /** @description Whether it notices failed logins. On Linux its account needs to read the system journal */
+      /** @description Whether it notices failed logins. On Linux its account needs to read the system journal, and a Mac keeps none */
       readonly failedLogins: boolean;
       /** @description Whether it notices logins from other computers */
       readonly logins: boolean;

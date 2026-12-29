@@ -12467,6 +12467,10 @@ msgstr "{place} дээр"
 msgid "On a branch of its own, without a pull request."
 msgstr "Тусдаа branch дээр, pull request-гүй."
 
+#: apps/mobile/src/explained/facts.ts
+msgid "On a Mac these are screen sharing and SSH with a terminal. It keeps no failed ones."
+msgstr "Mac дээр дэлгэц хуваалцах болон терминалтай SSH холболт хамаарна. Амжилтгүй нэвтрэлтийг Mac хадгалдаггүй."
+
 #: apps/mobile/src/features/agents/worktrees/worktree-choice.tsx
 msgid "On a new branch, without files that are not committed, such as .env."
 msgstr "Шинэ branch дээр, .env зэрэг commit хийгээгүй файлгүй."
@@ -12619,8 +12623,8 @@ msgstr "Зөвхөн сүлжээний карт нь мэдэгдэж буй к
 
 #: apps/mobile/src/explained/facts.ts
 #: apps/mobile/src/features/security/noted-screen.tsx
-msgid "Only computers with Linux notice logins."
-msgstr "Зөвхөн Linux үйлдлийн системтэй компьютер нэвтрэлтийг илрүүлдэг."
+msgid "Only computers with Linux or macOS notice logins."
+msgstr "Зөвхөн Linux эсвэл macOS үйлдлийн системтэй компьютер нэвтрэлтийг илрүүлдэг."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
 msgid "Only connect to a hub that is yours. It gets the notifications and files you share."
@@ -18920,8 +18924,8 @@ msgid "To review"
 msgstr "Хянаагүй"
 
 #: apps/mobile/src/explained/facts.ts
-msgid "To see failed logins and to know your own computers, tsynapse has to read the system journal there."
-msgstr "Амжилтгүй нэвтрэлтийг харуулж, таны компьютеруудыг танихын тулд tsynapse тэнд системийн журнал унших эрхтэй байх ёстой."
+msgid "To see failed logins and to know your own computers, tsynapse has to read the system journal on Linux."
+msgstr "Амжилтгүй нэвтрэлтийг харуулж, таны компьютеруудыг танихын тулд tsynapse Linux дээр системийн журнал унших эрхтэй байх ёстой."
 
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "To see its pull request here, install the GitHub CLI on {computer} and run gh auth login."

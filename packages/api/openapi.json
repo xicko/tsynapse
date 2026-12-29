@@ -13393,7 +13393,8 @@
             "description": "How somebody logged in",
             "enum": [
               "ssh",
-              "remote"
+              "remote",
+              "screen"
             ],
             "type": "string"
           },
@@ -13464,7 +13465,7 @@
             "type": "string"
           },
           "failedLogins": {
-            "description": "Whether it notices failed logins. On Linux its account needs to read the system journal",
+            "description": "Whether it notices failed logins. On Linux its account needs to read the system journal, and a Mac keeps none",
             "type": "boolean"
           },
           "logins": {

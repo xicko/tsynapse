@@ -2,6 +2,7 @@ import type { SecurityEvent, SecurityKind } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { computer } from '@/features/agents/testing/fake-agents';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -46,6 +47,9 @@ const joined: SecurityEvent = {
 beforeEach(() => {
   jest.useFakeTimers({ now });
   hub.answer('get', '/devices', () => ({ items: [createDevice({ id: 'server', os: 'linux' })] }));
+  hub.answer('get', '/nodes', {
+    items: [computer('server', { os: 'linux' }), computer('mac', { os: 'macos' })],
+  });
 });
 
 afterEach(() => jest.useRealTimers());
@@ -68,14 +72,15 @@ test('what happened stands under its day with its time and number', async () => 
 });
 
 test.each([
-  [false, 1],
-  [true, 0],
+  ['server', false, 1],
+  ['server', true, 0],
+  ['mac', false, 0],
 ])(
-  'the page says when not every login is seen, failed ones too: %s',
-  async (failedLogins, said) => {
+  'the page says when more logins could be seen on %s, failed ones too: %s',
+  async (deviceId, failedLogins, said) => {
     hub.answer('get', '/security-events', () => ({ items: [failed] }));
     hub.answer('get', '/security-watchers', () => ({
-      items: [{ deviceId: 'server', logins: true, failedLogins }],
+      items: [{ deviceId, logins: true, failedLogins }],
     }));
     renderWithHub(hub, <SecurityScreen />);
     expect(await screen.findByText('Failed logins on server')).toBeOnTheScreen();
@@ -118,7 +123,8 @@ test('each kind has its choice, and a computer that cannot see everything is nam
   hub.answer('get', '/security-watchers', () => ({
     items: [
       { deviceId: 'server', logins: true, failedLogins },
-      { deviceId: 'mac', logins: false, failedLogins: false },
+      { deviceId: 'mac', logins: true, failedLogins: false },
+      { deviceId: 'old', logins: false, failedLogins: false },
     ],
   }));
   hub.answer('patch', '/security-kinds/{kind}', ({ body }) => {
@@ -135,8 +141,8 @@ test('each kind has its choice, and a computer that cannot see everything is nam
   await waitFor(() => expect(logins.getByRole('radio', { name: 'Off' })).toBeChecked());
   expect(kinds.map(({ choice }) => choice)).toEqual(['message', 'off']);
 
-  expect(await screen.findByText('Logins, but not failed ones')).toBeOnTheScreen();
-  expect(screen.getAllByText(missing)).toHaveLength(1);
+  expect(await screen.findByText(missing)).toBeOnTheScreen();
+  expect(screen.getAllByText('Logins, but not failed ones')).toHaveLength(2);
   expect(screen.getByText('Nothing')).toBeOnTheScreen();
 
   failedLogins = true;

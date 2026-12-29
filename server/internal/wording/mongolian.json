@@ -393,6 +393,7 @@
   "Open tsynapse there, or run the command for adding a computer again. If it should not be connected any more, remove it.": "Тэнд tsynapse-г нээх эсвэл компьютер нэмэх command-ыг дахин ажиллуулна уу. Хэрэггүй болсон бол хасна уу.",
   "Opened or joined from %s.": "Нээсэн эсвэл холбогдсон. Эх сурвалж: %s.",
   "Over SSH": "SSH-ээр",
+  "Over screen sharing": "Дэлгэц хуваалцах холболтоор",
   "Over the network": "Сүлжээгээр",
   "Pair a phone over ADB": "ADB-ээр утас хослуулах",
   "Paused all agents": "Бүх агентыг түр зогсоосон",

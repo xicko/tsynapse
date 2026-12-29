@@ -16,6 +16,7 @@ type LoginService string
 const (
 	LoginSSH    LoginService = "ssh"
 	LoginRemote LoginService = "remote"
+	LoginScreen LoginService = "screen"
 )
 
 type Login struct {

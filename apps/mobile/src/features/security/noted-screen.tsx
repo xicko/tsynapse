@@ -31,19 +31,19 @@ function seenBy({ logins, failedLogins }: SecurityWatcher): string {
 
 function Watchers() {
   const query = useSecurityWatchers();
-  const { nameOf } = useComputers();
+  const { get, nameOf } = useComputers();
   useTellMissing(query, t`what each computer notices`);
   if (!query.data) return null;
   const { items: watchers } = query.data;
   return (
     <FactSection title={t`What each computer notices`} onInfo={explains('security')}>
       {watchers.length === 0 ? (
-        <Text fontSize="$3">{t`Only computers with Linux notice logins.`}</Text>
+        <Text fontSize="$3">{t`Only computers with Linux or macOS notice logins.`}</Text>
       ) : null}
       {watchers.map((watcher) => (
         <YStack key={watcher.deviceId}>
           <FactRow label={nameOf(watcher.deviceId)} icon="computer" value={seenBy(watcher)} />
-          {missesLogins(watcher) ? (
+          {missesLogins(watcher, get) ? (
             <Text fontSize="$2" color="$textMuted">
               {t`Its account may not read the system journal`}
             </Text>

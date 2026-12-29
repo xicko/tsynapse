@@ -239,10 +239,14 @@ func cameFromAll(events []store.SecurityEvent, source func(store.SecurityEvent) 
 }
 
 func wayOf(event store.SecurityEvent) wording.Text {
-	if event.Service == string(nodelink.LoginSSH) {
+	switch event.Service {
+	case string(nodelink.LoginSSH):
 		return wording.Say("Over SSH")
+	case string(nodelink.LoginScreen):
+		return wording.Say("Over screen sharing")
+	default:
+		return wording.Say("Over the network")
 	}
-	return wording.Say("Over the network")
 }
 
 func sayTurnedOff(event store.SecurityEvent) (title, detail wording.Text) {

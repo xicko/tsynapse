@@ -287,6 +287,20 @@ func TestALoginThroughATunnelIsTold(t *testing.T) {
 	bench.wantTold("Login through a tunnel on server")
 }
 
+func TestALoginOverScreenSharingIsNamed(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	login := bench.loginFrom(strangerAddress, 0)
+	login.Service = nodelink.LoginScreen
+	if err := bench.report(login); err != nil {
+		t.Fatal(err)
+	}
+	only := bench.wantListed("Unknown login on server")[0]
+	if only.Service != string(nodelink.LoginScreen) || !strings.HasPrefix(only.Detail, "Over screen sharing from "+strangerAddress) {
+		t.Errorf("the row = %+v", only)
+	}
+}
+
 func TestOneReportOfAComputerAtATime(t *testing.T) {
 	t.Parallel()
 	bench := newLoginBench(t)

@@ -69,8 +69,9 @@ export const explained = {
   ],
   security: [
     t`A kind of login sends at most 3 messages a day for each computer. The list has all of them.`,
-    t`Only computers with Linux notice logins.`,
-    t`To see failed logins and to know your own computers, tsynapse has to read the system journal there.`,
+    t`Only computers with Linux or macOS notice logins.`,
+    t`On a Mac these are screen sharing and SSH with a terminal. It keeps no failed ones.`,
+    t`To see failed logins and to know your own computers, tsynapse has to read the system journal on Linux.`,
     t`On that computer, run sudo usermod -aG systemd-journal with the name of its account. Then restart it.`,
   ],
   load: [
