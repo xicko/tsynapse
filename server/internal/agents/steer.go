@@ -89,14 +89,6 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 		}
 		groupID = &id
 	}
-	var requestKey *string
-	if order.key != "" {
-		requestKey = &order.key
-	}
-	plan := ""
-	if order.planFirst {
-		plan = planWanted
-	}
 	sites := s.sitesFor(ctx, order.targets)
 	sessions := make([]store.AgentSession, 0, len(order.targets))
 	err := s.arrange(ctx, func(ctx context.Context, made *arrangement) error {
@@ -106,40 +98,9 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 			if err != nil {
 				return fmt.Errorf("create a session id: %w", err)
 			}
-			session, err := queries.CreateAgentSession(ctx, store.CreateAgentSessionParams{
-				ID:             id,
-				GroupID:        groupID,
-				NodeID:         storable(target.NodeID),
-				Provider:       storable(target.Provider),
-				Directory:      storable(target.Directory),
-				Title:          order.titleAt(target),
-				Prompt:         order.prompt,
-				Model:          storable(target.Model),
-				Effort:         target.Effort,
-				ApprovalPolicy: policies[position],
-				CreatedBy:      order.caller.DeviceID,
-				Now:            s.now(),
-				RequestKey:     requestKey,
-				Position:       int32(position),
-				Attachments:    order.attachments,
-				Plan:           plan,
-				WorktreeFrom:   storable(target.WorktreeFrom),
-				BegunBy:        order.begunBy,
-
-				ProjectID:        order.fork.project,
-				ProjectChosen:    order.fork.project != nil,
-				ForkedFrom:       order.fork.source,
-				ForkedAt:         order.fork.sequence,
-				ConversationFrom: order.fork.conversation,
-				IsQuestion:       target.Question,
-				AskedLogin:       order.caller.Login,
-				AskedTags:        append([]string{}, order.caller.Tags...),
-				OpinionOf:        order.judges,
-				OpinionAt:        order.about.sequence,
-				OpinionOn:        order.about.approval,
-				OpinionChanges:   order.about.changes,
-				TitleBy:          writerOfTitle(order.title, order.titleBy),
-			})
+			begun := order.sessionFor(target)
+			begun.ID, begun.GroupID, begun.Position, begun.ApprovalPolicy, begun.Now = id, groupID, int32(position), policies[position], s.now()
+			session, err := queries.CreateAgentSession(ctx, begun)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
 			}

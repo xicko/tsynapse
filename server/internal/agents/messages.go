@@ -368,32 +368,28 @@ func (s *Service) expectDeliveries() {
 }
 
 func (s *Service) deliver(ctx context.Context) {
+	rounds := []struct {
+		what string
+		run  func(context.Context) error
+	}{
+		{"deliver waiting agent messages", s.deliverAll},
+		{"deliver the messages of managers that wait for room", s.deliverQueuedToCrew},
+		{"start the agents that wait for their computer", s.launchLate},
+		{"hand over the tasks of agents at their usage limit", s.handOver},
+		{"end the opinions that are written", s.restOpinions},
+		{"let interrupted agents go on", s.goOn},
+		{"tell of the loops that stopped", s.tellAllStoppedLoops},
+		{"begin the next rounds of loops", s.runLoops},
+		{"tell managers and workers their role", s.tellRoles},
+		{"tell managers what is new", s.tellManagers},
+	}
 	ticker := time.NewTicker(deliveryInterval)
 	defer ticker.Stop()
 	for {
-		if err := s.deliverAll(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("deliver waiting agent messages", "error", err)
-		}
-		if err := s.deliverQueuedToCrew(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("deliver the messages of managers that wait for room", "error", err)
-		}
-		if err := s.launchLate(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("start the agents that wait for their computer", "error", err)
-		}
-		if err := s.handOver(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("hand over the tasks of agents at their usage limit", "error", err)
-		}
-		if err := s.restOpinions(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("end the opinions that are written", "error", err)
-		}
-		if err := s.goOn(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("let interrupted agents go on", "error", err)
-		}
-		if err := errors.Join(s.tellAllStoppedLoops(ctx), s.runLoops(ctx)); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("begin the next rounds of loops", "error", err)
-		}
-		if err := errors.Join(s.tellRoles(ctx), s.tellManagers(ctx)); err != nil && !errors.Is(err, context.Canceled) {
-			s.logger.Error("tell managers and workers what is new", "error", err)
+		for _, round := range rounds {
+			if err := round.run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				s.logger.Error(round.what, "error", err)
+			}
 		}
 		select {
 		case <-ctx.Done():

@@ -44,6 +44,43 @@ type forkOrder struct {
 	wish         *nodelink.AgentFork
 }
 
+func (o order) sessionFor(target AgentTarget) store.CreateAgentSessionParams {
+	begun := store.CreateAgentSessionParams{
+		NodeID:       storable(target.NodeID),
+		Provider:     storable(target.Provider),
+		Directory:    storable(target.Directory),
+		Title:        o.titleAt(target),
+		TitleBy:      writerOfTitle(o.title, o.titleBy),
+		Prompt:       o.prompt,
+		Model:        storable(target.Model),
+		Effort:       target.Effort,
+		CreatedBy:    o.caller.DeviceID,
+		Attachments:  o.attachments,
+		WorktreeFrom: storable(target.WorktreeFrom),
+		BegunBy:      o.begunBy,
+
+		ProjectID:        o.fork.project,
+		ProjectChosen:    o.fork.project != nil,
+		ForkedFrom:       o.fork.source,
+		ForkedAt:         o.fork.sequence,
+		ConversationFrom: o.fork.conversation,
+		IsQuestion:       target.Question,
+		AskedLogin:       o.caller.Login,
+		AskedTags:        append([]string{}, o.caller.Tags...),
+		OpinionOf:        o.judges,
+		OpinionAt:        o.about.sequence,
+		OpinionOn:        o.about.approval,
+		OpinionChanges:   o.about.changes,
+	}
+	if o.key != "" {
+		begun.RequestKey = &o.key
+	}
+	if o.planFirst {
+		begun.Plan = planWanted
+	}
+	return begun
+}
+
 func (o order) isAnsweredBy(session store.AgentSession, target AgentTarget) bool {
 	if session.Prompt != o.prompt || !slices.Equal(session.Attachments, o.attachments) || (session.ForkedFrom == nil) != (o.fork.source == nil) || (session.OpinionOf == nil) != (o.judges == nil) ||
 		session.ConversationFrom != o.fork.conversation {
