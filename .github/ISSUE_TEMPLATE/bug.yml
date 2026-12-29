@@ -38,7 +38,6 @@ body:
       multiple: true
       options:
         - Android app
-        - iPhone app
         - Web app
         - Desktop app on macOS
         - Desktop app on Windows
