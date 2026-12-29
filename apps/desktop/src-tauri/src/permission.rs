@@ -70,15 +70,20 @@ impl Questions {
     }
 }
 
-pub async fn grant(
+pub async fn switch(
     window: &WebviewWindow,
     desktop: &Desktop,
     questions: &Questions,
     question: &Asks,
-    switch: impl FnOnce(&mut Settings) -> Result<()>,
+    on: bool,
+    edit: impl FnOnce(&mut Settings) -> Result<()>,
 ) -> Result<()> {
+    if !on {
+        desktop.change(edit)?;
+        return Ok(());
+    }
     match agree(window, desktop.linked_hub()?, questions, question).await? {
-        Some(agreement) => agreement.turn_on(desktop, switch),
+        Some(agreement) => agreement.turn_on(desktop, edit),
         None => Ok(()),
     }
 }

@@ -125,16 +125,12 @@ pub async fn set_wake(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let switch = |settings: &mut Settings| {
+    let question = &words().wake;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         settings.allowed.wake = on;
         Ok(())
-    };
-    if on {
-        let question = &words().wake;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -144,16 +140,12 @@ pub async fn set_adb(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let switch = |settings: &mut Settings| {
+    let question = &words().adb;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         settings.allowed.adb = on;
         Ok(())
-    };
-    if on {
-        let question = &words().adb;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -163,16 +155,12 @@ pub async fn set_power(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let switch = |settings: &mut Settings| {
+    let question = &words().power;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         settings.allowed.power = on;
         Ok(())
-    };
-    if on {
-        let question = &words().power;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -182,16 +170,12 @@ pub async fn set_terminal(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let switch = |settings: &mut Settings| {
+    let question = &words().terminal;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         settings.allowed.terminal = on;
         Ok(())
-    };
-    if on {
-        let question = &words().terminal;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -204,19 +188,15 @@ pub async fn set_agent(
     if on && desktop.settings().agent_folders.is_empty() {
         return Err(Error::NoAgentFolder);
     }
-    let switch = |settings: &mut Settings| {
+    let question = &words().agents;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         if on && settings.agent_folders.is_empty() {
             return Err(Error::NoAgentFolder);
         }
         settings.allowed.agent = on;
         Ok(())
-    };
-    if on {
-        let question = &words().agents;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -226,16 +206,12 @@ pub async fn set_folders(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let switch = |settings: &mut Settings| {
+    let question = &words().folders;
+    permission::switch(&window, &desktop, &questions, question, on, |settings| {
         settings.allowed.folders = on;
         Ok(())
-    };
-    if on {
-        let question = &words().folders;
-        return permission::grant(&window, &desktop, &questions, question, switch).await;
-    }
-    desktop.change(switch)?;
-    Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
