@@ -18,7 +18,6 @@ const notOurs = {
   'SKILL.md': 'an agent brings it',
   'apps/mobile/google-services.json': 'the owner puts it there',
   'google-services.json': 'the owner gets it from Firebase',
-  'libs.versions.toml': 'a file of React Native',
   'release-keys.json': 'made on the computer that builds',
   'removed-worktrees.json': 'the node writes it',
   'sdk.d.ts': 'a file of the Claude Agent SDK',
