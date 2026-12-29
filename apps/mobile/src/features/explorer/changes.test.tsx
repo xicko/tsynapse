@@ -54,6 +54,11 @@ const jobOf = (more: Partial<ExplorerJob> = {}): ExplorerJob => ({
   ...more,
 });
 
+const tellAboutTheJob = () => {
+  jest.advanceTimersByTime(1);
+  hub.publish({ type: 'explorer.job.updated', data: { deviceId: 'laptop', jobId: 'job-1' } });
+};
+
 const chosen = (name: string | RegExp) => screen.findByRole('checkbox', { name });
 const bodies = (path: string) =>
   hub.requests
@@ -80,6 +85,8 @@ test('what goes to the trash can be brought back', async () => {
   expect(await screen.findByText('2 selected')).toBeOnTheScreen();
   offerFolders({ '': [] });
   await press('Move to the trash');
+  await waitFor(() => expect(bodies('/explorer/jobs')).toHaveLength(1));
+  tellAboutTheJob();
   expect(await screen.findByText('1 item is in the trash')).toBeOnTheScreen();
   expect(bodies('/explorer/jobs')).toMatchObject([
     { kind: 'trash', items: [{ path: 'old.txt' }, { path: 'new.txt' }] },
@@ -167,6 +174,8 @@ test('what is copied is put into another folder, and a taken name asks', async (
   await press('Trips');
   await row(/^b\.jpg/);
   await press('Copy here');
+  await waitFor(() => expect(bodies('/explorer/jobs')).toHaveLength(1));
+  tellAboutTheJob();
   expect(await screen.findByText('This name is there already')).toBeOnTheScreen();
   expect(bodies('/explorer/jobs')).toMatchObject([
     { kind: 'copy', items: [{ path: 'a.jpg' }], to: { path: 'Trips' }, whenThere: 'ask' },
@@ -175,6 +184,7 @@ test('what is copied is put into another folder, and a taken name asks', async (
   hub.answer('post', '/explorer/jobs/{jobId}/answers', jobOf({ kind: 'copy' }));
   hub.answer('get', '/explorer/jobs', { items: [jobOf({ kind: 'copy', state: 'done' })] });
   await press('Keep both');
+  tellAboutTheJob();
   expect(await screen.findByText('1 item copied')).toBeOnTheScreen();
   expect(bodies('/explorer/jobs/job-1/answers')).toEqual([{ whenThere: 'both', forAll: false }]);
   expect(screen.queryByText('From Home')).not.toBeOnTheScreen();

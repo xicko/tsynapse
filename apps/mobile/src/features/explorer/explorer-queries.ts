@@ -12,26 +12,12 @@ import { useHubAddress } from '@/hub/use-hub-address';
 import { withRows } from '@/queries/with-data';
 
 import { explorerOfHub } from './hub-provider';
-import { hasEnded } from './job-words';
+import { hasEnded, lookEvery } from './job-words';
+import { explorerKeys } from './keys';
 import { explorerOfPhone } from './phone-provider';
 import type { Entry, Explorer, FolderPage, FolderWish } from './provider';
 import { here, type Spot } from './spot';
 import { codeOf } from './troubles';
-
-export const explorerKeys = {
-  jobs: (deviceId: string) => ['explorer', deviceId, 'jobs'] as const,
-  places: (deviceId: string) => ['explorer', deviceId, 'places'] as const,
-  folder: ({ spot, ...rest }: FolderWish) =>
-    ['explorer', spot.deviceId, 'folder', spot.placeId, spot.path, rest] as const,
-  entry: ({ deviceId, placeId, path }: Spot) =>
-    ['explorer', deviceId, 'entry', placeId, path] as const,
-  serverKey: (deviceId: string, placeId: string) =>
-    ['explorer', deviceId, 'server-key', placeId] as const,
-  address: ({ deviceId, placeId, path }: Spot, hubAddress: string) =>
-    ['explorer', deviceId, 'address', placeId, path, hubAddress] as const,
-  thumbnail: ({ deviceId, placeId, path }: Spot, changedAt: string | undefined) =>
-    ['explorer', deviceId, 'thumbnail', placeId, path, changedAt] as const,
-};
 
 export async function readAgain(queryClient: QueryClient, deviceId: string): Promise<void> {
   const parts = ['folder', 'places', 'entry'];
@@ -110,7 +96,6 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
   };
 }
 
-const whileItRuns = 1_000;
 const freshFor = 10_000;
 
 export function useJobs(deviceId: string) {
@@ -120,7 +105,7 @@ export function useJobs(deviceId: string) {
     queryFn: ({ signal }) => changes?.jobs(deviceId, signal) ?? [],
     staleTime: freshFor,
     refetchInterval: ({ state }) =>
-      !state.error && state.data?.some((job) => !hasEnded(job)) ? whileItRuns : false,
+      !state.error && state.data?.some((job) => !hasEnded(job)) ? lookEvery(deviceId) : false,
     enabled: changes !== undefined,
   });
 }

@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useHubAddress } from '@/hub/use-hub-address';
 import type { Viewed } from '@/features/files/view/viewed';
 
-import { explorerKeys, useExplorerOf, useThumbnail } from './explorer-queries';
+import { useExplorerOf, useThumbnail } from './explorer-queries';
+import { explorerKeys } from './keys';
 import { viewKindByName, viewTypeOf } from './kind-of-view';
 import type { EntryDetails } from './provider';
 import { keyOf, type Spot } from './spot';

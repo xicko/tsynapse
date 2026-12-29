@@ -6,6 +6,7 @@ import { approverKeys } from '@/features/approvers/keys';
 import { clipKeys } from '@/features/clipboard/keys';
 import { consentKeys } from '@/features/consents/keys';
 import { deviceKeys } from '@/features/devices/keys';
+import { explorerKeys } from '@/features/explorer/keys';
 import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
 import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
@@ -61,8 +62,9 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
     case 'heartbeat':
     case 'message.announced':
     case 'message.withdrawn':
-    case 'explorer.job.updated':
       return [];
+    case 'explorer.job.updated':
+      return [explorerKeys.jobs(event.data.deviceId)];
     case 'device.updated':
       return [
         deviceKeys.list,

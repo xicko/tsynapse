@@ -11,7 +11,8 @@ import { QueryView } from '@/queries/query-view';
 import { SelectionBar } from '@/selection/selection-bar';
 import { openSheet } from '@/sheets/open-sheet';
 
-import { explorerKeys, useFolder, usePlaces } from './explorer-queries';
+import { useFolder, usePlaces } from './explorer-queries';
+import { explorerKeys } from './keys';
 import { FolderBar, FolderPath } from './folder-head';
 import { FolderList } from './folder-list';
 import { useFolderLookStore } from './folder-look';

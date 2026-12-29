@@ -5,6 +5,7 @@ import { agentKeys } from '@/features/agents/keys';
 import { clipKeys } from '@/features/clipboard/keys';
 import { consentKeys } from '@/features/consents/keys';
 import { deviceKeys } from '@/features/devices/keys';
+import { explorerKeys } from '@/features/explorer/keys';
 import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
 import { hubStatusKeys } from '@/features/hub-status/keys';
@@ -91,6 +92,7 @@ const everyKey = {
   tags: tagKeys.list,
   backups: settingsKeys.backups,
   folders: folderKeys.list,
+  explorerJobs: explorerKeys.jobs('a'),
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
   appTrial: hubStatusKeys.appTrial,
@@ -168,7 +170,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'rules.updated': ['happenings', 'happening', 'happeningRuns'],
   'backups.updated': ['backups'],
   'folders.updated': ['folders'],
-  'explorer.job.updated': [],
+  'explorer.job.updated': ['explorerJobs'],
   'problem.updated': ['problems'],
   'security.updated': ['securityEvents', 'securityKinds', 'securityWatchers'],
   'terminals.updated': ['terminals'],

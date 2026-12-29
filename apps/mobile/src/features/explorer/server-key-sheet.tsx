@@ -7,7 +7,8 @@ import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { QueryView } from '@/queries/query-view';
 
-import { explorerKeys, readAgain, useExplorerOf } from './explorer-queries';
+import { readAgain, useExplorerOf } from './explorer-queries';
+import { explorerKeys } from './keys';
 import { nameOfPlace } from './place-words';
 import type { Place, ServerCheck, Servers } from './provider';
 import { ServerKey } from './server-key';

@@ -7,12 +7,12 @@ import { isWorthRetrying } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 
-import { explorerKeys, readAgain, useExplorerOf } from './explorer-queries';
-import { endOf, hasEnded } from './job-words';
+import { readAgain, useExplorerOf } from './explorer-queries';
+import { explorerKeys } from './keys';
+import { endOf, hasEnded, lookEvery } from './job-words';
 import type { Job } from './provider';
 import { useStartedJobsStore, type StartedJob } from './started-jobs';
 
-const askEvery = 1_000;
 const whileAway = 10_000;
 
 function useJobNow({ deviceId, job, startedAt }: StartedJob) {
@@ -21,7 +21,7 @@ function useJobNow({ deviceId, job, startedAt }: StartedJob) {
     queryKey: explorerKeys.jobs(deviceId),
     queryFn: ({ signal }) => changes?.jobs(deviceId, signal) ?? [],
     staleTime: 0,
-    refetchInterval: ({ state }) => (state.error ? whileAway : askEvery),
+    refetchInterval: ({ state }) => (state.error ? whileAway : lookEvery(deviceId)),
     enabled: !hasEnded(job),
   });
   const isNew = data !== undefined && dataUpdatedAt > startedAt;

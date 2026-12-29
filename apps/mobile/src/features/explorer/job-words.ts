@@ -5,11 +5,17 @@ import { formatBytes } from '@/features/files/file-facts';
 import { sentence } from '@/sentences/sentence';
 
 import type { Job } from './provider';
-import { partsOf } from './spot';
+import { here, partsOf } from './spot';
 
 type Told = Parameters<typeof showToast>[0];
 
 const ends: readonly Job['state'][] = ['done', 'failed', 'stopped'];
+
+const onThisPhone = 1_000;
+const besideTheEvents = 10_000;
+
+export const lookEvery = (deviceId: string): number =>
+  deviceId === here ? onThisPhone : besideTheEvents;
 
 export const hasEnded = ({ state }: Job): boolean => ends.includes(state);
 
