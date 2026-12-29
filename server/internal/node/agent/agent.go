@@ -92,6 +92,8 @@ type Executor struct {
 	skillShelf     *skills.Shelf
 	skillSearch    *answers[skills.Found]
 	skillAbility   *answers[bool]
+	mcpSearch      *answers[[]nodelink.AgentMCPServer]
+	mcpPatience    mcpPatience
 	meter          *processes.Meter
 	tokens         *tokens.Book
 	library        *conversations.Library
@@ -143,6 +145,8 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		sites:        sites.NewKeeper(node.NewTailnet(settings), logger),
 		skillSearch:  newSkillSearch(),
 		skillAbility: newSkillAbility(),
+		mcpSearch:    newMCPServers(),
+		mcpPatience:  usualMCPPatience,
 		meter:        &processes.Meter{},
 		tokens:       tokens.NewBook(conversationHome),
 		simulated:    simulated.New(settings, logger),

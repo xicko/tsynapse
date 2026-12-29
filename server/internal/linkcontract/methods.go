@@ -137,6 +137,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentCommands:      call(nodelink.AgentCommandsWanted{}, nodelink.AgentCommands{}),
 	nodelink.MethodAgentFiles:         call(nodelink.AgentFilesWanted{}, nodelink.AgentFiles{}),
 	nodelink.MethodAgentSkills:        call(nodelink.AgentSkillsWanted{}, nodelink.AgentSkills{}),
+	nodelink.MethodAgentMCPServers:    call(nodelink.AgentMCPServersWanted{}, nodelink.AgentMCPServers{}),
 	nodelink.MethodAgentAccounts:      call(nothing{}, nodelink.AgentAccounts{}),
 	nodelink.MethodAgentAccountsTold:  call(nodelink.AgentAccounts{}, nothing{}),
 	nodelink.MethodAgentLoad:          call(nothing{}, nodelink.AgentLoad{}),

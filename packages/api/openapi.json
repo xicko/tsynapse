@@ -2305,6 +2305,126 @@
         ],
         "type": "object"
       },
+      "AgentMCPServer": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "Where it comes from when the owner did not add it to the settings of the agent",
+            "enum": [
+              "plugin",
+              "account",
+              "organization"
+            ],
+            "type": "string"
+          },
+          "host": {
+            "description": "Where it is, without its path. Missing for a program on the computer",
+            "type": "string"
+          },
+          "moreTools": {
+            "description": "How many tools it has beyond those listed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it failed. The text of the program stays on the computer, because it can hold a path or a key",
+            "enum": [
+              "no_program",
+              "not_runnable",
+              "no_key",
+              "ended",
+              "too_slow",
+              "refused",
+              "wrong_address",
+              "unreachable",
+              "other"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "Whether an agent that starts now can use it. login: it waits until the owner logs in",
+            "enum": [
+              "ready",
+              "off",
+              "login",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "description": "What the server calls itself",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMCPTool"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "tools",
+          "moreTools"
+        ],
+        "type": "object"
+      },
+      "AgentMCPServerList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when the computer has more servers than are listed",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMCPServer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "AgentMCPTool": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "What the tool says about itself, as plain text. Only Codex tells it",
+            "type": "string"
+          },
+          "destructive": {
+            "description": "The server says that the tool may destroy something",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "The server says that the tool changes nothing",
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "readOnly",
+          "destructive"
+        ],
+        "type": "object"
+      },
       "AgentMerge": {
         "additionalProperties": false,
         "properties": {
@@ -17222,6 +17342,70 @@
           }
         },
         "summary": "Choose how much all agents of a computer may take of its processors together",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-mcp-servers": {
+      "get": {
+        "operationId": "list-agent-mcp-servers",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "claude",
+                "codex"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMCPServerList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start the MCP servers of the owner on a node once and list them with their tools",
         "tags": [
           "agents"
         ]

@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/printed"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
@@ -23,6 +24,8 @@ const (
 	outputGrace  = 10 * time.Second
 	probeLine    = 4 << 20
 	probeOutput  = 1 << 20
+
+	endingPatience = time.Second
 )
 
 var (
@@ -59,7 +62,7 @@ type visit struct {
 	arguments []string
 	variables []string
 	patience  time.Duration
-	leaves    time.Duration
+	hasOthers bool
 }
 
 func lookInto(ctx context.Context, program, folder string, arguments []string, work func(asked probe) error) error {
@@ -76,6 +79,12 @@ func (v visit) make(ctx context.Context, work func(asked probe) error) error {
 	command.Dir = v.folder
 	command.Env = append(environment(os.Environ(), v.program), v.variables...)
 	command.WaitDelay = time.Second
+	if v.hasOthers {
+		command.Cancel = func() error {
+			processes.EndWithChildren(context.WithoutCancel(ctx), command.Process.Pid, endingPatience)
+			return nil
+		}
+	}
 	input, err := command.StdinPipe()
 	if err != nil {
 		return fmt.Errorf("connect the input of the agent: %w", err)
@@ -168,6 +177,31 @@ func (p probe) call(id int, method string, params, result any) error {
 		return json.Unmarshal(message.Result, result)
 	}
 	return errors.New("codex ended without an answer")
+}
+
+func (p probe) gather(first int, method string, questions []any, take func(result json.RawMessage)) error {
+	waiting := map[string]bool{}
+	for index, params := range questions {
+		if err := p.write.Encode(map[string]any{"id": first + index, "method": method, "params": params}); err != nil {
+			return fmt.Errorf("ask codex: %w", err)
+		}
+		waiting[strconv.Itoa(first+index)] = true
+	}
+	for len(waiting) > 0 && p.lines.Scan() {
+		var message codexMessage
+		if json.Unmarshal(p.lines.Bytes(), &message) != nil || message.Method != "" || !waiting[string(message.ID)] {
+			continue
+		}
+		delete(waiting, string(message.ID))
+		if message.Error != nil {
+			if reason := refusedWith(message.Error.Message); errors.Is(reason, errTooOld) {
+				return reason
+			}
+			continue
+		}
+		take(message.Result)
+	}
+	return nil
 }
 
 func agentRefused(err error) bool {

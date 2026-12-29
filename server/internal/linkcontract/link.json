@@ -2221,43 +2221,59 @@
         ],
         "type": "object"
       },
-      "AgentLoop": {
+      "AgentMCPServer": {
         "additionalProperties": true,
         "properties": {
-          "everySeconds": {
+          "from": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "moreTools": {
             "format": "int64",
             "type": "integer"
           },
-          "id": {
+          "name": {
             "type": "string"
           },
-          "nextAt": {
-            "format": "date-time",
+          "reason": {
             "type": "string"
           },
-          "pacesItself": {
-            "type": "boolean"
-          },
-          "prompt": {
+          "state": {
             "type": "string"
           },
-          "schedule": {
+          "title": {
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMCPTool"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "version": {
             "type": "string"
           }
         },
         "required": [
-          "id",
-          "prompt",
-          "nextAt"
+          "name",
+          "state"
         ],
         "type": "object"
       },
-      "AgentLoops": {
+      "AgentMCPServers": {
         "additionalProperties": true,
         "properties": {
-          "items": {
+          "complete": {
+            "type": "boolean"
+          },
+          "servers": {
             "items": {
-              "$ref": "#/components/schemas/AgentLoop"
+              "$ref": "#/components/schemas/AgentMCPServer"
             },
             "type": [
               "array",
@@ -2266,7 +2282,44 @@
           }
         },
         "required": [
-          "items"
+          "servers",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "AgentMCPServersWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "type": "object"
+      },
+      "AgentMCPTool": {
+        "additionalProperties": true,
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "destructive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -10475,6 +10528,32 @@
         }
       }
     },
+    "/agent.mcpServers": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentMCPServersWanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMCPServers"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.mergePullRequest": {
       "post": {
         "requestBody": {
@@ -13192,7 +13271,7 @@
                   "CLAUDE.md",
                   "UNKNOWN",
                   "above",
-                  "active",
+                  "account",
                   "adb",
                   "agent",
                   "all_sent",
@@ -13220,7 +13299,7 @@
                   "dismissed",
                   "do",
                   "done",
-                  "elsewhere",
+                  "ended",
                   "failed",
                   "fails",
                   "fast-startup",
@@ -13262,6 +13341,7 @@
                   "locate",
                   "lock",
                   "logged_out",
+                  "login",
                   "login_waits",
                   "look_at_phone",
                   "magic-packet",
@@ -13286,6 +13366,7 @@
                   "no_commit",
                   "no_folder",
                   "no_git",
+                  "no_key",
                   "no_program",
                   "no_remote",
                   "no_repository",
@@ -13296,6 +13377,7 @@
                   "not_alone",
                   "not_begun",
                   "not_found",
+                  "not_runnable",
                   "nothing",
                   "notifications",
                   "off",
@@ -13305,7 +13387,8 @@
                   "only_part",
                   "open",
                   "open_app",
-                  "open_elsewhere",
+                  "organization",
+                  "other",
                   "other_address",
                   "other_host",
                   "passed",
@@ -13314,6 +13397,7 @@
                   "phone",
                   "pick_file",
                   "plan",
+                  "plugin",
                   "power",
                   "press_key",
                   "program",
@@ -13326,6 +13410,7 @@
                   "read_app_log",
                   "read_notifications",
                   "read_worker",
+                  "ready",
                   "rebase",
                   "refused",
                   "remote",
@@ -13359,6 +13444,7 @@
                   "squash",
                   "ssh",
                   "start_worker",
+                  "starting",
                   "state_gone",
                   "stop_worker",
                   "stopped",
@@ -13369,6 +13455,7 @@
                   "take_phone",
                   "tap",
                   "terminal",
+                  "too_slow",
                   "try",
                   "turn_over",
                   "type_text",
@@ -13394,7 +13481,8 @@
                   "working",
                   "works",
                   "worktree_removed",
-                  "would_resize"
+                  "would_resize",
+                  "wrong_address"
                 ],
                 "type": "string"
               }

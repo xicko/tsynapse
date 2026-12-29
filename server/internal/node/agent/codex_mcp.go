@@ -1,0 +1,133 @@
+package agent
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"net/url"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	readCodexSettings = "config/read"
+	listCodexServers  = "mcpServerStatus/list"
+)
+
+type codexMCPSettings struct {
+	Config struct {
+		Servers map[string]struct {
+			IsEnabled *bool `json:"enabled"`
+		} `json:"mcp_servers"`
+		Plugins map[string]struct {
+			IsEnabled *bool `json:"enabled"`
+		} `json:"plugins"`
+	} `json:"config"`
+}
+
+type codexMCPServer struct {
+	Name     string `json:"name"`
+	PluginID string `json:"pluginId"`
+	Origin   string `json:"httpOrigin"`
+	Login    string `json:"authStatus"`
+	Problem  string `json:"toolsError"`
+	Info     *struct {
+		Title   string `json:"title"`
+		Version string `json:"version"`
+	} `json:"serverInfo"`
+	Tools map[string]struct {
+		Name  string `json:"name"`
+		Title string `json:"title"`
+		About string `json:"description"`
+		Hints struct {
+			Title       string `json:"title"`
+			ReadOnly    bool   `json:"readOnlyHint"`
+			Destructive bool   `json:"destructiveHint"`
+		} `json:"annotations"`
+	} `json:"tools"`
+}
+
+func isOn(enabled *bool) bool {
+	return enabled == nil || *enabled
+}
+
+func (codex) mcpServers(ctx context.Context, program, directory string, patience mcpPatience) ([]nodelink.AgentMCPServer, error) {
+	found := map[string]nodelink.AgentMCPServer{}
+	err := visitCodex(ctx, visit{program: program, folder: directory, patience: patience.start, hasOthers: true}, nil, func(asked probe) error {
+		var settings codexMCPSettings
+		if err := asked.call(2, readCodexSettings, struct{}{}, &settings); err != nil {
+			return err
+		}
+		questions := settings.questions(found)
+		return asked.gather(3, listCodexServers, questions, func(result json.RawMessage) {
+			var answer struct {
+				Servers []codexMCPServer `json:"data"`
+			}
+			if json.Unmarshal(result, &answer) != nil {
+				return
+			}
+			for _, server := range answer.Servers {
+				if known, isKnown := found[server.Name]; !isKnown || known.State == nodelink.MCPStarting {
+					found[server.Name] = server.told()
+				}
+			}
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	servers := make([]nodelink.AgentMCPServer, 0, len(found))
+	for _, server := range found {
+		if server.State == nodelink.MCPStarting {
+			server.State, server.Reason = nodelink.MCPFailed, nodelink.MCPTooSlow
+		}
+		servers = append(servers, server)
+	}
+	return tidyMCPServers(servers), nil
+}
+
+func (s codexMCPSettings) questions(found map[string]nodelink.AgentMCPServer) []any {
+	const onlyTools = "toolsAndAuthOnly"
+	var questions []any
+	for name, server := range s.Config.Servers {
+		found[name] = nodelink.AgentMCPServer{Name: name, State: nodelink.MCPOff}
+		if isOn(server.IsEnabled) {
+			found[name] = nodelink.AgentMCPServer{Name: name, State: nodelink.MCPStarting}
+			questions = append(questions, map[string]any{"detail": onlyTools, "serverName": name})
+		}
+	}
+	for _, plugin := range s.Config.Plugins {
+		if isOn(plugin.IsEnabled) {
+			return append(questions, map[string]any{"detail": onlyTools})
+		}
+	}
+	return questions
+}
+
+func (s codexMCPServer) told() nodelink.AgentMCPServer {
+	told := nodelink.AgentMCPServer{Name: s.Name, State: nodelink.MCPReady}
+	if s.PluginID != "" {
+		told.From = nodelink.MCPFromPlugin
+	}
+	if address, err := url.Parse(s.Origin); err == nil {
+		told.Host = address.Host
+	}
+	if s.Info != nil {
+		told.Title, told.Version = s.Info.Title, s.Info.Version
+	}
+	switch {
+	case s.Login == "notLoggedIn" || strings.Contains(s.Problem, "Auth required"):
+		told.State = nodelink.MCPLogin
+	case s.Problem != "":
+		told.State, told.Reason = nodelink.MCPFailed, mcpReason(s.Problem)
+	case s.Info == nil && len(s.Tools) == 0:
+		told.State = nodelink.MCPOff
+	}
+	for key, tool := range s.Tools {
+		told.Tools = append(told.Tools, nodelink.AgentMCPTool{
+			Name: cmp.Or(tool.Name, key), Title: cmp.Or(tool.Title, tool.Hints.Title), About: tool.About, ReadOnly: tool.Hints.ReadOnly, Destructive: tool.Hints.Destructive,
+		})
+	}
+	return told
+}

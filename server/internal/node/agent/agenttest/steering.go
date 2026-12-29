@@ -150,6 +150,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		refusal = "Unsupported control request subtype: get_usage"
 	case order.Subtype == "get_usage":
 		answer = told(usageSuffix, claudeUsage())
+	case order.Subtype == "mcp_status":
+		answer = claudeMCPStatus()
 	case order.Subtype == "get_settings" && !c.dials.stiff:
 		answer = c.dials.applied()
 	case c.dials.stiff:

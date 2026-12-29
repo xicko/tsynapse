@@ -622,6 +622,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-mcp-servers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Start the MCP servers of the owner on a node once and list them with their tools */
+    readonly get: operations['list-agent-mcp-servers'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-morning': {
     readonly parameters: {
       readonly query?: never;
@@ -5490,6 +5507,59 @@ export interface components {
       readonly items: readonly components['schemas']['ComputerLoad'][];
       /** @description The connected computers that did not */
       readonly problems: readonly components['schemas']['ComputerLoadProblem'][];
+    };
+    readonly AgentMCPServer: {
+      /**
+       * @description Where it comes from when the owner did not add it to the settings of the agent
+       * @enum {string}
+       */
+      readonly from?: 'plugin' | 'account' | 'organization';
+      /** @description Where it is, without its path. Missing for a program on the computer */
+      readonly host?: string;
+      /**
+       * Format: int64
+       * @description How many tools it has beyond those listed
+       */
+      readonly moreTools: number;
+      readonly name: string;
+      /**
+       * @description Why it failed. The text of the program stays on the computer, because it can hold a path or a key
+       * @enum {string}
+       */
+      readonly reason?:
+        | 'no_program'
+        | 'not_runnable'
+        | 'no_key'
+        | 'ended'
+        | 'too_slow'
+        | 'refused'
+        | 'wrong_address'
+        | 'unreachable'
+        | 'other';
+      /**
+       * @description Whether an agent that starts now can use it. login: it waits until the owner logs in
+       * @enum {string}
+       */
+      readonly state: 'ready' | 'off' | 'login' | 'failed';
+      /** @description What the server calls itself */
+      readonly title?: string;
+      readonly tools: readonly components['schemas']['AgentMCPTool'][];
+      readonly version?: string;
+    };
+    readonly AgentMCPServerList: {
+      /** @description False when the computer has more servers than are listed */
+      readonly complete: boolean;
+      readonly items: readonly components['schemas']['AgentMCPServer'][];
+    };
+    readonly AgentMCPTool: {
+      /** @description What the tool says about itself, as plain text. Only Codex tells it */
+      readonly about?: string;
+      /** @description The server says that the tool may destroy something */
+      readonly destructive: boolean;
+      readonly name: string;
+      /** @description The server says that the tool changes nothing */
+      readonly readOnly: boolean;
+      readonly title?: string;
     };
     readonly AgentMerge: {
       /** @description The command that the project has of its own for a merge */
@@ -10911,6 +10981,9 @@ export type AgentLimitDays = components['schemas']['AgentLimitDays'];
 export type AgentLoadLimit = components['schemas']['AgentLoadLimit'];
 export type AgentLoadLimitList = components['schemas']['AgentLoadLimitList'];
 export type AgentLoadList = components['schemas']['AgentLoadList'];
+export type AgentMcpServer = components['schemas']['AgentMCPServer'];
+export type AgentMcpServerList = components['schemas']['AgentMCPServerList'];
+export type AgentMcpTool = components['schemas']['AgentMCPTool'];
 export type AgentMerge = components['schemas']['AgentMerge'];
 export type AgentMergeCommand = components['schemas']['AgentMergeCommand'];
 export type AgentMergeWhenReady = components['schemas']['AgentMergeWhenReady'];
@@ -12525,6 +12598,39 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['ChangedAgentLoadLimit'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-mcp-servers': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        readonly provider: 'claude' | 'codex';
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentMCPServerList'];
         };
       };
       /** @description Error */
