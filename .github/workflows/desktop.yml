@@ -41,6 +41,7 @@ on:
       - 'server/internal/nodelink/**'
       - 'server/internal/ownerkey/**'
       - 'server/internal/papers/**'
+      - 'server/internal/picture/**'
       - 'server/internal/poke/**'
       - 'server/internal/printed/**'
       - 'server/internal/release/**'
