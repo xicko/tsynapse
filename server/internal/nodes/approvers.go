@@ -48,6 +48,7 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 		return Approvers{}, fmt.Errorf("list the devices that may approve: %w", err)
 	}
 	refusal := onlyPhoneApproves
+	isControlled := s.dependencies.Devices.IsControlled(caller.DeviceID)
 	for _, device := range devices {
 		isCaller := device.ID == caller.DeviceID
 		if !isCaller && (device.OwnerLogin != caller.Login || !device.UsesHub) {
@@ -60,11 +61,15 @@ func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (App
 		if isCaller {
 			refusal = why
 		}
+		if isCaller && why == "" && isControlled {
+			refusal = controlledPhone
+			continue
+		}
 		if why == "" && (isPhone(device) || s.trust.from.areKnownByID()) {
 			known.Items = append(known.Items, Approver{DeviceID: device.ID, Name: device.DisplayName()})
 		}
 	}
-	if refusal == "" || refusal == testPhoneApprovesNo {
+	if refusal == "" || refusal == testPhoneApprovesNo || refusal == controlledPhone {
 		known.Refusal, known.MayApprove = refusal, refusal == ""
 		return known, nil
 	}

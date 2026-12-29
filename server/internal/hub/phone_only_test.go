@@ -10,7 +10,7 @@ import (
 
 var asksThePhone = []string{
 	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-job", "create-rule", "decide-agent-approval",
-	"join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "save-agent-instructions", "start-agent-sessions",
+	"join-terminal", "open-terminal", "repair-agent-project-pull-request-by-itself", "run-adb", "save-agent-instructions", "start-agent-sessions",
 	"update-job", "update-rule", "update-settings",
 }
 
@@ -44,7 +44,7 @@ var openToComputers = map[string][]string{
 		"push-unfinished-code",
 	},
 	"a phone allowed ADB on the computer that reaches the phone": {
-		"act-on-device-app", "check-adb-cables", "connect-adb", "open-screen", "pair-adb", "prove-adb-cable", "run-adb", "send-device-input", "unlock-device",
+		"act-on-device-app", "check-adb-cables", "connect-adb", "open-screen", "pair-adb", "prove-adb-cable", "send-device-input", "unlock-device",
 	},
 	"a phone allowed synced folders on both computers": {"check-folder", "create-folder", "update-folder"},
 	"it sends or shows something": {

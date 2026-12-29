@@ -82,3 +82,23 @@ func TestAPhoneThatRunsANodeMayNotApprove(t *testing.T) {
 		t.Fatalf("the hub says %+v", got)
 	}
 }
+
+func TestAPhoneUnderRemoteControlAllowsNothing(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	h.used(phone, tablet)
+	letGo := h.fixture.Devices.Control(phone.DeviceID)
+	if got := h.approvers(phone); got.MayApprove || got.Refusal != controlledPhone {
+		t.Fatalf("a phone that a computer controls gets %+v", got)
+	}
+	if refusal, err := h.service.WhyNotGiver(t.Context(), phone); err != nil || refusal != controlledPhone {
+		t.Fatalf("it gives trust: %q %v", refusal, err)
+	}
+	if got := h.approvers(laptop); got.MayApprove || len(got.Items) != 2 {
+		t.Fatalf("the computer gets %+v", got)
+	}
+	letGo()
+	if got := h.approvers(phone); !got.MayApprove {
+		t.Fatalf("after the control it gets %+v", got)
+	}
+}

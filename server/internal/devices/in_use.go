@@ -35,6 +35,10 @@ type control struct {
 	until time.Time
 }
 
+func (c control) lasts(now time.Time) bool {
+	return c.hands > 0 || now.Before(c.until)
+}
+
 type uses struct {
 	mutex      sync.Mutex
 	byDevice   map[string]use
@@ -44,7 +48,7 @@ type uses struct {
 func (u *uses) begin(deviceID string, lasts time.Duration, phonesRing bool, now time.Time) (hasChanged bool) {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	if from := u.controlled[deviceID]; from.hands > 0 || now.Before(from.until) {
+	if u.controlled[deviceID].lasts(now) {
 		return false
 	}
 	if u.byDevice == nil {
@@ -77,6 +81,12 @@ func (u *uses) take(deviceID string) {
 	held := u.controlled[deviceID]
 	held.hands++
 	u.controlled[deviceID] = held
+}
+
+func (u *uses) isControlled(deviceID string, now time.Time) bool {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	return u.controlled[deviceID].lasts(now)
 }
 
 func (u *uses) letGo(deviceID string, now time.Time) {
@@ -120,7 +130,7 @@ func (u *uses) forgetSilent(now time.Time) []string {
 			silent = append(silent, deviceID)
 		}
 	}
-	maps.DeleteFunc(u.controlled, func(_ string, held control) bool { return held.hands == 0 && !now.Before(held.until) })
+	maps.DeleteFunc(u.controlled, func(_ string, held control) bool { return !held.lasts(now) })
 	return silent
 }
 
@@ -155,6 +165,10 @@ func (s *Service) Control(deviceID string) (letGo func()) {
 		s.publishUpdate(deviceID)
 	}
 	return sync.OnceFunc(func() { s.uses.letGo(deviceID, s.dependencies.Now()) })
+}
+
+func (s *Service) IsControlled(deviceID string) bool {
+	return s.uses.isControlled(deviceID, s.dependencies.Now())
 }
 
 func (s *Service) endSilentUses() {

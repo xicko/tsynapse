@@ -158,6 +158,7 @@ type Devices interface {
 	PhonesInUse() []string
 	QuietingPhones() []string
 	Control(deviceID string) (letGo func())
+	IsControlled(deviceID string) bool
 	ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error
 	ReportMachine(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string) error
 }

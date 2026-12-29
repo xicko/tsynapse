@@ -23,6 +23,10 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 		s.record(ctx, action, device.deviceID, core.Refused)
 		return nil, huma.Error422UnprocessableEntity(refusal.Error())
 	}
+	if err := s.needPhoneToRun(ctx, device, input.Body.Arguments); err != nil {
+		s.record(ctx, action, device.deviceID, core.Refused)
+		return nil, err
+	}
 	nodeID, result, err := s.perform(ctx, device, order{arguments: input.Body.Arguments, isUse: true})
 	outcome := outcomeOf(err)
 	if result.ExitCode != 0 || result.TimedOut {

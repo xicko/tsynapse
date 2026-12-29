@@ -1240,6 +1240,7 @@
   "too many redirects": "хэт олон дахин чиглүүлэлт",
   "too many requests already wait for an answer": "хэт олон хүсэлт аль хэдийн хариу хүлээж байна",
   "too many requests of this computer wait for an answer": "энэ компьютерийн хэт олон хүсэлт хариу хүлээж байна",
+  "tsynapse controls this phone from another device, so a program there could allow this in your place. Try again a minute after that ends": "tsynapse энэ утсыг өөр төхөөрөмжөөс удирдаж байгаа тул тэндхийн программ таны өмнөөс зөвшөөрч болзошгүй. Удирдлага дууссанаас 1 минутын дараа дахин оролдоно уу",
   "tsynapse did not remove a worktree there in the last 30 days": "tsynapse сүүлийн 30 хоногт тэнд worktree устгаагүй",
   "tsynapse on %s is too old to %s. Update it under Devices.": "%s дээрх tsynapse хэт хуучин тул %s боломжгүй. “Төхөөрөмж” дээр шинэчилнэ үү.",
   "tsynapse on the computer is not connected": "компьютер дээрх tsynapse холбогдоогүй байна",

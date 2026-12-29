@@ -327,6 +327,11 @@ func (d *Devices) Control(deviceID string) (letGo func()) {
 	return sync.OnceFunc(func() { d.addHands(deviceID, -1) })
 }
 
+func (d *Devices) IsControlled(deviceID string) bool {
+	hands, _ := d.Hands(deviceID)
+	return hands > 0
+}
+
 func (d *Devices) addHands(deviceID string, more int) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()

@@ -108,7 +108,7 @@ What it does not catch:
 
 A program on a computer has the login of its owner at the hub. So the hub lets it do no more there than it can do without the hub. For the following it asks a phone or tablet that [approves requests](#requests):
 
-- **A shell on another computer,** a live view of a phone, and a terminal there that another device opened. (`TestATerminalOnAnotherComputerNeedsThePhone`, `TestAnOpenTerminalOfAnotherComputerNeedsThePhone`, `TestCommandsOnAPhoneNeedThePhone`)
+- **A shell on another computer,** a command or a live view on a phone, and a terminal there that another device opened. (`TestATerminalOnAnotherComputerNeedsThePhone`, `TestAnOpenTerminalOfAnotherComputerNeedsThePhone`, `TestCommandsOnAPhoneNeedThePhone`, `TestACommandOnAPhoneNeedsThePhone`)
 - **An agent on another computer,** also one on a schedule, in a rule, or for the repair of a pull request. On its own computer it needs the phone for a looser policy than the usual one, and for a manager. (`TestAnAgentOnAnotherComputerNeedsThePhone`, `TestAScheduledAgentNeedsThePhone`, `TestARuleThatStartsAnAgentNeedsThePhone`, `TestARepairByItselfNeedsThePhone`)
 - **A looser policy** of a session or of new agents. (`TestALooserPolicyNeedsThePhone`, `TestALooserPolicyForNewAgentsNeedsThePhone`)
 - **`CLAUDE.md` and `AGENTS.md` on another computer.** (`TestInstructionsOnAnotherComputerNeedThePhone`)
@@ -117,11 +117,12 @@ How the phone is asked:
 
 - **It shows the whole request,** such as the task of the agent, and which computer asks. It can allow it after its end was on the screen. (`TestAPhoneAllowsExactlyWhatWasAskedForOnce`)
 - **An approval counts once,** for exactly the same request of the same computer, within 2 minutes. A request ends after 10 minutes, and a denial holds until then. (`TestARequestAndItsApprovalEnd`, `TestANoEndsTheRequest`)
+- **No approval comes from a phone that tsynapse controls** from another device, until a minute after that ends. A program could press **Allow** there. (`TestAPhoneUnderRemoteControlAllowsNothing`)
 - **A computer cannot fill the phone.** After six requests without an approval it waits. (`TestAComputerCannotFillThePhone`)
 
 Open to every device with a login: denying, stopping, deleting, reading, a message to a session, a stricter policy, and running a command or an agent that a phone approved before. A test holds a list of every route that changes something, and a new one fails until somebody decides. (`TestEveryChangeIsWeighedForThePhone`)
 
-The limit: Tailscale names the device, not the program. A program can use a terminal that the owner opened from the same computer.
+The limits: Tailscale names the device, not the program. A program can use a terminal that the owner opened from the same computer. And a computer whose key a phone allowed for ADB can press **Allow** there without the hub.
 
 ## What an agent writes
 

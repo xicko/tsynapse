@@ -12,7 +12,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const giversSetting = "TSYN_TRUST_FROM"
+const (
+	giversSetting   = "TSYN_TRUST_FROM"
+	controlledPhone = "tsynapse controls this phone from another device, so a program there could allow this in your place. Try again a minute after that ends"
+)
 
 var phoneSystems = []string{"android", "ios"}
 
@@ -57,6 +60,8 @@ func (s *Service) WhyNotGiver(ctx context.Context, caller identity.Caller) (stri
 	switch {
 	case isForTests:
 		return "this phone is for tests by agents, so an agent could allow this in your place. Turn that off first, or use another phone", nil
+	case s.dependencies.Devices.IsControlled(caller.DeviceID):
+		return controlledPhone, nil
 	case from.areKnownByID():
 		if !slices.Contains(from.devices, caller.DeviceID) {
 			return fmt.Sprintf("%s on the hub does not name this device", giversSetting), nil

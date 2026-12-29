@@ -143,6 +143,9 @@ func TestAPhoneThatIsControlledIsNotInUse(t *testing.T) {
 	bench.phoneSays(inUse)
 	bench.events.take()
 	screen := bench.service.Control(phoneID)
+	if !bench.service.IsControlled(phoneID) {
+		t.Error("nobody knows that the phone is controlled")
+	}
 	bench.wantEvents(updated(phoneID))
 	wantUsed("somebody else took it", false)
 
