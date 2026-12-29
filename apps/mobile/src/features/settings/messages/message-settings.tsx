@@ -70,6 +70,11 @@ export function MessageSettings() {
             />
           )}
           <Row
+            title={t`Often, and never opened`}
+            icon="quiet"
+            onPress={() => router.push('/notifications/never-opened')}
+          />
+          <Row
             title={t`Blocked apps and words`}
             icon="blocked"
             onPress={() => router.push('/notifications/blocked')}

@@ -33,6 +33,7 @@
 /agent-templates
 /agent-token-days
 /agent-token-use
+/agents-at-work
 /approvers
 /chats
 /consents
@@ -67,3 +68,4 @@
 /test-phones
 /tmux-sessions
 /unfinished-code
+/unopened-notification-kinds

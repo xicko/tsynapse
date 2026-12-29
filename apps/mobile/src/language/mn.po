@@ -13467,6 +13467,7 @@ msgstr "Холболтгүй, {timeAgo} харагдсан"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
 msgid "Often, and never opened"
 msgstr "Олон ирдэг ч нээдэггүй"
 
