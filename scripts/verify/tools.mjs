@@ -3,6 +3,7 @@ import { connect } from 'node:net';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
+import { missingWebView } from '../../deploy/release/targets.mjs';
 import { findJava } from '../java.mjs';
 
 const databases = {
@@ -118,6 +119,7 @@ const special = {
   database: (environment) => missingDatabase(databases.database, environment),
   java: missingJava,
   postgres: (environment) => missingDatabase(databases.postgres, environment),
+  webview: () => missingWebView(),
 };
 
 export async function findMissing(needs, environment) {

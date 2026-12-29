@@ -121,7 +121,7 @@ export function plan({ base, platform }) {
           `pnpm --filter @tsynapse/desktop app:debug --bundles ${bundles[platform]}`,
           'pnpm --filter @tsynapse/desktop rust:check',
         ],
-        needs: ['go', 'cargo'],
+        needs: ['go', 'cargo', 'webview'],
         workflow: 'desktop.yml',
         heavy: true,
         minutes: 45,

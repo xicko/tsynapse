@@ -60,6 +60,11 @@ export function microsoftFiles({
   return join(environment.XWIN_CACHE_DIR || join(caches, 'cargo-xwin'), 'xwin', 'DONE');
 }
 
+export function missingWebView(system = platform(), hasThisLibrary = hasLibrary) {
+  if (system !== 'linux' || linuxLibraries.every(hasThisLibrary)) return undefined;
+  return `the libraries of the web view are not installed. Run: ${linuxLibrariesFrom}`;
+}
+
 function lackOf({ triple, os, runner, compiler }, system, known) {
   if (!known.isInstalled(triple)) return `rustup target add ${triple}`;
   if (os === 'linux' && !linuxLibraries.every(known.hasLibrary)) return linuxLibrariesFrom;

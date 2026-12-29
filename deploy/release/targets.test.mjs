@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { planMacApp, summaryOf } from './apps.mjs';
-import { desktopTargets, languageOf, microsoftFiles } from './targets.mjs';
+import { desktopTargets, languageOf, microsoftFiles, missingWebView } from './targets.mjs';
 
 const triples = (targets) => targets.map(({ triple }) => triple);
 
@@ -94,4 +94,14 @@ test('the app for Macs alone is built on a Mac, and without the other apps', asy
   assert.deepEqual(triples(plan.desktop.targets), macs);
   assert.equal(plan.android.sdk, undefined);
   assert.doesNotMatch(summaryOf(plan), /Android|windows/);
+});
+
+test('a Linux without the web view hears which packages it needs', () => {
+  const lacks = (name) => name !== 'webkit2gtk-4.1';
+  assert.match(missingWebView('linux', lacks), /Run: sudo apt install .*libwebkit2gtk-4\.1-dev/);
+  assert.equal(
+    missingWebView('linux', () => true),
+    undefined,
+  );
+  assert.equal(missingWebView('darwin', lacks), undefined);
 });
