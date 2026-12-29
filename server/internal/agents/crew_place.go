@@ -52,6 +52,9 @@ func (s *Service) placeFor(ctx context.Context, asking seat, wanted nodelink.Cre
 	if err != nil {
 		return workerPlace{}, err
 	}
+	if slices.Contains(s.pausedNodes(ctx), computer.nodeID) {
+		place.why = " The owner paused all agents on " + computer.name + ", so it does nothing until the owner lets them continue."
+	}
 	s.crew.places.mutex.Lock()
 	defer s.crew.places.mutex.Unlock()
 	place.release = s.crew.places.take(computer.nodeID)

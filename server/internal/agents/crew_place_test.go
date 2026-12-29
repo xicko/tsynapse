@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -106,6 +107,11 @@ func TestANamedComputerIsTakenAlsoWhenItIsBusy(t *testing.T) {
 	b.hired("attic", "fix")
 	if _, nodeID := b.begun.last(t); nodeID != attic {
 		t.Fatalf("the worker went to %s", nodeID)
+	}
+	b.service.UsePauses(&pausedNodes{attic})
+	b.manage(nodelink.CrewStartWorker, nodelink.CrewStart{Computer: "attic", Name: "wait", Task: "x"}, "The owner paused all agents on attic, so it does nothing until the owner lets them continue.")
+	if said := b.manage(nodelink.CrewStartWorker, nodelink.CrewStart{Computer: "cellar", Name: "go", Task: "x"}); strings.Contains(said, "paused") {
+		t.Fatalf("a computer that is not paused is told as %q", said)
 	}
 }
 
