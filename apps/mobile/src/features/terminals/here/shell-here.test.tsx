@@ -88,6 +88,7 @@ test('opening and closing do not wait for a hub that is away', async () => {
   jest.spyOn(shells.native, 'open').mockRejectedValueOnce(new Error('no'));
   fireEvent.press(await screen.findByRole('button', { name: opens }));
   expect(await screen.findByText('Could not open a shell on this phone')).toBeOnTheScreen();
+  expect(screen.getByText('Try again.')).toBeOnTheScreen();
   await waitFor(() => expect(screen.getByRole('button', { name: opens })).toBeEnabled());
 });
 

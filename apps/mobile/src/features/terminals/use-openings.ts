@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { TmuxSession } from '@tsynapse/api';
+import { showToast } from '@tsynapse/ui';
 
 import { useDevices } from '@/features/devices/devices-queries';
 import { showObstacle } from '@/features/remote/obstacles';
@@ -38,10 +39,12 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
       {
         onSuccess: ({ id }) => place(id, direction),
         onError: (error) => {
-          const title =
-            'here' in where
-              ? t`Could not open a shell on this phone`
-              : t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`;
+          if ('here' in where) {
+            const title = t`Could not open a shell on this phone`;
+            showToast({ title, message: t`Try again.`, tone: 'error' });
+            return;
+          }
+          const title = t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`;
           const phone =
             'deviceId' in where ? devices?.find(({ id }) => id === where.deviceId) : undefined;
           if (phone) showObstacle(failureLook(title, error), error, phone);
