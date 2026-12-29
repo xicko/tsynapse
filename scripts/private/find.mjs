@@ -31,12 +31,22 @@ export function readList(environment = process.env) {
 
 export const listIsMissing = `There is no ~/.config/${listName} here, so only general patterns were looked for, no names. A contributor needs none.`;
 
-export function openFinder({ folder, list = [] }) {
-  const { stdout } = spawnSync('git', ['remote', 'get-url', 'origin'], {
+function namesOfProject(folder) {
+  const { stdout } = spawnSync('git', ['rev-parse', '--show-toplevel'], {
     cwd: folder,
     encoding: 'utf8',
   });
-  const [, ...names] = /[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\s*$/.exec(stdout) ?? [];
+  try {
+    const module = readFileSync(join(stdout.trim(), 'server/go.mod'), 'utf8');
+    return /^module [\w.-]+\/([\w.-]+)\/([\w.-]+)/m.exec(module)?.slice(1) ?? [];
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
+export function openFinder({ folder, list = [] }) {
+  const names = namesOfProject(folder);
   const own =
     names.length > 0 && new RegExp(`${names.map(forPattern).join('[/.]')}(?![\\w-])`, 'gi');
 

@@ -14,8 +14,9 @@ const ofCommits = fileURLToPath(new URL('../check-commit.mjs', import.meta.url))
 async function newCheck(t, words = '# people\nAda Lovelace\nattic-pc\n100.72.3.\n') {
   const project = await newProject(t);
   const { folder, git, outside, write } = project;
-  git('remote', 'set-url', 'origin', 'https://github.com/lovelace/engine.git');
-  git('remote', 'set-url', '--push', 'origin', join(outside, 'origin.git'));
+  write('server/go.mod', 'module github.com/lovelace/engine/server\n');
+  git('add', '--all');
+  git('commit', '--quiet', '--message', 'chore(server): name the module');
   if (words) write('../config/private-words.txt', words);
   return {
     ...project,
