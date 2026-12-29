@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestOnlyWhatIsMissingIsShownAtTheEnd(t *testing.T) {
@@ -60,7 +62,7 @@ func (k *Keeper) everythingFrom(t *testing.T, path string, arguments []string, t
 		opened.Type([]byte(string(key)))
 		time.Sleep(5 * time.Millisecond)
 	}
-	overdue := time.After(waiting)
+	overdue := time.After(until.Patience())
 	for {
 		select {
 		case news, goesOn := <-output.news:

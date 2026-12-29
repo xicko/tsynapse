@@ -23,15 +23,15 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 )
 
-const waiting = 20 * time.Second
-
 func newKeeper(t *testing.T, guard time.Duration) *Keeper {
 	t.Helper()
 	itself, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewKeeper(tmuxtest.StateFolder(t), []string{itself, LauncherCommand}, guard)
+	keeper := NewKeeper(tmuxtest.StateFolder(t), []string{itself, LauncherCommand}, guard)
+	keeper.startsWithin = until.Patience()
+	return keeper
 }
 
 func (k *Keeper) script(t *testing.T, script string) (*KeptShell, Shell) {
@@ -81,7 +81,7 @@ func read(t *testing.T, pane *KeptShell) *reading {
 
 func (r *reading) waitFor(text string) {
 	r.t.Helper()
-	overdue := time.After(waiting)
+	overdue := time.After(until.Patience())
 	for !strings.Contains(r.shown.String(), text) {
 		select {
 		case output, goesOn := <-r.news:

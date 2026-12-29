@@ -46,11 +46,12 @@ const (
 )
 
 type Keeper struct {
-	server   Server
-	socket   string
-	launcher []string
-	guard    time.Duration
-	late     atomic.Int32
+	server       Server
+	socket       string
+	launcher     []string
+	guard        time.Duration
+	startsWithin time.Duration
+	late         atomic.Int32
 }
 
 type Shell struct {
@@ -77,10 +78,11 @@ type Held struct {
 func NewKeeper(stateFolder string, launcher []string, guard time.Duration) *Keeper {
 	socket := filepath.Join(stateFolder, OwnFolder, "tmux")
 	return &Keeper{
-		server:   Server{find: findProgram, where: func() []string { return []string{"-f", os.DevNull, "-S", socket} }},
-		socket:   socket,
-		launcher: launcher,
-		guard:    guard,
+		server:       Server{find: findProgram, where: func() []string { return []string{"-f", os.DevNull, "-S", socket} }},
+		socket:       socket,
+		launcher:     launcher,
+		guard:        guard,
+		startsWithin: startPatience,
 	}
 }
 

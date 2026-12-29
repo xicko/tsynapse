@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -39,7 +41,7 @@ func TestAReaderThatStandsStillGetsTheNewestAndNotTheBacklog(t *testing.T) {
 	readUntil := func(isEnough func(shown []byte) bool) []byte {
 		t.Helper()
 		var shown []byte
-		for deadline := time.Now().Add(waiting); !isEnough(shown); {
+		for deadline := time.Now().Add(until.Patience()); !isEnough(shown); {
 			count, err := opened.Read(buffer)
 			if err != nil || time.Now().After(deadline) {
 				t.Fatalf("it never came after %d bytes: %v", len(shown), err)

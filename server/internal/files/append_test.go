@@ -4,14 +4,17 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
@@ -265,17 +268,39 @@ func TestStalledChunkOfKnownLengthIsReleased(t *testing.T) {
 }
 
 func TestSlowChunkIsNotStalled(t *testing.T) {
-	t.Parallel()
-	h := newHarness(t)
-	h.service.idle = 2 * time.Second
-	content := pattern(10, 1)
-	upload := h.create(map[string]any{"name": "a", "sizeBytes": 10, "sha256": hashOf(content)})
-	running := h.startAppend(upload.ID, 0)
-	for _, value := range content {
-		running.write([]byte{value})
-		<-time.After(250 * time.Millisecond)
+	const idle = 30 * time.Second
+	for name, check := range map[string]struct {
+		pause time.Duration
+		want  int64
+	}{"each byte in time": {idle - time.Second, 10}, "each byte too late": {idle + time.Second, 1}} {
+		t.Run(name, func(t *testing.T) {
+			file, err := os.Create(filepath.Join(t.TempDir(), "chunk"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer file.Close()
+			synctest.Test(t, func(t *testing.T) {
+				sender, receiver := net.Pipe()
+				ended := make(chan struct{})
+				defer func() { _ = receiver.Close(); <-ended }()
+				go func() {
+					defer close(ended)
+					defer sender.Close()
+					for _, value := range pattern(10, 1) {
+						if _, err := sender.Write([]byte{value}); err != nil {
+							return
+						}
+						<-time.After(check.pause)
+					}
+				}()
+				chunk := &incoming{reader: receiver, ear: &ear{}, setReadDeadline: receiver.SetReadDeadline, closeConnection: func() { _ = receiver.Close() }}
+				copied, err := chunk.copyTo(t.Context(), file, sha256.New(), 10, idle)
+				if err != nil || copied.written != check.want || (copied.received == nil) != (check.want == 10) {
+					t.Fatalf("copied %+v, %v, want %d bytes", copied, err, check.want)
+				}
+			})
+		})
 	}
-	h.wantAppended(running.finish(), 10, "complete")
 }
 
 func TestCancelStopsARunningAppend(t *testing.T) {

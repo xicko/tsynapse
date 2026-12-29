@@ -18,6 +18,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
+const soon = 50 * time.Millisecond
+
 func (k *Keeper) runsInstead(t *testing.T, script string) (folder string) {
 	t.Helper()
 	real, err := k.server.find(t.Context())
@@ -47,11 +49,15 @@ func TestATmuxThatHangsIsGivenUpInTime(t *testing.T) {
 	t.Parallel()
 	keeper := newKeeper(t, time.Hour)
 	folder := keeper.runsInstead(t, `while [ ! -e "$folder/answers" ]; do sleep 0.1; done; exit 1`)
-	for _, limit := range []time.Duration{StartsWithin + 2*time.Second, time.Second} {
-		began := time.Now()
-		_, err := keeper.Start(t.Context(), shellThat("sleep 600"))
-		if took := time.Since(began); !errors.Is(err, errTooSlow) || took > limit {
-			t.Fatalf("after %v: %v, want an answer within %v", took, err, limit)
+	for _, limit := range []time.Duration{soon, time.Hour} {
+		keeper.startsWithin = limit
+		answered := make(chan error, 1)
+		go func() {
+			_, err := keeper.Start(t.Context(), shellThat("sleep 600"))
+			answered <- err
+		}()
+		if err := until.Received(t, answered); !errors.Is(err, errTooSlow) {
+			t.Fatalf("a start that may take %v: %v", limit, err)
 		}
 	}
 	if err := os.WriteFile(filepath.Join(folder, "answers"), nil, 0o600); err != nil {
@@ -64,11 +70,15 @@ func TestAShellThatComesTooLateIsNotForgotten(t *testing.T) {
 	t.Parallel()
 	keeper := newKeeper(t, time.Hour)
 	folder := keeper.runsInstead(t, `case "$*" in
-*new-session*) [ -e "$folder/quick" ] || sleep 6;;
+*new-session*) while [ ! -e "$folder/answers" ]; do sleep 0.1; done;;
 *" kill-session -t ="*) "$real" "$@" && : > "$folder/ended"; exit;;
 esac`)
+	keeper.startsWithin = soon
 	if _, err := keeper.Start(t.Context(), shellThat("sleep 600")); !errors.Is(err, errTooSlow) {
 		t.Fatalf("a slow start: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "answers"), nil, 0o600); err != nil {
+		t.Fatal(err)
 	}
 	keeper.waitUntilNothingIsLate(t)
 	if _, err := os.Stat(filepath.Join(folder, "ended")); err != nil {
@@ -77,9 +87,7 @@ esac`)
 	if held, err := keeper.Held(t.Context()); err != nil || len(held) > 0 {
 		t.Fatalf("%d shells are left behind, %v", len(held), err)
 	}
-	if err := os.WriteFile(filepath.Join(folder, "quick"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	keeper.startsWithin = until.Patience()
 	opened, _ := keeper.script(t, "echo ready; sleep 600")
 	read(t, opened).waitFor("ready")
 }

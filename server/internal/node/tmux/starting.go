@@ -7,8 +7,7 @@ import (
 )
 
 const (
-	StartsWithin = 5 * time.Second
-
+	startPatience = 5 * time.Second
 	forgetPause   = 2 * time.Second
 	mostForgotten = 30
 )
@@ -24,7 +23,7 @@ func (k *Keeper) Start(ctx context.Context, wanted Shell) (*KeptShell, error) {
 	if k.late.Load() > 0 {
 		return nil, errTooSlow
 	}
-	waiting, cancel := context.WithTimeout(ctx, StartsWithin)
+	waiting, cancel := context.WithTimeout(ctx, k.startsWithin)
 	defer cancel()
 	started := make(chan outcome)
 	go func() {
