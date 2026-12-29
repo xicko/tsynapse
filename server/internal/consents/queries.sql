@@ -3,6 +3,10 @@ SELECT EXISTS (
     SELECT FROM consents
     WHERE device_id = @device_id AND login = @login AND digest = @digest
         AND lasts_seconds > 0 AND allowed AND expires_at > @now::timestamptz
+        AND NOT EXISTS (
+            SELECT FROM devices
+            WHERE devices.id = consents.decided_by_id AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL)
+        )
 );
 
 -- name: UseConsent :execrows
@@ -11,6 +15,10 @@ WHERE id = (
     SELECT id FROM consents AS given
     WHERE given.device_id = @device_id AND given.login = @login AND given.digest = @digest
         AND given.lasts_seconds = 0 AND given.allowed AND given.used_at IS NULL AND given.expires_at > @now
+        AND NOT EXISTS (
+            SELECT FROM devices
+            WHERE devices.id = given.decided_by_id AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL)
+        )
     ORDER BY given.created_at LIMIT 1
     FOR UPDATE SKIP LOCKED
 );
@@ -42,10 +50,14 @@ SELECT * FROM consents WHERE id = @id AND login = @login;
 -- name: ListOpenConsents :many
 SELECT * FROM consents
 WHERE login = @login AND (allowed IS NULL OR allowed AND lasts_seconds > 0) AND expires_at > @now::timestamptz
+    AND NOT EXISTS (
+        SELECT FROM devices
+        WHERE devices.id = consents.decided_by_id AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL)
+    )
 ORDER BY created_at DESC;
 
 -- name: DecideConsent :one
-UPDATE consents SET allowed = @allowed::boolean, decided_by = @decided_by, expires_at = @expires_at
+UPDATE consents SET allowed = @allowed::boolean, decided_by = @decided_by, decided_by_id = @decided_by_id, expires_at = @expires_at
 WHERE id = @id AND login = @login AND allowed IS NULL AND expires_at > @now::timestamptz
 RETURNING *;
 

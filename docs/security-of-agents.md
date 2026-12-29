@@ -123,6 +123,8 @@ How the phone is asked:
 - **It shows the whole request,** such as the task of the agent, its folder and the conversation that it goes on with, and which computer asks. It can allow it after its end was on the screen. (`TestAPhoneAllowsExactlyWhatWasAskedForOnce`, `TestThePhoneReadsWhichConversationGoesOn`)
 - **An approval counts once,** for exactly the same request of the same computer, within 2 minutes. A request ends after 10 minutes, and a denial holds until then. (`TestARequestAndItsApprovalEnd`, `TestANoEndsTheRequest`)
 - **An approval that lasts says so on the phone** and stands on the Security page, where every device of the owner can end it. A job that runs by then goes on until somebody stops it. (`TestAnApprovalThatLastsCountsUntilItEnds`)
+- **An approval counts only while its phone may use the hub.** When its access is taken away, or it is removed from the tailnet, what it allowed counts no more, also an approval for an hour. (`TestNoApprovalOfALostPhoneCounts`)
+- **No approval comes from a phone that tsynapse controls** from another device, until a minute after that ends. A program could press **Allow** there. (`TestAPhoneUnderRemoteControlAllowsNothing`)
 - **A computer cannot fill the phone.** After six requests without an approval it waits. (`TestAComputerCannotFillThePhone`)
 
 Open to every device with a login: denying, stopping, deleting, reading, a message to a session, a stricter policy, and running a command or an agent that a phone approved before. A test holds a list of every route that changes something, and a new one fails until somebody decides. (`TestEveryChangeIsWeighedForThePhone`)

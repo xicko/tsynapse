@@ -111,7 +111,7 @@ func (s *Service) decide(ctx context.Context, input *DecideConsentInput) (*core.
 		expiry = now
 	}
 	decided, err := s.queries.DecideConsent(ctx, store.DecideConsentParams{
-		ID: row.ID, Login: caller.Login, Allowed: isAllowed, DecidedBy: core.CallerName(ctx, s.dependencies.Devices, caller), ExpiresAt: expiry, Now: now,
+		ID: row.ID, Login: caller.Login, Allowed: isAllowed, DecidedBy: core.CallerName(ctx, s.dependencies.Devices, caller), DecidedByID: caller.DeviceID, ExpiresAt: expiry, Now: now,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		s.record(ctx, action, row.ID, core.Refused)

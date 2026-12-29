@@ -244,3 +244,61 @@ func TestAnApprovalThatLastsCountsUntilItEnds(t *testing.T) {
 		t.Fatal("the approval counts after an hour")
 	}
 }
+
+func TestNoApprovalOfALostPhoneCounts(t *testing.T) {
+	t.Parallel()
+	const known = "INSERT INTO devices (id, name, hostname, os, addresses, online) VALUES ('phone', 'phone', 'phone', 'android', '{}', true), ('phone-2', 'phone-2', 'phone-2', 'android', '{}', true)"
+	for name, loses := range map[string]string{
+		"without access":         "UPDATE devices SET access_taken_at = now() WHERE id = 'phone'",
+		"removed from Tailscale": "UPDATE devices SET removed_at = now() WHERE id = 'phone'",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			change := func(statement string) {
+				t.Helper()
+				if _, err := b.Dependencies.Database.Exec(t.Context(), statement); err != nil {
+					t.Fatal(err)
+				}
+			}
+			need := func(subject string, quiet bool) error {
+				return b.service.Need(identity.WithCaller(t.Context(), desk), core.Consent{
+					Kind: "explorer.change", Subject: subject, Says: wording.Say("Change files on %s", subject), LastsFor: time.Hour, Quiet: quiet,
+				})
+			}
+			mayChange := func(subject string) bool { return need(subject, true) == nil }
+			allow := func(from identity.Caller, subject string) {
+				t.Helper()
+				err := need(subject, false)
+				var asked *huma.ErrorModel
+				if !errors.As(err, &asked) {
+					t.Fatal(err)
+				}
+				b.decide(from, strings.TrimPrefix(asked.Instance, "/api/v1"), "allow", http.StatusOK)
+			}
+			change(known)
+			allow(phone, "attic")
+			allow(identity.Caller{Login: phone.Login, DeviceID: "phone-2", DeviceName: "phone-2.example.ts.net"}, "cellar")
+			b.decide(phone, b.asks(desk, "ssh workshop"), "allow", http.StatusOK)
+			if !mayChange("attic") || !mayChange("cellar") {
+				t.Fatal("an approval does not count")
+			}
+			change(loses)
+			if mayChange("attic") {
+				t.Error("an approval that lasts counts after its phone was lost")
+			}
+			if !mayChange("cellar") {
+				t.Error("the approval of the other phone ended, too")
+			}
+			if kind, _ := b.need(desk, "ssh workshop"); kind == "" {
+				t.Error("an approval for once counts after its phone was lost")
+			}
+			list := coretest.Decode[ConsentList](t, b.serve(desk).Get("/consents").Body.Bytes())
+			for _, shown := range list.Items {
+				if shown.State == "allowed" && shown.DecidedBy != "phone-2" {
+					t.Errorf("the list shows %+v", shown)
+				}
+			}
+		})
+	}
+}

@@ -32,7 +32,7 @@ func (q *Queries) CountUnansweredConsents(ctx context.Context, arg CountUnanswer
 const createConsent = `-- name: CreateConsent :one
 INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, created_at, pushed_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)
-RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds
+RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id
 `
 
 type CreateConsentParams struct {
@@ -75,29 +75,32 @@ func (q *Queries) CreateConsent(ctx context.Context, arg CreateConsentParams) (C
 		&i.DecidedBy,
 		&i.UsedAt,
 		&i.LastsSeconds,
+		&i.DecidedByID,
 	)
 	return i, err
 }
 
 const decideConsent = `-- name: DecideConsent :one
-UPDATE consents SET allowed = $1::boolean, decided_by = $2, expires_at = $3
-WHERE id = $4 AND login = $5 AND allowed IS NULL AND expires_at > $6::timestamptz
-RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds
+UPDATE consents SET allowed = $1::boolean, decided_by = $2, decided_by_id = $3, expires_at = $4
+WHERE id = $5 AND login = $6 AND allowed IS NULL AND expires_at > $7::timestamptz
+RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id
 `
 
 type DecideConsentParams struct {
-	Allowed   bool
-	DecidedBy string
-	ExpiresAt time.Time
-	ID        uuid.UUID
-	Login     string
-	Now       time.Time
+	Allowed     bool
+	DecidedBy   string
+	DecidedByID string
+	ExpiresAt   time.Time
+	ID          uuid.UUID
+	Login       string
+	Now         time.Time
 }
 
 func (q *Queries) DecideConsent(ctx context.Context, arg DecideConsentParams) (Consent, error) {
 	row := q.db.QueryRow(ctx, decideConsent,
 		arg.Allowed,
 		arg.DecidedBy,
+		arg.DecidedByID,
 		arg.ExpiresAt,
 		arg.ID,
 		arg.Login,
@@ -119,6 +122,7 @@ func (q *Queries) DecideConsent(ctx context.Context, arg DecideConsentParams) (C
 		&i.DecidedBy,
 		&i.UsedAt,
 		&i.LastsSeconds,
+		&i.DecidedByID,
 	)
 	return i, err
 }
@@ -143,7 +147,7 @@ func (q *Queries) EndConsent(ctx context.Context, arg EndConsentParams) (int64, 
 }
 
 const findOpenConsent = `-- name: FindOpenConsent :one
-SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds FROM consents
+SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id FROM consents
 WHERE device_id = $1 AND login = $2 AND digest = $3 AND expires_at > $4::timestamptz
     AND allowed IS NOT TRUE
 ORDER BY created_at DESC LIMIT 1
@@ -179,6 +183,7 @@ func (q *Queries) FindOpenConsent(ctx context.Context, arg FindOpenConsentParams
 		&i.DecidedBy,
 		&i.UsedAt,
 		&i.LastsSeconds,
+		&i.DecidedByID,
 	)
 	return i, err
 }
@@ -193,7 +198,7 @@ func (q *Queries) ForgetConsents(ctx context.Context, before time.Time) error {
 }
 
 const getConsent = `-- name: GetConsent :one
-SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds FROM consents WHERE id = $1 AND login = $2
+SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id FROM consents WHERE id = $1 AND login = $2
 `
 
 type GetConsentParams struct {
@@ -219,6 +224,7 @@ func (q *Queries) GetConsent(ctx context.Context, arg GetConsentParams) (Consent
 		&i.DecidedBy,
 		&i.UsedAt,
 		&i.LastsSeconds,
+		&i.DecidedByID,
 	)
 	return i, err
 }
@@ -228,6 +234,10 @@ SELECT EXISTS (
     SELECT FROM consents
     WHERE device_id = $1 AND login = $2 AND digest = $3
         AND lasts_seconds > 0 AND allowed AND expires_at > $4::timestamptz
+        AND NOT EXISTS (
+            SELECT FROM devices
+            WHERE devices.id = consents.decided_by_id AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL)
+        )
 )
 `
 
@@ -251,8 +261,12 @@ func (q *Queries) IsConsentCounting(ctx context.Context, arg IsConsentCountingPa
 }
 
 const listOpenConsents = `-- name: ListOpenConsents :many
-SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds FROM consents
+SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id FROM consents
 WHERE login = $1 AND (allowed IS NULL OR allowed AND lasts_seconds > 0) AND expires_at > $2::timestamptz
+    AND NOT EXISTS (
+        SELECT FROM devices
+        WHERE devices.id = consents.decided_by_id AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL)
+    )
 ORDER BY created_at DESC
 `
 
@@ -285,6 +299,7 @@ func (q *Queries) ListOpenConsents(ctx context.Context, arg ListOpenConsentsPara
 			&i.DecidedBy,
 			&i.UsedAt,
 			&i.LastsSeconds,
+			&i.DecidedByID,
 		); err != nil {
 			return nil, err
 		}
@@ -329,6 +344,10 @@ WHERE id = (
     SELECT id FROM consents AS given
     WHERE given.device_id = $2 AND given.login = $3 AND given.digest = $4
         AND given.lasts_seconds = 0 AND given.allowed AND given.used_at IS NULL AND given.expires_at > $1
+        AND NOT EXISTS (
+            SELECT FROM devices
+            WHERE devices.id = given.decided_by_id AND (devices.removed_at IS NOT NULL OR devices.access_taken_at IS NOT NULL)
+        )
     ORDER BY given.created_at LIMIT 1
     FOR UPDATE SKIP LOCKED
 )
