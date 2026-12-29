@@ -145,7 +145,7 @@ test('a list that the computer has forgotten is read again from the start', asyn
 
 test.each([
   [404, 'missing', 'This folder no longer exists', false],
-  [403, 'denied', 'This folder stays closed', false],
+  [403, 'denied', 'This folder cannot be opened', false],
   [409, 'older-node', 'This computer needs an update', false],
   [410, 'gone', 'This place is no longer connected', true],
   [422, 'unsupported', 'Could not read this folder', true],

@@ -61,7 +61,7 @@ func (s *Service) content(ctx context.Context, input *ContentInput) (*huma.Strea
 		return nil, err
 	}
 	if !versions.MatchString(opened.Version) || opened.SizeBytes < 0 {
-		return nil, core.Problem(http.StatusBadGateway, kindOf(nodelink.CodeExplorerFailed), "The device gave an answer that makes no sense")
+		return nil, core.Problem(http.StatusBadGateway, kindOf(nodelink.CodeExplorerFailed), "The hub could not read the answer of the device")
 	}
 	etag := `"` + opened.Version + `"`
 	header := fileanswer.ToSave(opened.Name)

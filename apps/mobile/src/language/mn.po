@@ -3265,7 +3265,7 @@ msgstr "Sleep-хийх, унтраахыг зөвшөөрөх"
 
 #: apps/mobile/src/features/settings/this-device/linux-app.tsx
 msgid "Allow the AppImage to run as a program, then open it."
-msgstr "AppImage-г программ болгон ажиллуулахыг зөвшөөрөөд нээнэ үү."
+msgstr "AppImage-г програм болгон ажиллуулахыг зөвшөөрөөд нээнэ үү."
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 msgid "Allow this command on {computer}?"
@@ -4079,6 +4079,7 @@ msgstr "эхлээд асууна"
 msgid "Asks outside of its folder"
 msgstr "Фолдероосоо гадуур бол асууна"
 
+#: apps/mobile/src/features/devices/vitals/graphics-words.ts
 #: apps/mobile/src/features/explorer/troubles.ts
 #, fuzzy
 msgid "Asleep"
@@ -6632,6 +6633,10 @@ msgstr "Cargo-гийн татсан crate-ууд"
 #, fuzzy
 msgid "Create"
 msgstr "Үүсгэх"
+
+#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+msgid "Create a new key"
+msgstr "Шинэ түлхүүр үүсгэх"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Create job"
@@ -9791,6 +9796,10 @@ msgstr "Дахин асахад заавар нь энд гарна."
 msgid "Its job was deleted"
 msgstr "Ажил нь алга болсон"
 
+#: apps/mobile/src/features/explorer/troubles.ts
+msgid "Its key has changed"
+msgstr "Түлхүүр нь өөрчлөгдсөн"
+
 #: apps/mobile/src/features/agents/servers/server-words.ts
 msgid "Its key is missing"
 msgstr "Түлхүүр нь алга"
@@ -10782,6 +10791,10 @@ msgstr "tsynapse-ийн мэдэгдлийн тохиргооноос Бөмбө
 #, fuzzy
 msgid "Look at it, then select again."
 msgstr "Дахин хараад, дахин сонгоно уу."
+
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "Look at the changes and undo the rest there."
+msgstr "Өөрчлөлтүүдийг хараад үлдсэнийг нь тэндээс буцаана уу."
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "Look at the folder .claude/skills there."
@@ -16606,11 +16619,6 @@ msgstr "Одоо харуулж байна: алхам"
 msgid "Shown: {name}. Choose other changes"
 msgstr "Харуулж байна: {name}. Өөр өөрчлөлт сонгох"
 
-#: apps/mobile/src/features/explorer/troubles.ts
-#, fuzzy
-msgid "Shows another key"
-msgstr "Өөр түлхүүр харуулж байна"
-
 #: apps/mobile/src/features/devices/power/power-words.ts
 msgid "Shut down"
 msgstr "Унтраах"
@@ -16692,6 +16700,7 @@ msgid "Skills"
 msgstr "Ур чадвар"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
 msgid "Skills and helpers"
 msgstr "Ур чадвар ба туслахууд"
 
@@ -19595,6 +19604,10 @@ msgstr "Энэ файл алга болсон"
 msgid "This file was changed or deleted since you chose it."
 msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
 
+#: apps/mobile/src/features/explorer/troubles.ts
+msgid "This folder cannot be opened"
+msgstr "Энэ фолдерыг нээх боломжгүй"
+
 #: apps/mobile/src/features/explorer/use-changes.ts
 #, fuzzy
 msgid "This folder has changed"
@@ -19613,11 +19626,6 @@ msgstr "Энэ фолдерыг синк хийхээ больсон."
 #, fuzzy
 msgid "This folder no longer exists"
 msgstr "Энэ фолдер байхгүй болсон"
-
-#: apps/mobile/src/features/explorer/troubles.ts
-#, fuzzy
-msgid "This folder stays closed"
-msgstr "Энэ фолдер хаалттай"
 
 #: apps/mobile/src/features/agents/queue/when-choice.tsx
 msgid "This goes into the running turn. Update tsynapse on {computer} to queue messages."
@@ -22160,6 +22168,11 @@ msgstr "Та хоёрын бичсэн зүйл"
 msgid "What you and the agent wrote, with commands and results in short. Pictures and files are only named."
 msgstr "Та болон агентын бичсэн зүйлс. Command, үр дүн нь товчилсон. Зураг, файлын зөвхөн нэр нь бий."
 
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+#, fuzzy
+msgid "What you and the agent wrote"
+msgstr "Та хоёрын бичсэн зүйл"
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "What you changed by hand while the agent worked counts as the agent's."
 msgstr "Агент ажиллаж байхад таны гараар өөрчилсөн зүйл агентынхад тооцогдоно."
@@ -22903,10 +22916,6 @@ msgstr "Таны өөрчлөлт хэрэггүй болсон"
 #: apps/mobile/src/features/remote/terminal-tab.tsx
 msgid "Your command was replaced"
 msgstr "Таны command солигдлоо"
-
-#: apps/mobile/src/features/explorer/hosts.ts
-#~ msgid "your computers"
-#~ msgstr ""
 
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 msgid "your message"

@@ -70,7 +70,7 @@ export function troubleOf(error: unknown): Trouble | undefined {
       return placeIsGone;
     case 'denied':
       return {
-        title: t`This folder stays closed`,
+        title: t`This folder cannot be opened`,
         message: told,
         mayHelpAgain: false,
       };
@@ -88,7 +88,7 @@ export function troubleOf(error: unknown): Trouble | undefined {
 export const wordOfState: Readonly<Record<Exclude<Place['state'], 'ready'>, string>> = {
   asleep: t`Asleep`,
   login: t`Needs its password`,
-  changed_key: t`Shows another key`,
+  changed_key: t`Its key has changed`,
   unreachable: t`Does not answer`,
   needs_right: t`Needs your permission`,
 };
