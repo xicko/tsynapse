@@ -34,7 +34,7 @@ func allow(t *testing.T, folder string, key ownerkey.PublicKey, action string) {
 
 func TestOnlyWhatAnAdministratorWroteAllowsAKey(t *testing.T) {
 	t.Parallel()
-	folder := t.TempDir()
+	folder := ownerkeytest.Folder(t)
 	owner := ownerkeytest.NewPhone(t).Key
 	allow(t, folder, owner, action)
 	file := placeIn(folder, ownerkeytest.SomeUser).File
@@ -66,7 +66,7 @@ func TestOnlyWhatAnAdministratorWroteAllowsAKey(t *testing.T) {
 
 func TestAKeyIsAllowedForOneActionAndNotForOthers(t *testing.T) {
 	t.Parallel()
-	folder := t.TempDir()
+	folder := ownerkeytest.Folder(t)
 	first, second := ownerkeytest.NewPhone(t).Key, ownerkeytest.NewPhone(t).Key
 	place := placeIn(folder, ownerkeytest.SomeUser)
 	if _, err := place.KeysFor(action); !errors.Is(err, ownerkey.ErrNotAllowed) {
@@ -94,7 +94,7 @@ func TestAKeyIsAllowedForOneActionAndNotForOthers(t *testing.T) {
 
 func TestTheNodeCannotChangeTheKeys(t *testing.T) {
 	t.Parallel()
-	folder := t.TempDir()
+	folder := ownerkeytest.Folder(t)
 	place := placeIn(folder, ownerkeytest.SomeUser)
 	if err := place.Allow(ownerkeytest.NewPhone(t).Key, action); !errors.Is(err, ownerkey.ErrNeedsAdministrator) {
 		t.Errorf("allow: %v", err)
@@ -109,7 +109,7 @@ func TestTheNodeCannotChangeTheKeys(t *testing.T) {
 
 func TestAFileThatCannotBeReadAllowsNothing(t *testing.T) {
 	t.Parallel()
-	folder := t.TempDir()
+	folder := ownerkeytest.Folder(t)
 	allow(t, folder, ownerkeytest.NewPhone(t).Key, action)
 	place := placeIn(folder, ownerkeytest.SomeUser)
 	for name, content := range map[string]string{
@@ -130,7 +130,7 @@ func TestTheRealOwnersAreRead(t *testing.T) {
 	if errors.Is(err, ownerkey.ErrNoPlace) {
 		return
 	}
-	folder := t.TempDir()
+	folder := ownerkeytest.Folder(t)
 	found, err := place.Look(folder)
 	if err != nil || !found.Mode.IsDir() || !found.Writable || int(found.Owner) != os.Getuid() {
 		t.Errorf("%+v, %v", found, err)

@@ -106,11 +106,16 @@ For an action that must never come from an agent, "a device of the owner" is not
 
 - **A computer believes only a key that an administrator allowed there,** with `sudo tsyn owner-key --allow`, and only for the action that it was allowed for. The command shows a short code of the key, and the app shows the same one, so a key that somebody slipped in is noticed. (`TestOnlyTheSameCodeAllowsAKey`, `TestAKeyIsAllowedForOneActionAndNotForOthers`)
 - **The node refuses the file when its own user could have written it,** or a folder above it, when one of them is a link, and when the node itself runs as an administrator. The file is `/Library/Application Support/tsynapse/owner-keys.json` on macOS and `/etc/tsynapse/owner-keys.json` on Linux. On Windows no key can be allowed. (`TestOnlyWhatAnAdministratorWroteAllowsAKey`, `TestTheNodeCannotChangeTheKeys`)
+- **The command looks at the file as the node does,** before it keeps an older key. When somebody else could have written there, it stops and changes nothing. It shows the codes of all keys that will count. (`TestAKeyThatAnAgentPutThereIsNotKept`, `TestEveryKeyThatWillCountIsShown`)
+- **It refuses where an agent can become root without a password:** when `sudo` asks the user of the node for none, also for a single command, when that user is in the group `docker`, `incus-admin`, `lxd` or `disk`, and in WSL. `--accept-risk` goes past it. It finds only these ways. (`TestNoKeyIsAllowedWhereAnAgentCanBecomeRoot`, `TestSudoWithoutAPasswordIsNoticed`)
 - **`sudo tsyn owner-key --forget`** forgets every key of the computer. (`TestForgettingTakesEveryKeyAway`)
 
 What it does not stop:
 
-- **An agent on a computer where `sudo` asks for no password.** It can allow a key of its own. Do not allow any key there.
+- **An agent that can become root without a password.** It can allow a key of its own, so do not allow any key on such a computer. This is so where
+  - `sudo` asks for no password,
+  - the user is in the group `docker`. Whoever may start containers can write every file of the computer. `incus-admin`, `lxd` and `disk` are the same,
+  - Linux runs in WSL, because `wsl.exe -u root` starts a shell as root.
 - **A program that was changed before.** The node and `tsyn` belong to your user, and an agent with a yes to the right command can replace them, or what your shell calls `sudo`. This is the same as with every other command that you start with `sudo`.
 - **Somebody who confirms without reading.**
 - **Another program on a rooted phone.** It can change what the app shows before the finger is asked for.

@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -49,6 +50,19 @@ func (p Phone) Sign(t *testing.T, statement ownerkey.Statement) []byte {
 		t.Fatal(err)
 	}
 	return signature
+}
+
+func Folder(t *testing.T) string {
+	t.Helper()
+	folder := t.TempDir()
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(root.Chmod(".", 0o755), root.Close()); err != nil {
+		t.Fatal(err)
+	}
+	return folder
 }
 
 func Place(folder string, user int) ownerkey.Place {

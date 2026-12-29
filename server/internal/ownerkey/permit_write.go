@@ -19,11 +19,28 @@ func (p Place) MayChange() error {
 	return nil
 }
 
+func (p Place) AllowedBefore(action string) ([]PublicKey, error) {
+	if err := p.MayChange(); err != nil {
+		return nil, err
+	}
+	kept, err := p.trusted()
+	if err == nil {
+		var keys []PublicKey
+		if keys, err = kept.keysFor(action); err == nil {
+			return keys, nil
+		}
+	}
+	if errors.Is(err, ErrNotAllowed) {
+		return nil, nil
+	}
+	return nil, err
+}
+
 func (p Place) Allow(key PublicKey, action string) error {
 	if err := p.MayChange(); err != nil {
 		return err
 	}
-	kept, err := p.read()
+	kept, err := p.trusted()
 	if err != nil && !errors.Is(err, ErrNotAllowed) {
 		return err
 	}

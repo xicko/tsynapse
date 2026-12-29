@@ -19,27 +19,53 @@ Lets the key of your phone allow a session without checks on this computer. The
 app shows the whole command. Without an option it says what is allowed now.
 
 `
-	ownerKeyQuestion = `With this key, your phone can let an agent on this computer work without any
-check. Each time it needs your fingerprint.
+	ownerKeyMeaning = `With a key, a phone can let an agent on this computer work without any check. Each
+time it needs a fingerprint. From now on these keys count:
 
-  %s
+`
+	ownerKeyQuestion = `
+Does the app on your phone show the code of this key, and do you know all others?
+If not, "--forget" forgets every key. Type yes: `
 
-Does the app on your phone show the same code? Type yes: `
+	acceptRiskOption = "accept-risk"
 )
 
-var errOtherCode = errors.New("nothing was allowed")
+var (
+	errOtherCode = errors.New("nothing was allowed")
+	errOpenRoot  = errors.New("an agent could allow a key of its own on this computer, so nothing was allowed")
+)
+
+type account interface {
+	See(path string) (ownerkey.Found, error)
+	WaysToRoot() ([]string, error)
+}
+
+type ownerKeys struct {
+	place     ownerkey.Place
+	accountOf func(name string) (account, error)
+}
+
+type allowing struct {
+	key         string
+	user        string
+	acceptsRisk bool
+}
 
 func runOwnerKey(_ context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	place, err := ownerkey.ThisComputer()
 	if err != nil {
 		return err
 	}
-	return changeOwnerKeys(place, arguments, input, output)
+	accountOf := func(name string) (account, error) { return ownerkey.AccountNamed(name) }
+	return ownerKeys{place: place, accountOf: accountOf}.change(arguments, input, output)
 }
 
-func changeOwnerKeys(place ownerkey.Place, arguments []string, input io.Reader, output io.Writer) error {
+func (k ownerKeys) change(arguments []string, input io.Reader, output io.Writer) error {
+	var wanted allowing
 	options := newOptions("owner-key", output)
-	allowed := options.String("allow", "", "the `key` that the app on your phone shows")
+	options.StringVar(&wanted.key, "allow", "", "the `key` that the app on your phone shows")
+	options.StringVar(&wanted.user, "user", "", "the `name` of the user that runs tsynapse here. Without it, the one that called sudo")
+	options.BoolVar(&wanted.acceptsRisk, acceptRiskOption, false, "allow the key although programs of that user can become root without a password")
 	forget := options.Bool("forget", false, "forget every key, so nothing can be allowed any more")
 	options.Usage = func() {
 		_, _ = io.WriteString(output, ownerKeyDescription)
@@ -49,12 +75,12 @@ func changeOwnerKeys(place ownerkey.Place, arguments []string, input io.Reader, 
 		return err
 	}
 	if *forget {
-		return place.ForgetAll()
+		return k.place.ForgetAll()
 	}
-	if *allowed != "" {
-		return allowOwnerKey(place, *allowed, input, output)
+	if wanted.key != "" {
+		return k.allow(wanted, input, output)
 	}
-	keys, err := place.KeysFor(ownerkey.WithoutChecks)
+	keys, err := k.place.KeysFor(ownerkey.WithoutChecks)
 	if err != nil {
 		return err
 	}
@@ -66,8 +92,8 @@ func changeOwnerKeys(place ownerkey.Place, arguments []string, input io.Reader, 
 	return nil
 }
 
-func allowOwnerKey(place ownerkey.Place, given string, input io.Reader, output io.Writer) error {
-	encoded, err := base64.StdEncoding.DecodeString(given)
+func (k ownerKeys) allow(wanted allowing, input io.Reader, output io.Writer) error {
+	encoded, err := base64.StdEncoding.DecodeString(wanted.key)
 	if err != nil {
 		return ownerkey.ErrNoKey
 	}
@@ -75,10 +101,25 @@ func allowOwnerKey(place ownerkey.Place, given string, input io.Reader, output i
 	if err != nil {
 		return err
 	}
-	if err := place.MayChange(); err != nil {
+	if err := k.place.MayChange(); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(output, ownerKeyQuestion, key.Code()); err != nil {
+	node, err := k.accountOf(wanted.user)
+	if err != nil {
+		return err
+	}
+	if err := checkRoot(node, wanted.acceptsRisk); err != nil {
+		return err
+	}
+	k.place.Look = node.See
+	before, err := k.place.AllowedBefore(ownerkey.WithoutChecks)
+	if errors.Is(err, ownerkey.ErrWritable) {
+		return fmt.Errorf("%w. Whoever it was may have put a key there, so nothing was allowed. As root, delete it or make root its only owner, then try again", err)
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := io.WriteString(output, ownerKeyMeaning+codesOf(key, before)+ownerKeyQuestion); err != nil {
 		return err
 	}
 	answer, err := bufio.NewReader(input).ReadString('\n')
@@ -88,5 +129,29 @@ func allowOwnerKey(place ownerkey.Place, given string, input io.Reader, output i
 	if strings.TrimSpace(answer) != "yes" {
 		return errOtherCode
 	}
-	return place.Allow(key, ownerkey.WithoutChecks)
+	return k.place.Allow(key, ownerkey.WithoutChecks)
+}
+
+func checkRoot(node account, acceptsRisk bool) error {
+	if acceptsRisk {
+		return nil
+	}
+	ways, err := node.WaysToRoot()
+	if err != nil {
+		return err
+	}
+	if len(ways) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w:\n  %s\nChange that first. --%s goes past it", errOpenRoot, strings.Join(ways, "\n  "), acceptRiskOption)
+}
+
+func codesOf(asked ownerkey.PublicKey, before []ownerkey.PublicKey) string {
+	lines := []string{"  " + asked.Code() + "  this key\n"}
+	for _, key := range before {
+		if key.Code() != asked.Code() {
+			lines = append(lines, "  "+key.Code()+"  allowed before\n")
+		}
+	}
+	return strings.Join(lines, "")
 }

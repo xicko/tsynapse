@@ -60,21 +60,22 @@ func (p Place) KeysFor(action string) ([]PublicKey, error) {
 	if p.User == 0 {
 		return nil, ErrAdministrator
 	}
-	if err := p.checkOwners(); err != nil {
-		return nil, err
-	}
-	kept, err := p.read()
+	kept, err := p.trusted()
 	if err != nil {
 		return nil, err
 	}
+	return kept.keysFor(action)
+}
+
+func (k permits) keysFor(action string) ([]PublicKey, error) {
 	var keys []PublicKey
-	for _, permit := range kept.Keys {
+	for _, permit := range k.Keys {
 		if !slices.Contains(permit.For, action) {
 			continue
 		}
 		key, err := ParsePublicKey(permit.Key)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", p.File, err)
+			return nil, fmt.Errorf("read the keys that are allowed: %w", err)
 		}
 		keys = append(keys, key)
 	}
@@ -84,20 +85,25 @@ func (p Place) KeysFor(action string) ([]PublicKey, error) {
 	return keys, nil
 }
 
+func (p Place) trusted() (permits, error) {
+	if err := p.checkOwners(); err != nil {
+		return permits{}, err
+	}
+	return p.read()
+}
+
 func (p Place) checkOwners() error {
 	for path := p.File; ; path = filepath.Dir(path) {
 		found, err := p.Look(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			return ErrNotAllowed
-		}
-		if err != nil {
+		isMissing := errors.Is(err, fs.ErrNotExist)
+		if err != nil && !isMissing {
 			return fmt.Errorf("look at %s: %w", path, err)
 		}
 		isRight := found.Mode.IsDir()
 		if path == p.File {
 			isRight = found.Mode.IsRegular()
 		}
-		if !isRight || found.Owner != 0 || found.Mode.Perm()&writableFlag != 0 || found.Writable {
+		if !isMissing && (!isRight || found.Owner != 0 || found.Mode.Perm()&writableFlag != 0 || found.Writable) {
 			return fmt.Errorf("%s: %w", path, ErrWritable)
 		}
 		if path == filepath.Dir(path) {
