@@ -1,7 +1,6 @@
 package notifications
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -59,20 +59,7 @@ func (h *fakeHub) titles() []string {
 }
 
 type logs struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (l *logs) Write(line []byte) (int, error) {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	return l.text.Write(line)
-}
-
-func (l *logs) String() string {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	return l.text.String()
+	printedtest.Buffer
 }
 
 func (l *logs) reasons(t *testing.T) []string {

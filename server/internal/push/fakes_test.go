@@ -1,7 +1,6 @@
 package push
 
 import (
-	"bytes"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -219,21 +218,4 @@ func (f *fakeNtfy) sent() []ntfyMessage {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	return slices.Clone(f.received)
-}
-
-type logBuffer struct {
-	mutex  sync.Mutex
-	buffer bytes.Buffer
-}
-
-func (l *logBuffer) Write(line []byte) (int, error) {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	return l.buffer.Write(line)
-}
-
-func (l *logBuffer) String() string {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	return l.buffer.String()
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -275,7 +276,7 @@ func TestTheHubSendsTheSummaryBeforeItStops(t *testing.T) {
 
 func TestAFailedSummaryIsLoggedWithoutItsText(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		logs := &logBuffer{}
+		logs := &printedtest.Buffer{}
 		a := newAnnouncer(refusingPush{}, &coretest.Devices{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)
 		a.announce(t.Context(), arrivals{sender: phone, items: arrivedOften("Chat", 4, time.Hour)})
 		a.end()

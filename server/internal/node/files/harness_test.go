@@ -18,6 +18,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
@@ -54,30 +55,13 @@ func (t *fakeTailnet) callIs(device string, err error) {
 	t.device, t.err = device, err
 }
 
-type syncBuffer struct {
-	mutex  sync.Mutex
-	buffer bytes.Buffer
-}
-
-func (b *syncBuffer) Write(content []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.buffer.Write(content)
-}
-
-func (b *syncBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.buffer.String()
-}
-
 type harness struct {
 	t         *testing.T
 	directory string
 	state     string
 	tailnet   *fakeTailnet
-	logs      *syncBuffer
-	told      *syncBuffer
+	logs      *printedtest.Buffer
+	told      *printedtest.Buffer
 	*reception
 }
 
@@ -93,7 +77,7 @@ func startIn(t *testing.T, directory, state string) *harness {
 		t.Fatal(err)
 	}
 	received.measure = func(string) (diskspace.Space, error) { return diskspace.Space{Free: plentyOfRoom}, nil }
-	h := &harness{t: t, directory: directory, state: state, tailnet: &fakeTailnet{device: sender}, logs: &syncBuffer{}, told: &syncBuffer{}}
+	h := &harness{t: t, directory: directory, state: state, tailnet: &fakeTailnet{device: sender}, logs: &printedtest.Buffer{}, told: &printedtest.Buffer{}}
 	logger := slog.New(slog.NewTextHandler(h.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	saved, err := openArchive(state)
 	if err != nil {

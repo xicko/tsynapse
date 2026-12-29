@@ -13,12 +13,12 @@ import (
 	"net/netip"
 	"os"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -50,7 +50,7 @@ func TestMain(m *testing.M) {
 type system struct {
 	t        *testing.T
 	pool     *pgxpool.Pool
-	log      *lockedBuffer
+	log      *printedtest.Buffer
 	logger   *slog.Logger
 	current  atomic.Pointer[runningHub]
 	phone    *httptest.Server
@@ -70,7 +70,7 @@ type runningHub struct {
 
 func newSystem(t *testing.T) *system {
 	t.Helper()
-	log := &lockedBuffer{}
+	log := &printedtest.Buffer{}
 	s := &system{
 		t:       t,
 		pool:    databasetest.New(t),
@@ -297,21 +297,4 @@ func messages(events []agents.AgentEvent) []string {
 		}
 	}
 	return texts
-}
-
-type lockedBuffer struct {
-	mutex   sync.Mutex
-	written strings.Builder
-}
-
-func (b *lockedBuffer) Write(received []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.written.Write(received)
-}
-
-func (b *lockedBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.written.String()
 }

@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 	"github.com/xicko/tsynapse/server/internal/wording"
 
@@ -28,23 +28,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/push"
 )
-
-type lockedLog struct {
-	mutex sync.Mutex
-	text  strings.Builder
-}
-
-func (l *lockedLog) Write(line []byte) (int, error) {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	return l.text.Write(line)
-}
-
-func (l *lockedLog) String() string {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	return l.text.String()
-}
 
 func (n tailnet) serve(t *testing.T, caller identity.Caller, logins ...string) *httptest.Server {
 	t.Helper()
@@ -131,7 +114,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 		}
 	}
 	send(phone, "/notes", `{"body":"From before"}`)
-	var logs lockedLog
+	var logs printedtest.Buffer
 	messages, _ := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
 
 	next := func(want ...news.Message) {
@@ -190,7 +173,7 @@ func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
 	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}
 	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
-	var logs lockedLog
+	var logs printedtest.Buffer
 	messages, withdrawn := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
 	coretest.WantStatus(t, tailnet.post(t, phone, "/notes", `{"body":"Buy milk"}`), http.StatusCreated)
 	var shown news.Message
@@ -216,7 +199,7 @@ func TestAMessageForOneComputerIsShownThereAlone(t *testing.T) {
 	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}
 	laptop := identity.Caller{Login: "me@example.com", DeviceID: "nLAPTOP1CNTRL", DeviceName: "laptop.example.ts.net"}
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
-	var logs lockedLog
+	var logs printedtest.Buffer
 	onDesk, takenFromDesk := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
 	onLaptop, _ := watchNews(t, tailnet.serve(t, laptop, laptop.Login).URL, &logs, http.NoBody)
 	if _, err := tailnet.hub.database.Exec(t.Context(), `INSERT INTO devices (id, name, hostname, os, owner_login, addresses, online)
@@ -265,7 +248,7 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}
 	laptop := identity.Caller{Login: "me@example.com", DeviceID: "nLAPTOP2CNTRL", DeviceName: "laptop.example.ts.net"}
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
-	var logs lockedLog
+	var logs printedtest.Buffer
 	onDesk, takenFromDesk := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
 	input, says := io.Pipe()
 	t.Cleanup(func() { _ = says.Close() })
@@ -307,7 +290,7 @@ func TestNewsStayWithThoseWhoMayUseTheHub(t *testing.T) {
 	guest := identity.Caller{Login: "guest@example.com", DeviceID: "nGUEST3CNTRL", DeviceName: "guest.example.ts.net"}
 	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
-	var logs lockedLog
+	var logs printedtest.Buffer
 	messages, _, _ := startNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs, http.NoBody)
 	until.True(t, "the guest is refused", func() bool { return strings.Contains(logs.String(), "403") })
 	coretest.WantStatus(t, tailnet.post(t, phone, "/notes", `{"body":"Not for guests"}`), http.StatusCreated)

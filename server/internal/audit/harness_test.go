@@ -1,7 +1,6 @@
 package audit
 
 import (
-	"bytes"
 	"context"
 	"log/slog"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -36,29 +36,12 @@ func (c *clock) advance(duration time.Duration) {
 	c.value = c.value.Add(duration)
 }
 
-type logBuffer struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (b *logBuffer) Write(line []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.Write(line)
-}
-
-func (b *logBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.String()
-}
-
 type harness struct {
 	service      *Service
 	dependencies core.Dependencies
 	database     *pgxpool.Pool
 	clock        *clock
-	logs         *logBuffer
+	logs         *printedtest.Buffer
 }
 
 func newHarness(t *testing.T) *harness {
@@ -68,7 +51,7 @@ func newHarness(t *testing.T) *harness {
 		dependencies: coretest.New(database).Dependencies,
 		database:     database,
 		clock:        &clock{value: time.Date(2030, 5, 1, 12, 0, 0, 0, time.UTC)},
-		logs:         &logBuffer{},
+		logs:         &printedtest.Buffer{},
 	}
 	h.dependencies.Now = h.clock.now
 	h.dependencies.Logger = slog.New(slog.NewTextHandler(h.logs, nil))

@@ -1,17 +1,15 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"path/filepath"
-	"strings"
-	"sync"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/google/uuid"
@@ -70,23 +68,6 @@ func TestAComputerHandsItsNotificationsOverWithoutALink(t *testing.T) {
 	}
 }
 
-type written struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (w *written) Write(line []byte) (int, error) {
-	w.mutex.Lock()
-	defer w.mutex.Unlock()
-	return w.text.Write(line)
-}
-
-func (w *written) count(words string) int {
-	w.mutex.Lock()
-	defer w.mutex.Unlock()
-	return strings.Count(w.text.String(), words)
-}
-
 func TestTheSwitchForNotificationsWorksWhileTheNodeWaits(t *testing.T) {
 	if apart.Ran(t) {
 		return
@@ -96,7 +77,7 @@ func TestTheSwitchForNotificationsWorksWhileTheNodeWaits(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", home)
 	t.Setenv("LocalAppData", home)
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+filepath.Join(home, "no-bus"))
-	log := &written{}
+	log := &printedtest.Buffer{}
 	here := &computer{
 		settings: config.Node{HubURL: "http://127.0.0.1:1", Capabilities: []string{"battery"}, StateDir: home},
 		logger:   slog.New(slog.NewJSONHandler(log, nil)),
@@ -111,12 +92,12 @@ func TestTheSwitchForNotificationsWorksWhileTheNodeWaits(t *testing.T) {
 	}()
 	const tried = `"a capability is off","capability":"notifications"`
 	time.Sleep(100 * time.Millisecond)
-	if log.count(tried) != 0 {
+	if log.Count(tried) != 0 {
 		t.Fatal("it reads although nobody turned it on")
 	}
 	on := config.Live{Capabilities: []string{"battery", "notifications"}, HubDevice: hubOnThisComputer, NotificationReader: filepath.Join(home, "no-reader")}
 	here.adapt(on)
-	until.True(t, "it tries to read", func() bool { return log.count(tried) == 1 })
+	until.True(t, "it tries to read", func() bool { return log.Count(tried) == 1 })
 	on.StayAwake = true
 	here.adapt(on)
 	here.adapt(config.Live{Capabilities: []string{"battery"}})
@@ -126,7 +107,7 @@ func TestTheSwitchForNotificationsWorksWhileTheNodeWaits(t *testing.T) {
 	case <-time.After(patience):
 		t.Fatal("it does not end")
 	}
-	if log.count(tried) != 1 {
+	if log.Count(tried) != 1 {
 		t.Fatal("another setting began it again")
 	}
 }

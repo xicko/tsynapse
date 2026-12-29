@@ -1,7 +1,6 @@
 package notifications
 
 import (
-	"bytes"
 	"context"
 	"log/slog"
 	"maps"
@@ -20,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -45,23 +45,6 @@ func (c *handClock) advance(duration time.Duration) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.value = c.value.Add(duration)
-}
-
-type logBuffer struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (b *logBuffer) Write(line []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.Write(line)
-}
-
-func (b *logBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.String()
 }
 
 type fakeStore struct {
@@ -95,7 +78,7 @@ type harness struct {
 	service  *Service
 	database *pgxpool.Pool
 	clock    *handClock
-	logs     *logBuffer
+	logs     *printedtest.Buffer
 	store    *fakeStore
 }
 
@@ -106,7 +89,7 @@ func newHarness(t *testing.T) *harness {
 		Fixture:  coretest.New(database),
 		database: database,
 		clock:    &handClock{value: time.Date(2030, 5, 1, 12, 0, 0, 0, time.UTC)},
-		logs:     &logBuffer{},
+		logs:     &printedtest.Buffer{},
 		store:    &fakeStore{},
 	}
 	h.store.answer(appDetails{}, errAppNotFound)

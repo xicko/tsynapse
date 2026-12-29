@@ -10,6 +10,7 @@ import (
 	"testing/synctest"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -99,7 +100,7 @@ func TestADamagedFileIsNotTold(t *testing.T) {
 func TestAServiceTellsNothing(t *testing.T) {
 	t.Parallel()
 	for _, app := range []bool{true, false} {
-		var output syncBuffer
+		var output printedtest.Buffer
 		executor := New(config.Node{HubURL: "http://hub", ReceiveDir: realDirectory(t), StopWithInput: app}, &output, slog.New(slog.DiscardHandler))
 		executor.archive = realDirectory(t)
 		if err := executor.Available(t.Context()); err != nil {

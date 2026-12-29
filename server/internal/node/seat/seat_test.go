@@ -1,18 +1,17 @@
 package seat
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log/slog"
 	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -23,23 +22,6 @@ var quickPace = pace{
 	quiet:   300 * time.Millisecond,
 	longest: 600 * time.Millisecond,
 	stable:  time.Hour,
-}
-
-type record struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (r *record) Write(line []byte) (int, error) {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	return r.text.Write(line)
-}
-
-func (r *record) count(words string) int {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	return strings.Count(r.text.String(), words)
 }
 
 type computer struct {
@@ -84,7 +66,7 @@ func (c *computer) works(name string) bool {
 }
 
 type program struct {
-	log   *record
+	log   *printedtest.Buffer
 	stop  context.CancelFunc
 	ended chan error
 }
@@ -107,7 +89,7 @@ func (c *computer) startWith(name string, kind Kind, work Work) *program {
 func (c *computer) startBeside(name string, kind Kind, work Work, beside func(ctx context.Context)) *program {
 	c.t.Helper()
 	ctx, stop := context.WithCancel(c.t.Context())
-	started := &program{log: &record{}, stop: stop, ended: make(chan error, 1)}
+	started := &program{log: &printedtest.Buffer{}, stop: stop, ended: make(chan error, 1)}
 	seat := New(c.folder, Holder{Kind: kind, Hub: "http://" + name + ".test"}, slog.New(slog.NewTextHandler(started.log, nil)))
 	seat.pace = quickPace
 	seat.Beside(beside)
@@ -140,18 +122,18 @@ func TestTheSecondServiceWaitsForTheFirst(t *testing.T) {
 		until.True(c.t, "the first works", func() bool { return c.works("first") })
 		second := c.start("second", KindService)
 		until.True(c.t, "the second says why it waits", func() bool {
-			return second.log.count("another node of this computer is running") == 1
+			return second.log.Count("another node of this computer is running") == 1
 		})
-		if second.log.count("holder=service hub=http://first.test") != 1 {
-			t.Fatalf("the second does not name the first: %s", &second.log.text)
+		if second.log.Count("holder=service hub=http://first.test") != 1 {
+			t.Fatalf("the second does not name the first: %s", second.log)
 		}
 		until.StillAfter(5 * quickPace.grace)
-		if c.works("second") || second.log.count("another node") != 1 {
+		if c.works("second") || second.log.Count("another node") != 1 {
 			t.Fatal("the second does not wait quietly")
 		}
 		first.stop()
 		until.True(c.t, "the second takes over", func() bool { return c.works("second") })
-		if second.log.count("this is the node of this computer now") != 1 {
+		if second.log.Count("this is the node of this computer now") != 1 {
 			t.Fatal("the second does not say that it took over")
 		}
 		c.wantOnlyOneAtATime()
@@ -172,7 +154,7 @@ func TestTheInstalledNodeWinsAgainstTheApp(t *testing.T) {
 			t.Fatal("nobody can see that the service runs")
 		}
 		until.True(c.t, "the app says why it waits", func() bool {
-			return app.log.count("holder=service hub=http://service.test") == 1
+			return app.log.Count("holder=service hub=http://service.test") == 1
 		})
 		service.stop()
 		stopped := time.Now()
@@ -190,14 +172,14 @@ func TestARestartOfTheServiceDoesNotStartTheApp(t *testing.T) {
 		service := c.start("service", KindService)
 		until.True(c.t, "the service works", func() bool { return c.works("service") })
 		app := c.start("app", KindApp)
-		until.True(c.t, "the app waits", func() bool { return app.log.count("another node") > 0 })
+		until.True(c.t, "the app waits", func() bool { return app.log.Count("another node") > 0 })
 		service.stop()
 		until.True(c.t, "the service stops", func() bool { return !c.works("service") })
 		until.StillAfter(quickPace.quiet / 4)
 		c.start("service", KindService)
 		until.True(c.t, "the service works again", func() bool { return c.works("service") })
 		until.StillAfter(2 * quickPace.quiet)
-		if c.works("app") || app.log.count("this is the node") != 0 {
+		if c.works("app") || app.log.Count("this is the node") != 0 {
 			t.Fatal("the app took over in the meantime")
 		}
 	})
@@ -281,8 +263,8 @@ func TestTheAppSaysThatItGaveWayAlsoWhenTheServiceIsGoneAlready(t *testing.T) {
 		service.stop()
 		until.True(c.t, "the app ends its work", func() bool { return !c.works("app") })
 		until.StillAfter(quickPace.quiet / 2)
-		if c.works("app") || app.log.count("another node of this computer is running") != 1 {
-			t.Fatalf("the app gave way and says nothing: %s", &app.log.text)
+		if c.works("app") || app.log.Count("another node of this computer is running") != 1 {
+			t.Fatalf("the app gave way and says nothing: %s", app.log)
 		}
 	})
 }
@@ -298,18 +280,18 @@ func TestTheAppSaysThatNobodyIsLinkedWhileItWaitsLonger(t *testing.T) {
 			service.stop()
 			until.True(c.t, "the service stops", func() bool { return !c.works("service") })
 			until.StillAfter(quickPace.quiet - 2*quickPace.look)
-			if app.log.count("the hub link is down") != 0 {
+			if app.log.Count("the hub link is down") != 0 {
 				t.Fatalf("in turn %d a restart of the service counts as its end", turn)
 			}
 		}
 		until.StillAfter(4 * quickPace.look)
-		if c.works("app") || app.log.count("the hub link is down") != 1 {
-			t.Fatalf("nobody is linked, and the app does not say so: %s", &app.log.text)
+		if c.works("app") || app.log.Count("the hub link is down") != 1 {
+			t.Fatalf("nobody is linked, and the app does not say so: %s", app.log)
 		}
-		before := app.log.count("another node of this computer is running")
+		before := app.log.Count("another node of this computer is running")
 		c.start("service", KindService)
 		until.True(c.t, "the app sees that the service is back", func() bool {
-			return app.log.count("another node of this computer is running") > before
+			return app.log.Count("another node of this computer is running") > before
 		})
 	})
 }
@@ -332,7 +314,7 @@ func TestANodeWithoutAFolderStillWorks(t *testing.T) {
 		c.folder = filepath.Join("/dev/null", "settings")
 		alone := c.start("alone", KindApp)
 		until.True(c.t, "the node works", func() bool { return c.works("alone") })
-		if alone.log.count("cannot find out if another one runs here") != 1 {
+		if alone.log.Count("cannot find out if another one runs here") != 1 {
 			t.Fatal("the log does not say that the lock is missing")
 		}
 	})
@@ -345,7 +327,7 @@ func TestANodeThatWaitsCanBeStopped(t *testing.T) {
 		until.True(c.t, "the first works", func() bool { return c.works("first") })
 		for _, kind := range []Kind{KindApp, KindService} {
 			waiting := c.start("waiting", kind)
-			until.True(c.t, "it waits", func() bool { return waiting.log.count("another node") == 1 })
+			until.True(c.t, "it waits", func() bool { return waiting.log.Count("another node") == 1 })
 			waiting.stop()
 			if err := until.Received(t, waiting.ended); err != nil {
 				t.Fatalf("Run() = %v", err)

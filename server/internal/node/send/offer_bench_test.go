@@ -1,7 +1,6 @@
 package send
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -21,6 +20,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -57,7 +57,7 @@ type offerBench struct {
 	sender  *Sender
 	tailnet *fakeTailnet
 	offered chan standOffer
-	logged  *lockedBuffer
+	logged  *printedtest.Buffer
 	uploads func(*http.Request)
 	broken  chan struct{}
 
@@ -67,22 +67,11 @@ type offerBench struct {
 	most   int
 }
 
-type lockedBuffer struct {
-	mutex  sync.Mutex
-	buffer bytes.Buffer
-}
-
-func (b *lockedBuffer) Write(content []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.buffer.Write(content)
-}
-
 func newOfferBench(t *testing.T) *offerBench {
 	t.Helper()
 	b := &offerBench{
 		t: t, hub: newStorage(t), tailnet: &fakeTailnet{caller: pocket}, offered: make(chan standOffer, 100),
-		logged: &lockedBuffer{}, uploads: func(*http.Request) {}, broken: make(chan struct{}), offers: map[string]*standOffer{},
+		logged: &printedtest.Buffer{}, uploads: func(*http.Request) {}, broken: make(chan struct{}), offers: map[string]*standOffer{},
 	}
 	next := b.hub.server.Config.Handler
 	routes := http.NewServeMux()
@@ -124,7 +113,7 @@ func newOfferBench(t *testing.T) *offerBench {
 
 func (b *offerBench) wantSecret() {
 	for _, key := range b.keys {
-		if strings.Contains(b.logged.buffer.String(), key) {
+		if strings.Contains(b.logged.String(), key) {
 			b.t.Error("a key of a file is in the log")
 		}
 	}

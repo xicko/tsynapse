@@ -3,7 +3,6 @@
 package agent
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -15,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/google/uuid"
@@ -208,13 +208,13 @@ type bench struct {
 	computer *agenttest.Computer
 	executor *Executor
 	hub      *standInHub
-	log      *syncBuffer
+	log      *printedtest.Buffer
 	unlink   func()
 }
 
 func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)) *bench {
 	t.Helper()
-	log := &syncBuffer{}
+	log := &printedtest.Buffer{}
 	logger := slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	executor := New(config.Node{AgentRoots: []string{computer.Root}}, logger)
 	executor.locate = func(_ context.Context, name string) (string, error) {
@@ -362,23 +362,6 @@ func outline(events []nodelink.AgentEvent) []string {
 		}
 	}
 	return lines
-}
-
-type syncBuffer struct {
-	mutex   sync.Mutex
-	written bytes.Buffer
-}
-
-func (b *syncBuffer) Write(received []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.written.Write(received)
-}
-
-func (b *syncBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.written.String()
 }
 
 func soon(limit time.Duration) func(*Executor) {

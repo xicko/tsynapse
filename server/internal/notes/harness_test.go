@@ -1,7 +1,6 @@
 package notes
 
 import (
-	"bytes"
 	"context"
 	"log/slog"
 	"net/http"
@@ -19,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 )
 
 var (
@@ -74,23 +74,6 @@ func (s screens) ShowMessages(context.Context) ([]string, error) {
 	return s, nil
 }
 
-type logBuffer struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (b *logBuffer) Write(line []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.Write(line)
-}
-
-func (b *logBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.String()
-}
-
 type harness struct {
 	service      *Service
 	dependencies core.Dependencies
@@ -98,7 +81,7 @@ type harness struct {
 	events       *eventLog
 	push         *coretest.Push
 	devices      *coretest.Devices
-	logs         *logBuffer
+	logs         *printedtest.Buffer
 	now          time.Time
 }
 
@@ -111,7 +94,7 @@ func newHarness(t *testing.T) *harness {
 		database:     database,
 		events:       &eventLog{database: database},
 		push:         fixture.Push,
-		logs:         &logBuffer{},
+		logs:         &printedtest.Buffer{},
 		now:          time.Date(2030, 5, 1, 12, 0, 0, 0, time.UTC),
 	}
 	h.dependencies.Events = h.events

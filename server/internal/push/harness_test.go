@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -35,14 +36,14 @@ type harness struct {
 	fcm      *fakeFCM
 	ntfy     *fakeNtfy
 	bark     *fakeBark
-	logs     *logBuffer
+	logs     *printedtest.Buffer
 	cancel   context.CancelFunc
 	finished chan error
 }
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	made := &harness{fcm: newFakeFCM(t), ntfy: newFakeNtfy(t), bark: newFakeBark(t), logs: &logBuffer{}}
+	made := &harness{fcm: newFakeFCM(t), ntfy: newFakeNtfy(t), bark: newFakeBark(t), logs: &printedtest.Buffer{}}
 	fixture := coretest.New(databasetest.New(t))
 	fixture.Dependencies.Logger = slog.New(slog.NewJSONHandler(made.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	fixture.Dependencies.Config = config.Hub{FCMCredentialsFile: made.fcm.credentials(t, nil)}

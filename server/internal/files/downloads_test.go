@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -222,7 +223,7 @@ func (h *harness) startDownload(id string) net.Conn {
 func TestAnUnreadDownloadEnds(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	log := &notebook{}
+	log := &printedtest.Buffer{}
 	h.fixture.Dependencies.Logger = slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	h.restart()
 	content := pattern(16<<20, 1)

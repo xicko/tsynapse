@@ -1,7 +1,6 @@
 package nodes
 
 import (
-	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -22,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -32,23 +32,6 @@ var (
 	server = identity.Caller{Login: "me@example.com", DeviceID: "nSERVER2CNTRL", DeviceName: "server.example.ts.net"}
 )
 
-type logBuffer struct {
-	mutex sync.Mutex
-	text  bytes.Buffer
-}
-
-func (b *logBuffer) Write(line []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.Write(line)
-}
-
-func (b *logBuffer) String() string {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.text.String()
-}
-
 type testPhones []string
 
 func (p *testPhones) IsTestPhone(_ context.Context, deviceID string) (bool, error) {
@@ -58,7 +41,7 @@ func (p *testPhones) IsTestPhone(_ context.Context, deviceID string) (bool, erro
 type harness struct {
 	t        *testing.T
 	fixture  *coretest.Fixture
-	logs     *logBuffer
+	logs     *printedtest.Buffer
 	service  *Service
 	registry *nodelink.Registry
 	modules  []core.LinkModule
@@ -70,7 +53,7 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	h := &harness{t: t, fixture: coretest.New(databasetest.New(t)), logs: &logBuffer{}}
+	h := &harness{t: t, fixture: coretest.New(databasetest.New(t)), logs: &printedtest.Buffer{}}
 	h.fixture.Dependencies.Logger = slog.New(slog.NewTextHandler(h.logs, nil))
 	h.restart()
 	return h
