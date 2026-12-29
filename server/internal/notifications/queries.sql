@@ -8,21 +8,26 @@ WITH claimed AS (
        OR recent_notifications.posted_at >= sqlc.arg('repeats_before')::timestamptz
     RETURNING fingerprint
 ), source AS (
-    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name, channel_id, channel_name)
     SELECT
         notification_source_id(
-            sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
+            sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text,
+            sqlc.arg('channel_id')::text
         ),
         sqlc.arg('device_id')::text,
         sqlc.arg('platform')::text,
         sqlc.arg('app_id')::text,
-        sqlc.arg('app_name')::text
+        sqlc.arg('app_name')::text,
+        sqlc.arg('channel_id')::text,
+        sqlc.arg('channel_name')::text
     FROM claimed
-    ON CONFLICT (id) DO NOTHING
+    ON CONFLICT (id) DO UPDATE SET channel_name = excluded.channel_name
+    WHERE excluded.channel_name NOT IN ('', notification_sources.channel_name)
 ), changed AS (
     UPDATE notifications
     SET source_id = notification_source_id(
-            sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
+            sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text,
+            sqlc.arg('channel_id')::text
         ),
         title = sqlc.arg('title')::text,
         body = sqlc.arg('body')::text,
@@ -50,7 +55,8 @@ INSERT INTO notifications (
 SELECT
     fresh.id,
     notification_source_id(
-        sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
+        sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text,
+        sqlc.arg('channel_id')::text
     ),
     sqlc.arg('title')::text,
     sqlc.arg('body')::text,
@@ -199,6 +205,8 @@ SELECT
     notification_sources.platform,
     notification_sources.app_id,
     notification_sources.app_name,
+    notification_sources.channel_id,
+    notification_sources.channel_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -287,8 +295,13 @@ SELECT
     lines.conversation,
     lines.posted_at
 FROM notifications AS asked
-JOIN notifications AS lines ON lines.shown_as = asked.shown_as AND lines.source_id = asked.source_id
+JOIN notification_sources AS asked_source ON asked_source.id = asked.source_id
+JOIN notifications AS lines ON lines.shown_as = asked.shown_as
+JOIN notification_sources AS line_source ON line_source.id = lines.source_id
 WHERE asked.id = sqlc.arg('id')
+  AND line_source.device_id = asked_source.device_id
+  AND line_source.platform = asked_source.platform
+  AND line_source.app_id = asked_source.app_id
   AND lines.shown_as <> ''
   AND regexp_replace(lines.conversation, sqlc.arg('count_at_the_end')::text, '')
       = regexp_replace(asked.conversation, sqlc.arg('count_at_the_end')::text, '')
@@ -303,6 +316,8 @@ SELECT
     notification_sources.platform,
     notification_sources.app_id,
     notification_sources.app_name,
+    notification_sources.channel_id,
+    notification_sources.channel_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -392,12 +407,12 @@ ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListRulesForDevice :many
-SELECT kind, pattern FROM notification_rules
+SELECT kind, pattern, channel_id FROM notification_rules
 WHERE device_id IS NULL OR device_id = sqlc.arg('device_id')::text;
 
 -- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, device_id)
-VALUES (sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.narg('device_id'))
+INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id)
+VALUES (sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'), sqlc.narg('device_id'))
 ON CONFLICT DO NOTHING
 RETURNING *;
 

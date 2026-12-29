@@ -17,6 +17,8 @@ internal sealed interface NotificationReading {
   data class Chat(val messages: List<MirroredChatMessage>) : NotificationReading
 }
 
+internal data class Standing(val isSilent: Boolean = false, val channelName: String = "")
+
 private val fastestClock = TimeUnit.MINUTES.toMillis(1)
 
 private const val HIDDEN_TEXT = "Text hidden by Android"
@@ -26,8 +28,8 @@ internal class NotificationReader(
   private val replacementText: String? = textInPlaceOfCodes(),
   private val offers: () -> Boolean = { false },
 ) {
-  fun read(posted: StatusBarNotification): NotificationReading? {
-    val whole = readWhole(posted)
+  fun read(posted: StatusBarNotification, channelName: String = ""): NotificationReading? {
+    val whole = readWhole(posted).copy(channelName = channelName)
     val messages = readMessages(posted, whole)
     return when {
       whole.body == replacementText -> NotificationReading.Whole(whole.copy(body = HIDDEN_TEXT), isHidden = true)
@@ -47,6 +49,7 @@ internal class NotificationReader(
       conversation = extras.text(Notification.EXTRA_CONVERSATION_TITLE),
       postedAt = posted.postTime,
       offer = if (offers()) readOffer(posted.notification) else OfferedActions.none,
+      channelId = posted.notification.channelId.orEmpty(),
     )
   }
 

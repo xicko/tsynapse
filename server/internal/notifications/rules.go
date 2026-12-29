@@ -16,7 +16,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
 )
 
-const appRule = "app"
+const (
+	appRule     = "app"
+	textRule    = "text"
+	channelRule = "channel"
+)
 
 type blockRules []store.ListRulesForDeviceRow
 
@@ -32,8 +36,9 @@ func (s *Service) isBlocked(rules blockRules, content NotificationContent) bool 
 	texts := []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
 	appID := s.aliases.appOf(content.Platform, content.AppID)
 	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
-		if rule.Kind == appRule {
-			return strings.EqualFold(s.aliases.appOf(content.Platform, rule.Pattern), appID)
+		if rule.Kind != textRule {
+			isOfApp := strings.EqualFold(s.aliases.appOf(content.Platform, rule.Pattern), appID)
+			return isOfApp && (rule.Kind == appRule || rule.ChannelID == content.ChannelID)
 		}
 		pattern := folded(rule.Pattern)
 		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, pattern) })
@@ -52,7 +57,12 @@ func (s *Service) listRules(ctx context.Context, input *core.PageInput) (*core.O
 	if err != nil {
 		return nil, fmt.Errorf("list the block rules: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, toRule, func(row store.NotificationRule) uuid.UUID { return row.ID })
+	names, err := s.appsOfRules(ctx, rows...)
+	if err != nil {
+		return nil, err
+	}
+	named := func(row store.NotificationRule) NotificationRule { return toRule(row, names) }
+	page := core.NewPage(rows, input.Limit, named, func(row store.NotificationRule) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[NotificationRule]]{Body: page}, nil
 }
 
@@ -62,14 +72,21 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 		return nil, huma.Error422UnprocessableEntity("the rule has no pattern",
 			&huma.ErrorDetail{Location: "body.pattern", Message: "expected text that is not blank"})
 	}
+	channelID := storable(input.Body.ChannelID)
+	if (input.Body.Kind == channelRule) != (channelID != "") {
+		return nil, huma.Error422UnprocessableEntity("a rule for a channel needs its id, and no other rule has one",
+			&huma.ErrorDetail{Location: "body.channelId", Message: "expected the channelId of a notification for a rule of the kind channel"})
+	}
 	deviceID, err := s.ruleDevice(ctx, input.Body.DeviceID)
 	if err != nil {
 		return nil, err
 	}
 	row, err := s.queries.CreateNotificationRule(ctx, store.CreateNotificationRuleParams{
-		Kind:     input.Body.Kind,
-		Pattern:  pattern,
-		DeviceID: deviceID,
+		Kind:        input.Body.Kind,
+		Pattern:     pattern,
+		ChannelID:   channelID,
+		ChannelName: strings.TrimSpace(storable(input.Body.ChannelName)),
+		DeviceID:    deviceID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, huma.Error409Conflict("this rule already exists")
@@ -77,9 +94,13 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 	if err != nil {
 		return nil, fmt.Errorf("create a block rule: %w", err)
 	}
+	names, err := s.appsOfRules(ctx, row)
+	if err != nil {
+		return nil, err
+	}
 	return &core.Created[NotificationRule]{
 		Location: httpx.BasePath + "/notification-rules/" + row.ID.String(),
-		Body:     toRule(row),
+		Body:     toRule(row, names),
 	}, nil
 }
 
@@ -113,8 +134,24 @@ func (s *Service) deleteRule(ctx context.Context, input *RulePathInput) (*core.E
 	return nil, nil
 }
 
-func toRule(row store.NotificationRule) NotificationRule {
-	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, CreatedAt: row.CreatedAt}
+func (s *Service) appsOfRules(ctx context.Context, rules ...store.NotificationRule) (map[string]string, error) {
+	var appIDs []string
+	for _, rule := range rules {
+		if rule.Kind != textRule {
+			appIDs = append(appIDs, rule.Pattern)
+		}
+	}
+	if len(appIDs) == 0 {
+		return nil, nil
+	}
+	return s.NamesOf(ctx, appIDs)
+}
+
+func toRule(row store.NotificationRule, names map[string]string) NotificationRule {
+	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, ChannelID: row.ChannelID, ChannelName: row.ChannelName, CreatedAt: row.CreatedAt}
+	if row.Kind != textRule {
+		rule.AppName = names[row.Pattern]
+	}
 	if row.DeviceID != nil {
 		rule.DeviceID = *row.DeviceID
 	}

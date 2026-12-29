@@ -8,7 +8,7 @@ import { AnswerArea } from './answer-area';
 import { AppIcon } from './app-icon';
 import { NotificationActions, NotificationText } from './notification-details';
 import type { NotificationApp } from './notification-filter';
-import { blockApp } from './notification-menu';
+import { block } from './notification-menu';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
 import { useNotification } from './notifications-queries';
@@ -49,7 +49,7 @@ export function NotificationPage({ notificationId, onOnly, onDelete }: Notificat
             <NotificationActions
               notification={notification}
               onOnly={onOnly}
-              onBlock={(appId) => void blockApp(appId)}
+              onBlock={() => void block(notification)}
               onDelete={() => onDelete(idsOfMessage(notification))}
             />
           </PageColumn>

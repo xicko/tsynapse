@@ -67,20 +67,28 @@ func (q *Queries) CountSummaries(ctx context.Context, since time.Time) (int64, e
 }
 
 const createNotificationRule = `-- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, device_id)
-VALUES ($1, $2, $3)
+INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT DO NOTHING
-RETURNING id, kind, pattern, device_id, created_at
+RETURNING id, kind, pattern, device_id, created_at, channel_id, channel_name
 `
 
 type CreateNotificationRuleParams struct {
-	Kind     string
-	Pattern  string
-	DeviceID *string
+	Kind        string
+	Pattern     string
+	ChannelID   string
+	ChannelName string
+	DeviceID    *string
 }
 
 func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotificationRuleParams) (NotificationRule, error) {
-	row := q.db.QueryRow(ctx, createNotificationRule, arg.Kind, arg.Pattern, arg.DeviceID)
+	row := q.db.QueryRow(ctx, createNotificationRule,
+		arg.Kind,
+		arg.Pattern,
+		arg.ChannelID,
+		arg.ChannelName,
+		arg.DeviceID,
+	)
 	var i NotificationRule
 	err := row.Scan(
 		&i.ID,
@@ -88,6 +96,8 @@ func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotifica
 		&i.Pattern,
 		&i.DeviceID,
 		&i.CreatedAt,
+		&i.ChannelID,
+		&i.ChannelName,
 	)
 	return i, err
 }
@@ -375,6 +385,8 @@ SELECT
     notification_sources.platform,
     notification_sources.app_id,
     notification_sources.app_name,
+    notification_sources.channel_id,
+    notification_sources.channel_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -426,6 +438,8 @@ type GetNotificationRow struct {
 	Platform     string
 	AppID        string
 	AppName      string
+	ChannelID    string
+	ChannelName  string
 	Title        string
 	Body         string
 	Conversation string
@@ -451,6 +465,8 @@ func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams
 		&i.Platform,
 		&i.AppID,
 		&i.AppName,
+		&i.ChannelID,
+		&i.ChannelName,
 		&i.Title,
 		&i.Body,
 		&i.Conversation,
@@ -549,8 +565,13 @@ SELECT
     lines.conversation,
     lines.posted_at
 FROM notifications AS asked
-JOIN notifications AS lines ON lines.shown_as = asked.shown_as AND lines.source_id = asked.source_id
+JOIN notification_sources AS asked_source ON asked_source.id = asked.source_id
+JOIN notifications AS lines ON lines.shown_as = asked.shown_as
+JOIN notification_sources AS line_source ON line_source.id = lines.source_id
 WHERE asked.id = $1
+  AND line_source.device_id = asked_source.device_id
+  AND line_source.platform = asked_source.platform
+  AND line_source.app_id = asked_source.app_id
   AND lines.shown_as <> ''
   AND regexp_replace(lines.conversation, $2::text, '')
       = regexp_replace(asked.conversation, $2::text, '')
@@ -600,7 +621,7 @@ func (q *Queries) ListChatLines(ctx context.Context, arg ListChatLinesParams) ([
 }
 
 const listNotificationRules = `-- name: ListNotificationRules :many
-SELECT id, kind, pattern, device_id, created_at FROM notification_rules
+SELECT id, kind, pattern, device_id, created_at, channel_id, channel_name FROM notification_rules
 WHERE id < $1
 ORDER BY id DESC
 LIMIT $2::bigint
@@ -626,6 +647,8 @@ func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificatio
 			&i.Pattern,
 			&i.DeviceID,
 			&i.CreatedAt,
+			&i.ChannelID,
+			&i.ChannelName,
 		); err != nil {
 			return nil, err
 		}
@@ -680,6 +703,8 @@ SELECT
     notification_sources.platform,
     notification_sources.app_id,
     notification_sources.app_name,
+    notification_sources.channel_id,
+    notification_sources.channel_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -768,6 +793,8 @@ type ListNotificationsRow struct {
 	Platform     string
 	AppID        string
 	AppName      string
+	ChannelID    string
+	ChannelName  string
 	Title        string
 	Body         string
 	Conversation string
@@ -812,6 +839,8 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.Platform,
 			&i.AppID,
 			&i.AppName,
+			&i.ChannelID,
+			&i.ChannelName,
 			&i.Title,
 			&i.Body,
 			&i.Conversation,
@@ -1005,13 +1034,14 @@ func (q *Queries) ListRecentSightings(ctx context.Context, arg ListRecentSightin
 }
 
 const listRulesForDevice = `-- name: ListRulesForDevice :many
-SELECT kind, pattern FROM notification_rules
+SELECT kind, pattern, channel_id FROM notification_rules
 WHERE device_id IS NULL OR device_id = $1::text
 `
 
 type ListRulesForDeviceRow struct {
-	Kind    string
-	Pattern string
+	Kind      string
+	Pattern   string
+	ChannelID string
 }
 
 func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]ListRulesForDeviceRow, error) {
@@ -1023,7 +1053,7 @@ func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]Li
 	items := []ListRulesForDeviceRow{}
 	for rows.Next() {
 		var i ListRulesForDeviceRow
-		if err := rows.Scan(&i.Kind, &i.Pattern); err != nil {
+		if err := rows.Scan(&i.Kind, &i.Pattern, &i.ChannelID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

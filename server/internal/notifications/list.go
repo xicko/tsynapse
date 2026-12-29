@@ -160,6 +160,8 @@ func toNotification(row store.ListNotificationsRow) Notification {
 			Title:        row.Title,
 			Body:         row.Body,
 			Conversation: row.Conversation,
+			ChannelID:    row.ChannelID,
+			ChannelName:  row.ChannelName,
 			PostedAt:     row.PostedAt,
 		},
 		ID:          row.ID.String(),

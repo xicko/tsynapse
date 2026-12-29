@@ -11,11 +11,13 @@ import (
 )
 
 type NotificationRule struct {
-	ID        uuid.UUID
-	Kind      string
-	Pattern   string
-	DeviceID  *string
-	CreatedAt time.Time
+	ID          uuid.UUID
+	Kind        string
+	Pattern     string
+	DeviceID    *string
+	CreatedAt   time.Time
+	ChannelID   string
+	ChannelName string
 }
 
 type NotificationSender struct {

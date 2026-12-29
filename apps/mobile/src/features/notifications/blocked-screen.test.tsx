@@ -73,6 +73,16 @@ test('lists what each rule blocks and where', async () => {
   expect(await screen.findByText('App · My phone')).toBeOnTheScreen();
 });
 
+test('names the kind and the app of a rule for one kind of notification', async () => {
+  const channel = { channelId: 'weather_daily', channelName: 'Daily forecast' };
+  rules = [
+    rule('1', { kind: 'channel', pattern: 'com.example.weather', appName: 'Weather', ...channel }),
+  ];
+  openRules();
+  expect(await screen.findByText('Daily forecast')).toBeOnTheScreen();
+  expect(screen.getByText('Kind · Weather · Every device')).toBeOnTheScreen();
+});
+
 test('explains rules when there are none', async () => {
   rules = [];
   openRules();

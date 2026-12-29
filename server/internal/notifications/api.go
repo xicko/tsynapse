@@ -19,6 +19,8 @@ type NotificationContent struct {
 	Title        string    `json:"title,omitempty" maxLength:"1000"`
 	Body         string    `json:"body,omitempty" maxLength:"10000"`
 	Conversation string    `json:"conversation,omitempty" maxLength:"1000"`
+	ChannelID    string    `json:"channelId,omitempty" maxLength:"255" doc:"What Android calls the channel of its app, such as weather_daily. Other systems have none"`
+	ChannelName  string    `json:"channelName,omitempty" maxLength:"255" doc:"The name of the channel as the settings of Android show it"`
 	PostedAt     time.Time `json:"postedAt"`
 }
 
@@ -66,6 +68,8 @@ type MirrorBatchItem struct {
 	Title        string   `json:"title,omitempty"`
 	Body         string   `json:"body,omitempty"`
 	Conversation string   `json:"conversation,omitempty"`
+	ChannelID    string   `json:"channelId,omitempty" doc:"What Android calls the channel of its app"`
+	ChannelName  string   `json:"channelName,omitempty" doc:"The name of the channel as the settings of Android show it. A device may leave it out when it knows only the id"`
 	PostedAt     string   `json:"postedAt" doc:"RFC 3339, by the clock of the device"`
 	Distinct     bool     `json:"distinct,omitempty" doc:"True for one message of a conversation, where the same text twice is two messages"`
 	Dismissed    bool     `json:"dismissed,omitempty" doc:"True when it was already removed on the device"`
@@ -157,18 +161,23 @@ type NotificationDeletionInput struct {
 }
 
 type NotificationRule struct {
-	ID        string    `json:"id" format:"uuid"`
-	Kind      string    `json:"kind" enum:"app,text"`
-	Pattern   string    `json:"pattern"`
-	DeviceID  string    `json:"deviceId,omitempty" doc:"Absent when the rule covers every device"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID          string    `json:"id" format:"uuid"`
+	Kind        string    `json:"kind" enum:"app,text,channel"`
+	Pattern     string    `json:"pattern" doc:"The id of the app, also for a channel, or the text"`
+	ChannelID   string    `json:"channelId,omitempty" doc:"The channel of the app that a rule of the kind channel blocks"`
+	ChannelName string    `json:"channelName,omitempty"`
+	AppName     string    `json:"appName,omitempty" doc:"The name of the app of the rule, when the hub knows it"`
+	DeviceID    string    `json:"deviceId,omitempty" doc:"Absent when the rule covers every device"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
 type CreateNotificationRuleInput struct {
 	Body struct {
-		Kind     string `json:"kind" enum:"app,text"`
-		Pattern  string `json:"pattern" minLength:"1" maxLength:"200"`
-		DeviceID string `json:"deviceId,omitempty" maxLength:"64"`
+		Kind        string `json:"kind" enum:"app,text,channel"`
+		Pattern     string `json:"pattern" minLength:"1" maxLength:"200" doc:"The id of the app, also for a channel, or the text"`
+		ChannelID   string `json:"channelId,omitempty" maxLength:"255" doc:"Only for the kind channel, and needed there: the channelId of a notification"`
+		ChannelName string `json:"channelName,omitempty" maxLength:"255" doc:"The name of the channel, to show it with the rule"`
+		DeviceID    string `json:"deviceId,omitempty" maxLength:"64"`
 	}
 }
 
@@ -209,7 +218,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-notifications", http.MethodPost, "/notification-deletions", tag, "Delete several mirrored notifications at once", http.StatusNoContent), s.deleteTogether)
 	huma.Register(api, core.Operation("list-notification-senders", http.MethodGet, "/notification-senders", tag, "List the devices that send their notifications, and whether they still can", http.StatusOK), s.listSenders)
 	huma.Register(api, core.Operation("list-notification-rules", http.MethodGet, "/notification-rules", tag, "List the block rules", http.StatusOK), s.listRules)
-	huma.Register(api, core.Operation("create-notification-rule", http.MethodPost, "/notification-rules", tag, "Block an app or a text", http.StatusCreated), s.createRule)
+	huma.Register(api, core.Operation("create-notification-rule", http.MethodPost, "/notification-rules", tag, "Block an app, one of its channels or a text", http.StatusCreated), s.createRule)
 	huma.Register(api, core.Operation("delete-notification-rule", http.MethodDelete, "/notification-rules/{ruleId}", tag, "Delete a block rule", http.StatusNoContent), s.deleteRule)
 	huma.Register(api, core.Operation("list-notification-summary-apps", http.MethodGet, "/notification-summary-apps", tag, "List the apps that sent notifications, and which of them an agent may sum up", http.StatusOK), s.listSummaryApps)
 	huma.Register(api, core.Operation("choose-notification-summary-app", http.MethodPatch, "/notification-summary-apps", tag, "Choose whether an agent may sum up the notifications of an app", http.StatusNoContent), s.chooseSummaryApp)

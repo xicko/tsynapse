@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import type { Notification } from '@tsynapse/api';
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
@@ -7,7 +8,7 @@ import { isMissing } from '@/hub/is-missing';
 import { AnswerArea } from './answer-area';
 import { NotificationActions, NotificationText } from './notification-details';
 import type { NotificationApp } from './notification-filter';
-import { blockApp } from './notification-menu';
+import { block } from './notification-menu';
 import { usePutAway } from './notification-removal';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
@@ -25,9 +26,9 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-async function leaveAndBlock(appId: string) {
+async function leaveAndBlock(notification: Notification) {
   await SheetManager.hide(sheetId);
-  await blockApp(appId);
+  await block(notification);
 }
 
 function OpenedNotification({ notificationId }: { readonly notificationId: string }) {
@@ -48,7 +49,7 @@ function OpenedNotification({ notificationId }: { readonly notificationId: strin
             <NotificationActions
               notification={loaded}
               onOnly={(app) => void SheetManager.hide(sheetId, { payload: app })}
-              onBlock={(appId) => void leaveAndBlock(appId)}
+              onBlock={() => void leaveAndBlock(loaded)}
               onDelete={() => {
                 putAway([notificationId], idsOfMessage(loaded));
                 void SheetManager.hide(sheetId);

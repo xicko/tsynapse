@@ -7407,6 +7407,16 @@
       "CreateNotificationRuleInputBody": {
         "additionalProperties": false,
         "properties": {
+          "channelId": {
+            "description": "Only for the kind channel, and needed there: the channelId of a notification",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "channelName": {
+            "description": "The name of the channel, to show it with the rule",
+            "maxLength": 255,
+            "type": "string"
+          },
           "deviceId": {
             "maxLength": 64,
             "type": "string"
@@ -7414,11 +7424,13 @@
           "kind": {
             "enum": [
               "app",
-              "text"
+              "text",
+              "channel"
             ],
             "type": "string"
           },
           "pattern": {
+            "description": "The id of the app, also for a channel, or the text",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
@@ -10391,6 +10403,14 @@
               "null"
             ]
           },
+          "channelId": {
+            "description": "What Android calls the channel of its app",
+            "type": "string"
+          },
+          "channelName": {
+            "description": "The name of the channel as the settings of Android show it. A device may leave it out when it knows only the id",
+            "type": "string"
+          },
           "conversation": {
             "type": "string"
           },
@@ -11016,6 +11036,16 @@
             },
             "type": "array"
           },
+          "channelId": {
+            "description": "What Android calls the channel of its app, such as weather_daily. Other systems have none",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "channelName": {
+            "description": "The name of the channel as the settings of Android show it",
+            "maxLength": 255,
+            "type": "string"
+          },
           "chatId": {
             "description": "The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none",
             "format": "uuid",
@@ -11108,6 +11138,16 @@
           },
           "body": {
             "maxLength": 10000,
+            "type": "string"
+          },
+          "channelId": {
+            "description": "What Android calls the channel of its app, such as weather_daily. Other systems have none",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "channelName": {
+            "description": "The name of the channel as the settings of Android show it",
+            "maxLength": 255,
             "type": "string"
           },
           "conversation": {
@@ -11253,6 +11293,17 @@
       "NotificationRule": {
         "additionalProperties": false,
         "properties": {
+          "appName": {
+            "description": "The name of the app of the rule, when the hub knows it",
+            "type": "string"
+          },
+          "channelId": {
+            "description": "The channel of the app that a rule of the kind channel blocks",
+            "type": "string"
+          },
+          "channelName": {
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -11268,11 +11319,13 @@
           "kind": {
             "enum": [
               "app",
-              "text"
+              "text",
+              "channel"
             ],
             "type": "string"
           },
           "pattern": {
+            "description": "The id of the app, also for a channel, or the text",
             "type": "string"
           }
         },
@@ -29809,7 +29862,7 @@
             "description": "Error"
           }
         },
-        "summary": "Block an app or a text",
+        "summary": "Block an app, one of its channels or a text",
         "tags": [
           "notifications"
         ]

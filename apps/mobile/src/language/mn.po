@@ -4332,10 +4332,13 @@ msgstr "Хар морь"
 msgid "Blink without a sound"
 msgstr "Дуугүй анивчуулах"
 
-#: apps/mobile/src/features/notifications/notification-details.tsx
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Block this app"
 msgstr "Энэ аппыг блоклох"
+
+#: apps/mobile/src/features/notifications/notification-menu.ts
+msgid "Block this kind"
+msgstr "Энэ төрлийг блоклох"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
@@ -6694,8 +6697,8 @@ msgid "Delete the recording"
 msgstr "Бичлэгийг устгах"
 
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
-msgid "Delete the rule for {pattern}"
-msgstr "{pattern}-ийн дүрмийг устгах"
+msgid "Delete the rule for {title}"
+msgstr "{title}-ийн дүрмийг устгах"
 
 #: apps/mobile/src/features/files/entry-text.ts
 msgid "Delete this file?"
@@ -9773,8 +9776,14 @@ msgid "Keyboard shortcuts"
 msgstr "Гарын товчлол"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#: apps/mobile/src/features/notifications/blocked-screen.tsx
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 msgid "Kind"
 msgstr "Төрөл"
+
+#: apps/mobile/src/features/notifications/notification-details.tsx
+msgid "Kind: {channelName}"
+msgstr "Төрөл: {channelName}"
 
 #: apps/mobile/src/features/files/files-screen.tsx
 msgid "Kinds of files"
@@ -13088,6 +13097,10 @@ msgstr "“{0}” зөвхөн од тэмдэгтэй учраас хадгал
 #: apps/mobile/src/features/notifications/notification-menu.ts
 msgid "Only this app"
 msgstr "Зөвхөн энэ апп"
+
+#: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
+msgid "Only this kind of notification from {appName}. Its others still come."
+msgstr "{appName} аппын зөвхөн энэ төрлийн мэдэгдэл. Бусад нь ирсээр байна."
 
 #: apps/mobile/src/features/rules/rule-trial.tsx
 msgid "Only tried. Nothing was done."

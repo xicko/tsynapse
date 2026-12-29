@@ -11,7 +11,7 @@ A device queues its notifications and sends them in batches, a phone over REST a
 - **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, these are kept: the queue, unsent answers, transfers and what the owner enabled for this hub, that is the tiles, the apps that may copy, screenshots, answers from other devices and the in-use status. Otherwise all of it is disabled, the queue and the answers are deleted, and the transfers stay with the old address.
 - **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
 - **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, ongoing ones such as music, and transient notifications. The hub also recognizes its own push messages when they come back.
-- **An app or a word can be blocked,** for one device or for all. Such a notification is not stored.
+- **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked.
 - **Notifications that are opened or dismissed on the phone** are removed from the other devices.
 - **One-time codes** are hidden from the app by Android 15 and newer, unless it has permission to see them.
 

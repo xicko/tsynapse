@@ -89,5 +89,7 @@ func normalized(content NotificationContent) (NotificationContent, error) {
 	content.Title = storable(content.Title)
 	content.Body = storable(content.Body)
 	content.Conversation = storable(content.Conversation)
+	content.ChannelID = storable(content.ChannelID)
+	content.ChannelName = strings.TrimSpace(storable(content.ChannelName))
 	return content, nil
 }

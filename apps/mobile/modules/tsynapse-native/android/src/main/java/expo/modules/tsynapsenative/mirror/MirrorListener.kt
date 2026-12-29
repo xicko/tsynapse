@@ -13,13 +13,13 @@ internal class MirrorListener : NotificationListenerService() {
   override fun onListenerConnected() {
     connected = this
     val ranking = currentRanking
-    Services.of(this).listenerConnected(shownNow()) { key -> isSilent(key, ranking) }
+    Services.of(this).listenerConnected(shownNow()) { standingOf(it, ranking) }
   }
 
   override fun onNotificationPosted(notification: StatusBarNotification?) = onNotificationPosted(notification, null)
 
   override fun onNotificationPosted(notification: StatusBarNotification?, ranking: RankingMap?) {
-    if (notification != null) Services.of(this).mirror.posted(notification, isSilent(notification.key, ranking))
+    if (notification != null) Services.of(this).mirror.posted(notification, standingOf(notification, ranking))
   }
 
   override fun onNotificationRemoved(notification: StatusBarNotification?) {
@@ -44,9 +44,11 @@ internal class MirrorListener : NotificationListenerService() {
     super.onDestroy()
   }
 
-  private fun isSilent(key: String, ranking: RankingMap?): Boolean {
+  private fun standingOf(posted: StatusBarNotification, ranking: RankingMap?): Standing {
     val rank = Ranking()
-    return ranking != null && ranking.getRanking(key, rank) && rank.importance in silentImportances
+    if (ranking == null || !ranking.getRanking(posted.key, rank)) return Standing()
+    val channel = rank.channel?.takeIf { it.id == posted.notification.channelId }
+    return Standing(rank.importance in silentImportances, channel?.name?.toString().orEmpty())
   }
 
   private fun shownNow(): List<StatusBarNotification> = try {

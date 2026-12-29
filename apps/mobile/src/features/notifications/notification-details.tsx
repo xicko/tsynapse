@@ -11,12 +11,12 @@ import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
-import { holdsCode, makeRuleOf, textOf } from './notification-menu';
+import { blockLabelOf, holdsCode, makeRuleOf, textOf } from './notification-menu';
 import { appNameOf, conversationOf } from './notification-text';
 import { appIdsOf, devicesOf, dismissedAtOf, idsOfMessage } from './same-message';
 
 export function NotificationText({ notification }: { readonly notification: Notification }) {
-  const { body, appId, postedAt } = notification;
+  const { body, appId, channelName, postedAt } = notification;
   const dismissedAt = dismissedAtOf(notification);
   const appIds = appIdsOf(notification);
   const now = useNow();
@@ -30,6 +30,7 @@ export function NotificationText({ notification }: { readonly notification: Noti
   const facts = [
     devicesOf(notification).map(nameOf).filter(Boolean).join(', '),
     appNameOf(notification) === appId && appIds.length === 1 ? undefined : appIds.join(', '),
+    channelName ? t`Kind: ${channelName}` : undefined,
     `${fullTime(postedAt, now)} (${timeAgo(postedAt, now)})`,
     dismissedAt ? t`Opened or removed there ${{ time: timeAgo(dismissedAt, now) }}` : undefined,
   ];
@@ -55,7 +56,7 @@ export function NotificationText({ notification }: { readonly notification: Noti
 type NotificationActionsProps = {
   readonly notification: Notification;
   readonly onOnly: (app: NotificationApp) => void;
-  readonly onBlock: (appId: string) => void;
+  readonly onBlock: () => void;
   readonly onDelete: () => void;
 };
 
@@ -79,8 +80,8 @@ export function NotificationActions({
       <Button icon={Workflow} onPress={() => makeRuleOf(notification)}>
         {t`Make a rule`}
       </Button>
-      <Button icon={Ban} onPress={() => onBlock(appId)}>
-        {t`Block this app`}
+      <Button icon={Ban} onPress={onBlock}>
+        {blockLabelOf(notification)}
       </Button>
       <Button color="$dangerText" icon={Trash2} onPress={onDelete}>
         {t`Delete`}

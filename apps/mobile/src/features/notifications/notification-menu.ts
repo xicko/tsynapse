@@ -26,8 +26,17 @@ export const textOf = ({ title, body }: Pick<Notification, 'title' | 'body'>) =>
 export const holdsCode = (notification: Pick<Notification, 'title' | 'body'>) =>
   oneTimeCodeOf(textOf(notification)) !== undefined;
 
-export async function blockApp(appId: string): Promise<void> {
-  await openSheet('notification-rule-sheet', { kind: 'app', pattern: appId });
+export const blockLabelOf = ({ channelId }: Pick<Notification, 'channelId'>) =>
+  channelId ? t`Block this kind` : t`Block this app`;
+
+export async function block(notification: Notification): Promise<void> {
+  const { appId, channelId, channelName } = notification;
+  await openSheet('notification-rule-sheet', {
+    pattern: appId,
+    channel: channelId
+      ? { id: channelId, name: channelName ?? '', appId, appName: appNameOf(notification) }
+      : undefined,
+  });
 }
 
 function startOf(notification: Notification): RuleStart {
@@ -66,7 +75,12 @@ export function notificationMenu({
     { name: 'choose', label: t`Select`, icon: ListChecks, run: onChoose },
     { name: 'only', label: t`Only this app`, icon: Filter, run: () => onOnly(app) },
     ruleItem(startOf(notification)),
-    { name: 'block', label: t`Block this app`, icon: Ban, run: () => void blockApp(appId) },
+    {
+      name: 'block',
+      label: blockLabelOf(notification),
+      icon: Ban,
+      run: () => void block(notification),
+    },
     {
       name: 'delete',
       label: alike > 0 ? t`Delete ${{ count: alike + 1 }}` : t`Delete`,

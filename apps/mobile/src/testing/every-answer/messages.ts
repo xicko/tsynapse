@@ -35,6 +35,7 @@ const notificationOf = (index: number): Notification => ({
   platform: 'android',
   appId: `com.example.app${index % 5}`,
   appName: `App ${index % 5}`,
+  ...(index % 5 === 0 ? { channelId: 'weather_daily', channelName: 'Daily forecast' } : {}),
   title: `Message ${index}`,
   body: words.repeat(1 + (index % 4)),
   postedAt: at(-12 * (index + 1)),
@@ -84,6 +85,15 @@ export const messageAnswers = {
     items: [
       { id: idOf(730), kind: 'app', pattern: 'com.example.game', createdAt: at(-900) },
       { id: idOf(731), kind: 'text', pattern: 'Sale', createdAt: at(-800), deviceId: 'phone' },
+      {
+        id: idOf(732),
+        kind: 'channel',
+        pattern: 'com.example.app0',
+        appName: 'App 0',
+        channelId: 'weather_daily',
+        channelName: 'Daily forecast',
+        createdAt: at(-700),
+      },
     ],
   },
   '/notification-senders': {

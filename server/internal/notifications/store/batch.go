@@ -28,33 +28,38 @@ WITH claimed AS (
        OR recent_notifications.posted_at >= $5::timestamptz
     RETURNING fingerprint
 ), source AS (
-    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name, channel_id, channel_name)
     SELECT
         notification_source_id(
-            $6::text, $7::text, $8::text, $9::text
+            $6::text, $7::text, $8::text, $9::text,
+            $10::text
         ),
         $6::text,
         $7::text,
         $8::text,
-        $9::text
+        $9::text,
+        $10::text,
+        $11::text
     FROM claimed
-    ON CONFLICT (id) DO NOTHING
+    ON CONFLICT (id) DO UPDATE SET channel_name = excluded.channel_name
+    WHERE excluded.channel_name NOT IN ('', notification_sources.channel_name)
 ), changed AS (
     UPDATE notifications
     SET source_id = notification_source_id(
-            $6::text, $7::text, $8::text, $9::text
+            $6::text, $7::text, $8::text, $9::text,
+            $10::text
         ),
-        title = $10::text,
-        body = $11::text,
-        answerable = $12::boolean,
-        buttons = $13::jsonb,
-        dismissed_at = $14::timestamptz
+        title = $12::text,
+        body = $13::text,
+        answerable = $14::boolean,
+        buttons = $15::jsonb,
+        dismissed_at = $16::timestamptz
     FROM claimed
-    WHERE $15::boolean AND notifications.id = (
+    WHERE $17::boolean AND notifications.id = (
         SELECT shown.id FROM notifications AS shown
         JOIN notification_sources AS shown_source ON shown_source.id = shown.source_id
         WHERE shown_source.device_id = $6::text
-          AND shown.shown_as = $16::text
+          AND shown.shown_as = $18::text
           AND shown.shown_as <> ''
           AND shown.dismissed_at IS NULL
         ORDER BY shown.id DESC
@@ -62,7 +67,7 @@ WITH claimed AS (
     )
     RETURNING notifications.id
 ), fresh AS (
-    SELECT coalesce($17::uuid, uuidv7()) AS id FROM claimed
+    SELECT coalesce($19::uuid, uuidv7()) AS id FROM claimed
 ), added AS (
 INSERT INTO notifications (
     id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons, chat_id
@@ -70,23 +75,24 @@ INSERT INTO notifications (
 SELECT
     fresh.id,
     notification_source_id(
-        $6::text, $7::text, $8::text, $9::text
+        $6::text, $7::text, $8::text, $9::text,
+        $10::text
     ),
-    $10::text,
-    $11::text,
-    $18::text,
-    $19::timestamptz,
+    $12::text,
+    $13::text,
+    $20::text,
+    $21::timestamptz,
     $3::timestamptz,
-    $16::text,
-    $20::boolean,
-    $14::timestamptz,
-    $12::boolean,
-    $13::jsonb,
-    CASE WHEN $21::boolean THEN coalesce((
+    $18::text,
+    $22::boolean,
+    $16::timestamptz,
+    $14::boolean,
+    $15::jsonb,
+    CASE WHEN $23::boolean THEN coalesce((
         SELECT open_line.chat_id FROM notifications AS open_line
         JOIN notification_sources AS open_source ON open_source.id = open_line.source_id
         WHERE open_source.device_id = $6::text
-          AND open_line.shown_as = $16::text
+          AND open_line.shown_as = $18::text
           AND open_line.shown_as <> ''
           AND open_line.chat_id IS NOT NULL
           AND open_line.dismissed_at IS NULL
@@ -116,6 +122,8 @@ type InsertNotificationsParams struct {
 	Platform      string
 	AppID         string
 	AppName       string
+	ChannelID     string
+	ChannelName   string
 	Title         string
 	Body          string
 	Answerable    bool
@@ -143,6 +151,8 @@ func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificat
 			a.Platform,
 			a.AppID,
 			a.AppName,
+			a.ChannelID,
+			a.ChannelName,
 			a.Title,
 			a.Body,
 			a.Answerable,

@@ -108,6 +108,8 @@ func (i MirrorBatchItem) content() (NotificationContent, error) {
 		Title:        shorten.To(i.Title, longestLine),
 		Body:         shorten.To(i.Body, longestBody),
 		Conversation: shorten.To(i.Conversation, longestLine),
+		ChannelID:    shorten.To(i.ChannelID, longestName),
+		ChannelName:  shorten.To(i.ChannelName, longestName),
 		PostedAt:     postedAt,
 	})
 }

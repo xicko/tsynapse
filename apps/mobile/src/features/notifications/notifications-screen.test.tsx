@@ -486,14 +486,6 @@ test('a notification that was deleted from its sheet can be brought back', async
   expect(hub.countOf('delete', '/notifications/{notificationId}')).toBe(0);
 });
 
-test('starts a rule for the app of a notification', async () => {
-  await open();
-  await openRow('Title 1');
-  fireEvent.press(button('Block this app'));
-  expect(await screen.findByDisplayValue('com.example.mail')).toBeOnTheScreen();
-  expect(screen.getByRole('radio', { name: 'App' })).toBeChecked();
-});
-
 test('makes a rule from a notification with its app and a few words of its title', async () => {
   const backup = { title: 'Backup finished: 214 files', body: 'From the desk of Ada' };
   stored = [mirrored('2'), mirrored('1', backup)];

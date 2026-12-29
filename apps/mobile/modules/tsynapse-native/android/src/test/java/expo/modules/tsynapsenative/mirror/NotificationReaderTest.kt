@@ -39,9 +39,18 @@ class NotificationReaderTest {
   fun `reads the real package, the name of the app and the text`() {
     install(CHAT, "Example Chat")
     assertEquals(
-      MirroredNotification(CHAT, "Example Chat", "Ana", "Lunch?", "", 1_767_323_045_678),
+      MirroredNotification(CHAT, "Example Chat", "Ana", "Lunch?", "", 1_767_323_045_678, channelId = "messages"),
       whole(posted()),
     )
+  }
+
+  @Test
+  fun `a line of a chat has the channel of its notification`() {
+    val ana = Person.Builder().setName("Ana").build()
+    val owner = Person.Builder().setName("Me").build()
+    val chat = posted { setStyle(NotificationCompat.MessagingStyle(owner).addMessage("Lunch?", 1_000, ana)) }
+    val line = (reader.read(chat, channelName = "Messages") as NotificationReading.Chat).messages.single().content
+    assertEquals("messages" to "Messages", line.channelId to line.channelName)
   }
 
   @Test

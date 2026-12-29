@@ -3978,7 +3978,7 @@ export interface paths {
     /** List the block rules */
     readonly get: operations['list-notification-rules'];
     readonly put?: never;
-    /** Block an app or a text */
+    /** Block an app, one of its channels or a text */
     readonly post: operations['create-notification-rule'];
     readonly delete?: never;
     readonly options?: never;
@@ -8059,9 +8059,14 @@ export interface components {
       readonly recipientId?: string;
     };
     readonly CreateNotificationRuleInputBody: {
+      /** @description Only for the kind channel, and needed there: the channelId of a notification */
+      readonly channelId?: string;
+      /** @description The name of the channel, to show it with the rule */
+      readonly channelName?: string;
       readonly deviceId?: string;
       /** @enum {string} */
-      readonly kind: 'app' | 'text';
+      readonly kind: 'app' | 'text' | 'channel';
+      /** @description The id of the app, also for a channel, or the text */
       readonly pattern: string;
     };
     readonly CreateRuleInputBody: {
@@ -9333,6 +9338,10 @@ export interface components {
       readonly body?: string;
       /** @description Its own buttons that other devices may press. The hub keeps the first five, and leaves out one with a title of more than 100 characters */
       readonly buttons?: readonly components['schemas']['MirroredButton'][] | null;
+      /** @description What Android calls the channel of its app */
+      readonly channelId?: string;
+      /** @description The name of the channel as the settings of Android show it. A device may leave it out when it knows only the id */
+      readonly channelName?: string;
       readonly conversation?: string;
       /** @description True when it was already removed on the device */
       readonly dismissed?: boolean;
@@ -9565,6 +9574,10 @@ export interface components {
       readonly body?: string;
       /** @description Its own buttons on its device, such as the one to mark a chat as read */
       readonly buttons?: readonly components['schemas']['NotificationButton'][];
+      /** @description What Android calls the channel of its app, such as weather_daily. Other systems have none */
+      readonly channelId?: string;
+      /** @description The name of the channel as the settings of Android show it */
+      readonly channelName?: string;
       /**
        * Format: uuid
        * @description The same for all lines of one chat, until the chat is opened or removed on its device. Only its device knows which lines belong together, so other notifications have none
@@ -9603,6 +9616,10 @@ export interface components {
       readonly appId: string;
       readonly appName?: string;
       readonly body?: string;
+      /** @description What Android calls the channel of its app, such as weather_daily. Other systems have none */
+      readonly channelId?: string;
+      /** @description The name of the channel as the settings of Android show it */
+      readonly channelName?: string;
       readonly conversation?: string;
       /** @enum {string} */
       readonly platform: 'android' | 'windows' | 'macos' | 'linux';
@@ -9650,6 +9667,11 @@ export interface components {
       readonly shownAs: string;
     };
     readonly NotificationRule: {
+      /** @description The name of the app of the rule, when the hub knows it */
+      readonly appName?: string;
+      /** @description The channel of the app that a rule of the kind channel blocks */
+      readonly channelId?: string;
+      readonly channelName?: string;
       /** Format: date-time */
       readonly createdAt: string;
       /** @description Absent when the rule covers every device */
@@ -9657,7 +9679,8 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       /** @enum {string} */
-      readonly kind: 'app' | 'text';
+      readonly kind: 'app' | 'text' | 'channel';
+      /** @description The id of the app, also for a channel, or the text */
       readonly pattern: string;
     };
     readonly NotificationSender: {

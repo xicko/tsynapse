@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, Text, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
+import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
@@ -15,11 +16,17 @@ const everyDevice = '';
 const shortText = 4;
 
 type RuleKind = NewRule['kind'];
+type Channel = {
+  readonly id: string;
+  readonly name: string;
+  readonly appId: string;
+  readonly appName: string;
+};
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'notification-rule-sheet': SheetDefinition<{
-      payload: { readonly kind: RuleKind; readonly pattern: string } | undefined;
+      payload: { readonly pattern: string; readonly channel: Channel | undefined } | undefined;
     }>;
   }
 }
@@ -28,6 +35,8 @@ const kinds = [
   { value: 'text', label: t`Text` },
   { value: 'app', label: t`App` },
 ] as const;
+
+const kindsWithChannel = [{ value: 'channel', label: t`Kind` }, ...kinds] as const;
 
 const patternField = {
   text: {
@@ -42,8 +51,25 @@ const patternField = {
   },
 } as const;
 
+function ChosenChannel({ name, appName }: { readonly name: string; readonly appName: string }) {
+  return (
+    <YStack gap="$1">
+      <Text fontWeight="600">{name}</Text>
+      <Text fontSize="$2" color="$textMuted">
+        {t`Only this kind of notification from ${appName}. Its others still come.`}
+      </Text>
+    </YStack>
+  );
+}
+
+function firstKindOf(payload: SheetProps<'notification-rule-sheet'>['payload']): RuleKind {
+  if (!payload) return 'text';
+  return payload.channel ? 'channel' : 'app';
+}
+
 export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule-sheet'>) {
-  const [kind, setKind] = useState<RuleKind>(payload?.kind ?? 'text');
+  const channel = payload?.channel;
+  const [kind, setKind] = useState(() => firstKindOf(payload));
   const [pattern, setPattern] = useState(payload?.pattern ?? '');
   const [deviceId, setDeviceId] = useState(everyDevice);
   const { devices } = useTailnetDevices();
@@ -55,15 +81,20 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
   });
   const text = pattern.trim();
   const blocksALot = kind === 'text' && text.length > 0 && text.length < shortText;
-  const field = patternField[kind];
+  const field = patternField[kind === 'app' ? 'app' : 'text'];
+
+  const chosen: NewRule =
+    kind === 'channel' && channel
+      ? { kind, pattern: channel.appId, channelId: channel.id, channelName: channel.name }
+      : { kind, pattern: text };
 
   const submit = () => {
-    if (!text) {
+    if (!chosen.pattern) {
       form.report({ pattern: kind === 'app' ? t`Enter the id of an app.` : t`Enter a text.` });
       return;
     }
     void form.save(async () => {
-      await mutateAsync({ kind, pattern: text, ...(deviceId ? { deviceId } : {}) });
+      await mutateAsync({ ...chosen, ...(deviceId ? { deviceId } : {}) });
       return { title: t`Rule added`, message: t`It applies to new notifications.` };
     });
   };
@@ -72,7 +103,7 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
     <BottomSheet id={sheetId} title={t`Add a block rule`}>
       <ChoiceGroup
         label={t`What to block`}
-        choices={kinds}
+        choices={channel ? kindsWithChannel : kinds}
         selected={kind}
         disabled={form.busy}
         onSelect={(value) => {
@@ -80,22 +111,26 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
           form.forget('pattern');
         }}
       />
-      <TextField
-        label={field.label}
-        placeholder={field.placeholder}
-        hint={blocksALot ? t`A short text can block more than you want.` : field.hint}
-        error={form.problems.pattern}
-        value={pattern}
-        maxLength={200}
-        onChangeText={(value) => {
-          setPattern(value);
-          form.forget('pattern');
-        }}
-        onSubmitEditing={submit}
-        returnKeyType="done"
-        autoCorrect={false}
-        autoCapitalize="none"
-      />
+      {kind === 'channel' && channel ? (
+        <ChosenChannel name={channel.name || channel.id} appName={channel.appName} />
+      ) : (
+        <TextField
+          label={field.label}
+          placeholder={field.placeholder}
+          hint={blocksALot ? t`A short text can block more than you want.` : field.hint}
+          error={form.problems.pattern}
+          value={pattern}
+          maxLength={200}
+          onChangeText={(value) => {
+            setPattern(value);
+            form.forget('pattern');
+          }}
+          onSubmitEditing={submit}
+          returnKeyType="done"
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+      )}
       <ChoiceGroup
         label={t`Where`}
         choices={[

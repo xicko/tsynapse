@@ -15,7 +15,12 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemovals, useRules } from './rules-queries';
 
-const kinds = { app: t`App`, text: t`Text` } as const;
+const kinds = { app: t`App`, text: t`Text`, channel: t`Kind` } as const;
+
+function wordsOf({ kind, pattern, appName, channelId, channelName }: NotificationRule) {
+  if (kind !== 'channel') return { title: pattern, about: [kinds[kind]] };
+  return { title: channelName || channelId || pattern, about: [kinds.channel, appName || pattern] };
+}
 
 const newRule = {
   label: t`Add a rule`,
@@ -30,16 +35,16 @@ type RuleRowProps = {
 };
 
 function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
-  const { pattern } = rule;
+  const { title, about } = wordsOf(rule);
   return (
     <LinedRow gap="$2" pr="$2" py="$2">
       <YStack flex={1} minW={0}>
-        <Text>{pattern}</Text>
+        <Text>{title}</Text>
         <Text fontSize="$2" color="$textMuted">
-          {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
+          {[...about, scope].filter(Boolean).join(' · ')}
         </Text>
       </YStack>
-      <IconButton label={t`Delete the rule for ${pattern}`} icon={Trash2} onPress={onRemove} />
+      <IconButton label={t`Delete the rule for ${title}`} icon={Trash2} onPress={onRemove} />
     </LinedRow>
   );
 }

@@ -90,7 +90,7 @@ func TestStoredNotificationsSurviveTheMoveToSources(t *testing.T) {
 	}
 	var laterUp, laterDown string
 	for _, name := range names {
-		if forward, back := read(name); name > moved && strings.Contains(forward, "ALTER TABLE notifications") {
+		if forward, back := read(name); name > moved && (strings.Contains(forward, "ALTER TABLE notifications") || strings.Contains(forward, "ALTER TABLE notification_sources")) {
 			laterUp, laterDown = laterUp+forward, back+laterDown
 		}
 	}

@@ -70,6 +70,8 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			Platform:      item.content.Platform,
 			AppID:         item.content.AppID,
 			AppName:       item.content.AppName,
+			ChannelID:     item.content.ChannelID,
+			ChannelName:   item.content.ChannelName,
 			Title:         norm.NFC.String(item.content.Title),
 			Body:          norm.NFC.String(item.content.Body),
 			Conversation:  norm.NFC.String(item.content.Conversation),

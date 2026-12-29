@@ -44,9 +44,9 @@ internal class NotificationMirror(
     }
   }
 
-  fun posted(notification: StatusBarNotification, isSilent: Boolean = false) {
+  fun posted(notification: StatusBarNotification, standing: Standing = Standing()) {
     if (!filter.accepts(notification)) return
-    scope.launch(inOrder) { attempt("storing a notification") { store(notification, isSilent) } }
+    scope.launch(inOrder) { attempt("storing a notification") { store(notification, standing) } }
   }
 
   fun removed(notification: StatusBarNotification, byOwnerOrApp: Boolean) {
@@ -57,10 +57,10 @@ internal class NotificationMirror(
     }
   }
 
-  fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
+  fun listenerConnected(active: List<StatusBarNotification>, standingOf: (StatusBarNotification) -> Standing = { Standing() }) {
     scope.launch(inOrder) {
       attempt("catching up") {
-        val seen = active.filter(filter::accepts).sortedBy { it.postTime }.mapNotNull { read(it, isSilent(it.key)) }
+        val seen = active.filter(filter::accepts).sortedBy { it.postTime }.mapNotNull { read(it, standingOf(it)) }
         keeper.catchUp(seen)
         deliverSoon()
       }
@@ -78,11 +78,11 @@ internal class NotificationMirror(
     arrivals.trySend(Unit)
   }
 
-  private fun read(notification: StatusBarNotification, isSilent: Boolean): SeenNotification? =
-    reader.read(notification)?.let { SeenNotification(notification, it, isSilent) }
+  private fun read(notification: StatusBarNotification, standing: Standing): SeenNotification? =
+    reader.read(notification, standing.channelName)?.let { SeenNotification(notification, it, standing.isSilent) }
 
-  private fun store(notification: StatusBarNotification, isSilent: Boolean) {
-    notStored += read(notification, isSilent) ?: return
+  private fun store(notification: StatusBarNotification, standing: Standing) {
+    notStored += read(notification, standing) ?: return
     if (notStored.size > MOST_IN_MEMORY) notStored.removeFirst()
     var hasNews = false
     while (notStored.isNotEmpty()) {

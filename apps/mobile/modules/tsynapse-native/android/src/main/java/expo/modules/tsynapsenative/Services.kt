@@ -46,6 +46,7 @@ import expo.modules.tsynapsenative.mirror.NotificationReader
 import expo.modules.tsynapsenative.mirror.OneTimeCodes
 import expo.modules.tsynapsenative.mirror.OutboxDelivery
 import expo.modules.tsynapsenative.mirror.RemovalReport
+import expo.modules.tsynapsenative.mirror.Standing
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
 import expo.modules.tsynapsenative.push.ArrivingMessages
@@ -355,9 +356,9 @@ internal class Services(
     use.look()
   }
 
-  fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
+  fun listenerConnected(active: List<StatusBarNotification>, standingOf: (StatusBarNotification) -> Standing = { Standing() }) {
     network.start()
-    mirror.listenerConnected(active, isSilent)
+    mirror.listenerConnected(active, standingOf)
     use.look()
   }
 

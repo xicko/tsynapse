@@ -14,7 +14,10 @@ import { notificationKeys } from './keys';
 
 const pageSize = 100;
 
-export type NewRule = Pick<CreateNotificationRuleInputBody, 'kind' | 'pattern' | 'deviceId'>;
+export type NewRule = Pick<
+  CreateNotificationRuleInputBody,
+  'kind' | 'pattern' | 'channelId' | 'channelName' | 'deviceId'
+>;
 
 export function useRules() {
   const { api } = useHub();
