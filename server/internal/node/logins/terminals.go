@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/netip"
 	"os"
 	"slices"
@@ -57,6 +58,9 @@ func (t *terminals) watch(ctx context.Context, began func(), tell func(session))
 	var known []session
 	for isFirst := true; ; isFirst = false {
 		open, err := t.open()
+		if !isFirst && errors.Is(err, fs.ErrNotExist) {
+			return errTerminalsGone
+		}
 		if err != nil {
 			return err
 		}
