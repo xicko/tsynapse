@@ -173,6 +173,18 @@ test('an older hub that knows no commands is named', async () => {
   expect(await screen.findByText('The hub needs an update for this.')).toBeOnTheScreen();
 });
 
+test('a refusal of a field that the form does not show stands above the buttons', async () => {
+  hub.fail('post', '/jobs', 422, {
+    errors: [{ location: 'body.schedule', message: 'the hub says no' }],
+  });
+  showComputer();
+  await openForm();
+  fill('Name', 'Restart');
+  fill('Command', 'true');
+  await press('Save');
+  expect(await screen.findByText('schedule: the hub says no')).toBeOnTheScreen();
+});
+
 test('one press runs it, and one that asks first runs only after a yes', async () => {
   jobs = [
     restart({}, { id: 'job-1' }),

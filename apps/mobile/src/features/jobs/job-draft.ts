@@ -53,6 +53,17 @@ export type JobField = keyof typeof fieldLabels;
 
 export const jobFields = Object.keys(fieldLabels) as readonly JobField[];
 
+const partsOfTime = new Set<JobField>([
+  'schedule',
+  'time',
+  'days',
+  'dayOfMonth',
+  'minute',
+  'timeZone',
+]);
+
+export const fieldsWithoutTime = jobFields.filter((field) => !partsOfTime.has(field));
+
 export type JobProblems = Partial<Record<JobField, string>>;
 
 type JobBody = Pick<CreateJobInputBody, 'name' | 'schedule' | 'parameters'> & {

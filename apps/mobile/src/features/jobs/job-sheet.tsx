@@ -30,6 +30,7 @@ import {
   checkDraft,
   draftOf,
   fieldLabels,
+  fieldsWithoutTime,
   jobFields,
   newDraft,
   type JobDraft,
@@ -79,9 +80,12 @@ function JobForm({ job, commandOn }: JobFormProps) {
   const [draft, setDraft] = useState(() => (job ? draftOf(job) : newDraft(commandOn)));
   const { mutateAsync: createJob } = useCreateJob();
   const { mutateAsync: changeJob } = useChangeJob(job?.id ?? '');
+  const isPrompt = draft.kind === 'agent_prompt';
+  const isCommand = draft.kind === 'command';
+  const isTimed = !isPrompt && !(isCommand && draft.pressed);
   const form = useSheetForm({
     sheetId,
-    fields: jobFields,
+    fields: isTimed ? jobFields : fieldsWithoutTime,
     failed: job ? t`${{ name: job.name }} was not changed` : t`The job was not created`,
   });
   const change = (part: Partial<JobDraft>, ...fields: readonly JobField[]) => {
@@ -91,9 +95,6 @@ function JobForm({ job, commandOn }: JobFormProps) {
 
   const devices = useItemsOf(useDevices(), t`devices`);
   const mayWake = canWakeLater(devices, draft.nodeId) && draft.kind === 'command';
-  const isPrompt = draft.kind === 'agent_prompt';
-  const isCommand = draft.kind === 'command';
-  const isTimed = !isPrompt && !(isCommand && draft.pressed);
   const titleOfChange = isCommand ? t`Edit command` : t`Edit job`;
 
   const submit = () => {
