@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -15,6 +16,9 @@ func TestARuleCanCollectWithoutAPush(t *testing.T) {
 	h.mirrorBatch(t, api, phone, h.batch(nil, forecast(1, map[string]any{"body": "14° and rain"})))
 	if pushed := h.Push.Sent(); h.count(t) != 1 || len(pushed) != 0 {
 		t.Fatalf("kept %d and pushed %d, want one that nobody hears of", h.count(t), len(pushed))
+	}
+	if kept := list(t, api, url.Values{}).Items; !kept[0].Silent {
+		t.Fatalf("computers show a message for %+v", kept[0])
 	}
 	h.mirrorBatch(t, api, phone, h.batch(nil, forecast(2, map[string]any{"channelId": "warnings", "body": "Storm tonight"})))
 	if pushed := h.Push.Sent(); len(pushed) != 1 {

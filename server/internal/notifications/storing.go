@@ -88,7 +88,7 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			RepeatsAfter:  item.postedAt.Add(-repeatWindow),
 			RepeatsBefore: item.postedAt.Add(repeatWindow),
 			ShownAs:       item.shownAs,
-			Silent:        item.silent,
+			Silent:        item.silent || item.collected,
 			IsUpdate:      item.isUpdate,
 			DismissedAt:   item.dismissedAt(now),
 			Answerable:    item.offer.Answerable,
