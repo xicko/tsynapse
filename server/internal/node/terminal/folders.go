@@ -37,7 +37,11 @@ func completeFolder(ctx context.Context, body json.RawMessage) (nodelink.Termina
 	}
 	ctx, cancel := context.WithTimeout(ctx, folderPatience)
 	defer cancel()
-	return slowdisk.Ask(ctx, func() (nodelink.TerminalFolderList, error) {
+	place := account.HomeDir
+	if filepath.IsAbs(request.Prefix) {
+		place = request.Prefix
+	}
+	return slowdisk.Ask(ctx, slowdisk.PlaceOf(place), func() (nodelink.TerminalFolderList, error) {
 		return foldersBelow(ctx, account.HomeDir, request.Prefix), nil
 	})
 }

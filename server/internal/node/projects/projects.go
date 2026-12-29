@@ -26,7 +26,7 @@ func Handle(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, er
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	return slowdisk.Ask(ctx, func() (any, error) { return below(ctx, account.HomeDir, isInstalled), nil })
+	return slowdisk.Ask(ctx, slowdisk.PlaceOf(account.HomeDir), func() (any, error) { return below(ctx, account.HomeDir, isInstalled), nil })
 }
 
 func isInstalled(ctx context.Context, program string) bool {

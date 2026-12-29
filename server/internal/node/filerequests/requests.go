@@ -118,7 +118,7 @@ func (r *Requests) Take(ctx context.Context, hub string, body json.RawMessage) (
 }
 
 func (r *Requests) look(ctx context.Context, path string) (int64, error) {
-	return slowdisk.Ask(ctx, func() (int64, error) {
+	return slowdisk.Ask(ctx, slowdisk.PlaceOf(path), func() (int64, error) {
 		if err := r.refuseGuarded(path); err != nil {
 			return 0, err
 		}

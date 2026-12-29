@@ -36,7 +36,7 @@ func Handle(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any,
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	return slowdisk.Ask(ctx, func() (any, error) {
+	return slowdisk.Ask(ctx, slowdisk.PlaceOf(account.HomeDir), func() (any, error) {
 		return search(ctx, newCatch(wanted, account.HomeDir, repositories.Protected()), systemList()), nil
 	})
 }
