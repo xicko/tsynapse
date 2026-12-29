@@ -24,6 +24,7 @@ internal class OneTimeCodes(private val context: Context, private val areWanted:
     get() = areHidden && areWanted() && hasSimCard()
 
   private fun hasSimCard(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
     val phone = context.getSystemService(TelephonyManager::class.java) ?: return false
     return (0 until phone.activeModemCount).any { phone.getSimState(it) in withCard }
   }
