@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const probeTimeout = 5 * time.Second
@@ -20,7 +21,7 @@ func (u *Updater) check(ctx context.Context, next record) error {
 	answering, cancel := context.WithTimeout(ctx, u.pace.Answer)
 	defer cancel()
 	output, err := onceWritten(func() ([]byte, error) {
-		return newCommand(answering, u.options.Place.Next(), "version").Output()
+		return printed.Answer(newCommand(answering, u.options.Place.Next(), "version"))
 	})
 	if ctx.Err() != nil {
 		return ctx.Err()

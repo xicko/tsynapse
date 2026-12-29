@@ -72,6 +72,10 @@ linters:
             A fixed time is too short on a busy computer and too long on every other. Wait for the
             thing itself with until.True or until.Equal. In synctest.Test take until.StillAfter. A
             stand-in that is slow on purpose waits with <-time.After.
+        - pattern: ^exec\.Cmd\.(CombinedOutput|Output)$
+          msg: >-
+            It keeps everything that the program prints, so one that prints without an end fills the
+            memory. Take printed.Answer for an answer and printed.Words for what it says to a person.
         - pattern: ^synctest\.Sleep$
           msg: >-
             The Go for macOS 12 does not have it. Take until.StillAfter.
@@ -111,6 +115,10 @@ linters:
         linters:
           - forbidigo
         text: clock\.Since
+      - path: (_test\.go$|^internal/(apart|node/agent/agenttest|node/tmux/tmuxtest)/)
+        linters:
+          - forbidigo
+        text: printed\.Answer
       - path-except: _test\.go$
         linters:
           - forbidigo

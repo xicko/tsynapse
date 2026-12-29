@@ -10,6 +10,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -37,7 +38,7 @@ func startOfComputer() (string, error) {
 func services(ctx context.Context) ([]Thing, error) {
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	listed, err := exec.CommandContext(ctx, launchctl, "list").Output()
+	listed, err := printed.Answer(exec.CommandContext(ctx, launchctl, "list"))
 	if err != nil {
 		return nil, fmt.Errorf("list the services: %w", err)
 	}

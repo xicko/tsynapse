@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 func TestAPackageManagerCannotAskAnybody(t *testing.T) {
@@ -23,7 +25,7 @@ func TestAPackageManagerThatHangsIsStopped(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	begun := time.Now()
-	if _, err := ask(ctx, "/bin/sh", "-c", "sleep 60 & wait"); err == nil || errors.Is(err, errTooLong) {
+	if _, err := ask(ctx, "/bin/sh", "-c", "sleep 60 & wait"); err == nil || errors.Is(err, printed.ErrTooMuch) {
 		t.Errorf("it ended with %v", err)
 	}
 	if took := time.Since(begun); took > 20*time.Second {

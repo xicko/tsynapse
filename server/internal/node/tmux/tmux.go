@@ -1,7 +1,6 @@
 package tmux
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/tools"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -27,7 +27,6 @@ const (
 var (
 	ErrNotRunning = errors.New("no tmux server is running")
 	ErrGone       = errors.New("the tmux session is gone")
-	errTooLong    = errors.New("tmux prints too much")
 )
 
 type Server struct {
@@ -91,7 +90,7 @@ func (s Server) run(ctx context.Context, arguments ...string) (string, error) {
 }
 
 func ask(ctx context.Context, program string, arguments []string) (string, error) {
-	output := &limitedOutput{}
+	output := &printed.Whole{Limit: outputLimit}
 	asked := exec.CommandContext(ctx, program)
 	asked.Args = arguments
 	asked.Env = Environment(os.Environ())
@@ -104,7 +103,7 @@ func ask(ctx context.Context, program string, arguments []string) (string, error
 		}
 		return "", fmt.Errorf("ask tmux: %w", err)
 	}
-	return output.text.String(), nil
+	return output.String(), nil
 }
 
 func Environment(inherited []string) []string {
@@ -112,15 +111,4 @@ func Environment(inherited []string) []string {
 		name, _, _ := strings.Cut(entry, "=")
 		return name == "TMUX" || name == "TMUX_PANE" || strings.HasPrefix(name, "TSYN_")
 	})
-}
-
-type limitedOutput struct {
-	text bytes.Buffer
-}
-
-func (o *limitedOutput) Write(data []byte) (int, error) {
-	if o.text.Len()+len(data) > outputLimit {
-		return 0, errTooLong
-	}
-	return o.text.Write(data)
 }

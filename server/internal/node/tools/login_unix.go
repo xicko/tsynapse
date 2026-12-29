@@ -3,9 +3,7 @@
 package tools
 
 import (
-	"bytes"
 	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"slices"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/account"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -34,7 +33,7 @@ func askShell(ctx context.Context, shell string) []string {
 	if shell == "" {
 		return nil
 	}
-	output := &limitedOutput{}
+	output := &printed.Whole{Limit: outputLimit}
 	command := exec.CommandContext(ctx, shell)
 	command.Args = append(command.Args, "-l", "-i", "-c", question)
 	command.Env = slices.DeleteFunc(os.Environ(), func(entry string) bool { return strings.HasPrefix(entry, "TSYN_") })
@@ -43,7 +42,7 @@ func askShell(ctx context.Context, shell string) []string {
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
 	command.WaitDelay = pipeGrace
 	_ = command.Run()
-	return absolute(pathIn(output.text.String()))
+	return absolute(pathIn(output.String()))
 }
 
 func pathIn(output string) string {
@@ -58,15 +57,4 @@ func pathIn(output string) string {
 		}
 	}
 	return ""
-}
-
-type limitedOutput struct {
-	text bytes.Buffer
-}
-
-func (o *limitedOutput) Write(data []byte) (int, error) {
-	if o.text.Len()+len(data) > outputLimit {
-		return 0, errors.New("the shell prints too much")
-	}
-	return o.text.Write(data)
 }

@@ -1,7 +1,6 @@
 package adb
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/adb/look"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -136,20 +136,6 @@ func (e *Executor) installHelper(ctx context.Context, serial string) error {
 	return nil
 }
 
-type boundedOutput struct {
-	kept    bytes.Buffer
-	limit   int
-	isAbove bool
-}
-
-func (o *boundedOutput) Write(data []byte) (int, error) {
-	if o.kept.Len()+len(data) > o.limit {
-		o.isAbove = true
-		return 0, errTooMuch
-	}
-	return o.kept.Write(data)
-}
-
 func (e *Executor) capture(ctx context.Context, serial string, timeout time.Duration, limit int, arguments ...string) ([]byte, error) {
 	if !e.commands.tryAcquire() {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "this computer already runs %d adb commands, try again when one ends", commandLimit)
@@ -161,7 +147,7 @@ func (e *Executor) capture(ctx context.Context, serial string, timeout time.Dura
 	if err != nil {
 		return nil, err
 	}
-	output := &boundedOutput{limit: limit}
+	output := &printed.Whole{Limit: limit}
 	environment, release, err := e.environmentFor(limited, serial)
 	if err != nil {
 		return nil, err
@@ -173,12 +159,12 @@ func (e *Executor) capture(ctx context.Context, serial string, timeout time.Dura
 	switch {
 	case ctx.Err() != nil:
 		return nil, ctx.Err()
-	case output.isAbove:
+	case output.IsCut():
 		return nil, errTooMuch
 	case limited.Err() != nil:
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
 	case err == nil, errors.Is(err, exec.ErrWaitDelay), errors.As(err, new(*exec.ExitError)):
-		return output.kept.Bytes(), nil
+		return output.Bytes(), nil
 	default:
 		return nil, fmt.Errorf("run adb: %w", err)
 	}

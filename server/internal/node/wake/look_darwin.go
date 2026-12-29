@@ -8,6 +8,8 @@ import (
 	"syscall"
 
 	routing "golang.org/x/net/route"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 func look(ctx context.Context) (survey, error) {
@@ -15,11 +17,11 @@ func look(ctx context.Context) (survey, error) {
 	if err != nil {
 		return survey{}, fmt.Errorf("list the network interfaces: %w", err)
 	}
-	ports, err := exec.CommandContext(ctx, "/usr/sbin/networksetup", "-listallhardwareports").Output()
+	ports, err := printed.Answer(exec.CommandContext(ctx, "/usr/sbin/networksetup", "-listallhardwareports"))
 	if err != nil {
 		return survey{}, fmt.Errorf("list the network cards: %w", err)
 	}
-	details, err := exec.CommandContext(ctx, "/sbin/ifconfig", "-v").Output()
+	details, err := printed.Answer(exec.CommandContext(ctx, "/sbin/ifconfig", "-v"))
 	if err != nil {
 		return survey{}, fmt.Errorf("read what kind the network cards are: %w", err)
 	}

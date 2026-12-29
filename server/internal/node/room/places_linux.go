@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -45,7 +46,7 @@ func places(ctx context.Context, home string) []place {
 }
 
 func askRegistry(ctx context.Context, program string) string {
-	answer, err := exec.CommandContext(ctx, program, "query", linuxesKey, "/s").Output()
+	answer, err := printed.Answer(exec.CommandContext(ctx, program, "query", linuxesKey, "/s"))
 	if err != nil {
 		return ""
 	}

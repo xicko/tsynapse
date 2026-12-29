@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/printed"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -45,7 +46,7 @@ func outputOf(ctx context.Context, program string, arguments ...string) ([]byte,
 	command.Dir = os.TempDir()
 	command.Env = environment(os.Environ(), program)
 	command.WaitDelay = outputGrace
-	output, err := command.Output()
+	output, err := printed.Answer(command)
 	if err != nil {
 		return nil, fmt.Errorf("ask the agent: %w", err)
 	}

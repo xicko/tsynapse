@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const versionPatience = 5 * time.Second
@@ -24,7 +25,7 @@ var (
 func Obeys(ctx context.Context, program string) error {
 	ctx, cancel := context.WithTimeout(ctx, versionPatience)
 	defer cancel()
-	said, err := exec.CommandContext(ctx, program, "version").Output()
+	said, err := printed.Answer(exec.CommandContext(ctx, program, "version"))
 	if err != nil {
 		return fmt.Errorf("ask adb for its version: %w", err)
 	}

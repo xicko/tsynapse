@@ -15,6 +15,7 @@ import (
 	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -127,8 +128,8 @@ func runProgram(ctx context.Context, name string, arguments ...string) (string, 
 		return "", err
 	}
 	command := newCommand(ctx, path, arguments)
-	output, err := command.CombinedOutput()
-	text := strings.TrimSpace(string(output))
+	output, err := printed.Words(command)
+	text := strings.TrimSpace(output)
 	if err != nil {
 		return text, fmt.Errorf("%s %s: %w: %s", name, strings.Join(arguments, " "), err, text)
 	}

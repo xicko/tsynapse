@@ -2,7 +2,6 @@ package simulated
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/tools"
+	"github.com/xicko/tsynapse/server/internal/printed"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
@@ -36,8 +36,6 @@ const (
 	keptLog    = "5m"
 )
 
-var errTooMuch = errors.New("docker printed more than expected")
-
 type docker struct {
 	find func(ctx context.Context) (string, error)
 }
@@ -53,7 +51,7 @@ func (d docker) run(ctx context.Context, patience time.Duration, arguments ...st
 	if err != nil {
 		return "", err
 	}
-	said, complained := &bounded{limit: longestAnswer}, &bounded{limit: longestAnswer}
+	said, complained := &printed.Whole{Limit: longestAnswer}, &printed.Ends{}
 	command := newCommand(limited, path, said, complained, arguments...)
 	err = command.Run()
 	switch {
@@ -62,9 +60,9 @@ func (d docker) run(ctx context.Context, patience time.Duration, arguments ...st
 	case limited.Err() != nil:
 		return "", fmt.Errorf("docker %s did not finish within %s", arguments[0], patience)
 	case err != nil:
-		return "", fmt.Errorf("docker %s: %w: %s", arguments[0], err, clipped(strings.TrimSpace(complained.kept.String())))
+		return "", fmt.Errorf("docker %s: %w: %s", arguments[0], err, clipped(strings.TrimSpace(complained.String())))
 	default:
-		return strings.TrimSpace(said.kept.String()), nil
+		return strings.TrimSpace(said.String()), nil
 	}
 }
 
@@ -78,18 +76,6 @@ func newCommand(ctx context.Context, path string, output, complaints io.Writer, 
 func clipped(text string) string {
 	line, _, _ := strings.Cut(text, "\n")
 	return shorten.Bytes(line, longestReason)
-}
-
-type bounded struct {
-	kept  bytes.Buffer
-	limit int
-}
-
-func (b *bounded) Write(data []byte) (int, error) {
-	if b.kept.Len()+len(data) > b.limit {
-		return 0, errTooMuch
-	}
-	return b.kept.Write(data)
 }
 
 type ending struct {

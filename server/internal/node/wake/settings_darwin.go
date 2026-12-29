@@ -5,10 +5,11 @@ import (
 	"os/exec"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 func readSettings(ctx context.Context, _ *card) []nodelink.WakeCheck {
-	settings, err := exec.CommandContext(ctx, "/usr/bin/pmset", "-g", "custom").Output()
+	settings, err := printed.Answer(exec.CommandContext(ctx, "/usr/bin/pmset", "-g", "custom"))
 	if err != nil {
 		return macChecks("")
 	}

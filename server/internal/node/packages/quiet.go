@@ -1,9 +1,7 @@
 package packages
 
 import (
-	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -18,21 +18,8 @@ const (
 	pipeGrace     = 200 * time.Millisecond
 )
 
-var errTooLong = errors.New("the list is too long")
-
-type answer struct {
-	text bytes.Buffer
-}
-
-func (a *answer) Write(data []byte) (int, error) {
-	if a.text.Len()+len(data) > largestAnswer {
-		return 0, errTooLong
-	}
-	return a.text.Write(data)
-}
-
 func ask(ctx context.Context, program string, arguments ...string) (string, error) {
-	said := &answer{}
+	said := &printed.Whole{Limit: largestAnswer}
 	command := exec.CommandContext(ctx, program)
 	command.Args = append(command.Args, arguments...)
 	command.Env = append(slices.DeleteFunc(os.Environ(), func(entry string) bool { return strings.HasPrefix(entry, "TSYN_") }), "LC_ALL=C")
@@ -46,5 +33,5 @@ func ask(ctx context.Context, program string, arguments ...string) (string, erro
 	if err := command.Wait(); err != nil {
 		return "", fmt.Errorf("ask %s: %w", filepath.Base(program), err)
 	}
-	return said.text.String(), nil
+	return said.String(), nil
 }

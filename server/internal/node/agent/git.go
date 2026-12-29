@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/node/tools"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -71,7 +72,7 @@ func gitFolders(system string, variable func(name string) string) []string {
 func behindAppleGit(ctx context.Context) string {
 	ctx, cancel := within(ctx, selectorAnswer)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, appleSelector, "-p").Output()
+	output, err := printed.Answer(exec.CommandContext(ctx, appleSelector, "-p"))
 	if err != nil {
 		return ""
 	}

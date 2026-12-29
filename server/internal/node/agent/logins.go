@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,6 +8,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -78,14 +79,14 @@ func loginStatus(ctx context.Context, program string, arguments ...string) (refu
 	if err != nil {
 		return refusal{}, err
 	}
-	var output, problems bytes.Buffer
+	output, problems := &printed.Whole{Limit: probeOutput}, &printed.Ends{}
 	command.Env = environment(os.Environ(), program)
-	command.Stdout, command.Stderr = &output, &problems
+	command.Stdout, command.Stderr = output, problems
 	command.WaitDelay = time.Second
 	err = command.Run()
 	var exited *exec.ExitError
 	if errors.As(err, &exited) && exited.ExitCode() == 1 {
-		return refusal{output: output.Bytes(), errors: problems.Bytes()}, nil
+		return refusal{output: output.Bytes(), errors: []byte(problems.String())}, nil
 	}
 	return refusal{}, err
 }

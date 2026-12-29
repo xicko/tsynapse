@@ -2,7 +2,6 @@ package logins
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"fmt"
 	"os/exec"
@@ -10,6 +9,8 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -25,8 +26,8 @@ func readJournal(ctx context.Context, arguments []string, each func(line []byte)
 	command := exec.CommandContext(ctx, "journalctl")
 	command.Args = append(command.Args, arguments...)
 	command.WaitDelay = mostPatience
-	var complaint bytes.Buffer
-	command.Stderr = &complaint
+	complaint := &printed.Ends{}
+	command.Stderr = complaint
 	output, err := command.StdoutPipe()
 	if err != nil {
 		return fmt.Errorf("open the output of journalctl: %w", err)

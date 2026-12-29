@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -52,7 +54,7 @@ func programVersion(ctx context.Context, program string) (string, error) {
 	}
 	command.Env = environment(os.Environ(), program)
 	command.WaitDelay = outputGrace
-	output, err := command.Output()
+	output, err := printed.Answer(command)
 	if err != nil {
 		return "", errNoVersion
 	}

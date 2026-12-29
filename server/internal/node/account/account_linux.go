@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const shellField = 6
@@ -13,7 +15,7 @@ const shellField = 6
 func Shell(ctx context.Context) string {
 	lookup := exec.CommandContext(ctx, "getent", "passwd")
 	lookup.Args = append(lookup.Args, strconv.Itoa(os.Getuid()))
-	answer, err := lookup.Output()
+	answer, err := printed.Answer(lookup)
 	if err != nil {
 		return ""
 	}

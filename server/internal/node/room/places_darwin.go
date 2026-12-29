@@ -5,6 +5,7 @@ import (
 	"os/exec"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -27,7 +28,7 @@ func places(_ context.Context, home string) []place {
 func freeable(ctx context.Context, folder string) (int64, bool) {
 	question := exec.CommandContext(ctx, scriptProgram, "-l", "JavaScript", "-e", askForRoom)
 	question.Dir = folder
-	answer, err := question.Output()
+	answer, err := printed.Answer(question)
 	if err != nil {
 		return 0, false
 	}

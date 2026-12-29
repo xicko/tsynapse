@@ -8,6 +8,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 func Read(ctx context.Context) nodelink.Machine {
@@ -17,10 +18,10 @@ func Read(ctx context.Context) nodelink.Machine {
 	if version, err := unix.Sysctl("kern.osproductversion"); err == nil {
 		found.System += " " + version
 	}
-	if name, err := exec.CommandContext(ctx, "/usr/sbin/scutil", "--get", "ComputerName").Output(); err == nil {
+	if name, err := printed.Answer(exec.CommandContext(ctx, "/usr/sbin/scutil", "--get", "ComputerName")); err == nil {
 		found.ChosenName = strings.TrimSpace(string(name))
 	}
-	hardware, err := exec.CommandContext(ctx, "/usr/sbin/system_profiler", "-json", "-detailLevel", "mini", "SPHardwareDataType").Output()
+	hardware, err := printed.Answer(exec.CommandContext(ctx, "/usr/sbin/system_profiler", "-json", "-detailLevel", "mini", "SPHardwareDataType"))
 	if err == nil {
 		if kind, model, err := parseHardware(hardware); err == nil {
 			found.Kind, found.Model = kind, model

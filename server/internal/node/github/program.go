@@ -13,14 +13,17 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
 	host       = "github.com"
 	hostForSSH = "ssh.github.com"
 
-	needsLogin = 4
-	pipeGrace  = 10 * time.Second
+	needsLogin    = 4
+	pipeGrace     = 10 * time.Second
+	longestAnswer = 16 << 20
 )
 
 var (
@@ -106,13 +109,16 @@ func ask[T any](ctx context.Context, program Program, question string, variables
 }
 
 func (p Program) run(command *exec.Cmd, ended func() error, input io.Reader) ([]byte, error) {
-	var output bytes.Buffer
+	output := &printed.Whole{Limit: longestAnswer}
 	command.Env = p.environment
 	command.Stdin = input
-	command.Stdout = &output
+	command.Stdout = output
 	command.WaitDelay = pipeGrace
 	failure := command.Run()
 	var exited *exec.ExitError
+	if output.IsCut() {
+		return nil, errors.Join(ErrUnreachable, printed.ErrTooMuch)
+	}
 	if ended() != nil || failure != nil && !errors.As(failure, &exited) {
 		return nil, errors.Join(ErrUnreachable, ended(), failure)
 	}
