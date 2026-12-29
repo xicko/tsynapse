@@ -17,10 +17,12 @@ const ofAllLint =
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
 const withTexts = /^(apps\/mobile|packages\/ui)\/src\/(?!.+\.test\.).+\.(po|ts|tsx)$/;
-const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
+const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile|tools\/golangci-lint\.(mod|sum))$/;
 const ofServerLibraries = /^server\/go\.(mod|sum)$/;
 const ofServerModules = /^server\/((monterey\/)?go\.(mod|sum)|Makefile)$/;
-const ofServerQueries = /^server\/(sqlc\.yaml|Makefile|.+\.sql|.+\/store\/.+)$/;
+const ofServerQueries =
+  /^server\/(sqlc\.yaml|Makefile|tools\/sqlc\.(mod|sum)|.+\.sql|.+\/store\/.+)$/;
+const ofWorkflows = /^(\.github\/|server\/tools\/actionlint\.)/;
 const ofPackages = /^pnpm-(lock|workspace)\.yaml$/;
 const wholeProgram = './cmd/tsyn';
 const translatedAnswers = './internal/wording';
@@ -171,7 +173,7 @@ function checkTheRest(files, root, base) {
     packages: matches(ofPackages) && {},
     shell: matches(shell) && {},
     powershell: matches(powerShell) && {},
-    workflows: touches('.github') && {},
+    workflows: matches(ofWorkflows) && {},
     desktop: touches('apps/desktop/src-tauri') && {},
     android: matches(/^apps\/mobile\/modules\/(lint\.gradle$|[^/]+\/android\/)/) && {},
   };

@@ -1,10 +1,9 @@
 export GOFLAGS := $(strip $(filter-out -trimpath,$(GOFLAGS)) -trimpath)
 
-SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+SQLC := go tool -modfile=tools/sqlc.mod sqlc
 TEST := go tool -modfile=tools/gotestsum.mod gotestsum --format standard-quiet
-LINTER := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
-LINT := go run $(LINTER)
-VULN := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
+LINT := go tool -modfile=tools/golangci-lint.mod golangci-lint
+VULN := go tool -modfile=tools/govulncheck.mod govulncheck
 
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
 
@@ -72,7 +71,7 @@ lint:
 
 lint-other-systems: export GOBIN := $(CURDIR)/bin
 lint-other-systems:
-	@go install $(LINTER)
+	@go install -modfile=tools/golangci-lint.mod tool
 	@here=$$(go list -f '{{if .IgnoredGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
 	for system in $(filter-out $(shell go env GOHOSTOS),linux darwin windows); do \
 		export GOOS=$$system CGO_ENABLED=0; \

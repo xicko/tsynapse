@@ -1,4 +1,3 @@
-const gitleaks = 'github.com/zricethezav/gitleaks/v8@v8.30.0';
 const bundles = { darwin: 'app', linux: 'deb' };
 
 export function plan({ base, platform }) {
@@ -63,7 +62,9 @@ export function plan({ base, platform }) {
       { name: 'workflows', commands: ['pnpm check:workflows'], needs: ['go'] },
       {
         name: 'secrets',
-        commands: [`go run ${gitleaks} git --log-opts=HEAD --redact --no-banner .`],
+        commands: [
+          'go -C server tool -modfile=tools/gitleaks.mod gitleaks git --log-opts=HEAD --redact --no-banner ..',
+        ],
         needs: ['go'],
       },
     ],

@@ -18,7 +18,7 @@
     "check:private": "node scripts/check-private.mjs",
     "check:scripts": "node --test \"scripts/**/*.test.mjs\" \"deploy/**/*.test.mjs\"",
     "check:shell": "node scripts/need.mjs go && node scripts/check-shell.mjs",
-    "check:workflows": "node scripts/need.mjs go && go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=",
+    "check:workflows": "node scripts/need.mjs go && go -C server tool -modfile=tools/actionlint.mod actionlint -shellcheck= -pyflakes=",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate": "node scripts/need.mjs make go && make -C server generate && pnpm --filter @tsynapse/api generate",

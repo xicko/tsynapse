@@ -206,6 +206,7 @@ test('shell, PowerShell and the workflows are inspected when they change', () =>
   assert.deepEqual(inspected('server/internal/programs/install.ps1'), ['powershell']);
   assert.deepEqual(inspected('scripts/check-powershell.mjs'), ['powershell']);
   assert.deepEqual(inspected('.github/workflows/apps.yml'), ['workflows']);
+  assert.deepEqual(inspected('server/tools/actionlint.mod'), ['workflows']);
   assert.deepEqual(inspected('docs/setup.md'), []);
 });
 
