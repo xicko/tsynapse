@@ -40,6 +40,7 @@ import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet'
 import { PullCommentSheet } from '@/features/agents/pulls/pull-comment-sheet';
 import { PublishSheet } from '@/features/agents/publish/publish-sheet';
 import { WhoAnswersSheet } from '@/features/agents/questions/who-answers-sheet';
+import { AgentNoteSheet } from '@/features/agents/instructions/agent-note-sheet';
 import { InstructionsSheet } from '@/features/agents/instructions/instructions-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { LetterSheet } from '@/features/agents/sessions/letters/letter-sheet';
@@ -104,6 +105,7 @@ export const sheets = {
   'project-name-sheet': ProjectNameSheet,
   'publish-sheet': PublishSheet,
   'pull-comment-sheet': PullCommentSheet,
+  'agent-note-sheet': AgentNoteSheet,
   'instructions-sheet': InstructionsSheet,
   'queued-message-sheet': QueuedMessageSheet,
   'quote-sheet': QuoteSheet,

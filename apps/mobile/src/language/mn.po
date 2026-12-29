@@ -4789,6 +4789,10 @@ msgstr "Claude Code болон Codex таны өөрийн компьютер д
 msgid "Claude Code finds your skills by itself."
 msgstr "Claude Code таны ур чадварыг өөрөө олдог."
 
+#: apps/mobile/src/features/agents/instructions/agent-notes.tsx
+msgid "Claude Code has noted nothing about this project."
+msgstr "Claude Code энэ төслийн талаар юу ч тэмдэглээгүй байна."
+
 #: apps/mobile/src/features/agents/instructions/instructions-screen.tsx
 msgid "Claude Code or Codex has to run there once."
 msgstr "Эхлээд тэнд Claude Code эсвэл Codex нэг удаа ажилласан байх ёстой."
@@ -6140,6 +6144,14 @@ msgstr "Хязгаарыг уншиж чадсангүй: {reason}."
 msgid "Could not read the limits: it did not say why."
 msgstr "Хязгаарыг уншиж чадсангүй: шалтгааныг хэлээгүй."
 
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
+msgid "Could not read the note"
+msgstr "Тэмдэглэлийг уншиж чадсангүй"
+
+#: apps/mobile/src/features/agents/instructions/agent-notes.tsx
+msgid "Could not read the notes"
+msgstr "Тэмдэглэлүүдийг уншиж чадсангүй"
+
 #: apps/mobile/src/features/devices/programs/programs-queries.ts
 msgid "Could not read the programs"
 msgstr "Програмуудыг уншиж чадсангүй"
@@ -6303,6 +6315,7 @@ msgstr "Үндсэн"
 msgid "Default model"
 msgstr "Үндсэн модель"
 
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/session-actions.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
@@ -6402,6 +6415,10 @@ msgstr "{pattern}-ийн дүрмийг устгах"
 #: apps/mobile/src/features/files/entry-text.ts
 msgid "Delete this file?"
 msgstr "Энэ файлыг устгах уу?"
+
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
+msgid "Delete this note?"
+msgstr "Энэ тэмдэглэлийг устгах уу?"
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "Delete this session?"
@@ -9350,6 +9367,10 @@ msgstr "Дараа"
 msgid "Later in this chat"
 msgstr "Энэ чатын дараагийн мессеж"
 
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
+msgid "Later sessions of Claude Code no longer know it. This cannot be undone."
+msgstr "Claude Code-ийн дараагийн session-ууд үүнийг мэдэхгүй болно. Үүнийг буцаах боломжгүй."
+
 #: apps/mobile/src/features/agents/queue/when-choice.tsx
 msgid "Later…"
 msgstr "Дараа…"
@@ -11499,6 +11520,7 @@ msgstr "Холбогдоогүй. Асахад нь мэдээллийг нь а
 msgid "not counted in time"
 msgstr "амжиж тоолоогүй"
 
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
 #: apps/mobile/src/features/clipboard/clip-queries.ts
 msgid "Not deleted"
 msgstr "Устгаж чадсангүй"
@@ -11749,6 +11771,14 @@ msgstr "{clockTime} үеэс хойш шинэчлэгдээгүй. Хаб ру�
 #: apps/mobile/src/features/agents/always/always-words.ts
 msgid "Not used yet"
 msgstr "Хараахан ашиглаагүй"
+
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
+msgid "Note"
+msgstr "Тэмдэглэл"
+
+#: apps/mobile/src/features/agents/instructions/agent-notes.tsx
+msgid "Notes of Claude Code"
+msgstr "Claude Code-ийн тэмдэглэл"
 
 #: apps/mobile/src/features/devices/agent-use.ts
 #: apps/mobile/src/features/security/noted-screen.tsx
@@ -13789,6 +13819,14 @@ msgstr "Хаб дээр хэр их сул зай байгааг шалгаж б
 #: apps/mobile/src/features/agents/instructions/instructions-screen.tsx
 msgid "Reading the instructions…"
 msgstr "Зааврыг уншиж байна…"
+
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
+msgid "Reading the note…"
+msgstr "Тэмдэглэлийг уншиж байна…"
+
+#: apps/mobile/src/features/agents/instructions/agent-notes.tsx
+msgid "Reading the notes…"
+msgstr "Тэмдэглэлүүдийг уншиж байна…"
 
 #: apps/mobile/src/features/services/services-screen.tsx
 msgid "Reading the services…"
@@ -17662,6 +17700,10 @@ msgstr "Дараа нь асууж болно."
 msgid "Then you can choose its agent and folder."
 msgstr "Дараа нь агент, фолдерыг нь сонгож болно."
 
+#: apps/mobile/src/features/agents/instructions/agent-notes.tsx
+msgid "There are more notes on the computer. These are the newest."
+msgstr "Компьютер дээр өөр тэмдэглэл бас бий. Эдгээр нь хамгийн сүүлийнх."
+
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "there is a problem"
 msgstr "Асуудал гарахад"
@@ -18119,6 +18161,10 @@ msgstr "Үүнд Magisk хэрэгтэй боловч энэ утсанд олд
 #: packages/ui/src/dates/parts/pick.ts
 msgid "This needs the hub. Try again when it is there"
 msgstr "Үүнд хаб хэрэгтэй. Холбогдсоны дараа дахин оролдоно уу"
+
+#: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
+msgid "This note is empty."
+msgstr "Энэ тэмдэглэл хоосон байна."
 
 #: apps/mobile/src/features/notifications/notification-details.tsx
 msgid "This notification has no text."

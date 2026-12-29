@@ -9,13 +9,16 @@ import { YStack } from 'tamagui';
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { NeedsUpdate } from '@/components/needs-update';
 import { columnStyle, spaceBelow } from '@/components/page-column';
+import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 
 import { whoIsOlder } from '../changes/change-queries';
 import { PageOfComputer } from '../computers/page-of-computer';
+import { agentKeys } from '../keys';
 import { folderName } from '../names';
 
+import { AgentNotes } from './agent-notes';
 import { InstructionCard } from './instruction-card';
 import { useInstructions, type InstructionsPlace } from './instruction-queries';
 import { openInstructions } from './instructions-sheet';
@@ -57,7 +60,13 @@ type LoadedProps = {
 };
 
 function Loaded({ computer, place, list, refetch }: LoadedProps) {
-  const { refreshing, refresh } = useManualRefresh(refetch);
+  const { queryClient } = useHub();
+  const { refreshing, refresh } = useManualRefresh(() =>
+    Promise.all([
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: agentKeys.notesOn(place.nodeId) }),
+    ]),
+  );
   const inFolder = list.items.filter(({ personal }) => !personal);
   const personal = list.items.filter((file) => file.personal);
   if (list.items.length === 0) {
@@ -82,6 +91,12 @@ function Loaded({ computer, place, list, refetch }: LoadedProps) {
           place={place}
           files={inFolder}
         />
+        {place.directory ? (
+          <AgentNotes
+            place={{ nodeId: place.nodeId, directory: place.directory }}
+            computer={computer}
+          />
+        ) : null}
         <Files label={t`In every folder on ${computer}`} place={place} files={personal} />
       </YStack>
     </ScrollView>

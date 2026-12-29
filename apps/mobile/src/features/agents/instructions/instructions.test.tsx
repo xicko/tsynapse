@@ -38,6 +38,7 @@ beforeEach(() => {
     missing('AGENTS.md'),
     file('CLAUDE.md', { personal: true, path: '/home/me/.claude/CLAUDE.md', text: 'Be brief.' }),
   ];
+  hub.answer('get', '/agent-notes', { items: [], complete: true });
   hub.answer('get', '/agent-instructions', () => ({ items }));
   hub.answer('put', '/agent-instructions', ({ body }) => {
     const { name, text } = body as { name: string; text: string };
@@ -145,7 +146,7 @@ test('another computer is not asked for the folder of the first one', async () =
   await screen.findByText('In the folder shop');
   fireEvent.press(screen.getByRole('radio', { name: 'desk' }));
   await waitFor(() =>
-    expect(hub.requests.at(-1)).toEqual(expect.objectContaining({ query: { nodeId: 'desk' } })),
+    expect(hub.requests).toContainEqual(expect.objectContaining({ query: { nodeId: 'desk' } })),
   );
   await waitFor(() => expect(app.getSearchParams()).toEqual({ computer: 'desk' }));
 });

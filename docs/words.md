@@ -16,6 +16,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | turn | turn, `run` | the work of an agent from one message until it waits for the next one |
 | request | `approval` | what an agent needs from you before it continues: a permission, an answer to a question, or the approval of a plan |
 | instructions | instructions | the files `CLAUDE.md` and `AGENTS.md`, which an agent reads when it starts |
+| note of Claude Code | agent note | what Claude Code wrote down for itself about a project. Its own documents call it auto memory |
 | project | project | the sessions that work in one repository or folder |
 | manager, worker | manager, crew | an agent that leads a project, and one that it started |
 | helper | subagent | an agent inside of a session, started by the agent itself |

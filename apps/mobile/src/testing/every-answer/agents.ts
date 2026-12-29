@@ -344,6 +344,16 @@ export const agentAnswers = {
       tokens: 120 + index * 15,
     })),
   },
+  '/agent-notes': {
+    complete: true,
+    items: listOf(7, (index) => ({
+      name: `note-${index}.md`,
+      title: `What was learned ${index}`,
+      about: words.trim(),
+      changedAt: at(-60 * index),
+    })),
+  },
+  '/agent-notes/{name}': { text: words.trim(), version: 'one' },
   '/agent-instructions': {
     items: [
       {
