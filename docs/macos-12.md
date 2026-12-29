@@ -12,7 +12,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 ## Checks that fail when something is too new
 
 | Check | Fails when |
-|---|---|
+| --- | --- |
 | `make -C server monterey-tidy` | `go.mod` changed and `monterey/go.mod` did not, or a new module needs a newer Go |
 | `make -C server monterey-vet` | the code or a test uses something that only the newer Go supports, for example an embedded field that is set by its short name |
 | `make -C server monterey-build` | the code does not build with Go 1.26, or the built `tsyn` requires a system newer than 12.0, for Intel or Apple silicon |
@@ -41,7 +41,7 @@ A Mac on macOS 12 gets no security updates from Apple either.
 ## Programs that tsyn calls on a Mac
 
 | Program | For | On macOS 12 |
-|---|---|---|
+| --- | --- | --- |
 | `/usr/bin/pmset -g batt` | the battery | same options and same text in Apple's source for macOS 12.5 (`PowerManagement-1303.140.2`) |
 | `/usr/sbin/ioreg -r -d -w -c` | the graphics card | not tried. Without an answer the graphics card is shown as not available |
 | `/usr/bin/id -P` | the login shell | same option and same fields in Apple's source for macOS 12.5 (`shell_cmds-240.100.15`) |

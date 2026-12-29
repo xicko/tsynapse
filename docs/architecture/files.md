@@ -27,15 +27,15 @@ The content is stored on the disk of the hub in `TSYN_FILES_DIR`, the metadata i
 
 ## To a computer
 
-| From                                                      | To                                     | How                                                                                  |
-| --------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
-| any app                                                   | an online computer that receives files | directly, otherwise through the hub                                                  |
-| any app                                                   | such a computer that is offline        | the hub stores the file for it                                                       |
-| a page opened over https                                  | a computer                             | through the hub, because a browser blocks requests of such a page to an http address |
-| a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that receives files   | directly, otherwise through the hub                                                  |
-| the desktop app                                           | such a phone                           | directly, otherwise through the hub                                                  |
-| any other app, and a page                                 | such a phone                           | through the hub, which wakes the phone                                               |
-| any device                                                | every device                           | through the hub, and each device downloads it manually                               |
+| From | To | How |
+| --- | --- | --- |
+| any app | an online computer that receives files | directly, otherwise through the hub |
+| any app | such a computer that is offline | the hub stores the file for it |
+| a page opened over https | a computer | through the hub, because a browser blocks requests of such a page to an http address |
+| a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that receives files | directly, otherwise through the hub |
+| the desktop app | such a phone | directly, otherwise through the hub |
+| any other app, and a page | such a phone | through the hub, which wakes the phone |
+| any device | every device | through the hub, and each device downloads it manually |
 
 **Direct transfer to a computer:** the hub sets up the connection. It tells the node who will send what, and gives the sender the address, an ID and two keys, one that authenticates the sender and one that authenticates the computer. The port of the computer is only open during the transfer. The content never passes through the hub.
 
@@ -82,12 +82,12 @@ The page passes the ID, the name, the size and the SHA-256 of a file to the app,
 
 The app asks each computer that is online. `node/filesearch` queries the existing index of the system on demand, and the hub stores neither queries nor names.
 
-| System                                  | Index                                   | Limitation                                                       |
-| --------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
-| macOS                                   | Spotlight, with `mdfind`                |                                                                  |
-| Windows                                 | Windows Search                          | folders that Windows does not index                              |
-| Linux                                   | `plocate` or `locate`                   | files that are newer than the index, which is updated once a day |
-| if these do not respond or find nothing | a scan of the home folder for 3 seconds | everything outside of it                                         |
+| System | Index | Limitation |
+| --- | --- | --- |
+| macOS | Spotlight, with `mdfind` | |
+| Windows | Windows Search | folders that Windows does not index |
+| Linux | `plocate` or `locate` | files that are newer than the index, which is updated once a day |
+| if these do not respond or find nothing | a scan of the home folder for 3 seconds | everything outside of it |
 
 **macOS must not show a permission dialog that nobody sees.** Without full disk access for `tsyn`, the node excludes the folders for which macOS would ask.
 
