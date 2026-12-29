@@ -13,6 +13,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/node/frontmatter"
 )
 
 const (
@@ -150,7 +152,7 @@ func look(path, id string) (skill Skill, isSkill bool) {
 }
 
 func (s *Skill) describe(content []byte) error {
-	front, err := readFrontMatter(content)
+	front, err := frontmatter.Read[frontMatter](content)
 	if err != nil {
 		return err
 	}

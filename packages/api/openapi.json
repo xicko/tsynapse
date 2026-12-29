@@ -2475,6 +2475,69 @@
         ],
         "type": "object"
       },
+      "AgentNote": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "What the note says about itself, as plain text",
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of its file",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title"
+        ],
+        "type": "object"
+      },
+      "AgentNoteList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when there are more notes than the computer lists",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "The last changed first",
+            "items": {
+              "$ref": "#/components/schemas/AgentNote"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "AgentNoteText": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "Markdown",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "version"
+        ],
+        "type": "object"
+      },
       "AgentOpenPullRequest": {
         "additionalProperties": false,
         "properties": {
@@ -16985,6 +17048,219 @@
           }
         },
         "summary": "Tell what agents did by themselves since the evening before",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-notes": {
+      "get": {
+        "operationId": "list-agent-notes",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A folder where agents may work. All folders of one repository have the same notes",
+            "explode": false,
+            "in": "query",
+            "name": "directory",
+            "required": true,
+            "schema": {
+              "description": "A folder where agents may work. All folders of one repository have the same notes",
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentNoteList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what Claude Code noted for itself about a project",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-notes/{name}": {
+      "delete": {
+        "operationId": "delete-agent-note",
+        "parameters": [
+          {
+            "description": "The name of its file",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The name of its file",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A folder where agents may work. All folders of one repository have the same notes",
+            "explode": false,
+            "in": "query",
+            "name": "directory",
+            "required": true,
+            "schema": {
+              "description": "A folder where agents may work. All folders of one repository have the same notes",
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The version that was read. The note is deleted only while it is still this one",
+            "explode": false,
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "The version that was read. The note is deleted only while it is still this one",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete one note of Claude Code, and its line in the index of the notes",
+        "tags": [
+          "agents"
+        ]
+      },
+      "get": {
+        "operationId": "read-agent-note",
+        "parameters": [
+          {
+            "description": "The name of its file",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The name of its file",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A folder where agents may work. All folders of one repository have the same notes",
+            "explode": false,
+            "in": "query",
+            "name": "directory",
+            "required": true,
+            "schema": {
+              "description": "A folder where agents may work. All folders of one repository have the same notes",
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentNoteText"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read one note of Claude Code",
         "tags": [
           "agents"
         ]

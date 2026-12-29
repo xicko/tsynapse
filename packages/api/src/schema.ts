@@ -639,6 +639,41 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-notes': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what Claude Code noted for itself about a project */
+    readonly get: operations['list-agent-notes'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-notes/{name}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read one note of Claude Code */
+    readonly get: operations['read-agent-note'];
+    readonly put?: never;
+    readonly post?: never;
+    /** Delete one note of Claude Code, and its line in the index of the notes */
+    readonly delete: operations['delete-agent-note'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-pages/{pageId}': {
     readonly parameters: {
       readonly query?: never;
@@ -5461,6 +5496,26 @@ export interface components {
        * @description The agents that are not done yet
        */
       readonly working: number;
+    };
+    readonly AgentNote: {
+      /** @description What the note says about itself, as plain text */
+      readonly about?: string;
+      /** Format: date-time */
+      readonly changedAt?: string;
+      /** @description The name of its file */
+      readonly name: string;
+      readonly title: string;
+    };
+    readonly AgentNoteList: {
+      /** @description False when there are more notes than the computer lists */
+      readonly complete: boolean;
+      /** @description The last changed first */
+      readonly items: readonly components['schemas']['AgentNote'][];
+    };
+    readonly AgentNoteText: {
+      /** @description Markdown */
+      readonly text: string;
+      readonly version: string;
     };
     readonly AgentOpenPullRequest: {
       /**
@@ -10691,6 +10746,9 @@ export type AgentMergeWhenReady = components['schemas']['AgentMergeWhenReady'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
+export type AgentNote = components['schemas']['AgentNote'];
+export type AgentNoteList = components['schemas']['AgentNoteList'];
+export type AgentNoteText = components['schemas']['AgentNoteText'];
 export type AgentOpenPullRequest = components['schemas']['AgentOpenPullRequest'];
 export type AgentOpinion = components['schemas']['AgentOpinion'];
 export type AgentOpinionChoice = components['schemas']['AgentOpinionChoice'];
@@ -12319,6 +12377,113 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentMorning'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-notes': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        /** @description A folder where agents may work. All folders of one repository have the same notes */
+        readonly directory: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentNoteList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'read-agent-note': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        /** @description A folder where agents may work. All folders of one repository have the same notes */
+        readonly directory: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        /** @description The name of its file */
+        readonly name: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentNoteText'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-agent-note': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        /** @description A folder where agents may work. All folders of one repository have the same notes */
+        readonly directory: string;
+        /** @description The version that was read. The note is deleted only while it is still this one */
+        readonly version: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        /** @description The name of its file */
+        readonly name: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

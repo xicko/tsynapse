@@ -219,6 +219,7 @@
   "Continue a conversation in a new session": "Яриаг шинэ session-д үргэлжлүүлэх",
   "Control of %s": "%s удирдлаа",
   "Copy the address in Bark again, and paste it in the settings of tsynapse on that device.": "Bark дотроос хаягийг дахин хуулж, тэр төхөөрөмжийн tsynapse-ийн тохиргоонд буулгана уу.",
+  "Delete a note of Claude Code": "Claude Code-ийн тэмдэглэл устгах",
   "Delete a session": "Session устгах",
   "Deleting files in Linux frees no space until its disk file is made smaller.": "Дискний файлыг нь багасгах хүртэл Linux дотор устгаад зай гарахгүй.",
   "Deny a request of an agent": "Агентын хүсэлтээс татгалзах",

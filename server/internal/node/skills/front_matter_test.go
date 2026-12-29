@@ -3,6 +3,8 @@ package skills
 import (
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/frontmatter"
 )
 
 func TestTheFrontMatterOfASkill(t *testing.T) {
@@ -27,12 +29,12 @@ func TestTheFrontMatterOfASkill(t *testing.T) {
 		"hooks":               {"description: a\nhooks:\n  Stop:\n    - hooks: []", frontMatter{About: "a", Hooks: true}},
 		"empty hooks":         {"description: a\nhooks: {}", frontMatter{About: "a"}},
 	} {
-		read, err := readFrontMatter([]byte("---\n" + example.written + "\n---\n\nname: other\n"))
+		read, err := frontmatter.Read[frontMatter]([]byte("---\n" + example.written + "\n---\n\nname: other\n"))
 		if err != nil || read != example.want {
 			t.Errorf("%s: %+v, %v", name, read, err)
 		}
 	}
-	if read, err := readFrontMatter([]byte("---\r\nname: tidy\r\ndescription: a\r\n---\r\n")); err != nil || read.Name != "tidy" {
+	if read, err := frontmatter.Read[frontMatter]([]byte("---\r\nname: tidy\r\ndescription: a\r\n---\r\n")); err != nil || read.Name != "tidy" {
 		t.Errorf("with the line ends of Windows: %+v, %v", read, err)
 	}
 }
@@ -52,7 +54,7 @@ func TestAFrontMatterThatCannotBeRead(t *testing.T) {
 		"broken":             "---\ndescription: \"a\n---\n",
 		"a bomb":             "---\n" + bomb + "description: *i\n---\n",
 	} {
-		if read, err := readFrontMatter([]byte(content)); err == nil {
+		if read, err := frontmatter.Read[frontMatter]([]byte(content)); err == nil {
 			t.Errorf("%s was read as %+v", name, read)
 		}
 	}

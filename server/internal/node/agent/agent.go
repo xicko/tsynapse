@@ -45,62 +45,62 @@ var (
 var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$`)
 
 type Executor struct {
-	logger              *slog.Logger
-	instance            string
-	stateDirectory      string
-	state               *os.Root
-	providers           []provider
-	locate              func(ctx context.Context, name string) (string, error)
-	timing              timing
-	hub                 *hubLink
-	live                *liveBoards
-	settings            config.Node
-	fetch               fetcher
-	carry               carrier
-	upload              uploader
-	pageShelves         func() []string
-	seals               nameSeals
-	sites               *sites.Keeper
-	attachments         *attachments
-	tracker             *tracker
-	worktrees           *worktrees
-	questions           *questionFolders
-	homeOf              func(provider string) (string, error)
-	gits                *answers[string]
-	beginPatience       time.Duration
-	options             *options
-	turnLimits          turnLimits
-	locateGit           func(ctx context.Context) (string, error)
-	gitHubs             *answers[string]
-	locateGitHub        func(ctx context.Context) (string, error)
-	versions            versions
-	logins              *answers[string]
-	models              *answers[offered]
-	offered             *answers[[]nodelink.AgentCommand]
-	listed              *fileLists
-	limits              *limitBoard
-	accounts            *accountBoard
-	repositories        *answers[nodelink.AgentFolders]
-	leftBehind          *leftoverBoard
-	unpushed            *answers[unfinished.Found]
-	pushing             sync.Mutex
-	chosen              map[string]string
-	skillPlaces         func() (skills.Places, error)
-	instructionsWritten sync.Mutex
-	cachePlaces         func() []leftovers.Cache
-	skillShelf          *skills.Shelf
-	skillSearch         *answers[skills.Found]
-	skillAbility        *answers[bool]
-	meter               *processes.Meter
-	tokens              *tokens.Book
-	library             *conversations.Library
-	simulated           *simulated.Phones
-	limit               *limitKeeper
-	queue               *heavy.Queue
-	queueProgram        string
-	requests            *filerequests.Requests
-	news                chan struct{}
-	answering           sync.Mutex
+	logger         *slog.Logger
+	instance       string
+	stateDirectory string
+	state          *os.Root
+	providers      []provider
+	locate         func(ctx context.Context, name string) (string, error)
+	timing         timing
+	hub            *hubLink
+	live           *liveBoards
+	settings       config.Node
+	fetch          fetcher
+	carry          carrier
+	upload         uploader
+	pageShelves    func() []string
+	seals          nameSeals
+	sites          *sites.Keeper
+	attachments    *attachments
+	tracker        *tracker
+	worktrees      *worktrees
+	questions      *questionFolders
+	homeOf         func(provider string) (string, error)
+	gits           *answers[string]
+	beginPatience  time.Duration
+	options        *options
+	turnLimits     turnLimits
+	locateGit      func(ctx context.Context) (string, error)
+	gitHubs        *answers[string]
+	locateGitHub   func(ctx context.Context) (string, error)
+	versions       versions
+	logins         *answers[string]
+	models         *answers[offered]
+	offered        *answers[[]nodelink.AgentCommand]
+	listed         *fileLists
+	limits         *limitBoard
+	accounts       *accountBoard
+	repositories   *answers[nodelink.AgentFolders]
+	leftBehind     *leftoverBoard
+	unpushed       *answers[unfinished.Found]
+	pushing        sync.Mutex
+	chosen         map[string]string
+	skillPlaces    func() (skills.Places, error)
+	textsWritten   sync.Mutex
+	cachePlaces    func() []leftovers.Cache
+	skillShelf     *skills.Shelf
+	skillSearch    *answers[skills.Found]
+	skillAbility   *answers[bool]
+	meter          *processes.Meter
+	tokens         *tokens.Book
+	library        *conversations.Library
+	simulated      *simulated.Phones
+	limit          *limitKeeper
+	queue          *heavy.Queue
+	queueProgram   string
+	requests       *filerequests.Requests
+	news           chan struct{}
+	answering      sync.Mutex
 
 	mutex    sync.Mutex
 	wanted   []string

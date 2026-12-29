@@ -26,6 +26,9 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentSkills:           e.skills,
 		nodelink.MethodAgentInstructions:     e.instructions,
 		nodelink.MethodAgentSaveInstructions: e.saveInstructions,
+		nodelink.MethodAgentNotes:            e.notes,
+		nodelink.MethodAgentNote:             e.note,
+		nodelink.MethodAgentDeleteNote:       e.deleteNote,
 		nodelink.MethodAgentLoad:             e.load,
 		nodelink.MethodAgentTokens:           e.countTokens,
 
