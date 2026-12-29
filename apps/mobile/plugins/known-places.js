@@ -13,16 +13,21 @@ const gradle = {
 };
 const jitPack = /^.*jitpack\.io.*\n/gm;
 const checksums = 'https://gradle.org/release-checksums/';
-const reactNativeAddsIt = 'react.includeJitpackRepository';
+const properties = {
+  'react.includeJitpackRepository': 'false',
+  'systemProp.org.gradle.internal.repository.max.tentatives': '8',
+  'systemProp.org.gradle.internal.repository.initial.backoff': '1000',
+};
 
 function withoutJitPack(change) {
   change.modResults.contents = change.modResults.contents.replaceAll(jitPack, '');
   return change;
 }
 
-function withoutThatOfReactNative(change) {
-  const others = change.modResults.filter(({ key }) => key !== reactNativeAddsIt);
-  change.modResults = [...others, { type: 'property', key: reactNativeAddsIt, value: 'false' }];
+function withProperties(change) {
+  const others = change.modResults.filter(({ key }) => !(key in properties));
+  const own = Object.entries(properties).map(([key, value]) => ({ type: 'property', key, value }));
+  change.modResults = [...others, ...own];
   return change;
 }
 
@@ -42,8 +47,5 @@ function fixGradle(change) {
 
 module.exports = (config) => {
   const changed = withProjectBuildGradle(config, withoutJitPack);
-  return withDangerousMod(withGradleProperties(changed, withoutThatOfReactNative), [
-    'android',
-    fixGradle,
-  ]);
+  return withDangerousMod(withGradleProperties(changed, withProperties), ['android', fixGradle]);
 };

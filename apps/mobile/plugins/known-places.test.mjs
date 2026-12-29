@@ -46,9 +46,28 @@ test('no library comes from JitPack, where anybody can publish', async () => {
     modRequest: { modName: 'gradleProperties', platformProjectRoot: '/', projectRoot: '/' },
     modResults: [{ type: 'property', key: 'react.includeJitpackRepository', value: 'true' }],
   });
-  assert.deepEqual(properties.modResults, [
-    { type: 'property', key: 'react.includeJitpackRepository', value: 'false' },
-  ]);
+  assert.deepEqual(properties.modResults[0], {
+    type: 'property',
+    key: 'react.includeJitpackRepository',
+    value: 'false',
+  });
+});
+
+test('a place that has too many requests is asked again for two minutes', async () => {
+  const { modResults } = await config.mods.android.gradleProperties({
+    ...config,
+    modRequest: { modName: 'gradleProperties', platformProjectRoot: '/', projectRoot: '/' },
+    modResults: [],
+  });
+  const valueOf = (name) => Number(modResults.find(({ key }) => key.endsWith(name)).value);
+  const pauses = Array.from(
+    { length: valueOf('.max.tentatives') - 1 },
+    (_, number) => valueOf('.initial.backoff') * 2 ** number,
+  );
+  assert.equal(
+    pauses.reduce((sum, pause) => sum + pause),
+    127_000,
+  );
 });
 
 test('Gradle gets its checksum once, also after a second run', async (t) => {
