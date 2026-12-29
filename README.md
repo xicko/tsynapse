@@ -43,59 +43,17 @@ self-hosted, made for one person.
 
 ---
 
-## features
+## what it's good for
 
-**devices**
+- **leave your desk, not your work.** start [claude code](https://code.claude.com) or [codex](https://openai.com/codex/) on your own computer and walk away. your phone shows what it's doing and asks when it needs you.
+- **put every computer to work.** give one agent a big job, and it can split it between agents on all your computers. you only talk to one.
+- **stop hunting for the phone with the sim.** login codes and notifications from your android phones show up on the device in your hand. copy the code, dismiss it once, and it's gone everywhere.
+- **fix it from the couch.** open a real terminal on any computer from your phone. close the app, come back later, and it's still running.
+- **get a file across in seconds.** no cable, no cloud, no messaging yourself. big ones pick up where they stopped.
+- **use the phone in the drawer.** see and control an android phone from any screen, or let an agent test your app on it.
+- **let things happen by themselves.** wake the pc when you get home, run a prompt at night, get told when a server goes quiet.
 
-- see what's online, battery levels, and whether a device is at home.
-- wake, sleep, restart, shut down or lock a computer (macs only wake, sleep and lock).
-- get told about a full disk, a power cut or a computer that went quiet.
-
-**coding agents**
-
-- run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers, with your own subscription.
-- follow the work live, approve commands and review the diff from your phone.
-- message an agent while its computer is off. it gets the message when it's back.
-- schedule a prompt for the night, set a goal, or hand the task to the other agent when a usage limit hits.
-- ask for a fingerprint before dangerous commands like `sudo` or `rm -rf ~`.
-- one agent in one chat is the default. for bigger work, it can manage others across your computers.
-
-**notifications**
-
-- your android and windows notifications on every device. dismiss one, and it's gone everywhere.
-- login codes get a copy button. android 15+ needs one command for that, the app shows it.
-- reply to a chat from another device.
-- block an app, one kind of its notifications, or a word.
-
-**files**
-
-- send from the share sheet, the app or a script. it goes straight to the other computer when both are online.
-- transfers resume after a lost connection or a restart.
-- sync folders between computers, built on [syncthing](https://syncthing.net). replaced files are kept for 30 days.
-
-**terminals**
-
-- a real shell on any computer, from your phone or browser.
-- it runs in tmux on macOS and linux, so it's still there after a lost connection.
-- get a message when a long command is done.
-
-**android control**
-
-- see and control the screen over `adb`, no root needed.
-- unlock it, open apps or run `adb` commands.
-- let an agent install and try your android app on a spare phone.
-
-**automation**
-
-- rules: "when this happens, do that". for example, wake the pc when your phone gets home.
-- reminders, health checks and commands on a schedule.
-- nfc tags that start a rule, a command or an agent.
-
-**and the basics**
-
-- a shared clipboard with pinned texts, and a chat between your devices.
-- nightly backups, with a copy on another computer if you want.
-- updates signed with your own key.
+also in there: a shared clipboard, folder sync, device chat, reminders, nightly backups and signed updates.
 
 ---
 
