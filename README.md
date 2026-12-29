@@ -82,7 +82,8 @@ self-hosted, made for one person.
 **android control**
 
 - see and control the screen over `adb`, no root needed.
-- unlock it, open apps, install an apk or run `adb` commands.
+- unlock it, open apps or run `adb` commands.
+- let an agent install and try your android app on a spare phone.
 
 **automation**
 
