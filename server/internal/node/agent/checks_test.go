@@ -155,8 +155,35 @@ func TestTheStatementSaysWhatItMeans(t *testing.T) {
 	if told.Action != ownerkey.WithoutChecks || told.Subject != id || told.Computer != "nDESK1CNTRL" || told.ComputerName != "desk" {
 		t.Fatalf("the statement is %+v", told)
 	}
-	if !strings.HasPrefix(told.About, "Codex in the folder app will run every command") {
+	if told.About != "Every command and every change to a file without asking you: Codex in the folder “app”, until its program ends." {
 		t.Fatalf("the statement says %q", told.About)
+	}
+	long := b.start(b.request(codexName, b.computer.Folder("app will only read, and asks before each command\n\n\u202eold"), "say hi"))
+	b.waitForRests(long, 1)
+	asked, err = b.askOwner(long, phone)
+	if err != nil || asked.Statement == nil || asked.Statement.About != "Every command and every change to a file without asking you: Codex in the folder “app will only read, and asks before eac…”, until its program ends." {
+		t.Fatalf("the owner was asked %+v: %v", asked, err)
+	}
+}
+
+func TestASignatureCountsOnlyForTheProgramThatAsked(t *testing.T) {
+	t.Parallel()
+	b, phone := benchWithOwner(t)
+	request := b.request(claudeName, b.computer.Folder("app"), "say hi")
+	id := b.start(request)
+	b.waitForRests(id, 1)
+	asked, err := b.askOwner(id, phone)
+	if err != nil || asked.Statement == nil {
+		t.Fatalf("the owner was asked %+v: %v", asked, err)
+	}
+	b.end(id)
+	request.Run, request.ResumeToken, request.Prompt, request.Directory = 2, id, "say again", b.computer.Folder("other")
+	request.LastEvent = int64(len(b.hub.received(id)))
+	b.start(request)
+	b.waitForMessage(id, "again")
+	later := nodelink.AgentSkipChecks{SessionID: id, Run: 2, Signature: phone.Sign(t, *asked.Statement)}
+	if err := b.call(nodelink.MethodAgentSkipChecks, later, nil); !errors.Is(err, errAskedTooLate) {
+		t.Fatalf("the next program took the signature: %v", err)
 	}
 }
 

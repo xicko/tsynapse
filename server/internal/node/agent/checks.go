@@ -16,6 +16,8 @@ import (
 )
 
 const (
+	shownFolder = 40
+
 	skipsChecksDetail = "may do everything without asking now, as you allowed with your fingerprint"
 	skippedDetail     = "allowed by this computer, because this session may do everything"
 	checksAgainDetail = "goes by its approval policy again"
@@ -36,7 +38,6 @@ var (
 type ownerConsent struct {
 	place func() (ownerkey.Place, error)
 	self  func(ctx context.Context) (id, name string, err error)
-	asker ownerkey.Asker
 }
 
 func (c *ownerConsent) keys() ([]ownerkey.PublicKey, error) {
@@ -76,8 +77,9 @@ func (e *Executor) askOwner(ctx context.Context, body json.RawMessage, _ *nodeli
 		e.logger.Warn("this computer does not know its own name", "error", err)
 		return nil, errNoComputerID
 	}
-	about := wording.Say("%s in the folder %s will run every command and change every file without asking you, until its program ends.", running.title, filepath.Base(running.directory))
-	asked := e.consent.asker.Ask(ownerkey.Statement{
+	folder := shorten.Line(visible(filepath.Base(running.directory)), shownFolder)
+	about := wording.Say("Every command and every change to a file without asking you: %s in the folder “%s”, until its program ends.", running.title, folder)
+	asked := running.owner.Ask(ownerkey.Statement{
 		Action: ownerkey.WithoutChecks, Subject: running.id, About: about.In(wording.Nearest(request.Language)), Computer: id, ComputerName: name,
 	})
 	return nodelink.AgentOwnerAsked{Statement: &asked}, nil
@@ -103,7 +105,7 @@ func (e *Executor) skipChecks(ctx context.Context, body json.RawMessage, _ *node
 	}
 	keys, err := e.consent.keys()
 	if err == nil {
-		err = e.consent.asker.Agreed(ownerkey.WithoutChecks, running.id, request.Signature, keys)
+		err = running.owner.Agreed(ownerkey.WithoutChecks, running.id, request.Signature, keys)
 	}
 	if err != nil {
 		e.logger.Warn("a session keeps its checks", "session", running.id, "error", err)
@@ -168,6 +170,9 @@ func (s *session) skipChecks(ctx context.Context) (event int64, err error) {
 	defer s.mutex.Unlock()
 	if s.ending != "" {
 		return 0, errNotRunning
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
 	}
 	s.skipsChecks = true
 	return s.add(nodelink.AgentEvent{Kind: "state", Detail: skipsChecksDetail}, true), nil

@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/ownerkey"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
@@ -114,6 +115,7 @@ type session struct {
 	repeats      map[string]string
 	planning     *atomic.Bool
 	skipsChecks  bool
+	owner        ownerkey.Asker
 	halted       string
 	haltTimer    *pausable
 	stopping     chan struct{}
