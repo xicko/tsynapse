@@ -104,6 +104,32 @@ describe('what is asked', () => {
   });
 });
 
+describe('on a computer', () => {
+  const refusal = 'only your phone or tablet can approve this';
+
+  test('the phone is asked again, and a no needs no phone', async () => {
+    hub.answer('get', '/approvers', {
+      mayApprove: false,
+      refusal,
+      because: 'phone',
+      items: [{ deviceId: 'phone', name: 'Pixel' }],
+    });
+    hub.fail('post', decisionPath, 403, { type: 'urn:tsynapse:needs-phone', detail: refusal });
+    const { approval } = ask({ repeatable: true });
+    await openApproval(approval);
+    expect(await screen.findByText('Your phone has to approve this: Pixel.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Allow for this session' })).toBeNull();
+
+    fireEvent.press(button('Ask the phone'));
+    expect(await screen.findByText('Sent. Open the message on Pixel.')).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow' }]);
+    expect(screen.queryByText('Your answer was not confirmed')).toBeNull();
+    expect(button('Send again')).toBeEnabled();
+    expect(button('Deny')).toBeEnabled();
+  });
+});
+
 describe('allowing', () => {
   test('works only after the end of the request was on the screen', async () => {
     const { approval } = ask();

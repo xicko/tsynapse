@@ -127,6 +127,7 @@ var titles = map[string]wording.Text{
 	"security.choose":                    wording.Say("Change what the Security page notes"),
 	"settings.agent_policies":            wording.Say("Change what agents may do"),
 	"settings.agents_read_notifications": wording.Say("Change whether agents read notifications"),
+	"settings.computers_approve":         wording.Say("Change whether computers may approve"),
 	"settings.sum_up_notifications":      wording.Say("Change whether an agent sums up notifications"),
 	"tag.tap":                            wording.Say("Tap an NFC tag"),
 	"terminal.close":                     wording.Say("Close a terminal"),

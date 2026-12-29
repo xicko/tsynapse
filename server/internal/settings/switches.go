@@ -12,9 +12,10 @@ import (
 const (
 	summariesAction = "settings.sum_up_notifications"
 	readingAction   = "settings.agents_read_notifications"
+	approvingAction = "settings.computers_approve"
 )
 
-func (s *Service) mayGiveTexts(ctx context.Context, action string, wanted *bool) error {
+func (s *Service) mayTurnOn(ctx context.Context, action string, wanted *bool) error {
 	if wanted == nil || !*wanted {
 		return nil
 	}

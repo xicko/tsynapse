@@ -5690,6 +5690,58 @@
         ],
         "type": "object"
       },
+      "Approver": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Approvers": {
+        "additionalProperties": false,
+        "properties": {
+          "because": {
+            "description": "Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone of this login used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices",
+            "enum": [
+              "phone",
+              "no-phone",
+              "setting",
+              "hub"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "description": "The phones and tablets of the caller that may approve, and the devices that TSYN_TRUST_FROM names",
+            "items": {
+              "$ref": "#/components/schemas/Approver"
+            },
+            "type": "array"
+          },
+          "mayApprove": {
+            "description": "Whether the calling device may approve what agents ask for, and what gives them or a computer more",
+            "type": "boolean"
+          },
+          "refusal": {
+            "description": "Why it may not",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mayApprove",
+          "because",
+          "items"
+        ],
+        "type": "object"
+      },
       "ArrivedGroup": {
         "additionalProperties": false,
         "properties": {
@@ -13724,6 +13776,10 @@
             "description": "What is copied on one device can be pasted on the others. The hub keeps it in memory for a day",
             "type": "boolean"
           },
+          "computersApprove": {
+            "description": "A computer may approve what agents ask for, and what gives them or a computer more, like a phone. Then an agent on that computer can approve it, too",
+            "type": "boolean"
+          },
           "morningAt": {
             "description": "When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never",
             "type": "string"
@@ -15132,6 +15188,10 @@
             "type": "boolean"
           },
           "clipboardShared": {
+            "type": "boolean"
+          },
+          "computersApprove": {
+            "description": "Only a phone or tablet that may approve can turn this on. Every device can turn it off",
             "type": "boolean"
           },
           "morningAt": {
@@ -22402,6 +22462,37 @@
         "summary": "Give the Android app of the hub to all phones, without waiting for the one that tries it",
         "tags": [
           "app-trials"
+        ]
+      }
+    },
+    "/approvers": {
+      "get": {
+        "operationId": "list-approvers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approvers"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tell whether the calling device may approve what agents ask for, and which devices may",
+        "tags": [
+          "nodes"
         ]
       }
     },

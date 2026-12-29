@@ -343,3 +343,27 @@ func TestOnlyAPersonChangesTheSettings(t *testing.T) {
 		t.Fatalf("a machine changed the settings to %+v", got)
 	}
 }
+
+func TestOnlyATrustedDeviceLetsComputersApprove(t *testing.T) {
+	t.Parallel()
+	service := New(coretest.New(databasetest.New(t)).Dependencies)
+	hand := &trustedHand{reason: "only a phone or tablet can allow this"}
+	service.UseGivers(hand)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, step := range []struct {
+		reason     string
+		on         bool
+		want       int
+		mayApprove bool
+	}{
+		{"only a phone or tablet can allow this", true, http.StatusForbidden, false},
+		{"", true, http.StatusOK, true},
+		{"only a phone or tablet can allow this", false, http.StatusOK, false},
+	} {
+		hand.reason = step.reason
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"computersApprove": step.on}).Code, step.want)
+		if current, err := service.Current(t.Context()); err != nil || current.ComputersApprove != step.mayApprove {
+			t.Fatalf("after %+v computers may approve: %t, %v", step, current.ComputersApprove, err)
+		}
+	}
+}

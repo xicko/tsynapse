@@ -90,6 +90,10 @@ type AndroidApps interface {
 	AndroidApp() (version string, versionCode int64)
 }
 
+type Approvers interface {
+	WhyNotApprover(ctx context.Context, caller identity.Caller) (string, error)
+}
+
 type Givers interface {
 	WhyNotGiver(ctx context.Context, caller identity.Caller) (string, error)
 }

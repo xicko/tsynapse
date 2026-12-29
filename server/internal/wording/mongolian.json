@@ -210,6 +210,7 @@
   "Change whether agents in terminals tell when they wait": "Терминал дахь агентууд хүлээж байгаагаа мэдэгдэхийг өөрчлөх",
   "Change whether agents read notifications": "Агентууд мэдэгдэл уншихыг өөрчлөх",
   "Change whether an agent sums up notifications": "Агент мэдэгдлүүдийг товчлохыг өөрчлөх",
+  "Change whether computers may approve": "Компьютер зөвшөөрч болох эсэхийг өөрчлөх",
   "Change who watches over the hub": "Хабыг хэн хянахыг өөрчлөх",
   "Changed from %s, so it is only listed now. Choose the message again under Security if you did not want this.": "%s дээрээс өөрчилсөн, одоо зөвхөн жагсаалтад орно. Хүсээгүй бол “Аюулгүй байдал” хэсэгт мессежийг дахин сонгоно уу.",
   "Chat": "Чат",

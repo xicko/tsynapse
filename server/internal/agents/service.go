@@ -90,6 +90,7 @@ type Service struct {
 	loads         core.AgentLoads
 	phones        core.TestPhones
 	givers        core.Givers
+	approvers     core.Approvers
 	trust         core.Trust
 	deviceTools   core.DeviceTools
 	weeks         core.AgentWeeks

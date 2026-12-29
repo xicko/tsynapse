@@ -5,6 +5,10 @@ import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { AskPhoneButton } from '@/features/approvers/ask-phone-button';
+import { PhoneNote } from '@/features/approvers/phone-note';
+import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
+
 import { openAlways } from '../always/always-sheet';
 import { whyItAsks } from '../always/always-words';
 import { MultilineField } from '../multiline-field';
@@ -65,6 +69,8 @@ export function DecisionBar({
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
   const { asks, always } = useAlways(approval, session, later !== undefined);
+  const approvers = useNeedsPhone();
+  const wasSent = asksPhone(error);
   const mayAllow = ready && blocked === undefined;
   const allow = () => {
     if (mayAllow) mutate({ decision: 'allow' });
@@ -88,7 +94,9 @@ export function DecisionBar({
           minH={scale.size[10]}
         />
       ) : null}
-      {(blocked ?? later) ? (
+      {approvers ? (
+        <PhoneNote approvers={approvers} wasSent={wasSent} />
+      ) : (blocked ?? later) ? (
         <Text fontSize="$2" color="$color">
           {blocked ?? later}
         </Text>
@@ -108,17 +116,26 @@ export function DecisionBar({
           </Button>
         }
         second={
-          <Button
-            key={mayAllow ? 'allow' : 'allow later'}
-            look="primary"
-            px="$2"
-            icon={Check}
-            disabled={isPending || !mayAllow}
-            busy={sending === 'allow'}
-            onPress={allow}
-          >
-            {t`Allow`}
-          </Button>
+          approvers ? (
+            <AskPhoneButton
+              wasSent={wasSent}
+              busy={sending === 'allow'}
+              disabled={isPending}
+              onPress={() => mutate({ decision: 'allow' })}
+            />
+          ) : (
+            <Button
+              key={mayAllow ? 'allow' : 'allow later'}
+              look="primary"
+              px="$2"
+              icon={Check}
+              disabled={isPending || !mayAllow}
+              busy={sending === 'allow'}
+              onPress={allow}
+            >
+              {t`Allow`}
+            </Button>
+          )
         }
       />
       <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
@@ -127,14 +144,16 @@ export function DecisionBar({
             {t`Deny with a reason…`}
           </Button>
         )}
-        <WiderAnswers
-          mayAllow={mayAllow}
-          isPending={isPending}
-          onSession={approval.repeatable ? allowForSession : undefined}
-          onAlways={always}
-        />
+        {approvers ? null : (
+          <WiderAnswers
+            mayAllow={mayAllow}
+            isPending={isPending}
+            onSession={approval.repeatable ? allowForSession : undefined}
+            onAlways={always}
+          />
+        )}
       </XStack>
-      {approval.repeatable ? (
+      {approval.repeatable && !approvers ? (
         <Note>{t`Exactly this command, in this folder and session, runs again without a question.`}</Note>
       ) : null}
       {asks ? <Note>{asks}</Note> : null}

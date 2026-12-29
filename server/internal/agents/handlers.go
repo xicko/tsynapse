@@ -317,6 +317,9 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if refusal := notGiverError(""); errors.As(err, &refusal) {
 		return nil, huma.Error403Forbidden(refusal.Error())
 	}
+	if refusal := notApproverError(""); errors.As(err, &refusal) {
+		return nil, needsPhone(refusal)
+	}
 	if err != nil {
 		return nil, problem(err)
 	}

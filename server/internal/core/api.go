@@ -61,6 +61,8 @@ func Problem(status int, kind, detail string) error {
 	return &huma.ErrorModel{Type: ProblemType(kind), Status: status, Title: http.StatusText(status), Detail: detail}
 }
 
+const NeedsPhone = "needs-phone"
+
 const ThisComputer = "this computer"
 
 func TooOld(computer, doWhat string) string {

@@ -53,6 +53,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
           afterwards={
             goesOutLater(asker) ?? afterwards[session.runningPolicy ?? session.approvalPolicy]
           }
+          actsAlone={['edit', 'auto'].includes(session.approvalPolicy)}
           suggestedChange={cut ? shorterPlan : ''}
         />
       }

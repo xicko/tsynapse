@@ -186,6 +186,10 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
+	if err := s.checkApprover(ctx, caller, approval, given); err != nil {
+		s.record(ctx, given.action(approval.Kind), approvalID.String(), core.Refused)
+		return approval, err
+	}
 	ctx = context.WithoutCancel(ctx)
 	given.deviceID, given.by, given.sender = caller.DeviceID, core.CallerName(ctx, s.devices, caller), caller
 	if len(given.always) > 0 {

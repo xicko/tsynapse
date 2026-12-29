@@ -13,6 +13,7 @@ export type SettingsChange = Pick<
   | 'clipboardPictures'
   | 'clipboardPicturesByThemselves'
   | 'clipboardShared'
+  | 'computersApprove'
   | 'morningAt'
   | 'quietWhileInUse'
   | 'ringsOnPhoneInUse'

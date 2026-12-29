@@ -80,14 +80,18 @@ func (s *Service) pushReminder(ctx context.Context, session store.AgentSession, 
 
 func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, inWords func(asked store.AgentApproval, computer wording.Text) wording.Text) {
 	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
-		return core.Message{
-			Body:   inWords(asked, computer),
-			Key:    approvalKey(asked),
-			Urgent: true,
-			EndsAt: asked.ExpiresAt,
-			Data:   map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
-		}
+		return waitingMessage(asked, inWords(asked, computer))
 	})
+}
+
+func waitingMessage(asked store.AgentApproval, body wording.Text) core.Message {
+	return core.Message{
+		Body:   body,
+		Key:    approvalKey(asked),
+		Urgent: true,
+		EndsAt: asked.ExpiresAt,
+		Data:   map[string]string{"sessionId": asked.SessionID.String(), "approvalId": asked.ID.String()},
+	}
 }
 
 func asks(asked store.AgentApproval, computer wording.Text) wording.Text {
@@ -240,9 +244,12 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 	if firstRefusal {
 		s.logger.Warn("a computer causes too many push messages, some are left out", "node", session.NodeID, "urgent", message.Urgent)
 	}
-	if !allowed {
-		return
+	if allowed {
+		s.deliverPush(ctx, session, message)
 	}
+}
+
+func (s *Service) deliverPush(ctx context.Context, session store.AgentSession, message core.Message) {
 	message.Title = wording.AsIs(shorten.Line(s.pushTitle(ctx, session), pushLimit))
 	message.Category = core.CategoryAgents
 	if err := s.push.Send(ctx, message); err != nil {

@@ -95,6 +95,9 @@ func (s *Service) sync(ctx context.Context) error {
 	if err := s.keep(ctx, observed); err != nil {
 		return err
 	}
+	if err := s.queries.MarkDevicesUsingHub(ctx, s.heard.all()); err != nil && ctx.Err() == nil {
+		s.dependencies.Logger.Error("note which devices use the hub", "error", err)
+	}
 	if err := s.noteUnusual(ctx); err != nil && ctx.Err() == nil {
 		s.dependencies.Logger.Error("look for new devices and names that moved", "error", err)
 	}

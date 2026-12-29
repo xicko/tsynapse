@@ -10,7 +10,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures, agents_suggest_messages, clipboard_pictures_by_themselves FROM settings
+SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures, agents_suggest_messages, clipboard_pictures_by_themselves, computers_approve FROM settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
@@ -37,6 +37,7 @@ func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 		&i.ClipboardPictures,
 		&i.AgentsSuggestMessages,
 		&i.ClipboardPicturesByThemselves,
+		&i.ComputersApprove,
 	)
 	return i, err
 }
@@ -59,10 +60,11 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     sum_up_notifications = coalesce($14, sum_up_notifications),
     agents_read_notifications = coalesce($15, agents_read_notifications),
     remove_done_worktrees = coalesce($16, remove_done_worktrees),
-    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($17::jsonb, '{}')),
-    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($18::jsonb, '{}')),
+    computers_approve = coalesce($17, computers_approve),
+    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($18::jsonb, '{}')),
+    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($19::jsonb, '{}')),
     updated_at = now()
-RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures, agents_suggest_messages, clipboard_pictures_by_themselves
+RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures, agents_suggest_messages, clipboard_pictures_by_themselves, computers_approve
 `
 
 type UpdateSettingsParams struct {
@@ -82,6 +84,7 @@ type UpdateSettingsParams struct {
 	SumUpNotifications            *bool
 	AgentsReadNotifications       *bool
 	RemoveDoneWorktrees           *bool
+	ComputersApprove              *bool
 	AgentPolicies                 []byte
 	AgentPolicyExceptions         []byte
 }
@@ -104,6 +107,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.SumUpNotifications,
 		arg.AgentsReadNotifications,
 		arg.RemoveDoneWorktrees,
+		arg.ComputersApprove,
 		arg.AgentPolicies,
 		arg.AgentPolicyExceptions,
 	)
@@ -129,6 +133,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.ClipboardPictures,
 		&i.AgentsSuggestMessages,
 		&i.ClipboardPicturesByThemselves,
+		&i.ComputersApprove,
 	)
 	return i, err
 }

@@ -40,6 +40,8 @@ type bench struct {
 	clock   *handClock
 	node    *scriptedNode
 
+	approvers approving
+
 	patience   int64
 	repeatable bool
 }
@@ -156,6 +158,7 @@ func (n answeringNodes) Call(ctx context.Context, nodeID, method string, paramet
 func (b *bench) serve() {
 	b.t.Helper()
 	b.service = New(b.fixture.Dependencies)
+	b.service.UseApprovers(&b.approvers)
 	for _, nodeID := range []string{workshop, attic} {
 		b.service.compared.Store(nodeID, b.clock.read())
 	}

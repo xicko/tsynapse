@@ -1849,6 +1849,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/approvers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Tell whether the calling device may approve what agents ask for, and which devices may */
+    readonly get: operations['list-approvers'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/audit-entries': {
     readonly parameters: {
       readonly query?: never;
@@ -7182,6 +7199,23 @@ export interface components {
       /** @description The name of the phone that tries the version first */
       readonly triedBy?: string;
     };
+    readonly Approver: {
+      readonly deviceId: string;
+      readonly name: string;
+    };
+    readonly Approvers: {
+      /**
+       * @description Why computers may approve or may not. phone: only phones and tablets may. no-phone: no phone of this login used the hub yet, so computers may. setting: the owner let computers approve. hub: TSYN_TRUST_FROM on the hub chooses the devices
+       * @enum {string}
+       */
+      readonly because: 'phone' | 'no-phone' | 'setting' | 'hub';
+      /** @description The phones and tablets of the caller that may approve, and the devices that TSYN_TRUST_FROM names */
+      readonly items: readonly components['schemas']['Approver'][];
+      /** @description Whether the calling device may approve what agents ask for, and what gives them or a computer more */
+      readonly mayApprove: boolean;
+      /** @description Why it may not */
+      readonly refusal?: string;
+    };
     readonly ArrivedGroup: {
       /**
        * Format: int64
@@ -10358,6 +10392,8 @@ export interface components {
       readonly clipboardPicturesByThemselves?: boolean;
       /** @description What is copied on one device can be pasted on the others. The hub keeps it in memory for a day */
       readonly clipboardShared?: boolean;
+      /** @description A computer may approve what agents ask for, and what gives them or a computer more, like a phone. Then an agent on that computer can approve it, too */
+      readonly computersApprove?: boolean;
       /** @description When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never */
       readonly morningAt?: string;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
@@ -10879,6 +10915,8 @@ export interface components {
       readonly clipboardPictures?: boolean;
       readonly clipboardPicturesByThemselves?: boolean;
       readonly clipboardShared?: boolean;
+      /** @description Only a phone or tablet that may approve can turn this on. Every device can turn it off */
+      readonly computersApprove?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
       readonly removeDoneWorktrees?: boolean;
@@ -11251,6 +11289,8 @@ export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
 export type AppRun = components['schemas']['AppRun'];
 export type AppTrial = components['schemas']['AppTrial'];
 export type AppTurn = components['schemas']['AppTurn'];
+export type Approver = components['schemas']['Approver'];
+export type Approvers = components['schemas']['Approvers'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AskOpinionInputBody = components['schemas']['AskOpinionInputBody'];
 export type AskOwnerInputBody = components['schemas']['AskOwnerInputBody'];
@@ -15795,6 +15835,35 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-approvers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Approvers'];
+        };
       };
       /** @description Error */
       readonly default: {

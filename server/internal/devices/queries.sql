@@ -171,6 +171,9 @@ SET synced_at = @synced_at,
     last_seen_at = CASE WHEN online THEN @synced_at ELSE last_seen_at END
 WHERE removed_at IS NULL;
 
+-- name: MarkDevicesUsingHub :exec
+UPDATE devices SET uses_hub = true WHERE id = ANY(@ids::text[]) AND NOT uses_hub;
+
 -- name: LockDevice :execrows
 SELECT id FROM devices WHERE id = @id AND removed_at IS NULL FOR NO KEY UPDATE;
 

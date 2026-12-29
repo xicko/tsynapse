@@ -2,6 +2,7 @@ import type { HubEvent } from '@tsynapse/api';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { agentKeys } from '@/features/agents/keys';
+import { approverKeys } from '@/features/approvers/keys';
 import { clipKeys } from '@/features/clipboard/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
@@ -69,7 +70,7 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
         agentKeys.deviceNames,
       ];
     case 'devices.synced':
-      return [deviceKeys.list, deviceKeys.details];
+      return [deviceKeys.list, deviceKeys.details, approverKeys.all];
     case 'node.updated':
       return [
         nodeKeys.list,
@@ -107,6 +108,7 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
     case 'settings.updated':
       return [
         settingsKeys.current,
+        approverKeys.all,
         settingsKeys.lookout,
         agentKeys.handOvers,
         agentKeys.skills,
@@ -159,7 +161,7 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
     case 'agent.limits.updated':
       return [agentKeys.loadLimits, agentKeys.load, agentKeys.questionChoices];
     case 'test-phones.updated':
-      return [testPhoneKeys.list];
+      return [testPhoneKeys.list, approverKeys.all];
     case 'app-trial.updated':
       return [hubStatusKeys.appTrial];
     case 'tags.updated':

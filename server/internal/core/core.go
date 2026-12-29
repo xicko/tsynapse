@@ -135,6 +135,7 @@ type Device struct {
 	ADBPairs      bool
 	AppVersion    string
 	HeardAt       time.Time
+	UsesHub       bool
 	ReceivesFiles bool
 
 	ReceivesCopies  bool
@@ -262,6 +263,7 @@ type SettingsValues struct {
 
 	RingsOnPhoneInUse   bool
 	RemoveDoneWorktrees bool
+	ComputersApprove    bool
 
 	AgentsSuggestMessages bool
 

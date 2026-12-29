@@ -2963,6 +2963,10 @@ msgstr "Агентууд дэлгэцийг бүх мэдэгдэлтэй нь �
 msgid "Agents that wait"
 msgstr "Хүлээж буй агентууд"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Agents there could approve themselves"
+msgstr "Тэндхийн агент өөрөө зөвшөөрч чадна"
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Agents work as you in the folders below"
 msgstr "Агентууд доорх фолдеруудад таны нэрээр ажиллана"
@@ -3841,6 +3845,10 @@ msgstr "Нөгөөгөөс нь асуух"
 #: apps/mobile/src/features/agents/opinions/ask-opinion-button.tsx
 msgid "Ask the other agent for a second opinion"
 msgstr "Нөгөөгөөс нь хоёр дахь санал асуух"
+
+#: apps/mobile/src/features/approvers/ask-phone-button.tsx
+msgid "Ask the phone"
+msgstr "Утаснаас асуух"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Asked by the agent to do"
@@ -5329,6 +5337,10 @@ msgstr "компьютерууд"
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "Computers"
 msgstr "Компьютерууд"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Computers may approve, too"
+msgstr "Компьютер бас зөвшөөрч болно"
 
 #: apps/mobile/src/features/services/wireless-adb/wireless-adb-section.tsx
 msgid "Computers of your tailnet can control this phone."
@@ -12838,6 +12850,10 @@ msgstr "Зөвхөн бүтэн цаг, жишээ нь 07:00"
 msgid "Only you may call it. Codex would call it by itself."
 msgstr "Зөвхөн та дуудаж болно. Гэтэл Codex үүнийг өөрөө дуудна."
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Only your phone approves what agents ask for: {names}."
+msgstr "Агентуудын хүсэлтийг зөвхөн таны утас зөвшөөрнө: {names}."
+
 #: apps/mobile/src/components/open-link.ts
 #: apps/mobile/src/features/agents/artifacts/save-to-files.ts
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
@@ -15234,6 +15250,10 @@ msgstr "Туршилтын мэдэгдэл илгээх"
 msgid "Send a test, last message {last}"
 msgstr "Туршилтын мэдэгдэл илгээх, сүүлийн мэдэгдэл {last}"
 
+#: apps/mobile/src/features/approvers/ask-phone-button.tsx
+msgid "Send again"
+msgstr "Дахин илгээх"
+
 #: apps/mobile/src/features/remote/command-field.tsx
 msgid "Send command"
 msgstr "Command илгээх"
@@ -15473,6 +15493,10 @@ msgstr "Ажиллах бүрдээ таны төхөөрөмжүүд рүү и�
 #: apps/mobile/src/features/notifications/sender-text.ts
 msgid "Sent, last one {time}"
 msgstr "Илгээдэг, сүүлийнх нь {time}"
+
+#: apps/mobile/src/features/approvers/phone-note.tsx
+msgid "Sent. Open the message on {phones}."
+msgstr "Илгээсэн. Мэдэгдлийг нээнэ үү: {phones}."
 
 #: packages/ui/src/dates/names.ts
 msgid "Sep"
@@ -18041,6 +18065,10 @@ msgstr "Энэ компьютер дээрх {providerName}-ийн тохирг�
 #: apps/mobile/src/features/terminals/watch/agent-watch-switch.tsx
 msgid "The settings of an agent there hold a mistake"
 msgstr "Тэнд нэг агентын тохиргоонд алдаа байна"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "The settings of the hub name the devices that approve."
+msgstr "Аль төхөөрөмж зөвшөөрөхийг хабын тохиргоо заасан."
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-words.ts
 msgid "The settings say that {program} continues."
@@ -21341,6 +21369,10 @@ msgstr "Таныг эзгүйд"
 msgid "Who answers"
 msgstr "Хэн хариулах"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Who approves"
+msgstr "Хэн зөвшөөрөх вэ"
+
 #: apps/mobile/src/features/security/security-screen.tsx
 msgid "Who did what"
 msgstr "Хэн юу хийсэн"
@@ -21858,6 +21890,10 @@ msgstr "Таны өөрчлөлт хэрэггүй болсон"
 msgid "Your command was replaced"
 msgstr "Таны command солигдлоо"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Your computers approve what agents ask for, until you open tsynapse on a phone."
+msgstr "Утсан дээр tsynapse-г нээх хүртэл агентуудын хүсэлтийг таны компьютерууд зөвшөөрнө."
+
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 msgid "your message"
 msgstr "таны мессеж"
@@ -21901,6 +21937,14 @@ msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер �
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"
 msgstr "Таны өөрийн өөрчлөлт ч буцаж магадгүй"
+
+#: apps/mobile/src/features/approvers/phone-note.tsx
+msgid "Your phone has to approve this: {phones}."
+msgstr "Үүнийг таны утас зөвшөөрөх ёстой: {phones}."
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Your phones and computers approve what agents ask for."
+msgstr "Агентуудын хүсэлтийг таны утас, компьютерууд зөвшөөрнө."
 
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 msgid "your question"

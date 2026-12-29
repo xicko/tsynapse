@@ -1,6 +1,8 @@
 package devices
 
 import (
+	"maps"
+	"slices"
 	"sync"
 	"time"
 )
@@ -23,6 +25,12 @@ func (h *heard) from(deviceID string) time.Time {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 	return h.last[deviceID]
+}
+
+func (h *heard) all() []string {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return slices.Collect(maps.Keys(h.last))
 }
 
 func (s *Service) Heard(deviceID string) {

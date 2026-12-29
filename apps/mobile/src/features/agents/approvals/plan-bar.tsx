@@ -5,6 +5,10 @@ import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { AskPhoneButton } from '@/features/approvers/ask-phone-button';
+import { PhoneNote } from '@/features/approvers/phone-note';
+import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
+
 import { MultilineField } from '../multiline-field';
 
 import { AnswerRow } from './answer-row';
@@ -18,6 +22,7 @@ type PlanBarProps = {
   readonly ready: boolean;
   readonly blocked: string | undefined;
   readonly afterwards: string;
+  readonly actsAlone: boolean;
   readonly suggestedChange: string;
 };
 
@@ -27,6 +32,7 @@ export function PlanBar({
   ready,
   blocked,
   afterwards,
+  actsAlone,
   suggestedChange,
 }: PlanBarProps) {
   const [change, setChange] = useState(suggestedChange);
@@ -42,6 +48,9 @@ export function PlanBar({
   const reject = () => {
     if (ready) mutate({ decision: 'deny' });
   };
+  const mayNot = useNeedsPhone();
+  const approvers = actsAlone ? mayNot : undefined;
+  const wasSent = asksPhone(error);
   const mayApprove = ready && blocked === undefined;
   const approve = () => {
     if (mayApprove) mutate({ decision: 'allow' });
@@ -61,6 +70,8 @@ export function PlanBar({
           maxLength={reasonLimit}
           minH={scale.size[10]}
         />
+      ) : approvers ? (
+        <PhoneNote approvers={approvers} wasSent={wasSent} />
       ) : (
         <Text fontSize="$2" color="$color">
           {blocked ?? afterwards}
@@ -85,6 +96,13 @@ export function PlanBar({
             >
               {t`Send`}
             </Button>
+          ) : approvers ? (
+            <AskPhoneButton
+              wasSent={wasSent}
+              busy={sending?.decision === 'allow'}
+              disabled={isPending}
+              onPress={() => mutate({ decision: 'allow' })}
+            />
           ) : (
             <Button
               key={mayApprove ? 'approve' : 'approve later'}

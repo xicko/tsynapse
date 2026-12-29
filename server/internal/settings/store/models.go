@@ -29,4 +29,5 @@ type Setting struct {
 	ClipboardPictures             bool
 	AgentsSuggestMessages         bool
 	ClipboardPicturesByThemselves bool
+	ComputersApprove              bool
 }

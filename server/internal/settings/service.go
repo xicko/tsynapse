@@ -71,6 +71,7 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,
 
 		RemoveDoneWorktrees: row.RemoveDoneWorktrees,
+		ComputersApprove:    row.ComputersApprove,
 
 		AgentsSuggestMessages: row.AgentsSuggestMessages,
 
@@ -104,6 +105,7 @@ func toSettings(row store.Setting) (Settings, error) {
 		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,
 
 		RemoveDoneWorktrees: row.RemoveDoneWorktrees,
+		ComputersApprove:    row.ComputersApprove,
 
 		AgentsSuggestMessages: row.AgentsSuggestMessages,
 

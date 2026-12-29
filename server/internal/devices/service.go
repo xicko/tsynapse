@@ -94,6 +94,7 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 	for _, row := range rows {
 		device := s.toCore(store.GetDeviceRow(row))
 		device.HeardAt = s.heard.from(device.ID)
+		device.UsesHub = row.Device.UsesHub || !device.HeardAt.IsZero()
 		devices = append(devices, device)
 	}
 	return devices, nil

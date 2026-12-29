@@ -16,6 +16,10 @@ const giversSetting = "TSYN_TRUST_FROM"
 
 var phoneSystems = []string{"android", "ios"}
 
+func isPhone(device core.Device) bool {
+	return slices.Contains(phoneSystems, strings.ToLower(device.OS))
+}
+
 type givers struct {
 	group      string
 	devices    []string
@@ -74,7 +78,7 @@ func (s *Service) whyNotPhone(ctx context.Context, deviceID string) (string, err
 	if err != nil {
 		return "", fmt.Errorf("find the device that wants to allow something: %w", err)
 	}
-	if !slices.Contains(phoneSystems, strings.ToLower(device.OS)) {
+	if !isPhone(device) {
 		return fmt.Sprintf("only a phone or tablet can allow this. %s on the hub changes that", giversSetting), nil
 	}
 	isNode, err := s.queries.HasLinked(ctx, deviceID)

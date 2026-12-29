@@ -1,0 +1,84 @@
+package nodes
+
+import (
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func (h *harness) approvers(caller identity.Caller) Approvers {
+	h.t.Helper()
+	known, err := h.service.approversFor(h.t.Context(), caller)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return known
+}
+
+func (h *harness) used(names ...identity.Caller) {
+	h.t.Helper()
+	for index, device := range h.fixture.Devices.Items {
+		h.fixture.Devices.Items[index].OwnerLogin = phone.Login
+		for _, name := range names {
+			if device.ID == name.DeviceID {
+				h.fixture.Devices.Items[index].UsesHub = true
+			}
+		}
+	}
+}
+
+func TestWhoMayApprove(t *testing.T) {
+	t.Parallel()
+	guest := identity.Caller{Login: "guest@example.com", DeviceID: server.DeviceID}
+	for name, test := range map[string]struct {
+		from    string
+		used    []identity.Caller
+		tests   testPhones
+		setting bool
+		caller  identity.Caller
+		because string
+		may     bool
+	}{
+		"a phone":                        {"", []identity.Caller{phone}, nil, false, phone, "phone", true},
+		"a computer":                     {"", []identity.Caller{phone}, nil, false, laptop, "phone", false},
+		"a computer before any phone":    {"", nil, nil, false, laptop, "no-phone", true},
+		"a computer of somebody else":    {"", []identity.Caller{phone}, nil, false, guest, "no-phone", true},
+		"a computer beside a test phone": {"", []identity.Caller{phone}, testPhones{phone.DeviceID}, false, laptop, "no-phone", true},
+		"a phone for tests":              {"", []identity.Caller{phone}, testPhones{phone.DeviceID}, false, phone, "phone", false},
+		"a phone for tests, by setting":  {"", []identity.Caller{phone}, testPhones{phone.DeviceID}, true, phone, "phone", false},
+		"a computer that the owner let":  {"", []identity.Caller{phone}, nil, true, laptop, "setting", true},
+		"a phone where nobody trusts":    {"none", []identity.Caller{phone}, nil, false, phone, "phone", true},
+		"a computer where nobody trusts": {"none", []identity.Caller{phone}, nil, false, laptop, "phone", false},
+		"a named computer":               {laptop.DeviceID, []identity.Caller{phone, laptop}, nil, false, laptop, "hub", true},
+		"a phone that is not named":      {laptop.DeviceID, []identity.Caller{phone, laptop}, nil, false, phone, "hub", false},
+		"any device":                     {"any", []identity.Caller{phone}, nil, false, laptop, "hub", true},
+		"a tagged machine":               {"any", []identity.Caller{phone}, nil, true, runner, "phone", false},
+		"a device that is new":           {"", []identity.Caller{phone}, nil, false, identity.Caller{Login: phone.Login, DeviceID: "nNEW6CNTRL"}, "phone", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newTrustHarness(t)
+			if err := h.fixture.Dependencies.Config.TrustFrom.UnmarshalText([]byte(test.from)); err != nil {
+				t.Fatal(err)
+			}
+			h.fixture.Settings.Values.ComputersApprove = test.setting
+			h.phones = test.tests
+			h.restart()
+			h.used(test.used...)
+			if got := h.approvers(test.caller); got.MayApprove != test.may || got.Because != test.because || (got.Refusal == "") != test.may {
+				t.Fatalf("the hub says %+v", got)
+			}
+		})
+	}
+}
+
+func TestAPhoneThatRunsANodeMayNotApprove(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	h.used(phone, tablet)
+	h.link(phone, nodelink.CapabilityBattery).unlink()
+	if got := h.approvers(phone); got.MayApprove || len(got.Items) != 1 || got.Items[0].DeviceID != tablet.DeviceID {
+		t.Fatalf("the hub says %+v", got)
+	}
+}

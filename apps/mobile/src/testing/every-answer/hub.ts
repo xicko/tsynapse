@@ -160,6 +160,7 @@ export const hubAnswers = {
     agentsGoOn: true,
     agentsReadNotifications: false,
     agentsSuggestMessages: true,
+    computersApprove: false,
     removeDoneWorktrees: true,
     sumUpNotifications: false,
     agentAnswerMinutes: 10,

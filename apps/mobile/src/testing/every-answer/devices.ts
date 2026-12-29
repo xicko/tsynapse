@@ -255,6 +255,11 @@ export const deviceAnswers = {
     ],
     uptimeSeconds: 260_000,
   },
+  '/approvers': {
+    mayApprove: true,
+    because: 'phone',
+    items: [{ deviceId: 'phone', name: 'phone' }],
+  },
   '/nodes': { items: nodes },
   '/nodes/{nodeId}/disk-history': {
     from: at(-10_080),

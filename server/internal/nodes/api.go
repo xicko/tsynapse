@@ -82,6 +82,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("follow-node", http.MethodPut, "/nodes/{nodeId}/updates", tag, "Choose whether a computer follows the hub to its version by itself", http.StatusNoContent), s.follow)
 	huma.Register(api, core.Operation("get-node-disk-history", http.MethodGet, "/nodes/{nodeId}/disk-history", tag, "Read how much room a computer had on its disks, for up to 7 days. Only for its owner", http.StatusOK), s.diskHistory)
 	huma.Register(api, core.Operation("prove-hub", http.MethodGet, hubproof.Path, tag, "Prove to a computer that this is still its hub, also on a new server", http.StatusOK), s.prove)
+	huma.Register(api, core.Operation("list-approvers", http.MethodGet, "/approvers", tag, "Tell whether the calling device may approve what agents ask for, and which devices may", http.StatusOK), s.listApprovers)
 	sockets.Get("/nodes/link", s.accept)
 }
 

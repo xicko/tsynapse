@@ -13,6 +13,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { daysOf, iconOf, whenText } from './event-facts';
+import { WhoApproves } from './who-approves';
 import { missesLogins, useSecurityEvents, useSecurityWatchers } from './security-queries';
 
 function EventRow({ event }: { readonly event: SecurityEvent }) {
@@ -33,7 +34,8 @@ function MoreRows() {
   const missesSome = query.data?.items.some((watcher) => missesLogins(watcher, get));
   useTellMissing(query, t`what each computer notices`);
   return (
-    <View pb="$5">
+    <View pb="$5" gap="$4">
+      <WhoApproves />
       <Group>
         <Row
           title={t`What is noted`}

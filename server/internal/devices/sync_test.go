@@ -309,3 +309,32 @@ func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {
 		t.Error("the recovery was not logged")
 	}
 }
+
+func TestTheHubRemembersWhoUsedIt(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	used := func(service *Service) map[string]bool {
+		t.Helper()
+		devices, err := service.List(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]bool{}
+		for _, device := range devices {
+			found[device.ID] = device.UsesHub
+		}
+		return found
+	}
+	bench.sync(phone(), server())
+	if got := used(bench.service); got[phoneID] || got[serverID] {
+		t.Fatalf("before any request: %v", got)
+	}
+	bench.service.Heard(phoneID)
+	if got := used(bench.service); !got[phoneID] || got[serverID] {
+		t.Fatalf("after a request of the phone: %v", got)
+	}
+	bench.sync(phone(), server())
+	if got := used(New(bench.Dependencies)); !got[phoneID] || got[serverID] {
+		t.Fatalf("after a restart: %v", got)
+	}
+}
