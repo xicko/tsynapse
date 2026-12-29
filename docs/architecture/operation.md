@@ -71,7 +71,7 @@ Data that tsynapse writes on a computer or a phone is deleted automatically, too
 | | Files given to an agent | until the output of the session or the session itself is deleted |
 | | Pictures pasted into a terminal | 24 hours |
 | | State of an agent in a terminal that waits or is done | until it continues, at most 7 days |
-| | Worktree of an agent | with its session. One with changes stays until it is [surely done](agents.md#what-changed) |
+| | Worktree of a session | with its session. One with changes stays until it is [surely done](agents.md#what-changed), and on Windows until somebody removes it |
 | | Record of a removed worktree | 30 days, so that it can be restored |
 | | Copies of the backups | the last 14 |
 | | Files that another computer deleted in a synced folder | 30 days |
@@ -81,6 +81,21 @@ Data that tsynapse writes on a computer or a phone is deleted automatically, too
 | | Drafts | 30 days |
 
 The computer that builds the releases keeps the two newest archives of each kind.
+
+Some things on a computer are large, and tsynapse does not delete them, or not always. They also stay after `tsyn uninstall`:
+
+| Kind | Where | Size | Who removes it | By hand |
+| --- | --- | --- | --- | --- |
+| Image of the [simulated phone](phone-control.md#test-phones-for-agents) | in Docker, on Linux, after somebody loaded it | 1.8 GB for each version | nobody, also when a new `tsyn` needs another version | `docker image rm $(docker image ls --quiet ghcr.io/aglose/apksim)` and `docker network rm tsynapse-phones`, while no simulated phone runs |
+| Worktree that an agent created itself with Git | where the agent put it. `git worktree list` in the repository shows it | the files of the project, and often some GB in `node_modules` or `target` | the node, when it is [surely done](agents.md#what-changed) and in a folder for agents. Never on Windows, or with `removeDoneWorktrees` turned off | on the page *Left by agents* see what is only there, then `git worktree remove <folder>`. Git refuses when a file is changed or new, but not because of a file that it ignores |
+| What Go compiled | `go env GOCACHE` | several GB, without a limit | Go, after 5 days without use | `go clean -cache` |
+| Modules that Go downloaded | `go env GOMODCACHE` | several GB | nobody | `go clean -modcache` |
+| Cache of Gradle | `~/.gradle/caches` | several GB | Gradle, 7 days after the last use, and after 30 days what it downloaded | `./gradlew --stop` in a project, then delete the folder |
+| Cache of Docker builds | in Docker. `docker system df` shows the size | several GB | Docker, after 60 days without use, or when the cache is above its limit | `docker builder prune --all` |
+| Crates that Cargo downloaded | `~/.cargo/registry` | about 1 GB | Cargo, after 3 months without use | delete the folder |
+| What Cargo compiled | `target` in each project | up to several GB for each worktree | nobody, except with its worktree | `cargo clean` in the project |
+
+The caches of Go, Gradle, Docker and Cargo belong to the whole computer and not only to the agents. Deleting one loses no work, but the next build takes longer and downloads again.
 
 ## Problems
 

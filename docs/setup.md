@@ -237,7 +237,7 @@ Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `
 
 ## Uninstall
 
-1. **On each computer,** run `~/.local/bin/tsyn uninstall`, as in [step 3](#3-a-computer). It does not delete copies of the backups, and prints their location. Uninstall the desktop app and the phone app like any other app.
+1. **On each computer,** run `~/.local/bin/tsyn uninstall`, as in [step 3](#3-a-computer). It does not delete copies of the backups, and prints their location. [What else can stay](architecture/operation.md#on-the-other-devices), such as the image of a simulated phone, has its command there. Uninstall the desktop app and the phone app like any other app.
 2. **On the computer of the hub,** run `~/tsynapse/hub.sh remove`. This removes the hub and keeps its data: `~/tsynapse/hub.sh start` starts it again.
 3. **To delete the data too,** run `~/tsynapse/hub.sh remove --with-data`. This also deletes the backups on that computer and cannot be undone, so you have to type the name of the computer to confirm.
 
