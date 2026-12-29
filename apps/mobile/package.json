@@ -100,7 +100,7 @@
     "react-native": "catalog:",
     "react-native-gesture-handler": "catalog:",
     "react-native-keyboard-controller": "catalog:",
-    "react-native-mmkv": "3.3.3",
+    "react-native-mmkv": "4.3.2",
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-native-screens": "~4.31.0",
