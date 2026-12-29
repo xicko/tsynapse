@@ -3,10 +3,13 @@
 package tools
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -190,5 +193,45 @@ func TestAllToolsWithANameAreFoundOnce(t *testing.T) {
 	asking := newFinder(home, "linux", noVariable, func(context.Context) []string { return []string{login} })
 	if found := asking.findAll(t.Context(), []string{"tsynapse-test-login-tool"}, nil); !slices.Equal(found, []string{last}) {
 		t.Fatalf("the login shell found %q", found)
+	}
+}
+
+func TestTheLogSaysOnceWhereAProgramWasLookedFor(t *testing.T) {
+	home, onPath := t.TempDir(), t.TempDir()
+	t.Setenv("PATH", strings.Join([]string{onPath, filepath.Join(home, "go/bin"), "relative", home + "-of-another"}, ":"))
+	var log bytes.Buffer
+	finder := newFinder(home, "darwin", noVariable, func(context.Context) []string { return []string{filepath.Join(home, ".nvm/bin"), onPath} })
+	wantFound(t, finder, tool, "")
+	finder.logger = slog.New(slog.NewTextHandler(&log, nil))
+	for range 2 {
+		wantFound(t, finder, tool, "")
+	}
+	want := "program=" + tool + ` folders="` + strings.Join([]string{
+		onPath, "~/go/bin", home + "-of-another",
+		"~/.local/bin", "~/bin", "~/.bun/bin", "~/.volta/bin", "~/.local/share/mise/shims", "~/.asdf/shims", "~/Library/Android/sdk/platform-tools",
+		"/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin", "~/.nvm/bin",
+	}, ", ")
+	if said := log.String(); strings.Count(said, want+`"`) != 1 || strings.Count(said, "\n") != 1 {
+		t.Fatalf("the log says %q, want once %q", said, want)
+	}
+	log.Reset()
+	for range 2 {
+		finder.findAll(t.Context(), []string{"tsynapse-no-such-tool"}, []string{filepath.Join(home, ".claude/local")})
+	}
+	if said := log.String(); !strings.Contains(said, ", ~/.claude/local\"") || strings.Count(said, "\n") != 1 {
+		t.Fatalf("the log says %q, want the folders of the installer too, once", said)
+	}
+}
+
+func TestTheLogNamesNoProgramThatSomebodyTyped(t *testing.T) {
+	var log bytes.Buffer
+	finder := newFinder(t.TempDir(), "linux", noVariable, func(context.Context) []string { return nil })
+	finder.logger = slog.New(slog.NewTextHandler(&log, nil))
+	if _, err := finder.locate(t.Context(), "tsynapse-no-such-tool"); err == nil || log.Len() != 0 {
+		t.Fatalf("locate() = %v, the log says %q", err, log.String())
+	}
+	wantFound(t, finder, filepath.Join(t.TempDir(), tool), "")
+	if log.Len() != 0 {
+		t.Fatalf("the log says %q about a full path", log.String())
 	}
 }

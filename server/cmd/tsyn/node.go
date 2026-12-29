@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
+	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/node/update"
 )
 
@@ -82,6 +83,7 @@ func (s nodeStart) linkLoggingTo(ctx context.Context, values map[string]string, 
 func (s nodeStart) link(ctx context.Context, settings config.Node, logger *slog.Logger) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
+	tools.LogTo(logger)
 	settings.StateDir = configFolder()
 	settings.Release = thisProgram.release
 	for _, name := range settings.UnknownCapabilities() {

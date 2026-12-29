@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,6 +31,8 @@ type finder struct {
 	asked     time.Time
 	folders   []string
 	fromLogin map[string]bool
+	logger    *slog.Logger
+	told      map[string]bool
 }
 
 var usual = sync.OnceValue(func() *finder {
@@ -41,11 +44,15 @@ var usual = sync.OnceValue(func() *finder {
 })
 
 func newFinder(home, system string, variable func(string) string, loginFolders func(context.Context) []string) *finder {
-	return &finder{home: home, system: system, variable: variable, loginFolders: loginFolders, fromLogin: map[string]bool{}}
+	return &finder{home: home, system: system, variable: variable, loginFolders: loginFolders, fromLogin: map[string]bool{}, told: map[string]bool{}}
 }
 
 func Find(ctx context.Context, name string) (string, error) {
 	return usual().find(ctx, name)
+}
+
+func FindTyped(ctx context.Context, name string) (string, error) {
+	return usual().locate(ctx, name)
 }
 
 func FindAll(ctx context.Context, names, more []string) []string {
@@ -57,6 +64,14 @@ func Folders() []string {
 }
 
 func (f *finder) find(ctx context.Context, name string) (string, error) {
+	path, err := f.locate(ctx, name)
+	if err != nil {
+		f.tellMissing(name, nil)
+	}
+	return path, err
+}
+
+func (f *finder) locate(ctx context.Context, name string) (string, error) {
 	if path, err := exec.LookPath(name); err == nil {
 		return path, nil
 	}
@@ -105,8 +120,13 @@ func (f *finder) findAll(ctx context.Context, names, more []string) []string {
 		if len(found) > 0 {
 			break
 		}
-		if path, err := f.find(ctx, name); err == nil {
+		if path, err := f.locate(ctx, name); err == nil {
 			found = append(found, path)
+		}
+	}
+	if len(found) == 0 {
+		for _, name := range names {
+			f.tellMissing(name, more)
 		}
 	}
 	return found

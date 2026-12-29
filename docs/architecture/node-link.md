@@ -19,7 +19,7 @@ The part of a method name before the dot is its **capability**. A node offers th
 
 **One node per computer.** Two nodes would close each other's link forever. The installed node wins, and the one of the desktop app waits and says so. Nodes of two user accounts cannot see each other's lock. The hub detects that they keep replacing each other's link, and reports it as a problem.
 
-**How tools are found:** a full path in the settings always wins, then the `PATH` of the node, well-known locations, and last the login shell of the user. For `claude` and `codex` the newest installed version is used. On Windows, npm installs a `.cmd` file. The node starts the program behind it instead of `cmd.exe`, because the arguments contain quotes. Claude Code is only asked for its login status from version 2.1.317 on: older versions could log the user out when such a short command ended.
+**How tools are found:** a full path in the settings always wins, then the `PATH` of the node, well-known locations, and last the login shell of the user. The log names the folders once for each program that is in none of them, but never a program that somebody typed in a terminal. For `claude` and `codex` the newest installed version is used. On Windows, npm installs a `.cmd` file. The node starts the program behind it instead of `cmd.exe`, because the arguments contain quotes. Claude Code is only asked for its login status from version 2.1.317 on: older versions could log the user out when such a short command ended.
 
 ## Staying awake
 

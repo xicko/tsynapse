@@ -71,7 +71,7 @@ func (e *Executor) prepareCommand(ctx context.Context, request nodelink.Terminal
 		}
 		name = filepath.Join(directory, name)
 	}
-	program, err := tools.Find(ctx, name)
+	program, err := tools.FindTyped(ctx, name)
 	if err != nil {
 		return launch{}, nodelink.Errorf(nodelink.CodeNotFound, "the program does not exist on this computer")
 	}

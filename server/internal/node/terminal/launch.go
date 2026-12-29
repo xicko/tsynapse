@@ -53,7 +53,7 @@ func (e *Executor) prepareShell(ctx context.Context, request nodelink.TerminalOp
 	}
 	if len(request.Command) > 0 {
 		plan.arguments = request.Command
-		plan.path, err = tools.Find(ctx, request.Command[0])
+		plan.path, err = tools.FindTyped(ctx, request.Command[0])
 		if err != nil {
 			return launch{}, nodelink.Errorf(nodelink.CodeNotFound, "the command does not exist on this computer")
 		}
