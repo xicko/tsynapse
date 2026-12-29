@@ -95,6 +95,7 @@ type session struct {
 	reason       string
 	interrupted  bool
 	limited      time.Time
+	awaited      time.Time
 	process      *process
 	crew         *crew.Desk
 	conversation conversation
@@ -189,6 +190,9 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	talk := provider.converse(settings, process.write)
 	s.mutex.Lock()
 	s.process, s.conversation = process, talk
+	if request.WaitsUntil != nil {
+		s.awaited = *request.WaitsUntil
+	}
 	s.mutex.Unlock()
 	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID, preface: prefaceFor(request, directory)})
 	relay.connect(talk)
@@ -390,6 +394,9 @@ func (s *session) resumeWith(token string) {
 func (s *session) working() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	if s.state == stateIdle {
+		s.awaited = time.Time{}
+	}
 	s.enter(stateWorking)
 }
 
@@ -406,7 +413,10 @@ func (s *session) enter(state string) {
 	s.state = state
 	s.noteTurn(state == stateWorking)
 	event := nodelink.AgentEvent{Kind: "state", State: state}
-	if state == stateIdle && !s.isHalting() && !s.limited.IsZero() {
+	if state == stateIdle {
+		s.staysLimited()
+	}
+	if state == stateIdle && !s.limited.IsZero() {
 		until := s.limited
 		event.Detail, event.WaitsUntil = limitDetail, &until
 		s.stopSkippingAtLimit()

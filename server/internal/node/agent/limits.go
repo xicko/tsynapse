@@ -61,6 +61,27 @@ func (s *session) rests(until time.Time) {
 	s.enter(stateIdle)
 }
 
+func (p prompt) leavesWork() bool {
+	wish, isGoal := p.goal()
+	return p.isCompaction() || isGoal && wish == ""
+}
+
+func (s *session) awaitsAfter(said prompt) {
+	if !said.leavesWork() || !s.awaited.After(time.Now()) {
+		s.awaited = time.Time{}
+	}
+}
+
+func (s *session) staysLimited() {
+	switch {
+	case s.isHalting():
+		s.limited = time.Time{}
+	case s.limited.IsZero():
+		s.limited = s.awaited
+	}
+	s.awaited = s.limited
+}
+
 func (s *session) goesOn() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

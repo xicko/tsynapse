@@ -158,6 +158,7 @@ func (s *session) hand(said prompt) error {
 	}
 	talk := s.conversation
 	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids(), MessageID: said.messageID, Said: &nodelink.AgentPromptPlace{ID: said.id, Begins: said.begins}}, true)
+	s.awaitsAfter(said)
 	s.enter(stateWorking)
 	s.mutex.Unlock()
 	return talk.send(said)

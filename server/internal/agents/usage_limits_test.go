@@ -91,6 +91,23 @@ func TestAnAgentGoesOnWhenTheUsageLimitIsReset(t *testing.T) {
 	}
 }
 
+func TestAMessageToAGoneProgramTellsOfTheWait(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.node.sendErr = nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+	id, resets := b.work(), b.reset()
+	b.deliver(id, limited(4, stateIdle, resets))
+	b.say(b.phone, id, "message-1", "/goal", http.StatusAccepted)
+	if again := b.wantStarts(2); again.Prompt != "/goal" || again.WaitsUntil == nil || !again.WaitsUntil.Equal(resets) {
+		t.Fatalf("the agent went on with %+v", again)
+	}
+	waits := limited(6, stateIdle, resets)
+	waits.Run = 2
+	b.deliver(id, state(5, 2, stateWorking), waits)
+	b.wantWait(id, stateIdle, resets)
+	b.wantPushed(waitsFor3Hours)
+}
+
 func TestSeveralAgentsWithOneLimitArePushedOnce(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

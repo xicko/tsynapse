@@ -4305,6 +4305,10 @@
           "suggests": {
             "type": "boolean"
           },
+          "waitsUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
           "worktree": {
             "$ref": "#/components/schemas/AgentWorktreeWish"
           }

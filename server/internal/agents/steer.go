@@ -44,6 +44,7 @@ type request struct {
 	planning    bool
 	worktree    *nodelink.AgentWorktreeWish
 	runID       *uuid.UUID
+	waitsUntil  *time.Time
 	fork        *nodelink.AgentFork
 	settles     *settledTodo
 	question    bool
@@ -247,6 +248,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
 		MessageID:      asked.messageID,
 		GoOn:           s.agentsGoOn(ctx) && session.OpinionOf == nil,
+		WaitsUntil:     asked.waitsUntil,
 		Attachments:    asked.carried,
 		Asks:           session.OpinionOf == nil,
 		Plans:          asked.planning,
@@ -421,6 +423,9 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 	}
 	if before.WorktreeRemoved {
 		return errWorktreeRemoved
+	}
+	if before.Continues == continuesLimit {
+		asked.waitsUntil = before.ContinueAt
 	}
 	restarted, err := s.change(ctx, before.ID, func(ctx context.Context, made *change) error {
 		if made.session.Run != before.Run || isActive(made.session.State) != isActive(before.State) {

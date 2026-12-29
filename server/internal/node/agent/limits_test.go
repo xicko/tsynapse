@@ -78,6 +78,59 @@ func TestAnAgentRestsUntilTheUsageLimitIsReset(t *testing.T) {
 	}
 }
 
+func TestACommandThatLeavesTheWorkKeepsTheWait(t *testing.T) {
+	t.Parallel()
+	for _, provider := range names {
+		t.Run(provider, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			reset := time.Now().Add(30 * time.Hour).Truncate(time.Second).UTC()
+			first := b.patient(provider, b.computer.Folder("app"), "say begun")
+			id := b.start(first)
+			b.waitForState(id, stateIdle)
+			first.Run, first.WaitsUntil, first.Prompt = 2, &reset, compactMessage
+			first.ResumeToken, first.LastEvent = b.tokenOf(id), int64(len(b.hub.received(id)))
+			b.start(first)
+			for index, step := range []struct {
+				text  string
+				waits bool
+			}{{"", true}, {"/goal", true}, {"say on", false}, {"/goal", false}} {
+				if step.text != "" {
+					if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 2, Text: step.text}, nil); err != nil {
+						t.Fatal(err)
+					}
+				}
+				rested := b.restOf(id, 2, index+1)
+				if step.waits != (rested.WaitsUntil != nil && rested.WaitsUntil.Equal(reset)) {
+					t.Fatalf("after %q the agent rests with %+v", step.text, rested)
+				}
+			}
+		})
+	}
+}
+
+func (b *bench) tokenOf(sessionID string) string {
+	b.t.Helper()
+	token := ""
+	b.waitFor(sessionID, "a token", func(event nodelink.AgentEvent) bool {
+		token = event.ResumeToken
+		return token != ""
+	})
+	return token
+}
+
+func (b *bench) restOf(sessionID string, run int64, number int) nodelink.AgentEvent {
+	b.t.Helper()
+	var rests []nodelink.AgentEvent
+	b.waitFor(sessionID, "a rest", func(event nodelink.AgentEvent) bool {
+		if event.Run == run && event.State == stateIdle {
+			rests = append(rests, event)
+		}
+		return len(rests) == number
+	})
+	return rests[number-1]
+}
+
 func TestAnAgentThatMayNotGoOnFailsAtTheUsageLimit(t *testing.T) {
 	t.Parallel()
 	for _, name := range names {

@@ -363,10 +363,13 @@ type AgentStart struct {
 	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
 	MessageID      string `json:"messageId,omitempty"`
 	GoOn           bool   `json:"goOn,omitempty"`
-	Suggests       bool   `json:"suggests,omitempty"`
-	Asks           bool   `json:"asks,omitempty"`
-	Plans          bool   `json:"plans,omitempty"`
-	DeviceID       string `json:"deviceId,omitempty"`
+
+	WaitsUntil *time.Time `json:"waitsUntil,omitempty"`
+
+	Suggests bool   `json:"suggests,omitempty"`
+	Asks     bool   `json:"asks,omitempty"`
+	Plans    bool   `json:"plans,omitempty"`
+	DeviceID string `json:"deviceId,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty"`
 
