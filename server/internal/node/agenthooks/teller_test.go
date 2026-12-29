@@ -247,6 +247,38 @@ func TestADoneAgentWhoseWindowWasClosedIsSilent(t *testing.T) {
 	}
 }
 
+func TestANoteIsNeverSeenHalfWritten(t *testing.T) {
+	t.Parallel()
+	teller := NewTeller(&listener{}, t.TempDir())
+	own := note{state: Waits, mark: "mine"}
+	if err := teller.write("one", own); err != nil {
+		t.Fatal(err)
+	}
+	written := make(chan error, 1)
+	go func() {
+		for range 300 {
+			if err := teller.write("one", own); err != nil {
+				written <- err
+				return
+			}
+		}
+		written <- nil
+	}()
+	for {
+		select {
+		case err := <-written:
+			if err != nil {
+				t.Fatal(err)
+			}
+			return
+		default:
+			if seen := teller.noted("one"); seen != own {
+				t.Fatalf("while the note is written again it says %+v", seen)
+			}
+		}
+	}
+}
+
 func TestAnEndThatTheHubDidNotHearIsToldByTheHelper(t *testing.T) {
 	t.Parallel()
 	hub, teller := desk(t)

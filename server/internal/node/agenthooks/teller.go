@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/atomicfile"
 	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
@@ -273,7 +274,7 @@ func (t *Teller) write(id string, own note) error {
 		return fmt.Errorf("remember what was told: %w", err)
 	}
 	t.tidy()
-	if err := os.WriteFile(filepath.Join(t.Folder, id), []byte(string(own.state)+" "+own.mark), noteMode); err != nil {
+	if err := atomicfile.WriteFile(filepath.Join(t.Folder, id), []byte(string(own.state)+" "+own.mark), noteMode); err != nil {
 		return fmt.Errorf("remember what was told: %w", err)
 	}
 	return nil
