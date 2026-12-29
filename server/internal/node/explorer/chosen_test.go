@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/trash"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (b *bench) rename(from, to string) {
@@ -26,6 +27,18 @@ func (b *bench) knowsTheBirthOfFiles() {
 	if bornAt(filepath.Join(b.home, "born")).IsZero() {
 		b.Skip("this disk does not tell when a file was made")
 	}
+}
+
+func (b *bench) writeLater(path, first string) {
+	b.Helper()
+	full, before := filepath.Join(b.home, path), bornAt(first)
+	until.True(b, "the clock goes on between two files", func() bool {
+		if err := os.Remove(full); err != nil && !errors.Is(err, os.ErrNotExist) {
+			b.Fatal(err)
+		}
+		b.write(path)
+		return !bornAt(full).Equal(before)
+	})
 }
 
 func (b *bench) wantUntouched(told nodelink.ExplorerJob, problems int, paths ...string) {
@@ -52,7 +65,8 @@ func TestOnlyTheChosenFileIsDeletedAndNotAnotherWithItsName(t *testing.T) {
 		b.executor.jobs.next(t.Context()).leave()
 		b.rename("project", "project before")
 		b.rename("report.txt", "report before.txt")
-		b.write("project/new.txt", "report.txt", "later.txt")
+		b.write("project/new.txt", "later.txt")
+		b.writeLater("report.txt", filepath.Join(b.home, "report before.txt"))
 		b.works()
 		b.wantUntouched(b.ended(id), 3, "project/new.txt", "project before/old.txt", "report.txt", "report before.txt", "later.txt")
 	}
@@ -64,7 +78,8 @@ func TestAFolderThatBecomesALinkBeforeTheTrashTakesItsFileLosesNothing(t *testin
 		b := newBench(t)
 		b.knowsTheBirthOfFiles()
 		b.throwsInto()
-		b.write("work/a.txt", ".config/tsynapse/a.txt")
+		b.write("work/a.txt")
+		b.writeLater(".config/tsynapse/a.txt", filepath.Join(b.home, "work/a.txt"))
 		throw := b.executor.computer.throw
 		b.executor.computer.throw = func(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown trash.Thrown, err error)) {
 			swap := func() {
@@ -98,8 +113,9 @@ func TestAnUndoBringsBackOnlyTheFileThatWasThrownAway(t *testing.T) {
 	b.write("a.txt")
 	b.works()
 	told := b.ended(b.start(jobTrash, "a.txt").ID)
-	kept := filepath.Join(can, "1")
-	if err := errors.Join(os.Rename(kept, filepath.Join(can, "elsewhere")), os.WriteFile(kept, []byte("another"), 0o600)); err != nil {
+	kept, elsewhere := filepath.Join(can, "1"), filepath.Join(can, "elsewhere")
+	b.writeLater("another", kept)
+	if err := errors.Join(os.Rename(kept, elsewhere), os.Rename(filepath.Join(b.home, "another"), kept)); err != nil {
 		t.Fatal(err)
 	}
 	back, err := b.undo(told.ID)
