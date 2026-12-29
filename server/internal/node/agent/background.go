@@ -59,6 +59,9 @@ func (s *session) closeIdle() {
 	case len(s.asking) > 0, s.sites.IsLookedAt(s.id, s.timing.idle):
 		isIdle = false
 		s.idleTimer.Reset(s.timing.idle)
+	case s.comesBackSoon(time.Now()):
+		isIdle = false
+		s.idleTimer.Reset(s.timing.idle)
 	case s.background > 0 && left > 0:
 		isIdle = false
 		s.idleTimer.Reset(min(left, s.timing.idle))

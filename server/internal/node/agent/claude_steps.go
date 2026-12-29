@@ -62,6 +62,7 @@ func (c *claudeConversation) starts(block claudeBlock, helper string) {
 	if action == "" {
 		action = actionOther
 	}
+	c.run.loops.hears(block)
 	fields := fieldsOf(block.Input)
 	started := claudeStep{step: c.run.describe(block.ID, block.Name, action, fields)}
 	started.helper = helper

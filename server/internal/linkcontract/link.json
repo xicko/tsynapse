@@ -1326,6 +1326,9 @@
           "kind": {
             "type": "string"
           },
+          "loops": {
+            "$ref": "#/components/schemas/AgentLoops"
+          },
           "messageId": {
             "type": "string"
           },
@@ -2161,6 +2164,55 @@
           "memory",
           "memoryInUse",
           "sessions"
+        ],
+        "type": "object"
+      },
+      "AgentLoop": {
+        "additionalProperties": true,
+        "properties": {
+          "everySeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "nextAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pacesItself": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "nextAt"
+        ],
+        "type": "object"
+      },
+      "AgentLoops": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentLoop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },

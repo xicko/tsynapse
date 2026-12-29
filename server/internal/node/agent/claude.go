@@ -264,6 +264,8 @@ func (c *claudeConversation) receive(line []byte) {
 		c.tasks.follow(event.Subtype, line, c.report)
 		c.helpers.follow(event.Subtype, line)
 		c.system(event)
+	case "command_lifecycle":
+		c.wakes(line)
 	case "rate_limit_event":
 		c.limited(line)
 	case "prompt_suggestion":

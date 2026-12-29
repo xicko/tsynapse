@@ -103,6 +103,7 @@ type session struct {
 	resumedAt    time.Time
 	idleSince    time.Time
 	background   int64
+	rounds       []nodelink.AgentLoop
 	helpers      map[string]bool
 	told         nodelink.AgentRoom
 	running      nodelink.AgentRunning
@@ -223,6 +224,7 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 		fork:         request.Fork,
 	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
+	settings.loops = &claudeLoops{report: s}
 	return settings
 }
 

@@ -157,7 +157,7 @@ func (b *bench) serve() {
 	b.t.Helper()
 	b.service = New(b.fixture.Dependencies)
 	for _, nodeID := range []string{workshop, attic} {
-		b.service.compared.Store(nodeID, true)
+		b.service.compared.Store(nodeID, b.clock.read())
 	}
 	b.laptop = coretest.Serve(b.t, b.service, coretest.Caller)
 	b.phone = coretest.Serve(b.t, b.service, phone)

@@ -42,7 +42,11 @@ func (c *fakeClaude) requests(ways []string) {
 }
 
 func (c *fakeClaude) hook() *claudeHook {
-	if groups := c.settings.Hooks["PermissionRequest"]; len(groups) > 0 && len(groups[0].Hooks) > 0 {
+	return c.hookFor("PermissionRequest")
+}
+
+func (c *fakeClaude) hookFor(event string) *claudeHook {
+	if groups := c.settings.Hooks[event]; len(groups) > 0 && len(groups[0].Hooks) > 0 {
 		return &groups[0].Hooks[0]
 	}
 	return nil

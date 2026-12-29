@@ -44,8 +44,7 @@ type fakeClaude struct {
 	ended    bool
 	holds    bool
 
-	steps      int
-	hasReached bool
+	timers []json.RawMessage
 
 	suggests  bool
 	suggested string
@@ -276,6 +275,7 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	if c.isInterrupted() && !c.ended {
 		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
 	}
+	c.tellTimers()
 	if !c.ended {
 		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})
 	}
@@ -409,25 +409,8 @@ func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, asked claudeA
 	if asked.helper != "" {
 		sent["agent_id"], sent["agent_type"] = asked.helper, asked.kind
 	}
-	body, err := json.Marshal(sent)
-	must(err)
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, hook.URL, bytes.NewReader(body))
-	must(err)
-	request.Header.Set("Content-Type", "application/json")
-	for name, value := range hook.Headers {
-		for _, variable := range hook.Variables {
-			value = strings.ReplaceAll(value, "$"+variable, os.Getenv(variable))
-		}
-		request.Header.Set(name, value)
-	}
-	client := http.Client{Timeout: time.Duration(hook.Timeout) * time.Second}
-	response, err := client.Do(request)
-	if err != nil {
-		return failed
-	}
-	defer func() { _ = response.Body.Close() }()
-	content, err := io.ReadAll(response.Body)
-	if err != nil || response.StatusCode != http.StatusOK {
+	content, isTaken := hook.post(ctx, sent)
+	if !isTaken {
 		return failed
 	}
 	if len(content) == 0 {
@@ -443,4 +426,26 @@ func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, asked claudeA
 		return claudeVerdict{Behavior: "deny", Message: "the hook answered with something else"}
 	}
 	return answer.Output.Decision
+}
+
+func (h claudeHook) post(ctx context.Context, sent map[string]any) (content []byte, isTaken bool) {
+	body, err := json.Marshal(sent)
+	must(err)
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, h.URL, bytes.NewReader(body))
+	must(err)
+	request.Header.Set("Content-Type", "application/json")
+	for name, value := range h.Headers {
+		for _, variable := range h.Variables {
+			value = strings.ReplaceAll(value, "$"+variable, os.Getenv(variable))
+		}
+		request.Header.Set(name, value)
+	}
+	client := http.Client{Timeout: time.Duration(h.Timeout) * time.Second}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, false
+	}
+	defer func() { _ = response.Body.Close() }()
+	content, err = io.ReadAll(response.Body)
+	return content, err == nil && response.StatusCode == http.StatusOK
 }

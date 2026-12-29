@@ -346,7 +346,7 @@ type AgentSession struct {
 	TitleBy           string
 	SuggestedMessage  string
 	ShortenedThrough  int64
-	Rewound           pgtype.Multirange[pgtype.Range[pgtype.Int8]]
+	Loops             []byte
 }
 
 type AgentTodo struct {

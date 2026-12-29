@@ -115,6 +115,7 @@ type notedReport struct {
 	changes []nodelink.AgentChange
 	stops   []string
 	places  []nodelink.AgentAnswerPlace
+	rounds  [][]nodelink.AgentLoop
 }
 
 func (n *notedReport) opens(kind, tool string) string {
@@ -174,6 +175,8 @@ func (n *notedReport) working()                { n.noted = append(n.noted, "work
 func (n *notedReport) idle()                   { n.noted = append(n.noted, "idle") }
 func (n *notedReport) fail(reason string)      { n.noted = append(n.noted, "fail "+reason) }
 
+func (n *notedReport) loops(told []nodelink.AgentLoop) { n.rounds = append(n.rounds, told) }
+func (n *notedReport) beginsRound(time.Time)           { n.noted = append(n.noted, "round") }
 func (n *notedReport) runsBehind(count int) {
 	n.noted = append(n.noted, "behind "+strconv.Itoa(count))
 }

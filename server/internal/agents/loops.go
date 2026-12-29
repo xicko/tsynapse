@@ -1,0 +1,248 @@
+package agents
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
+)
+
+const (
+	loopNote  = "Started again for the next round of a loop"
+	loopEnded = "The loop ended, because %s"
+
+	loopTooOld = "it ran for 30 days"
+	loopFailed = "the agent failed 3 times in a row"
+
+	loopKeptFor    = 30 * 24 * time.Hour
+	loopGrace      = time.Minute
+	loopTriesAgain = time.Hour
+	loopFailures   = 3
+	loopIDLimit    = 200
+	scheduleLimit  = 200
+)
+
+type keptLoop struct {
+	nodelink.AgentLoop
+
+	Since    time.Time `json:"since"`
+	Run      int64     `json:"run"`
+	Begun    string    `json:"begun,omitempty"`
+	Failures int       `json:"failures,omitempty"`
+}
+
+func keptLoops(row store.AgentSession) []keptLoop {
+	var kept []keptLoop
+	if json.Unmarshal(row.Loops, &kept) != nil {
+		return nil
+	}
+	return kept
+}
+
+func (c *change) keepLoops(loops []keptLoop) error {
+	if len(loops) == 0 {
+		c.session.Loops = nil
+		return nil
+	}
+	encoded, err := json.Marshal(loops)
+	if err != nil {
+		return fmt.Errorf("encode the loops of an agent: %w", err)
+	}
+	c.session.Loops = encoded
+	return nil
+}
+
+func (c *change) takeLoops(told *nodelink.AgentLoops) error {
+	if told == nil {
+		return nil
+	}
+	known, loops := keptLoops(c.session), []keptLoop{}
+	for _, loop := range told.Items[:min(len(told.Items), nodelink.MostAgentLoops)] {
+		loops = append(loops, c.heardLoop(loop, known))
+	}
+	for _, before := range known {
+		if c.isForgottenByAgent(before) && !slices.ContainsFunc(loops, before.isSameAs) && len(loops) < nodelink.MostAgentLoops {
+			loops = append(loops, before)
+		}
+	}
+	return c.keepLoops(loops)
+}
+
+func (c *change) heardLoop(told nodelink.AgentLoop, known []keptLoop) keptLoop {
+	loop := keptLoop{Since: c.now, Run: c.session.Run, AgentLoop: nodelink.AgentLoop{
+		ID:           shorten.To(storable(told.ID), loopIDLimit),
+		Prompt:       shorten.To(storable(told.Prompt), promptLimit),
+		Schedule:     shorten.Line(told.Schedule, scheduleLimit),
+		EverySeconds: max(told.EverySeconds, 0),
+		PacesItself:  told.PacesItself,
+		NextAt:       told.NextAt.UTC(),
+	}}
+	if index := slices.IndexFunc(known, loop.isSameAs); index >= 0 {
+		before := known[index]
+		loop.Since = before.Since
+		if before.ID == loop.ID && len(before.Prompt) > len(loop.Prompt) {
+			loop.Prompt = before.Prompt
+		}
+	}
+	return loop
+}
+
+func (l keptLoop) isSameAs(other keptLoop) bool {
+	return l.ID == other.ID || l.PacesItself && other.PacesItself && l.Prompt == other.Prompt
+}
+
+func (c *change) isForgottenByAgent(loop keptLoop) bool {
+	isLost := loop.PacesItself || !loop.Repeats() && !loop.NextAt.After(c.now)
+	return isLost && loop.Run < c.session.Run && loop.Begun == ""
+}
+
+func (l keptLoop) messageID(sessionID uuid.UUID) uuid.UUID {
+	return uuid.NewSHA1(sessionID, []byte(l.ID+l.NextAt.Format(time.RFC3339Nano)))
+}
+
+func (c *change) beginRound(messageID uuid.UUID) (bool, error) {
+	loops := keptLoops(c.session)
+	if slices.ContainsFunc(loops, func(loop keptLoop) bool { return loop.Begun == messageID.String() }) {
+		return true, nil
+	}
+	index := slices.IndexFunc(loops, func(loop keptLoop) bool { return loop.messageID(c.session.ID) == messageID })
+	if index < 0 {
+		return false, nil
+	}
+	loop := &loops[index]
+	loop.Begun = messageID.String()
+	if loop.Repeats() {
+		loop.AgentLoop = loop.After(c.now)
+	} else {
+		loop.NextAt = c.now.Add(loopTriesAgain)
+	}
+	return true, c.keepLoops(loops)
+}
+
+func (c *change) stopRounds() error {
+	loops := keptLoops(c.session)
+	return c.keepLoops(slices.DeleteFunc(loops, func(loop keptLoop) bool { return loop.Begun != "" && !loop.Repeats() }))
+}
+
+func (c *change) endWithLoops(state string) error {
+	loops := keptLoops(c.session)
+	if len(loops) == 0 {
+		return nil
+	}
+	if state == stateStopped {
+		return c.endLoops(stoppedReason, func(keptLoop) bool { return true })
+	}
+	for index := range loops {
+		loops[index].Failures++
+	}
+	if err := c.keepLoops(loops); err != nil {
+		return err
+	}
+	return c.endLoops(loopFailed, func(loop keptLoop) bool { return loop.Failures >= loopFailures })
+}
+
+func (c *change) endLoops(reason string, isOver func(keptLoop) bool) error {
+	loops := keptLoops(c.session)
+	left := slices.DeleteFunc(slices.Clone(loops), isOver)
+	for range len(loops) - len(left) {
+		c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Detail: fmt.Sprintf(loopEnded, reason), At: c.now})
+	}
+	return c.keepLoops(left)
+}
+
+func (s *Service) runLoops(ctx context.Context) error {
+	sessions, err := s.queries.ListRestingAgentSessionsWithLoops(ctx)
+	if err != nil {
+		return fmt.Errorf("list agent sessions with loops: %w", err)
+	}
+	group := errgroup.Group{}
+	group.SetLimit(deliveriesAtOnce)
+	for _, sessionID := range sessions {
+		group.Go(func() error {
+			release, err := s.locks.acquire(ctx, sessionID)
+			if err != nil {
+				return err
+			}
+			defer release()
+			if err := s.runLoop(context.WithoutCancel(ctx), sessionID); err != nil && !errors.Is(err, errUnknownSession) {
+				return fmt.Errorf("begin the next round in session %s: %w", sessionID, err)
+			}
+			return nil
+		})
+	}
+	return group.Wait()
+}
+
+func (s *Service) runLoop(ctx context.Context, sessionID uuid.UUID) error {
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	now := s.now()
+	if !isResting(session.State) || session.Continues != "" || now.Sub(session.UpdatedAt) < loopGrace || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
+		return nil
+	}
+	loop, isDue := overdue(keptLoops(session), now)
+	if !isDue {
+		return nil
+	}
+	if now.Sub(loop.Since) >= loopKeptFor {
+		return s.loopsEnd(ctx, sessionID, loopTooOld, loop.isSameAs)
+	}
+	if !s.isStillWanted(session) {
+		return s.loopsEnd(ctx, sessionID, notAllowedReason, func(keptLoop) bool { return true })
+	}
+	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
+	if err != nil {
+		return fmt.Errorf("list waiting agent messages: %w", err)
+	}
+	if len(waiting) > 0 {
+		return nil
+	}
+	messageID := loop.messageID(sessionID)
+	refusal := s.pass(ctx, session, request{text: loop.Prompt, because: loopNote, messageID: messageID.String()})
+	switch {
+	case isAway(refusal), mayWorkLater(refusal), errors.Is(refusal, errStillTelling):
+		return nil
+	case refusal != nil:
+		return s.loopsEnd(ctx, sessionID, explain(refusal), func(keptLoop) bool { return true })
+	}
+	_, err = s.change(ctx, sessionID, func(_ context.Context, made *change) error {
+		_, err := made.beginRound(messageID)
+		return err
+	})
+	return err
+}
+
+func (s *Service) isThereSince(nodeID string, limit time.Time) bool {
+	known, _ := s.compared.Load(nodeID)
+	comparedAt, hasCompared := known.(time.Time)
+	return hasCompared && !comparedAt.After(limit) && s.isLinked(nodeID)
+}
+
+func overdue(loops []keptLoop, now time.Time) (loop keptLoop, isDue bool) {
+	if len(loops) == 0 {
+		return keptLoop{}, false
+	}
+	first := slices.MinFunc(loops, func(left, right keptLoop) int {
+		return cmp.Or(left.NextAt.Compare(right.NextAt), cmp.Compare(left.ID, right.ID))
+	})
+	return first, now.Sub(first.NextAt) >= loopGrace
+}
+
+func (s *Service) loopsEnd(ctx context.Context, sessionID uuid.UUID, reason string, isOver func(keptLoop) bool) error {
+	_, err := s.change(ctx, sessionID, func(_ context.Context, made *change) error {
+		return made.endLoops(reason, isOver)
+	})
+	return err
+}

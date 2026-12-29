@@ -463,6 +463,7 @@ type AgentEvent struct {
 	Running  *AgentRunning  `json:"running,omitempty"`
 	Acting   *AgentActing   `json:"acting,omitempty"`
 	Tasks    *AgentTasks    `json:"tasks,omitempty"`
+	Loops    *AgentLoops    `json:"loops,omitempty"`
 	IsTask   bool           `json:"isTask,omitempty"`
 
 	HelperID string       `json:"helperId,omitempty"`

@@ -74,6 +74,7 @@ type run struct {
 	limits      *limitBoard
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
 	requests    *claudeRequests
+	loops       *claudeLoops
 	crew        *crew.Desk
 }
 
@@ -104,6 +105,8 @@ type reporter interface {
 	working()
 	idle()
 	runsBehind(count int)
+	loops(told []nodelink.AgentLoop)
+	beginsRound(at time.Time)
 	holds(until time.Time)
 	rests(until time.Time)
 	fail(reason string)

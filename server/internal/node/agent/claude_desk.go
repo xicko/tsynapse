@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/loopback"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -17,6 +18,8 @@ const (
 	deskVariable    = "AGENT_APPROVAL_TOKEN"
 	deskBodyLimit   = 8 << 20
 	permissionEvent = "PermissionRequest"
+	stopEvent       = "Stop"
+	stopPatience    = 5 * time.Second
 )
 
 type desk struct {
@@ -44,14 +47,22 @@ func (d *desk) variable() string {
 }
 
 func (d *desk) hooks() map[string]any {
-	return map[string]any{permissionEvent: []any{map[string]any{"hooks": []any{map[string]any{
+	asks := d.hook(d.run.patience + answerMargin)
+	asks["onFailure"] = "block"
+	return map[string]any{
+		permissionEvent: []any{map[string]any{"hooks": []any{asks}}},
+		stopEvent:       []any{map[string]any{"hooks": []any{d.hook(stopPatience)}}},
+	}
+}
+
+func (d *desk) hook(patience time.Duration) map[string]any {
+	return map[string]any{
 		"type":           "http",
 		"url":            d.page.Address(),
-		"timeout":        int((d.run.patience + answerMargin).Seconds()),
+		"timeout":        int(patience.Seconds()),
 		"headers":        map[string]string{"Authorization": "Bearer $" + deskVariable},
 		"allowedEnvVars": []string{deskVariable},
-		"onFailure":      "block",
-	}}}}}
+	}
 }
 
 type permissionRequest struct {
@@ -63,6 +74,8 @@ type permissionRequest struct {
 
 	AgentID   string `json:"agent_id"`
 	AgentType string `json:"agent_type"`
+
+	Crons *[]claudeCron `json:"session_crons"`
 }
 
 type permissionAnswer struct {
@@ -90,6 +103,10 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(response, received.Body, deskBodyLimit))
 	if err == nil {
 		err = json.Unmarshal(body, &request)
+	}
+	if err == nil && request.Event == stopEvent {
+		d.run.loops.tell(request.Crons, time.Now())
+		return
 	}
 	if err == nil && (request.Event != permissionEvent || request.Tool == "") {
 		err = errors.New("not a permission request")

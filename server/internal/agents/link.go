@@ -138,7 +138,7 @@ func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error
 	c.takeRunning(event.Running)
 	c.takeSuggestion(event.SuggestedMessage)
 	c.takeActing(event.Acting, at)
-	if err := c.takeTasks(event.Tasks); err != nil {
+	if err := errors.Join(c.takeTasks(event.Tasks), c.takeLoops(event.Loops)); err != nil {
 		return err
 	}
 	if told, isKnown := toldSettings(event.Settings); isKnown {
@@ -154,19 +154,23 @@ func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error
 	c.placeAnswer(event, before)
 	c.heedLimit(event)
 	if event.Interrupted {
-		c.takeInterruption(event.State, at)
+		if err := c.takeInterruption(event.State, at); err != nil {
+			return err
+		}
 	}
 	c.holdQueue(event)
 	return nil
 }
 
-func (c *change) takeInterruption(state string, at time.Time) {
+func (c *change) takeInterruption(state string, at time.Time) error {
 	switch state {
 	case stateFailed:
 		c.goOnAfterRestart(at)
 	case stateIdle:
 		c.outcome, c.paused = outcome{}, true
+		return c.stopRounds()
 	}
+	return nil
 }
 
 func (c *change) takeStep(ctx context.Context, event nodelink.AgentEvent, current bool) error {
@@ -236,6 +240,13 @@ func (c *change) takePrompt(ctx context.Context, entry *store.CreateAgentEventsP
 		}
 		if isScheduled && sender != repairPrompt {
 			sender = scheduledPrompt
+		}
+		begins, err := c.beginRound(messageID)
+		if err != nil {
+			return err
+		}
+		if begins {
+			sender = automaticPrompt
 		}
 	}
 	text := event.Text
@@ -373,7 +384,7 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	result.Forget, result.Gone = forget, gone
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
 	n.service.queues.Store(n.nodeID, report.KnowsQueue)
-	n.service.compared.Store(n.nodeID, true)
+	n.service.compared.Store(n.nodeID, n.service.now())
 	n.service.expectDeliveries()
 	poke.Send(n.service.projectsMoved)
 	n.service.live.wake(n.nodeID)

@@ -86,6 +86,8 @@ func perform(actor actor, script string) {
 				must(errors.New("this agent has no background work"))
 			}
 			working.background()
+		case "timer":
+			setTimer(actor, rest)
 		case "wakes":
 			wake(actor, rest)
 		case "interrupt":
