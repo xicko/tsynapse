@@ -68,6 +68,34 @@ test('gives the access back, and says why it did not work', async () => {
   expect(hub.countOf('put', path)).toBe(1);
 });
 
+test('locks tsynapse on a lost phone, and says what the phone answered', async () => {
+  const lockPath = '/devices/{deviceId}/app-lock';
+  const askedAt = '2026-01-02T03:04:05Z';
+  hub.respond('post', lockPath, () => new Response(null, { status: 202 }));
+  await openPhone();
+  const row = await button('Lock tsynapse there, The rest of the phone stays open');
+  const asked = { ...pixel, appLock: { state: 'asked' as const, askedAt, askedBy: 'desk' } };
+  hub.answer('get', '/devices/{deviceId}', asked);
+  fireEvent.press(row);
+  expect(await button(/^Lock tsynapse there, Asked. It locks when/)).toBeOnTheScreen();
+  expect(hub.countOf('post', lockPath)).toBe(1);
+
+  hub.answer('get', '/devices/{deviceId}', {
+    ...pixel,
+    appLock: { ...asked.appLock, state: 'open', answeredAt: askedAt },
+  });
+  fireEvent.press(await button(/^Lock tsynapse there/));
+  expect(await button(/It has no screen lock, so it stays open$/)).toBeOnTheScreen();
+});
+
+test('says why tsynapse was not locked there', async () => {
+  hub.fail('post', '/devices/{deviceId}/app-lock', 409, { detail: 'It needs Android.' });
+  await openPhone();
+  fireEvent.press(await button(/^Lock tsynapse there/));
+  expect(await screen.findByText('pixel was not asked to lock tsynapse')).toBeOnTheScreen();
+  expect(screen.getByText('It needs Android.')).toBeOnTheScreen();
+});
+
 test.each([
   ['this phone itself', { ...pixel, current: true }, false],
   ['the phone of somebody else', { ...pixel, ownerLogin: 'other@example.com' }, true],
@@ -75,11 +103,12 @@ test.each([
 ])('offers no access for %s', async (_, device, rings) => {
   await openPhone(createDevice(device));
   expect(screen.queryByRole('button', { name: /access/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Lock/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /^Ring/ }) !== null).toBe(rings);
 });
 
 test('an iPhone cannot ring and can lose its access', async () => {
   await openPhone(createDevice({ ...pixel, os: 'iOS' }));
   expect(await button(/^Take its access away/)).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Ring/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Ring|Lock)/ })).toBeNull();
 });

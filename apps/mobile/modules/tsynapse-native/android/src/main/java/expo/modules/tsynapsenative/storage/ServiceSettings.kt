@@ -22,6 +22,8 @@ import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_D
 import expo.modules.tsynapsenative.storage.SettingName.LAST_ARRIVAL
 import expo.modules.tsynapsenative.storage.SettingName.LAST_MESSAGE
 import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
+import expo.modules.tsynapsenative.storage.SettingName.LOCK_ASKED
+import expo.modules.tsynapsenative.storage.SettingName.LOCK_UNTOLD
 import expo.modules.tsynapsenative.storage.SettingName.MESSAGES_LOST
 import expo.modules.tsynapsenative.storage.SettingName.NEIGHBOURS_LOOKED
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
@@ -193,6 +195,14 @@ internal class ServiceSettings(
   var appLock: String?
     get() = database.readSetting(APP_LOCK)
     set(lock) = database.saveSetting(APP_LOCK, lock.orEmpty())
+
+  var lockWasAsked: Boolean
+    get() = isOn(LOCK_ASKED, default = false)
+    set(asked) = database.saveSetting(LOCK_ASKED, asked.toString())
+
+  var untoldLock: Boolean?
+    get() = database.readSetting(LOCK_UNTOLD)?.toBooleanStrictOrNull()
+    set(locked) = database.saveSetting(LOCK_UNTOLD, locked?.toString().orEmpty())
 
   var neighboursLookedAt: Long?
     get() = database.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()

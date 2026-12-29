@@ -14,6 +14,7 @@ private const val FILES = "files"
 private const val OFFERS = "offers"
 private const val CLIPBOARD = "clipboard"
 private const val ANSWERS = "answers"
+private const val LOCK = "lock"
 private val drawnByFirebase = listOf("gcm.n.", "gcm.notification.")
 
 private val Intent.wouldBeDrawnByFirebase: Boolean
@@ -41,7 +42,8 @@ internal class PushService : FirebaseMessagingService() {
     when (message.data[NUDGE]) {
       FILES, OFFERS -> return services.lookForFiles()
       CLIPBOARD -> return services.clipboard.arrivals.lookSoon()
-      ANSWERS -> return services.carryOutAnswers()
+      ANSWERS -> return services.answersFromElsewhere.carryOut()
+      LOCK -> return services.lockFromElsewhere.carryOut()
     }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {

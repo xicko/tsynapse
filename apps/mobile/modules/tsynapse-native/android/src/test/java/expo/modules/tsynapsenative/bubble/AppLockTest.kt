@@ -48,6 +48,34 @@ class AppLockTest {
   }
 
   @Test
+  fun `another device locks it at once, and the app cannot turn it off before it knows`() {
+    val lock = lock().apply { use(null) }
+    var told = 0
+    lock.listeners += { told++ }
+    lock.recognised()
+    lock.lockNow()
+    assertEquals(1, told)
+    assertTrue(lock.isOn)
+    assertFalse(lock.isOpen)
+    lock.left()
+    assertFalse("a bubble that was on the screen", lock.isOpen)
+    lock.use(null)
+    assertTrue(lock.isOn)
+    assertTrue(lock().takeRequest())
+    assertFalse(lock.takeRequest())
+    lock.use(null)
+    assertFalse(lock.isOn)
+  }
+
+  @Test
+  fun `the time that the owner chose stays when another device locks it`() {
+    val lock = lock().apply { use(30) }
+    lock.lockNow()
+    assertEquals("30", fixture.settings.appLock)
+    assertFalse(lock.isOpen)
+  }
+
+  @Test
   fun `a press in the open app is enough for the bubble that it opens`() {
     val lock = lock().apply { use(0) }
     lock.ownerIsInTheApp()

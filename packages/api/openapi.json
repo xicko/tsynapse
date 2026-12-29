@@ -5835,6 +5835,19 @@
         ],
         "type": "object"
       },
+      "AnswerAppLockInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "locked": {
+            "description": "False when the phone has no screen lock that the app could ask for",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locked"
+        ],
+        "type": "object"
+      },
       "AnswerInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5897,6 +5910,39 @@
         },
         "required": [
           "revision"
+        ],
+        "type": "object"
+      },
+      "AppLock": {
+        "additionalProperties": false,
+        "properties": {
+          "answeredAt": {
+            "description": "When the phone answered",
+            "format": "date-time",
+            "type": "string"
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "askedBy": {
+            "description": "The name of the device on which somebody asked for it",
+            "type": "string"
+          },
+          "state": {
+            "description": "asked: the phone has not answered yet, because it is off, has no internet, has no access to the hub, or has an app from before this was possible. locked: the app asks for the fingerprint or PIN of the phone. open: the phone has no screen lock, so the app stays open",
+            "enum": [
+              "asked",
+              "locked",
+              "open"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "askedAt",
+          "askedBy"
         ],
         "type": "object"
       },
@@ -7816,6 +7862,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "appLock": {
+            "$ref": "#/components/schemas/AppLock",
+            "description": "The last time that another device asked for the lock of the app on this phone. Missing until one did"
           },
           "battery": {
             "$ref": "#/components/schemas/Battery"
@@ -26286,6 +26336,84 @@
         "summary": "Unlock an Android device",
         "tags": [
           "adb"
+        ]
+      }
+    },
+    "/devices/{deviceId}/app-lock": {
+      "post": {
+        "operationId": "lock-device-app",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Lock the app on a lost phone, then watch in appLock whether the phone did it. Only for its owner",
+        "tags": [
+          "devices"
+        ]
+      },
+      "put": {
+        "operationId": "answer-device-app-lock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerAppLockInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say whether the app on the calling phone is locked",
+        "tags": [
+          "devices"
         ]
       }
     },

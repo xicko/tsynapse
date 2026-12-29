@@ -69,6 +69,8 @@ internal object SettingName {
   const val ADB_MODULE = "adb-module"
   const val NEIGHBOURS_LOOKED = "neighbours-looked"
   const val APP_LOCK = "app-lock"
+  const val LOCK_ASKED = "lock-asked"
+  const val LOCK_UNTOLD = "lock-untold"
   const val BUBBLES = "bubbles"
   const val BUBBLE_ANSWERS = "bubble-answers"
   const val SCREENSHOTS = "screenshots"

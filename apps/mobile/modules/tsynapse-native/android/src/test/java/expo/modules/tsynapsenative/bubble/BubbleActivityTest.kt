@@ -245,6 +245,17 @@ class BubbleActivityTest {
   }
 
   @Test
+  fun `an open bubble hides its session when another device locks the app`() {
+    shadowOf(context.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+    sessions.says("message", "secret")
+    val bubble = expand()
+    eventually("the message is there") { bubble.shows("secret") }
+    services.current.lockFromElsewhere.carryOut()
+    eventually("it asks") { current?.get()?.shows("Unlock to read this session") == true }
+    assertFalse(checkNotNull(current).get().shows("secret"))
+  }
+
+  @Test
   fun `a deleted session says so and its bubble and its draft go`() {
     runBlocking { services.current.bubbles.open(SESSION, "Fix the tests") }
     sessions.says("message", "Done")

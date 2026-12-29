@@ -364,6 +364,7 @@
   "Let “%s” start other agents on your computers": "Компьютерууд дээр өөр агент эхлүүлэхийг зөвшөөрөх. Session: “%s”",
   "Lets all agents continue": "Бүх агентын ажлыг үргэлжлүүлнэ",
   "Lock a computer": "Компьютерийг түгжих",
+  "Lock the app on a phone": "Утасны апп-ыг түгжих",
   "Log in to Tailscale again on %s, or turn off key expiry for it on %s.": "%s дээр Tailscale-д дахин нэвтрэх эсвэл %s хуудсанд түлхүүрийн хугацааг нь унтраана уу.",
   "Log in to Tailscale there again, or turn off key expiry for it on %s.": "Тэнд Tailscale-д дахин нэвтрэх эсвэл %s хуудсанд түлхүүрийн хугацааг нь унтраана уу.",
   "Log in to Tailscale there again.": "Тэнд Tailscale-д дахин нэвтэрнэ үү.",

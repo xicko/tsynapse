@@ -1,3 +1,4 @@
+import { tsynapseNative } from 'tsynapse-native';
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
@@ -17,6 +18,7 @@ type LockState = {
   readonly awaySince: number | undefined;
   readonly asking: boolean;
   readonly setLockEnabled: (enabled: boolean) => void;
+  readonly lockWhenAsked: () => void;
   readonly setLockAfter: (delay: LockDelay) => void;
   readonly unlock: () => void;
   readonly cover: () => void;
@@ -29,10 +31,16 @@ type LockState = {
 const savedDelay = (): LockDelay =>
   lockDelays.find((delay) => delay === storage.getNumber(storageKeys.lockAfter)) ?? usualDelay;
 
+function turnOnWhenAsked(): boolean {
+  const isAsked = tsynapseNative.bubbles?.takeLockRequest() ?? false;
+  if (isAsked) storage.set(storageKeys.biometricLock, 'on');
+  return isAsked;
+}
+
 const opened = { unlocked: true, awaySince: undefined } as const;
 
 export const useLockStore = create<LockState>((set) => ({
-  lockEnabled: storage.getString(storageKeys.biometricLock) === 'on',
+  lockEnabled: turnOnWhenAsked() || storage.getString(storageKeys.biometricLock) === 'on',
   lockAfter: savedDelay(),
   unlocked: false,
   covered: false,
@@ -41,6 +49,9 @@ export const useLockStore = create<LockState>((set) => ({
   setLockEnabled: (lockEnabled) => {
     storage.set(storageKeys.biometricLock, lockEnabled ? 'on' : 'off');
     set({ lockEnabled, ...opened });
+  },
+  lockWhenAsked: () => {
+    if (turnOnWhenAsked()) set({ lockEnabled: true, unlocked: false });
   },
   setLockAfter: (lockAfter) => {
     storage.set(storageKeys.lockAfter, lockAfter);
@@ -58,5 +69,7 @@ export const useLockStore = create<LockState>((set) => ({
   ask: () => set({ asking: true }),
   answered: (recognised) => set({ asking: false, ...(recognised ? opened : {}) }),
 }));
+
+tsynapseNative.bubbles?.onLockAsked(() => useLockStore.getState().lockWhenAsked());
 
 export const isLocked = ({ lockEnabled, unlocked }: LockState): boolean => lockEnabled && !unlocked;

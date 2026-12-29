@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.push
 
+import expo.modules.tsynapsenative.bubble.LockFromElsewhere
 import expo.modules.tsynapsenative.logFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +13,7 @@ private val untilTheHubAnswers = listOf(2_000L, 5_000L, 15_000L)
 internal class CatchUp(
   private val push: PushRegistration,
   private val lostMessages: LostMessages,
+  private val lock: LockFromElsewhere,
   scope: CoroutineScope,
   private val pauses: List<Long> = untilTheHubAnswers,
 ) {
@@ -27,7 +29,8 @@ internal class CatchUp(
 
   suspend fun now(): Boolean {
     val registered = push.register()
-    return lostMessages.bringBack() && registered
+    val isTold = lock.tell()
+    return lostMessages.bringBack() && registered && isTold
   }
 
   private suspend fun askUntilItIsThere() {
@@ -39,7 +42,7 @@ internal class CatchUp(
   }
 
   private suspend fun isDone(): Boolean = try {
-    !(push.isDue || lostMessages.areDue) || now()
+    !(push.isDue || lostMessages.areDue || lock.isUntold) || now()
   } catch (cancelled: CancellationException) {
     throw cancelled
   } catch (failure: RuntimeException) {

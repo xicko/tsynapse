@@ -24,20 +24,13 @@ type TakenAccess struct {
 	By string    `json:"by" doc:"The name of the device on which somebody took it away"`
 }
 
-type Shades interface {
+type Apps interface {
 	Clear(deviceID string)
+	ReachesApp(ctx context.Context, deviceID string) (bool, error)
 }
 
-type Sites interface {
-	CloseSitesOf(ctx context.Context, deviceID string)
-}
-
-func (s *Service) UseSites(sites Sites) {
-	s.sites = sites
-}
-
-func (s *Service) UseShades(shades Shades) {
-	s.shades = shades
+func (s *Service) UseApps(apps Apps) {
+	s.apps = apps
 }
 
 func (s *Service) UseTestPhones(phones core.MarkedPhones) {
@@ -100,8 +93,7 @@ func (s *Service) changeAccess(ctx context.Context, deviceID, action string) err
 	said := wording.Say("It can use the hub again, allowed by %s", by)
 	if isTaken {
 		s.doors.close(deviceID)
-		s.shades.Clear(deviceID)
-		s.sites.CloseSitesOf(ctx, deviceID)
+		s.apps.Clear(deviceID)
 		said = wording.Say("It cannot use the hub any more. %s took its access away", by)
 	} else {
 		s.doors.open(deviceID)

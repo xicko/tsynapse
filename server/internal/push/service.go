@@ -54,7 +54,7 @@ func (m message) isShown() bool {
 }
 
 func (m message) isForLostPhones() bool {
-	return m.Category == core.CategoryRing || m.Category == core.CategoryWithdrawal
+	return m.Category == core.CategoryRing || m.Category == core.CategoryWithdrawal || isAbout(m, core.NudgeLock)
 }
 
 type Service struct {

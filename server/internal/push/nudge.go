@@ -25,6 +25,7 @@ var nudgeKinds = map[core.NudgeAbout]nudgeKind{
 	core.NudgeClipboard: {givesWay: true, usefulFor: 10 * time.Minute},
 	core.NudgeAnswers:   {urgent: true, usefulFor: 20 * time.Second},
 	core.NudgeOffers:    {urgent: true, usefulFor: 5 * time.Minute},
+	core.NudgeLock:      {urgent: true, usefulFor: 28 * 24 * time.Hour},
 }
 
 type nudge struct {

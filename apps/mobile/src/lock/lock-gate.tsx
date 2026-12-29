@@ -23,7 +23,11 @@ const timeNow = () => tsynapseNative.privacy?.timeSinceStart() ?? Date.now();
 
 const isInFront = () => tsynapseNative.privacy?.isInFront() ?? AppState.currentState === 'active';
 
-const comeBack = () => useLockStore.getState().comeBack(timeNow());
+function comeBack() {
+  const { comeBack: open, lockWhenAsked } = useLockStore.getState();
+  open(timeNow());
+  lockWhenAsked();
+}
 
 function LockScreen({ canAsk }: { readonly canAsk: boolean }) {
   useEffect(() => {

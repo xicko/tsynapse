@@ -115,6 +115,8 @@ export const phone = {
   bubble: 'opened' as BubbleOutcome,
   bubbleCalls: [] as string[],
   bubbleLock: undefined as number | null | undefined,
+  lockIsAsked: false,
+  lockListeners: new Set<() => void>(),
   unsentAnswers: [] as readonly UnsentAnswer[],
   places: [] as readonly PhonePlace[],
   folders: {} as Readonly<Record<string, readonly PhoneEntry[]>>,
@@ -172,6 +174,7 @@ export function resetPhone() {
   phone.bubble = 'opened';
   phone.bubbleCalls = [];
   phone.bubbleLock = undefined;
+  phone.lockIsAsked = false;
   phone.unsentAnswers = [];
   phone.places = [];
   resetFileJobs();
@@ -407,6 +410,15 @@ export const tsynapseNative: TsynapseNative = {
     openSettings: () => open('bubble settings'),
     useLock: (minutes) => {
       phone.bubbleLock = minutes;
+    },
+    takeLockRequest: () => {
+      const isAsked = phone.lockIsAsked;
+      phone.lockIsAsked = false;
+      return isAsked;
+    },
+    onLockAsked: (listener) => {
+      phone.lockListeners.add(listener);
+      return () => phone.lockListeners.delete(listener);
     },
     unsentAnswers: () => Promise.resolve(phone.unsentAnswers),
     takeAnswer: (name, text) => {

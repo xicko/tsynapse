@@ -33,6 +33,10 @@ type Device struct {
 	UsesHub         bool
 	AccessTakenAt   *time.Time
 	AccessTakenBy   string
+	LockAskedAt     *time.Time
+	LockAskedBy     string
+	LockAnsweredAt  *time.Time
+	AppIsLocked     bool
 }
 
 type DeviceCard struct {

@@ -47,6 +47,7 @@ internal class BubbleActivity : Activity(), PageActions {
   private var hasNewText = false
   private var knownTitle: String? = null
   private var startedAt = 0L
+  private val lockAgain: () -> Unit = { runOnUiThread { if (isEntered) recreate() } }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -55,6 +56,12 @@ internal class BubbleActivity : Activity(), PageActions {
     place = AnswerPlace(sessionId)
     reader = SessionReader(services.sessions, sessionId)
     showPage()
+    services.appLock.listeners += lockAgain
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    services.appLock.listeners -= lockAgain
   }
 
   override fun onRestart() {

@@ -17,6 +17,7 @@ jest.mock('expo', () => {
     verifyAdbPort: jest.fn((port: number) => Promise.resolve(`verify ${port}`)),
     openAdbPort: jest.fn((port: number) => Promise.resolve(`open ${port}`)),
     closeAdbPort: jest.fn(() => Promise.resolve('close')),
+    takeLockRequest: jest.fn(() => true),
     turnOn: jest.fn(() => Promise.resolve('on')),
     turnOff: jest.fn(() => Promise.resolve('off')),
     sendCodes: jest.fn((enabled: boolean) => Promise.resolve(`codes ${enabled}`)),
@@ -132,6 +133,18 @@ test('the language is the one that Android keeps for the app', () => {
   expect(called('chooseLanguage')?.mock.calls).toEqual([[null]]);
   expect(tsynapseNative.language?.isSupported()).toBe(true);
   expect(tsynapseNative.language?.chosen()).toBe('mn');
+});
+
+test('hears that another device asked for the lock until it stops listening', () => {
+  const heard = jest.fn();
+  const stop = tsynapseNative.bubbles?.onLockAsked(heard);
+  const [name, listener] = called('addListener')?.mock.calls[0] as [string, () => void];
+  listener();
+  expect([name, heard.mock.calls.length]).toEqual(['onLockAsked', 1]);
+  expect(tsynapseNative.bubbles?.takeLockRequest()).toBe(true);
+  stop?.();
+  const subscription = called('addListener')?.mock.results[0]?.value as { remove: jest.Mock };
+  expect(subscription.remove).toHaveBeenCalledTimes(1);
 });
 
 test('stops listening for opened messages', () => {

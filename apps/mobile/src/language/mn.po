@@ -1758,6 +1758,11 @@ msgstr "{name} өөрчлөгдлөө"
 msgid "{name} was not allowed"
 msgstr "{name}-г зөвшөөрч чадсангүй"
 
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "{name} was not asked to lock tsynapse"
+msgstr "{name}-д tsynapse-ийг түгжих хүсэлт очсонгүй"
+
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/jobs/jobs-queries.ts
@@ -4114,13 +4119,10 @@ msgstr "Нөгөөгөөс нь хоёр дахь санал асуух"
 msgid "Ask the phone"
 msgstr "Утаснаас асуух"
 
-#: apps/mobile/src/features/consents/consent-screen.tsx
-msgid "Asked by"
-msgstr "Хүсэлт илгээсэн"
-
-#: apps/mobile/src/features/security/who-approves.tsx
-msgid "Asked by {deviceName}"
-msgstr "Хүсэлт илгээсэн: {deviceName}"
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "Asked {ago}, no answer yet"
+msgstr "{ago} хүссэн, хариу хараахан алга"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Asked by the agent to do"
@@ -4145,6 +4147,16 @@ msgstr "Tailscale-д салгах хүсэлт илгээлээ"
 #: apps/mobile/src/features/agents/pulls/pulls-screen.tsx
 msgid "Asked through {computer}."
 msgstr "{computer}-ээр дамжуулан асуусан."
+
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "Asked. It locks when it is online"
+msgstr "Хүссэн. Онлайн болмогц түгжигдэнэ"
+
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "Asked. Without access it cannot answer"
+msgstr "Хүссэн. Эрхгүй тул хариулж чадахгүй"
 
 #: apps/mobile/src/features/agents/pulls/pulls-screen.tsx
 msgid "Asking {computer} again…"
@@ -9556,6 +9568,11 @@ msgstr "Өөрчлөгдсөн мөр алга."
 msgid "It has no network cable"
 msgstr "Сүлжээний кабельгүй байна"
 
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "It has no screen lock, so it stays open"
+msgstr "Дэлгэцийн түгжээгүй тул нээлттэй"
+
 #. placeholder {0}: inAList(parts)
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 msgid "It holds {0}."
@@ -10985,9 +11002,19 @@ msgstr "Хүчээр түгжих"
 msgid "Lock not available"
 msgstr "Түгжээ ашиглах боломжгүй"
 
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "Lock tsynapse there"
+msgstr "Тэнд tsynapse-ийг түгжих"
+
 #: apps/mobile/src/lock/lock-gate.tsx
 msgid "Lock turned off"
 msgstr "Түгжээг унтраалаа"
+
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "Locked {ago}"
+msgstr "{ago} түгжигдсэн"
 
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
 msgid "locked in Git"
@@ -19187,6 +19214,11 @@ msgstr "Repository-д хандах боломжгүй байна"
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 msgid "The request has no arguments."
 msgstr "Хүсэлтэд аргумент алга."
+
+#: apps/mobile/src/features/devices/lock-app-row.tsx
+#, fuzzy
+msgid "The rest of the phone stays open"
+msgstr "Утасны бусад хэсэг нээлттэй үлдэнэ"
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-words.ts
 msgid "the rights of the session"

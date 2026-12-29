@@ -94,6 +94,7 @@ var titles = map[string]wording.Text{
 	"consent.deny":                       wording.Say("Deny a computer what it asked for"),
 	"device.access.give":                 wording.Say("Give the access of a phone back"),
 	"device.access.take":                 wording.Say("Take the access of a phone away"),
+	"device.app.lock":                    wording.Say("Lock the app on a phone"),
 	"device.agent_use.allow":             wording.Say("Let agents use a device without a question"),
 	"device.agent_use.ask":               wording.Say("Let agents ask before they use a device"),
 	"device.agent_use.never":             wording.Say("Let no agent use a device"),

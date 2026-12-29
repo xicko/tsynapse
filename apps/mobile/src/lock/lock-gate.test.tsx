@@ -56,6 +56,33 @@ test('a locked app shows nothing until the owner is recognised', async () => {
   expect(await screen.findByText('private')).toBeOnTheScreen();
 });
 
+test('another device locks the open app at once, also when the lock was off', async () => {
+  open();
+  expect(screen.getByText('private')).toBeOnTheScreen();
+  device.authenticateAsync.mockResolvedValue({ success: false, error: 'user_cancel' });
+  phone.lockIsAsked = true;
+  act(() => phone.lockListeners.forEach((listener) => listener()));
+  expect(await screen.findByRole('button', { name: 'Unlock' })).toBeOnTheScreen();
+  await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
+  expect(storage.getString(storageKeys.biometricLock)).toBe('on');
+  expect(phone.bubbleLock).toBe(5);
+
+  device.authenticateAsync.mockResolvedValue({ success: true });
+  fireEvent.press(screen.getByRole('button', { name: 'Unlock' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeOnTheScreen(),
+  );
+});
+
+test('a request that came while the app was away locks it when it comes back', async () => {
+  open();
+  device.authenticateAsync.mockResolvedValue({ success: false, error: 'user_cancel' });
+  appState.change('background');
+  phone.lockIsAsked = true;
+  appState.change('active');
+  expect(await screen.findByRole('button', { name: 'Unlock' })).toBeOnTheScreen();
+});
+
 test('a device that lost its screen lock does not lock the owner out', async () => {
   device.getEnrolledLevelAsync.mockResolvedValue(LocalAuthentication.SecurityLevel.NONE);
   lockApp();

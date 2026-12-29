@@ -10,6 +10,7 @@ import expo.modules.tsynapsenative.battery.BatteryReporter
 import expo.modules.tsynapsenative.bubble.Answers
 import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
+import expo.modules.tsynapsenative.bubble.LockFromElsewhere
 import expo.modules.tsynapsenative.bubble.SessionApi
 import expo.modules.tsynapsenative.chat.ChatApi
 import expo.modules.tsynapsenative.clipboard.SharedClipboard
@@ -295,12 +296,13 @@ internal class Services(
     askWhatIsOver = schedule::askWhatIsOver,
   )
   val lostMessages = LostMessages(settings, hub, shade, removals, show = arriving::show)
-  private val catchUp = CatchUp(push, lostMessages, scope)
+  val lockFromElsewhere = LockFromElsewhere(context, settings, hub, appLock, widgets, schedule)
+  private val catchUp = CatchUp(push, lostMessages, lockFromElsewhere, scope)
   val messagesBack =
     MessagesBack(settings, hub, kept, { Channels.isShown(context, it.channel) }, arriving::showAgain, arriving::takeAway)
   val tags = TagApi(quickCalls)
   val clipboard = SharedClipboard(context, settings, quickCalls, network, schedule::takeCopy)
-  private val answersFromElsewhere = AnswersFromElsewhere(
+  val answersFromElsewhere = AnswersFromElsewhere(
     context = context,
     api = AnswerApi(quickCalls.within(TIME_FOR_AN_ANSWER)),
     reader = reader,
@@ -459,8 +461,6 @@ internal class Services(
     clipboard.takeCopies(enabled)
     schedule.lookForFiles()
   }
-
-  fun carryOutAnswers() = answersFromElsewhere.carryOut()
 
   fun lookForFiles() {
     schedule.lookForFiles()

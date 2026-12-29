@@ -177,6 +177,16 @@ SELECT id FROM devices WHERE access_taken_at IS NOT NULL;
 -- name: SetAccess :exec
 UPDATE devices SET access_taken_at = sqlc.narg('taken_at'), access_taken_by = @taken_by WHERE id = @id;
 
+-- name: AskForLock :exec
+UPDATE devices
+SET lock_asked_at = @asked_at, lock_asked_by = @asked_by, lock_answered_at = NULL, app_is_locked = false
+WHERE id = @id;
+
+-- name: AnswerLock :execrows
+UPDATE devices
+SET lock_answered_at = @answered_at, app_is_locked = @is_locked
+WHERE id = @id AND lock_asked_at IS NOT NULL;
+
 -- name: MarkDevicesUsingHub :exec
 UPDATE devices SET uses_hub = true WHERE id = ANY(@ids::text[]) AND NOT uses_hub;
 

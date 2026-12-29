@@ -83,6 +83,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 		ExitNode:     row.Device.IsExitNode,
 		JoinedAt:     row.Device.JoinedAt,
 		AccessTaken:  toTakenAccess(row.Device),
+		AppLock:      toAppLock(row.Device),
 	}
 	for _, address := range row.Device.Addresses {
 		device.Addresses = append(device.Addresses, address.String())

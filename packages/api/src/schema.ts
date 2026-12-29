@@ -2598,6 +2598,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/app-lock': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Say whether the app on the calling phone is locked */
+    readonly put: operations['answer-device-app-lock'];
+    /** Lock the app on a lost phone, then watch in appLock whether the phone did it. Only for its owner */
+    readonly post: operations['lock-device-app'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/app-run': {
     readonly parameters: {
       readonly query?: never;
@@ -7753,6 +7771,10 @@ export interface components {
       readonly key: string;
       readonly title: string;
     };
+    readonly AnswerAppLockInputBody: {
+      /** @description False when the phone has no screen lock that the app could ask for */
+      readonly locked: boolean;
+    };
     readonly AnswerInputBody: {
       /** @description The title of the button to press instead */
       readonly button?: string;
@@ -7779,6 +7801,22 @@ export interface components {
       readonly revision: number;
       /** @description An answer in own words, or more words to a choice. Without both, something to try or to do is done, and the agent is told so */
       readonly text?: string;
+    };
+    readonly AppLock: {
+      /**
+       * Format: date-time
+       * @description When the phone answered
+       */
+      readonly answeredAt?: string;
+      /** Format: date-time */
+      readonly askedAt: string;
+      /** @description The name of the device on which somebody asked for it */
+      readonly askedBy: string;
+      /**
+       * @description asked: the phone has not answered yet, because it is off, has no internet, has no access to the hub, or has an app from before this was possible. locked: the app asks for the fingerprint or PIN of the phone. open: the phone has no screen lock, so the app stays open
+       * @enum {string}
+       */
+      readonly state: 'asked' | 'locked' | 'open';
     };
     readonly AppRun: {
       /**
@@ -8501,6 +8539,8 @@ export interface components {
       /** @description The hub refuses this phone and sends it no messages, until another device gives the access back. Missing while it has access */
       readonly accessTaken?: components['schemas']['TakenAccess'];
       readonly addresses: readonly string[];
+      /** @description The last time that another device asked for the lock of the app on this phone. Missing until one did */
+      readonly appLock?: components['schemas']['AppLock'];
       readonly battery?: components['schemas']['Battery'];
       /** @description True when its owner may not use this hub. The hub does nothing to such a device by itself */
       readonly belongsToOther?: boolean;
@@ -12408,9 +12448,11 @@ export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval']
 export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];
 export type AlwaysAllow = components['schemas']['AlwaysAllow'];
 export type Announcement = components['schemas']['Announcement'];
+export type AnswerAppLockInputBody = components['schemas']['AnswerAppLockInputBody'];
 export type AnswerInputBody = components['schemas']['AnswerInputBody'];
 export type AnswerResult = components['schemas']['AnswerResult'];
 export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
+export type AppLock = components['schemas']['AppLock'];
 export type AppRun = components['schemas']['AppRun'];
 export type AppTrial = components['schemas']['AppTrial'];
 export type AppTurn = components['schemas']['AppTurn'];
@@ -18575,6 +18617,68 @@ export interface operations {
     readonly responses: {
       /** @description No Content */
       readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'answer-device-app-lock': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AnswerAppLockInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'lock-device-app': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
         headers: {
           readonly [name: string]: unknown;
         };

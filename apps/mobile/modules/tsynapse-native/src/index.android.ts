@@ -139,12 +139,13 @@ declare class ScreenshotsModule extends NativeModule {
   turnOff: Screenshots['turnOff'];
 }
 
-declare class BubbleModule extends NativeModule {
+declare class BubbleModule extends NativeModule<{ onLockAsked: () => void }> {
   isSupported: SessionBubbles['isSupported'];
   open: SessionBubbles['open'];
   remove: SessionBubbles['remove'];
   openSettings: SessionBubbles['openSettings'];
   useLock: SessionBubbles['useLock'];
+  takeLockRequest: SessionBubbles['takeLockRequest'];
   unsentAnswers: SessionBubbles['unsentAnswers'];
   takeAnswer: SessionBubbles['takeAnswer'];
 }
@@ -343,6 +344,11 @@ export const tsynapseNative: TsynapseNative = {
     remove: (sessionId, withDraft) => bubbles.remove(sessionId, withDraft),
     openSettings: () => bubbles.openSettings(),
     useLock: (minutes) => bubbles.useLock(minutes),
+    takeLockRequest: () => bubbles.takeLockRequest(),
+    onLockAsked: (listener) => {
+      const subscription = bubbles.addListener('onLockAsked', listener);
+      return () => subscription.remove();
+    },
     unsentAnswers: () => bubbles.unsentAnswers(),
     takeAnswer: (name, text) => bubbles.takeAnswer(name, text),
   },

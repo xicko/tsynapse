@@ -41,14 +41,22 @@ func TestALostPhoneGetsNoTextsAndStillRings(t *testing.T) {
 	running.push(t, core.Message{Title: wording.AsIs("May it?"), Key: "approval:1", Urgent: true})
 	running.push(t, core.Message{Title: wording.AsIs("Only for it"), Key: "note:1", OnlyDeviceID: "n1"})
 	running.Nudge("n1", core.NudgeFiles)
+	running.Nudge("n1", core.NudgeLock)
 	desk := coretest.Serve(t, running.Service, coretest.Caller)
 	running.UseDevices(&coretest.Devices{})
 	coretest.WantStatus(t, desk.Post("/devices/n1/ring", map[string]any{}).Code, http.StatusAccepted)
-	until.True(t, "the ringing", func() bool { return len(running.shown()) == 4 })
+	until.True(t, "the ringing", func() bool { return len(running.shown()) == 5 })
+	until.True(t, "the wish to lock the app", func() bool { return len(running.nudgedTokens()) == 1 })
 	running.finish(t)
 
+	if woken := running.fcm.sent(); !slices.ContainsFunc(woken, func(one fcmMessage) bool { return one.Data[nudgeKey] == string(core.NudgeLock) }) {
+		t.Fatalf("the phone was not asked to lock its app: %+v", woken)
+	}
 	var got []string
 	for _, one := range running.shown() {
+		if one.Data[nudgeKey] != "" {
+			continue
+		}
 		got = append(got, one.Token+": "+one.Data[titleKey])
 	}
 	slices.Sort(got)

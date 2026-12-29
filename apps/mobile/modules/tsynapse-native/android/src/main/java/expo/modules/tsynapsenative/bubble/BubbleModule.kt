@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+private const val LOCK_ASKED = "onLockAsked"
 private const val PRESSED_NOTICE_LEAVES = 500L
 
 class BubbleModule : Module() {
@@ -21,8 +22,16 @@ class BubbleModule : Module() {
   private val services: Services
     get() = Services.of(context)
 
+  private val tellLock: () -> Unit = { sendEvent(LOCK_ASKED) }
+
   override fun definition() = ModuleDefinition {
     Name("TsynapseBubbles")
+
+    Events(LOCK_ASKED)
+
+    OnStartObserving(LOCK_ASKED) { services.appLock.listeners += tellLock }
+    OnStopObserving(LOCK_ASKED) { services.appLock.listeners -= tellLock }
+    OnDestroy { services.appLock.listeners -= tellLock }
 
     Function("isSupported") { services.bubbles.isSupported }
 
@@ -52,6 +61,8 @@ class BubbleModule : Module() {
       services.appLock.use(minutes)
       services.widgets.paint()
     }
+
+    Function("takeLockRequest") { services.appLock.takeRequest() }
   }
 
   private suspend fun unsentAnswers(): List<Unsent> {

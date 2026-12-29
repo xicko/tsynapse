@@ -25,5 +25,6 @@ export const deviceKeys = {
   leftByAgents: (deviceId: string) => ['devices', 'left-by-agents', deviceId],
   bringBack: (deviceId: string) => ['devices', 'bring-back', deviceId],
   access: (deviceId: string) => ['devices', 'access', deviceId],
+  appLock: (deviceId: string) => ['devices', 'app-lock', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],
 } as const;

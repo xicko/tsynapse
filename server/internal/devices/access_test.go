@@ -23,13 +23,17 @@ var (
 	onSpare = identity.Caller{Login: "me@example.com", DeviceID: spareID, DeviceName: "tablet.example.ts.net"}
 )
 
-type clearedShades struct {
+type phoneApps struct {
 	mutex   sync.Mutex
 	cleared []string
-	shut    []string
+	away    bool
 }
 
-func (c *clearedShades) Clear(deviceID string) {
+func (c *phoneApps) ReachesApp(context.Context, string) (bool, error) {
+	return !c.away, nil
+}
+
+func (c *phoneApps) Clear(deviceID string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.cleared = append(c.cleared, deviceID)
@@ -47,15 +51,14 @@ func (p phonesForTests) IsTestPhone(_ context.Context, deviceID string) (bool, e
 	return slices.Contains(p, deviceID), nil
 }
 
-func newAccessBench(t *testing.T) (*bench, *clearedShades) {
+func newAccessBench(t *testing.T) (*bench, *phoneApps) {
 	t.Helper()
 	tablet := phone()
 	tablet.ID, tablet.DNSName, tablet.HostName = spareID, "tablet.example.ts.net.", "tablet"
-	current, shades := newBench(t, phone(), tablet), &clearedShades{}
-	current.service.UseShades(shades)
-	current.service.UseSites(shades)
+	current, apps := newBench(t, phone(), tablet), &phoneApps{}
+	current.service.UseApps(apps)
 	current.service.UseTestPhones(phonesForTests{})
-	return current, shades
+	return current, apps
 }
 
 func (b *bench) as(caller identity.Caller) humatest.TestAPI {
@@ -68,7 +71,7 @@ func accessOf(deviceID string) string {
 
 func TestALostPhoneLosesItsAccessAndGetsItBack(t *testing.T) {
 	t.Parallel()
-	b, shades := newAccessBench(t)
+	b, apps := newAccessBench(t)
 	open, leave, isOpen := b.service.Enter(t.Context(), phoneID)
 	defer leave()
 	if !isOpen || open.Err() != nil {
@@ -108,8 +111,8 @@ func TestALostPhoneLosesItsAccessAndGetsItBack(t *testing.T) {
 	if taken := b.device(phoneID).AccessTaken; taken != nil {
 		t.Fatalf("the phone still says %+v", taken)
 	}
-	if !slices.Equal(shades.cleared, []string{phoneID}) {
-		t.Fatalf("messages were taken from %q", shades.cleared)
+	if !slices.Equal(apps.cleared, []string{phoneID}) {
+		t.Fatalf("messages were taken from %q", apps.cleared)
 	}
 	if !slices.Equal(shades.shut, []string{phoneID}) {
 		t.Fatalf("the pages of %q were closed", shades.shut)

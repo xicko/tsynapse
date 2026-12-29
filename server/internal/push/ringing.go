@@ -57,12 +57,20 @@ func (s *Service) askToRing(ctx context.Context, deviceID string, title wording.
 	return err
 }
 
-func (s *Service) Ringable(ctx context.Context, deviceID string) error {
+func (s *Service) ReachesApp(ctx context.Context, deviceID string) (bool, error) {
 	phones, err := s.queries.ListPushTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID, AlsoWithoutAccess: true})
 	if err != nil {
-		return fmt.Errorf("find the app on a device: %w", err)
+		return false, fmt.Errorf("find the app on a device: %w", err)
 	}
-	if s.dependencies.Config.FCMCredentialsFile == "" || !slices.ContainsFunc(phones, func(phone store.ListPushTokensRow) bool { return phone.Accepts == acceptsData }) {
+	return s.dependencies.Config.FCMCredentialsFile != "" && slices.ContainsFunc(phones, func(phone store.ListPushTokensRow) bool { return phone.Accepts == acceptsData }), nil
+}
+
+func (s *Service) Ringable(ctx context.Context, deviceID string) error {
+	isReached, err := s.ReachesApp(ctx, deviceID)
+	if err != nil {
+		return err
+	}
+	if !isReached {
 		return huma.Error409Conflict("this device cannot ring. It needs Android and the tsynapse app, opened there once")
 	}
 	return nil

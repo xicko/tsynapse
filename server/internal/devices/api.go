@@ -51,6 +51,7 @@ type Device struct {
 	Online       bool         `json:"online" doc:"True when Tailscale sees it or its node is connected to the hub, unless it said that it goes to sleep or shuts down"`
 	Current      bool         `json:"current" doc:"True for the device making the request"`
 	AccessTaken  *TakenAccess `json:"accessTaken,omitempty" doc:"The hub refuses this phone and sends it no messages, until another device gives the access back. Missing while it has access"`
+	AppLock      *AppLock     `json:"appLock,omitempty" doc:"The last time that another device asked for the lock of the app on this phone. Missing until one did"`
 	LostLine     bool         `json:"lostLine,omitempty" doc:"True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, or while it answers the hub as a phone, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back"`
 	LastSeenAt   *time.Time   `json:"lastSeenAt,omitempty"`
 	KeyExpiresAt *time.Time   `json:"keyExpiresAt,omitempty"`
@@ -152,6 +153,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send wake-on-LAN packets, then watch in lastWake whether the device comes online", http.StatusAccepted), s.postWake)
 	huma.Register(api, core.Operation("take-device-access", http.MethodDelete, "/devices/{deviceId}/access", tag, "Refuse everything that a lost phone asks the hub, end what it has open, and send it no messages. Only its owner can do it, from another device", http.StatusNoContent), s.deleteAccess)
 	huma.Register(api, core.Operation("give-device-access", http.MethodPut, "/devices/{deviceId}/access", tag, "Let a phone use the hub again", http.StatusNoContent), s.putAccess)
+	huma.Register(api, core.Operation("lock-device-app", http.MethodPost, "/devices/{deviceId}/app-lock", tag, "Lock the app on a lost phone, then watch in appLock whether the phone did it. Only for its owner", http.StatusAccepted), s.postAppLock)
+	huma.Register(api, core.Operation("answer-device-app-lock", http.MethodPut, "/devices/{deviceId}/app-lock", tag, "Say whether the app on the calling phone is locked", http.StatusNoContent), s.putAppLock)
 	huma.Register(api, core.Operation("change-device-power", http.MethodPost, "/devices/{deviceId}/power", tag, "Put a computer to sleep, shut it down, restart it or lock it, then watch in powerChange whether it leaves", http.StatusAccepted), s.postPower)
 }
 

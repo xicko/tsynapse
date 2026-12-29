@@ -426,6 +426,8 @@ export type SessionBubbles = {
   readonly remove: (sessionId: string, withDraft: boolean) => Promise<void>;
   readonly openSettings: () => boolean;
   readonly useLock: (minutes: number | null) => void;
+  readonly takeLockRequest: () => boolean;
+  readonly onLockAsked: (listener: () => void) => () => void;
   readonly unsentAnswers: () => Promise<readonly UnsentAnswer[]>;
   readonly takeAnswer: (name: string, text: string) => boolean;
 };

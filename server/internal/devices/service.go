@@ -44,8 +44,7 @@ type Service struct {
 	startedAt      time.Time
 	heard          heard
 	doors          *doors
-	shades         Shades
-	sites          Sites
+	apps           Apps
 	testPhones     core.MarkedPhones
 	online         core.Lasting
 	givers         core.Givers
