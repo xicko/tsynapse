@@ -1,23 +1,23 @@
-name: Idea
-description: Something that tsynapse should do
+name: idea
+description: something tsynapse should do
 labels: [enhancement]
 body:
   - type: textarea
     id: now
     attributes:
-      label: Now
-      description: What you do today, and what is annoying about it
+      label: now
+      description: what you do today, and what is annoying about it
     validations:
       required: true
   - type: textarea
     id: want
     attributes:
-      label: Want
-      description: What you would like to do instead
+      label: want
+      description: what you want to do instead
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
-      label: Done when
-      description: How somebody can see that it works
+      label: done when
+      description: how to see that it works

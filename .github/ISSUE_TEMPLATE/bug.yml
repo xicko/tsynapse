@@ -1,54 +1,54 @@
-name: Bug
-description: Something does not work as it should
+name: bug
+description: something is broken
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Please leave out real names, addresses, logins and keys, also in pictures and logs.
+      value: please leave out real names, addresses, logins and keys, also in pictures and logs.
   - type: textarea
     id: now
     attributes:
-      label: What happens
+      label: what happens
     validations:
       required: true
   - type: textarea
     id: want
     attributes:
-      label: What should happen
+      label: what should happen
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps
-      description: From a fresh start to the bug. Say so if it happens only sometimes.
+      label: steps
+      description: from a fresh start to the bug. does it happen every time?
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Version
-      description: From Settings > About, of the hub and of the app
+      label: version
+      description: hub and app, from Settings > About
     validations:
       required: true
   - type: dropdown
     id: part
     attributes:
-      label: Where you see it
+      label: where
       multiple: true
       options:
         - Android app
-        - Web app
-        - Desktop app on macOS
-        - Desktop app on Windows
-        - Desktop app on Linux
+        - web app
+        - desktop app on macOS
+        - desktop app on Windows
+        - desktop app on Linux
         - tsyn on a computer
-        - The hub
+        - the hub
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: Logs
-      description: From `hub.sh logs` or from `node.log` of the computer. Remove names, addresses and keys first.
+      label: logs
+      description: from `hub.sh logs`, or `node.log` on the computer. remove names, addresses and keys first.
       render: text
