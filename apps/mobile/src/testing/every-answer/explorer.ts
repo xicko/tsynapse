@@ -1,4 +1,4 @@
-import type { ExplorerEntry, ExplorerJob, ExplorerPlace } from '@tsynapse/api';
+import type { ExplorerEntry, ExplorerJob, ExplorerPlace, ExplorerServerCheck } from '@tsynapse/api';
 
 import type { EveryAnswer } from './answer-types.ts';
 import { at, idOf, listOf } from './basics.ts';
@@ -149,3 +149,11 @@ export const explorerAnswers = {
   },
   '/explorer/jobs': { items: jobs },
 } satisfies Partial<EveryAnswer>;
+
+const check: ExplorerServerCheck = {
+  state: 'changed_key',
+  reason: 'the server shows another key than before',
+  fingerprint: '256 SHA256:exampleExampleExampleExampleExampleExample0 (ED25519)',
+};
+
+export const answersOfServers = { '/explorer/server-checks': check };

@@ -86,6 +86,17 @@ const devices: readonly Device[] = [
   }),
 ];
 
+const offered = [
+  'agent',
+  'terminal',
+  'adb',
+  'files',
+  'folders',
+  'wake',
+  'power',
+  'notifications',
+] as const;
+
 const nodeOf = (id: string, os: string, more: Partial<Node> = {}): Node => ({
   id,
   name: `${id}.example.test`,
@@ -95,7 +106,7 @@ const nodeOf = (id: string, os: string, more: Partial<Node> = {}): Node => ({
   version: '2026.1.1',
   connected: true,
   connectedAt: at(-900),
-  capabilities: ['agent', 'terminal', 'adb', 'files', 'folders', 'wake', 'power', 'notifications'],
+  capabilities: [...offered],
   withheldCapabilities: [],
   trust: { given: [{ capability: 'agent', source: 'app', at: at(-9_000) }], mayAllow: true },
   disks: [{ name: '/', totalBytes: 500e9, freeBytes: 200e9 }],
@@ -116,7 +127,7 @@ const consent: Consent = {
 };
 
 const nodes: readonly Node[] = [
-  nodeOf('laptop', 'macos'),
+  nodeOf('laptop', 'macos', { capabilities: [...offered, 'explorer'] }),
   nodeOf('server', 'linux', {
     disks: [{ freeBytes: 2.3e11, totalBytes: 9.3e11, hasGrown: true }],
     disksAt: at(-20),

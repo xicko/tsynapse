@@ -87,6 +87,7 @@ export const pages = [
   { name: 'files', path: '/storage', shows: 'roses.jpg' },
   { name: 'files-sent', path: '/storage?tab=sent', shows: 'scan-0.pdf' },
   { name: 'files-folders', path: '/storage?tab=folders', shows: 'Documents' },
+  { name: 'files-browse', path: '/storage?tab=browse', shows: 'old server' },
   { name: 'folder', path: '/storage/browse?on=laptop&place=home', shows: 'Photos' },
   { name: 'file-page', path: `/storage/pages/${file}`, shows: 'report.html' },
   { name: 'terminal', path: '/terminal', shows: 'pnpm test' },

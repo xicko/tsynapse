@@ -10,7 +10,7 @@ import { answersOfOneChat, chatsAnswers } from './chats.ts';
 import { conversationAnswers } from './conversations.ts';
 import { dayAnswers } from './days.ts';
 import { answersOfOneDevice, deviceAnswers } from './devices.ts';
-import { explorerAnswers } from './explorer.ts';
+import { answersOfServers, explorerAnswers } from './explorer.ts';
 import { fileAnswers } from './files.ts';
 import { answersOfGuards } from './guards.ts';
 import { hubAnswers } from './hub.ts';
@@ -34,6 +34,7 @@ export const answersOfOne: Readonly<Record<string, unknown>> = {
   ...answersOfSaving,
   ...answersOfLogin,
   ...answersOfGuards,
+  ...answersOfServers,
 };
 
 export const everyAnswer: EveryAnswer = {
