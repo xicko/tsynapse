@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Copy, Download } from '@tamagui/lucide-icons';
+import { Copy, Download, PackageOpen } from '@tamagui/lucide-icons';
 import type { FoundFile, Node } from '@tsynapse/api';
 import { showToast, type MenuItem } from '@tsynapse/ui';
 import { SheetManager } from '@tsynapse/ui/sheets';
@@ -62,9 +62,10 @@ type EntryActionsProps = {
   readonly spot: Spot;
   readonly entry: EntryDetails;
   readonly sheetId: 'entry-sheet';
+  readonly onUnpack: (() => void) | undefined;
 };
 
-export function EntryActions({ spot, entry, sheetId }: EntryActionsProps) {
+export function EntryActions({ spot, entry, sheetId, onUnpack }: EntryActionsProps) {
   const query = useNodes();
   useTellMissing(query, t`computers`);
   const places = usePlaces(spot.deviceId);
@@ -89,6 +90,11 @@ export function EntryActions({ spot, entry, sheetId }: EntryActionsProps) {
       {save && from && !isFolder && !needsPhone ? (
         <WideButton look="primary" icon={Download} onPress={download}>
           {t`Download`}
+        </WideButton>
+      ) : null}
+      {onUnpack ? (
+        <WideButton icon={PackageOpen} onPress={() => void leave().then(onUnpack)}>
+          {t`Unpack`}
         </WideButton>
       ) : null}
       {node && folder !== undefined && path !== undefined ? (

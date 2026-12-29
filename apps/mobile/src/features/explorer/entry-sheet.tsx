@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Folder, FolderOpen, PackageOpen } from '@tamagui/lucide-icons';
+import { Folder, FolderOpen } from '@tamagui/lucide-icons';
 import { BottomSheet, Button } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
@@ -55,13 +55,6 @@ function Details({ spot, entry, onOpen, onUnpack }: DetailsProps) {
           onPress={() => void SheetManager.hide(sheetId).then(onOpen)}
         >{t`Open the folder`}</Button>
       ) : null}
-      {onUnpack ? (
-        <Button
-          look="primary"
-          icon={PackageOpen}
-          onPress={() => void SheetManager.hide(sheetId).then(onUnpack)}
-        >{t`Unpack`}</Button>
-      ) : null}
       {entry.needsPhone ? <LockedFile deviceId={spot.deviceId} /> : null}
       {viewed ? (
         <>
@@ -69,7 +62,7 @@ function Details({ spot, entry, onOpen, onUnpack }: DetailsProps) {
           <OpenViewedElsewhere viewed={viewed} place="column" />
         </>
       ) : null}
-      <EntryActions spot={spot} entry={entry} sheetId={sheetId} />
+      <EntryActions spot={spot} entry={entry} sheetId={sheetId} onUnpack={onUnpack} />
       <Facts>
         <Fact label={t`Folder`} icon="folder">
           {folder}

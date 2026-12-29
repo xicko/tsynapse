@@ -120,7 +120,7 @@ test('when the folder takes nothing, the sheet says why and nothing is sent', as
   await openFolder();
   await choosePhoto();
   await press('Upload');
-  expect(await screen.findByText(/can only be read/)).toBeOnTheScreen();
+  expect(await screen.findByText('This disk can only be read.')).toBeOnTheScreen();
   expect(screen.getByText('photo.jpg')).toBeOnTheScreen();
   expect(computer.keys).toEqual([]);
   expect(files.uploads.size).toBe(0);

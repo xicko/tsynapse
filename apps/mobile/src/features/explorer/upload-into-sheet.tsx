@@ -21,6 +21,7 @@ import { useRoomProblem } from '../files/use-room-problem';
 
 import { useExplorerOf } from './explorer-queries';
 import type { Spot } from './spot';
+import { inASentence } from './troubles';
 
 const sheetId = 'upload-into-sheet';
 const onlyPassesTheHub = 60 * 60;
@@ -53,7 +54,9 @@ function UploadForm({ into, files: first }: IntoFolder) {
     void form.save(async () => {
       if (!expectFiles || !target) return undefined;
       const bundles = bundlesInPlace(files);
-      await expectFiles(into, keysOf(bundles));
+      await expectFiles(into, keysOf(bundles)).catch((error: unknown) => {
+        throw inASentence(error);
+      });
       if (chosen.send()) {
         void sendBundles(engine, bundles, { keepSeconds: onlyPassesTheHub, recipient: target });
       }

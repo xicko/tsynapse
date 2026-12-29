@@ -8,7 +8,7 @@ import { readAgain, useExplorerOf } from './explorer-queries';
 import { nothingDone } from './job-words';
 import type { JobWish } from './provider';
 import { useStartedJobsStore } from './started-jobs';
-import { codeOf } from './troubles';
+import { codeOf, inASentence } from './troubles';
 
 export function useStartJob(deviceId: string) {
   const { changes } = useExplorerOf(deviceId);
@@ -22,7 +22,7 @@ export function useStartJob(deviceId: string) {
       return true;
     } catch (error) {
       if (codeOf(error) !== 'stale') {
-        showFailure(nothingDone(job.kind), error);
+        showFailure(nothingDone(job.kind), inASentence(error));
         return false;
       }
       void readAgain(queryClient, deviceId);

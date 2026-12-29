@@ -32,6 +32,12 @@ export function toldLikeTheHub(error: unknown): unknown {
   return new ApiError(statuses[word] ?? 502, { type: `${kind}${word}`, detail });
 }
 
+export function inASentence(error: unknown): unknown {
+  if (!(error instanceof ApiError) || codeOf(error) === undefined) return error;
+  const type = error.problem?.type ?? kind;
+  return new ApiError(error.status, { ...error.problem, type, detail: sentence(error.message) });
+}
+
 function toldAt(field: string, error: ApiError, message: string): ApiError {
   const errors = [{ location: `body.${field}`, message }];
   return new ApiError(error.status, {

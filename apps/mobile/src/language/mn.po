@@ -21259,7 +21259,7 @@ msgstr "tsynapse-ийн түгжээг тайлах"
 msgid "Unlocking…"
 msgstr "Түгжээг тайлж байна…"
 
-#: apps/mobile/src/features/explorer/entry-sheet.tsx
+#: apps/mobile/src/features/explorer/entry-actions.tsx
 #: apps/mobile/src/features/explorer/use-packing.ts
 msgid "Unpack"
 msgstr "Задлах"
