@@ -401,7 +401,7 @@
   "Now off: %s": "Унтраасан: %s",
   "Now offline": "Холболтгүй боллоо",
   "Now online": "Холбогдлоо",
-  "Often a firewall blocks port 22000 of Syncthing. Files > Synced folders shows the reason.": "Ихэвчлэн галт хана Syncthing-ийн 22000 портыг хаадаг. Шалтгааныг “Файл > Синк хийдэг фолдерууд” хэсгээс үзнэ үү.",
+  "Often a firewall blocks port 22000 of Syncthing. Files > Synced folders shows the reason.": "Ихэвчлэн галт хана Syncthing-ийн 22000 портыг хаадаг. Шалтгааныг “Файл > Синк фолдер” хэсгээс үзнэ үү.",
   "One thing did not start again on %s": "%s дээр нэг зүйл эргэж ажилласангүй",
   "Only %s free on %s": "%[2]s дээр %[1]s л сул үлдлээ",
   "Only %s free on the hub": "Хаб дээр %s л сул үлдлээ",

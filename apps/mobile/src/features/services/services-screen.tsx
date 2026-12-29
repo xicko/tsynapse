@@ -78,8 +78,8 @@ function InBrowser() {
   if (useBrowserOnIphone()) return <OnIphone />;
   return (
     <EmptyState
-      title={t`Only on Android`}
-      message={t`Notification mirroring and the connection service run on Android phones and tablets.`}
+      title={t`Not in a browser`}
+      message={t`These services belong to the Android app.`}
     />
   );
 }

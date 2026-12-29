@@ -9285,7 +9285,7 @@ msgstr "Одоо энэ менежер боллоо"
 
 #: apps/mobile/src/features/rules/action-fields.tsx
 msgid "It is told what happened, and asks you before it does something."
-msgstr "Үйл явдлыг бүртгээд, ямар нэг үйлдэл хийхээсээ өмнө танаас асууна."
+msgstr "Агентад юу болсныг хэлнэ. Агент ямар нэг үйлдэл хийхээсээ өмнө танаас асууна."
 
 #: apps/mobile/src/features/files/page/file-page.tsx
 msgid "It is too large, or it holds no text. Download it instead."
@@ -9786,8 +9786,8 @@ msgid "Keep it still until the phone says that the tag is ready. Usual stickers 
 msgstr "Утасны дэлгэц дээр таг бэлэн болсон тухай мэдэгдэл гартал утсаа хөдөлгөөнгүй барина уу. Энгийн наалт металл дээр ажилладаггүй."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
-msgid "Keep the adapter connected, or choose \"Always\" for \"Wake for network access\" under Battery > Options."
-msgstr "Цэнэглэгчийг залгаатай байлгах эсвэл Battery > Options дотор “Wake for network access”-д “Always”-г сонгоно уу."
+msgid "Keep the adapter connected, or choose \"Always\" for \"Wake for network access\" in the battery settings."
+msgstr "Цэнэглэгчийг залгаатай байлгах эсвэл батарейн тохиргоонд “Wake for network access”-д “Always”-г сонгоно уу."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
 msgid "Keep the current hub"
@@ -12223,6 +12223,10 @@ msgstr "Дамжуулж чадсангүй"
 msgid "Not home"
 msgstr "Гэртээ биш"
 
+#: apps/mobile/src/features/services/services-screen.tsx
+msgid "Not in a browser"
+msgstr "Хөтөч дээр байхгүй"
+
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 msgid "Not in Google Play, off at first"
 msgstr "Google Play дээр байхгүй, эхэндээ унтраалттай"
@@ -12692,10 +12696,6 @@ msgstr "Мэдэгдлийн хандалт"
 msgid "Notification access is off since {time}"
 msgstr "Мэдэгдлийн хандалт {time} үеэс хойш унтраалттай"
 
-#: apps/mobile/src/features/services/services-screen.tsx
-msgid "Notification mirroring and the connection service run on Android phones and tablets."
-msgstr "Мэдэгдэл дамжуулах болон холболтын үйлчилгээ нь Android утас, таблет дээр ажилладаг."
-
 #: apps/mobile/src/features/devices/sender-section.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts
 #: apps/mobile/src/features/settings/agent-notifications.tsx
@@ -12842,10 +12842,6 @@ msgstr "Холболтгүй, {timeAgo} харагдсан"
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Old values, read {ago}"
 msgstr "Хуучин утга, {ago} уншсан"
-
-#: apps/mobile/src/explained/facts.ts
-msgid "Older ones are deleted when the disk gets full. The last two good ones always stay."
-msgstr "Диск дүүрэхэд хуучин нь устана. Сүүлийн хоёр бүрэн нөөцлөлт үргэлж үлдэнэ."
 
 #: apps/mobile/src/features/files/order-choice.tsx
 msgid "Oldest"
@@ -13080,10 +13076,6 @@ msgstr "Зөвхөн tsynapse дотор"
 #: apps/mobile/src/features/agents/artifacts/artifact-queries.ts
 msgid "Only its name is kept"
 msgstr "Зөвхөн нэр нь хадгалагдсан"
-
-#: apps/mobile/src/features/services/services-screen.tsx
-msgid "Only on Android"
-msgstr "Зөвхөн Android дээр"
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 msgid "only on this computer"
@@ -18035,6 +18027,10 @@ msgstr "Хабад энэ файлд хүрэлцэх зай алга. Тэнд�
 msgid "The hub keeps a text for a day in memory, never on its disk. A pinned one stays on the disk."
 msgstr "Хаб текстийг санах ойдоо нэг хоног хадгалдаг бөгөөд диск дээр бичдэггүй. Харин бэхэлсэн текст диск дээр үлдэнэ."
 
+#: apps/mobile/src/explained/facts.ts
+msgid "The hub keeps as many as you chose, and fewer when the disk gets full. The last two good ones always stay."
+msgstr "Хаб таны сонгосон тоогоор хадгалж, диск дүүрэхэд цөөлнө. Сүүлийн хоёр бүрэн нөөцлөлт үргэлж үлдэнэ."
+
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 msgid "The hub keeps it for {span}."
 msgstr "Хаб үүнийг {span} хадгална."
@@ -18939,6 +18935,10 @@ msgstr "Эдгээрийг багцын менежер ашиглалгүй су
 #: apps/mobile/src/features/files/group-details.tsx
 msgid "These files no longer exist"
 msgstr "Эдгээр файл алга болсон"
+
+#: apps/mobile/src/features/services/services-screen.tsx
+msgid "These services belong to the Android app."
+msgstr "Эдгээр үйлчилгээ нь Android аппад байдаг."
 
 #: apps/mobile/src/features/files/entry-text.ts
 msgid "They are deleted from the hub for every device."
@@ -20158,8 +20158,8 @@ msgid "Turn it off when you use voice control."
 msgstr "Дуут удирдлага ашигладаг бол унтраана уу."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
-msgid "Turn it on under System Settings > Energy, on a MacBook under Battery > Options. Or run this command."
-msgstr "System Settings > Energy дотор, MacBook дээр Battery > Options дотор асаана уу. Эсвэл энэ command-ыг ажиллуулна уу."
+msgid "Turn it on in the energy or battery settings of the Mac. Or run this command."
+msgstr "Mac-ийн эрчим хүч эсвэл батарейн тохиргоонд асаана уу. Эсвэл энэ command-ыг ажиллуулна уу."
 
 #: apps/mobile/src/features/nodes/capabilities.ts
 msgid "Turn it on. tsynapse has to run there."
@@ -21716,8 +21716,8 @@ msgid "What was said since then stays readable."
 msgstr "Дараах яриаг уншиж болно."
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
-msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
-msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйлийг асуухгүй, зөвхөн унших эрхтэй бол асууна."
+msgid "What you allowed in the settings of the agent on that computer runs without asking, but not when it may only read."
+msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйл асуухгүйгээр ажиллана, харин зөвхөн унших эрхтэй үед ажиллахгүй."
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
 #, fuzzy
@@ -22023,8 +22023,8 @@ msgid "With the names of your devices, without addresses, messages or notificati
 msgstr "Төхөөрөмжийн нэрстэй, харин хаяг, мессеж, мэдэгдэлгүй."
 
 #: apps/mobile/src/explained/facts.ts
-msgid "With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this."
-msgstr "Хоёр дахь сэлгүүрээр та мэдэгдлийнхээ талаар агентаас асууж болно. Автомат эсвэл зөвхөн унших горимтой агент үүнийг хийж чадахгүй."
+msgid "With the second switch you can ask an agent about your messages, but not one in auto, read only or without checks."
+msgstr "Хоёр дахь сэлгүүрээр та мэдэгдлийнхээ талаар агентаас асууж болно. Автомат, зөвхөн унших эсвэл шалгалтгүй горимтой агент үүнийг хийж чадахгүй."
 
 #: apps/mobile/src/explained/facts.ts
 msgid "With the Tailscale app it also turns Tailscale on when the hub is not there."

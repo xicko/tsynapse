@@ -60,7 +60,7 @@ export const pages = [
   { name: 'notifications', path: '/notifications', shows: 'Message 0' },
   { name: 'blocked', path: '/notifications/blocked', shows: 'com.example.game' },
   { name: 'rule', path: '/rules/01940000-0000-7000-8000-000000000710', shows: 'Coming home' },
-  { name: 'services', path: '/services', shows: 'Only on Android' },
+  { name: 'services', path: '/services', shows: 'Not in a browser' },
   { name: 'settings', path: '/settings', shows: 'What rings, and how loud' },
   { name: 'settings-this-device', path: '/settings/this-device', shows: 'Theme' },
   { name: 'settings-about', path: '/settings/about', shows: 'Licenses' },

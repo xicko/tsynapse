@@ -82,7 +82,7 @@ export function PolicyChoice({
           <Text
             fontSize="$2"
             color="$textMuted"
-          >{t`What you allowed in the settings of the agent on that computer does not ask, unless it may only read.`}</Text>
+          >{t`What you allowed in the settings of the agent on that computer runs without asking, but not when it may only read.`}</Text>
         </YStack>
       </Reveal>
     </Section>

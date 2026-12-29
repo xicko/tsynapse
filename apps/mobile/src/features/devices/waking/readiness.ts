@@ -63,7 +63,7 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
         },
   'network-access': () => ({
     title: t`Wake for network access is off`,
-    help: t`Turn it on under System Settings > Energy, on a MacBook under Battery > Options. Or run this command.`,
+    help: t`Turn it on in the energy or battery settings of the Mac. Or run this command.`,
     command: 'sudo pmset -c womp 1',
   }),
   'magic-packet': (check, system) => magicPacket[system]?.(check),
@@ -82,7 +82,7 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
   }),
   battery: () => ({
     title: t`It wakes only with the power adapter`,
-    help: t`Keep the adapter connected, or choose "Always" for "Wake for network access" under Battery > Options.`,
+    help: t`Keep the adapter connected, or choose "Always" for "Wake for network access" in the battery settings.`,
   }),
 };
 

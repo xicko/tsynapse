@@ -50,13 +50,13 @@ export const explained = {
   ],
   notifications: [
     t`When a device missed 10 messages or more, an agent on one of your computers sums them up.`,
-    t`With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this.`,
+    t`With the second switch you can ask an agent about your messages, but not one in auto, read only or without checks.`,
     t`Codes, passwords and news about money are left out. Long numbers and links are removed.`,
     t`You choose the apps under Apps for agents. Banks and payments that the hub knows are never sent.`,
   ],
   backups: [
     t`A backup has the database and all files of the hub, and it is checked after it is made.`,
-    t`Older ones are deleted when the disk gets full. The last two good ones always stay.`,
+    t`The hub keeps as many as you chose, and fewer when the disk gets full. The last two good ones always stay.`,
     t`A computer that you choose fetches each new backup by itself and keeps the last 14.`,
     t`Neither the backups nor the copies are encrypted.`,
   ],

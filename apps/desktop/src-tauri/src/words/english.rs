@@ -252,8 +252,8 @@ fn reason(reason: Reason) -> &'static str {
         }
         #[cfg(windows)]
         Reason::WindowsRefuses => {
-            "Windows does not let this app read notifications. Allow it in the Windows settings \
-             under Privacy & security, Notifications"
+            "Windows does not let this app read notifications. Allow it in the privacy \
+             settings of Windows, under Notifications"
         }
         #[cfg(windows)]
         Reason::WindowsShowsNone => {

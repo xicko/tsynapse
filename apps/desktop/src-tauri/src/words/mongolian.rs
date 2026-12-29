@@ -248,8 +248,8 @@ fn reason(reason: Reason) -> &'static str {
         }
         #[cfg(windows)]
         Reason::WindowsRefuses => {
-            "Windows мэдэгдэл уншихыг энэ аппад зөвшөөрөхгүй байна. Windows-ийн тохиргооны \
-             Privacy & security, Notifications дотор зөвшөөрнө үү"
+            "Windows мэдэгдэл уншихыг энэ аппад зөвшөөрөхгүй байна. Windows-ийн нууцлалын \
+             тохиргооны Notifications дотор зөвшөөрнө үү"
         }
         #[cfg(windows)]
         Reason::WindowsShowsNone => {
