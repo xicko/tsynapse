@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -90,11 +91,29 @@ func (s *Service) firstPrompt(ctx context.Context, next, before store.AgentSessi
 			first = origin
 		}
 	}
+	prompt, err := s.promptLeft(ctx, first)
+	if err != nil {
+		s.logger.Error("read the first message that an agent still knows", "session", first.ID, "error", err)
+	}
 	asked := "What the owner asked for first"
-	if crewSender(first.Prompt) != "" {
+	if crewSender(prompt) != "" {
 		asked = "What the manager of the project, another agent, asked for first"
 	}
-	return section(asked, shorten.Counted(first.Prompt, firstTextLimit))
+	return section(asked, shorten.Counted(prompt, firstTextLimit))
+}
+
+func (s *Service) promptLeft(ctx context.Context, session store.AgentSession) (string, error) {
+	if len(session.Rewound) == 0 || session.RemovedThrough > 0 {
+		return session.Prompt, nil
+	}
+	left, err := s.queries.GetFirstAgentPrompt(ctx, session.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return session.Prompt, fmt.Errorf("read the first message that is left: %w", err)
+	}
+	return left, nil
 }
 
 func writerOf(said store.ListAgentWordsRow) string {

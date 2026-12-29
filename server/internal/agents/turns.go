@@ -37,6 +37,8 @@ type AgentTurn struct {
 	Removed int64      `json:"removed"`
 
 	TakesBack int64 `json:"takesBack,omitempty" doc:"The turn whose changes were taken back here. Missing for a turn of the agent"`
+
+	TakesBackLast int64 `json:"takesBackLast,omitempty" doc:"The last of the turns whose changes were taken back here, when they were several"`
 }
 
 type SpanInput struct {
@@ -80,7 +82,7 @@ func (s *Service) listTurns(ctx context.Context, input *PathInput) (*PrivateOutp
 		shown := AgentTurn{
 			Number: turn.Number, Last: max(turn.Number, turn.Last), Prompt: shorten.To(turn.Prompt, turnPromptMax), BeganAt: turn.Began,
 			Files: max(turn.Files, 0), Added: max(turn.Added, 0), Removed: max(turn.Removed, 0),
-			TakesBack: max(turn.TakesBack, 0),
+			TakesBack: max(turn.TakesBack, 0), TakesBackLast: max(turn.TakesBackLast, 0),
 		}
 		if !turn.Ended.IsZero() {
 			shown.EndedAt = &turn.Ended

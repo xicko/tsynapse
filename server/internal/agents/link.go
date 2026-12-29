@@ -245,6 +245,9 @@ func (c *change) takePrompt(ctx context.Context, entry *store.CreateAgentEventsP
 	entry.Body = shorten.Counted(storable(text), promptLimit)
 	entry.Detail = shorten.Counted(storable(cmp.Or(sender, event.Detail)), eventToolDetail)
 	entry.Attachments = attachments
+	if event.Said != nil && len(event.Said.ID) <= tokenLimit {
+		entry.Place, entry.Begins = storable(event.Said.ID), event.Said.Begins
+	}
 	return nil
 }
 

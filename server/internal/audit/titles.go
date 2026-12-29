@@ -60,6 +60,7 @@ var titles = map[string]wording.Text{
 	"agent.settings":                     wording.Say("Change the settings of a session"),
 	"agent.site":                         wording.Say("Open a web page that an agent runs"),
 	"agent.skills":                       wording.Say("Change the skills of agents"),
+	"agent.rewind":                       wording.Say("Take a conversation of an agent back to an earlier message"),
 	"agent.start":                        wording.Say("Start an agent"),
 	"agent.stop":                         wording.Say("Stop an agent"),
 	"agent.stop_all":                     wording.Say("Stop all agents"),

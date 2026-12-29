@@ -50,6 +50,9 @@ func (s *Service) forkPoint(ctx context.Context, session store.AgentSession, seq
 	if session.WorktreeRemoved {
 		return nodelink.AgentFork{}, nodelink.ForkObstacleRemoved, nil
 	}
+	if isRewound(session, sequence) {
+		return nodelink.AgentFork{}, forkUnknown, nil
+	}
 	end, hasEnded := endOfAnswer(entries[1:])
 	switch {
 	case !hasEnded && len(entries) == entriesAfterward, !hasEnded && isResting(session.State):

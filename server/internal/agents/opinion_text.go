@@ -64,7 +64,7 @@ func (s *Service) resultOf(ctx context.Context, judged store.AgentSession, about
 		if err != nil {
 			return "", fmt.Errorf("read an answer: %w", err)
 		}
-		if len(entries) == 0 || entries[0].Sequence != about.sequence || entries[0].Kind != kindMessage {
+		if len(entries) == 0 || entries[0].Sequence != about.sequence || entries[0].Kind != kindMessage || isRewound(judged, about.sequence) {
 			return "", errNoAnswer
 		}
 		return entries[0].Body, nil

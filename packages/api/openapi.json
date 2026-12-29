@@ -1419,6 +1419,10 @@
             },
             "type": "array"
           },
+          "rewindable": {
+            "description": "Set on a message of the owner that the conversation may go back to before, unless the agent has forgotten it already",
+            "type": "boolean"
+          },
           "sequence": {
             "format": "int64",
             "type": "integer"
@@ -2915,7 +2919,7 @@
             "type": "string"
           },
           "offers": {
-            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one",
+            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one",
             "items": {
               "type": "string"
             },
@@ -3502,6 +3506,63 @@
         ],
         "type": "object"
       },
+      "AgentRewind": {
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "$ref": "#/components/schemas/AgentTakeBack",
+            "description": "What happens to the files when they go back as well. They can have an obstacle of their own, and then the conversation can still go back alone"
+          },
+          "messages": {
+            "description": "How many messages the agent forgets, this one among them",
+            "format": "int64",
+            "type": "integer"
+          },
+          "obstacle": {
+            "description": "Why the conversation cannot go back to before this message. at_work: the agent works, or something that it started still runs. no_folder: the worktree of the session was removed. unknown: nobody knows where the message is in the conversation. gone: the conversation on the computer no longer has it. shortened: the agent made its conversation shorter after it. open_elsewhere: another program has the conversation open. older_program: the agent has to be updated first. only_part: the agent went back, but not as far as this message",
+            "enum": [
+              "at_work",
+              "no_folder",
+              "unknown",
+              "gone",
+              "shortened",
+              "open_elsewhere",
+              "older_program",
+              "only_part"
+            ],
+            "type": "string"
+          },
+          "rewound": {
+            "description": "True when the conversation went back to before this message",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rewound",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "AgentRewoundPart": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "The message of the owner from which on the agent forgot everything",
+            "format": "int64",
+            "type": "integer"
+          },
+          "through": {
+            "description": "The last event that belongs to it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "through"
+        ],
+        "type": "object"
+      },
       "AgentRoom": {
         "additionalProperties": false,
         "properties": {
@@ -3727,6 +3788,13 @@
             "description": "The events up to this sequence were removed because of their age",
             "format": "int64",
             "type": "integer"
+          },
+          "rewound": {
+            "description": "The parts that the agent forgot because the owner went back to an earlier message, the oldest first. They can be read, but nothing goes on from them",
+            "items": {
+              "$ref": "#/components/schemas/AgentRewoundPart"
+            },
+            "type": "array"
           },
           "role": {
             "description": "What the session is in its project. Missing for another conversation",
@@ -4138,7 +4206,7 @@
             "type": "array"
           },
           "obstacle": {
-            "description": "Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand",
+            "description": "Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back",
             "enum": [
               "no_worktree",
               "at_work",
@@ -4147,6 +4215,8 @@
               "no_turn",
               "nothing",
               "state_gone",
+              "moving",
+              "only_part",
               "no_git",
               "no_repository",
               "ignored",
@@ -4559,6 +4629,11 @@
           },
           "takesBack": {
             "description": "The turn whose changes were taken back here. Missing for a turn of the agent",
+            "format": "int64",
+            "type": "integer"
+          },
+          "takesBackLast": {
+            "description": "The last of the turns whose changes were taken back here, when they were several",
             "format": "int64",
             "type": "integer"
           }
@@ -12230,6 +12305,26 @@
         },
         "type": "object"
       },
+      "RewindInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "filesState": {
+            "description": "The state of the files from the look, to put them back as well. Without it the files stay as they are. When they changed since the look, nothing happens and the answer is a new look",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "sequence": {
+            "description": "The message of the owner to go back to. The conversation then ends just before it",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sequence"
+        ],
+        "type": "object"
+      },
       "RingDeviceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -19531,6 +19626,126 @@
           }
         },
         "summary": "Remove the worktree of an agent session that does not work, unless something in it would be lost",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/rewinds": {
+      "post": {
+        "operationId": "rewind-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewindInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRewind"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a conversation back to before a message of the owner, and the files with it if that is asked for. What was said since then stays readable",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/rewinds/{sequence}": {
+      "get": {
+        "operationId": "look-at-agent-rewind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The message of the owner",
+            "in": "path",
+            "name": "sequence",
+            "required": true,
+            "schema": {
+              "description": "The message of the owner",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRewind"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look at what happens when a conversation goes back to before a message of the owner",
         "tags": [
           "agents"
         ]

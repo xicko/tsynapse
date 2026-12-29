@@ -1303,6 +1303,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/rewinds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Take a conversation back to before a message of the owner, and the files with it if that is asked for. What was said since then stays readable */
+    readonly post: operations['rewind-agent-session'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/rewinds/{sequence}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Look at what happens when a conversation goes back to before a message of the owner */
+    readonly get: operations['look-at-agent-rewind'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/seen': {
     readonly parameters: {
       readonly query?: never;
@@ -4935,6 +4969,8 @@ export interface components {
       readonly leftOut?: number;
       /** @description What a manager was told about its workers. The text says the same. Missing when the hub cannot take the text apart */
       readonly news?: readonly components['schemas']['AgentWorkerNews'][];
+      /** @description Set on a message of the owner that the conversation may go back to before, unless the agent has forgotten it already */
+      readonly rewindable?: boolean;
       /** Format: int64 */
       readonly sequence: number;
       /** @description True when the text or the detail of a step was cut because short steps were asked for */
@@ -5614,7 +5650,7 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one */
+      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one */
       readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
@@ -5885,6 +5921,42 @@ export interface components {
       /** Format: date-time */
       readonly since?: string;
     };
+    readonly AgentRewind: {
+      /** @description What happens to the files when they go back as well. They can have an obstacle of their own, and then the conversation can still go back alone */
+      readonly files?: components['schemas']['AgentTakeBack'];
+      /**
+       * Format: int64
+       * @description How many messages the agent forgets, this one among them
+       */
+      readonly messages: number;
+      /**
+       * @description Why the conversation cannot go back to before this message. at_work: the agent works, or something that it started still runs. no_folder: the worktree of the session was removed. unknown: nobody knows where the message is in the conversation. gone: the conversation on the computer no longer has it. shortened: the agent made its conversation shorter after it. open_elsewhere: another program has the conversation open. older_program: the agent has to be updated first. only_part: the agent went back, but not as far as this message
+       * @enum {string}
+       */
+      readonly obstacle?:
+        | 'at_work'
+        | 'no_folder'
+        | 'unknown'
+        | 'gone'
+        | 'shortened'
+        | 'open_elsewhere'
+        | 'older_program'
+        | 'only_part';
+      /** @description True when the conversation went back to before this message */
+      readonly rewound: boolean;
+    };
+    readonly AgentRewoundPart: {
+      /**
+       * Format: int64
+       * @description The message of the owner from which on the agent forgot everything
+       */
+      readonly from: number;
+      /**
+       * Format: int64
+       * @description The last event that belongs to it
+       */
+      readonly through: number;
+    };
     readonly AgentRoom: {
       /**
        * Format: int64
@@ -6014,6 +6086,8 @@ export interface components {
        * @description The events up to this sequence were removed because of their age
        */
       readonly removedThrough?: number;
+      /** @description The parts that the agent forgot because the owner went back to an earlier message, the oldest first. They can be read, but nothing goes on from them */
+      readonly rewound?: readonly components['schemas']['AgentRewoundPart'][];
       /**
        * @description What the session is in its project. Missing for another conversation
        * @enum {string}
@@ -6195,7 +6269,7 @@ export interface components {
       /** @description What happens to the files when the turn is taken back */
       readonly files: readonly components['schemas']['AgentChangedFile'][];
       /**
-       * @description Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand
+       * @description Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back
        * @enum {string}
        */
       readonly obstacle?:
@@ -6206,6 +6280,8 @@ export interface components {
         | 'no_turn'
         | 'nothing'
         | 'state_gone'
+        | 'moving'
+        | 'only_part'
         | 'no_git'
         | 'no_repository'
         | 'ignored'
@@ -6410,6 +6486,11 @@ export interface components {
        * @description The turn whose changes were taken back here. Missing for a turn of the agent
        */
       readonly takesBack?: number;
+      /**
+       * Format: int64
+       * @description The last of the turns whose changes were taken back here, when they were several
+       */
+      readonly takesBackLast?: number;
     };
     readonly AgentTurnList: {
       /** @description True when the session works in a linked worktree of Git and not in the main folder of a repository, so that its last turn can be taken back */
@@ -9402,6 +9483,15 @@ export interface components {
        */
       readonly through?: string;
     };
+    readonly RewindInputBody: {
+      /** @description The state of the files from the look, to put them back as well. Without it the files stay as they are. When they changed since the look, nothing happens and the answer is a new look */
+      readonly filesState?: string;
+      /**
+       * Format: int64
+       * @description The message of the owner to go back to. The conversation then ends just before it
+       */
+      readonly sequence: number;
+    };
     readonly RingDeviceInputBody: {
       /** @description Let the light of the camera blink and make no sound */
       readonly silently?: boolean;
@@ -10569,6 +10659,8 @@ export type AgentQuestionChoice = components['schemas']['AgentQuestionChoice'];
 export type AgentQuestionChoiceList = components['schemas']['AgentQuestionChoiceList'];
 export type AgentQuestionObstacle = components['schemas']['AgentQuestionObstacle'];
 export type AgentRepairByItself = components['schemas']['AgentRepairByItself'];
+export type AgentRewind = components['schemas']['AgentRewind'];
+export type AgentRewoundPart = components['schemas']['AgentRewoundPart'];
 export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
@@ -10841,6 +10933,7 @@ export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInput
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
 export type ReviewArtifactsInputBody = components['schemas']['ReviewArtifactsInputBody'];
+export type RewindInputBody = components['schemas']['RewindInputBody'];
 export type RingDeviceInputBody = components['schemas']['RingDeviceInputBody'];
 export type Rule = components['schemas']['Rule'];
 export type RuleAction = components['schemas']['RuleAction'];
@@ -13784,6 +13877,76 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentWorktreeRemoval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'rewind-agent-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RewindInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentRewind'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'look-at-agent-rewind': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        /** @description The message of the owner */
+        readonly sequence: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentRewind'];
         };
       };
       /** @description Error */

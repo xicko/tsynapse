@@ -374,7 +374,7 @@ func problem(err error) error {
 	case errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions):
 		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
-		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed), errors.Is(err, errUnknownTodo), errors.Is(err, errUnknownArtifact), errors.Is(err, errUnknownRule):
+		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed), errors.Is(err, errUnknownTodo), errors.Is(err, errUnknownArtifact), errors.Is(err, errUnknownRule), errors.Is(err, errNoMessageToRewind):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errNoKeptAnswer), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOtherTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
@@ -437,6 +437,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Question:       row.IsQuestion,
 
 		SuggestedMessage: row.SuggestedMessage,
+		Rewound:          rewoundParts(row),
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

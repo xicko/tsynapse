@@ -434,6 +434,7 @@
   "Sync a new folder": "Шинэ фолдер синк хийх",
   "Tailscale on the hub does not answer or is not connected to its control server. Which devices are online is not known.": "Хаб дээрх Tailscale хариу өгөхгүй эсвэл удирдах серверт нь холбогдоогүй байна. Аль төхөөрөмж холбогдсон нь тодорхойгүй.",
   "Take a phone back from an agent": "Агентаас утсаа буцааж авах",
+  "Take a conversation of an agent back to an earlier message": "Агентын яриаг өмнөх мессеж рүү буцаах",
   "Take back a turn of an agent": "Агентын ээлжийг буцаах",
   "Take back an answer to an agent": "Агентад өгсөн хариуг буцаах",
   "Take back what the hub may use on a computer": "Хаб компьютер дээр юу ашиглах зөвшөөрлийг буцаах",

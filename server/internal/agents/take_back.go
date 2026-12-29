@@ -28,6 +28,7 @@ const (
 var (
 	takeBackObstacles = append([]string{
 		nodelink.ObstacleNoWorktree, nodelink.ObstacleAtWork, obstacleShared, nodelink.ObstacleNotAlone, nodelink.ObstacleNoTurn, nodelink.ObstacleNothing, nodelink.ObstacleStateGone,
+		nodelink.ObstacleMoving, nodelink.ObstacleOnlyPart,
 	}, obstacles...)
 	stayReasons = []string{nodelink.StaysLarge, nodelink.StaysNested, nodelink.StaysChangedLater, nodelink.StaysInTheWay}
 
@@ -37,7 +38,7 @@ var (
 )
 
 type AgentTakeBack struct {
-	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,not_alone,no_turn,nothing,state_gone,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand"`
+	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,not_alone,no_turn,nothing,state_gone,moving,only_part,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand. moving and only_part come only with a rewind: the files changed all the time and stay, or only a part of them was put back"`
 	TakenBack bool       `json:"takenBack" doc:"False when nothing was written, because this was only a look or because the files changed since the look"`
 	State     string     `json:"state,omitempty" doc:"Names what this answer shows. Send it to say yes to exactly that"`
 	Turn      int64      `json:"turn" doc:"The number of the last turn"`
@@ -121,40 +122,43 @@ func (s *Service) takeTurnBackAlone(ctx context.Context, sessionID uuid.UUID, st
 	return found, err
 }
 
-func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, session store.AgentSession, state string) (nodelink.AgentTakeBack, error) {
-	var found nodelink.AgentTakeBack
+func (s *Service) filesToTakeBack(ctx context.Context, session store.AgentSession, state string) (asked nodelink.AgentTakeBackAsk, obstacle string, err error) {
 	switch {
 	case session.WorktreeFrom != "" && session.WorktreeDirectory == "":
-		found.Obstacle = nodelink.ObstacleNoTurn
+		return asked, nodelink.ObstacleNoTurn, nil
 	case session.WorktreeRemoved:
-		found.Obstacle = nodelink.ObstacleNoFolder
+		return asked, nodelink.ObstacleNoFolder, nil
 	case !isResting(session.State):
-		found.Obstacle = nodelink.ObstacleAtWork
-	}
-	if found.Obstacle != "" {
-		return found, nil
+		return asked, nodelink.ObstacleAtWork, nil
 	}
 	switch err := s.keepsNoWriter(ctx, session); {
 	case errors.Is(err, errWorktreeShared):
-		found.Obstacle = obstacleShared
-		return found, nil
+		return asked, obstacleShared, nil
 	case err != nil:
-		return found, err
+		return asked, "", err
 	}
-	asked := nodelink.AgentTakeBackAsk{SessionID: session.ID.String(), State: state}
+	asked = nodelink.AgentTakeBackAsk{SessionID: session.ID.String(), State: state}
 	if session.WorktreeFrom == "" {
 		others, err := s.queries.ListOpenAgentFolders(ctx, store.ListOpenAgentFoldersParams{NodeID: session.NodeID, Except: session.ID, ReadsOnly: readOnlyPolicy})
 		if err != nil {
-			return found, fmt.Errorf("list where other agents work: %w", err)
+			return asked, "", fmt.Errorf("list where other agents work: %w", err)
 		}
 		asked.AnyWorktree, asked.Others = true, others
 	}
-	err := s.call(ctx, timeout, session.NodeID, nodelink.MethodAgentTakeBack, asked, &found)
+	return asked, "", nil
+}
+
+func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, session store.AgentSession, state string) (nodelink.AgentTakeBack, error) {
+	var found nodelink.AgentTakeBack
+	asked, obstacle, err := s.filesToTakeBack(ctx, session, state)
+	if err != nil || obstacle != "" {
+		found.Obstacle = obstacle
+		return found, err
+	}
+	err = s.call(ctx, timeout, session.NodeID, nodelink.MethodAgentTakeBack, asked, &found)
 	switch {
 	case err != nil:
 		return found, err
-	case found.Obstacle == nodelink.ObstacleMainFolder:
-		found.Obstacle = nodelink.ObstacleNoWorktree
 	case found.Obstacle == nodelink.ObstacleNoWorktree && asked.AnyWorktree:
 		return found, errOnlyOwnWorktrees
 	}
@@ -169,6 +173,13 @@ func turnTakenBack(found nodelink.AgentTakeBack, err error) (*PrivateOutput[Agen
 		return nil, errOnlyOwnWorktrees
 	case err != nil:
 		return nil, problem(clientError(err))
+	}
+	return &PrivateOutput[AgentTakeBack]{CacheControl: privateAnswer, Body: takeBackFrom(found)}, nil
+}
+
+func takeBackFrom(found nodelink.AgentTakeBack) AgentTakeBack {
+	if found.Obstacle == nodelink.ObstacleMainFolder {
+		found.Obstacle = nodelink.ObstacleNoWorktree
 	}
 	changes := toFolderChanges(found.Changes)
 	answer := AgentTakeBack{
@@ -188,5 +199,5 @@ func turnTakenBack(found nodelink.AgentTakeBack, err error) (*PrivateOutput[Agen
 		}
 		answer.Stays = append(answer.Stays, AgentStayingFile{Path: staying.Path, Reason: known(staying.Reason, stayReasons, nodelink.StaysInTheWay)})
 	}
-	return &PrivateOutput[AgentTakeBack]{CacheControl: privateAnswer, Body: answer}, nil
+	return answer
 }

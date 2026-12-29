@@ -210,6 +210,10 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		return session, err
 	}
 	given := s.roleAtStart(ctx, session)
+	hasForgotten, err := s.goesOnFromEarlier(ctx, session)
+	if err != nil {
+		return session, err
+	}
 	timeout := startTimeout
 	if asked.worktree != nil {
 		timeout += makingTimeout
@@ -244,6 +248,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Pictures:       true,
 		Leaves:         true,
 		Suggests:       given.suggests,
+		Rewound:        hasForgotten,
 	}
 	started, isOlder, err := s.startOn(ctx, timeout, session, asked, start)
 	if nodelink.HasCode(err, nodelink.CodeForgotten) {

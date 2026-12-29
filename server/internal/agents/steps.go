@@ -120,7 +120,9 @@ func toEvent(row store.AgentEvent) (AgentEvent, error) {
 		Action:   row.Action,
 		About:    row.About,
 		At:       row.At,
-		Forkable: row.Place != "",
+		Forkable: row.Kind == kindState && row.Place != "",
+
+		Rewindable: row.Kind == kindPrompt && row.Detail == "" && row.Place != "" && row.Begins,
 	}
 	if row.Kind == kindPrompt && row.Detail == crewPrompt {
 		event.News = newsIn(row.Body)

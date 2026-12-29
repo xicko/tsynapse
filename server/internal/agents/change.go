@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -102,7 +103,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
-		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage
+		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || !slices.Equal(c.session.Rewound, before.Rewound)
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
@@ -150,6 +151,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		HelpersRevision:   c.session.HelpersRevision,
 		Directory:         c.session.Directory,
 		SuggestedMessage:  c.session.SuggestedMessage,
+		Rewound:           c.session.Rewound,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)

@@ -21,7 +21,7 @@ type AgentProvider struct {
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
-	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one"`
 	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }
@@ -102,6 +102,8 @@ type AgentSession struct {
 	Artifacts *AgentArtifactCount `json:"artifacts,omitempty" doc:"What the agent left for the owner in this session: pages, documents, pictures and files. Missing without any"`
 
 	SuggestedMessage string `json:"suggestedMessage,omitempty" doc:"What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions"`
+
+	Rewound []AgentRewoundPart `json:"rewound,omitempty" nullable:"false" doc:"The parts that the agent forgot because the owner went back to an earlier message, the oldest first. They can be read, but nothing goes on from them"`
 
 	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`
 }
@@ -206,6 +208,7 @@ type AgentEvent struct {
 	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
 	Forkable    bool              `json:"forkable,omitempty" doc:"Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too"`
 	Shortened   bool              `json:"shortened,omitempty" doc:"True when the text or the detail of a step was cut because short steps were asked for"`
+	Rewindable  bool              `json:"rewindable,omitempty" doc:"Set on a message of the owner that the conversation may go back to before, unless the agent has forgotten it already"`
 	LeftOut     int64             `json:"leftOut,omitempty" doc:"How many characters in the middle of a long output were removed because of its age. A line with … stands in their place"`
 }
 
@@ -310,6 +313,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerLeftovers(api)
 	s.registerClearing(api)
 	s.registerTakeBack(api)
+	s.registerRewind(api)
 	s.registerUnfinished(api)
 	s.registerPush(api)
 	s.registerForks(api)

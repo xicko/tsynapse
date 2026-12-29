@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AgentApproval struct {
@@ -115,6 +116,7 @@ type AgentEvent struct {
 	Conversation string
 	Place        string
 	LeftOut      *int64
+	Begins       bool
 }
 
 type AgentHandOverRule struct {
@@ -344,6 +346,7 @@ type AgentSession struct {
 	TitleBy           string
 	SuggestedMessage  string
 	ShortenedThrough  int64
+	Rewound           pgtype.Multirange[pgtype.Range[pgtype.Int8]]
 }
 
 type AgentTodo struct {

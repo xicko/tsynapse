@@ -55,6 +55,18 @@ Some seconds after an answer, Claude Code can suggest the next message of the ow
 - **The owner gets a message about an agent without progress,** once per turn.
 - **Retention:** output is deleted after 90 days, or after the time in the settings, also the beginning of a session that is still in use. A session is deleted a year after its last change, or after that time if it is longer. Pinned sessions are kept whole. After 14 days an output of more than 4,096 characters keeps its first and last 1,024, and the app shows how many are missing. With "Never" in the settings, all output is kept whole.
 
+### Going back to an earlier message
+
+The owner can take the conversation back to just before one of their own messages, in the same session (`agents/rewind.go`, `agent.rewind`). The agent forgets this message and everything after it. The app puts the text into the message field.
+
+- **The programs do it themselves:** `rewind_conversation` of Claude Code from 2.1.357 on, `thread/revert` of Codex from 0.179.0 on. With an older one the provider does not offer `rewind`. The node ends the idle process of the session, does it in a short separate one, and the next message starts the agent as usual.
+- **Each message gets an ID that both programs keep** (`uuid`, `clientUserMessageId`), and the event of the prompt contains it. A message from before this feature has none, and one that reached the agent during a turn began no turn. The conversation cannot go back to those.
+- **Nothing is deleted.** The session stores the ranges of events that the agent forgot (`rewound`), and the app folds them away. They can be read and searched, but no summary, second opinion, preview or new session uses them. Used tokens still count.
+- **Only an idle session without helpers and background tasks can go back.** Its open requests are closed, its notification is withdrawn, and it does not continue by itself after a usage limit. Workers that a manager started keep working.
+- **Claude Code cannot go back behind a point where it shortened its conversation.** The node looks for that in the file of the conversation before it starts. Claude Code only removes the newest message, so the node goes back step by step. If it fails in between, the hub stores how far it came.
+- **The files can go back too,** by the rules of [undoing the last turn](#what-changed), over all turns since that message. What others changed between those turns stays. The conversation goes back first, then the files. If only the first one works, the app says so.
+- **The agent is told once,** with the next message, that it may have done something that it no longer knows.
+
 ### What changed
 
 The node snapshots the folder into a private Git directory when a turn begins and when it ends, and compares both. So changes by commands are included, and ignored files are not. The repository of the owner is not modified. **Changes from other commits are excluded,** for example when the agent merged the main branch, and one line shows how many files this affects. For this Git computes the state of the folder without the work of the session, and the comparison uses that state. This needs Git 2.38, an older version shows everything. **The node never commits here:** the button for it sends a fixed message to the agent.

@@ -125,6 +125,7 @@ SET state = $2,
     helpers_revision = $36,
     directory = $37,
     suggested_message = $38,
+    rewound = $39,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
@@ -403,8 +404,8 @@ WHERE agent_helper_events.helper_id = shortened.id AND agent_helper_events.seque
 DELETE FROM agent_approvals WHERE session_id = $1 AND created_at < sqlc.arg('before')::timestamptz;
 
 -- name: CreateAgentEvents :copyfrom
-INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts, conversation, place)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
+INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts, conversation, place, begins)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17);
 
 -- name: ShortenAgentStep :exec
 UPDATE agent_events SET detail = split_part(detail, E'\n', 1)
@@ -913,6 +914,7 @@ LIMIT 1;
 -- name: ListAgentWords :many
 SELECT kind, body, detail FROM agent_events
 WHERE session_id = $1 AND sequence < sqlc.arg('before') AND kind IN ('prompt', 'message')
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
 ORDER BY sequence DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -1231,7 +1233,7 @@ SELECT session.id, said.body
 FROM agent_sessions AS session
 JOIN LATERAL (
     SELECT left(agent_events.body, 2000)::text AS body FROM agent_events
-    WHERE agent_events.session_id = session.id AND agent_events.kind = 'message'
+    WHERE agent_events.session_id = session.id AND agent_events.kind = 'message' AND NOT session.rewound @> agent_events.sequence
     ORDER BY agent_events.sequence DESC
     LIMIT 1
 ) AS said ON true
@@ -1329,20 +1331,39 @@ ORDER BY session.id;
 -- name: WasAgentPromptedByCrew :one
 SELECT EXISTS (
     SELECT 1 FROM (
-        SELECT detail FROM agent_events WHERE session_id = $1 AND kind = 'prompt' ORDER BY sequence DESC LIMIT 1
+        SELECT detail FROM agent_events
+        WHERE session_id = $1 AND kind = 'prompt'
+            AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
+        ORDER BY sequence DESC LIMIT 1
     ) AS prompted WHERE prompted.detail = 'crew'
 );
 
 -- name: FindWhoGaveAgentItsTask :one
 SELECT detail FROM agent_events
 WHERE session_id = $1 AND kind = 'prompt' AND detail IN ('', 'scheduled', 'rule')
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
 ORDER BY sequence DESC LIMIT 1;
 
 -- name: IsLastAgentAnswer :one
 SELECT NOT EXISTS (
     SELECT 1 FROM agent_events
     WHERE session_id = $1 AND sequence > sqlc.arg('after') AND kind IN ('prompt', 'message', 'tool', 'result')
+        AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
 );
+
+-- name: ListAgentPromptsToRewind :many
+SELECT sequence, detail, place, begins FROM agent_events
+WHERE session_id = $1 AND sequence >= sqlc.arg('target') AND kind = 'prompt'
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
+ORDER BY sequence DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: GetFirstAgentPrompt :one
+SELECT body FROM agent_events
+WHERE session_id = $1 AND kind = 'prompt'
+    AND NOT (SELECT rewound FROM agent_sessions WHERE id = $1) @> sequence
+ORDER BY sequence
+LIMIT 1;
 
 -- name: ListLinkedAgentForks :many
 SELECT id, title, forked_from, forked_at, opinion_of FROM agent_sessions
@@ -1554,7 +1575,7 @@ SELECT sqlc.embed(agent_sessions), coalesce(said.kind, '')::text AS said_kind, c
 FROM agent_sessions
 LEFT JOIN LATERAL (
     SELECT agent_events.kind, agent_events.body FROM agent_events
-    WHERE agent_events.session_id = agent_sessions.id AND agent_events.kind IN ('message', 'error')
+    WHERE agent_events.session_id = agent_sessions.id AND agent_events.kind IN ('message', 'error') AND NOT agent_sessions.rewound @> agent_events.sequence
     ORDER BY agent_events.sequence DESC
     LIMIT 1
 ) AS said ON true
