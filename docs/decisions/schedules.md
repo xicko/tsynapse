@@ -1,44 +1,15 @@
-# Schedules and health checks
+# Schedules
 
-Jobs, reminders, checks and prompts for later.
+What would run twice, too late or for nobody when somebody changed it by mistake.
 
 | Decision | Why |
 | --- | --- |
-| The hub reads cron schedules with its own parser. A job with a fixed hour runs exactly once on a day the clock changes; one with `*` in the hour field follows real time | The common Go library skips the times in the missing hour and runs those in the repeated hour twice |
-| A health check may reach private and tailnet addresses, but never loopback, link-local or cloud metadata addresses | Services at home are what it is for. The refused ones belong to the hub's own computer or its cloud provider |
-| A health change is pushed first and stored after. If the hub and the database stop in between, the message comes twice | The other order could lose the message |
-| A scheduled job that is due while the hub or its database is away starts when it is back, up to 5 minutes late. After that the time is skipped, and so is one whose next time comes within 5 minutes | A short restart should not swallow a daily reminder, and a reminder that is hours late misleads. Each new version restarts the hub |
-| At most 100 jobs, and 20 health checks at the same time | Even if every check times out, all of them fit into one minute, and the hub stays responsive |
-| The app offers common schedules and stores only the cron expression. An expression that no choice can show stays as it was written | The hub knows one format, and a second field for the choice could contradict it |
-| A job says in `healthy` what its check found last, and the desktop compares it | The result of a run is also "failed" when the hub stopped or a push could not be sent, so it would have raised false alarms |
-| Runs of a schedule that ended the same way become one entry with a count, but only after the newest 50 | A check every minute says the same thing half a million times a year. The newest runs answer "what happened just now", and a failure never joins a success |
-| A prompt for later is a new kind of job, not a second scheduler | Cron expressions, time zones, the clock change, the history of runs and the page for it exist already. What an agent needs is a small interface in `core`, so neither feature knows the other |
-| One time is a separate field beside the cron expression | Cron has no year. An expression for one night would come back a year later, or need a rule that deletes it |
-| A planned prompt that is late waits up to 12 hours for its computer, and a reminder still only 5 minutes | A laptop that is opened again some hours later should still do the work, and a prompt does not mislead when it is late. The owner can choose 1 to 48 hours, or to skip it |
-| The id of a run is the key of the session and the id of the message | One id for all steps makes each of them repeatable. With a second one the hub would have to remember which belongs to which, and could forget it in a crash |
-| Three failures in a row end a plan, and this number is not a setting | It protects the subscription while nobody looks. A higher number has no use that anybody named, and the owner can turn the plan on again with one press |
-| The message of the morning is worked out from what the sessions already have. Only the day that was told last is stored | A list of the night would be a second copy that can disagree with the sessions. The page reads the same rows a moment later |
-| The time zone of the owner is a setting that the phone keeps right automatically | The hub may run in a data center in another zone, and nobody should have to enter a zone. A computer does not change it, because it often stays at home while the owner travels with the phone |
-| A planned prompt wakes its computer once for each run, and this is on for new plans | Somebody who plans a prompt for a computer wants it to run there, and a computer that sleeps would let it wait for hours. The packets are repeated for a minute already, so a second try would only wake a computer that somebody just turned off |
-| A plan that existed before does not wake anything | Nobody agreed to that when it was made, and a computer that starts at night surprises |
-| A run keeps the state of its message for each device in one column, not in a table of deliveries | There are a few devices for each run, they are read and deleted only with it, and one statement changes one of them. A run stays "succeeded" when a phone is off, because the reminder was made and still waits for it |
-| A command that somebody saves is a kind of job, with a schedule or without one | A schedule is the same thing with a time. The form, the runs, their history and the message exist, and two lists of things that run would have to be searched both |
-| A saved command is a text for `sh`, or for PowerShell on Windows, and not a list of arguments | A person writes what they would type, with pipes and variables. The list of arguments is for what an agent asks for, where the owner has to see each one |
-| A command from a computer waits until a phone or tablet allows it, with the rule for trust in a computer | An agent reaches the hub as its computer, and nothing else tells the two apart. Without the wait it could save a command for another computer and let a schedule run it |
-| A press always gets a message at the end, a schedule and a rule only when it failed | Whoever pressed waits for the answer, also at a tag. A message each night that all is well is soon not read any more |
-| What a command printed is kept for the last 10 runs, in a separate table | It is read when something went wrong, and that is seen soon. The lists of runs are read often and would carry it each time |
-| The form finds the icon of a command, and whether it asks first, from its words, such as `restart` or `rm`. A choice by hand wins | Both are easy to forget, and a command that deletes something without a question is the one mistake that hurts |
-| The form offers what the projects on the computer name: the scripts of `package.json`, the targets of a `Makefile`, the recipes of a `justfile` and the services of a Compose file. The computer looks when a form for a new command is open, and nobody stores the list | A phone is a poor place to type a command and a folder, and the computer knows both. A stored list would be old after the next change of a project |
-| An offer is left out when its program is not found, when it needs a value, or when its name is more than letters, digits and `_:./+-` | It could not run with one press, or the name would mean something to the shell |
-| A worktree offers nothing when its repository does | The same commands would be listed once for each branch, and a worktree is soon deleted |
-| An offer asks first when the script behind it may delete something, not only its line | `npm run clean` looks harmless, and the `rm` is in the project |
-| A command has a button to run it in every list, also when it has a schedule. Its pause is in the menu | One presses a command, and a switch beside it looks like the button |
-| A running command sends what it prints once a second over the call that started it, and an older node only sends the end | No new method and no second connection is needed, and both sides understand an older one. The app reads it over REST while its page is open, because a socket for a few lines would be one more thing to keep alive |
-| A saved command may take 6 hours, and one of an agent 10 minutes as before | A backup takes longer than 10 minutes. A person sees it run and can stop it, while an agent waits for the answer and nobody looks |
-| A new command wakes its computer first, and the form has a switch for it. One that existed before does not | Whoever presses a command wants it to run, and a press that only says "not connected" sends them to another page to wake the computer and back. Nobody agreed to it for an older one |
-| A computer that is on but has no `tsyn` yet gets 30 seconds, and no wake packet | It may have been woken a moment ago, and its node links some seconds after Tailscale does |
-| A command waits for its computer only when somebody chose that | Whoever pressed it may have done the work in another way by then, and a command that runs hours later on its own surprises |
-| "Run when it is back" is a press on the run that failed, and no question at "Run now" | Only after the failure is it known that the computer was away, and most presses reach theirs. The new run waits 24 hours, or as long as the command says, so nothing of the command changes |
-| A command that waits is an open run, not an entry in a separate queue | The page, the history, the way to end it and the message at the end exist for runs. Fleet and Syncro show such a run in their lists too, and a second list would have to be found first |
-| At most one run of a command waits. The next time of its schedule replaces it when the command itself waits, and is left out when only this one run does | Several of them would do the same thing one after the other when the computer is back. A command that does not wait would fail at its next time, and nothing would wait any more |
-| A command that began is never repeated, also when nobody knows how it ended | It may have done half of its work. A press repeats it when that is right |
+| The hub reads cron schedules with its own parser. A job with a fixed hour runs exactly once on a day the clock changes, one with `*` in the hour follows real time | The common Go library skips the times in the missing hour and runs those in the repeated hour twice |
+| A health change is pushed first and stored after | In the other order a stop in between loses the message. This way it comes twice |
+| A job that is due while the hub is away starts up to 5 minutes late, and a planned prompt waits up to 12 hours for its computer. Later the time is skipped | Each new version restarts the hub, which should not swallow a reminder. A reminder that is hours late misleads |
+| Three failures in a row end a planned prompt | It protects the subscription while nobody looks |
+| A command that began is never repeated by itself, also when nobody knows how it ended | It may have done half of its work |
+| A command waits for its computer only when somebody chose that, and at most one run of it waits | Whoever pressed it may have done the work in another way by then. Several runs would do the same thing one after the other |
+| A command from a computer waits until a phone or tablet allows it | An agent reaches the hub as its computer, and nothing tells the two apart. It could save a command for another computer and let a schedule run it |
+| A suggested command is left out when its name has more than letters, digits and `_:./+-`, and asks first when the script behind it may delete something | The name would mean something to the shell. `npm run clean` looks harmless, and the `rm` is in the project |
+| One time is a separate field beside the cron expression | Cron has no year, so an expression for one night would come back a year later |

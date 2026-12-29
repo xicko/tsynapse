@@ -12,13 +12,12 @@ Settled choices with the reason. Do not reopen one without a new reason.
 | [phones.md](decisions/phones.md) | ADB, root and the screen of a phone. |
 | [notifications.md](decisions/notifications.md) | Notifications that phones and computers send. |
 | [push.md](decisions/push.md) | What the hub sends, what it looks like, how it is removed, widgets and bubbles. |
-| [clipboard.md](decisions/clipboard.md) | What is shared between the clipboards of the devices, where it is kept, and what never travels. |
+| [clipboard.md](decisions/clipboard.md) | What must not leave a device, and what each system can do. |
 | [files.md](decisions/files.md) | Uploads, downloads, groups of files, the way to a computer or a phone, the search on every computer, and synced folders. |
-| [terminals.md](decisions/terminals.md) | Shells, `tmux` and the terminal in the app. |
+| [terminals.md](decisions/terminals.md) | What would lose output, type into a shell or change the `tmux` of the owner. |
 | [agents.md](decisions/agents.md) | How agents are started, what they may do, how they wait, and how several work together. |
-| [agent-pages.md](decisions/agent-pages.md) | How the app shows an agent, reads its answers and takes messages and speech. |
-| [schedules.md](decisions/schedules.md) | Jobs, reminders, checks and prompts for later. |
-| [rules.md](decisions/rules.md) | Actions that run automatically after an event. |
+| [agent-pages.md](decisions/agent-pages.md) | What an answer, a page and a spoken message may do in the app. |
+| [schedules.md](decisions/schedules.md) | What would run twice, too late or for nobody. |
 | [operation.md](decisions/operation.md) | Releases, the hub in Docker, updates of every program, backups, and problems that the hub detects. |
 | [apps.md](decisions/apps.md) | Whose data shows up where, what a phone and a browser cannot do, and what we patch. |
-| [desktop.md](decisions/desktop.md) | The window, its page, its messages and old versions of macOS. |
+| [desktop.md](decisions/desktop.md) | What differs between macOS, Windows and Linux. |

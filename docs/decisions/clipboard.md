@@ -1,32 +1,36 @@
-# Clipboard
+# Shared clipboard
 
-What is shared between the clipboards of the devices, where it is kept, and what never travels.
+What would send a secret away, lose a copy or type into the wrong window when somebody changed it by mistake. What is kept and for how long is in [clipboard.md](../architecture/clipboard.md) of the architecture.
+
+## What is shared
 
 | Decision | Why |
 | --- | --- |
-| What is copied stays in the memory of the hub, for a day, and never in the database | The nightly backup would keep every copied text for weeks. A restart that empties the list costs little, because a clipboard is about the last minutes |
-| Copied pictures have a separate switch, off at first | A text that looks like a password is not sent at once. In a picture nobody sees one, and a screenshot often shows more than its owner thinks of |
-| That computers send and take pictures without a press is a second switch, off at first | Whoever turned on **Pictures, too** when they left only by hand did not agree to every screenshot. Each computer says once that it begins, because the switch holds for the whole hub and somebody else may have turned it on |
-| Whether a picture came back in another encoding is detected by its look, on the small pictures that the hub draws anyway | By the size alone, the next screenshot of the same screen would be lost silently. A sum of the points is no help, because two readers of a JPEG do not give exactly the same ones |
-| A copied picture is in the memory of the hub too, not in a file, and the limits are small: 5, 10 MB each, 20 MB together, an hour | A file would need a cleanup after a crash, and would be on a disk that somebody copies. Windows takes 4 MB for each picture, but the PNG of a large screen is often larger. The other pictures of tsynapse have 10 MB, too |
+| Copies stay in the memory of the hub and never go into the database or a file. Only a pinned text does | The nightly backup would keep every copied text for weeks |
+| Pictures have a switch of their own, and sending them without a press another one. Both are off at first | No rule finds a password in a picture. Whoever allowed pictures by hand did not agree to every screenshot |
 | An app asks for pictures with `pictures=true` | An older app would show an empty text and put it into the clipboard |
-| Only a pinned text is in the database of the hub, and so in its backups | A pin is a press of the owner. It has to outlive a restart and be on every device. The app says so before the first pin, a secret cannot be pinned, and removing the pin deletes the row |
-| Our own short list of rules finds secrets in a copied text (`secrecy`), not Betterleaks (`github.com/betterleaks/betterleaks` 2.0.3, MIT) | It looks for keys in source code and knows no one-time code and no password alone. It brings about 60 modules and 12 MB, and it does not run in Kotlin. The rules are one JSON file that a phone can read too |
-| A text that looks like a secret is refused by the hub too, not only delayed on its device | The app in a browser and an older program do not know the rule. The refusal costs one more press and closes that gap |
-| `clipboard-rs` 0.3.6 (MIT, December 2026) reads and follows the clipboard of a computer | It waits for the system on Windows and X11, compares a counter on macOS, and reads and writes formats of any name, which the marks need. `arboard` 3.7.0 cannot follow the clipboard and knows no other formats |
-| Three systems read and write a picture in three ways, not all through `clipboard-rs` | On X11 it stops reading after half a second, which is too short for 3 MB from a GTK program, so GTK reads it. On Windows it cannot read the bitmap of a plain screenshot in every form, and it loses our mark when it writes, so `clipboard-win` 5.5.1 (BSL-1.0) and `image` 0.25.10 (MIT or Apache-2.0) do both. All of them were in the app before |
-| The desktop app does not follow the clipboard on Wayland | There `clipboard-rs` reads the whole text twice a second, also what a password manager marks. `wayland-clipboard-listener` waits as it should, but it is under GPL-3.0 |
-| One switch turns the shared clipboard on for all computers with the app, and each has its own switch to leave | The owner agreed to one clipboard, not to one for each computer. So that nobody is surprised, each computer says once that it takes part |
-| On Android a text leaves the phone with a press, and no accessibility service or keyboard of our own reads the clipboard | Those are the ways around the rule that only the app in front reads it. A service for accessibility sees everything on the screen, and a keyboard everything that is typed. Neither is worth one press less |
-| The menu of a marked text asks for each app that sends, until somebody ticks that it need not ask again | Android lets every app open that window. A question for each text would make it slower than copying and opening tsynapse, and one for each app stops a text that nobody marked |
-| The two ways into the menus of Android are off until the clipboard is shared | An entry in the menu of every app belongs there only for somebody who uses it |
-| A push message without a text tells an Android phone that something was copied, and no connection stays open for it | Android stops an app in the background that keeps one open, and Google reads what a push message has in it. The phone asks the hub itself |
-| A picture for the phone is loaded before it goes into the clipboard, and only where the network costs nothing. It is not loaded at the moment of pasting | Loading at the paste would save the traffic of pictures that nobody needs. But a keyboard with its own list of copies, and the preview of Android, read each picture at once, also on mobile data, and a paste would fail when the hub is away |
-| A phone that did not reach the hub looks again a few times, each time after a longer wait. No job of Android waits for a VPN | Such a job begins when the VPN is there, but Tailscale often needs longer until something goes through. A phone whose Tailscale has root has no VPN at all |
-| The page learns the kind of a text that was kept back, never the text. It is only in the memory of `tsyn news`, for 10 minutes | What must not leave the computer should be in as few places as possible. A press sends an id, and the program knows which text it means |
-| `tauri-plugin-global-shortcut` 2.4.1 (MIT or Apache-2.0) waits for the keys, and is loaded when they are first wanted | It is Tauri's own and works on macOS, Windows and X11. On X11 it looks for keys 20 times a second, so a computer that shares nothing should not run it |
-| The panel pastes with the keys Ctrl+V, through `winsafe` 0.0.29 (MIT, September 2026) on Windows and `x11rb` 0.13 on X11, which `clipboard-rs` brings already. Not with `enigo` 0.6.1 | Our code has no unsafe calls, and `windows` has only those for this. `enigo` does not know which window is in front, so a text could land in another one. It has had no release since August 2025, and on a Mac with Cyrillic keys it presses Cmd+A instead |
-| Pasting from the panel is off until it is confirmed in a system dialog, and the confirmation applies to one hub | A text that goes into an open terminal can do what a shell can. The texts come from every device of the hub |
-| A terminal on Linux is known by the `/dev/ptmx` that its process holds, not by its name | A list of names is never complete. Six terminals were tried, and each was known. `XRes` names the process, so a window cannot say another one |
-| On a Mac the panel only copies | macOS asks for **Accessibility** before an app may press keys. It knows an app without a certificate only by its content, so it would forget the permission with each update, and the owner would have to remove the app from the list and add it again. Looked at again when the app has a certificate |
-| Shift+Cmd+C and Alt+Shift+C are taken from other apps only while the clipboard is shared, and can be changed or left out | Some apps use the same keys, such as the Finder for the folder of the computer. Who does not use the panel should not notice it |
+| Whether a picture came back in another encoding is detected by its look, on the small pictures of the hub | By the size alone the next screenshot of the same screen would be lost silently. Two readers of a JPEG do not give exactly the same points |
+| A text that looks like a secret is refused by the hub too, not only held back on its device | The app in a browser and an older program do not know the rules |
+| Our own list of rules finds secrets (`secrecy`), not Betterleaks (2.0.3) | That one looks for keys in source code. It knows no one-time code and no password alone, and does not run in Kotlin |
+
+## Computers
+
+| Decision | Why |
+| --- | --- |
+| The desktop app does not follow the clipboard on Wayland | There `clipboard-rs` (0.3.6) reads the whole text twice a second, also what a password manager marks. `wayland-clipboard-listener` is under GPL-3.0 |
+| GTK reads pictures on X11, and `clipboard-win` with `image` on Windows, not `clipboard-rs` (0.3.6) | On X11 it stops after half a second, too short for 3 MB. On Windows it cannot read every plain screenshot, and it loses our mark when it writes |
+| `winsafe` and `x11rb` press the keys to paste, not `enigo` (0.6.1) | `enigo` does not know which window is in front, so a text could land in another one |
+| Pasting from the panel is off until it is confirmed in a system dialog, for one hub | A text that goes into an open terminal can do what a shell can, and the texts come from every device |
+| A terminal on Linux is known by the `/dev/ptmx` that its process holds, not by its name | A list of names is never complete, and a window can give itself another name |
+| On a Mac the panel only copies | macOS knows an app without a certificate only by its content, so it would forget the permission for **Accessibility** with each update |
+| The library for the keys (`tauri-plugin-global-shortcut` 2.4.1) is loaded only when they are wanted | On X11 it looks for keys 20 times a second |
+
+## Android
+
+| Decision | Why |
+| --- | --- |
+| A text leaves the phone with a press. No accessibility service and no keyboard of ours reads the clipboard | A service for accessibility sees everything on the screen, and a keyboard everything that is typed |
+| The entry in the menu of a marked text asks for each app that sends | Android lets every app open that window with a text that nobody marked |
+| A push message without a text says that something was copied | Google reads what a push message has in it |
+| A picture is loaded before it goes into the clipboard, not at the moment of pasting | Keyboards with a list of copies, and the preview of Android, read each picture at once, also on mobile data |
+| A phone that did not reach the hub tries again by time. No job of Android waits for a VPN | Such a job begins before anything goes through Tailscale. A phone whose Tailscale has root has no VPN at all |

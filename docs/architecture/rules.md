@@ -1,6 +1,6 @@
 # Rules
 
-A rule runs one to three actions when something happens. The code is in `server/internal/rules`, and the reasons are in [rules.md](../decisions/rules.md) of the decisions. The triggers are listed in `core/moments.go`, the actions in `core/actions.go`.
+A rule runs one to three actions when something happens. The code is in `server/internal/rules`. The triggers are listed in `core/moments.go`, the actions in `core/actions.go`.
 
 - **A feature reports an event with `core.TellMoment`** and does not wait for the result. Rules process events one after the other, so a slow one does not block the feature.
 - **An event is a change, never a state.** What was already the case when the hub started does not trigger a rule, and neither does a phone that is found at home after its place was unknown. A restart that the hub requested is not "off".
