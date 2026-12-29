@@ -171,6 +171,7 @@ type NotificationRule struct {
 	ChannelName  string    `json:"channelName,omitempty"`
 	AppName      string    `json:"appName,omitempty" doc:"The name of the app of the rule, when the hub knows it"`
 	DeviceID     string    `json:"deviceId,omitempty" doc:"Absent when the rule covers every device"`
+	WithText     string    `json:"withText,omitempty" doc:"Only messages of the app or the channel with this text. Absent when all are meant"`
 	OnlyCollects bool      `json:"onlyCollects,omitempty" doc:"True when the hub still keeps such a notification, and only shows no message for it on other devices"`
 	CreatedAt    time.Time `json:"createdAt"`
 }
@@ -182,6 +183,7 @@ type CreateNotificationRuleInput struct {
 		ChannelID    string `json:"channelId,omitempty" maxLength:"255" doc:"Only for the kind channel, and needed there: the channelId of a notification"`
 		ChannelName  string `json:"channelName,omitempty" maxLength:"255" doc:"The name of the channel, to show it with the rule"`
 		DeviceID     string `json:"deviceId,omitempty" maxLength:"64"`
+		WithText     string `json:"withText,omitempty" maxLength:"200" doc:"Only for the kinds app and channel: cover only their messages with this text"`
 		OnlyCollects bool   `json:"onlyCollects,omitempty" doc:"True when the hub still keeps such a notification, and only shows no message for it on other devices. The same rule again with another value changes it"`
 	}
 }

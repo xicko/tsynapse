@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -35,6 +36,7 @@ type UnopenedKind struct {
 	IconURL     string   `json:"iconUrl,omitempty" format:"uri"`
 	ChannelID   string   `json:"channelId,omitempty" doc:"What Android calls the channel. Absent when the whole app is meant"`
 	ChannelName string   `json:"channelName,omitempty"`
+	WithText    string   `json:"withText,omitempty" doc:"Only the messages with this text are meant, because others of this kind were opened"`
 	DeviceIDs   []string `json:"deviceIds" nullable:"false" doc:"The devices that showed it"`
 	Came        int64    `json:"came" doc:"How many messages there were. The same one on several devices counts once"`
 	Rang        int64    `json:"rang" doc:"How many of them made a sound, or were shown on other devices"`
@@ -53,12 +55,13 @@ type KeepKindInput struct {
 		Platform  string `json:"platform" enum:"android,windows,macos,linux"`
 		AppID     string `json:"appId" minLength:"1" maxLength:"255"`
 		ChannelID string `json:"channelId,omitempty" maxLength:"255"`
+		WithText  string `json:"withText,omitempty" maxLength:"200" doc:"Only the messages with this text. Absent when the whole kind is meant"`
 		Offered   bool   `json:"offered,omitempty" doc:"True takes this back, so that the list may offer it again"`
 	}
 }
 
 func (s *Service) registerUnopened(api huma.API) {
-	huma.Register(api, core.Operation("list-unopened-notification-kinds", http.MethodGet, "/unopened-notification-kinds", tag, "List the kinds of notifications that come often and were never opened, without codes, calls, alarms, chats and money", http.StatusOK), s.listUnopened)
+	huma.Register(api, core.Operation("list-unopened-notification-kinds", http.MethodGet, "/unopened-notification-kinds", tag, "List the kinds of notifications that come often and were never opened, and words that come often in messages nobody opened, without codes, calls, alarms, chats and money", http.StatusOK), s.listUnopened)
 	huma.Register(api, core.Operation("keep-notification-kind", http.MethodPut, "/unopened-notification-kinds/kept", tag, "Take a kind of notification out of this list for good, or offer it again", http.StatusNoContent), s.keepKind)
 }
 
@@ -75,16 +78,26 @@ func (s *Service) listUnopened(ctx context.Context, _ *core.Empty) (*core.Output
 	if err != nil {
 		return nil, fmt.Errorf("list what is never opened: %w", err)
 	}
-	rules, err := s.queries.ListAllRules(ctx)
+	rules, err := s.allRules(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read the block rules: %w", err)
+		return nil, err
 	}
 	list := UnopenedKindList{Days: max(1, int(period/(24*time.Hour))), Items: []UnopenedKind{}}
+	var partlyOpened []store.ListUnopenedKindsRow
 	for _, row := range rows {
-		if len(list.Items) == mostUnopened {
+		if len(list.Items) == mostUnopened && len(partlyOpened) >= mostKindsWithWord {
 			break
 		}
 		if s.hasRule(rules, row) || !s.mayOffer(row) {
+			continue
+		}
+		if row.Opened > 0 {
+			if mayHoldWords(row) {
+				partlyOpened = append(partlyOpened, row)
+			}
+			continue
+		}
+		if len(list.Items) == mostUnopened {
 			continue
 		}
 		texts, err := s.queries.ListTextsOfKind(ctx, store.ListTextsOfKindParams{SourceIds: row.SourceIds, Since: since, RowLimit: textsOfOneKind})
@@ -95,13 +108,33 @@ func (s *Service) listUnopened(ctx context.Context, _ *core.Empty) (*core.Output
 			list.Items = append(list.Items, toUnopened(row, texts))
 		}
 	}
+	words, err := s.wordsOfKinds(ctx, partlyOpened, rules, since)
+	if err != nil {
+		return nil, err
+	}
+	list.Items = append(list.Items, words...)
+	slices.SortStableFunc(list.Items, func(a, b UnopenedKind) int {
+		return cmp.Or(cmp.Compare(b.Rang, a.Rang), cmp.Compare(b.Came, a.Came))
+	})
+	list.Items = list.Items[:min(len(list.Items), mostUnopened)]
 	return &core.Output[UnopenedKindList]{Body: list}, nil
 }
 
-func (s *Service) hasRule(rules []store.ListAllRulesRow, kind store.ListUnopenedKindsRow) bool {
-	return slices.ContainsFunc(rules, func(rule store.ListAllRulesRow) bool {
-		isOfApp := strings.EqualFold(s.aliases.appOf(kind.Platform, rule.Pattern), kind.AppID)
-		return isOfApp && (rule.Kind == appRule || rule.Kind == channelRule && rule.ChannelID == kind.ChannelID)
+func (s *Service) allRules(ctx context.Context) (blockRules, error) {
+	rows, err := s.queries.ListAllRules(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the block rules: %w", err)
+	}
+	rules := make(blockRules, len(rows))
+	for index, row := range rows {
+		rules[index] = store.ListRulesForDeviceRow(row)
+	}
+	return rules, nil
+}
+
+func (s *Service) hasRule(rules blockRules, kind store.ListUnopenedKindsRow) bool {
+	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
+		return rule.WithText == "" && s.isOfKind(rule, kind.Platform, kind.AppID, kind.ChannelID)
 	})
 }
 
@@ -138,14 +171,15 @@ func toUnopened(row store.ListUnopenedKindsRow, texts []store.ListTextsOfKindRow
 
 func (s *Service) keepKind(ctx context.Context, input *KeepKindInput) (*core.Empty, error) {
 	appID := strings.ToLower(s.aliases.appOf(input.Body.Platform, storable(input.Body.AppID)))
+	withText := folded(strings.TrimSpace(storable(input.Body.WithText)))
 	if input.Body.Offered {
-		if err := s.queries.OfferKindAgain(ctx, store.OfferKindAgainParams{Platform: input.Body.Platform, AppID: appID, ChannelID: storable(input.Body.ChannelID)}); err != nil {
+		if err := s.queries.OfferKindAgain(ctx, store.OfferKindAgainParams{Platform: input.Body.Platform, AppID: appID, ChannelID: storable(input.Body.ChannelID), WithText: withText}); err != nil {
 			return nil, fmt.Errorf("offer a kind of notification again: %w", err)
 		}
 		return nil, nil
 	}
 	err := s.queries.KeepKind(ctx, store.KeepKindParams{
-		Platform: input.Body.Platform, AppID: appID, ChannelID: storable(input.Body.ChannelID), KeptAt: s.now(),
+		Platform: input.Body.Platform, AppID: appID, ChannelID: storable(input.Body.ChannelID), WithText: withText, KeptAt: s.now(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("keep a kind of notification: %w", err)

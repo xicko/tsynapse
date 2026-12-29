@@ -5120,7 +5120,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the kinds of notifications that come often and were never opened, without codes, calls, alarms, chats and money */
+    /** List the kinds of notifications that come often and were never opened, and words that come often in messages nobody opened, without codes, calls, alarms, chats and money */
     readonly get: operations['list-unopened-notification-kinds'];
     readonly put?: never;
     readonly post?: never;
@@ -8514,6 +8514,8 @@ export interface components {
       readonly onlyCollects?: boolean;
       /** @description The id of the app, also for a channel, or the text */
       readonly pattern: string;
+      /** @description Only for the kinds app and channel: cover only their messages with this text */
+      readonly withText?: string;
     };
     readonly CreateRuleInputBody: {
       readonly actions: readonly components['schemas']['Action'][];
@@ -9930,6 +9932,8 @@ export interface components {
       readonly offered?: boolean;
       /** @enum {string} */
       readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      /** @description Only the messages with this text. Absent when the whole kind is meant */
+      readonly withText?: string;
     };
     readonly LastBackup: {
       /** Format: date-time */
@@ -10445,6 +10449,8 @@ export interface components {
       readonly onlyCollects?: boolean;
       /** @description The id of the app, also for a channel, or the text */
       readonly pattern: string;
+      /** @description Only messages of the app or the channel with this text. Absent when all are meant */
+      readonly withText?: string;
     };
     readonly NotificationSender: {
       readonly deviceId: string;
@@ -12082,6 +12088,8 @@ export interface components {
        * @description How many their app removed before anybody opened them
        */
       readonly taken: number;
+      /** @description Only the messages with this text are meant, because others of this kind were opened */
+      readonly withText?: string;
     };
     readonly UnopenedKindList: {
       /**

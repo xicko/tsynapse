@@ -41,19 +41,34 @@ func (s *Service) isOnlyCollected(rules blockRules, content NotificationContent)
 }
 
 func (s *Service) isCovered(rules blockRules, content NotificationContent, onlyCollects bool) bool {
-	texts := []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
-	appID := s.aliases.appOf(content.Platform, content.AppID)
+	texts := foldedTexts(content)
 	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
-		if rule.OnlyCollects != onlyCollects {
+		return rule.OnlyCollects == onlyCollects && s.covers(rule, content, texts)
+	})
+}
+
+func foldedTexts(content NotificationContent) []string {
+	return []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
+}
+
+func (s *Service) covers(rule store.ListRulesForDeviceRow, content NotificationContent, texts []string) bool {
+	wanted := rule.Pattern
+	if rule.Kind != textRule {
+		if !s.isOfKind(rule, content.Platform, content.AppID, content.ChannelID) {
 			return false
 		}
-		if rule.Kind != textRule {
-			isOfApp := strings.EqualFold(s.aliases.appOf(content.Platform, rule.Pattern), appID)
-			return isOfApp && (rule.Kind == appRule || rule.ChannelID == content.ChannelID)
-		}
-		pattern := folded(rule.Pattern)
-		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, pattern) })
-	})
+		wanted = rule.WithText
+	}
+	return holds(texts, folded(wanted))
+}
+
+func (s *Service) isOfKind(rule store.ListRulesForDeviceRow, platform, appID, channelID string) bool {
+	isOfApp := strings.EqualFold(s.aliases.appOf(platform, rule.Pattern), s.aliases.appOf(platform, appID))
+	return isOfApp && (rule.Kind == appRule || rule.Kind == channelRule && rule.ChannelID == channelID)
+}
+
+func holds(texts []string, wanted string) bool {
+	return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, wanted) })
 }
 
 func (s *Service) listRules(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[NotificationRule]], error) {
@@ -88,6 +103,11 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 		return nil, huma.Error422UnprocessableEntity("a rule for a channel needs its id, and no other rule has one",
 			&huma.ErrorDetail{Location: "body.channelId", Message: "expected the channelId of a notification for a rule of the kind channel"})
 	}
+	withText := strings.TrimSpace(storable(input.Body.WithText))
+	if input.Body.Kind == textRule && withText != "" {
+		return nil, huma.Error422UnprocessableEntity("a rule for a text has its text in the pattern",
+			&huma.ErrorDetail{Location: "body.withText", Message: "expected no withText for a rule of the kind text"})
+	}
 	deviceID, err := s.ruleDevice(ctx, input.Body.DeviceID)
 	if err != nil {
 		return nil, err
@@ -99,6 +119,7 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 		ChannelName:  strings.TrimSpace(storable(input.Body.ChannelName)),
 		DeviceID:     deviceID,
 		OnlyCollects: input.Body.OnlyCollects,
+		WithText:     withText,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, huma.Error409Conflict("this rule already exists")
@@ -160,7 +181,7 @@ func (s *Service) appsOfRules(ctx context.Context, rules ...store.NotificationRu
 }
 
 func toRule(row store.NotificationRule, names map[string]string) NotificationRule {
-	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, ChannelID: row.ChannelID, ChannelName: row.ChannelName, OnlyCollects: row.OnlyCollects, CreatedAt: row.CreatedAt}
+	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, ChannelID: row.ChannelID, ChannelName: row.ChannelName, WithText: row.WithText, OnlyCollects: row.OnlyCollects, CreatedAt: row.CreatedAt}
 	if row.Kind != textRule {
 		rule.AppName = names[row.Pattern]
 	}

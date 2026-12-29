@@ -425,18 +425,19 @@ ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListRulesForDevice :many
-SELECT kind, pattern, channel_id, only_collects FROM notification_rules
+SELECT kind, pattern, channel_id, only_collects, with_text FROM notification_rules
 WHERE device_id IS NULL OR device_id = sqlc.arg('device_id')::text;
 
 -- name: ListAllRules :many
-SELECT kind, pattern, channel_id FROM notification_rules WHERE kind <> 'text';
+SELECT kind, pattern, channel_id, only_collects, with_text FROM notification_rules;
 
 -- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects)
+INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects, with_text)
 VALUES (
-    sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'), sqlc.narg('device_id'), sqlc.arg('only_collects')
+    sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'), sqlc.narg('device_id'), sqlc.arg('only_collects'),
+    sqlc.arg('with_text')
 )
-ON CONFLICT (kind, lower(pattern), channel_id, device_id) DO UPDATE SET only_collects = excluded.only_collects
+ON CONFLICT (kind, lower(pattern), channel_id, lower(with_text), device_id) DO UPDATE SET only_collects = excluded.only_collects
 WHERE notification_rules.only_collects <> excluded.only_collects
 RETURNING *;
 
@@ -577,13 +578,16 @@ UPDATE notifications SET ending = 'opened'
 WHERE id = ANY(sqlc.arg('ids')::uuid[]) AND ending IS DISTINCT FROM 'answered' AND ending IS DISTINCT FROM 'opened';
 
 -- name: KeepKind :exec
-INSERT INTO notification_kept_kinds (platform, app_id, channel_id, kept_at)
-VALUES (sqlc.arg('platform'), sqlc.arg('app_id'), sqlc.arg('channel_id'), sqlc.arg('kept_at'))
+INSERT INTO notification_kept_kinds (platform, app_id, channel_id, with_text, kept_at)
+VALUES (sqlc.arg('platform'), sqlc.arg('app_id'), sqlc.arg('channel_id'), sqlc.arg('with_text'), sqlc.arg('kept_at'))
 ON CONFLICT DO NOTHING;
 
 -- name: OfferKindAgain :exec
 DELETE FROM notification_kept_kinds
-WHERE platform = sqlc.arg('platform') AND app_id = sqlc.arg('app_id') AND channel_id = sqlc.arg('channel_id');
+WHERE platform = sqlc.arg('platform') AND app_id = sqlc.arg('app_id') AND channel_id = sqlc.arg('channel_id') AND with_text = sqlc.arg('with_text');
+
+-- name: ListKeptTexts :many
+SELECT platform, app_id, channel_id, with_text FROM notification_kept_kinds WHERE with_text <> '';
 
 -- name: ListUnopenedKinds :many
 WITH sources AS MATERIALIZED (
@@ -617,12 +621,12 @@ WITH sources AS MATERIALIZED (
         count(*) AS came,
         count(*) FILTER (WHERE rang) AS rang,
         count(*) FILTER (WHERE was_swiped) AS swiped,
-        count(*) FILTER (WHERE was_taken AND was_swiped IS NOT TRUE) AS taken
+        count(*) FILTER (WHERE was_taken AND was_swiped IS NOT TRUE) AS taken,
+        count(*) FILTER (WHERE was_opened) AS opened
     FROM messages
     GROUP BY kind
-    HAVING NOT coalesce(bool_or(was_opened), false)
-        AND NOT coalesce(bool_or(is_kept_out), false)
-        AND count(*) FILTER (WHERE was_swiped OR was_taken) >= sqlc.arg('often')::bigint
+    HAVING NOT coalesce(bool_or(is_kept_out), false)
+        AND count(*) FILTER (WHERE (was_swiped OR was_taken) AND was_opened IS NOT TRUE) >= sqlc.arg('often')::bigint
 ), kinds AS (
     SELECT DISTINCT numbered.platform, numbered.app_key, numbered.channel_id, counted.*
     FROM counted
@@ -644,6 +648,7 @@ SELECT
     kinds.rang,
     kinds.swiped,
     kinds.taken,
+    kinds.opened,
     app_icons.icon_url,
     app_icons.category,
     app_icons.publisher,
@@ -663,6 +668,7 @@ LEFT JOIN app_icons ON kinds.platform = 'android' AND app_icons.app_id = named.a
 WHERE NOT EXISTS (
     SELECT 1 FROM notification_kept_kinds AS kept
     WHERE kept.platform = kinds.platform AND kept.app_id = kinds.app_key AND kept.channel_id = kinds.channel_id
+        AND kept.with_text = ''
 )
 ORDER BY kinds.rang DESC, kinds.came DESC, kinds.app_key, kinds.channel_id;
 
@@ -673,4 +679,22 @@ WITH of_kind AS MATERIALIZED (
 )
 SELECT title, conversation, body FROM of_kind
 ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListMessagesOfKind :many
+WITH of_kind AS MATERIALIZED (
+    SELECT id, coalesce(copy_of, id) AS message, title, conversation, body, silent, ending FROM notifications
+    WHERE source_id = ANY(sqlc.arg('source_ids')::bigint[]) AND posted_at >= sqlc.arg('since')::timestamptz
+)
+SELECT
+    (array_agg(title ORDER BY id))[1]::text AS title,
+    (array_agg(conversation ORDER BY id))[1]::text AS conversation,
+    (array_agg(body ORDER BY id))[1]::text AS body,
+    bool_or(NOT silent)::boolean AS rang,
+    coalesce(bool_or(ending IN ('opened', 'answered')), false)::boolean AS was_opened,
+    coalesce(bool_or(ending = 'swiped'), false)::boolean AS was_swiped,
+    coalesce(bool_or(ending = 'by-app'), false)::boolean AS was_taken
+FROM of_kind
+GROUP BY message
+ORDER BY was_opened DESC, message DESC
 LIMIT sqlc.arg('row_limit')::bigint;

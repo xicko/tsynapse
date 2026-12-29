@@ -19,6 +19,7 @@ type NotificationRule struct {
 	ChannelID    string
 	ChannelName  string
 	OnlyCollects bool
+	WithText     string
 }
 
 type NotificationSender struct {

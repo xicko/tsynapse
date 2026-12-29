@@ -7597,6 +7597,11 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
+          },
+          "withText": {
+            "description": "Only for the kinds app and channel: cover only their messages with this text",
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "required": [
@@ -10999,6 +11004,11 @@
               "linux"
             ],
             "type": "string"
+          },
+          "withText": {
+            "description": "Only the messages with this text. Absent when the whole kind is meant",
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "required": [
@@ -12321,6 +12331,10 @@
           },
           "pattern": {
             "description": "The id of the app, also for a channel, or the text",
+            "type": "string"
+          },
+          "withText": {
+            "description": "Only messages of the app or the channel with this text. Absent when all are meant",
             "type": "string"
           }
         },
@@ -16581,6 +16595,10 @@
             "description": "How many their app removed before anybody opened them",
             "format": "int64",
             "type": "integer"
+          },
+          "withText": {
+            "description": "Only the messages with this text are meant, because others of this kind were opened",
+            "type": "string"
           }
         },
         "required": [
@@ -34978,7 +34996,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the kinds of notifications that come often and were never opened, without codes, calls, alarms, chats and money",
+        "summary": "List the kinds of notifications that come often and were never opened, and words that come often in messages nobody opened, without codes, calls, alarms, chats and money",
         "tags": [
           "notifications"
         ]
