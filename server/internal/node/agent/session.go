@@ -199,42 +199,6 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	return err
 }
 
-func (s *session) runOf(program string, request nodelink.AgentStart, directory string) run {
-	planning := &atomic.Bool{}
-	planning.Store(request.Plans)
-	s.planning = planning
-	settings := run{
-		sessionID:   s.id,
-		attachments: s.attachments.folderOf(s.id),
-		program:     program,
-		directory:   directory,
-		model:       request.Model,
-		effort:      request.Effort,
-		policy:      request.ApprovalPolicy,
-		resumeToken: request.ResumeToken,
-		startsAnew:  request.Recap != "",
-		withoutAuto: s.withoutAuto,
-		suggests:    s.suggests,
-		patience:    s.timing.answer,
-		goOn:        request.GoOn,
-		asks:        request.Asks || request.Plans,
-		deviceID:    request.DeviceID,
-		planning:    planning,
-		report:      s,
-		live:        s,
-		limits:      s.limits,
-		skills:      s.skills,
-		decide:      s.decide,
-		crew:        s.openCrew(request),
-
-		queueProgram: s.queueProgram,
-		fork:         request.Fork,
-	}
-	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
-	settings.loops = &claudeLoops{report: s}
-	return settings
-}
-
 func (s *session) neverRan() {
 	s.giveBack()
 	s.cancel()
@@ -431,33 +395,6 @@ func (s *session) isBusy() bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	return s.ending == "" && (s.state == stateWorking || len(s.asking) > 0 || s.background > 0)
-}
-
-func (s *session) halt(tool string) {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	if s.ending == "" && !s.isHalting() && s.state == stateWorking {
-		s.halted = tool
-		s.haltTimer = s.after(s.timing.halt, s.closeHalted)
-	}
-}
-
-func (s *session) closeHalted() {
-	s.mutex.Lock()
-	isStuck := s.ending == "" && s.isHalting()
-	if isStuck {
-		reason := "nobody answered"
-		if s.stopping != nil {
-			reason = stoppedTurn
-		}
-		s.logger.Warn("an agent did not end its turn, so its program ends", "session", s.id, "run", s.run, "reason", reason)
-		s.enter(stateIdle)
-		s.ending, s.reason = stateIdle, reason
-	}
-	s.mutex.Unlock()
-	if isStuck {
-		s.end(stateIdle, "")
-	}
 }
 
 func (s *session) fail(reason string) {

@@ -77,6 +77,12 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	folder := computer.Folder("app")
 	s.startNode("workshop", computer)
 	phone := s.startPhone("attic")
+	if _, err := s.pool.Exec(t.Context(), "WITH attic AS (INSERT INTO devices (id, name, hostname, os, addresses, online) VALUES ('attic', 'attic.example.ts.net', 'attic', 'linux', '{100.64.0.8}', true) ON CONFLICT DO NOTHING) SELECT 1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(t.Context(), "INSERT INTO device_adb_grants (device_id, node_id, allowed_at) VALUES ('phone', 'attic', now())"); err != nil {
+		t.Fatal(err)
+	}
 	coretest.WantStatus(t, s.request(http.MethodPut, "/test-phones/phone", nil, nil), http.StatusNoContent)
 
 	session := s.start("crew take_phone {}", target("workshop", "claude", folder))[0]
