@@ -7,3 +7,4 @@ server/internal/secrecy/cases.json:github-pat:68
 server/internal/secrecy/cases.json:github-pat:69
 server/internal/secrecy/cases.json:jwt:75
 server/internal/secrecy/cases.json:private-key:65
+server/internal/secrecy/without_test.go:private-key:17
