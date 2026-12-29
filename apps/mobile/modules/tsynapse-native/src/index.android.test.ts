@@ -287,10 +287,10 @@ test('the files of the phone are asked by place and path', async () => {
   await explorer?.list(request);
   await explorer?.look('storage', 'a.jpg');
   await expect(explorer?.addressOf('storage', 'a.jpg')).resolves.toBe('file:///a.jpg');
-  await expect(explorer?.thumbnail('storage', 'a.jpg', 256)).resolves.toBeNull();
+  await expect(explorer?.thumbnail('storage', 'a.jpg')).resolves.toBeNull();
   expect(explorer?.openAllFilesAccess()).toBe(true);
   expect(called('list')?.mock.calls).toEqual([[request]]);
   expect(called('look')?.mock.calls).toEqual([['storage', 'a.jpg']]);
   expect(called('addressOf')?.mock.calls).toEqual([['storage', 'a.jpg']]);
-  expect(called('thumbnail')?.mock.calls).toEqual([['storage', 'a.jpg', 256]]);
+  expect(called('thumbnail')?.mock.calls).toEqual([['storage', 'a.jpg']]);
 });

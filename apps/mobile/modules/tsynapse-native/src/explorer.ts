@@ -49,6 +49,6 @@ export type PhoneExplorer = {
   readonly list: (request: PhoneFolderRequest) => Promise<PhoneFolder>;
   readonly look: (placeId: string, path: string) => Promise<PhoneEntryDetails>;
   readonly addressOf: (placeId: string, path: string) => Promise<string>;
-  readonly thumbnail: (placeId: string, path: string, size: number) => Promise<string | null>;
+  readonly thumbnail: (placeId: string, path: string) => Promise<string | null>;
   readonly openAllFilesAccess: () => boolean;
 };

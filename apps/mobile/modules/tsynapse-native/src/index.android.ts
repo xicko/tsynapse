@@ -394,7 +394,7 @@ export const tsynapseNative: TsynapseNative = {
     list: (request) => explorer.list(request),
     look: (placeId, path) => explorer.look(placeId, path),
     addressOf: (placeId, path) => explorer.addressOf(placeId, path),
-    thumbnail: (placeId, path, size) => explorer.thumbnail(placeId, path, size),
+    thumbnail: (placeId, path) => explorer.thumbnail(placeId, path),
     openAllFilesAccess: () => explorer.openAllFilesAccess(),
   },
 };

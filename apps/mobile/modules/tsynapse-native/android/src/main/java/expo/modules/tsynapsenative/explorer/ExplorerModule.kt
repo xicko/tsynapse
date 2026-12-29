@@ -56,17 +56,15 @@ class ExplorerModule : Module() {
       answered { Uri.fromFile(explorer.find(placeId, path).toFile()).toString() }
     }
 
-    AsyncFunction("thumbnail") Coroutine { placeId: String, path: String, size: Int ->
-      answered { thumbnail(placeId, path, size) }
-    }
+    AsyncFunction("thumbnail") Coroutine { placeId: String, path: String -> answered { thumbnail(placeId, path) } }
 
     Function("openAllFilesAccess") { SystemScreens(context).openAllFilesAccess() }
   }
 
-  private suspend fun thumbnail(placeId: String, path: String, size: Int): String? {
+  private suspend fun thumbnail(placeId: String, path: String): String? {
     val file = explorer.find(placeId, path)
     val type = typeByEnding(file.fileName.toString()) ?: return null
-    val picture = thumbnails.draw(file, type, size) ?: return null
+    val picture = thumbnails.draw(file, type) ?: return null
     return "data:image/jpeg;base64," + Base64.encodeToString(picture, Base64.NO_WRAP)
   }
 
