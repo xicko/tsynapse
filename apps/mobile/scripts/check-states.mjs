@@ -56,9 +56,10 @@ async function visits(browser, origin, one) {
 }
 
 async function withoutOne(browser, origin, { one, operation, lines }) {
-  let tries = 0;
-  const fails = () => {
-    tries += 1;
+  const tries = new Map();
+  const fails = ({ path, search }) => {
+    const address = `${path}?${search}`;
+    tries.set(address, (tries.get(address) ?? 0) + 1);
     return failed();
   };
   const { page, problems } = await openPage(browser, origin, one, {
@@ -67,9 +68,10 @@ async function withoutOne(browser, origin, { one, operation, lines }) {
   const lost = await lostWithoutAWord(page, lines);
   await page.close();
   const name = `${one.name} without ${operation}`;
+  const most = Math.max(0, ...tries.values());
   return [
     ...(lost.length > 0 ? [`${name} loses without a word: ${lost.slice(0, 3).join(' | ')}`] : []),
-    ...(tries > mostTries ? [`${name} asks ${tries} times`] : []),
+    ...(most > mostTries ? [`${name} asks ${most} times for the same`] : []),
     ...problems.map((message) => `${name} breaks: ${message}`),
   ];
 }
