@@ -117,6 +117,21 @@ func TestWhatMattersIsNeverOffered(t *testing.T) {
 	}
 }
 
+func TestAnAppWithChannelsIsNeverOfferedAsAWhole(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.knownApp(t, "com.example.weather", "WEATHER")
+	api := h.serve(t, phone)
+	h.comes(t, api, 6, "swiped", map[string]any{"channelId": "", "channelName": ""})
+	if got := namesOf(unopened(t, api)); !slices.Equal(got, []string{"com.example.weather/"}) {
+		t.Fatalf("an app without channels gives %v", got)
+	}
+	h.comes(t, api, 1, "opened", map[string]any{"channelId": "warnings"})
+	if got := namesOf(unopened(t, api)); len(got) != 0 {
+		t.Fatalf("offered %v, although another channel of the app was opened", got)
+	}
+}
+
 func TestTheSameMessageOnTwoPhonesCountsOnce(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

@@ -17,7 +17,8 @@ A device queues its notifications and sends them in batches, a phone over REST a
   - calls, alarms, reminders, events and messages, by the category that Android gives them, and each kind that belongs to a chat,
   - kinds with a code or an amount of money in one of the newest 200 texts, and banks, by the same lists of words and the same category of Google Play as for the [summary](#summaries-by-an-agent),
   - an app that the hub has not looked up on Google Play yet. One that is not there is judged by its name and texts,
-  - what a rule blocks already, and what the owner keeps.
+  - what a rule blocks already, and what the owner keeps,
+  - an app as a whole when it has channels, because some of its messages came before the phone sent the channel.
 - **One-time codes** are hidden from the app by Android 15 and newer, unless it has permission to see them.
 
 | System        | How notifications are read                                                                                                                                                                                                                                         |

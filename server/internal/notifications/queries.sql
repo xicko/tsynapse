@@ -627,6 +627,10 @@ WITH sources AS MATERIALIZED (
     SELECT DISTINCT numbered.platform, numbered.app_key, numbered.channel_id, counted.*
     FROM counted
     JOIN numbered ON numbered.kind = counted.kind
+    WHERE numbered.channel_id <> '' OR NOT EXISTS (
+        SELECT 1 FROM numbered AS other
+        WHERE other.platform = numbered.platform AND other.app_key = numbered.app_key AND other.channel_id <> ''
+    )
 )
 SELECT
     kinds.platform,
