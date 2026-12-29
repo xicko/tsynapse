@@ -131,7 +131,8 @@ func (codex) commands(ctx context.Context, program, directory string, skillFolde
 		return nil, err
 	}
 	found := []nodelink.AgentCommand{{Name: strings.TrimPrefix(compactMessage, "/"), About: "Shorten the conversation to make room", Insert: compactMessage},
-		{Name: strings.TrimPrefix(goalMessage, "/"), About: "Work until a goal is reached", Hint: "[goal | pause | resume | clear]", Insert: goalMessage}}
+		{Name: strings.TrimPrefix(goalMessage, "/"), About: "Work until a goal is reached", Hint: "[goal | pause | resume | clear]", Insert: goalMessage},
+		{Name: strings.TrimPrefix(loopMessage, "/"), About: "Repeat a prompt until you stop it", Hint: "[10m] <prompt>", Insert: loopMessage}}
 	for _, folder := range answer.Data {
 		for _, skill := range folder.Skills {
 			if skill.IsEnabled {

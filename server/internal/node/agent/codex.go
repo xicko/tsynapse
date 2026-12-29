@@ -241,6 +241,9 @@ func (c *codexConversation) send(said prompt) error {
 	if c.aim.isHalted {
 		c.aim.isHalted, c.stopping = false, false
 	}
+	if loop, isLoop := said.loop(); isLoop && loop.Prompt != "" {
+		said.text = loop.Prompt
+	}
 	c.queue = append(c.queue, said)
 	c.run.report.working()
 	c.supersede()

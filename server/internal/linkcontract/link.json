@@ -1409,6 +1409,9 @@
           "said": {
             "$ref": "#/components/schemas/AgentPromptPlace"
           },
+          "setsLoop": {
+            "$ref": "#/components/schemas/AgentLoop"
+          },
           "settings": {
             "$ref": "#/components/schemas/AgentSettings"
           },

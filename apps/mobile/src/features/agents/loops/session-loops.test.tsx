@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { comingTime } from '@/time/format-time';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { howOften } from './loop-words';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -45,6 +46,14 @@ test('a session shows what repeats and when next, on every device at once', asyn
   agents.change(session, { state: 'working', loops: [running] });
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   await button('Hide the loops. Loop, runs now: /loop fix the tests');
+});
+
+test.each([
+  [600, 'Every 10 minutes'],
+  [5400, 'Every 90 minutes'],
+  [7200, 'Every 2 hours'],
+])('a loop of %d seconds says how often it comes', (everySeconds, often) => {
+  expect(howOften({ id: build.id, prompt: build.prompt, everySeconds })).toBe(often);
 });
 
 test('the owner stops one loop, and the other stays', async () => {

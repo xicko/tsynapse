@@ -1,15 +1,17 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
-import { describeSchedule } from '@/features/jobs/schedule/schedule';
+import { describePause, describeSchedule } from '@/features/jobs/schedule/schedule';
 import { comingTime } from '@/time/format-time';
 
 export type Loop = NonNullable<AgentSession['loops']>[number];
 
-const repeats = ({ schedule, pacesItself }: Loop) => Boolean(schedule ?? pacesItself);
+const repeats = ({ schedule, everySeconds, pacesItself }: Loop) =>
+  Boolean(schedule ?? everySeconds ?? pacesItself);
 
-export function howOften({ schedule, pacesItself }: Loop): string {
+export function howOften({ schedule, everySeconds, pacesItself }: Loop): string {
   if (schedule) return describeSchedule(schedule);
+  if (everySeconds) return describePause(everySeconds);
   return pacesItself ? t`The agent chooses when` : t`Once`;
 }
 

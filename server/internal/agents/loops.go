@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,6 +21,8 @@ import (
 const (
 	loopNote  = "Started again for the next round of a loop"
 	loopEnded = "The loop ended, because %s"
+
+	manyLoops = "a session has at most 50 loops, so this one runs only once"
 
 	loopTooOld = "it ran for 30 days"
 	loopFailed = "the agent failed 3 times in a row"
@@ -41,6 +44,7 @@ type keptLoop struct {
 	Heard    int64     `json:"heard"`
 	Begun    string    `json:"begun,omitempty"`
 	Failures int       `json:"failures,omitempty"`
+	FromHub  bool      `json:"fromHub,omitempty"`
 }
 
 func keptLoops(row store.AgentSession) []keptLoop {
@@ -80,7 +84,7 @@ func (c *change) takeLoops(told *nodelink.AgentLoops) error {
 		loops = append(loops, c.heardLoop(loop, known))
 	}
 	for _, before := range known {
-		if c.isForgottenByAgent(before) && !slices.ContainsFunc(loops, before.isSameAs) && len(loops) < nodelink.MostAgentLoops {
+		if (before.FromHub || c.isForgottenByAgent(before)) && !slices.ContainsFunc(loops, before.isSameAs) && len(loops) < nodelink.MostAgentLoops {
 			loops = append(loops, before)
 		}
 	}
@@ -100,6 +104,32 @@ func (c *change) heardLoop(told nodelink.AgentLoop, known []keptLoop) keptLoop {
 		}
 	}
 	return loop
+}
+
+func (c *change) setLoop(wanted *nodelink.AgentLoop) error {
+	if wanted == nil || c.session.State == stateStopped {
+		return nil
+	}
+	every := time.Duration(wanted.EverySeconds) * time.Second
+	if strings.TrimSpace(wanted.Prompt) == "" || every < nodelink.ShortestLoopPause || every > nodelink.LongestLoopPause {
+		return nil
+	}
+	loop := keptLoop{Key: uuid.New(), Since: c.now, Run: c.session.Run, Heard: c.session.LastSequence, FromHub: true, AgentLoop: storableLoop(nodelink.AgentLoop{
+		ID: uuid.NewString(), Prompt: wanted.Prompt, EverySeconds: wanted.EverySeconds, NextAt: c.now.Add(every),
+	})}
+	loops := slices.DeleteFunc(keptLoops(c.session), func(known keptLoop) bool { return known.FromHub && known.Prompt == loop.Prompt })
+	if len(loops) >= nodelink.MostAgentLoops {
+		c.add(store.CreateAgentEventsParams{Kind: kindError, Body: manyLoops, At: c.now})
+		return nil
+	}
+	return c.keepLoops(append(loops, loop))
+}
+
+func (l keptLoop) grace() time.Duration {
+	if l.FromHub {
+		return 0
+	}
+	return loopGrace
 }
 
 func storableLoop(told nodelink.AgentLoop) nodelink.AgentLoop {
@@ -181,7 +211,9 @@ func (c *change) endLoops(reason string, isOver func(keptLoop) bool) error {
 			left = append(left, loop)
 			continue
 		}
-		stopped = append(stopped, stoppedLoop{AgentLoop: loop.Clipped()})
+		if !loop.FromHub {
+			stopped = append(stopped, stoppedLoop{AgentLoop: loop.Clipped()})
+		}
 		c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Detail: fmt.Sprintf(loopEnded, reason), At: c.now})
 	}
 	return errors.Join(c.keepStopped(stopped), c.keepLoops(left))
@@ -220,21 +252,11 @@ func (s *Service) runLoop(ctx context.Context, sessionID uuid.UUID) error {
 		return err
 	}
 	now := s.now()
-	if !isResting(session.State) {
-		return nil
-	}
-	if !s.isStillWanted(session) {
-		return s.loopsEnd(ctx, sessionID, notAllowedReason, func(keptLoop) bool { return true })
-	}
-	isTooOld := func(loop keptLoop) bool { return now.Sub(loop.Since) >= loopKeptFor }
-	if slices.ContainsFunc(keptLoops(session), isTooOld) {
-		return s.loopsEnd(ctx, sessionID, loopTooOld, isTooOld)
-	}
-	if session.Continues != "" || now.Sub(session.UpdatedAt) < loopGrace || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
+	if !isResting(session.State) || session.Continues != "" || !s.isThereSince(session.NodeID, now.Add(-loopGrace)) {
 		return nil
 	}
 	loop, isDue := overdue(keptLoops(session), now)
-	if !isDue {
+	if !isDue || now.Sub(session.UpdatedAt) < loop.grace() {
 		return nil
 	}
 	if wasHandedFor(session, now) {
@@ -275,7 +297,7 @@ func overdue(loops []keptLoop, now time.Time) (loop keptLoop, isDue bool) {
 	first := slices.MinFunc(loops, func(left, right keptLoop) int {
 		return cmp.Or(left.NextAt.Compare(right.NextAt), cmp.Compare(left.ID, right.ID))
 	})
-	return first, now.Sub(first.NextAt) >= loopGrace
+	return first, now.Sub(first.NextAt) >= first.grace()
 }
 
 func (s *Service) loopsEnd(ctx context.Context, sessionID uuid.UUID, reason string, isOver func(keptLoop) bool) error {

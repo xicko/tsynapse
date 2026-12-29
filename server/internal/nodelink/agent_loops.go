@@ -12,6 +12,9 @@ const (
 	MostAgentLoops = 50
 	LoopClipMark   = "… [+"
 
+	ShortestLoopPause = time.Minute
+	LongestLoopPause  = 30 * 24 * time.Hour
+
 	stoppedPromptBytes = 1000
 )
 

@@ -139,7 +139,7 @@ export function toDraft(expression: string): ScheduleDraft {
   return same ? draft : { ...defaultSchedule, choice: 'custom', expression };
 }
 
-function everyFewHours({ everyHours: hours, minute }: ScheduleDraft): string {
+function everyFewHours(hours: number, minute: string): string {
   return minute === '0'
     ? plural(hours, { 1: 'Every hour', one: 'Every # hour', other: 'Every # hours' })
     : plural(hours, {
@@ -147,6 +147,15 @@ function everyFewHours({ everyHours: hours, minute }: ScheduleDraft): string {
         one: `Every # hour at minute ${minute}`,
         other: `Every # hours at minute ${minute}`,
       });
+}
+
+function everyFewMinutes(minutes: number): string {
+  return plural(minutes, { 1: 'Every minute', one: 'Every # minute', other: 'Every # minutes' });
+}
+
+export function describePause(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  return minutes % 60 === 0 ? everyFewHours(minutes / 60, '0') : everyFewMinutes(minutes);
 }
 
 export function describeSchedule(expression: string): string {
@@ -165,12 +174,9 @@ export function describeSchedule(expression: string): string {
     case 'monthly':
       return t`Day ${dayOfMonth} of every month at ${time}`;
     case 'hourly':
-      return everyFewHours(draft);
+      return everyFewHours(draft.everyHours, draft.minute);
     case 'minutes':
-      return plural(
-        { minutes: draft.everyMinutes },
-        { 1: 'Every minute', one: 'Every # minute', other: 'Every # minutes' },
-      );
+      return everyFewMinutes(draft.everyMinutes);
     case 'custom':
       return t`Cron ${expression}`;
   }

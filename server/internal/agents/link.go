@@ -210,7 +210,7 @@ func (c *change) takeStep(ctx context.Context, event nodelink.AgentEvent, curren
 	if event.Kind == kindMessage {
 		return c.leaveNamed(ctx, event.Names)
 	}
-	return nil
+	return c.setLoop(event.SetsLoop)
 }
 
 func (c *change) tieToHelper(ctx context.Context, entry *store.CreateAgentEventsParams, event nodelink.AgentEvent, current bool) (err error) {

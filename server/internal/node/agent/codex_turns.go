@@ -19,6 +19,11 @@ func (c *codexConversation) advance() {
 		return
 	}
 	c.queue = c.queue[1:]
+	if said.asksForNoLoop() {
+		c.run.report.tells(loopUsage)
+		c.goesOn()
+		return
+	}
 	if wish, isGoal := said.goal(); isGoal {
 		c.direct(said, wish)
 		return

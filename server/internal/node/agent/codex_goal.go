@@ -110,7 +110,7 @@ func (p prompt) goal() (wish string, isGoal bool) {
 func (p prompt) beginsNoTurn() bool {
 	wish, isGoal := p.goal()
 	word := strings.ToLower(wish)
-	return p.isCompaction() || isGoal && (wish == "" || word == goalPause || slices.Contains(goalClears, word))
+	return p.isCompaction() || p.asksForNoLoop() || isGoal && (wish == "" || word == goalPause || slices.Contains(goalClears, word))
 }
 
 func (c *codexConversation) direct(said prompt, wish string) {

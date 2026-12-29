@@ -48,6 +48,7 @@ Codex begins the next turn by itself, some milliseconds after the last one. So t
 - **With the policy "read only" the hub begins every round.** Such a session has no hooks, so the node could neither report nor refuse a round. Its timers are off, and they are back when the policy changes again.
 - **A loop ends after 30 days, and when the login that gave the task may not use the hub any more.** The hub looks at that also while the program runs and begins the rounds itself, and tells the node.
 - **Stopping the session ends its loops,** also with "Stop all agents", which counts an idle session with a loop as one that goes on by itself.
+- **For Codex the hub runs the loop,** because Codex has no such command. The node reads `/loop 10m <prompt>` and `/loop <prompt> every 10 minutes`, with 10 minutes when no time is given (`codex_loop.go`). Codex gets only the prompt, and the hub begins each round, at most a minute late. The same prompt again changes the time of its loop. Rounds during a turn wait for its end, and missed ones are not made up.
 - **[Going back](#going-back-to-an-earlier-message) to before the message that set a loop removes the loop.** Claude Code forgets it with the conversation, and the hub compares when it first heard of it. A loop from before that message goes on.
 - **A loop stays with its session** when somebody continues from one of its answers in a new session. Claude Code copies its timers into the new conversation, so the new session starts with them as stopped ones.
 
