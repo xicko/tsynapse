@@ -280,7 +280,12 @@ func (w *worker) moveWhole(one load, as string, replaces bool) (isMoved bool, er
 	}
 	switch {
 	case isOneServer:
-		err = server.take(one.real, as, replaces)
+		if replaces {
+			err = w.announceReplaced(server, as)
+		}
+		if err == nil {
+			err = server.take(one.real, as, replaces)
+		}
 	case replaces:
 		err = freename.Replace(from.Folder, one.name, into.Folder, as)
 	default:

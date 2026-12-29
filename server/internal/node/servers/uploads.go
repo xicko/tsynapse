@@ -20,7 +20,6 @@ import (
 const (
 	uploadsAtOnce = 64
 	whoeverMay    = 0o666
-	asideEnd      = ".old"
 	statusFull    = 0xC000007F
 	statusQuota   = 0xC0000044
 )
@@ -44,7 +43,7 @@ func (s *sftpSession) Write(full string, one Upload) error {
 	_ = file.Chmod(one.Mode)
 	_, err = file.ReadFromWithConcurrency(one.Content, uploadsAtOnce)
 	if err == nil && one.IsOnlyCopy {
-		if err = file.Sync(); errors.Is(err, sftp.ErrSSHFxOpUnsupported) {
+		if err = file.Sync(); isUnknownThere(err) {
 			err = nil
 		}
 	}
@@ -61,11 +60,16 @@ func (s *sftpSession) Dress(full string, mode fs.FileMode, changed time.Time) er
 	return nil
 }
 
-func (s *sftpSession) Replace(from, to string) error {
-	if err := s.PosixRename(from, to); !errors.Is(err, sftp.ErrSSHFxOpUnsupported) {
+func (s *sftpSession) Replace(from, to, aside string) error {
+	if err := s.PosixRename(from, to); !isUnknownThere(err) {
 		return asProblem(err)
 	}
-	return replaceInSteps(s, from, to)
+	return replaceInSteps(s, from, to, aside)
+}
+
+func isUnknownThere(err error) bool {
+	told, isTold := errors.AsType[*sftp.StatusError](err)
+	return isTold && told.FxCode() == sftp.ErrSSHFxOpUnsupported
 }
 
 func Problem(err error) error {
@@ -76,8 +80,7 @@ func Problem(err error) error {
 	return err
 }
 
-func replaceInSteps(session Session, from, to string) error {
-	aside := from + asideEnd
+func replaceInSteps(session Session, from, to, aside string) error {
 	if err := session.Rename(to, aside); err != nil {
 		return err
 	}
@@ -117,7 +120,7 @@ func (s *smbSession) Dress(full string, _ fs.FileMode, changed time.Time) error 
 	return nil
 }
 
-func (s *smbSession) Replace(from, to string) error { return s.Rename(from, to) }
+func (s *smbSession) Replace(from, to, _ string) error { return s.Rename(from, to) }
 
 type once struct {
 	Upload
@@ -171,7 +174,7 @@ func refusedAt(err error) error {
 
 func (w *webdavSession) Dress(string, fs.FileMode, time.Time) error { return nil }
 
-func (w *webdavSession) Replace(from, to string) error {
+func (w *webdavSession) Replace(from, to, _ string) error {
 	return webdavProblem(w.client.Rename(from, to, true))
 }
 
@@ -219,10 +222,10 @@ func (f *ftpSession) Dress(full string, _ fs.FileMode, changed time.Time) error 
 	return nil
 }
 
-func (f *ftpSession) Replace(from, to string) error {
+func (f *ftpSession) Replace(from, to, aside string) error {
 	err := f.Rename(from, to)
 	if err == nil || errors.Is(err, ErrUnreachable) {
 		return err
 	}
-	return replaceInSteps(f, from, to)
+	return replaceInSteps(f, from, to, aside)
 }

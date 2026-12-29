@@ -46,6 +46,8 @@ type record struct {
 	To           *nodelink.ExplorerSpot     `json:"to,omitempty"`
 	WhenThere    string                     `json:"whenThere,omitempty"`
 	Part         string                     `json:"part,omitempty"`
+	Aside        string                     `json:"aside,omitempty"`
+	Replaces     string                     `json:"replaces,omitempty"`
 	Undoes       string                     `json:"undoes,omitempty"`
 	IsFinal      bool                       `json:"isFinal,omitempty"`
 	CanUndo      bool                       `json:"canUndo,omitempty"`

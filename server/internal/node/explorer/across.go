@@ -286,7 +286,7 @@ func (w *worker) isSeenInside(at stop, into shelf) (isSeen bool, err error) {
 			if err := w.announcePart(into.At(part)); err != nil {
 				return false, err
 			}
-			defer func() { err = errors.Join(err, removed(into, part)) }()
+			defer func() { err = errors.Join(err, w.cleanUp(into, part)) }()
 			if err := into.Write(part, servers.Upload{Content: strings.NewReader(""), Mode: partMode, Changed: time.Now()}); err != nil {
 				return false, err
 			}

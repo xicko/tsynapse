@@ -210,16 +210,36 @@ func (f farShelf) Settle(part, as string, replaces bool) error {
 	return f.take(f.At(part), as, replaces)
 }
 
+func (f farShelf) aside() string { return f.At(partStart + f.spot.Path + asideEnd) }
+
+func (r remote) putBack(aside, as string) error {
+	if _, err := r.Look(aside); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	if _, err := r.Look(as); errors.Is(err, fs.ErrNotExist) {
+		return r.Rename(aside, as)
+	} else if err != nil {
+		return err
+	}
+	return r.Remove(aside, false)
+}
+
 func (f farShelf) take(from, as string, replaces bool) error {
 	return f.change(func(far remote, hasTried bool) error {
 		if hasTried {
+			if err := far.putBack(f.aside(), f.At(as)); err != nil {
+				return err
+			}
 			_, isGone := far.Look(from)
 			if _, err := far.Look(f.At(as)); err == nil && errors.Is(isGone, fs.ErrNotExist) {
 				return nil
 			}
 		}
 		if replaces {
-			return far.Replace(from, f.At(as))
+			return far.Replace(from, f.At(as), f.aside())
 		}
 		if _, err := far.Look(f.At(as)); err == nil {
 			return fs.ErrExist

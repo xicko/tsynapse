@@ -102,7 +102,7 @@ type Session interface {
 	MakeFolder(path string) error
 	Rename(from, to string) error
 	Remove(path string, isFolder bool) error
-	Replace(from, to string) error
+	Replace(from, to, aside string) error
 	Write(path string, one Upload) error
 	Dress(path string, mode fs.FileMode, changed time.Time) error
 	Wait()

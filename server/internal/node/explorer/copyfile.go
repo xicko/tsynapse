@@ -1,18 +1,23 @@
 package explorer
 
 import (
+	"context"
 	"errors"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 const (
 	partStart  = ".tsynapse-"
 	partEnd    = ".part"
+	asideEnd   = ".old"
 	copyBuffer = 1 << 20
 	partMode   = 0o600
+
+	cleaningPatience = 10 * time.Second
 )
 
 func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
@@ -23,7 +28,7 @@ func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 	}
 	defer func() {
 		if err != nil {
-			err = errors.Join(err, removed(one.into, part))
+			err = errors.Join(err, w.cleanUp(one.into, part))
 		}
 	}()
 	var lost error
@@ -41,6 +46,11 @@ func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 	}
 	if err != nil {
 		return err
+	}
+	if replaces {
+		if err := w.announceReplaced(one.into, as); err != nil {
+			return err
+		}
 	}
 	if err = one.into.Settle(part, as, replaces); err != nil {
 		w.moved(-sizeOnDisk(one.details))
@@ -113,6 +123,16 @@ func (w *worker) removeSource(one load, known step, details fs.FileInfo) error {
 	}
 	one.details = details
 	return leaveOnlyTheCopy(one)
+}
+
+func (w *worker) cleanUp(folder shelf, part string) error {
+	if far, isFar := folder.(farShelf); isFar && w.ctx.Err() != nil {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(w.ctx), cleaningPatience)
+		defer cancel()
+		far.ctx = ctx
+		return removed(far, part)
+	}
+	return removed(folder, part)
 }
 
 func removed(folder shelf, name string) error {
@@ -224,9 +244,25 @@ func (w *worker) announcePart(part string) error {
 	return w.jobs.store.save(w.job.record)
 }
 
+func (w *worker) announceReplaced(into shelf, as string) error {
+	far, isFar := into.(farShelf)
+	if !isFar {
+		return nil
+	}
+	w.jobs.mutex.Lock()
+	defer w.jobs.mutex.Unlock()
+	w.job.Aside, w.job.Replaces = far.aside(), far.At(as)
+	return w.jobs.store.save(w.job.record)
+}
+
 func (w *worker) recall(into shelf) error {
 	if !w.isAgain {
 		return nil
+	}
+	if far, isFar := into.(farShelf); isFar && w.job.Aside != "" {
+		if err := far.change(func(server remote, _ bool) error { return server.putBack(w.job.Aside, w.job.Replaces) }); err != nil {
+			return err
+		}
 	}
 	if part := w.job.Part; part != "" {
 		if err := into.RemoveAt(part); err != nil && !errors.Is(err, fs.ErrNotExist) {
