@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
+import { openPromises } from './promises.mjs';
+
 const hubFolder = 'server/internal';
 const nodeFolder = 'server/internal/node';
 const appFolder = 'apps/mobile/src';
@@ -125,6 +127,7 @@ export function findParts(files, root) {
   const calls = findCalls(sources, read, routes);
   const features = readFeatures(sources, read);
   const documents = readDocuments(read);
+  const promisesIn = openPromises(files, read);
   const isOfNode = (folder) => `${folder}/`.startsWith(`${nodeFolder}/`);
   const nodeFolders = new Set(sources.map((file) => posix.dirname(file)).filter(isOfNode));
   return [...new Set(routes.map(({ part }) => part))].sort().map((name) => {
@@ -149,6 +152,7 @@ export function findParts(files, root) {
       read: documents
         .filter((one) => words.some((word) => one.words.has(word)))
         .map(({ file }) => file),
+      keep: promisesIn([...hub, ...mostFirst(node)]),
     };
   });
 }

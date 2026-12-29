@@ -3,16 +3,16 @@
 A self-hosted hub, mobile app and desktop app for every device on one person's tailnet. These rules are for people and coding agents. What a tool checks is not here, its message says it.
 
 ```bash
-pnpm map <word>            # where a part lives: hub, node, app, pages, document
+pnpm map <word>            # where a part is, what to read and keep
 pnpm reason <file>:<line>  # why a line is as it is
-pnpm look <page>           # pictures of the app with made-up data, and what is wrong
+pnpm look <page>           # pictures with made-up data, and what is wrong
 pnpm server:db             # Postgres for the tests of the server
 pnpm generate              # after a change of an api.go, a queries.sql or the link
 pnpm verify --quick        # what your change touches. Stacked: --base origin/<branch>
 pnpm merge <number>        # the only way into main
 ```
 
-Read [security.md](docs/security.md) before a change reaches a device, [security-of-agents.md](docs/security-of-agents.md) before it touches agents, and [places.md](docs/architecture/places.md) and [components.md](docs/components.md) before it can be seen. Look into [decisions.md](docs/decisions.md) before you turn something around.
+Before a change reaches a device or an agent, read what the map names under `keep`, for the apps, root and installation the headings of [security](docs/security.md) and [agents](docs/security-of-agents.md). Before it can be seen, [places](docs/architecture/places.md) and [components](docs/components.md). To turn something around, [decisions](docs/decisions.md).
 
 ## Code
 

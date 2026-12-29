@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -27,6 +29,7 @@ test('a part knows its folders, its messages, its page and its document', () => 
   assert.deepEqual(clipboard.pages, ['/copied  apps/mobile/src/app/(hub)/(tabs)/copied.tsx']);
   assert.deepEqual(clipboard.read, ['docs/architecture/clipboard.md']);
   const adb = parts.find(({ name }) => name === 'adb');
+  assert.equal(adb.keep[0], 'docs/security.md#phones-over-adb');
   assert.ok(adb.link.includes('adb.connect') && adb.node.includes('server/internal/node/adb'));
 });
 
@@ -48,4 +51,18 @@ test('a word shows only what has to do with it', () => {
 test('without a word each part has one line', () => {
   const lines = tellMap(files, root).split('\n\n')[0].split('\n');
   assert.equal(lines.length, parts.length + 1);
+});
+
+test('each place of a promise is a heading that is there', () => {
+  const places = new Set(parts.flatMap(({ keep }) => keep));
+  assert.ok(places.size > 20);
+  for (const place of places) {
+    const [page, anchor] = place.split('#');
+    const titles = readFileSync(join(root, page), 'utf8').match(/^#{2,3} .+$/gm);
+    const words = anchor.split('-').join('.*');
+    assert.ok(
+      titles.some((title) => new RegExp(words, 'i').test(title)),
+      place,
+    );
+  }
 });

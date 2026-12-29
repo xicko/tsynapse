@@ -14,7 +14,7 @@ function shorten(lines) {
 
 function tellPart(part, word) {
   const isWhole = has(part.name, word);
-  const lines = [...searched, 'read'].flatMap((row) => {
+  const lines = [...searched, 'read', 'keep'].flatMap((row) => {
     const matching = isWhole ? [] : part[row].filter((line) => has(line, word));
     return shorten(matching.length > 0 ? matching : part[row]).map(
       (line, index) => `  ${(index === 0 ? row : '').padEnd(7)}${line}`,
