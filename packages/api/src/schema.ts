@@ -1342,7 +1342,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List who can give a second opinion on a plan or an answer, and about what it takes */
+    /** List who can give a second opinion on a plan, an answer or the changes, and about what it takes */
     readonly get: operations['list-agent-opinion-choices'];
     readonly put?: never;
     readonly post?: never;
@@ -1362,7 +1362,7 @@ export interface paths {
     /** List the second opinions on what this session planned and answered */
     readonly get: operations['list-agent-opinions'];
     readonly put?: never;
-    /** Let another agent, or a new session of the same one, read a plan or an answer and the files, and say what it thinks */
+    /** Let another agent, or a new session of the same one, read a plan, an answer or the changes and the files, and say what it thinks */
     readonly post: operations['ask-agent-opinion'];
     readonly delete?: never;
     readonly options?: never;
@@ -5721,6 +5721,8 @@ export interface components {
        * @description The plan to look at, while it waits for an answer
        */
       readonly approvalId?: string;
+      /** @description Review everything that the session changed. The opinion then names the newest message at that time */
+      readonly changes?: boolean;
       /** Format: date-time */
       readonly createdAt: string;
       /** @description Why there is none */
@@ -7056,6 +7058,8 @@ export interface components {
        * @description The plan to look at, while it waits for an answer
        */
       readonly approvalId?: string;
+      /** @description Review everything that the session changed. The opinion then names the newest message at that time */
+      readonly changes?: boolean;
       /** @description Who is asked */
       readonly provider: string;
       /**
@@ -14351,8 +14355,10 @@ export interface operations {
       readonly query?: {
         /** @description The message of the agent to look at */
         readonly sequence?: number;
-        /** @description The plan to look at. Either this or a sequence */
+        /** @description The plan to look at */
         readonly approvalId?: string;
+        /** @description Everything that the session changed. One of the three is needed */
+        readonly changes?: boolean;
       };
       readonly header?: never;
       readonly path: {

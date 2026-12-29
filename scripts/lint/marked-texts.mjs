@@ -105,6 +105,7 @@ const inOneFile = {
   [`${agents}attachments/on-device/copies.ts`]: { ignore: ['^Image(Picker|Manipulator)$'] },
   [`${agents}attachments/on-device/pick.ts`]: { ignore: ['^Photo .*jpg$'] },
   [`${agents}keys.ts`]: { ignore: ['^take back$'] },
+  [`${agents}opinions/hand-on-button.tsx`]: { ignore: ['^Another agent reviewed your '] },
   [`${agents}organize/session-name-sheet.tsx`]: { ignore: ['^Your question$'] },
   [`${agents}sessions/session-queries.ts`]: { ignore: ['^Nobody (answered|read) your '] },
   [`${agents}sessions/{steps/step-actions,timeline-rows}.ts`]: {

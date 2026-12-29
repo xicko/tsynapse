@@ -15,7 +15,11 @@ const checkInterval = 5_000;
 const choicesLastFor = 30_000;
 const none: readonly AgentOpinion[] = [];
 
-type Subject = { readonly sequence?: number; readonly approvalId?: string };
+export type Subject = {
+  readonly sequence?: number;
+  readonly approvalId?: string;
+  readonly changes?: true;
+};
 
 export type Judged = { readonly sessionId: string; readonly about: Subject };
 

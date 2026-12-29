@@ -25,7 +25,7 @@ export function PlanOpinions({ approval, session }: PlanOpinionsProps) {
           />
         </XStack>
       ) : null}
-      <OpinionsMade made={made} />
+      <OpinionsMade made={made} judgedId={session.id} />
     </YStack>
   );
 }

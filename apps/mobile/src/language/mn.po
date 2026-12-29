@@ -1593,6 +1593,11 @@ msgstr "{name} хянасан"
 msgid "{name} reviewed, and the review was dismissed"
 msgstr "{name} хянасан ч хяналтыг хүчингүй болгосон"
 
+#: apps/mobile/src/features/agents/opinions/opinion-words.ts
+#, fuzzy
+msgid "{name} reviews the changes"
+msgstr "{name} өөрчлөлтийг хянаж байна"
+
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 msgid "{name} runs once its computer is there"
 msgstr "Компьютер нь дахин холбогдмогц “{name}” ажиллана"
@@ -8006,6 +8011,11 @@ msgstr "Ногоон"
 msgid "Greyed out? App info, top right: Allow restricted settings"
 msgstr "Саарал байна уу? Аппын мэдээлэл, баруун дээд талд: Хязгаарлагдсан тохиргоог зөвшөөрөх"
 
+#: apps/mobile/src/features/agents/opinions/hand-on-button.tsx
+#, fuzzy
+msgid "Handed on"
+msgstr "Дамжуулсан"
+
 #: apps/mobile/src/features/agents/skills/skill-row.tsx
 msgid "Has hooks"
 msgstr "Hook-той"
@@ -9698,6 +9708,11 @@ msgstr "бүх агентын ажлыг үргэлжлүүлэх"
 msgid "Let all agents continue"
 msgstr "Бүх агентын ажлыг үргэлжлүүлэх"
 
+#: apps/mobile/src/features/agents/opinions/review-button.tsx
+#, fuzzy
+msgid "Let an agent review them"
+msgstr "Агентаар хянуулах"
+
 #: apps/mobile/src/features/agents/sessions/ask-again.tsx
 msgid "Let it ask again"
 msgstr "Дахин асуулгах"
@@ -9709,6 +9724,11 @@ msgstr "Агент шийдэг"
 #: apps/mobile/src/features/services/setup/root-card.tsx
 msgid "Let root do all of this"
 msgstr "Бүгдийг root-оор хийлгэх"
+
+#: apps/mobile/src/features/agents/opinions/hand-on-button.tsx
+#, fuzzy
+msgid "Let the agent repair it"
+msgstr "Агентаар засуулах"
 
 #: apps/mobile/src/features/devices/battery-bar.tsx
 #: apps/mobile/src/features/devices/device-now.tsx
@@ -11754,6 +11774,11 @@ msgstr "Бүгдийг илгээх боломжгүй"
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 msgid "Not everything was added"
 msgstr "Зарим нь нэмэгдсэнгүй"
+
+#: apps/mobile/src/features/agents/opinions/hand-on-button.tsx
+#, fuzzy
+msgid "Not handed on"
+msgstr "Дамжуулж чадсангүй"
 
 #: apps/mobile/src/features/devices/device-place.ts
 msgid "Not home"
@@ -14428,6 +14453,16 @@ msgstr "Дахин оролдох"
 #: apps/mobile/src/features/agents/approvals/approval-card.tsx
 msgid "Review"
 msgstr "Хянах"
+
+#: apps/mobile/src/features/agents/opinions/opinion-words.ts
+#, fuzzy
+msgid "Review of {name}"
+msgstr "{name}-ийн хяналт"
+
+#: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
+#, fuzzy
+msgid "Review the changes"
+msgstr "Өөрчлөлтийг хянах"
 
 #: apps/mobile/src/features/agents/approvals/approval-card.tsx
 msgid "Review the request for {title}, {place}"
@@ -17854,6 +17889,11 @@ msgstr "Таг бэлэн боллоо"
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "The tag that starts it was deleted"
 msgstr "Эхлүүлдэг таг нь алга болсон"
+
+#: apps/mobile/src/features/agents/opinions/opinion-words.ts
+#, fuzzy
+msgid "The task and the changes go to {company}. It only reads."
+msgstr "Даалгавар, өөрчлөлт {company} руу очно. Агент зөвхөн уншина."
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
 msgid "The task and the plan go to {company}. It only reads."

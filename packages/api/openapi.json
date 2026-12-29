@@ -2778,6 +2778,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "changes": {
+            "description": "Review everything that the session changed. The opinion then names the newest message at that time",
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -5608,6 +5612,10 @@
             "description": "The plan to look at, while it waits for an answer",
             "format": "uuid",
             "type": "string"
+          },
+          "changes": {
+            "description": "Review everything that the session changed. The opinion then names the newest message at that time",
+            "type": "boolean"
           },
           "provider": {
             "description": "Who is asked",
@@ -20294,14 +20302,24 @@
             }
           },
           {
-            "description": "The plan to look at. Either this or a sequence",
+            "description": "The plan to look at",
             "explode": false,
             "in": "query",
             "name": "approvalId",
             "schema": {
-              "description": "The plan to look at. Either this or a sequence",
+              "description": "The plan to look at",
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "description": "Everything that the session changed. One of the three is needed",
+            "explode": false,
+            "in": "query",
+            "name": "changes",
+            "schema": {
+              "description": "Everything that the session changed. One of the three is needed",
+              "type": "boolean"
             }
           }
         ],
@@ -20334,7 +20352,7 @@
             "description": "Error"
           }
         },
-        "summary": "List who can give a second opinion on a plan or an answer, and about what it takes",
+        "summary": "List who can give a second opinion on a plan, an answer or the changes, and about what it takes",
         "tags": [
           "agents"
         ]
@@ -20443,7 +20461,7 @@
             "description": "Error"
           }
         },
-        "summary": "Let another agent, or a new session of the same one, read a plan or an answer and the files, and say what it thinks",
+        "summary": "Let another agent, or a new session of the same one, read a plan, an answer or the changes and the files, and say what it thinks",
         "tags": [
           "agents"
         ]

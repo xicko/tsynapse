@@ -136,6 +136,7 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				OpinionOf:        order.judges,
 				OpinionAt:        order.about.sequence,
 				OpinionOn:        order.about.approval,
+				OpinionChanges:   order.about.changes,
 				TitleBy:          writerOfTitle(order.title, order.titleBy),
 			})
 			if errors.Is(err, pgx.ErrNoRows) {

@@ -204,13 +204,17 @@ func (s *Service) pushEnding(ctx context.Context, session store.AgentSession, en
 }
 
 func (s *Service) pushOpinion(ctx context.Context, opinion store.AgentSession, ended outcome) {
-	var said wording.Text
-	switch ended.text {
-	case finishedOutcome:
-		said = wording.Say("%s gave a second opinion", nameOf(opinion.Provider))
-	case failedOutcome:
-		said = wording.Say("%s could not give a second opinion", nameOf(opinion.Provider))
-	default:
+	said := map[string]wording.Text{
+		finishedOutcome: wording.Say("%s gave a second opinion", nameOf(opinion.Provider)),
+		failedOutcome:   wording.Say("%s could not give a second opinion", nameOf(opinion.Provider)),
+	}
+	if opinion.OpinionChanges {
+		said = map[string]wording.Text{
+			finishedOutcome: wording.Say("%s reviewed the changes", nameOf(opinion.Provider)),
+			failedOutcome:   wording.Say("%s could not review the changes", nameOf(opinion.Provider)),
+		}
+	}
+	if said[ended.text].IsEmpty() {
 		return
 	}
 	judged, err := s.find(ctx, *opinion.OpinionOf)
@@ -220,7 +224,7 @@ func (s *Service) pushOpinion(ctx context.Context, opinion store.AgentSession, e
 	}
 	s.sendPush(ctx, judged, func(wording.Text) core.Message {
 		return core.Message{
-			Body:        said,
+			Body:        said[ended.text],
 			Key:         sessionKey(opinion),
 			Data:        map[string]string{"sessionId": judged.ID.String()},
 			OnComputers: true,

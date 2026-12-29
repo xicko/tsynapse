@@ -153,7 +153,7 @@ Claude Code and Codex store every conversation in files, also those from an ordi
 
 ### A second opinion
 
-Another agent, or a new session of the same one, reviews a plan or an answer. It is read-only, and otherwise an ordinary session with `opinionOf`, so it can be read, stopped and continued, but it is not included in any list, project or counter. Its process exits after the answer, and it is deleted with the session that it reviews.
+Another agent, or a new session of the same one, reviews a plan, an answer or everything that the session changed. A review of the changes is asked from their page, stands there and below the newest answer at that time, and one press sends it to the agent. It is read-only, and otherwise an ordinary session with `opinionOf`, so it can be read, stopped and continued, but it is not included in any list, project or counter. Its process exits after the answer, and it is deleted with the session that it reviews.
 
 - **It only starts manually,** one at a time per session. It never waits for a limit, is not resumed after a restart and is not handed over.
 - **The hub shows the cost before that:** the length of the text, the usage of the last ones, and the usage left. An account with less than 10 % left is not used.

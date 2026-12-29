@@ -49,7 +49,7 @@ func (o order) isAnsweredBy(session store.AgentSession, target AgentTarget) bool
 		return false
 	}
 	if session.OpinionOf != nil {
-		return *session.OpinionOf == *o.judges && o.about.is(session.OpinionAt, session.OpinionOn) && session.Provider == target.Provider
+		return *session.OpinionOf == *o.judges && o.about.is(subjectOf(session)) && session.Provider == target.Provider
 	}
 	if session.ForkedFrom != nil {
 		return *session.ForkedFrom == *o.fork.source && session.ForkedAt == o.fork.sequence

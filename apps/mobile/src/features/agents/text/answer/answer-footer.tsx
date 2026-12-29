@@ -26,7 +26,7 @@ export function AnswerFooter({
   live = false,
 }: AnswerFooterProps) {
   const forks = useAnswerForks(sequence);
-  const { mayAsk, made } = useAnswerOpinions(sequence);
+  const { mayAsk, made, judgedId } = useAnswerOpinions(sequence);
   const hasRow = copies !== undefined;
   const actions = forks ? (
     <AnswerActions answer={forks} mayAsk={mayAsk} live={live} inGap={hasRow ? '$0' : '$3'} />
@@ -48,7 +48,7 @@ export function AnswerFooter({
         actions
       )}
       {forks ? <ForksMade made={forks.made} /> : null}
-      <OpinionsMade made={made} />
+      <OpinionsMade made={made} judgedId={judgedId} />
     </>
   );
 }

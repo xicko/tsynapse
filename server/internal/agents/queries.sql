@@ -66,7 +66,7 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
-    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags, opinion_of, opinion_at, opinion_on,
+    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags, opinion_of, opinion_at, opinion_on, opinion_changes,
     conversation_from, title_by
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
@@ -75,7 +75,7 @@ INSERT INTO agent_sessions (
     sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
     sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at'),
     sqlc.arg('is_question'), sqlc.arg('asked_login'), sqlc.arg('asked_tags'),
-    sqlc.narg('opinion_of'), sqlc.arg('opinion_at'), sqlc.narg('opinion_on'),
+    sqlc.narg('opinion_of'), sqlc.arg('opinion_at'), sqlc.narg('opinion_on'), sqlc.arg('opinion_changes'),
     sqlc.arg('conversation_from'), sqlc.arg('title_by')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
@@ -421,6 +421,9 @@ WHERE agent_events.session_id = $1 AND agent_events.sequence = (
     ORDER BY step.sequence DESC
     LIMIT 1
 );
+
+-- name: NewestAgentAnswer :one
+SELECT coalesce(max(sequence), 0)::bigint FROM agent_events WHERE session_id = $1 AND kind = 'message';
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events

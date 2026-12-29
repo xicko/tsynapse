@@ -10,8 +10,11 @@ import { withoutMarks } from '../projects/project-words';
 import { inThousands } from '../steering/room';
 import { tokensShown } from '../tokens/token-words';
 
-export function opinionTitle({ provider, state }: AgentOpinion): string {
+import type { Subject } from './opinion-queries';
+
+export function opinionTitle({ provider, state, changes }: AgentOpinion): string {
   const name = providerName(provider);
+  if (changes) return state === 'working' ? t`${name} reviews the changes` : t`Review of ${name}`;
   return state === 'working' ? t`${name} looks at it` : t`Second opinion of ${name}`;
 }
 
@@ -60,9 +63,10 @@ export function whatItTakes({ usual }: AgentOpinionChoice, textTokens: number): 
     : t`Reads about ${inThousands(textTokens)} tokens, and the files that it opens.`;
 }
 
-export function whoReads({ provider }: AgentOpinionChoice, isPlan: boolean): string {
+export function whoReads({ provider }: AgentOpinionChoice, { approvalId, changes }: Subject) {
   const company = companyName(provider);
-  return isPlan
+  if (changes) return t`The task and the changes go to ${company}. It only reads.`;
+  return approvalId
     ? t`The task and the plan go to ${company}. It only reads.`
     : t`The task, the answer and the changes go to ${company}. It only reads.`;
 }

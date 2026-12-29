@@ -2,6 +2,7 @@ import type {
   AgentChangedFile,
   AgentFolderChanges,
   AgentMessageInputBody,
+  AgentOpinion,
   AgentSession,
 } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
@@ -11,7 +12,7 @@ import { router } from 'expo-router';
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
 
-import { computer, installFakeAgents, noChanges } from '../testing/fake-agents';
+import { computer, idOf, installFakeAgents, noChanges } from '../testing/fake-agents';
 
 import { savedComments } from './comment-store';
 
@@ -286,4 +287,57 @@ test.each(['light', 'dark'] as const)('can be read in the %s theme', async (them
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'changed-files');
   expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining(['− old();', '+ more();']));
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+});
+
+describe('a review by another agent', () => {
+  const review: AgentOpinion = {
+    sessionId: idOf(900),
+    provider: 'codex',
+    state: 'done',
+    text: 'They cannot stay.',
+    createdAt: '2026-01-02T03:10:00Z',
+    changes: true,
+  };
+
+  test('is asked for from here', async () => {
+    hub.answer('get', '/agent-sessions/{sessionId}/opinion-choices', {
+      items: [{ provider: 'codex' }],
+      textTokens: 3_200,
+    });
+    const session = await openChanges();
+    hub.respond('post', '/agent-sessions/{sessionId}/opinions', () => {
+      const made: AgentOpinion = { ...review, state: 'working' };
+      hub.answer('get', '/agent-sessions/{sessionId}/opinions', { items: [made] });
+      agents.change(session, { opinions: 1 });
+      return Response.json(made, { status: 201 });
+    });
+    await fileRow(/cart\.ts/);
+    fireEvent.press(button('Let an agent review them'));
+    expect(
+      await screen.findByText('The task and the changes go to OpenAI. It only reads.'),
+    ).toBeOnTheScreen();
+    fireEvent.press(button('Ask'));
+    expect(await screen.findByText('Codex reviews the changes')).toBeOnTheScreen();
+    expect(button('Let an agent review them')).toBeDisabled();
+    const asked = hub.requests.find(
+      ({ method, path }) => method === 'POST' && path.endsWith('/opinions'),
+    );
+    expect(asked?.body).toEqual({ provider: 'codex', changes: true });
+  });
+
+  test('is handed on with one press, and once', async () => {
+    hub.answer('get', '/agent-sessions/{sessionId}/opinions', { items: [review] });
+    await openChanges(changes, { state: 'idle', opinions: 1 });
+    fireEvent.press(await screen.findByRole('button', { name: /^Review of Codex/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Let the agent repair it' }));
+    expect(await screen.findByRole('button', { name: 'Handed on' })).toBeDisabled();
+    const sent = hub.requests.filter(
+      ({ method, path }) => method === 'POST' && path.endsWith('/messages'),
+    );
+    expect(sent.map(({ body }) => body)).toEqual([
+      {
+        text: 'Another agent reviewed your changes. Repair what is right, and say which points are not.\n\n> They cannot stay.',
+      },
+    ]);
+  });
 });

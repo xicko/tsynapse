@@ -69,7 +69,7 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
           <YStack gap="$1">
             <Text fontSize="$3">{whatItTakes(chosen, textTokens)}</Text>
             <Text fontSize="$3" color="$textMuted">
-              {whoReads(chosen, judged.about.approvalId !== undefined)}
+              {whoReads(chosen, judged.about)}
             </Text>
           </YStack>
         </>
@@ -120,7 +120,10 @@ function WhoCan({ judged, session }: WhoCanProps) {
 function JudgedSheet(judged: Judged) {
   const { data: session } = useSession(judged.sessionId);
   return (
-    <BottomSheet id={sheetId} title={t`Second opinion`}>
+    <BottomSheet
+      id={sheetId}
+      title={judged.about.changes ? t`Review the changes` : t`Second opinion`}
+    >
       {session ? <WhoCan judged={judged} session={session} /> : null}
     </BottomSheet>
   );

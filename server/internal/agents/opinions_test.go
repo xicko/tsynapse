@@ -94,7 +94,7 @@ func TestAnotherAgentLooksAtAnAnswer(t *testing.T) {
 		t.Errorf("the opinion starts with %+v", start)
 	}
 	place := 0
-	for _, part := range []string{opinionOpening + ", Claude Code.", "fix the private bug", "# The answer to look at\n\nthe parser is done", "- parser.go\n- logo.png", "## parser.go\n\n+func parse()", wayOfOpinions} {
+	for _, part := range []string{opinionOpening + ", Claude Code.", "fix the private bug", "# The answer to look at\n\nthe parser is done", "- parser.go\n- logo.png", "## parser.go\n\n+func parse()", "Say in the first sentence whether you agree."} {
 		found := strings.Index(start.Prompt[place:], part)
 		if found < 0 {
 			t.Fatalf("%q is missing or in the wrong place of\n%s", part, start.Prompt)
@@ -145,6 +145,48 @@ func TestAnotherAgentLooksAtAnAnswer(t *testing.T) {
 		t.Errorf("the session changed to %q", after)
 	}
 	coretest.WantStatus(t, b.judge(made.SessionID, "claude", map[string]any{"sequence": 3}).Code, http.StatusConflict)
+}
+
+func TestAnotherAgentReviewsTheChanges(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.judges(nil)
+	changes := map[string]any{"changes": true}
+	b.answerWith(nodelink.MethodAgentChanges, nodelink.AgentChanges{}, nil)
+	judged, answer := b.answersOnce()
+	coretest.WantStatus(t, b.judge(judged, "codex", changes).Code, http.StatusConflict)
+	coretest.WantStatus(t, b.judge(judged, "codex", map[string]any{"changes": true, "sequence": answer}).Code, http.StatusUnprocessableEntity)
+
+	b.answerWith(nodelink.MethodAgentChanges, nodelink.AgentChanges{Files: []nodelink.AgentChangedFile{{Path: "parser.go"}}}, nil)
+	b.answerWith(nodelink.MethodAgentDiff, nodelink.AgentChange{Path: "parser.go", Diff: "+func parse()"}, nil)
+	if choices := b.whoJudges(judged, "changes=true"); len(choices.Items) != 2 || choices.TextTokens < 100 {
+		t.Fatalf("the choices are %+v", choices)
+	}
+	made := b.judging(judged, "codex", changes, "Idempotency-Key: one-review")
+	b.deliver(judged, said(8, "a later answer"))
+	if again := b.judging(judged, "codex", changes, "Idempotency-Key: one-review"); again.SessionID != made.SessionID {
+		t.Error("the same request reviewed twice")
+	}
+	start := b.wantStarts(2)
+	if start.ApprovalPolicy != readOnlyPolicy || strings.Contains(start.Prompt, "to look at\n\n") {
+		t.Errorf("the review starts with %+v", start)
+	}
+	for _, part := range []string{"fix the private bug", "a later wish", "- parser.go", "+func parse()", "whether the changes can stay as they are"} {
+		if !strings.Contains(start.Prompt, part) {
+			t.Errorf("%q is missing in\n%s", part, start.Prompt)
+		}
+	}
+	b.opines(made.SessionID, said(3, "They cannot stay."), state(4, 1, stateIdle))
+	b.restOpinions()
+	if told := b.opinions(judged); len(told) != 1 || !told[0].Changes || told[0].Sequence != answer || told[0].Text != "They cannot stay." {
+		t.Errorf("the reviews are %+v", told)
+	}
+	if pushed := strings.Join(b.pushed(), "\n"); !strings.Contains(pushed, "Codex reviewed the changes") {
+		t.Errorf("the pushes are %q", pushed)
+	}
+	if asked := b.events(made.SessionID)[0]; asked.Text != "Review the changes of Claude Code." {
+		t.Errorf("the review begins with %+v", asked)
+	}
 }
 
 func TestAnAgentWithoutRoomGivesNoOpinion(t *testing.T) {

@@ -14,12 +14,14 @@ import (
 type AgentOpinionSubject struct {
 	Sequence   int64  `json:"sequence,omitempty" minimum:"1" doc:"The message of the agent to look at"`
 	ApprovalID string `json:"approvalId,omitempty" format:"uuid" doc:"The plan to look at, while it waits for an answer"`
+	Changes    bool   `json:"changes,omitempty" doc:"Review everything that the session changed. The opinion then names the newest message at that time"`
 }
 
 type AgentOpinionChoicesInput struct {
 	PathInput
 	Sequence   int64  `query:"sequence" minimum:"0" doc:"The message of the agent to look at"`
-	ApprovalID string `query:"approvalId" format:"uuid" doc:"The plan to look at. Either this or a sequence"`
+	ApprovalID string `query:"approvalId" format:"uuid" doc:"The plan to look at"`
+	Changes    bool   `query:"changes" doc:"Everything that the session changed. One of the three is needed"`
 }
 
 type AgentOpinionChoice struct {
@@ -62,16 +64,16 @@ type AgentOpinionList struct {
 }
 
 func (s *Service) registerOpinions(api huma.API) {
-	huma.Register(api, core.Operation("list-agent-opinion-choices", http.MethodGet, "/agent-sessions/{sessionId}/opinion-choices", tag, "List who can give a second opinion on a plan or an answer, and about what it takes", http.StatusOK), s.listOpinionChoices)
+	huma.Register(api, core.Operation("list-agent-opinion-choices", http.MethodGet, "/agent-sessions/{sessionId}/opinion-choices", tag, "List who can give a second opinion on a plan, an answer or the changes, and about what it takes", http.StatusOK), s.listOpinionChoices)
 	huma.Register(api, core.Operation("list-agent-opinions", http.MethodGet, "/agent-sessions/{sessionId}/opinions", tag, "List the second opinions on what this session planned and answered", http.StatusOK), s.listOpinions)
-	huma.Register(api, core.Operation("ask-agent-opinion", http.MethodPost, "/agent-sessions/{sessionId}/opinions", tag, "Let another agent, or a new session of the same one, read a plan or an answer and the files, and say what it thinks", http.StatusCreated), s.askOpinion)
+	huma.Register(api, core.Operation("ask-agent-opinion", http.MethodPost, "/agent-sessions/{sessionId}/opinions", tag, "Let another agent, or a new session of the same one, read a plan, an answer or the changes and the files, and say what it thinks", http.StatusCreated), s.askOpinion)
 }
 
 func (s *Service) listOpinionChoices(ctx context.Context, input *AgentOpinionChoicesInput) (*PrivateOutput[AgentOpinionChoices], error) {
 	if _, err := callerOf(ctx); err != nil {
 		return nil, err
 	}
-	sessionID, about, err := subjectFrom(&input.PathInput, AgentOpinionSubject{Sequence: input.Sequence, ApprovalID: input.ApprovalID})
+	sessionID, about, err := subjectFrom(&input.PathInput, AgentOpinionSubject{Sequence: input.Sequence, ApprovalID: input.ApprovalID, Changes: input.Changes})
 	if err != nil {
 		return nil, err
 	}
@@ -122,10 +124,16 @@ func subjectFrom(input *PathInput, wanted AgentOpinionSubject) (sessionID uuid.U
 	if sessionID, err = sessionIDFrom(input); err != nil {
 		return uuid.UUID{}, subject{}, err
 	}
-	if (wanted.Sequence > 0) == (wanted.ApprovalID != "") {
-		return uuid.UUID{}, subject{}, huma.Error422UnprocessableEntity("name either a message or a plan")
+	named := 0
+	for _, isNamed := range []bool{wanted.Sequence > 0, wanted.ApprovalID != "", wanted.Changes} {
+		if isNamed {
+			named++
+		}
 	}
-	about = subject{sequence: wanted.Sequence}
+	if named != 1 {
+		return uuid.UUID{}, subject{}, huma.Error422UnprocessableEntity("name a message, a plan or the changes")
+	}
+	about = subject{sequence: wanted.Sequence, changes: wanted.Changes}
 	if wanted.ApprovalID != "" {
 		approvalID, err := approvalIDFrom(&ApprovalPathInput{ApprovalID: wanted.ApprovalID})
 		if err != nil {

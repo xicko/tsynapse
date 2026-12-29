@@ -35,6 +35,7 @@ var (
 	errNoSuchAgent     = errors.New("this agent is not on the computer of the session")
 	errNothingToJudge  = errors.New("the plan or the answer is no longer there to look at")
 	errJudgesAnOpinion = errors.New("an opinion gets no opinion of its own")
+	errNothingChanged  = errors.New("no changes of this session are there to review")
 )
 
 type cannotJudgeError struct {
@@ -122,6 +123,11 @@ func (s *Service) beginOpinion(ctx context.Context, sessionID uuid.UUID, about s
 	if err != nil {
 		return store.AgentSession{}, err
 	}
+	if about.changes {
+		if about.sequence, err = s.queries.NewestAgentAnswer(ctx, sessionID); err != nil {
+			return store.AgentSession{}, fmt.Errorf("find the newest answer of an agent: %w", err)
+		}
+	}
 	asked = asked.judging(judged, about, provider)
 	if asked.key != "" {
 		made, err := s.earlier(ctx, asked)
@@ -148,7 +154,11 @@ func (s *Service) beginOpinion(ctx context.Context, sessionID uuid.UUID, about s
 }
 
 func (s *Service) mayJudge(ctx context.Context, judged store.AgentSession, about subject, provider string) error {
-	if _, err := s.resultOf(ctx, judged, about); err != nil {
+	if about.changes {
+		if found, isKnown := s.changesOf(ctx, judged); !isKnown || len(found.Files) == 0 {
+			return errNothingChanged
+		}
+	} else if _, err := s.resultOf(ctx, judged, about); err != nil {
 		return err
 	}
 	opinions, err := s.opinionsOf(ctx, judged.ID)
@@ -174,6 +184,9 @@ func (s *Service) mayJudge(ctx context.Context, judged store.AgentSession, about
 
 func (o order) judging(judged store.AgentSession, about subject, provider string) order {
 	o.prompt, o.title = shortOpinion(judged.Provider, about), "Second opinion on "+judged.Title
+	if about.changes {
+		o.title = "Review of " + judged.Title
+	}
 	o.policy, o.begunBy, o.attachments = readOnlyPolicy, begunByOpinion, []uuid.UUID{}
 	o.judges, o.about = &judged.ID, about
 	target := AgentTarget{NodeID: judged.NodeID, Provider: provider, Question: judged.IsQuestion}
@@ -217,7 +230,7 @@ func (s *Service) opinionsOf(ctx context.Context, judgedID uuid.UUID) ([]AgentOp
 func toOpinion(session store.AgentSession, saidKind, said string) AgentOpinion {
 	opinion := AgentOpinion{
 		SessionID: session.ID.String(), Provider: session.Provider, Model: cmp.Or(session.RunningModel, session.Model),
-		State: opinionWorking, CreatedAt: session.CreatedAt, AgentOpinionSubject: AgentOpinionSubject{Sequence: session.OpinionAt},
+		State: opinionWorking, CreatedAt: session.CreatedAt, AgentOpinionSubject: AgentOpinionSubject{Sequence: session.OpinionAt, Changes: session.OpinionChanges},
 	}
 	if session.OpinionOn != nil {
 		opinion.ApprovalID = session.OpinionOn.String()

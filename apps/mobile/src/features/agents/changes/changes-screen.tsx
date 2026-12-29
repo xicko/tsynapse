@@ -38,6 +38,11 @@ import { useNow } from '@/time/use-now';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { workplaceName } from '../names';
 import { closeBeside, returnToSession } from '../open-agent';
+import { isAtWork } from '../opinions/answer-opinions';
+import { useOpinions } from '../opinions/opinion-queries';
+import { OpinionsMade } from '../opinions/opinion-row';
+import { ReviewButton } from '../opinions/review-button';
+import { isOpinion } from '../overview/arrange-sessions';
 import { BranchLine } from '../publish/branch-line';
 import { useSessionBranch } from '../publish/branch-queries';
 import { PublishButton } from '../publish/publish-button';
@@ -84,6 +89,7 @@ function Summary(props: SummaryProps) {
   const { added, removed } = changes;
   const place = workplaceName(session);
   const leftOut = leftOutText(changes);
+  const opinions = useOpinions(session);
   return (
     <YStack gap="$1" pb="$3">
       <XStack items="center" gap="$2">
@@ -111,7 +117,11 @@ function Summary(props: SummaryProps) {
         )}
         <TakeBackButton {...{ session, computer, turns, inWorktree, range }} />
         <PublishButton session={session} computer={computer} branch={branch} />
+        {isOpinion(session) ? null : (
+          <ReviewButton sessionId={session.id} offered={!opinions.some(isAtWork)} />
+        )}
       </XStack>
+      <OpinionsMade made={opinions.filter((made) => made.changes)} judgedId={session.id} />
       <WhyNotTakenBack {...{ session, turns, inWorktree, range }} />
       <BranchLine branch={branch} isAwaited={awaitsBranch} computer={computer} session={session} />
     </YStack>

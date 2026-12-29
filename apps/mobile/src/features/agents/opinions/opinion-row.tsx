@@ -11,11 +11,13 @@ import { CopyAndQuote } from '../text/answer/copy-and-quote';
 import { parseBlocks } from '../text/markdown/parse-blocks';
 import { useUnfoldedStore } from '../text/unfolded-store';
 
+import { HandOnButton } from './hand-on-button';
 import { opinionInShort, opinionTitle } from './opinion-words';
 
-type OpinionRowProps = { readonly opinion: AgentOpinion };
+type OpinionRowProps = { readonly opinion: AgentOpinion; readonly judgedId: string };
 
-function Opinion({ opinion: { sessionId, text = '' } }: OpinionRowProps) {
+function Opinion({ opinion, judgedId }: OpinionRowProps) {
+  const { sessionId, text = '', changes } = opinion;
   const blocks = useMemo(() => parseBlocks(text), [text]);
   return (
     <YStack
@@ -28,6 +30,7 @@ function Opinion({ opinion: { sessionId, text = '' } }: OpinionRowProps) {
     >
       <Blocks blocks={blocks} />
       <XStack flexWrap="wrap" gap="$2">
+        {changes ? <HandOnButton opinion={opinion} judgedId={judgedId} /> : null}
         <CopyAndQuote text={text} what="opinion" />
         <Button
           look="outline"
@@ -42,7 +45,7 @@ function Opinion({ opinion: { sessionId, text = '' } }: OpinionRowProps) {
   );
 }
 
-function OpinionRow({ opinion }: OpinionRowProps) {
+function OpinionRow({ opinion, judgedId }: OpinionRowProps) {
   const { sessionId, state } = opinion;
   const isDone = state === 'done';
   const isOpen = useUnfoldedStore(({ unfolded }) => unfolded.has(sessionId)) && isDone;
@@ -83,17 +86,21 @@ function OpinionRow({ opinion }: OpinionRowProps) {
           </View>
         </XStack>
       </Button>
-      <Reveal open={isOpen}>{isOpen ? <Opinion opinion={opinion} /> : null}</Reveal>
+      <Reveal open={isOpen}>
+        {isOpen ? <Opinion opinion={opinion} judgedId={judgedId} /> : null}
+      </Reveal>
     </YStack>
   );
 }
 
-export function OpinionsMade({ made }: { readonly made: readonly AgentOpinion[] }) {
+type OpinionsMadeProps = { readonly made: readonly AgentOpinion[]; readonly judgedId: string };
+
+export function OpinionsMade({ made, judgedId }: OpinionsMadeProps) {
   return (
     <Reveal open={made.length > 0} inGap="$3">
       <YStack>
         {made.map((opinion) => (
-          <OpinionRow key={opinion.sessionId} opinion={opinion} />
+          <OpinionRow key={opinion.sessionId} opinion={opinion} judgedId={judgedId} />
         ))}
       </YStack>
     </Reveal>
