@@ -23,6 +23,8 @@ func limitsOf(method string) limits {
 	switch method {
 	case MethodTerminalOpen, MethodTerminalJoin, MethodTmuxAttach, MethodADBOpen, MethodADBJoin:
 		return limits{requests: 256, bytes: 8 << 20, backlog: 1 << 20}
+	case MethodExplorerThumbnail:
+		return limits{requests: 256, bytes: 32 << 20, backlog: 64 << 10}
 	case MethodADBScreen:
 		return limits{requests: 16, bytes: 8 << 20, backlog: 8 << 20}
 	case MethodAgentWatch:

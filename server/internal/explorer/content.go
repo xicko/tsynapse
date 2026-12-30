@@ -124,7 +124,7 @@ func (s *Service) thumbnail(ctx context.Context, input *ThumbnailInput) (*Thumbn
 		return nil, err
 	}
 	var drawn nodelink.ExplorerThumbnail
-	if err := s.ask(ctx, input.DeviceID, nodelink.MethodExplorerThumbnail, spot, &drawn); err != nil {
+	if err := s.askFor(ctx, picturePatience, input.DeviceID, nodelink.MethodExplorerThumbnail, spot, &drawn); err != nil {
 		return nil, err
 	}
 	if err := s.needPhoneToOpen(ctx, input.DeviceID, drawn.IsPrivate); err != nil {

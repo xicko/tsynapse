@@ -52,17 +52,21 @@ func PlaceOf(path string) string {
 }
 
 func Ask[Answer any](ctx context.Context, place string, ask func() (Answer, error)) (Answer, error) {
+	if !enter(place) {
+		var none Answer
+		return none, errSlow
+	}
+	return answered(ctx, func() { leave(place) }, ask)
+}
+
+func answered[Answer any](ctx context.Context, leave func(), ask func() (Answer, error)) (Answer, error) {
 	type given struct {
 		answer Answer
 		err    error
 	}
-	var none Answer
-	if !enter(place) {
-		return none, errSlow
-	}
 	answers := make(chan given, 1)
 	go func() {
-		defer leave(place)
+		defer leave()
 		answer, err := ask()
 		answers <- given{answer: answer, err: err}
 	}()
@@ -70,6 +74,7 @@ func Ask[Answer any](ctx context.Context, place string, ask func() (Answer, erro
 	case first := <-answers:
 		return first.answer, first.err
 	case <-ctx.Done():
+		var none Answer
 		return none, errSlow
 	}
 }

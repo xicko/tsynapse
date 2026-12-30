@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	patience   = 20 * time.Second
-	codePrefix = "explorer."
-	kindPrefix = "explorer:"
+	patience        = 20 * time.Second
+	picturePatience = 2*time.Minute + 10*time.Second
+	codePrefix      = "explorer."
+	kindPrefix      = "explorer:"
 )
 
 var statuses = map[nodelink.Code]int{

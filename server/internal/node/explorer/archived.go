@@ -339,20 +339,22 @@ func (i inArchive) look() nodelink.ExplorerDetails {
 	return nodelink.ExplorerDetails{ExplorerEntry: i.entryOf(i.entry), Target: nodelink.ShownExplorerName(i.entry.Target()), IsPrivate: i.isPrivate()}
 }
 
-func soonInside[Answer any](ctx context.Context, place string, work func(ctx context.Context) (Answer, error)) (Answer, error) {
+func soonInside[Answer any](ctx context.Context, i inArchive, work func(ctx context.Context) (Answer, error)) (Answer, error) {
+	return through(ctx, i.spot, diskPatience, func() (Answer, error) { return soon(ctx, work) })
+}
+
+func soon[Answer any](ctx context.Context, work func(ctx context.Context) (Answer, error)) (Answer, error) {
 	ctx, cancel := context.WithTimeoutCause(ctx, insidePatience, errFarInside)
 	defer cancel()
-	return throughPlace(ctx, place, diskPatience, func() (Answer, error) {
-		answer, err := work(ctx)
-		if err != nil && errors.Is(context.Cause(ctx), errFarInside) {
-			err = errFarInside
-		}
-		return answer, err
-	})
+	answer, err := work(ctx)
+	if err != nil && errors.Is(context.Cause(ctx), errFarInside) {
+		err = errFarInside
+	}
+	return answer, err
 }
 
 func (i inArchive) describeFile(ctx context.Context) (nodelink.ExplorerOpened, error) {
-	start, err := soonInside(ctx, placeOf(i.spot), func(ctx context.Context) ([]byte, error) {
+	start, err := soonInside(ctx, i, func(ctx context.Context) ([]byte, error) {
 		return i.archive.Start(ctx, i.again, i.entry, startBytes)
 	})
 	return nodelink.ExplorerOpened{Name: nodelink.ShownExplorerName(i.entry.Name()), SizeBytes: i.entry.Size(), Version: i.versionInside(), Start: start, IsPrivate: i.isPrivate()}, err
@@ -363,7 +365,7 @@ func (i inArchive) openPart(ctx context.Context, asked nodelink.ExplorerRead) (i
 		return nil, errChanged
 	}
 	return handedOver(func(hand *handover[io.ReadCloser]) (io.ReadCloser, error) {
-		return soonInside(ctx, placeOf(i.spot), func(ctx context.Context) (io.ReadCloser, error) {
+		return soonInside(ctx, i, func(ctx context.Context) (io.ReadCloser, error) {
 			content, err := i.archive.Open(ctx, i.again, i.entry, asked.Offset, asked.Length)
 			if err != nil {
 				return nil, err
@@ -377,7 +379,7 @@ func (i inArchive) draw(ctx context.Context) (nodelink.ExplorerThumbnail, error)
 	if !i.isDrawn(i.entry) {
 		return nodelink.ExplorerThumbnail{}, errNoDrawing
 	}
-	drawn, err := soonInside(ctx, placeOfPictures(i.spot), func(ctx context.Context) ([]byte, error) {
+	drawn, err := soon(ctx, func(ctx context.Context) ([]byte, error) {
 		opened, err := i.archive.Open(ctx, i.again, i.entry, 0, i.entry.Size())
 		if err != nil {
 			return nil, err

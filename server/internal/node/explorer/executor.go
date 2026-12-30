@@ -160,16 +160,8 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			}
 			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerOpened, error) { return e.computer.describeFile(ctx, spot) })
 		}),
-		nodelink.MethodExplorerRead: answering(e.read),
-		nodelink.MethodExplorerThumbnail: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
-			if at, isIn, err := e.archivist().enter(ctx, spot, false, listPatience); err != nil || isIn {
-				return insideOr(err, func() (nodelink.ExplorerThumbnail, error) { return at.draw(ctx) })
-			}
-			if isServer(spot.PlaceID) {
-				return nil, errNoDrawing
-			}
-			return throughPlace(ctx, placeOfPictures(spot), diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
-		}),
+		nodelink.MethodExplorerRead:      answering(e.read),
+		nodelink.MethodExplorerThumbnail: answering(e.thumbnail),
 		nodelink.MethodExplorerMakeFolder: answering(func(ctx context.Context, asked nodelink.ExplorerNamed) (any, error) {
 			if isServer(asked.PlaceID) {
 				return onServer(ctx, e.book, asked.ExplorerSpot, func(far remote) (nodelink.ExplorerEntry, error) { return far.makeFolder(asked) })

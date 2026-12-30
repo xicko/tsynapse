@@ -3,6 +3,7 @@ package explorer
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -34,14 +35,18 @@ func admit(ctx context.Context) error {
 }
 
 func (s *Service) ask(ctx context.Context, deviceID, method string, parameters, result any) error {
+	return s.askFor(ctx, patience, deviceID, method, parameters, result)
+}
+
+func (s *Service) askFor(ctx context.Context, wait time.Duration, deviceID, method string, parameters, result any) error {
 	if err := admit(ctx); err != nil {
 		return err
 	}
-	return problemOf(s.call(ctx, deviceID, method, parameters, result))
+	return problemOf(s.call(ctx, wait, deviceID, method, parameters, result))
 }
 
-func (s *Service) call(ctx context.Context, deviceID, method string, parameters, result any) error {
-	ctx, cancel := context.WithTimeout(ctx, patience)
+func (s *Service) call(ctx context.Context, wait time.Duration, deviceID, method string, parameters, result any) error {
+	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	err := s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result)
 	if nodelink.HasCode(err, nodelink.CodeUnavailable) && !slices.Contains(s.dependencies.Nodes.WithCapability(nodelink.CapabilityExplorer), deviceID) {
@@ -56,7 +61,7 @@ func (s *Service) change(ctx context.Context, deviceID, action, method string, p
 		s.note(ctx, action, deviceID, core.Refused)
 		return err
 	}
-	err := s.call(ctx, deviceID, method, parameters, result)
+	err := s.call(ctx, patience, deviceID, method, parameters, result)
 	outcome := core.OutcomeOf(err)
 	if nodelink.HasCode(err, nodelink.CodeExplorerUnreachable) && method != nodelink.MethodExplorerKeepServer {
 		outcome = core.Unanswered

@@ -188,6 +188,22 @@ func isDrawable(name string, size int64) bool {
 	return size > 0 && size <= largestDrawn && slices.Contains(picture.Types, mime.TypeByExtension(strings.ToLower(filepath.Ext(name))))
 }
 
+func (e *Executor) thumbnail(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+	return throughPictures(ctx, spot, func(ctx context.Context) (nodelink.ExplorerThumbnail, error) {
+		at, isIn, err := e.archivist().enter(ctx, spot, false, listPatience)
+		switch {
+		case err != nil:
+			return nodelink.ExplorerThumbnail{}, err
+		case isIn:
+			return at.draw(ctx)
+		case isServer(spot.PlaceID):
+			return nodelink.ExplorerThumbnail{}, errNoDrawing
+		default:
+			return e.computer.draw(ctx, spot)
+		}
+	})
+}
+
 func (c computer) draw(ctx context.Context, spot nodelink.ExplorerSpot) (nodelink.ExplorerThumbnail, error) {
 	opened, details, err := c.openFile(ctx, spot)
 	if err != nil {

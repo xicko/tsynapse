@@ -10,7 +10,8 @@ import (
 )
 
 const (
-	diskPatience = 15 * time.Second
+	diskPatience    = 15 * time.Second
+	picturePatience = 2 * time.Minute
 )
 
 func through[Answer any](ctx context.Context, at nodelink.ExplorerSpot, patience time.Duration, ask func() (Answer, error)) (Answer, error) {
@@ -29,6 +30,15 @@ func placeOf(at nodelink.ExplorerSpot) string {
 	return at.PlaceID + " " + branch
 }
 
-func placeOfPictures(at nodelink.ExplorerSpot) string { return "pictures " + placeOf(at) }
+func throughPictures[Answer any](ctx context.Context, at nodelink.ExplorerSpot, ask func(ctx context.Context) (Answer, error)) (Answer, error) {
+	ctx, cancel := context.WithTimeout(ctx, picturePatience)
+	defer cancel()
+	answer, err := slowdisk.AskInTurn(ctx, placeOfPictures(at), diskPatience, ask)
+	return answer, explained(err)
+}
+
+func placeOfPictures(at nodelink.ExplorerSpot) string {
+	return string(nodelink.CapabilityExplorer) + " pictures " + placeOf(at)
+}
 
 func (g *guest) place() string { return "guest " + g.ID }
