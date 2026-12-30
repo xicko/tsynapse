@@ -11,8 +11,10 @@ private fun Locale.threeLetters(): String? = try {
   null
 }
 
+private const val MAY_CHOOSE_A_SERVER = "-language"
+
 private fun Voice.staysOnDevice(): Boolean =
-  !isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in features.orEmpty()
+  !isNetworkConnectionRequired && !name.endsWith(MAY_CHOOSE_A_SERVER) && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in features.orEmpty()
 
 internal fun deviceVoice(voices: Collection<Voice>, language: String, usual: Voice?, home: Locale): Voice? {
   val wanted = Locale.forLanguageTag(language).threeLetters()

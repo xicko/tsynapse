@@ -33,6 +33,13 @@ class DeviceVoiceTest {
   }
 
   @Test
+  fun `never takes the voice with which Google may choose one on its servers`() {
+    val general = voice("en-US-language", "en-US")
+    assertNull(chosen("en", general, usual = general))
+    assertEquals("en-us-x-iog-local", chosen("en", general, voice("en-us-x-iog-local", "en-US"), usual = general))
+  }
+
+  @Test
   fun `never reads a language with the voice of another one`() {
     val voices = arrayOf(voice("english", "en-GB"), voice("russian", "ru-RU"))
     assertNull(chosen("mn", *voices, usual = voices.first()))
