@@ -95,6 +95,26 @@ export function createPhoneConsents(api: Api, isOver: () => boolean) {
     return own;
   };
 
+  const afterThePhone = async (
+    again: Request,
+    response: Response,
+    send: (request: Request) => Promise<Response>,
+    before?: string,
+  ): Promise<Response> => {
+    const consentId = await consentIn(response);
+    if (consentId === undefined || consentId === before) return response;
+    const stop = new AbortController();
+    const cancel = () => stop.abort();
+    if (again.signal.aborted) cancel();
+    again.signal.addEventListener('abort', cancel);
+    const outcome = await inTurn(() => follow(consentId, stop));
+    again.signal.removeEventListener('abort', cancel);
+    if (outcome === 'cancelled') return cancelled();
+    if (outcome === 'expired') return response;
+    const next = again.clone();
+    return afterThePhone(next, await send(again), send, consentId);
+  };
+
   const waitForPhone: Middleware = {
     onRequest: ({ request }) => {
       const { method, headers } = request;
@@ -102,18 +122,9 @@ export function createPhoneConsents(api: Api, isOver: () => boolean) {
       if (method !== 'GET' && !isFile) kept.set(request, request.clone());
       return undefined;
     },
-    onResponse: async ({ request, response, options }) => {
+    onResponse: ({ request, response, options }) => {
       const again = kept.get(request);
-      const consentId = again ? await consentIn(response) : undefined;
-      if (!again || consentId === undefined) return undefined;
-      const stop = new AbortController();
-      const cancel = () => stop.abort();
-      if (request.signal.aborted) cancel();
-      request.signal.addEventListener('abort', cancel);
-      const outcome = await inTurn(() => follow(consentId, stop));
-      request.signal.removeEventListener('abort', cancel);
-      if (outcome === 'cancelled') return cancelled();
-      return outcome === 'expired' ? response : options.fetch(again);
+      return again ? afterThePhone(again, response, options.fetch) : undefined;
     },
   };
 

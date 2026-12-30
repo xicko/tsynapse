@@ -72,6 +72,30 @@ test('a computer waits for the phone and then does the same once more', async ()
   expect(bodies).toEqual([{ wakeEnabled: true }, { wakeEnabled: true }]);
 });
 
+test('a request that opens two computers is asked for each of them', async () => {
+  const second = '0197f0a0-0000-7000-8000-000000000002';
+  const states = { [consentId]: 'waiting', [second]: 'waiting' };
+  hub.answer('get', '/consents/{consentId}', ({ path }) => {
+    const id = path.endsWith(second) ? second : consentId;
+    const says = `Change files on ${id === second ? 'laptop' : 'server'}`;
+    return { ...waiting, id, says, state: states[id] === 'allowed' ? 'allowed' : 'waiting' };
+  });
+  hub.respond('patch', '/settings', () => {
+    const open = [consentId, second].find((id) => states[id] === 'waiting');
+    if (open === undefined) return json(200, { wakeEnabled: true });
+    const type = 'urn:tsynapse:needs-phone';
+    return problem(403, { type, instance: `/api/v1/consents/${open}` });
+  });
+  const saved = save();
+  await screen.findByText('Change files on server');
+  states[consentId] = 'allowed';
+  hub.publish({ type: 'consents.updated', data: undefined });
+  await screen.findByText('Change files on laptop');
+  states[second] = 'allowed';
+  hub.publish({ type: 'consents.updated', data: undefined });
+  expect(await saved).toEqual({ wakeEnabled: true });
+});
+
 test('a no of the phone is told', async () => {
   const saved = save();
   await screen.findByText('Approve this on your phone');
