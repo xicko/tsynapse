@@ -5,12 +5,14 @@ import { worksWithoutIt } from '@/hub/let-pass';
 
 import type { SpeechEngine } from './types';
 
-const tag = 'reading-aloud';
+let readings = 0;
 
 export const engine: SpeechEngine | undefined = {
   hasVoice: () => tsynapseNative.aloud !== null,
   onVoices: () => () => undefined,
   read: async (language, pieces) => {
+    readings += 1;
+    const tag = `reading-aloud-${readings}`;
     activateKeepAwakeAsync(tag).catch(worksWithoutIt);
     try {
       return (await tsynapseNative.aloud?.read(language, pieces)) ?? 'failed';

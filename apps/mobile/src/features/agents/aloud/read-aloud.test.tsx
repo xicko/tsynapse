@@ -12,6 +12,12 @@ jest.mock('expo-local-authentication', () => ({
   ...jest.requireActual<object>('expo-local-authentication'),
   authenticateAsync: () => Promise.resolve({ success: false }),
 }));
+const mockAwake = new Set<string>();
+jest.mock('expo-keep-awake', () => ({
+  ...jest.requireActual<object>('expo-keep-awake'),
+  activateKeepAwakeAsync: (tag: string) => Promise.resolve(void mockAwake.add(tag)),
+  deactivateKeepAwake: (tag: string) => Promise.resolve(void mockAwake.delete(tag)),
+}));
 jest.mock('expo-audio', () => jest.requireActual<object>('../testing/fake-microphone'));
 jest.mock('expo-speech-recognition', () =>
   jest.requireActual<object>('../testing/fake-recognizer'),
@@ -91,6 +97,27 @@ test('reads one answer at a time', async () => {
   await waitFor(() => expect(speeches).toHaveLength(2));
   expect(speeches[1]?.pieces).toContain('This is the second answer.');
   expect([buttons(start).length, buttons(stop).length]).toEqual([1, 1]);
+});
+
+test('the screen stays on for the second answer when the first one ends late', async () => {
+  await open(text, `${text}\n\nThis is the second answer.`);
+  const [first, second] = buttons(start);
+  if (first) fireEvent.press(first);
+  await waitFor(() => expect(speeches).toHaveLength(1));
+  const endFirst = end;
+  jest.spyOn(phone.aloud as Aloud, 'stop').mockImplementation(() => undefined);
+  if (second) fireEvent.press(second);
+  await waitFor(() => expect(speeches).toHaveLength(2));
+  await act(() => {
+    endFirst('stopped');
+    return Promise.resolve();
+  });
+  expect(mockAwake.size).toBe(1);
+  await act(() => {
+    end('done');
+    return Promise.resolve();
+  });
+  expect(mockAwake.size).toBe(0);
 });
 
 const ends: readonly (readonly [string, () => void, number])[] = [
