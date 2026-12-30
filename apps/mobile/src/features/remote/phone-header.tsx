@@ -107,14 +107,14 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
       </Button>
       <Reveal open={'wayOut' in connection}>
         {'wayOut' in connection ? (
-          <View px="$3" pb="$2" width="100%" maxW={columnWidths.controls} self="center">
+          <YStack gap="$2" px="$3" pb="$2" width="100%" maxW={columnWidths.controls} self="center">
             <ObstacleLine text={connection.text} wayOut={connection.wayOut} />
             {connection.note ? (
               <Text fontSize="$1" color="$textMuted" select="text">
                 {connection.note}
               </Text>
             ) : null}
-          </View>
+          </YStack>
         ) : null}
       </Reveal>
     </YStack>
