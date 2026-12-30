@@ -73,7 +73,7 @@ export function OverviewRowView({
   const computers = useComputers();
   if (row.kind === 'heading') {
     return (
-      <YStack px="$1" mt="$2" gap="$1">
+      <YStack px="$2" mt="$3" gap="$1">
         <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
           {row.title}
         </Text>
@@ -130,7 +130,7 @@ export function OverviewRowView({
     );
   }
   return (
-    <CardRow columns={columns}>
+    <CardRow columns={columns} areCards={row.kind === 'approvals'}>
       {row.kind === 'approvals'
         ? row.items.map((approval) => (
             <ApprovalCard

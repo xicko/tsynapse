@@ -20,7 +20,6 @@ afterEach(restoreWindow);
 test.each([
   ['/storage', 'Upload files'],
   ['/crons', 'New job'],
-  ['/agents', 'Start an agent'],
 ])('the action of %s has its words in the header of a wide window', async (path, name) => {
   resizeWindow(1280);
   await agents.open(path);
@@ -31,6 +30,15 @@ test.each([
   expect(buttons(name)).toBe(1);
   resizeWindow(1280);
   expect([written(name), buttons(name)]).toEqual([1, 1]);
+});
+
+test('an agent is started with one round button in the list, in every window', async () => {
+  const name = 'Start an agent';
+  resizeWindow(1280);
+  await agents.open('/agents');
+  expect([written(name), buttons(name)]).toEqual([0, 1]);
+  resizeWindow(390);
+  expect([written(name), buttons(name)]).toEqual([0, 1]);
 });
 
 test('the button in the header does what the round one does', async () => {

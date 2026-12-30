@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { isForAgents } from '@/features/nodes/capabilities';
@@ -20,6 +21,7 @@ import { useAgentRows } from './use-agent-rows';
 
 const minColumnWidth = 360;
 const minute = 60_000;
+const betweenRows = scale.space[1];
 
 type AgentsTabProps = {
   readonly typed: string;
@@ -48,6 +50,7 @@ export function AgentsTab({ typed, search, filter, onType, onFilter, ...shown }:
       empty={isFirst ? { ...list.empty, step: <AddComputerButton /> } : list.empty}
       testID="agents-list"
       headerStays
+      gap={betweenRows}
       header={
         <YStack gap="$2" mt="$-1">
           {isBare ? null : (

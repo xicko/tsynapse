@@ -1,20 +1,18 @@
 import { t } from '@lingui/core/macro';
 import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus, Shapes } from '@tamagui/lucide-icons';
-import { Button, PageTabs } from '@tsynapse/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { FloatingButton, FloatingButtons, PageTabs } from '@tsynapse/ui';
+import { router, Tabs, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View, YStack } from 'tamagui';
+import { View } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
-import { pageEdge } from '@/components/page-column';
 import { useTabInAddress } from '@/components/tab-in-address';
 import { useSettled } from '@/components/use-settled';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
-import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useFitsTwo } from '@/navigation/details/use-list-width';
-import { useHasSidebar } from '@/navigation/layout-store';
+import { useHasDetails } from '@/navigation/layout-store';
 import { canDivide } from '@/navigation/split/can-divide';
 
 import { startHref, type PartOfAgents } from '../agent-routes';
@@ -63,29 +61,6 @@ const nothingOpen = {
   message: t`It opens here, beside its conversation.`,
 };
 
-function StartBar() {
-  return (
-    <YStack
-      px={pageEdge}
-      py="$2"
-      bg="$background"
-      borderTopWidth="$line.hairline"
-      borderColor="$borderColor"
-    >
-      <Button
-        look="primary"
-        icon={start.icon}
-        width="100%"
-        maxW="$width.narrow"
-        self="center"
-        onPress={start.onPress}
-      >
-        {start.label}
-      </Button>
-    </YStack>
-  );
-}
-
 function useAgentsTabs() {
   const { data: todos } = useOpenTodos();
   const { data: toReview } = useToReview();
@@ -114,23 +89,26 @@ function pageOf(part: Part, { requests, projects, sessions }: ShownAgents): stri
   return `${overviewPage}/${sessions.shown ?? part}`;
 }
 
+const besideDetails: ReadonlySet<Part> = new Set(['agents', 'artifacts', 'archive', 'search']);
+
 type WithDetailsProps = {
   readonly shown: ShownAgents;
-  readonly nothing?: typeof noAgent;
+  readonly tab: AgentsTabName;
   readonly children: ReactNode;
 };
 
-function WithDetails({ shown, nothing = noAgent, children }: WithDetailsProps) {
+function WithDetails({ shown, tab, children }: WithDetailsProps) {
   const hasOther = sidesIn(useLocalSearchParams()).other !== undefined;
   const isDivided = useFitsTwo() && canDivide && hasOther;
   useShownWhenNarrow();
   return (
     <ListAndDetails
       shown={shown.details}
-      nothing={nothing}
+      nothing={tab === 'artifacts' ? nothingOpen : noAgent}
       details={() => <AgentSides />}
       sides={isDivided ? 2 : 1}
       stays
+      alone={!besideDetails.has(tab)}
       onLeave={leaveActiveSide}
     >
       {children}
@@ -157,7 +135,7 @@ export function AgentsScreen() {
     (before) =>
       wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
-  const wide = useHasSidebar();
+  const isBeside = useHasDetails();
   useKeepInAddress({
     ...addressOfSessionFilter(filter),
     q: search || undefined,
@@ -171,23 +149,18 @@ export function AgentsScreen() {
   const canStart = useNodes().data?.length !== 0;
   return (
     <View flex={1} bg="$background">
-      <PageTabs label={t`Parts of agents`} tabs={tabs} selected={tab} onSelect={setTab}>
-        {tab === 'left' ? <TodosScreen /> : null}
-        {tab === 'artifacts' ? (
-          <WithDetails shown={shown} nothing={nothingOpen}>
-            <ArtifactsScreen />
-          </WithDetails>
-        ) : null}
-        {tab === 'unpushed' ? <UnpushedScreen /> : null}
-        {tab === 'load' ? <LoadScreen /> : null}
-        {tab === 'limits' ? <AccountsScreen /> : null}
-        {tab === 'archive' ? (
-          <WithDetails shown={shown}>
+      <Tabs.Screen options={{ headerShown: !isBeside }} />
+      <WithDetails shown={shown} tab={tab}>
+        <PageTabs label={t`Parts of agents`} tabs={tabs} selected={tab} onSelect={setTab}>
+          {tab === 'left' ? <TodosScreen /> : null}
+          {tab === 'artifacts' ? <ArtifactsScreen /> : null}
+          {tab === 'unpushed' ? <UnpushedScreen /> : null}
+          {tab === 'load' ? <LoadScreen /> : null}
+          {tab === 'limits' ? <AccountsScreen /> : null}
+          {tab === 'archive' ? (
             <ArchivedSessions sessions={sessions} above={<HiddenProjects />} />
-          </WithDetails>
-        ) : null}
-        {tab === 'agents' ? (
-          <WithDetails shown={shown}>
+          ) : null}
+          {tab === 'agents' ? (
             <AgentsTab
               typed={typed}
               search={search}
@@ -199,12 +172,14 @@ export function AgentsScreen() {
               projects={projects}
               conversations={conversations}
             />
-          </WithDetails>
-        ) : null}
-        {tab === 'agents' && !wide && canStart ? <StartBar /> : null}
-      </PageTabs>
-      {wide && canStart ? <HeaderAction {...start} /> : null}
-      {canStart ? null : <NoHeaderAction />}
+          ) : null}
+          {tab === 'agents' && canStart ? (
+            <FloatingButtons>
+              <FloatingButton {...start} />
+            </FloatingButtons>
+          ) : null}
+        </PageTabs>
+      </WithDetails>
     </View>
   );
 }

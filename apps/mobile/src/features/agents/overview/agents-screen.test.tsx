@@ -231,8 +231,8 @@ describe('in a wide window', () => {
     fireEvent.press(await card(/^title news/));
     await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?show=${news.id}`));
     expect(await screen.findByRole('heading', { name: 'title news' })).toBeOnTheScreen();
-    expect(await isCurrent(/^title news/)).toBe(true);
-    expect(await isCurrent(/^title other/)).toBe(false);
+    expect(await isCurrent(/^title news, /)).toBe(true);
+    expect(await isCurrent(/^title other, /)).toBe(false);
     looked(news, 9);
     expect(headingsAndCards()).toEqual([
       'Since you looked',

@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { confirm } from '@tsynapse/ui';
 
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
@@ -107,10 +107,9 @@ test('each side has its own artifacts, also after the window was narrow', async 
   }));
   const app = await openBoth();
   const lists = () =>
-    screen
-      .getAllByLabelText('This session')
-      .map((side) => within(side).getByRole('tab', { name: 'Artifacts' }));
-  const chosen = () => lists().map(({ props }) => Boolean(props['aria-selected']));
+    screen.getAllByRole('button', { name: /^(Artifacts|Back to the conversation)$/ });
+  const chosen = () =>
+    lists().map(({ props }) => props['aria-label'] === 'Back to the conversation');
   await waitFor(() => expect(chosen()).toEqual([false, false]));
   fireEvent.press(nth(lists(), 1));
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ view: 'artifacts' }));

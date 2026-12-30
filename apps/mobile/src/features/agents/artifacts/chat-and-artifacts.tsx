@@ -43,7 +43,7 @@ export function ChatAndArtifacts({ session, chat }: ChatAndArtifactsProps) {
   return (
     <PageTabs
       label={t`This session`}
-      isRowShown={count > 0 && !isInHeader}
+      isRowShown={!isInHeader}
       columnWidth={columnWidths.text}
       tabs={[
         { name: 'chat', label: t`Conversation`, icon: MessagesSquare },

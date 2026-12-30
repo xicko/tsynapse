@@ -50,6 +50,7 @@ import { Composer } from './composer';
 import { LaterMessages } from './later-messages';
 import { RestsUnseen } from './rests-unseen';
 import { sessionDraft } from './session-draft';
+import { useIsHeadRoomy } from './session-head';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
@@ -76,6 +77,7 @@ type LoadedSessionProps = { readonly session: AgentSession; readonly from: numbe
 
 function LoadedSession({ session, from }: LoadedSessionProps) {
   const computers = useComputers();
+  const isRoomy = useIsHeadRoomy();
   const name = computers.nameOf(session.nodeId);
   const computer = computers.get(session.nodeId);
   const isOff = computer?.connected === false;
@@ -95,7 +97,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>
-        <PageWithBar head={<PageTitle>{revealHidden(session.title)}</PageTitle>}>
+        <PageWithBar head={<PageTitle isInHead>{revealHidden(session.title)}</PageTitle>}>
           <PagesOf sessionId={session.id}>
             <ChatAndArtifacts
               session={session}
@@ -109,7 +111,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         standstill={standstill}
                         now={now}
                       />
-                      <ProjectLine session={session} />
+                      {isRoomy ? null : <ProjectLine session={session} />}
                       <SessionGoal session={session} />
                       <SessionLoops session={session} />
                       <SessionTasks

@@ -3996,6 +3996,7 @@ msgstr "Архив"
 
 #: apps/mobile/src/features/agents/card-head.tsx
 #: apps/mobile/src/features/agents/organize/use-organizing.ts
+#: apps/mobile/src/features/agents/slim-row.tsx
 msgid "Archived"
 msgstr "Архивласан"
 
@@ -11954,6 +11955,7 @@ msgstr "шинэ"
 #: apps/mobile/src/features/agents/changes/file-fold.tsx
 #: apps/mobile/src/features/agents/changes/range-bar.tsx
 #: apps/mobile/src/features/agents/projects/project-session-row.tsx
+#: apps/mobile/src/features/agents/slim-row.tsx
 msgid "New"
 msgstr "Шинэ"
 

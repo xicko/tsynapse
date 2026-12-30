@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { FileDiff, Shapes } from '@tamagui/lucide-icons';
-import { Button, IconButton, scale, Text } from '@tsynapse/ui';
+import { Button, IconButton, InsteadOfTabs, scale, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { Stack } from 'expo-router';
 import { use, type ReactNode } from 'react';
@@ -12,20 +12,30 @@ import { revealHidden } from '@/components/plain-text';
 import { ConnectionLine } from '@/events/connection-line';
 import { useHubMissing } from '@/events/connection-watch';
 import { titleWithConnection } from '@/navigation/connection-title';
-import { useIsInSide } from '@/navigation/details/side';
-import { PaneWidth, useHasSidebar } from '@/navigation/layout-store';
+import { TellSideName, useIsInSide } from '@/navigation/details/side';
+import { PaneWidth, useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { lettersInHeader } from '@/theme/app-theme';
 
 import { ArtifactsHere } from '../artifacts/artifacts-here';
+import { BesideButtons } from '../beside/beside-buttons';
 import { openChanges } from '../open-agent';
+import { ProjectButton } from '../projects/project-line';
 
 const placeGivesWay = 100;
+const roomyFrom = 600;
+const namesFrom = 800;
 const forOneButton = scale.size.true + scale.space[2];
 
 export function useIsHeadInHeader(): boolean {
   const isBeside = useIsInSide();
   const inPane = use(PaneWidth) !== undefined;
   return !useHasSidebar() && !inPane && !isBeside;
+}
+
+export function useIsHeadRoomy(): boolean {
+  const { width } = useContentSize();
+  const isInHeader = useIsHeadInHeader();
+  return !isInHeader && width >= roomyFrom;
 }
 
 type TitleProps = {
@@ -79,9 +89,10 @@ function Title({ title, label, state, place, open, buttons, onToggle }: TitlePro
   );
 }
 
-function ArtifactsButton() {
+function ArtifactsButton({ isNamed = false }: { readonly isNamed?: boolean }) {
   const { count = 0, toReview = 0, isShown = false, show } = use(ArtifactsHere) ?? {};
   if (count === 0) return null;
+  const number = toReview > 0 ? String(toReview) : undefined;
   const name = toReview > 0 ? t`Artifacts, ${toReview} to look at` : t`Artifacts`;
   return (
     <Button
@@ -93,20 +104,82 @@ function ArtifactsButton() {
       aria-label={isShown ? t`Back to the conversation` : name}
       onPress={() => show?.(!isShown)}
     >
-      {toReview > 0 ? String(toReview) : undefined}
+      {isNamed ? [t`Artifacts`, number].filter(Boolean).join(' ') : number}
     </Button>
   );
 }
 
-type SessionHeadProps = Omit<TitleProps, 'buttons' | 'title'> & { readonly session: AgentSession };
+type SessionHeadProps = Omit<TitleProps, 'buttons' | 'title'> & {
+  readonly session: AgentSession;
+  readonly screen: ReactNode;
+};
 
-export function SessionHead({ session, ...title }: SessionHeadProps) {
+function HeadRow({ session, screen, label, state, place, open, onToggle }: SessionHeadProps) {
+  const isRoomy = useIsHeadRoomy();
+  const isWide = useContentSize().width >= namesFrom;
+  const inPane = use(PaneWidth) !== undefined;
+  const hasTitleAbove = use(TellSideName) !== undefined || !inPane;
+  return (
+    <XStack flex={1} items="center" gap="$1" px="$2" bg="$background">
+      <View flex={1} minW={0} items="flex-start">
+        <View maxW="100%">
+          <FoldHead dense open={open} name={label} onToggle={onToggle}>
+            <XStack items="center" gap="$3">
+              {hasTitleAbove ? null : (
+                <Text
+                  role="heading"
+                  shrink={1}
+                  minW={0}
+                  fontSize="$4"
+                  fontWeight="600"
+                  color="$color"
+                  numberOfLines={1}
+                >
+                  {revealHidden(session.title)}
+                </Text>
+              )}
+              <View shrink={hasTitleAbove ? 1 : placeGivesWay} minW={0}>
+                {state}
+              </View>
+              {isWide || (isRoomy && hasTitleAbove) ? (
+                <Text
+                  shrink={placeGivesWay}
+                  minW={0}
+                  fontSize="$2"
+                  color="$textMuted"
+                  numberOfLines={1}
+                >
+                  {place}
+                </Text>
+              ) : null}
+            </XStack>
+          </FoldHead>
+        </View>
+      </View>
+      {isRoomy ? <ProjectButton session={session} /> : null}
+      <ArtifactsButton isNamed={isWide} />
+      {screen}
+      {session.question ? null : <BesideButtons session={session} />}
+    </XStack>
+  );
+}
+
+export function SessionHead({ session, screen, ...title }: SessionHeadProps) {
   const isInHeader = useIsHeadInHeader();
   const artifacts = use(ArtifactsHere);
   const hasChanges = session.question === undefined;
   const buttons = Number(hasChanges) + Number((artifacts?.count ?? 0) > 0);
   if (!isInHeader) {
-    return <Stack.Screen options={{ headerTitle: titleWithConnection, headerRight: () => null }} />;
+    return (
+      <>
+        <Stack.Screen options={{ headerTitle: titleWithConnection, headerRight: () => null }} />
+        <InsteadOfTabs>
+          <ArtifactsHere value={artifacts}>
+            <HeadRow session={session} screen={screen} {...title} />
+          </ArtifactsHere>
+        </InsteadOfTabs>
+      </>
+    );
   }
   return (
     <Stack.Screen

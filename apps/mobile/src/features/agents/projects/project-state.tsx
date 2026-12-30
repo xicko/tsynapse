@@ -9,6 +9,7 @@ type ProjectStateProps = {
   readonly project: AgentProject;
   readonly standstill: string | undefined;
   readonly now: number;
+  readonly inHeader?: boolean;
 };
 
 function crewAtWork({ manager, ...crew }: AgentProject): string | undefined {
@@ -19,7 +20,11 @@ function crewAtWork({ manager, ...crew }: AgentProject): string | undefined {
 const nobodyLeads = (project: AgentProject): string =>
   hasWorkers(project) ? t`No manager` : t`No agents`;
 
-export function projectStateLabel({ project, standstill, now }: ProjectStateProps): string {
+export function projectStateLabel({
+  project,
+  standstill,
+  now,
+}: Omit<ProjectStateProps, 'inHeader'>): string {
   const working = crewAtWork(project);
   if (working) return working;
   return project.manager
@@ -27,9 +32,12 @@ export function projectStateLabel({ project, standstill, now }: ProjectStateProp
     : nobodyLeads(project);
 }
 
-export function ProjectState({ project, standstill, now }: ProjectStateProps) {
+export function ProjectState({ project, standstill, now, inHeader = false }: ProjectStateProps) {
   const working = crewAtWork(project);
-  if (working) return <StateLine label={working} color="$infoText" />;
-  if (!project.manager) return <StateLine label={nobodyLeads(project)} color="$textMuted" />;
-  return <SessionState session={project.manager} standstill={standstill} now={now} />;
+  if (working) return <StateLine label={working} color="$infoText" inHeader={inHeader} />;
+  if (!project.manager)
+    return <StateLine label={nobodyLeads(project)} color="$textMuted" inHeader={inHeader} />;
+  return (
+    <SessionState inHeader={inHeader} session={project.manager} standstill={standstill} now={now} />
+  );
 }

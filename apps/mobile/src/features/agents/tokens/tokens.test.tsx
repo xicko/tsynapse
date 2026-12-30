@@ -1,5 +1,5 @@
 import type { ProjectTokenUse } from '@tsynapse/api';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { startOfDay } from '@/time/start-of-day';
 
@@ -17,7 +17,8 @@ const sessionOf = (provider: 'claude' | 'codex', fields = {}) =>
 
 const answer = (use: ProjectTokenUse) => hub.answer('get', '/agent-token-use', { items: [use] });
 
-const card = () => screen.findByRole('button', { name: /^shop, Working/ });
+const card = (tells = '') =>
+  screen.findByRole('button', { name: new RegExp(`^shop, Working.*${tells}`) });
 
 beforeEach(() => {
   known.nodes = [computer('desk'), computer('laptop')];
@@ -30,7 +31,7 @@ test('a project tells what it used today and in its week, without what the cache
   answer({ projectId: id, today: some, week, weekBegan, uncounted: ['laptop'] });
   await agents.open('/agents');
   const line = '939k tokens today · 14M since the weekly limit reset';
-  expect(await within(await card()).findByText(line)).toBeOnTheScreen();
+  expect(await card(line)).toBeOnTheScreen();
   await agents.open(`/agents/projects/${id}`);
   expect(
     await screen.findByText('939k tokens today · 14M since yesterday 00:01'),
@@ -42,16 +43,14 @@ test('a day without tokens is not told', async () => {
   const { id } = agents.project(sessionOf('claude'));
   answer({ projectId: id, today: none, week: some, uncounted: [] });
   await agents.open('/agents');
-  expect(
-    await within(await card()).findByText('939k tokens since the weekly limit reset'),
-  ).toBeOnTheScreen();
+  expect(await card('takes 939k tokens since the weekly limit reset')).toBeOnTheScreen();
 });
 
 test('a hub that does not know tokens leaves the card as it was', async () => {
   agents.project(sessionOf('claude'));
   hub.fail('get', '/agent-token-use', 404, { title: 'Not Found' });
   await agents.open('/agents');
-  expect(within(await card()).queryByText(/tokens/)).not.toBeOnTheScreen();
+  expect(await card()).not.toHaveAccessibleName(/tokens/);
 });
 
 test('a row names the program only where the sessions of a project use several', async () => {
@@ -82,7 +81,7 @@ test('a week that began today is not told beside the day', async () => {
   const weekBegan = new Date(startOfDay(Date.now()).getTime()).toISOString();
   answer({ projectId: id, today: some, week, weekBegan, uncounted: [] });
   await agents.open('/agents');
-  expect(await within(await card()).findByText('939k tokens today')).toBeOnTheScreen();
+  expect(await card('takes 939k tokens today,')).toBeOnTheScreen();
   await agents.open(`/agents/projects/${id}`);
   expect(await screen.findByText('939k tokens today')).toBeOnTheScreen();
 });

@@ -48,6 +48,7 @@ type ListAndDetailsProps = {
   readonly details: (itemId: string) => ReactNode;
   readonly sides?: 1 | 2 | undefined;
   readonly stays?: boolean;
+  readonly alone?: boolean;
   readonly onLeave?: () => void;
   readonly children: ReactNode;
 };
@@ -58,10 +59,11 @@ export function ListAndDetails({
   details,
   sides = 1,
   stays = false,
+  alone = false,
   onLeave = showNothing,
   children,
 }: ListAndDetailsProps) {
-  const hasDetails = useHasDetails();
+  const hasDetails = useHasDetails() && !alone;
   const content = useContentSize();
   const panes = useListKeys(hasDetails, shown, onLeave);
   const drawn = useDeferredValue(shown);

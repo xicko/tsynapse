@@ -1,5 +1,5 @@
 import type { AgentSession, ComputerLoad } from '@tsynapse/api';
-import { screen, waitFor, within } from '@testing-library/react-native';
+import { screen, waitFor } from '@testing-library/react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
 import { gigabyte, loadOf } from '../testing/fake-load';
@@ -23,7 +23,8 @@ const limit = { percent: 50, approximate: false, automatic: false, inUse: false 
 
 const answer = (items: ComputerLoad[]) => hub.answer('get', '/agent-load', { items, problems: [] });
 
-const card = () => screen.findByRole('button', { name: /^shop, Working/ });
+const card = (tells = '') =>
+  screen.findByRole('button', { name: new RegExp(`^shop, Working.*${tells}`) });
 
 beforeEach(() => {
   known.nodes = [computer('desk'), computer('laptop')];
@@ -40,7 +41,7 @@ test('the line of a project adds up its sessions and tells the limit that holds'
   ]);
   await agents.open('/agents');
   const line = '44% · 2.0 GB · limit 50%';
-  expect(await within(await card()).findByText(line)).toBeOnTheScreen();
+  expect(await card(line)).toBeOnTheScreen();
   await agents.open(`/agents/projects/${id}`);
   expect(await screen.findByText(line)).toBeOnTheScreen();
 });
@@ -56,7 +57,7 @@ test('shares of two computers are named and never added up, and a limit that fai
     }),
   ]);
   await agents.open('/agents');
-  expect(await within(await card()).findByText('31% of laptop, 9% of desk')).toBeOnTheScreen();
+  expect(await card('31% of laptop, 9% of desk')).toBeOnTheScreen();
   await agents.open(`/agents/projects/${id}`);
   expect(await screen.findByText('31% of laptop · 1.0 GB')).toBeOnTheScreen();
   expect(screen.getByText('9% of desk · 1.0 GB')).toBeOnTheScreen();
@@ -68,5 +69,5 @@ test('an older hub names no project, and the card has no line', async () => {
   answer([loadOf('desk', { sessions: [taking(manager, undefined, 31)] })]);
   await agents.open('/agents');
   await waitFor(() => expect(hub.countOf('get', '/agent-load')).toBeGreaterThan(0));
-  expect(within(await card()).queryByText(/31%/)).not.toBeOnTheScreen();
+  expect(await card()).not.toHaveAccessibleName(/31%/);
 });

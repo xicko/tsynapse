@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
-import { ChevronRight } from '@tamagui/lucide-icons';
+import { ChevronRight, Users } from '@tamagui/lucide-icons';
 import { Button, endGoesBelow, Reveal, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { LoadingShape, SkeletonText } from '@tsynapse/ui/show/skeleton';
@@ -67,6 +67,27 @@ function LineOfProject({ project, role }: LineProps) {
       </PageColumn>
       <Line />
     </>
+  );
+}
+
+export function ProjectButton({ session }: { readonly session: AgentSession }) {
+  const { projectId, role } = session;
+  const { data: project } = useProject(projectId);
+  if (!project || isLoneSession(project) || (role === 'manager' && !hasOthers(project)))
+    return null;
+  const about = revealHidden(project.name);
+  return (
+    <Button
+      look="ghost"
+      height="$true"
+      px="$2"
+      maxW="$width.short"
+      icon={Users}
+      aria-label={t`About the project. ${about}`}
+      onPress={() => openProject(project.id)}
+    >
+      {role === 'manager' ? crewText(project) : about}
+    </Button>
   );
 }
 

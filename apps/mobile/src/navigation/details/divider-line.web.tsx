@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Minus, Plus, RotateCcw } from '@tamagui/lucide-icons';
-import { menuTrigger } from '@tsynapse/ui';
+import { menuTrigger, scale } from '@tsynapse/ui';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { View, type TamaguiElement } from 'tamagui';
 
@@ -25,6 +25,31 @@ const level = {
   borderTopWidth: '$line.strong',
   cursor: 'row-resize',
 } as const;
+
+const gripLength = scale.space[8];
+const gripWidth = scale.space[1];
+const besideTheLine = -(gripWidth + scale.line.strong) / 2;
+
+function Grip({ isUpright }: { readonly isUpright: boolean }) {
+  return (
+    <View
+      aria-hidden
+      position="absolute"
+      pointerEvents="none"
+      rounded="$round"
+      bg="$borderStrong"
+      {...(isUpright
+        ? { t: '50%', l: besideTheLine, mt: -gripLength / 2, width: gripWidth, height: gripLength }
+        : {
+            l: '50%',
+            t: besideTheLine,
+            ml: -gripLength / 2,
+            height: gripWidth,
+            width: gripLength,
+          })}
+    />
+  );
+}
 
 const isPlain = ({ altKey, ctrlKey, metaKey }: KeyboardEvent) => !altKey && !ctrlKey && !metaKey;
 
@@ -123,7 +148,9 @@ export function DividerLine({
         hoverStyle={{ borderColor: '$accentBorder' }}
         pressStyle={{ borderColor: '$accentText' }}
         focusVisibleStyle={{ borderColor: '$accentText' }}
-      />
+      >
+        <Grip isUpright={isUpright} />
+      </View>
     </View>
   );
 }

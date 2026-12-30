@@ -57,12 +57,12 @@ test('asks the hub once typing pauses and shows what was said around the words',
   expect(await screen.findByText('title other')).toBeOnTheScreen();
 });
 
-test('a session found by its name shows its first prompt as always', async () => {
+test('a session found by its name shows where it works as always', async () => {
   const session = agents.session({ title: 'title found', prompt: 'Fix the cart' });
   answerWith({ session });
   await agents.open('/agents?q=found');
   const found = await screen.findByTestId('agents-list');
-  expect(await within(found).findByText('Fix the cart')).toBeOnTheScreen();
+  expect(await within(found).findByText(/Claude Code/)).toBeOnTheScreen();
 });
 
 test('says when nothing was found', async () => {

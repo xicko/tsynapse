@@ -51,7 +51,7 @@ test('agents that were started in tmux are folded at the very bottom, and stay a
   expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
   expect(storage.getBoolean(storageKeys.agentsInTmuxOpen)).toBe(true);
   const shown = within(screen.getByTestId('agents-list'))
-    .getAllByText(/^(Working now|In tmux|Earlier|title .*|Fix the build|tmux work)$/)
+    .getAllByText(/^(Working now|In tmux|Earlier|title .*|Fix the build)$/)
     .map(({ props }) => String(props['children']));
   expect(shown).toEqual([
     'Working now',
@@ -59,7 +59,6 @@ test('agents that were started in tmux are folded at the very bottom, and stay a
     'Earlier',
     'title old',
     'In tmux',
-    'tmux work',
     'Fix the build',
   ]);
 });

@@ -1,11 +1,10 @@
 import { t } from '@lingui/core/macro';
-import { growthOfLetters, IconButton, Reveal, scale, Text } from '@tsynapse/ui';
+import { IconButton, Reveal, scale } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
-import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
 import { ScreenShare } from '@tamagui/lucide-icons';
 import { use, useState } from 'react';
-import { View, XStack, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';
@@ -17,7 +16,6 @@ import { useNow } from '@/time/use-now';
 
 import { ArtifactsHere } from '../artifacts/artifacts-here';
 import { allowanceUsed } from '../allowance/allowance-words';
-import { BesideButtons } from '../beside/beside-buttons';
 import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
 import { useNamedDevice } from '../computers/named-device';
@@ -41,10 +39,8 @@ import { useSessionProvider } from '../use-providers';
 import { RemoveWorktree, WorktreeFacts } from '../worktrees/worktree-details';
 
 import { EndAgent } from './end-agent';
-import { SessionHead, useIsHeadInHeader } from './session-head';
+import { SessionHead } from './session-head';
 import { SessionActions } from './session-actions';
-
-const roomForThePlace = 1.5;
 
 type SessionSummaryProps = {
   readonly session: AgentSession;
@@ -157,7 +153,6 @@ function FoldedParts({ session, computer }: FoldedPartsProps) {
 export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
   const isFolded = useIsHeadFolded();
-  const isInHeader = useIsHeadInHeader();
   const artifacts = use(ArtifactsHere);
   useHoldsHead('details', open);
   const place = `${computer} · ${workplaceName(session)}`;
@@ -176,29 +171,10 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
         label={name}
         state={<SessionState inHeader session={session} standstill={standstill} now={now} />}
         place={place}
+        screen={<ScreenButton nodeId={session.nodeId} />}
         open={open}
         onToggle={toggleInHeader}
       />
-      {isInHeader ? null : (
-        <PageColumn kind="text" px={0}>
-          <XStack items="center" px="$2">
-            <View flex={1} minW={0}>
-              <FoldHead dense open={open} name={name} onToggle={setOpen}>
-                <XStack items="center" gap="$3">
-                  <SessionState session={session} standstill={standstill} now={now} />
-                  {growthOfLetters() > roomForThePlace ? null : (
-                    <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
-                      {place}
-                    </Text>
-                  )}
-                </XStack>
-              </FoldHead>
-            </View>
-            <ScreenButton nodeId={session.nodeId} />
-            {session.question ? null : <BesideButtons session={session} />}
-          </XStack>
-        </PageColumn>
-      )}
       <GivingWay when="late" least={scale.size.true}>
         <Reveal open={open}>
           <PageColumn kind="text" px={0}>
@@ -207,7 +183,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
           </PageColumn>
         </Reveal>
       </GivingWay>
-      {isInHeader && !open ? null : <Line />}
+      {open ? <Line /> : null}
     </>
   );
 }
