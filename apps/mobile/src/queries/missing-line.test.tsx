@@ -72,6 +72,10 @@ function CountOfDevices() {
   return <Text>{`${useItemsOf(useDevices(), 'devices').length} devices`}</Text>;
 }
 
+function EndOfComputers() {
+  return useNodes().isError ? <Text>Computers failed</Text> : null;
+}
+
 function RowOfAgent() {
   useProviders();
   return <Text>Fix the checkout</Text>;
@@ -205,6 +209,26 @@ test('leaves the word to a page that says itself that it failed', async () => {
   hub.answer('get', '/folders', { items: [] });
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+});
+
+test('waits with the word until the page has its own answer', async () => {
+  const answer = createGate();
+  hub.fail('get', '/nodes', 500);
+  hub.answer('get', '/folders', async () => {
+    await answer.pass();
+    return { items: [] };
+  });
+  renderWithHub(
+    hub,
+    <Page>
+      <EndOfComputers />
+    </Page>,
+  );
+  await screen.findByText('Computers failed');
+  expect(line()).not.toBeOnTheScreen();
+  answer.open();
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+  expect(screen.getByText('All folders')).toBeOnTheScreen();
 });
 
 const retry = () => undefined;

@@ -13,6 +13,7 @@ export function together<Asked extends Queries>(asked: Asked): QueryState<DataOf
   return {
     data: isThere ? (data as DataOf<Asked>) : undefined,
     error: queries.find(({ error }) => error)?.error ?? null,
+    errorUpdateCount: Math.max(...queries.map(({ errorUpdateCount = 0 }) => errorUpdateCount)),
     dataUpdatedAt: Math.min(...queries.map(({ dataUpdatedAt }) => dataUpdatedAt)),
     refetch: () => Promise.all(queries.map(({ refetch }) => refetch())),
   };

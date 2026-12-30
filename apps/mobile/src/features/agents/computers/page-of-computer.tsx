@@ -101,11 +101,17 @@ type PageOfComputerProps = Omit<ChosenProps, 'all'> & {
 };
 
 export function PageOfComputer({ isReady = true, shape, ...chosen }: PageOfComputerProps) {
-  const { data, error, dataUpdatedAt, refetch } = useNodes();
+  const { data, error, errorUpdateCount, dataUpdatedAt, refetch } = useNodes();
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={{ data: isReady ? data : undefined, error, dataUpdatedAt, refetch }}
+        query={{
+          data: isReady ? data : undefined,
+          error,
+          errorUpdateCount,
+          dataUpdatedAt,
+          refetch,
+        }}
         loading={t`Looking for your computers…`}
         shape={shape}
         failed={t`Could not load your computers`}

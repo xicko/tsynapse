@@ -68,6 +68,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
     waiting,
     late,
     error,
+    errorUpdateCount,
     dataUpdatedAt,
     refetch,
     loadOlder,
@@ -102,7 +103,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
       opacity={feed.changing ? faded.waiting : 1}
     >
       <QueryView
-        query={{ data: rows, error, dataUpdatedAt, refetch }}
+        query={{ data: rows, error, errorUpdateCount, dataUpdatedAt, refetch }}
         loading={loading}
         shape={shape && column ? <PageColumn kind={column}>{shape}</PageColumn> : shape}
         failed={failed}

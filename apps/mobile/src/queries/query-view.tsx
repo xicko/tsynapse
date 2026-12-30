@@ -15,10 +15,13 @@ import { useOffline } from '@/hub/use-offline';
 import { sentence } from '@/sentences/sentence';
 
 import { ArrivesTogether } from './arrives-together';
+import { useTellSeen, useTellWaiting } from './missing-parts';
+import { useErrorUntilAskedAgain } from './use-lasting-error';
 import { useProblem } from './use-problem';
 import { WaitingState } from './waiting-state';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
+  readonly errorUpdateCount?: number;
   readonly dataUpdatedAt: number;
   readonly refetch: () => Promise<unknown>;
 };
@@ -45,9 +48,10 @@ const contentFrame = () => ({
 
 type SavedDataNotesProps<Data> = Pick<QueryViewProps<Data>, 'query'> & {
   readonly inGap?: '$2' | '$5';
+  readonly appears?: boolean;
 };
 
-export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>) {
+export function SavedDataNotes<Data>({ query, inGap, appears = false }: SavedDataNotesProps<Data>) {
   const { data, error, dataUpdatedAt, refetch } = query;
   const missing = useHubMissing();
   const offline = useOffline();
@@ -55,8 +59,9 @@ export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>
   const said = sentence(problem ?? '');
   const away = offline || isUnreachable(error);
   useTellAge(dataUpdatedAt);
+  useTellWaiting(data === undefined && problem === undefined);
   return (
-    <Reveal open={problem !== undefined && !(missing && away)} inGap={inGap}>
+    <Reveal open={problem !== undefined && !(missing && away)} inGap={inGap} appears={appears}>
       <StaleNotice
         message={data === undefined ? said : t`${said} Showing saved data.`}
         onRetry={isRefused(error) ? undefined : () => void refetch()}
@@ -93,14 +98,15 @@ function QueryStates<Data>({
   fits = 'page',
   children,
 }: QueryViewProps<Data>) {
-  const { data, error, refetch } = query;
+  const { data } = query;
+  const { error, askAgain } = useErrorUntilAskedAgain(query);
   const [wasThere] = useState(data !== undefined);
   const reach = useReach();
   const offline = useOffline();
   const problem = useProblem(error);
   const away = offline || isUnreachable(error);
-  const retry = () => void refetch();
   const isAway = away || reach !== 'ok';
+  useTellSeen(fits === 'page' && data === undefined && problem !== undefined);
 
   const inItsPlace = (state: ReactElement) => (
     <StateInItsPlace fits={fits}>{state}</StateInItsPlace>
@@ -111,9 +117,9 @@ function QueryStates<Data>({
     return inItsPlace(<ErrorState title={t`Not allowed`} message={sentence(problem)} />);
   }
   if (data === undefined && isAway)
-    return inItsPlace(<HubAway isPage={fits === 'page'} reach={reach} onRetry={retry} />);
+    return inItsPlace(<HubAway isPage={fits === 'page'} reach={reach} onRetry={askAgain} />);
   if (data === undefined && problem) {
-    return inItsPlace(<ErrorState title={failed} message={problem} onRetry={retry} />);
+    return inItsPlace(<ErrorState title={failed} message={problem} onRetry={askAgain} />);
   }
   const loaded =
     data === undefined ? undefined : (

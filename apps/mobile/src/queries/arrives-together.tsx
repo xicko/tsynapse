@@ -3,7 +3,7 @@ import { createContext, use, useEffect, useState, type ReactElement, type ReactN
 import { StyleSheet, View } from 'react-native';
 
 import { AwaitedParts, useAwaitedParts } from './awaited-parts';
-import { useTellSeen } from './missing-parts';
+import { useTellSeen, useTellWaiting } from './missing-parts';
 import { WaitingState } from './waiting-state';
 
 const patience = 320;
@@ -54,6 +54,7 @@ type ArrivesTogetherProps = {
 export function ArrivesTogether({ loading, shape, still = false, children }: ArrivesTogetherProps) {
   const isHere = children !== undefined;
   const { parts, isHeld, wasHeld, takesNoMore } = useHold(isHere);
+  useTellWaiting(!isHere || isHeld);
   const isStill = shape !== undefined || (still && !wasHeld);
   return (
     <View style={page}>

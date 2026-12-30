@@ -19,12 +19,13 @@ type ToldParts = {
   readonly missing: Readonly<Record<string, Told>>;
   readonly said: readonly string[];
   readonly pictures: readonly string[];
+  readonly waits: readonly string[];
   readonly isSeen: boolean;
 };
 export type PageParts = StoreApi<ToldParts>;
 
 const createParts = (): PageParts =>
-  createStore<ToldParts>(() => ({ missing: {}, said: [], pictures: [], isSeen: false }));
+  createStore<ToldParts>(() => ({ missing: {}, said: [], pictures: [], waits: [], isSeen: false }));
 
 export const abovePages = createParts();
 
@@ -47,6 +48,19 @@ export function useTellSeen(isSeen: boolean): void {
 
 export function useIsPageSeen(): boolean {
   return useStore(use(PartsOfPage) ?? abovePages, ({ isSeen }) => isSeen);
+}
+
+export function useTellWaiting(isWaiting: boolean): void {
+  const parts = use(PartsOfPage);
+  const id = useId();
+  const isLong = useTakesLong(isWaiting);
+  const isWorthWaiting = isWaiting && !isLong;
+
+  useLayoutEffect(() => {
+    if (!parts || !isWorthWaiting) return undefined;
+    parts.setState(({ waits }) => ({ waits: [...waits, id] }));
+    return () => parts.setState(({ waits }) => ({ waits: waits.filter((other) => other !== id) }));
+  }, [parts, id, isWorthWaiting]);
 }
 
 export function useIsFirstOfPage(): boolean {
@@ -97,7 +111,7 @@ const nothingMissing: readonly Told[] = [];
 
 export function useMissingParts(parts: PageParts): readonly Told[] {
   const missing = useStore(parts, (state) => state.missing);
-  const said = useStore(parts, (state) => state.said);
+  const isAnswered = useStore(parts, ({ said, waits }) => said.length > 0 || waits.length > 0);
   const isCovered = useStore(abovePages, (above) => above.said.length > 0);
-  return isCovered || said.length > 0 ? nothingMissing : Object.values(missing);
+  return isCovered || isAnswered ? nothingMissing : Object.values(missing);
 }

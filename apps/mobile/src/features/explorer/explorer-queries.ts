@@ -87,7 +87,7 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
     ...oneAnswerCounts,
     enabled: isReady,
   });
-  const { data, error, dataUpdatedAt, fetchNextPage, refetch } = query;
+  const { data, error, errorUpdateCount, dataUpdatedAt, fetchNextPage, refetch } = query;
   const { fetchStatus, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query;
   const readOn = async (options?: { readonly cancelRefetch: boolean }) => {
     const answer = await fetchNextPage(options);
@@ -99,6 +99,7 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
     rows: withRows<Entry>(
       {
         error,
+        errorUpdateCount,
         dataUpdatedAt,
         refetch,
         fetchStatus,

@@ -75,13 +75,16 @@ export function useTerminals(watched: boolean) {
 
 export function useAllTerminals(watched: boolean) {
   const here = useTerminalsHere();
-  const { data, error, isPaused, isLoading, dataUpdatedAt, refetch } = useTerminals(watched);
+  const query = useTerminals(watched);
+  const { data, error, isPaused, isLoading } = query;
+  const { errorUpdateCount, dataUpdatedAt, refetch } = query;
   const [standsAlone, setStandsAlone] = useState(false);
   const isAway = useReach() !== 'ok' || error !== null || isPaused;
   const isMissing = data === undefined && canOpenHere();
   if (isMissing && isAway && !standsAlone) setStandsAlone(true);
   const showsOnlyHere = isMissing && standsAlone;
   return {
+    errorUpdateCount,
     dataUpdatedAt,
     isLoading,
     refetch,

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentConversation } from '@tsynapse/api';
-import { Text } from '@tsynapse/ui';
+import { SmoothHeight, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
@@ -32,9 +32,11 @@ function About({ nodeId, conversation }: AboutProps) {
   return (
     <>
       <PageColumn kind="text" py="$2">
-        <Text fontSize="$2" color="$textMuted">
-          {t`${{ agent: providerName(provider) }} on ${computer}, ${began}`}
-        </Text>
+        <SmoothHeight>
+          <Text fontSize="$2" color="$textMuted">
+            {t`${{ agent: providerName(provider) }} on ${computer}, ${began}`}
+          </Text>
+        </SmoothHeight>
         <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
           {revealHidden(directory)}
         </Text>
@@ -47,11 +49,11 @@ function About({ nodeId, conversation }: AboutProps) {
 export function ConversationPage(place: ConversationPlace) {
   const query = useConversation(place);
   const { nodeId, conversationId, at } = place;
-  const { error, dataUpdatedAt, refetch } = query;
+  const { error, errorUpdateCount, dataUpdatedAt, refetch } = query;
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={{ data: query.data?.pages, error, dataUpdatedAt, refetch }}
+        query={{ data: query.data?.pages, error, errorUpdateCount, dataUpdatedAt, refetch }}
         loading={t`Asking the computer…`}
         failed={t`Could not read the conversation`}
       >

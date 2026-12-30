@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Button, FadeIn, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -120,8 +120,9 @@ export function QueryList<Item>({
 }: QueryListProps<Item>) {
   const { width } = useContentSize();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const { data, error, dataUpdatedAt, refetch, isFetchNextPageError } = query;
-  const { fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const { data, error, errorUpdateCount = 0, dataUpdatedAt, refetch } = query;
+  const { fetchStatus, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+    query;
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
   const inside = Math.min(width, column ? columnWidths[column] : width) - 2 * edge;
   const mostForOne = (inside - (columns - 1) * gap) / columns;
@@ -135,8 +136,9 @@ export function QueryList<Item>({
     still: columns > 1,
   });
 
-  const listQuery = { data, error: listError, dataUpdatedAt, refetch };
+  const listQuery = { data, error: listError, errorUpdateCount, dataUpdatedAt, refetch };
   const isUnread = data === undefined;
+  const [wasUnread] = useState(isUnread);
   useTellEmpty(rows.length === 0 && (!isUnread || Boolean(listError)));
   const content = {
     flexGrow: 1,
@@ -189,7 +191,7 @@ export function QueryList<Item>({
   if (headerStays) {
     return (
       <View flex={1} minH={0}>
-        {isUnread ? null : <SavedDataNotes query={listQuery} />}
+        {isUnread ? null : <SavedDataNotes query={listQuery} appears={wasUnread} />}
         {list}
       </View>
     );
