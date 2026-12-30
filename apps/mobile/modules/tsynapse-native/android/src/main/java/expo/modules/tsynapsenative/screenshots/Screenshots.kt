@@ -2,17 +2,19 @@ package expo.modules.tsynapsenative.screenshots
 
 import android.net.Uri
 import expo.modules.tsynapsenative.documents.HeldDocuments
-import expo.modules.tsynapsenative.hub.HubLink
-import expo.modules.tsynapsenative.logInfo
+import expo.modules.tsynapsenative.shelves.Obstacle
+import expo.modules.tsynapsenative.shelves.Picture
+import expo.modules.tsynapsenative.shelves.Reason
+import expo.modules.tsynapsenative.shelves.ShelfDelivery
+import expo.modules.tsynapsenative.shelves.ShelfOrder
 import expo.modules.tsynapsenative.transfers.Recipient
+import expo.modules.tsynapsenative.transfers.Shelf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
-private const val NODES = "nodes"
-private const val FILES = "files"
+private const val KIND = "screenshot"
 
 internal interface ScreenshotWatch {
   fun watchScreenshots(watching: Boolean)
@@ -23,11 +25,9 @@ internal interface ScreenshotWatch {
 internal class Screenshots(
   private val memory: ScreenshotMemory,
   private val folder: ScreenshotFolder,
-  private val sender: ScreenshotSender,
+  private val delivery: ShelfDelivery,
   private val held: HeldDocuments,
-  private val hub: HubLink,
   private val hubUrl: () -> String?,
-  private val waitsForWifi: (Long) -> Boolean,
   private val watch: ScreenshotWatch,
 ) {
   private val turn = Mutex()
@@ -74,9 +74,7 @@ internal class Screenshots(
       "computer" to mapOf("id" to plan.computer.id, "name" to plan.computer.name),
       "sent" to sent.count,
       "lastSentAt" to sent.lastAt?.toDouble(),
-      "obstacle" to memory.obstacle?.let {
-        mapOf("reason" to it.reason.value, "waiting" to it.waiting, "detail" to it.detail)
-      },
+      "obstacle" to memory.obstacle?.toMap(),
     )
   }
 
@@ -84,53 +82,31 @@ internal class Screenshots(
     turn.withLock {
       val plan = memory.plan ?: return@withLock true
       val address = hubUrl() ?: return@withLock true
-      sendAll(plan, address)
+      val waiting = waitingFor(plan) ?: return@withLock true
+      delivery.deliver(address, Order(plan), waiting)
     }
   }
 
-  private suspend fun sendAll(plan: ScreenshotPlan, address: String): Boolean {
-    val waiting = waitingFor(plan) ?: return true
-    if (waiting.isNotEmpty()) obstacleBefore(plan, address, waiting)?.let { return stop(plan, it, waiting.size) }
-    val tree = Uri.parse(plan.folder)
-    var areAllThere = true
-    waiting.forEachIndexed { index, screenshot ->
-      if (memory.plan != plan) return false
-      when (val result = sender.send(address, plan.computer.id, screenshot, folder.uriOf(tree, screenshot))) {
-        SendResult.Arrived -> memory.rememberSent(plan, screenshot)
-        SendResult.NotNow -> areAllThere = false
-        is SendResult.Stopped -> return stop(plan, result, waiting.size - index)
-      }
-    }
-    memory.note(plan, null)
-    return areAllThere
-  }
-
-  private fun waitingFor(plan: ScreenshotPlan): List<Screenshot>? = try {
+  private fun waitingFor(plan: ScreenshotPlan): List<Picture>? = try {
     memory.unsent(folder.read(Uri.parse(plan.folder), plan.since)).sortedBy { it.takenAt }
   } catch (_: SecurityException) {
-    stop(plan, SendResult.Stopped(Reason.NO_ACCESS), waiting = 0)
+    memory.note(plan, Obstacle(Reason.NO_ACCESS))
     null
   }
 
-  private suspend fun obstacleBefore(plan: ScreenshotPlan, address: String, waiting: List<Screenshot>): SendResult.Stopped? {
-    if (waitsForWifi(waiting.sumOf { it.size })) return SendResult.Stopped(Reason.WIFI)
-    val nodes = hub.read(address, NODES)?.optJSONArray("items")
-      ?: return SendResult.Stopped(Reason.HUB_AWAY, mayPassSoon = true)
-    val computer = List(nodes.length(), nodes::optJSONObject).find { it?.optString("id") == plan.computer.id }
-    return when {
-      computer == null -> SendResult.Stopped(Reason.COMPUTER_GONE)
-      !computer.optBoolean("connected") -> SendResult.Stopped(Reason.COMPUTER_AWAY)
-      !computer.takesFiles -> SendResult.Stopped(Reason.COMPUTER_GONE)
-      else -> null
+  private inner class Order(private val plan: ScreenshotPlan) : ShelfOrder {
+    private val tree = Uri.parse(plan.folder)
+    override val computer = plan.computer
+    override val isWanted get() = memory.plan == plan
+
+    override fun shelfFor(picture: Picture) = Shelf(KIND, picture.takenAt)
+
+    override fun uriOf(picture: Picture) = folder.uriOf(tree, picture)
+
+    override fun arrived(picture: Picture, sha256: String) {
+      memory.rememberSent(plan, picture)
     }
-  }
 
-  private val JSONObject.takesFiles: Boolean
-    get() = optJSONArray("capabilities")?.let { offered -> (0 until offered.length()).any { offered.optString(it) == FILES } } == true
-
-  private fun stop(plan: ScreenshotPlan, stopped: SendResult.Stopped, waiting: Int): Boolean {
-    logInfo("$waiting screenshots wait: ${stopped.reason.value}")
-    memory.note(plan, Obstacle(stopped.reason, waiting, stopped.detail))
-    return !stopped.mayPassSoon
+    override fun note(obstacle: Obstacle?) = memory.note(plan, obstacle)
   }
 }

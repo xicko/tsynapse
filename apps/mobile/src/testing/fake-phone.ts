@@ -23,6 +23,7 @@ import type {
   WirelessAdbState,
 } from 'tsynapse-native';
 
+import { cameraOf, noCamera } from './fake-camera.ts';
 import { changesOfFiles, resetFileJobs } from './fake-file-jobs.ts';
 import {
   settled,
@@ -46,6 +47,7 @@ export const phone = {
   calls: [] as string[],
   hasSettingsScreens: true,
   screenshots: null as ScreenshotState | null,
+  ...noCamera(),
   picksFolder: 'on' as 'on' | 'cancelled' | 'other-folder',
   wirelessAdb: null as WirelessAdbState | null,
   canPair: true,
@@ -106,6 +108,7 @@ export function resetPhone() {
   phone.calls = [];
   phone.hasSettingsScreens = true;
   phone.screenshots = null;
+  Object.assign(phone, noCamera());
   phone.picksFolder = 'on';
   phone.wirelessAdb = null;
   phone.canPair = true;
@@ -215,6 +218,7 @@ export const tsynapseNative: TsynapseNative = {
     },
   },
   transfers: null,
+  camera: cameraOf(phone),
   screenshots: {
     read: () => Promise.resolve(phone.screenshots),
     turnOn: (id, name) => {

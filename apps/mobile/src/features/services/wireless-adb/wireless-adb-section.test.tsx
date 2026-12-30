@@ -64,7 +64,7 @@ test('a phone without root shows nothing about it', async () => {
   expect(await screen.findByText('Battery use')).toBeOnTheScreen();
   await hub.untilQuiet();
   expect(screen.queryByText(/ADB|root/i)).toBeNull();
-  const askedByOtherSections = ['/nodes', '/devices', '/devices/this-phone/adb/pair'];
+  const askedByOtherSections = ['/me', '/nodes', '/devices', '/devices/this-phone/adb/pair'];
   const others = hub.requests.filter(({ path }) => !askedByOtherSections.includes(path));
   expect(others).toEqual([]);
 });

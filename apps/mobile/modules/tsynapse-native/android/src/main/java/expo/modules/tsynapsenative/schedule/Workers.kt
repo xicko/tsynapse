@@ -50,6 +50,7 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
       services.deliver()
       services.inbox.look()
       services.screenshots.look()
+      services.cameraPhotos.look()
       services.neighbours.report()
     }
     return reached

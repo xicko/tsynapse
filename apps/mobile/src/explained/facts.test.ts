@@ -1,6 +1,6 @@
 import { explained } from './facts';
 
-const mostTopics = 14;
+const mostTopics = 15;
 const mostWords = 25;
 
 const facts = Object.entries(explained).flatMap(([topic, all]) =>

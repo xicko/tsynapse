@@ -3,6 +3,7 @@ import { requireNativeModule, type NativeModule } from 'expo';
 import { aloud } from './aloud-module';
 import type { OwnerKey } from './owner-key';
 import { phoneShells } from './shell-module';
+import type { CameraPhotos, Screenshots } from './to-computers';
 import type {
   CommandTile,
   AppUpdates,
@@ -17,7 +18,6 @@ import type {
   PhoneExplorer,
   PhoneRoot,
   RootResult,
-  Screenshots,
   ServiceState,
   SessionBubbles,
   ShareTarget,
@@ -32,6 +32,7 @@ import type {
 export type * from './aloud';
 export type * from './owner-key';
 export type * from './phone-shells';
+export type * from './to-computers';
 export type * from './types';
 
 type AndroidEvents = { onMessageOpened: () => void; onTailnetChanged: () => void };
@@ -138,6 +139,13 @@ declare class RootModule extends NativeModule {
   setUp: PhoneRoot['setUp'];
 }
 
+declare class CameraModule extends NativeModule {
+  read: CameraPhotos['read'];
+  askForAccess: CameraPhotos['askForAccess'];
+  choose: CameraPhotos['choose'];
+  turnOff: CameraPhotos['turnOff'];
+}
+
 declare class ScreenshotsModule extends NativeModule {
   read: Screenshots['read'];
   turnOn: Screenshots['turnOn'];
@@ -201,6 +209,7 @@ const android = requireNativeModule<AndroidModule>('TsynapseNative');
 const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
 const share = requireNativeModule<ShareModule>('TsynapseShare');
 const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
+const camera = requireNativeModule<CameraModule>('TsynapseCamera');
 const screenshots = requireNativeModule<ScreenshotsModule>('TsynapseScreenshots');
 const root = requireNativeModule<RootModule>('TsynapseRoot');
 const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
@@ -337,6 +346,12 @@ export const tsynapseNative: TsynapseNative = {
     openAddress: (address, mediaType, name) => transfers.openAddress(address, mediaType, name),
     share: (id) => transfers.share(id),
     cancel: (ids) => transfers.cancel(ids),
+  },
+  camera: {
+    read: () => camera.read(),
+    askForAccess: () => camera.askForAccess(),
+    choose: (choice) => camera.choose(choice),
+    turnOff: () => camera.turnOff(),
   },
   screenshots: {
     read: () => screenshots.read(),

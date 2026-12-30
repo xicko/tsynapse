@@ -10,6 +10,9 @@ import expo.modules.tsynapsenative.storage.SettingName.ANSWERS_FROM_ELSEWHERE
 import expo.modules.tsynapsenative.storage.SettingName.APP_LOCK
 import expo.modules.tsynapsenative.storage.SettingName.BUBBLES
 import expo.modules.tsynapsenative.storage.SettingName.BUBBLE_ANSWERS
+import expo.modules.tsynapsenative.storage.SettingName.CAMERA
+import expo.modules.tsynapsenative.storage.SettingName.CAMERA_OBSTACLE
+import expo.modules.tsynapsenative.storage.SettingName.CAMERA_SEEN
 import expo.modules.tsynapsenative.storage.SettingName.COMMAND_TILE
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_NOTICES
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_SERVICE
@@ -94,6 +97,9 @@ private val perHub = listOf(
   BUBBLE_ANSWERS,
   SCREENSHOTS,
   SCREENSHOT_OBSTACLE,
+  CAMERA,
+  CAMERA_OBSTACLE,
+  CAMERA_SEEN,
   WORK_PUT_AWAY,
   RESCUE,
 )
@@ -104,6 +110,7 @@ private val goesAlong = setOf(
   COMMAND_TILE,
   TRUSTED_APPS,
   SCREENSHOTS,
+  CAMERA,
   ANSWERS_FROM_ELSEWHERE,
   TELLS_USE,
   WIDGET_CHOICES,

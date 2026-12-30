@@ -12,6 +12,7 @@ import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.LockFromElsewhere
 import expo.modules.tsynapsenative.bubble.SessionApi
+import expo.modules.tsynapsenative.camera.cameraPhotosOf
 import expo.modules.tsynapsenative.chat.ChatApi
 import expo.modules.tsynapsenative.clipboard.SharedClipboard
 import expo.modules.tsynapsenative.commands.Commands
@@ -80,10 +81,11 @@ import expo.modules.tsynapsenative.root.SetupStep
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 import expo.modules.tsynapsenative.screenshots.ScreenshotFolder
 import expo.modules.tsynapsenative.screenshots.ScreenshotMemory
-import expo.modules.tsynapsenative.screenshots.ScreenshotSender
 import expo.modules.tsynapsenative.screenshots.Screenshots
 import expo.modules.tsynapsenative.share.ShareTargets
 import expo.modules.tsynapsenative.shell.Shells
+import expo.modules.tsynapsenative.shelves.ShelfDelivery
+import expo.modules.tsynapsenative.shelves.ShelfSender
 import expo.modules.tsynapsenative.storage.KeptMessages
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.Removals
@@ -268,13 +270,12 @@ internal class Services(
   val screenshots = Screenshots(
     memory = screenshotMemory,
     folder = ScreenshotFolder(context.contentResolver),
-    sender = ScreenshotSender(FileApi(tailnetGuard), Documents(context)),
+    delivery = ShelfDelivery(ShelfSender(FileApi(tailnetGuard), Documents(context)), hub, wifi::holdsBack),
     held = transfers.held,
-    hub = hub,
     hubUrl = settings::hubUrl,
-    waitsForWifi = wifi::holdsBack,
     watch = schedule,
   )
+  val cameraPhotos = cameraPhotosOf(context, database, tailnetGuard, hub, settings::hubUrl, network::isMetered, schedule)
   val inbox: Inbox = Inbox(context, settings, hub, transfers)
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen, receivesCopies = settings.takesCopies) }
   val shareTargets = ShareTargets(context, settings)
@@ -377,6 +378,7 @@ internal class Services(
     debuggingSwitch.follow(adbReports::now)
     transfers.look()
     screenshots.start()
+    cameraPhotos.start()
     use.look()
   }
 

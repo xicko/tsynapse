@@ -78,6 +78,12 @@ The page passes the ID, the name, the size and the SHA-256 of a file to the app,
 - **PDF files open inside of the app** with pdf.js in a web view (`view/document`). The web view requests ranges of the file from the app, and the app reads them from the hub. Browsers and the desktop app have their own PDF viewer.
 - **The share sheet** only sends after a press. Selecting a device in its top row is such a press.
 - **Screenshots** can be sent to one computer automatically. Android gives the app access to this one folder and to no photos. They are sent directly to the computer and never through the hub. Nothing is deleted there.
+- **Photos and videos of the camera** can be copied to one computer in the same way, into a folder that the owner chooses inside the one for received files, with folders for the year and the month. The computer keeps the time when each was taken.
+  - **What counts as the camera** is `DCIM/Camera`, `DCIM/OpenCamera` and the numbered folders of older cameras, such as `DCIM/100ANDRO`, on every storage of the phone.
+  - **The file goes as it is.** The app asks Android for the original, with the place in a photo and without converting a video. It leaves a file alone for 10 seconds after its last change, and as long as Android calls it pending.
+  - **Each goes once to a computer.** The phone keeps the SHA-256 of what it sent, also while the switch is off. A phone that was set up again asks the computer, which compares the file with the one of that name.
+  - **Android wakes the app** when there is a new photo, and starts the work only on a network that is not metered, and only while charging if the owner wants that. Every 15 minutes, when the battery is reported anyway, the app compares the number of the last change in the list of media, and asks for the list only when that number is another one.
+  - **A round ends after 8 minutes** and plans the next one, because Android stops a worker after 10 and then waits longer each time.
 
 ## The search on every computer
 

@@ -1582,7 +1582,6 @@ msgid "{managerName} · {chosen} of {count}"
 msgstr "{managerName} · {chosen} / {count}"
 
 #: apps/mobile/src/hub/failure.ts
-#, fuzzy
 msgid "{message} Switch the account in Tailscale here, or ask the owner of the hub to allow it."
 msgstr "{message} Энд Tailscale-ийн бүртгэлээ солих, эсвэл хабын эзнээс зөвшөөрөхийг хүснэ үү."
 
@@ -2242,6 +2241,10 @@ msgstr "{said}, сонгосон"
 msgid "{seconds} s"
 msgstr "{seconds} сек"
 
+#: apps/mobile/src/features/services/camera/camera-texts.ts
+msgid "{sent, plural, =0 {} one {# is copied.} other {# are copied.}}"
+msgstr "{sent, plural, =0 {} one {# хуулсан.} other {# хуулсан.}}"
+
 #: apps/mobile/src/features/agents/load/computer-load.tsx
 msgid "{share} of the processor"
 msgstr "процессорын {share}"
@@ -2456,6 +2459,10 @@ msgstr "{version} · холбоогүй"
 #: apps/mobile/src/features/services/screenshots/screenshot-texts.ts
 msgid "{waiting, plural, =0 {} one {# screenshot waits on this phone and is sent later.} other {# screenshots wait on this phone and are sent later.}}"
 msgstr "{waiting, plural, =0 {} one {Энэ утсан дээр # дэлгэцийн зураг илгээхээр хүлээгдэж байна. Дараа нь автоматаар илгээнэ.} other {Энэ утсан дээр # дэлгэцийн зураг илгээхээр хүлээгдэж байна. Дараа нь автоматаар илгээнэ.}}"
+
+#: apps/mobile/src/features/services/camera/camera-texts.ts
+msgid "{waiting, plural, =0 {} one {# waits.} other {# wait.}}"
+msgstr "{waiting, plural, =0 {} one {# хүлээж байна.} other {# хүлээж байна.}}"
 
 #: apps/mobile/src/features/notifications/notification-list.tsx
 msgid "{waiting, plural, one {# new notification, {late} of them older} other {# new notifications, {late} of them older}}"
@@ -2774,6 +2781,10 @@ msgstr "Туслах ажиллаж байна"
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "A helper works: {work}"
 msgstr "Туслах ажиллаж байна: {work}"
+
+#: apps/mobile/src/explained/facts.ts
+msgid "A hotspot counts as mobile data, so they wait for Wi-Fi."
+msgstr "Сүлжээний цэг мобайл датад тооцогдох тул тэд Wi-Fi хүлээнэ."
 
 #: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "A job fails"
@@ -3501,6 +3512,10 @@ msgstr "ADB-г дахин нэвтрүүлэх"
 msgid "Allow agents on {computer} first. Then projects can be cloned there."
 msgstr "Эхлээд {computer} дээр агент зөвшөөрнө үү. Дараа нь тэнд төсөл татаж болно."
 
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Allow all photos"
+msgstr "Бүх зургийг зөвшөөрөх"
+
 #: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 msgid "Allow everything"
 msgstr "Бүгдийг зөвшөөрөх"
@@ -3655,6 +3670,10 @@ msgstr "Агентын session-ийн бөмбөлгийг зөвшөөрлөө"
 #: apps/mobile/src/features/agents/approvals/decided.ts
 msgid "Allowed without asking you"
 msgstr "Танаас асуухгүйгээр зөвшөөрсөн"
+
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Also all that are here"
+msgstr "Энд байгаа бүгдийг ч"
 
 #: apps/mobile/src/features/settings/without-login.ts
 msgid "Also before somebody logs in?"
@@ -3847,6 +3866,10 @@ msgstr "Android tsynapse-д фолдерыг уншуулахаа больсон
 msgid "Android does not let tsynapse read them."
 msgstr "Android tsynapse-д мэдэгдэл уншихыг зөвшөөрөөгүй байна."
 
+#: apps/mobile/src/features/services/camera/camera-texts.ts
+msgid "Android does not let tsynapse read your photos any more."
+msgstr "Android tsynapse-д зураг уншихыг зөвшөөрөхөө больсон байна."
+
 #: apps/mobile/src/features/services/phone-troubles.ts
 msgid "Android does not let tsynapse show notifications."
 msgstr "Android tsynapse-д мэдэгдэл харуулахыг зөвшөөрөөгүй байна."
@@ -3890,6 +3913,10 @@ msgstr "Таны tailnet дэх Android утас, таблетыг эндээс 
 #: apps/mobile/src/features/services/root/root-section.tsx
 msgid "Android refused these, or you turned them off."
 msgstr "Android эдгээрийг зөвшөөрөөгүй эсвэл та хассан."
+
+#: apps/mobile/src/explained/facts.ts
+msgid "Android says when there is a new photo, so waiting needs next to no battery."
+msgstr "Шинэ зураг гарсныг Android хэлдэг тул хүлээхэд цэнэг бараг зарцуулахгүй."
 
 #: apps/mobile/src/features/explorer/troubles.ts
 msgid "Android shows this app the files of the phone only when you allow it to manage all files."
@@ -5921,6 +5948,7 @@ msgstr "Бүрэлдэхүүн хэсгүүд"
 #: apps/mobile/src/features/jobs/job-draft.ts
 #: apps/mobile/src/features/remote/pairing-computer.tsx
 #: apps/mobile/src/features/rules/trigger-fields.tsx
+#: apps/mobile/src/features/services/camera/camera-section.tsx
 #: apps/mobile/src/features/services/screenshots/screenshots-section.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 #: apps/mobile/src/palette/entry-row.web.tsx
@@ -6364,6 +6392,10 @@ msgstr "Саналыг хуулах"
 #: apps/mobile/src/features/remote/command-card.tsx
 msgid "Copy output"
 msgstr "Гаралтыг хуулах"
+
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Copy photos and videos"
+msgstr "Зураг, видео хуулах"
 
 #: apps/mobile/src/features/clipboard/send-tile-row.tsx
 msgid "Copy something, pull them down and press “Send what I copied”."
@@ -8083,6 +8115,10 @@ msgstr "Хаяг оруулна уу."
 msgid "Enter five fields, such as 0 9 * * 1-5."
 msgstr "Таван талбар оруулна уу, жишээ нь 0 9 * * 1-5."
 
+#: apps/mobile/src/features/services/camera/camera-folder-sheet.tsx
+msgid "Enter names with one / between them."
+msgstr "Нэрсийн хооронд нэг / тавьж бичнэ үү."
+
 #: apps/mobile/src/features/remote/pair-sheet.tsx
 msgid "Enter the {digits} digits."
 msgstr "{digits} цифрийг оруулна уу."
@@ -8575,6 +8611,7 @@ msgstr "Энэ дэлгэцэд тааруулах"
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
+#: apps/mobile/src/features/services/camera/camera-folder-sheet.tsx
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
 msgid "Folder"
 msgstr "Фолдер"
@@ -8587,6 +8624,11 @@ msgstr "Фолдер үүсгэлээ"
 #: apps/mobile/src/features/settings/receive-folder.tsx
 msgid "Folder for files"
 msgstr "Файлын фолдер"
+
+#: apps/mobile/src/features/services/camera/camera-folder-sheet.tsx
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Folder on the computer"
+msgstr "Компьютер дээрх фолдер"
 
 #: apps/mobile/src/features/terminals/known-folders.tsx
 msgid "folders"
@@ -8808,6 +8850,10 @@ msgstr "Өөр төхөөрөмжөөс зөвхөн диск рүү, серве
 #: apps/mobile/src/features/files/sent/sent-tab.tsx
 msgid "From here"
 msgstr "Эндээс"
+
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "From now on"
+msgstr "Одооноос хойшхыг"
 
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
 msgid "From the manager, another agent"
@@ -9591,6 +9637,10 @@ msgstr "Индиго"
 msgid "Inside of {roots}"
 msgstr "{roots} дотор"
 
+#: apps/mobile/src/features/services/camera/camera-folder-sheet.tsx
+msgid "Inside the folder for received files. Folders for the year and the month come by themselves."
+msgstr "Хүлээн авсан файлын фолдер дотор. Он, сарын фолдер автоматаар үүснэ."
+
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 msgid "Install and start again"
 msgstr "Суулгаад дахин эхлүүлэх"
@@ -10271,6 +10321,7 @@ msgstr "Хариу нь: {problem}."
 msgid "It says where the repository of the project is."
 msgstr "Төслийн repository хаана байгааг Git-ээс мэддэг."
 
+#: apps/mobile/src/features/services/camera/camera-texts.ts
 #: apps/mobile/src/features/services/screenshots/screenshot-texts.ts
 msgid "It says: {detail}."
 msgstr "Дараах мэдээлэл гарлаа: {detail}."
@@ -13639,6 +13690,10 @@ msgstr "Татаж буй файл алга"
 msgid "Nothing is blocked"
 msgstr "Юу ч блоклоогүй"
 
+#: apps/mobile/src/explained/facts.ts
+msgid "Nothing is deleted on this phone. What you delete here stays on the computer."
+msgstr "Энэ утаснаас юу ч устгахгүй. Эндээс устгасан зураг компьютер дээр үлдэнэ."
+
 #: apps/mobile/src/features/agents/changes/range-text.ts
 msgid "Nothing is different"
 msgstr "Ялгаа алга"
@@ -14293,6 +14348,10 @@ msgstr "Зөвхөн home фолдероос хайсан."
 msgid "Only the newest output is here"
 msgstr "Энд зөвхөн хамгийн сүүлийн гаралт байна"
 
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Only the photos that you selected are copied."
+msgstr "Зөвхөн таны сонгосон зургийг хуулж байна."
+
 #. placeholder {0}: revealHidden(title)
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
 msgid "Only the star keeps \"{0}\". Without it, the hub deletes it."
@@ -14327,6 +14386,10 @@ msgstr "Зөвхөн нээлттэй байгаа нь"
 #: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 msgid "Only what the agent changed since then. Commits stay."
 msgstr "Түүнээс хойш агентын өөрчилсөн зүйл л буцна. Commit-ууд үлдэнэ."
+
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Only while charging"
+msgstr "Зөвхөн цэнэглэж байхад"
 
 #: packages/ui/src/dates/parts/writings.ts
 msgid "Only whole hours, such as 07:00"
@@ -15216,8 +15279,13 @@ msgid "Phones that mirror their notifications to this hub show them here."
 msgstr "Утаснуудаас энэ хаб руу илгээсэн мэдэгдлүүд энд харагдана."
 
 #: apps/mobile/src/features/agents/attachments/attach-button.tsx
+#: apps/mobile/src/features/services/camera/camera-folder.ts
 msgid "Photos"
 msgstr "Зургууд"
+
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "Photos and videos"
+msgstr "Зураг, видео"
 
 #: apps/mobile/src/features/agents/start/use-start-later.ts
 msgid "Pick a computer and a folder"
@@ -16591,6 +16659,7 @@ msgstr "Бямба"
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/later/later-sheet.tsx
 #: apps/mobile/src/features/rules/rule-sheet.tsx
+#: apps/mobile/src/features/services/camera/camera-folder-sheet.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 msgid "Save"
 msgstr "Хадгалах"
@@ -19159,6 +19228,10 @@ msgstr "Компьютер асаалттай"
 msgid "The computer no longer has everything that was replaced."
 msgstr "Сольсон зүйлсийн зарим нь компьютерт байхгүй болсон."
 
+#: apps/mobile/src/explained/facts.ts
+msgid "The computer sorts photos and videos into folders for the year and the month."
+msgstr "Компьютер зураг, видеог он, сарын фолдерт ангилна."
+
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "The computer that reaches {computer} is offline, the live view waits for it"
 msgstr "{computer}-тэй холбогддог компьютер холболтгүй тул шууд харагдац түүнийг хүлээж байна"
@@ -19338,6 +19411,10 @@ msgstr "Энэ асуултад зориулж үүсгэсэн фолдер д�
 msgid "The folder was not created"
 msgstr "Фолдер үүссэнгүй"
 
+#: apps/mobile/src/features/services/camera/camera-folder-sheet.tsx
+msgid "The folder was not saved"
+msgstr "Фолдерыг хадгалж чадсангүй"
+
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 msgid "The folders did not load. Type the full path of one."
 msgstr "Фолдерууд ачаалагдсангүй. Нэгнийх нь бүтэн замыг бичнэ үү."
@@ -19468,7 +19545,6 @@ msgid "The hub does not know whether one of these is a bank."
 msgstr "Эдгээрийн аль нэг нь банк мөн эсэхийг хаб мэдэх боломжгүй."
 
 #: apps/mobile/src/features/connect/login-gate.tsx
-#, fuzzy
 msgid "The hub does not let you in"
 msgstr "Хаб таныг нэвтрүүлэхгүй байна"
 
@@ -19896,6 +19972,10 @@ msgstr "Утас бичлэгийг дуусгасан. Тэр хүртэл та
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "The phone has no apps to show."
 msgstr "Утсанд харуулах апп алга."
+
+#: apps/mobile/src/features/services/camera/camera-texts.ts
+msgid "The phone is not charging."
+msgstr "Утас цэнэглэгдэхгүй байна."
 
 #: apps/mobile/src/features/devices/access-row.tsx
 msgid "The phone itself stays usable"
@@ -20416,6 +20496,10 @@ msgstr "Одоогоор таг алга. Эхлээд утсан дээр То�
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "There is no turn yet"
 msgstr "Одоогоор ээлж алга"
+
+#: apps/mobile/src/features/services/camera/camera-texts.ts
+msgid "There is no Wi-Fi now."
+msgstr "Одоо Wi-Fi алга."
 
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 msgid "There is no worktree in its folders for agents now."
@@ -21300,6 +21384,10 @@ msgstr "Дуусах"
 msgid "To {computer}"
 msgstr "{computer} руу"
 
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "To {computer}, only on Wi-Fi"
+msgstr "{computer} руу, зөвхөн Wi-Fi-аар"
+
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/sending-line.tsx
 #: apps/mobile/src/features/explorer/upload-into-sheet.tsx
@@ -21317,6 +21405,10 @@ msgstr "Сүүлийн 30 хоногт бүх төхөөрөмж рүү"
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 msgid "To copy it there, open {hubUrl}/devices on that computer."
 msgstr "Тэнд хуулахын тулд тэр компьютер дээр {hubUrl}/devices-г нээнэ үү."
+
+#: apps/mobile/src/features/services/camera/camera-section.tsx
+msgid "To copy photos, turn on \"Receive files\" on a computer."
+msgstr "Зураг хуулахын тулд компьютер дээрээ “Файл хүлээн авах”-г асаана уу."
 
 #: apps/mobile/src/features/agents/todos/todo-words.ts
 msgid "To do"
@@ -22396,7 +22488,6 @@ msgid "Use again: {text}"
 msgstr "Дахин ашиглах: {text}"
 
 #: apps/mobile/src/features/connect/login-gate.tsx
-#, fuzzy
 msgid "Use another hub"
 msgstr "Өөр хаб ашиглах"
 
@@ -23477,6 +23568,10 @@ msgstr "Юу хийх ёстой вэ?"
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "What the agent said and did in \"{title}\" is deleted from the hub."
 msgstr "“{title}” дотор агентын хэлсэн, хийсэн бүхэн хабаас устана."
+
+#: apps/mobile/src/explained/facts.ts
+msgid "What the camera takes goes straight to the computer, unchanged. Each photo goes once, also after the switch was off."
+msgstr "Камераар авсан бүхэн компьютер руу шууд, өөрчлөгдөхгүй очно. Унтраагаад дахин асаасан ч зураг бүр ганц удаа очно."
 
 #: apps/mobile/src/features/jobs/jobs-screen.tsx
 msgid "What the hub does by itself"

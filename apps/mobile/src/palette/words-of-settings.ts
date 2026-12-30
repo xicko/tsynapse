@@ -1,6 +1,6 @@
 export const wordsOfThisDevice = [
   'theme light dark color of the app bottom bar order biometric lock permissions',
-  'background services nfc tags wireless adb',
+  'background services nfc tags wireless adb screenshots copy photos videos camera to a computer',
   'connect this computer to the hub receive files folder',
   'wake others control phones through this computer',
   'sleep and shut down from other devices shell on this computer agents sync folders show all files',

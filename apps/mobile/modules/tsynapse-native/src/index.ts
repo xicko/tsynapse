@@ -3,6 +3,7 @@ import type { TsynapseNative } from './types';
 export type * from './aloud';
 export type * from './owner-key';
 export type * from './phone-shells';
+export type * from './to-computers';
 export type * from './types';
 
 export const tsynapseNative: TsynapseNative = {
@@ -22,6 +23,7 @@ export const tsynapseNative: TsynapseNative = {
   documents: null,
   share: null,
   transfers: null,
+  camera: null,
   screenshots: null,
   widgets: null,
   bubbles: null,

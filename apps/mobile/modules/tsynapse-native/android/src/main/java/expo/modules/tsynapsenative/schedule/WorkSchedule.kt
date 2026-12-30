@@ -15,6 +15,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import expo.modules.tsynapsenative.camera.CameraWatch
 import expo.modules.tsynapsenative.explorer.ExplorerWorker
 import expo.modules.tsynapsenative.ring.BlinkWorker
 import expo.modules.tsynapsenative.ring.blinksFor
@@ -23,13 +24,22 @@ import expo.modules.tsynapsenative.update.LEFT_ALONE_MINUTES
 import expo.modules.tsynapsenative.update.UpdatePlans
 import java.util.concurrent.TimeUnit
 
-internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
+internal class WorkSchedule(context: Context) :
+  UpdatePlans,
+  ScreenshotWatch,
+  CameraWatch {
   private val work = WorkManager.getInstance(context)
   private val whenConnected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
   private val whenPicturesChange = Constraints.Builder()
     .addContentUriTrigger(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true)
     .setTriggerContentUpdateDelay(1, TimeUnit.SECONDS)
     .setTriggerContentMaxDelay(10, TimeUnit.SECONDS)
+    .build()
+  private val whenPhotosArrive = Constraints.Builder()
+    .addContentUriTrigger(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true)
+    .addContentUriTrigger(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true)
+    .setTriggerContentUpdateDelay(15, TimeUnit.SECONDS)
+    .setTriggerContentMaxDelay(2, TimeUnit.MINUTES)
     .build()
 
   fun start(connectionService: Boolean) {
@@ -56,6 +66,20 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
   fun workOnFiles() = onceMore(FILES, ExplorerWorker::class.java, Constraints.NONE)
 
   override fun sendScreenshots() = onceMore(SCREENSHOTS, ScreenshotWorker::class.java, whenConnected)
+
+  override fun watchCamera(watching: Boolean) {
+    if (watching) return onceMore(CAMERA_WATCH, CameraWatchWorker::class.java, whenPhotosArrive)
+    work.cancelUniqueWork(CAMERA_WATCH)
+  }
+
+  override fun sendPhotos(onlyCharging: Boolean) {
+    val conditions = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).setRequiresCharging(onlyCharging).build()
+    onceMore(CAMERA, CameraWorker::class.java, conditions)
+  }
+
+  override fun stopSendingPhotos() {
+    work.cancelUniqueWork(CAMERA)
+  }
 
   private fun onceMore(name: String, worker: Class<out ListenableWorker>, constraints: Constraints) {
     val planned = work.getWorkInfosForUniqueWork(name)
@@ -236,6 +260,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val SCREENSHOTS = "screenshots"
     const val FILES = "files"
     const val SCREENSHOT_WATCH = "screenshot-watch"
+    const val CAMERA = "camera"
+    const val CAMERA_WATCH = "camera-watch"
     const val UPDATE = "update"
     const val UPDATE_NOW = "update-now"
     const val UPDATE_LATER = "update-later"

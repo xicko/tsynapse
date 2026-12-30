@@ -7,6 +7,7 @@ import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { PageTitle } from '@/navigation/details/page-title';
 
+import { CameraSection } from './camera/camera-section';
 import { ConnectionSection } from './connection-section';
 import { IphoneMessages } from './iphone-messages';
 import { PermissionSections } from './permission-sections';
@@ -35,6 +36,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           {tsynapseNative.screenshots ? (
             <ScreenshotsSection screenshots={tsynapseNative.screenshots} />
           ) : null}
+          {tsynapseNative.camera ? <CameraSection camera={tsynapseNative.camera} /> : null}
           {tsynapseNative.tailscale ? (
             <TailscaleSection tailscale={tsynapseNative.tailscale} state={state} />
           ) : null}

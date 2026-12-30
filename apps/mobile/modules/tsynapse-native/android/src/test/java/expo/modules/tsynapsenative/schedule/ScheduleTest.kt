@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.schedule
 
+import android.app.Application
 import android.content.Intent
 import android.net.NetworkCapabilities
 import android.provider.DocumentsContract
@@ -9,6 +10,8 @@ import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
+import expo.modules.tsynapsenative.camera.CameraChoice
+import expo.modules.tsynapsenative.camera.PhotoAccess
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.FakeDocuments
 import expo.modules.tsynapsenative.testing.TestHub
@@ -31,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 
 @RunWith(RobolectricTestRunner::class)
 class ScheduleTest {
@@ -81,6 +85,26 @@ class ScheduleTest {
     waitUntil("it watches again") { active("screenshot-watch").singleOrNull()?.let { it.id != watching.id } == true }
     runBlocking { services.screenshots.turnOff() }
     assertTrue(active("screenshot-watch").isEmpty())
+  }
+
+  @Test
+  fun `photos of the camera go only over Wi-Fi, and only while charging when the owner wants that`() {
+    val permissions = PhotoAccess.asksFor.toTypedArray()
+    Shadows.shadowOf(context as Application).grantPermissions(*permissions)
+    services.settings.useHub(hub.url)
+    val choice = CameraChoice(Recipient("computer-1", "attic"), "Photos")
+    assertTrue(runBlocking { services.cameraPhotos.choose(choice.copy(onlyCharging = true)) })
+    val media = listOf(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+    assertEquals(media.toSet(), active("camera-watch").single().constraints.contentUriTriggers.map { it.uri }.toSet())
+    fun conditions() = active("camera").single().constraints.let { it.requiredNetworkType to it.requiresCharging() }
+    assertEquals(NetworkType.UNMETERED to true, conditions())
+    runBlocking { services.cameraPhotos.choose(choice) }
+    assertEquals(NetworkType.UNMETERED to false, conditions())
+    WorkManager.getInstance(context).cancelAllWork()
+    receive(Intent.ACTION_BOOT_COMPLETED)
+    waitUntil("the photos go on after a restart") { active("camera").size == 1 && active("camera-watch").size == 1 }
+    runBlocking { services.cameraPhotos.turnOff() }
+    assertTrue(active("camera").isEmpty() && active("camera-watch").isEmpty())
   }
 
   @Test

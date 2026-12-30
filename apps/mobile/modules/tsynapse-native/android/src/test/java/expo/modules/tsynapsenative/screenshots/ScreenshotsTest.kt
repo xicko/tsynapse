@@ -7,6 +7,8 @@ import expo.modules.tsynapsenative.documents.HeldDocuments
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.TailnetGuard
+import expo.modules.tsynapsenative.shelves.ShelfDelivery
+import expo.modules.tsynapsenative.shelves.ShelfSender
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.testing.DOCUMENTS
@@ -65,11 +67,13 @@ class ScreenshotsTest {
   private val screenshots = Screenshots(
     memory = memory,
     folder = ScreenshotFolder(context.contentResolver, DOCUMENTS),
-    sender = ScreenshotSender(FileApi(guard, Limits(1_000, 2_000, 1_000, 2_000)), documents),
+    delivery = ShelfDelivery(
+      ShelfSender(FileApi(guard, Limits(1_000, 2_000, 1_000, 2_000)), documents),
+      HubLink(HubApi(guard, 2_000), settings),
+      waitsForWifi = { waitsForWifi },
+    ),
     held = held,
-    hub = HubLink(HubApi(guard, 2_000), settings),
     hubUrl = settings::hubUrl,
-    waitsForWifi = { waitsForWifi },
     watch = watch,
   )
   private val tree: Uri = provider.storeTree(listOf("$FOLDER/old.png"), pattern(100))

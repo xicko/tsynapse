@@ -137,7 +137,7 @@ func TestTheWayBackNeverWidensARule(t *testing.T) {
 	blockChannel(t, api, map[string]any{"channelId": "warnings", "withText": "Sampletown"})
 	kept := map[string]any{"platform": "android", "appId": "com.example.weather", "channelId": "daily", "withText": "Hilltown"}
 	coretest.WantStatus(t, api.Put("/unopened-notification-kinds/kept", kept).Code, http.StatusNoContent)
-	limitedDown, limitedUp := migrationOf(t, "20261230000005_notifications_limited_rules.sql")
+	limitedDown, limitedUp := migrationOf(t, "20261230000006_notifications_limited_rules.sql")
 	withTextDown, withTextUp := migrationOf(t, "20261229000013_notifications_with_text.sql")
 	for _, statements := range []string{limitedDown, withTextDown, withTextUp, limitedUp} {
 		h.apply(t, statements)
@@ -173,7 +173,7 @@ func TestAnOlderHubReadsNoLimitedRuleAsAFullOne(t *testing.T) {
 	if got := h.single(t, readByOlder); got != "daily" {
 		t.Fatalf("an older hub blocks %q", got)
 	}
-	down, up := migrationOf(t, "20261230000005_notifications_limited_rules.sql")
+	down, up := migrationOf(t, "20261230000006_notifications_limited_rules.sql")
 	h.apply(t, down)
 	h.apply(t, up)
 	if got := h.single(t, readByOlder); got != "daily" {

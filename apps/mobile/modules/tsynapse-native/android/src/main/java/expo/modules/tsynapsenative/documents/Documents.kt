@@ -5,11 +5,15 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.MediaStore.MediaColumns.DATE_MODIFIED
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.Os
+import androidx.annotation.RequiresApi
 import expo.modules.tsynapsenative.logFailure
 import java.io.File
 import java.io.FileInputStream
@@ -130,14 +134,25 @@ internal class Documents(
   }
 
   private fun descriptorOf(uri: Uri): ParcelFileDescriptor =
-    resolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException("the chosen file is gone")
+    (if (mayBeConverted(uri)) asItWasTaken(uri) else resolver.openFileDescriptor(uri, "r"))
+      ?: throw FileNotFoundException("the chosen file is gone")
+
+  private fun mayBeConverted(uri: Uri): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && uri.authority == MediaStore.AUTHORITY
+
+  @RequiresApi(Build.VERSION_CODES.S)
+  private fun asItWasTaken(uri: Uri): ParcelFileDescriptor? {
+    val options = Bundle().apply { putBoolean(MediaStore.EXTRA_ACCEPT_ORIGINAL_MEDIA_FORMAT, true) }
+    return resolver.openTypedAssetFileDescriptor(uri, "*/*", options)?.parcelFileDescriptor
+  }
 
   private fun read(uri: Uri, row: Cursor) = Document(
     uri = uri,
     name = row.text(OpenableColumns.DISPLAY_NAME)?.ifBlank { null } ?: uri.lastPathSegment.orEmpty().ifBlank { "file" },
     mediaType = row.text(DocumentsContract.Document.COLUMN_MIME_TYPE) ?: resolver.getType(uri),
     size = row.number(OpenableColumns.SIZE)?.takeIf { it > 0 } ?: measure(uri),
-    modifiedAt = row.number(DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.takeIf { it > 0 },
+    modifiedAt = (row.number(DocumentsContract.Document.COLUMN_LAST_MODIFIED) ?: row.number(DATE_MODIFIED)?.let(SECONDS::toMillis))
+      ?.takeIf { it > 0 },
   )
 
   private fun measure(uri: Uri): Long = try {
@@ -158,4 +173,8 @@ internal class Documents(
 
   private fun Cursor.number(column: String): Long? =
     getColumnIndex(column).takeIf { it >= 0 && !isNull(it) }?.let(::getLong)
+
+  companion object {
+    fun ofThePhotos(context: Context) = Documents(context, storedHere = setOf(MediaStore.AUTHORITY))
+  }
 }

@@ -25,7 +25,8 @@ private const val OFFSET = "Upload-Offset"
 private const val TAKEN = "taken"
 private const val CLOSED = "closed"
 private const val GROUP = "body.group"
-private const val SHELF = "body.shelf"
+
+private val shelfPlaces = setOf("body.shelf", "body.shelf.kind")
 
 internal const val RECEIVER = "Upload-Receiver"
 
@@ -60,7 +61,7 @@ internal data class Offer(
   val terms: OfferTerms? = null,
 )
 
-internal data class Shelf(val kind: String, val takenAt: Long)
+internal data class Shelf(val kind: String, val takenAt: Long, val folder: String? = null)
 
 internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
   private val client = clientOfHub(tailnetGuard)
@@ -135,7 +136,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       .put("sizeBytes", transfer.size)
       .put("sha256", sha256)
       .putOpt("group", group)
-      .putOpt("shelf", shelf?.let { JSONObject().put("kind", it.kind).put("takenAt", timestamp(it.takenAt)) })
+      .putOpt("shelf", shelf?.let { JSONObject().put("kind", it.kind).putOpt("folder", it.folder).put("takenAt", timestamp(it.takenAt)) })
     client.ask(Peer(transfer.hubUrl), "upload-introductions") {
       header("Idempotency-Key", key).post(body.toString().toRequestBody(jsonType))
     }.reading {
@@ -261,7 +262,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       offset = response.header(OFFSET)?.toLongOrNull(),
       isAboutTheRequest = places.isNotEmpty(),
       isAboutGroups = GROUP in places,
-      isAboutShelves = SHELF in places,
+      isAboutShelves = places.any(shelfPlaces::contains),
     )
   }
 

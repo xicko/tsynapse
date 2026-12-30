@@ -32,6 +32,7 @@ import { HandOverSheet } from '@/features/agents/hand-over/hand-over-sheet';
 import { LaterSheet } from '@/features/later/later-sheet';
 import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
 import { NoteTextSheet } from '@/features/notes/note-text-sheet';
+import { CameraFolderSheet } from '@/features/services/camera/camera-folder-sheet';
 import { SessionFilterSheet } from '@/features/agents/search/session-filter-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
@@ -92,6 +93,7 @@ export const sheets = {
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-name-sheet': DeviceNameSheet,
+  'camera-folder-sheet': CameraFolderSheet,
   'explained-sheet': ExplainedSheet,
   'entry-name-sheet': EntryNameSheet,
   'entry-sheet': EntrySheet,

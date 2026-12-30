@@ -101,7 +101,7 @@ func TestTheWayBackFromChannelsKeepsEveryNotification(t *testing.T) {
 	))
 	blockChannel(t, api, nil)
 	block(t, api, "text", "sale", "")
-	limitedDown, limitedUp := migrationOf(t, "20261230000005_notifications_limited_rules.sql")
+	limitedDown, limitedUp := migrationOf(t, "20261230000006_notifications_limited_rules.sql")
 	down, up := migrationOf(t, "20261229000004_notifications_channels.sql")
 	h.apply(t, limitedDown)
 	h.apply(t, down)

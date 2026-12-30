@@ -28,6 +28,8 @@ What would lose a file, send it to the wrong place, or open one that nobody chos
 | "Send to" of the Explorer is a shortcut to a program, not a `.cmd` file | Windows runs what follows an `&` in the name of a file as a command |
 | The page of the desktop app reads a dropped file by a number, not by its path | With a path, the app would have to open whole folders to the page |
 | A phone gives the app its folder for screenshots, not access to its photos, also with root | Android has no right that means only screenshots |
+| To copy photos of the camera, the app asks for all photos, and with only some of them it says so | With one folder, as for screenshots, each look would read the names of thousands of files, and photos on a memory card or in a numbered folder would be missing |
+| What was copied is remembered by its SHA-256, and stays remembered when the switch is turned off | Android gives every photo a new number when it builds its list again, and everything would be copied a second time |
 | Screenshots go only to a computer that knows the `shelf`, and never through the hub | An older computer would announce hundreds of them one by one, and the disk of the hub is small |
 | The page of a PDF is in the web view of Expo and locks itself, and that view is never transparent | `react-native-webview` (14.0.1) gives a DOM component its props too late on Android, so it stays empty. A system may stop drawing in a view that nobody can see |
 

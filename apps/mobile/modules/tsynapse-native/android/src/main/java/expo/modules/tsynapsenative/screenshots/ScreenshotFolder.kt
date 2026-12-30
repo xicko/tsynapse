@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
+import expo.modules.tsynapsenative.shelves.Picture
 import java.io.File
 import android.provider.DocumentsContract.Document as Columns
 
@@ -44,24 +45,24 @@ internal class ScreenshotFolder(private val resolver: ContentResolver, private v
     false
   }
 
-  fun read(tree: Uri, since: Long): List<Screenshot> =
+  fun read(tree: Uri, since: Long): List<Picture> =
     resolver.query(childrenOf(tree), columns, null, null, null)?.use { rows ->
       buildList {
         while (rows.moveToNext()) rows.toScreenshot()?.takeIf { it.takenAt >= since }?.let(::add)
       }
     }.orEmpty()
 
-  fun uriOf(tree: Uri, screenshot: Screenshot): Uri =
-    DocumentsContract.buildDocumentUriUsingTree(tree, screenshot.documentId)
+  fun uriOf(tree: Uri, screenshot: Picture): Uri =
+    DocumentsContract.buildDocumentUriUsingTree(tree, screenshot.id)
 
   private fun childrenOf(tree: Uri): Uri =
     DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
-  private fun Cursor.toScreenshot(): Screenshot? {
+  private fun Cursor.toScreenshot(): Picture? {
     val name = getString(1) ?: return null
     val isPicture = getString(2)?.startsWith("image/") == true
     val isUnfinished = name.startsWith('.')
     if (!isPicture || isUnfinished || getLong(3) == 0L) return null
-    return Screenshot(getString(0), name, size = getLong(3), takenAt = getLong(4))
+    return Picture(getString(0), name, size = getLong(3), takenAt = getLong(4))
   }
 }

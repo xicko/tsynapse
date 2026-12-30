@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 11
+private const val VERSION = 12
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -102,6 +102,21 @@ private const val SENT_SCREENSHOTS = """
   )
 """
 
+private val sentPhotos = listOf(
+  """
+  CREATE TABLE IF NOT EXISTS sent_photos (
+    computer_id TEXT NOT NULL,
+    media_id TEXT NOT NULL,
+    taken_at INTEGER NOT NULL,
+    size INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    sent_at INTEGER NOT NULL,
+    PRIMARY KEY (computer_id, media_id, taken_at, size)
+  )
+  """,
+  "CREATE INDEX IF NOT EXISTS sent_photos_content ON sent_photos (computer_id, sha256)",
+)
+
 private const val KEPT_MESSAGES = """
   CREATE TABLE kept_messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -134,6 +149,7 @@ internal class ServiceDatabase(private val context: Context) :
     createQueue(database)
     createTransfers(database)
     database.execSQL(SENT_SCREENSHOTS.trimIndent())
+    createSentPhotos(database)
     createKeptMessages(database)
   }
 
@@ -156,6 +172,7 @@ internal class ServiceDatabase(private val context: Context) :
     if (oldVersion in 3..8) sinceVersionNine.forEach(database::execSQL)
     if (oldVersion < 10) database.emptyQueueThatWaitedForTheHub(System.currentTimeMillis())
     if (oldVersion in 5..10) database.execSQL(ENDING_SINCE_VERSION_ELEVEN)
+    if (oldVersion < 12) createSentPhotos(database)
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -207,6 +224,8 @@ internal class ServiceDatabase(private val context: Context) :
     database.execSQL("DROP TABLE IF EXISTS transfers")
     database.execSQL(TRANSFERS.trimIndent())
   }
+
+  private fun createSentPhotos(database: SQLiteDatabase) = sentPhotos.forEach { database.execSQL(it.trimIndent()) }
 
   private fun createKeptMessages(database: SQLiteDatabase) {
     database.execSQL("DROP TABLE IF EXISTS kept_messages")

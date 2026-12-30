@@ -22,6 +22,13 @@ export const explained = {
     t`More than 100 MB waits for Wi-Fi, unless you allow mobile data for it. A hotspot counts as mobile data.`,
     t`Screenshots go to the folder Screenshots on the computer. Deleting one here keeps it there.`,
   ],
+  camera: [
+    t`What the camera takes goes straight to the computer, unchanged. Each photo goes once, also after the switch was off.`,
+    t`The computer sorts photos and videos into folders for the year and the month.`,
+    t`A hotspot counts as mobile data, so they wait for Wi-Fi.`,
+    t`Nothing is deleted on this phone. What you delete here stays on the computer.`,
+    t`Android says when there is a new photo, so waiting needs next to no battery.`,
+  ],
   adb: [
     t`It needs root, USB debugging and Tailscale.`,
     t`The port opens only for the address of this phone on your tailnet.`,
