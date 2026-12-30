@@ -3,6 +3,7 @@
 package explorer
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"math/rand/v2"
@@ -161,7 +162,7 @@ func TestAFolderIsNotOpenBecauseNobodyAnswers(t *testing.T) {
 		}
 	}
 	far = remote{Session: deaf{hears: settingsOfOurs[0]}}
-	if err := far.refuseOwn("/home/ada"); err != errOwnFolder {
+	if err := far.refuseOwn("/home/ada"); !errors.Is(err, errOwnFolder) {
 		t.Errorf("a folder with the settings: %v", err)
 	}
 }
