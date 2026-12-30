@@ -52,6 +52,7 @@ type target struct {
 	guessed    bool
 	pairs      bool
 	isOff      bool
+	mayBeOn    bool
 	online     bool
 	near       bool
 	asksNobody bool
@@ -80,6 +81,7 @@ func targetOf(device core.Device) (target, bool) {
 		guessed:  device.ADBGuessed,
 		pairs:    device.ADBPairs,
 		isOff:    device.DebuggingIsOff,
+		mayBeOn:  device.DebuggingMayBeOn,
 		online:   device.Online,
 	}, reachable
 }
@@ -97,7 +99,7 @@ func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
 		return found.through(at), nil
 	}
 	if !reachable && found.isOff {
-		return target{}, errDebuggingOff(debuggingOffDetail)
+		return target{}, errDebuggingOff(found.debuggingDetail())
 	}
 	if !reachable {
 		return target{}, core.Problem(http.StatusConflict, noPort, noPortDetail)

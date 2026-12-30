@@ -148,7 +148,7 @@ class TsynapseNativeModule : Module() {
 
   private fun pairWithComputer(nodeId: String, name: String): String {
     if (!Channels.isShown(context, Channels.DEVICES)) return "no-notifications"
-    PairingService.start(context, nodeId, name, screens.hasDeveloperOptions)
+    PairingService.start(context, nodeId, name, screens.lacksDeveloperOptions)
     return if (screens.openWirelessDebugging()) "started" else "no-settings"
   }
 

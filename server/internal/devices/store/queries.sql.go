@@ -277,7 +277,7 @@ func (q *Queries) ForgetTypedADBPort(ctx context.Context, arg ForgetTypedADBPort
 }
 
 const getCarriedDevice = `-- name: GetCarriedDevice :one
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, devices.lock_asked_at, devices.lock_asked_by, devices.lock_answered_at, devices.app_is_locked, devices.wireless_debugging_is_off, device_presence.device_id, device_presence.state, device_presence.since, device_presence.is_carried, device_presence.is_chosen
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, devices.lock_asked_at, devices.lock_asked_by, devices.lock_answered_at, devices.app_is_locked, devices.wireless_debugging_is_off, devices.wireless_debugging_may_be_on, device_presence.device_id, device_presence.state, device_presence.since, device_presence.is_carried, device_presence.is_chosen
 FROM device_presence
 JOIN devices ON devices.id = device_presence.device_id
 WHERE device_presence.is_carried AND devices.removed_at IS NULL
@@ -317,6 +317,7 @@ func (q *Queries) GetCarriedDevice(ctx context.Context) (GetCarriedDeviceRow, er
 		&i.Device.LockAnsweredAt,
 		&i.Device.AppIsLocked,
 		&i.Device.WirelessDebuggingIsOff,
+		&i.Device.WirelessDebuggingMayBeOn,
 		&i.DevicePresence.DeviceID,
 		&i.DevicePresence.State,
 		&i.DevicePresence.Since,
@@ -327,7 +328,7 @@ func (q *Queries) GetCarriedDevice(ctx context.Context) (GetCarriedDeviceRow, er
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, devices.lock_asked_at, devices.lock_asked_by, devices.lock_answered_at, devices.app_is_locked, devices.wireless_debugging_is_off,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, devices.lock_asked_at, devices.lock_asked_by, devices.lock_answered_at, devices.app_is_locked, devices.wireless_debugging_is_off, devices.wireless_debugging_may_be_on,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -453,6 +454,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.Device.LockAnsweredAt,
 		&i.Device.AppIsLocked,
 		&i.Device.WirelessDebuggingIsOff,
+		&i.Device.WirelessDebuggingMayBeOn,
 		&i.BatterySyncEnabled,
 		&i.AlertsEnabled,
 		&i.MacAddress,
@@ -800,7 +802,7 @@ func (q *Queries) ListCharacters(ctx context.Context) ([]ListCharactersRow, erro
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, devices.lock_asked_at, devices.lock_asked_by, devices.lock_answered_at, devices.app_is_locked, devices.wireless_debugging_is_off,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, devices.uses_hub, devices.access_taken_at, devices.access_taken_by, devices.lock_asked_at, devices.lock_asked_by, devices.lock_answered_at, devices.app_is_locked, devices.wireless_debugging_is_off, devices.wireless_debugging_may_be_on,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -933,6 +935,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.Device.LockAnsweredAt,
 			&i.Device.AppIsLocked,
 			&i.Device.WirelessDebuggingIsOff,
+			&i.Device.WirelessDebuggingMayBeOn,
 			&i.BatterySyncEnabled,
 			&i.AlertsEnabled,
 			&i.MacAddress,
@@ -1068,7 +1071,7 @@ func (q *Queries) ListKeptPlaces(ctx context.Context) ([]Place, error) {
 }
 
 const listKnownDevices = `-- name: ListKnownDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, uses_hub, access_taken_at, access_taken_by, lock_asked_at, lock_asked_by, lock_answered_at, app_is_locked, wireless_debugging_is_off FROM devices WHERE removed_at IS NULL ORDER BY name, id
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, uses_hub, access_taken_at, access_taken_by, lock_asked_at, lock_asked_by, lock_answered_at, app_is_locked, wireless_debugging_is_off, wireless_debugging_may_be_on FROM devices WHERE removed_at IS NULL ORDER BY name, id
 `
 
 func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
@@ -1106,6 +1109,7 @@ func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
 			&i.LockAnsweredAt,
 			&i.AppIsLocked,
 			&i.WirelessDebuggingIsOff,
+			&i.WirelessDebuggingMayBeOn,
 		); err != nil {
 			return nil, err
 		}
@@ -1270,7 +1274,7 @@ func (q *Queries) ListPresence(ctx context.Context) ([]DevicePresence, error) {
 }
 
 const listSyncedDevices = `-- name: ListSyncedDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, uses_hub, access_taken_at, access_taken_by, lock_asked_at, lock_asked_by, lock_answered_at, app_is_locked, wireless_debugging_is_off FROM devices WHERE removed_at IS NULL
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks, uses_hub, access_taken_at, access_taken_by, lock_asked_at, lock_asked_by, lock_answered_at, app_is_locked, wireless_debugging_is_off, wireless_debugging_may_be_on FROM devices WHERE removed_at IS NULL
 `
 
 func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
@@ -1308,6 +1312,7 @@ func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
 			&i.LockAnsweredAt,
 			&i.AppIsLocked,
 			&i.WirelessDebuggingIsOff,
+			&i.WirelessDebuggingMayBeOn,
 		); err != nil {
 			return nil, err
 		}
@@ -1487,20 +1492,24 @@ func (q *Queries) MarkWakeSure(ctx context.Context, arg MarkWakeSureParams) erro
 
 const noteWirelessDebugging = `-- name: NoteWirelessDebugging :execrows
 WITH noted AS (
-    SELECT $2::boolean AND EXISTS (SELECT 1 FROM device_adb_grants WHERE device_id = $1) AS is_off
+    SELECT $3::boolean AND EXISTS (SELECT 1 FROM device_adb_grants WHERE device_id = $2) AS is_off
 )
-UPDATE devices SET wireless_debugging_is_off = noted.is_off
+UPDATE devices SET wireless_debugging_is_off = noted.is_off,
+    wireless_debugging_may_be_on = noted.is_off AND $1::boolean
 FROM noted
-WHERE devices.id = $1 AND devices.wireless_debugging_is_off <> noted.is_off
+WHERE devices.id = $2
+    AND (devices.wireless_debugging_is_off, devices.wireless_debugging_may_be_on)
+        IS DISTINCT FROM (noted.is_off, noted.is_off AND $1::boolean)
 `
 
 type NoteWirelessDebuggingParams struct {
-	ID    string
-	IsOff bool
+	MayBeOn bool
+	ID      string
+	IsOff   bool
 }
 
 func (q *Queries) NoteWirelessDebugging(ctx context.Context, arg NoteWirelessDebuggingParams) (int64, error) {
-	result, err := q.db.Exec(ctx, noteWirelessDebugging, arg.ID, arg.IsOff)
+	result, err := q.db.Exec(ctx, noteWirelessDebugging, arg.MayBeOn, arg.ID, arg.IsOff)
 	if err != nil {
 		return 0, err
 	}

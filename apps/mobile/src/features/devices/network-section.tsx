@@ -5,7 +5,14 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { fullTime } from '@/time/format-time';
 
-import { adbAddress, isAndroid, isComputer, mainAddress, tailnetNameOf } from './device-facts';
+import {
+  adbAddress,
+  debuggingProblem,
+  isAndroid,
+  isComputer,
+  mainAddress,
+  tailnetNameOf,
+} from './device-facts';
 import { besideOf, placeName, wayTo } from './device-place';
 import { useDevices } from './devices-queries';
 import { FactRow, FactSection } from './fact-section';
@@ -72,9 +79,6 @@ function MacAddress({ device }: DeviceProps) {
   );
 }
 
-const adbState = ({ wirelessDebuggingIsOff }: Device) =>
-  wirelessDebuggingIsOff ? t`Wireless debugging is off` : t`Not set`;
-
 export function NetworkSection({ device, now }: NetworkProps) {
   const address = mainAddress(device);
   const way = wayTo(device);
@@ -89,7 +93,7 @@ export function NetworkSection({ device, now }: NetworkProps) {
           canCopy={adbAddress(device) !== undefined}
           label="ADB"
           icon="adb"
-          value={adbAddress(device) ?? adbState(device)}
+          value={adbAddress(device) ?? debuggingProblem(device) ?? t`Not set`}
         />
       ) : null}
       {isComputer(device) && !device.hostsHub ? <MacAddress device={device} /> : null}

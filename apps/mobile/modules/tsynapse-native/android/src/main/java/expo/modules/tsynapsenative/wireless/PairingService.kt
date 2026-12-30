@@ -42,7 +42,7 @@ internal class PairingService : Service() {
     if (pairing?.isSending == true) notice.tellTheEnd(PairingEnd.UNKNOWN)
     work?.cancel()
     pairing = null
-    notice = PairingNotice(this, intent.getStringExtra(NAME).orEmpty(), intent.getBooleanExtra(HAS_OPTIONS, true))
+    notice = PairingNotice(this, intent.getStringExtra(NAME).orEmpty(), intent.getBooleanExtra(LACKS_OPTIONS, false))
     startInFront()
     val nodeId = intent.getStringExtra(NODE_ID) ?: return stopSelf()
     work = scope.launch {
@@ -96,14 +96,14 @@ internal class PairingService : Service() {
 
     private const val NODE_ID = "nodeId"
     private const val NAME = "name"
-    private const val HAS_OPTIONS = "hasDeveloperOptions"
+    private const val LACKS_OPTIONS = "lacksDeveloperOptions"
 
-    fun start(context: Context, nodeId: String, name: String, hasDeveloperOptions: Boolean) {
+    fun start(context: Context, nodeId: String, name: String, lacksDeveloperOptions: Boolean) {
       val intent = Intent(context, PairingService::class.java)
         .setAction(START)
         .putExtra(NODE_ID, nodeId)
         .putExtra(NAME, name)
-        .putExtra(HAS_OPTIONS, hasDeveloperOptions)
+        .putExtra(LACKS_OPTIONS, lacksDeveloperOptions)
       ContextCompat.startForegroundService(context, intent)
     }
   }

@@ -71,6 +71,37 @@ func TestAPhoneSaysThatWirelessDebuggingWentOff(t *testing.T) {
 	b.wantDebuggingOff(false)
 }
 
+func TestAPhoneThatHidesTheSwitchSaysSo(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, phone())
+	b.allowComputer()
+	wantMayBeOn := func(want bool) {
+		t.Helper()
+		found, err := b.service.Find(t.Context(), phoneID)
+		if shown := b.device(phoneID).DebuggingMayBeOn; err != nil || found.DebuggingMayBeOn != want || shown != want {
+			t.Fatalf("it may be on = %t, shown %t, %v, want %t", found.DebuggingMayBeOn, shown, err, want)
+		}
+	}
+	unsure := map[string]any{"port": 0, "wirelessDebuggingIsOff": true, "wirelessDebuggingMayBeOn": true}
+	b.phoneReports(http.StatusNoContent, unsure)
+	b.wantDebuggingOff(true)
+	wantMayBeOn(true)
+	b.wantEvents(updated(phoneID))
+	b.phoneReports(http.StatusNoContent, unsure)
+	b.wantEvents()
+
+	b.phoneReports(http.StatusNoContent, map[string]any{"port": 0, "wirelessDebuggingIsOff": true})
+	wantMayBeOn(false)
+	b.wantEvents(updated(phoneID))
+	if withdrawn := b.Push.Withdrawn(); len(withdrawn) > 0 {
+		t.Fatalf("the message went away while it is off: %v", withdrawn)
+	}
+	b.phoneReports(http.StatusNoContent, unsure)
+	b.phoneReports(http.StatusNoContent, map[string]any{"port": 41237, "wirelessDebugging": true})
+	b.wantDebuggingOff(false)
+	wantMayBeOn(false)
+}
+
 func TestAPhoneIsAskedToTurnWirelessDebuggingOn(t *testing.T) {
 	t.Parallel()
 	b, apps := newAccessBench(t)

@@ -6,16 +6,28 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import expo.modules.tsynapsenative.SwitchState
+import expo.modules.tsynapsenative.debuggingSetting
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
 
-internal class DebuggingSwitch(context: Context) {
+internal class DebuggingSwitch(
+  context: Context,
+  private val sdk: Int = Build.VERSION.SDK_INT,
+  private val adbIsStopped: () -> Boolean,
+) {
   private val resolver = context.contentResolver
   private val isFollowed = AtomicBoolean()
 
-  val isOn: Boolean get() = read() == true
-  val isOff: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && read() == false
+  val state: SwitchState?
+    get() {
+      if (sdk < Build.VERSION_CODES.R) return null
+      val read = debuggingSetting(resolver, WIRELESS_DEBUGGING, sdk)
+      return if (read == SwitchState.UNKNOWN && adbIsStopped()) SwitchState.OFF else read
+    }
+
+  val mayBeOn: Boolean get() = state.let { it == SwitchState.ON || it == SwitchState.UNKNOWN }
 
   fun follow(moved: () -> Unit) {
     if (isFollowed.getAndSet(true)) return
@@ -23,11 +35,5 @@ internal class DebuggingSwitch(context: Context) {
       override fun onChange(selfChange: Boolean) = moved()
     }
     resolver.registerContentObserver(Settings.Global.getUriFor(WIRELESS_DEBUGGING), false, observer)
-  }
-
-  private fun read(): Boolean? = try {
-    Settings.Global.getInt(resolver, WIRELESS_DEBUGGING, 0) == 1
-  } catch (_: SecurityException) {
-    null
   }
 }

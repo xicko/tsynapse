@@ -23459,10 +23459,13 @@ msgstr "Утасгүй ADB"
 msgid "Wireless debugging"
 msgstr "Wireless debugging"
 
-#: apps/mobile/src/features/devices/network-section.tsx
-#: apps/mobile/src/features/remote/phone-choices.ts
+#: apps/mobile/src/features/devices/device-facts.ts
 msgid "Wireless debugging is off"
 msgstr "Wireless debugging унтраалттай"
+
+#: apps/mobile/src/features/devices/device-facts.ts
+msgid "Wireless debugging seems to be off"
+msgstr "Wireless debugging унтраалттай бололтой"
 
 #: apps/mobile/src/features/agents/queue/queued-messages.tsx
 #: apps/mobile/src/features/agents/sessions/waiting-list.tsx

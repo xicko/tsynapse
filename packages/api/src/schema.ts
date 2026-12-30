@@ -8788,6 +8788,8 @@ export interface components {
       readonly wakeReadiness?: components['schemas']['WakeReadiness'];
       /** @description True for a phone that a computer may control, but not now, because Wireless debugging went off there */
       readonly wirelessDebuggingIsOff?: boolean;
+      /** @description With wirelessDebuggingIsOff: the phone cannot tell for certain, because Android 17 hides the switch. Then it is off, or it has a port that the phone did not find */
+      readonly wirelessDebuggingMayBeOn?: boolean;
     };
     readonly DeviceApp: {
       /** @description Known when the app sent a notification to this hub before */
@@ -11299,6 +11301,8 @@ export interface components {
       readonly wirelessDebugging?: boolean;
       /** @description True when Wireless debugging is off and the phone has no other way to open ADB */
       readonly wirelessDebuggingIsOff?: boolean;
+      /** @description With wirelessDebuggingIsOff: Android hides the switch from the app, and no port was found */
+      readonly wirelessDebuggingMayBeOn?: boolean;
     };
     readonly ReportDeliveryInputBody: {
       /** @description Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file */

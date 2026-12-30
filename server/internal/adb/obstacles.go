@@ -132,9 +132,16 @@ func containsAny(text string, words []string) bool {
 
 func (t target) onlyNeedsTheSwitch() bool { return t.isOff && t.mayNeedPairing() }
 
+func (t target) debuggingDetail() string {
+	if t.mayBeOn {
+		return debuggingMovedDetail
+	}
+	return debuggingOffDetail
+}
+
 func errSilentOn(phone target) error {
 	if phone.onlyNeedsTheSwitch() {
-		return errDebuggingOff(debuggingOffDetail)
+		return errDebuggingOff(phone.debuggingDetail())
 	}
 	return errSilent()
 }
@@ -142,7 +149,7 @@ func errSilentOn(phone target) error {
 func errRefused(phone target) error {
 	switch {
 	case phone.onlyNeedsTheSwitch():
-		return errDebuggingOff(debuggingOffDetail)
+		return errDebuggingOff(phone.debuggingDetail())
 	case phone.pairs:
 		return errDebuggingOff(debuggingMovedDetail)
 	default:

@@ -17,7 +17,7 @@ private const val VOICE_SETTINGS = "com.android.settings.TTS_SETTINGS"
 internal fun wirelessDebuggingSettings(): Intent =
   Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(SHOWN_SETTING, WIRELESS_DEBUGGING)
 
-internal class SystemScreens(private val context: Context) {
+internal class SystemScreens(private val context: Context, private val sdk: Int = Build.VERSION.SDK_INT) {
   private val thisApp = Uri.fromParts("package", context.packageName, null)
 
   fun openAppInfo(): Boolean = openFirst(appInfo())
@@ -54,11 +54,11 @@ internal class SystemScreens(private val context: Context) {
     Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
   )
 
-  val hasDeveloperOptions: Boolean
-    get() = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
+  val lacksDeveloperOptions: Boolean
+    get() = debuggingSetting(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, sdk) == SwitchState.OFF
 
   fun openDeveloperOptions(): Boolean {
-    val leadsToBuildNumber = !hasDeveloperOptions
+    val leadsToBuildNumber = lacksDeveloperOptions
     val isOpen = openForDevelopers(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
     if (isOpen && leadsToBuildNumber) sayWhereTheyAre()
     return isOpen
@@ -97,7 +97,7 @@ internal class SystemScreens(private val context: Context) {
 
   private fun openForDevelopers(page: Intent): Boolean {
     val aboutThePhone = Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
-    return if (hasDeveloperOptions) openFirst(page, aboutThePhone) else openFirst(aboutThePhone, page)
+    return if (lacksDeveloperOptions) openFirst(aboutThePhone, page) else openFirst(page, aboutThePhone)
   }
 
   private fun openFirst(vararg screens: Intent): Boolean = screens.any { screen ->

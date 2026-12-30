@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.wireless
 
+import expo.modules.tsynapsenative.SwitchState
 import expo.modules.tsynapsenative.hub.HubAnswer
 import expo.modules.tsynapsenative.hub.PROBLEM
 import expo.modules.tsynapsenative.hub.TailnetGuard
@@ -23,12 +24,13 @@ internal class AdbPortCall(tailnetGuard: TailnetGuard, limitMillis: Long = 10_00
     .callTimeout(limitMillis, TimeUnit.MILLISECONDS)
     .build()
 
-  suspend fun report(hubUrl: String, deviceId: String, open: OpenAdb?, isOff: Boolean = false): HubAnswer {
+  suspend fun report(hubUrl: String, deviceId: String, open: OpenAdb?, needs: SwitchState? = null): HubAnswer {
     val address = addressOnHub(hubUrl, listOf("devices", deviceId, "adb-port")) ?: return HubAnswer.Unreachable
     val body = JSONObject()
       .put("port", open?.port ?: 0)
       .put("wirelessDebugging", open?.wirelessDebugging == true)
-    if (isOff) body.put("wirelessDebuggingIsOff", true)
+    if (needs != null) body.put("wirelessDebuggingIsOff", true)
+    if (needs == SwitchState.UNKNOWN) body.put("wirelessDebuggingMayBeOn", true)
     val request = Request.Builder().url(address).put(body.toString().toRequestBody(jsonType)).build()
     return withContext(Dispatchers.IO) {
       try {

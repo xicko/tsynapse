@@ -92,6 +92,18 @@ class SystemScreensTest {
   }
 
   @Test
+  fun `from Android 17 on it opens the page itself, because Android hides whether there are developer options`() {
+    setDeveloperOptions(0)
+    val onAndroid17 = SystemScreens(context, sdk = 37)
+    assertFalse(onAndroid17.lacksDeveloperOptions)
+    assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, onAndroid17::openWirelessDebugging)
+    assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, onAndroid17::openDeveloperOptions)
+    shadowOf(Looper.getMainLooper()).idle()
+    assertNull(ShadowToast.getTextOfLatestToast())
+    assertTrue(SystemScreens(context, sdk = 36).lacksDeveloperOptions)
+  }
+
+  @Test
   fun `without developer options it opens the page with the build number, because Android closes the other one`() {
     setDeveloperOptions(0)
     assertOpens(Settings.ACTION_DEVICE_INFO_SETTINGS, screens::openWirelessDebugging)

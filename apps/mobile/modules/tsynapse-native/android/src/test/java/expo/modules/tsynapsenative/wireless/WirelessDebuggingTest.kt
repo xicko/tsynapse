@@ -14,7 +14,7 @@ import java.net.InetAddress
 class WirelessDebuggingTest {
   private val own = InetAddress.getByName("192.0.2.10")
   private val other = InetAddress.getByName("192.0.2.11")
-  private var isOn = true
+  private var mayBeOn = true
   private var access = PortAccess.EVERYWHERE
 
   private fun announcing(vararg found: AnnouncedAdb): Flow<AnnouncedAdb> = flow {
@@ -23,7 +23,7 @@ class WirelessDebuggingTest {
   }
 
   private suspend fun portOf(announced: Flow<AnnouncedAdb>) =
-    WirelessDebugging({ isOn }, announced, { setOf(own) }, { access }).port()
+    WirelessDebugging({ mayBeOn }, announced, { setOf(own) }, { access }).port()
 
   @Test
   fun `finds the port of this phone among others`() = runTest {
@@ -55,7 +55,7 @@ class WirelessDebuggingTest {
 
   @Test
   fun `does not look while wireless debugging is off`() = runTest {
-    isOn = false
+    mayBeOn = false
     assertNull(portOf(flow { error("nobody should look") }))
   }
 

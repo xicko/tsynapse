@@ -83,6 +83,16 @@ export const takesControl = (
   device: WithAdb & Pick<Device, 'addresses' | 'wirelessDebuggingIsOff'>,
 ): boolean => adbAddress(device) !== undefined || device.wirelessDebuggingIsOff === true;
 
+export function debuggingProblem({
+  wirelessDebuggingIsOff,
+  wirelessDebuggingMayBeOn,
+}: Pick<Device, 'wirelessDebuggingIsOff' | 'wirelessDebuggingMayBeOn'>): string | undefined {
+  if (!wirelessDebuggingIsOff) return undefined;
+  return wirelessDebuggingMayBeOn
+    ? t`Wireless debugging seems to be off`
+    : t`Wireless debugging is off`;
+}
+
 export function adbPortDetail(
   device: WithAdb & Pick<Device, 'addresses'>,
   now: number,

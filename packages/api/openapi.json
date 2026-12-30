@@ -8185,6 +8185,10 @@
           "wirelessDebuggingIsOff": {
             "description": "True for a phone that a computer may control, but not now, because Wireless debugging went off there",
             "type": "boolean"
+          },
+          "wirelessDebuggingMayBeOn": {
+            "description": "With wirelessDebuggingIsOff: the phone cannot tell for certain, because Android 17 hides the switch. Then it is off, or it has a port that the phone did not find",
+            "type": "boolean"
           }
         },
         "required": [
@@ -14591,6 +14595,10 @@
           },
           "wirelessDebuggingIsOff": {
             "description": "True when Wireless debugging is off and the phone has no other way to open ADB",
+            "type": "boolean"
+          },
+          "wirelessDebuggingMayBeOn": {
+            "description": "With wirelessDebuggingIsOff: Android hides the switch from the app, and no port was found",
             "type": "boolean"
           }
         },

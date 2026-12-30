@@ -27,7 +27,7 @@ internal fun typedCode(intent: Intent): String? =
 internal class PairingNotice(
   private val context: Context,
   private val computer: String,
-  private val hasDeveloperOptions: Boolean,
+  private val lacksDeveloperOptions: Boolean,
 ) {
   fun of(step: PairingStep): Notification = when (step) {
     PairingStep.Looking -> build(about(R.string.tsynapse_pair_looking_title), whereTheCodeIs()) {
@@ -75,7 +75,7 @@ internal class PairingNotice(
 
   private fun whereTheCodeIs(): String {
     val pairWithCode = wordOfThePhone(context, R.string.tsynapse_setting_pair_with_code)
-    if (hasDeveloperOptions) return context.getString(R.string.tsynapse_pair_looking_text, pairWithCode)
+    if (!lacksDeveloperOptions) return context.getString(R.string.tsynapse_pair_looking_text, pairWithCode)
     val buildNumber = wordOfThePhone(context, R.string.tsynapse_setting_build_number)
     return context.getString(R.string.tsynapse_pair_build_number, pairWithCode, buildNumber)
   }

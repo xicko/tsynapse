@@ -177,8 +177,8 @@ internal class Services(
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
   private val announcements = AdbAnnouncements(context)
-  private val debuggingSwitch = DebuggingSwitch(context)
-  private val wirelessDebugging = WirelessDebugging(debuggingSwitch::isOn, announcements.follow(AdbService.CONNECT))
+  private val debuggingSwitch = DebuggingSwitch(context) { adbPort.debuggingIsOff() }
+  private val wirelessDebugging = WirelessDebugging(debuggingSwitch::mayBeOn, announcements.follow(AdbService.CONNECT))
 
   private val phoneSetup = PhoneSetup(
     context = context,
@@ -235,8 +235,8 @@ internal class Services(
     call = AdbPortCall(tailnetGuard),
     look = adbPort::look,
     wirelessDebuggingPort = wirelessDebugging::port,
-    onlyNeedsTheSwitch = { debuggingSwitch.isOff && !root.isOn },
-    wirelessDebuggingIsOn = debuggingSwitch::isOn,
+    wirelessDebugging = debuggingSwitch::state,
+    opensItself = root::isOn,
   )
   private val reader = NotificationReader(context.packageManager, offers = settings::takesAnswersFromElsewhere)
   val mirror = NotificationMirror(

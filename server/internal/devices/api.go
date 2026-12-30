@@ -59,14 +59,15 @@ type Device struct {
 	Battery      *Battery     `json:"battery,omitempty"`
 	Config       DeviceConfig `json:"config"`
 
-	Facts          *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
-	FoundADBPort   *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
-	DebuggingIsOff bool          `json:"wirelessDebuggingIsOff,omitempty" doc:"True for a phone that a computer may control, but not now, because Wireless debugging went off there"`
-	LastWake       *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
-	HostsHub       bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off"`
-	Power          *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on"`
-	PowerChange    *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
-	NetworkCards   []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
+	Facts            *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
+	FoundADBPort     *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
+	DebuggingIsOff   bool          `json:"wirelessDebuggingIsOff,omitempty" doc:"True for a phone that a computer may control, but not now, because Wireless debugging went off there"`
+	DebuggingMayBeOn bool          `json:"wirelessDebuggingMayBeOn,omitempty" doc:"With wirelessDebuggingIsOff: the phone cannot tell for certain, because Android 17 hides the switch. Then it is off, or it has a port that the phone did not find"`
+	LastWake         *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
+	HostsHub         bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off"`
+	Power            *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on"`
+	PowerChange      *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
+	NetworkCards     []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 
 	Place            *Place         `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
 	Connection       *Connection    `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
@@ -124,6 +125,7 @@ type ReportADBPortInput struct {
 		Port              int32 `json:"port" minimum:"0" maximum:"65535" doc:"Zero when ADB is closed"`
 		WirelessDebugging bool  `json:"wirelessDebugging,omitempty" doc:"True for the port of Android's Wireless debugging"`
 		IsOff             bool  `json:"wirelessDebuggingIsOff,omitempty" doc:"True when Wireless debugging is off and the phone has no other way to open ADB"`
+		MayBeOn           bool  `json:"wirelessDebuggingMayBeOn,omitempty" doc:"With wirelessDebuggingIsOff: Android hides the switch from the app, and no port was found"`
 	}
 }
 

@@ -29,7 +29,7 @@ class LanguageTest {
     Configuration().apply { setLocales(LocaleList.forLanguageTags("mn")) },
   )
 
-  private fun howToPair() = PairingNotice(inMongolian, "Desk", hasDeveloperOptions = true).of(PairingStep.Looking)
+  private fun howToPair() = PairingNotice(inMongolian, "Desk", lacksDeveloperOptions = false).of(PairingStep.Looking)
     .extras.getCharSequence("android.text").toString()
 
   private val languagesBefore = LocaleList.getDefault()

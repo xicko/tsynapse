@@ -120,25 +120,26 @@ type Allowances interface {
 }
 
 type Device struct {
-	ID             string
-	Name           string
-	OwnName        string
-	Hostname       string
-	OS             string
-	Address        netip.Addr
-	PlaceAddress   netip.Addr
-	Online         bool
-	BatterySync    bool
-	BatteryAt      time.Time
-	AlertsEnabled  bool
-	ADBPort        int
-	ADBGuessed     bool
-	ADBPairs       bool
-	DebuggingIsOff bool
-	AppVersion     string
-	HeardAt        time.Time
-	UsesHub        bool
-	ReceivesFiles  bool
+	ID               string
+	Name             string
+	OwnName          string
+	Hostname         string
+	OS               string
+	Address          netip.Addr
+	PlaceAddress     netip.Addr
+	Online           bool
+	BatterySync      bool
+	BatteryAt        time.Time
+	AlertsEnabled    bool
+	ADBPort          int
+	ADBGuessed       bool
+	ADBPairs         bool
+	DebuggingIsOff   bool
+	DebuggingMayBeOn bool
+	AppVersion       string
+	HeardAt          time.Time
+	UsesHub          bool
+	ReceivesFiles    bool
 
 	ReceivesCopies  bool
 	ReceivesChats   bool

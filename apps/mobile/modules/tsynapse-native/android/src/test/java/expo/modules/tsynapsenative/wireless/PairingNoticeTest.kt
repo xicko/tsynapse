@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class PairingNoticeTest {
-  private val notice = PairingNotice(context, "Desk", hasDeveloperOptions = true)
+  private val notice = PairingNotice(context, "Desk", lacksDeveloperOptions = false)
 
   private val Notification.title: String?
     get() = extras.getCharSequence(NotificationCompat.EXTRA_TITLE)?.toString()
@@ -65,7 +65,7 @@ class PairingNoticeTest {
 
   @Test
   fun `says how to get the developer options only while they are off`() {
-    val without = PairingNotice(context, "Desk", hasDeveloperOptions = false).of(PairingStep.Looking)
+    val without = PairingNotice(context, "Desk", lacksDeveloperOptions = true).of(PairingStep.Looking)
     assertTrue(checkNotNull(without.said).startsWith("Press Build number 7 times, then press here."))
     assertEquals(wirelessDebuggingSettings().action, shadowOf(without.contentIntent).savedIntent.action)
     assertFalse(checkNotNull(notice.of(PairingStep.Looking).said).contains("Build number"))

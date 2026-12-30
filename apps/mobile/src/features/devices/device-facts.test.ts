@@ -3,6 +3,7 @@ import { createDevice } from '@/testing/device-fixture';
 import {
   adbAddress,
   adbPortDetail,
+  debuggingProblem,
   originOfFoundPort,
   isAndroid,
   isComputer,
@@ -80,6 +81,15 @@ test('a phone can be controlled again when only Wireless debugging went off', ()
   expect(takesControl(createDevice({ config: { adbPort: 5555 } }))).toBe(true);
   expect(takesControl(createDevice({ wirelessDebuggingIsOff: true }))).toBe(true);
   expect(takesControl(createDevice())).toBe(false);
+});
+
+test('a phone that hides the switch is not called off for certain', () => {
+  const off = { wirelessDebuggingIsOff: true };
+  expect(debuggingProblem(createDevice(off))).toBe('Wireless debugging is off');
+  expect(debuggingProblem(createDevice({ ...off, wirelessDebuggingMayBeOn: true }))).toBe(
+    'Wireless debugging seems to be off',
+  );
+  expect(debuggingProblem(createDevice())).toBeUndefined();
 });
 
 test('a tagged device shows its tags instead of an owner', () => {

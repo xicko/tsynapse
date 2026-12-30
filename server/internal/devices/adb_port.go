@@ -36,6 +36,7 @@ type reportedPort struct {
 	Port              int32
 	WirelessDebugging bool
 	IsOff             bool
+	MayBeOn           bool
 }
 
 func (s *Service) reportADBPort(ctx context.Context, deviceID string, reported reportedPort) error {
@@ -50,7 +51,7 @@ func (s *Service) reportADBPort(ctx context.Context, deviceID string, reported r
 			return core.ErrNotFound
 		}
 		isOff := reported.Port == 0 && reported.IsOff
-		noted, err := queries.NoteWirelessDebugging(ctx, store.NoteWirelessDebuggingParams{ID: deviceID, IsOff: isOff})
+		noted, err := queries.NoteWirelessDebugging(ctx, store.NoteWirelessDebuggingParams{ID: deviceID, IsOff: isOff, MayBeOn: reported.MayBeOn})
 		if err != nil {
 			return fmt.Errorf("note whether wireless debugging is off: %w", err)
 		}
