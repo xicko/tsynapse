@@ -12,7 +12,7 @@ import { useUnfoldedStore } from '../../text/unfolded-store';
 import { useShare } from '../../text/use-share';
 import type { StepsRow } from '../timeline-rows';
 
-import { firstEventOf, isStep, statusOf, type Entry, type Step } from './step';
+import { answersIn, firstEventOf, isStep, statusOf, type Entry, type Step } from './step';
 import { hasDetails, NoteLine, StepDetails } from './step-details';
 import { FailedMark, FoldButton, stepId, StepMark, StepRow } from './step-row';
 import { StepSign } from './step-picture';
@@ -118,6 +118,18 @@ function Notes({ entries, now }: NotesProps) {
   );
 }
 
+type AnswersProps = { readonly answers: readonly AgentEvent[]; readonly now: number };
+
+function Answers({ answers, now }: AnswersProps) {
+  return (
+    <Reveal open={answers.length > 0} follows>
+      {answers.map((note) => (
+        <StrayNote key={note.sequence} note={note} now={now} />
+      ))}
+    </Reveal>
+  );
+}
+
 type StepsRowViewProps = {
   readonly sessionId: string;
   readonly row: StepsRow;
@@ -126,7 +138,8 @@ type StepsRowViewProps = {
 };
 
 function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) {
-  const { entries } = row;
+  const answers = answersIn(row.entries);
+  const entries = row.entries.filter((entry) => isStep(entry) || !answers.includes(entry.note));
   const groupId = `${sessionId}:steps:${row.key}`;
   const steps = entries.filter(isStep);
   const [first] = steps;
@@ -143,6 +156,7 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
     return (
       <YStack mx="$-1.5">
         <Notes entries={entries} now={now} />
+        <Answers answers={answers} now={now} />
       </YStack>
     );
   }
@@ -167,6 +181,7 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
         )}
       </Reveal>
       {isGroup ? null : <Notes entries={entries.slice(at + 1)} now={now} />}
+      <Answers answers={answers} now={now} />
     </YStack>
   );
 }

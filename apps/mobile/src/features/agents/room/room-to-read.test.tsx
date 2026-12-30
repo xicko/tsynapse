@@ -28,7 +28,7 @@ async function openBusy() {
   const session = agents.session({ state: 'waiting', tasks });
   agents.approval(session);
   await agents.open(`/agents/${session.id}`);
-  await screen.findByRole('button', { name: /^Review the request for Bash/ });
+  await screen.findByRole('button', { name: 'Deny' });
   layOut(400);
 }
 

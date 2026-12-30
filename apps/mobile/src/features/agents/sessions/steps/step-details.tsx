@@ -12,7 +12,7 @@ import { useOpensAll } from '../../shown/shown-work';
 import { FoldableText } from '../../text/foldable-text';
 
 import { DiffView } from './diff-view';
-import { changesOf, describe, statusOf, type Step } from './step';
+import { answersIn, changesOf, describe, statusOf, type Step } from './step';
 import { lineStart } from './step-title';
 import { useWholeStep } from './whole-step';
 
@@ -36,9 +36,14 @@ function outputOf(step: Step): string {
   return isOnlyAChange ? '' : (step.ended?.text ?? '');
 }
 
+function notesOf(step: Step): readonly AgentEvent[] {
+  const answers = answersIn([step]);
+  return step.notes.filter((note) => !answers.includes(note));
+}
+
 export function hasDetails(step: Step): boolean {
   return (
-    step.notes.length > 0 ||
+    notesOf(step).length > 0 ||
     changesOf(step).length > 0 ||
     inputOf(step) !== '' ||
     outputOf(step) !== ''
@@ -100,7 +105,7 @@ export function StepDetails({ id, step: known, now, isEntry = false }: StepDetai
   const changes = changesOf(step);
   return (
     <YStack gap="$2" pt="$1" pl={lineStart.words} pr="$2" pb="$2">
-      {step.notes.map((note) => (
+      {notesOf(step).map((note) => (
         <NoteLine key={note.sequence} note={note} now={now} />
       ))}
       <Part id={`${id}:in`} title={t`Asked for`} copy={t`Copy what was asked for`}>

@@ -218,7 +218,8 @@ describe('allowing', () => {
   test('ignores the second tap of a double tap that opened the request', async () => {
     const { session } = ask();
     const app = await agents.open(`/agents/${session.id}`);
-    fireEvent.press(await screen.findByRole('button', { name: /^Review the request/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Open the request' }));
     await screen.findByTestId('approval-request');
     layOut(300);
     const [allow, deny] = [button('Allow'), button('Deny')];

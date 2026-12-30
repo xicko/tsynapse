@@ -17,7 +17,7 @@ import { TimeLeft } from './time-left';
 
 export const actions = { permission: t`Review`, question: t`Answer`, plan: t`Read` } as const;
 
-function Action({ approval }: { readonly approval: AgentApproval }) {
+export function Action({ approval }: { readonly approval: AgentApproval }) {
   const outcome = outcomeInShort(approval);
   if (outcome === undefined && approval.keptAnswer) {
     return (

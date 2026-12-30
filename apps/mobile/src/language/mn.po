@@ -2624,7 +2624,7 @@ msgstr "хуулбар: {branch}"
 msgid "A dangerous step"
 msgstr "Аюултай алхам"
 
-#: apps/mobile/src/features/agents/approvals/permission-request.tsx
+#: apps/mobile/src/features/agents/approvals/use-decision.ts
 msgid "A dangerous step can only be allowed while {computer} is connected."
 msgstr "Аюултай алхмыг зөвхөн {computer} холбогдсон үед зөвшөөрөх боломжтой."
 
@@ -3346,7 +3346,7 @@ msgid "All work in it is merged, nothing changed for a day, and no session uses 
 msgstr "Доторх бүх ажлыг merge хийсэн, сүүлийн нэг хоногт өөрчлөлт ороогүй, идэвхтэй session байхгүй."
 
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-#: apps/mobile/src/features/agents/approvals/decision-bar.tsx
+#: apps/mobile/src/features/agents/approvals/decision-buttons.tsx
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
 #: apps/mobile/src/features/consents/consent-screen.tsx
 #: apps/mobile/src/features/devices/agent-use.ts
@@ -3623,6 +3623,7 @@ msgstr "Үргэлж эхэнд"
 msgid "Always on"
 msgstr "Үргэлж асаалттай"
 
+#: apps/mobile/src/features/agents/approvals/answer-card.tsx
 #: apps/mobile/src/features/agents/approvals/wider-answers.tsx
 msgid "Always…"
 msgstr "Үргэлж…"
@@ -7295,7 +7296,7 @@ msgstr "Татгалзсан"
 msgid "Denied on {decidedBy}"
 msgstr "Татгалзсан төхөөрөмж: {decidedBy}"
 
-#: apps/mobile/src/features/agents/approvals/decision-bar.tsx
+#: apps/mobile/src/features/agents/approvals/decision-buttons.tsx
 #: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Deny"
 msgstr "Татгалзах"
@@ -9977,7 +9978,7 @@ msgstr "Агентад юу болсныг хэлнэ. Агент ямар нэ�
 msgid "It is too large, or it holds no text. Download it instead."
 msgstr "Хэт том эсвэл текст агуулаагүй байна. Оронд нь татаж авна уу."
 
-#: apps/mobile/src/features/agents/approvals/permission-request.tsx
+#: apps/mobile/src/features/agents/approvals/use-decision.ts
 msgid "It is too long to show here in full, so it can only be denied."
 msgstr "Энд бүтнээр харуулахад хэт урт тул зөвхөн татгалзаж болно."
 
@@ -11490,8 +11491,8 @@ msgstr "Бусад төхөөрөмжийг тань хайж байна…"
 msgid "Looking for your terminals…"
 msgstr "Терминалуудыг тань хайж байна…"
 
-#: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #: apps/mobile/src/features/agents/approvals/use-asker.ts
+#: apps/mobile/src/features/agents/approvals/use-decision.ts
 msgid "Looking up which computer asks…"
 msgstr "Аль компьютер асууж байгааг хайж байна…"
 
@@ -14492,6 +14493,10 @@ msgstr "Портыг нээх"
 msgid "Open the quick settings, press the pencil and add the tile “Send what I copied”."
 msgstr "Шуурхай тохиргоог нээгээд, харандааг дарж, “Хуулснаа илгээх” хавтанг нэмнэ үү."
 
+#: apps/mobile/src/features/agents/approvals/answer-card.tsx
+msgid "Open the request"
+msgstr "Хүсэлтийг нээх"
+
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 msgid "Open the screen of {computer}"
 msgstr "{computer}-ийн дэлгэцийг нээх"
@@ -15577,7 +15582,7 @@ msgstr "Гаралтыг унших"
 msgid "Read the plan to its end to approve it."
 msgstr "Зөвшөөрөхийн тулд төлөвлөгөөг төгсгөл хүртэл уншина уу."
 
-#: apps/mobile/src/features/agents/approvals/permission-request.tsx
+#: apps/mobile/src/features/agents/approvals/decision-buttons.tsx
 #: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Read the request to its end to allow it."
 msgstr "Зөвшөөрөхийн тулд хүсэлтийг төгсгөл хүртэл уншина уу."
@@ -15968,6 +15973,10 @@ msgstr "Repository-ууд"
 #: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Request"
 msgstr "Хүсэлт"
+
+#: apps/mobile/src/features/agents/approvals/answer-card.tsx
+msgid "Request for {tool}, {place}"
+msgstr "Хүсэлт: {tool}, {place}"
 
 #: apps/mobile/src/features/services/permission-sections.tsx
 msgid "Requests during Do Not Disturb"
@@ -17139,6 +17148,10 @@ msgstr "{name}-г томоор харуулах"
 #: apps/mobile/src/features/explorer/folder-head.tsx
 msgid "Show a second folder"
 msgstr "Хоёр дахь фолдер харуулах"
+
+#: apps/mobile/src/features/agents/approvals/answer-card.tsx
+msgid "Show all"
+msgstr "Бүгдийг харах"
 
 #: apps/mobile/src/features/agents/conversations/on-computers.tsx
 msgid "Show all {count}"
@@ -19688,6 +19701,7 @@ msgstr "Repository-д одоогоор remote алга"
 msgid "The repository is out of reach"
 msgstr "Repository-д хандах боломжгүй байна"
 
+#: apps/mobile/src/features/agents/approvals/asked-here.ts
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 msgid "The request has no arguments."
 msgstr "Хүсэлтэд аргумент алга."
@@ -23580,7 +23594,7 @@ msgstr "Root-гүй"
 msgid "Without summer time"
 msgstr "Зуны цаггүй"
 
-#: apps/mobile/src/features/agents/approvals/permission-request.tsx
+#: apps/mobile/src/features/agents/approvals/use-decision.ts
 msgid "Without the computer it can only be denied."
 msgstr "Компьютергүйгээр зөвхөн татгалзаж болно."
 

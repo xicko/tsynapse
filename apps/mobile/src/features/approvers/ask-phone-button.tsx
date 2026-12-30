@@ -7,15 +7,22 @@ type AskPhoneButtonProps = {
   readonly wasSent: boolean;
   readonly busy: boolean;
   readonly disabled: boolean;
+  readonly short?: boolean;
   readonly onPress: () => void;
 };
 
-export function AskPhoneButton({ wasSent, busy, disabled, onPress }: AskPhoneButtonProps) {
+export function AskPhoneButton({
+  wasSent,
+  busy,
+  disabled,
+  short = false,
+  onPress,
+}: AskPhoneButtonProps) {
   return (
     <AnswerButton
       key="ask the phone"
       look="primary"
-      icon={Smartphone}
+      {...(short ? {} : { icon: Smartphone })}
       disabled={disabled}
       busy={busy}
       onPress={onPress}

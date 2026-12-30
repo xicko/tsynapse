@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { Text } from '@tsynapse/ui';
 
 import { Notice } from '@/components/notice';
 
@@ -12,8 +13,21 @@ const words: Readonly<Record<string, string>> = {
   turns_off: t`Turns the computer off`,
 };
 
-export function DangerNotice({ dangers = [] }: { readonly dangers?: readonly string[] }) {
+type DangersProps = { readonly dangers?: readonly string[] | undefined };
+
+const reasonsOf = (dangers: readonly string[]) => dangers.flatMap((danger) => words[danger] ?? []);
+
+export function DangerLine({ dangers = [] }: DangersProps) {
   if (dangers.length === 0) return null;
-  const reasons = dangers.flatMap((danger) => words[danger] ?? []);
+  return (
+    <Text fontSize="$2" color="$warningText">
+      {reasonsOf(dangers).join(', ') || t`A dangerous step`}
+    </Text>
+  );
+}
+
+export function DangerNotice({ dangers = [] }: DangersProps) {
+  if (dangers.length === 0) return null;
+  const reasons = reasonsOf(dangers);
   return <Notice title={t`A dangerous step`} message={reasons.join('\n') || undefined} />;
 }

@@ -13,6 +13,7 @@ type ShowMoreProps = {
   readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly quiet?: boolean;
+  readonly iconOnly?: boolean;
   readonly onPress: () => void;
 };
 
@@ -34,6 +35,7 @@ export function ShowMore({
   busy = false,
   disabled = false,
   quiet = false,
+  iconOnly = false,
   onPress,
 }: ShowMoreProps) {
   const words = open ? t`Show less` : moreWords(more, step, inWords);
@@ -45,6 +47,10 @@ export function ShowMore({
     ...(of ? { 'aria-label': `${words}, ${of}` } : {}),
     onPress,
   } as const;
+  if (iconOnly) {
+    const label = shared['aria-label'] ?? words;
+    return <QuietButton {...shared} aria-label={label} icon={open ? ChevronUp : ChevronDown} />;
+  }
   if (quiet) {
     return (
       <QuietButton {...shared} mx="$-2" icon={open ? ChevronUp : ChevronDown}>

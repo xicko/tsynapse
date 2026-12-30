@@ -231,8 +231,28 @@ describe('what an agent did', () => {
     agents.write(session, allowed, ended('a', 'run', 'rm -rf build'));
     agents.announceEvents(session);
     await waitFor(() => expect(row(/Ran rm -rf build/)).toBeOnTheScreen());
-    fireEvent.press(row(/Ran rm -rf build/));
     expect(screen.getByText(/^Bash: allowed from phone · /)).toBeOnTheScreen();
+    fireEvent.press(row(/Ran rm -rf build/));
+    expect(screen.getAllByText(/^Bash: allowed from phone · /)).toHaveLength(1);
+  });
+
+  test('keeps each answer in sight below a folded group, but not what a rule allowed', async () => {
+    const note = (text: string, detail: string) =>
+      ({ kind: 'state', text, tool: 'Bash', detail }) as const;
+    await show(
+      agents.session({ state: 'idle' }),
+      started('a', 'run', 'make'),
+      note('waiting', 'waiting for an answer'),
+      note('working', 'denied from phone: use pnpm'),
+      ended('a', 'run', 'make'),
+      started('b', 'run', 'ls'),
+      note('working', 'always allowed from phone'),
+      ended('b', 'run', 'ls'),
+    );
+    expect(row(/Ran 2 commands/)).toBeCollapsed();
+    expect(screen.getByText(/^Bash: denied from phone: use pnpm · /)).toBeOnTheScreen();
+    expect(screen.queryByText(/always allowed/)).toBeNull();
+    expect(screen.queryByText(/waiting for an answer/)).toBeNull();
   });
 
   test('says below a group which of its tools waits', async () => {

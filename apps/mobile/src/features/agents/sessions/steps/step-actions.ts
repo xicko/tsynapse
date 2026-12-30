@@ -24,7 +24,7 @@ const actionsOfTools: Readonly<Record<string, StepAction>> = {
 const webSearches = ['WebSearch', 'web search'];
 const describedLine = /^[\w ]{1,40}: (.+)$/;
 
-export function actionOf({ action, tool = '' }: AgentEvent): StepAction {
+export function actionOf({ action, tool = '' }: Pick<AgentEvent, 'action' | 'tool'>): StepAction {
   if (action) return action;
   return (Object.hasOwn(actionsOfTools, tool) ? actionsOfTools[tool] : undefined) ?? 'other';
 }

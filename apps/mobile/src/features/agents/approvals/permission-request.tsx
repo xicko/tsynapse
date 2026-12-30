@@ -9,17 +9,15 @@ import { FolderFact } from '../folder-fact';
 import { nameOfAsker } from '../helpers/helper-words';
 import { providerName } from '../names';
 import { useComputers } from '../use-computers';
-import { useOpenFor } from '../use-open-for';
 import { WorktreeFacts } from '../worktrees/worktree-details';
 
-import { useDecide } from './approval-queries';
 import { whatWaits } from './asked-kind';
 import { AskerNotices } from './asker-notices';
 import { DangerNotice } from '../dangers/danger-notice';
 import { DecisionBar } from './decision-bar';
-import { doubleTap, inParts, isCut, requestSize } from './request';
+import { inParts, isCut, requestSize } from './request';
 import { RequestPage, type RequestProps } from './request-page';
-import { goesOutLater, useAsker } from './use-asker';
+import { useDecision } from './use-decision';
 import { useReadToEnd } from './use-read-to-end';
 
 const splitRequest = 'This is too long for me to read before I allow it. Do it in smaller steps.';
@@ -49,23 +47,9 @@ function Request({ summary }: { readonly summary: string }) {
 export function PermissionRequest({ approval, session }: RequestProps) {
   const { worker } = approval;
   const { nameOf } = useComputers();
-  const from = useAsker(session);
-  const asker = worker ? { ...from, isAway: false } : from;
   const { reachedEnd, scroller, endMarker } = useReadToEnd();
-  const ready = useOpenFor(doubleTap);
-  const decide = useDecide(approval.id, asker.isAway);
-  const cut = isCut(approval.summary);
-
-  const blocked = () => {
-    if (cut) return t`It is too long to show here in full, so it can only be denied.`;
-    if (asker.isLoading) return t`Looking up which computer asks…`;
-    if (asker.isUnknown) return t`Without the computer it can only be denied.`;
-    if (approval.dangers?.length && asker.isAway) {
-      return t`A dangerous step can only be allowed while ${{ computer: asker.name }} is connected.`;
-    }
-    if (ready && !reachedEnd) return t`Read the request to its end to allow it.`;
-    return undefined;
-  };
+  const decision = useDecision(approval, session, reachedEnd);
+  const { asker } = decision;
 
   return (
     <RequestPage
@@ -73,18 +57,14 @@ export function PermissionRequest({ approval, session }: RequestProps) {
       session={session}
       title={t`Request`}
       computer={asker.name}
-      decide={decide}
+      decide={decision.decide}
       scroller={scroller}
       endMarker={endMarker}
       bar={
         <DecisionBar
           approval={approval}
-          session={session}
-          decide={decide}
-          ready={ready}
-          blocked={blocked()}
-          later={goesOutLater(asker)}
-          suggestedReason={cut ? splitRequest : ''}
+          decision={decision}
+          suggestedReason={isCut(approval.summary) ? splitRequest : ''}
         />
       }
     >

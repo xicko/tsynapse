@@ -120,7 +120,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         onPage
                         urgent={
                           <>
-                            <WaitingCard approval={approval} />
+                            <WaitingCard approval={approval} inSession={session.id} />
                             <OverloadCard session={session} />
                           </>
                         }

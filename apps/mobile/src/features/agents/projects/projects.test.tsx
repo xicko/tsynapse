@@ -152,7 +152,9 @@ test('a request of a worker shows on the card, at the manager and at the project
   expect(await button(/^shop, Working, 1 waiting for you/)).toBeOnTheScreen();
   expect(await button(review)).toBeOnTheScreen();
   await agents.open(`/agents/${manager.id}`);
-  expect(await button(review)).toBeOnTheScreen();
+  expect(
+    await screen.findByLabelText('Request for Bash, Worker of shop · desk · Claude Code'),
+  ).toBeOnTheScreen();
   expect(screen.queryByText(/^An agent waits for your answer/)).toBeNull();
   await agents.open(`/agents/projects/${project.id}`);
   expect(await button(review)).toBeOnTheScreen();

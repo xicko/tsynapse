@@ -1,46 +1,26 @@
 import { t } from '@lingui/core/macro';
 import { QuietButton, scale, Text, useTypedText } from '@tsynapse/ui';
-import type { AgentApproval, AgentSession } from '@tsynapse/api';
-import { Check, Fingerprint, Pencil, X } from '@tamagui/lucide-icons';
+import type { AgentApproval } from '@tsynapse/api';
+import { Pencil } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { AnswerButton } from '@/components/answer-button';
-import { AskPhoneButton } from '@/features/approvers/ask-phone-button';
-import { PhoneNote } from '@/features/approvers/phone-note';
-import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
-
-import { openAlways } from '../always/always-sheet';
-import { howLongWorkers, whyItAsks } from '../always/always-words';
+import { howLongWorkers } from '../always/always-words';
 import { MultilineField } from '../multiline-field';
-import { useSignedAllow } from '../dangers/use-signed-allow';
 import { useComputers } from '../use-computers';
 
 import { AnswerRow } from './answer-row';
-import type { useDecide } from './approval-queries';
+import { AllowButton, DenyButton, Refusal, WhatHoldsItUp } from './decision-buttons';
 import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
+import type { RequestDecision } from './use-decision';
 import { WiderAnswers } from './wider-answers';
 
 type DecisionBarProps = {
   readonly approval: AgentApproval;
-  readonly session: AgentSession;
-  readonly decide: ReturnType<typeof useDecide>;
-  readonly ready: boolean;
-  readonly blocked: string | undefined;
-  readonly later: string | undefined;
+  readonly decision: RequestDecision;
   readonly suggestedReason: string;
 };
-
-function useAlways(approval: AgentApproval, session: AgentSession, isLater: boolean) {
-  const { get } = useComputers();
-  const { command } = approval;
-  if (!command || isLater) return { asks: undefined, always: undefined };
-  const asks = whyItAsks(command);
-  const mayAlways = !asks && get(session.nodeId)?.trust?.mayAllow;
-  const always = mayAlways ? () => openAlways({ approval, command, session }) : undefined;
-  return { asks, always };
-}
 
 function useWorkersNote({ worker }: AgentApproval) {
   const { nameOf } = useComputers();
@@ -55,101 +35,36 @@ function Note({ children }: { readonly children: string }) {
   );
 }
 
-export function DecisionBar({
-  approval,
-  session,
-  decide,
-  ready,
-  blocked,
-  later,
-  suggestedReason,
-}: DecisionBarProps) {
+export function DecisionBar({ approval, decision, suggestedReason }: DecisionBarProps) {
   const [reason, setReason] = useState(suggestedReason);
   useTypedText(reason);
   const [explaining, setExplaining] = useState(suggestedReason !== '');
-  const { mutate, isPending, variables, error } = decide;
-  const sending = isPending ? variables?.decision : undefined;
-
-  const deny = () => {
-    if (!ready) return;
-    const trimmed = reason.trim();
-    mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
-  };
-  const { asks, always } = useAlways(approval, session, later !== undefined);
+  const { approvers, asks, always, mayAllow, isPending } = decision;
   const workers = useWorkersNote(approval);
-  const step = useSignedAllow(approval, session.nodeId, decide);
-  const needsPhone = useNeedsPhone();
-  const approvers = needsPhone ?? step?.elsewhere;
-  const wasSent = asksPhone(error);
-  const mayAllow = ready && blocked === undefined;
-  const allow = () => {
-    if (!mayAllow) return;
-    if (step) step.allow();
-    else mutate({ decision: 'allow' });
-  };
-  const allowForSession = () => {
-    if (mayAllow) mutate({ decision: 'allow', forSession: true });
-  };
+  const given = explaining ? reason.trim() : '';
 
   return (
     <YStack gap="$2">
-      <FailedAnswer error={error ?? step?.error} />
-      {step?.refusal ? <Text color="$dangerText">{step.refusal}</Text> : null}
+      <FailedAnswer error={decision.error} />
+      <Refusal decision={decision} />
       {explaining ? (
         <MultilineField
           label={t`Reason for a no`}
           hint={t`The agent reads it and can try something else.`}
           value={reason}
           onChangeText={setReason}
-          onSubmit={deny}
+          onSubmit={() => decision.deny(given)}
           autoFocus={suggestedReason === ''}
           maxLength={reasonLimit}
           minH={scale.size[10]}
         />
       ) : null}
-      {approvers ? (
-        <PhoneNote approvers={approvers} wasSent={wasSent} />
-      ) : (blocked ?? later) ? (
-        <Text fontSize="$2" color="$color">
-          {blocked ?? later}
-        </Text>
-      ) : null}
+      <WhatHoldsItUp decision={decision} />
       <AnswerRow
         until={approval.expiresAt}
         asksPhone={approvers !== undefined}
-        first={
-          <AnswerButton
-            key={ready ? 'deny' : 'deny later'}
-            look="plain"
-            icon={X}
-            disabled={isPending || !ready}
-            busy={sending === 'deny'}
-            onPress={deny}
-          >
-            {t`Deny`}
-          </AnswerButton>
-        }
-        second={
-          approvers ? (
-            <AskPhoneButton
-              wasSent={wasSent}
-              busy={sending === 'allow'}
-              disabled={isPending}
-              onPress={() => mutate({ decision: 'allow' })}
-            />
-          ) : (
-            <AnswerButton
-              key={mayAllow ? 'allow' : 'allow later'}
-              look="primary"
-              icon={step ? Fingerprint : Check}
-              disabled={isPending || step?.isPending || !mayAllow}
-              busy={sending === 'allow' || step?.isPending === true}
-              onPress={allow}
-            >
-              {t`Allow`}
-            </AnswerButton>
-          )
-        }
+        first={<DenyButton decision={decision} reason={given} />}
+        second={<AllowButton decision={decision} />}
       />
       <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
         {explaining ? null : (
@@ -161,7 +76,7 @@ export function DecisionBar({
           <WiderAnswers
             mayAllow={mayAllow}
             isPending={isPending}
-            onSession={approval.repeatable ? allowForSession : undefined}
+            onSession={approval.repeatable ? decision.allowForSession : undefined}
             onAlways={always}
           />
         )}

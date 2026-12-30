@@ -197,7 +197,8 @@ test('a request says which helper asks, and is answered like any other', async (
   const approval = agents.approval(session, { helper: reads });
   await agents.open(`/agents/${session.id}`);
   expect(await screen.findByText(/^Helper: Read the settings · /)).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: /^Review the request for Bash/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Open the request' }));
   expect(await screen.findByText('Explore: Read the settings')).toBeOnTheScreen();
   expect(screen).toHavePathname(`/agents/approvals/${approval.id}`);
   expect(screen.getByRole('button', { name: 'Allow' })).toBeOnTheScreen();

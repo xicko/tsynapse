@@ -29,6 +29,24 @@ export function statusOf({ started, ended, notes, isOver }: Step): StepStatus {
   return notes.at(-1)?.text === 'waiting' ? 'waiting' : 'running';
 }
 
+function answersAmong(notes: readonly AgentEvent[]): readonly AgentEvent[] {
+  const asked = notes.findIndex(({ text }) => text === 'waiting');
+  return asked === -1 ? [] : notes.slice(asked + 1).filter(({ detail }) => Boolean(detail));
+}
+
+export function answersIn(entries: readonly Entry[]): readonly AgentEvent[] {
+  const stray = entries.flatMap((entry) => (isStep(entry) ? [] : [entry.note]));
+  const tools = [...new Set(stray.map(({ tool }) => tool))];
+  return [
+    ...entries.flatMap((entry) => (isStep(entry) ? answersAmong(entry.notes) : [])),
+    ...tools.flatMap((tool) =>
+      answersAmong(stray.filter((note) => note.tool === tool)).filter(
+        ({ text }) => text !== 'waiting',
+      ),
+    ),
+  ].sort((first, second) => first.sequence - second.sequence);
+}
+
 export function changesOf({ ended }: Step): readonly AgentChange[] {
   return ended?.changes ?? noChanges;
 }
