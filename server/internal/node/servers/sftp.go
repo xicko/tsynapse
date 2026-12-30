@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"net"
 	"os"
@@ -59,7 +60,7 @@ func shakeHands(raw net.Conn, server Server, address, home string) (*sftpSession
 	case err == nil:
 	case key.problem != nil:
 		return nil, key.problem
-	case !key.isAccepted, errors.As(err, &broken), errors.Is(err, net.ErrClosed):
+	case !key.isAccepted, errors.As(err, &broken), errors.Is(err, net.ErrClosed), errors.Is(err, io.EOF):
 		return nil, ErrUnreachable
 	default:
 		return nil, ErrLogin

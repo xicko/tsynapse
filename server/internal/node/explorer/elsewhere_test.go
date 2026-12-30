@@ -284,9 +284,7 @@ func TestACopyWaitsForAnotherComputerThatIsAway(t *testing.T) {
 	}
 	made := p.sends(jobCopy, "large.bin")
 	until.True(t, "the job to wait", func() bool { return p.from.jobNow(made.ID).IsAway })
-	if p.from.executor.jobs.isBusy() {
-		t.Error("a job that waits for another computer keeps this one awake")
-	}
+	until.True(t, "a job that waits long to let this computer sleep", func() bool { return !p.from.executor.jobs.isBusy() })
 	p.into.reopen()
 	p.isAway.Store(false)
 	told := p.from.ended(made.ID)
@@ -296,6 +294,31 @@ func TestACopyWaitsForAnotherComputerThatIsAway(t *testing.T) {
 	}
 	p.into.wantContent("the copy", map[string]string{"Backup/large.bin": string(content)})
 	p.into.wantTree("the copy", "Backup", "large.bin")
+}
+
+func TestACopyToAComputerThatStayedAwayIsTriedAgain(t *testing.T) {
+	t.Parallel()
+	p := newPair(t)
+	p.from.pauses = pauses{first: time.Millisecond, longest: time.Millisecond, server: time.Hour, computer: 20 * time.Millisecond}
+	p.from.works()
+	p.from.write("a.txt", "b.txt")
+	p.into.write("Backup/")
+	p.refuses = func(visit nodelink.ExplorerVisit) error {
+		if visit.Do == nodelink.VisitPut && len(p.into.left("Backup")) == 1 {
+			p.isAway.Store(true)
+		}
+		return nil
+	}
+	told := p.from.ended(p.sends(jobCopy, "a.txt", "b.txt").ID)
+	if told.State != jobFailed || !told.CanRetry || told.IsAway || told.Problems[0].Code != nodelink.CodeExplorerUnreachable {
+		t.Fatalf("the job is %+v", told)
+	}
+	p.refuses = func(nodelink.ExplorerVisit) error { return nil }
+	p.isAway.Store(false)
+	p.from.triesAgain(told.ID)
+	p.from.wantDone("the second try", p.from.ended(told.ID), 2)
+	p.into.wantTree("the second try", "Backup", "a.txt", "b.txt")
+	p.wantNoGuest("the second try")
 }
 
 func TestACopyToAnotherComputerGoesOnAfterARestart(t *testing.T) {

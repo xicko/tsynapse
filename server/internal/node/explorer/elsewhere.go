@@ -7,21 +7,17 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"log/slog"
 	"path"
 	"strings"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
 	computerPrefix = "computer:"
-	longestAway    = 24 * time.Hour
-	longestPause   = 15 * time.Second
-	triesInSilence = 2
 	smallestPiece  = 256 << 10
 )
 
@@ -57,42 +53,17 @@ func (w *worker) openElsewhere(host nodelink.ExplorerHost) (elsewhere, error) {
 }
 
 func (e elsewhere) ask(next func() (nodelink.ExplorerVisit, []byte)) (seen nodelink.ExplorerSeen, hasTried bool, err error) {
-	var silentSince time.Time
-	for tries := 1; ; tries++ {
+	for isAgain := false; ; isAgain = true {
 		visit, content := next()
 		seen, err = e.way.ask(e.ctx, visit, content)
 		if !isAway(err) {
-			e.worker.tellAway(false)
-			return seen, tries > 1, knownHere(err)
+			e.worker.isBack()
+			return seen, isAgain, knownHere(err)
 		}
-		if e.isLast || e.ctx.Err() != nil {
+		if e.isLast || !e.worker.waits(e.worker.jobs.pauses.computer) {
 			return seen, true, errors.Join(errSilentThere, e.ctx.Err())
 		}
-		if silentSince.IsZero() {
-			silentSince = clock.Now()
-		}
-		if clock.Since(silentSince) > longestAway {
-			return seen, true, errSilentThere
-		}
-		if tries >= triesInSilence {
-			e.worker.tellAway(true)
-		}
-		select {
-		case <-e.ctx.Done():
-		case <-time.After(min(time.Duration(tries)*untilRetry, longestPause)):
-		}
 	}
-}
-
-func (w *worker) tellAway(isAway bool) {
-	w.jobs.mutex.Lock()
-	defer w.jobs.mutex.Unlock()
-	if w.job.isAway == isAway || w.job.isOver {
-		return
-	}
-	w.job.isAway = isAway
-	w.jobs.note(w.job)
-	poke.Send(w.jobs.hurry)
 }
 
 func knownHere(err error) error {
@@ -147,9 +118,11 @@ func (elsewhere) IsSame(one, other fs.FileInfo) bool { return farShelf{}.IsSame(
 
 func (elsewhere) IsMounted() bool { return false }
 
+func (elsewhere) GoesOn() bool { return false }
+
 func (elsewhere) Names() ([]string, error) { return nil, errNoSuchWork }
 
-func (elsewhere) Read(string, fs.FileInfo) (io.ReadCloser, error) { return nil, errNoSuchWork }
+func (elsewhere) Read(string, fs.FileInfo, start) (io.ReadCloser, error) { return nil, errNoSuchWork }
 
 func (elsewhere) Close() error { return nil }
 
@@ -237,14 +210,18 @@ func (e elsewhere) put(content []byte, offset int64, isEnd bool, one servers.Upl
 
 func (w *worker) sayGoodbye() {
 	w.jobs.mutex.Lock()
-	host, isOver := w.job.Host, w.job.isOver
+	host, isNeeded := w.job.Host, !w.job.isOver || w.job.canRetry()
 	w.jobs.mutex.Unlock()
-	if host == nil || !isOver {
+	if host == nil || isNeeded {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(w.ctx), cleaningPatience)
+	w.wayTo(*host).leave(w.ctx, w.jobs.logger)
+}
+
+func (w *way) leave(ctx context.Context, logger *slog.Logger) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleaningPatience)
 	defer cancel()
-	if _, err := w.wayTo(*host).throughHub(ctx, nodelink.ExplorerVisit{Guest: host.Guest.ID, Do: nodelink.VisitLeave}, nil); err != nil {
-		w.jobs.logger.Debug("the other computer did not hear that a job is over", "reason", err)
+	if _, err := w.throughHub(ctx, nodelink.ExplorerVisit{Guest: w.host.Guest.ID, Do: nodelink.VisitLeave}, nil); err != nil {
+		logger.Debug("the other computer did not hear that a job is over", "reason", err)
 	}
 }

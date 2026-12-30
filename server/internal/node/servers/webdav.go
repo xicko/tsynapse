@@ -56,6 +56,9 @@ func (o onlyThere) RoundTrip(request *http.Request) (*http.Response, error) {
 		asked.Header[mayBeRepeated] = nil
 	}
 	answer, err := o.RoundTripper.RoundTrip(asked)
+	if err != nil && asked.Method == http.MethodDelete {
+		return &http.Response{StatusCode: http.StatusBadGateway, Body: http.NoBody, Request: request}, nil
+	}
 	if err == nil && (asked.Method == moveToName || asked.Method == http.MethodDelete) {
 		asOneAnswer(answer)
 	}
@@ -99,12 +102,16 @@ func webdavProblem(err error) error {
 		switch told.Status {
 		case http.StatusUnauthorized:
 			return ErrLogin
-		case http.StatusForbidden, http.StatusLocked, http.StatusFailedDependency:
+		case http.StatusLocked:
+			return ErrInUse
+		case http.StatusForbidden, http.StatusFailedDependency:
 			return fs.ErrPermission
 		case http.StatusPreconditionFailed:
 			return fs.ErrExist
 		case http.StatusNotFound, http.StatusGone, http.StatusConflict:
 			return fs.ErrNotExist
+		case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+			return ErrUnreachable
 		case http.StatusMethodNotAllowed, http.StatusNotImplemented, http.StatusOK:
 			return ErrNoFiles
 		default:

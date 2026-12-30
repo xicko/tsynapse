@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"errors"
+	"hash"
 	"io"
 	"io/fs"
 	"path"
@@ -28,15 +29,16 @@ type transfer struct {
 }
 
 func (f farShelf) begin() (*transfer, error) {
-	server, err := f.book.find(f.spot.PlaceID)
+	book := f.worker.book
+	server, err := book.find(f.spot.PlaceID)
 	if err != nil {
 		return nil, err
 	}
-	session, done, err := f.book.pool.Use(f.ctx, server)
+	session, done, err := book.pool.Use(f.ctx, server)
 	if err != nil {
 		return nil, err
 	}
-	hangs := time.AfterFunc(transferPatience, func() { f.book.pool.Drop(server.ID) })
+	hangs := time.AfterFunc(transferPatience, func() { book.pool.Drop(server.ID) })
 	return &transfer{remote: remote{Session: session, ctx: f.ctx}, hangs: hangs, done: done}, nil
 }
 
@@ -48,42 +50,128 @@ func (t *transfer) end() {
 }
 
 type arriving struct {
-	*transfer
+	farShelf
 
-	file servers.File
-	part io.ReadCloser
+	name  string
+	seen  fs.FileInfo
+	at    int64
+	until int64
+	end   []byte
+	way   *transfer
+	file  servers.File
+	part  io.ReadCloser
 }
 
-func (a arriving) Read(into []byte) (int, error) {
-	count, err := a.part.Read(into)
-	a.goesOn()
-	if err != nil && !errors.Is(err, io.EOF) {
-		err = saidThere(servers.Problem(err))
-	}
-	return count, err
-}
-
-func (a arriving) Close() error {
-	defer a.end()
-	return errors.Join(a.part.Close(), a.file.Close())
-}
-
-func (f farShelf) Read(name string, seen fs.FileInfo) (io.ReadCloser, error) {
-	way, err := f.begin()
+func (a *arriving) open() (err error) {
+	way, err := a.begin()
 	if err != nil {
+		return err
+	}
+	a.way = way
+	defer func() {
+		if err != nil {
+			err = errors.Join(saidThere(servers.Problem(err)), a.leave())
+		}
+	}()
+	if a.file, err = way.Open(a.At(a.name)); err != nil {
+		return err
+	}
+	if a.at > 0 {
+		now, err := way.Look(a.At(a.name))
+		if err != nil {
+			return err
+		}
+		if !isSameContent(now, a.seen) {
+			return errChanged
+		}
+	}
+	begin := a.at - int64(len(a.end))
+	if a.part, err = a.file.Part(begin, a.until-begin); err != nil {
+		return err
+	}
+	return start{end: a.end}.follows(a.part)
+}
+
+func (a *arriving) leave() error {
+	var err error
+	if a.part != nil {
+		err = a.part.Close()
+	}
+	if a.file != nil {
+		err = errors.Join(err, a.file.Close())
+	}
+	if a.way != nil {
+		a.way.end()
+	}
+	a.part, a.file, a.way = nil, nil, nil
+	return err
+}
+
+func (a *arriving) openAgain() error {
+	for {
+		err := a.open()
+		if err == nil || !a.worker.awaits(err) {
+			return err
+		}
+	}
+}
+
+func (a *arriving) Read(into []byte) (int, error) {
+	for {
+		if a.at >= a.until {
+			return 0, io.EOF
+		}
+		if a.part == nil {
+			if err := a.openAgain(); err != nil {
+				if errors.Is(err, errOtherPart) {
+					err = errChanged
+				}
+				return 0, err
+			}
+		}
+		count, err := a.part.Read(into)
+		a.way.goesOn()
+		if count > 0 {
+			a.took(into[:count])
+			return count, nil
+		}
+		if err == nil {
+			continue
+		}
+		if !servers.IsEnd(err) {
+			err = saidThere(servers.Problem(err))
+		}
+		_ = a.leave()
+		if !a.worker.awaits(err) {
+			return 0, err
+		}
+	}
+}
+
+func (a *arriving) took(content []byte) {
+	a.worker.isBack()
+	a.at += int64(len(content))
+	a.end = append(a.end, content[max(0, len(content)-endOfRead):]...)
+	a.end = append(a.end[:0], a.end[max(0, len(a.end)-endOfRead):]...)
+}
+
+func (a *arriving) Close() error { return a.leave() }
+
+func (f farShelf) Read(name string, seen fs.FileInfo, from start) (io.ReadCloser, error) {
+	until := seen.Size()
+	if from.length > 0 {
+		until = min(until, from.at+from.length)
+	}
+	made := &arriving{farShelf: f, name: name, seen: seen, at: from.at, until: until, end: from.end}
+	if err := made.openAgain(); err != nil {
 		return nil, err
 	}
-	file, err := way.Open(f.At(name))
-	if err != nil {
-		way.end()
-		return nil, saidThere(servers.Problem(err))
-	}
-	part, err := file.Part(0, seen.Size())
-	if err != nil {
-		defer way.end()
-		return nil, errors.Join(saidThere(servers.Problem(err)), file.Close())
-	}
-	return arriving{transfer: way, file: file, part: part}, nil
+	return made, nil
+}
+
+func (f farShelf) GoesOn() bool {
+	server, err := f.worker.book.find(f.spot.PlaceID)
+	return err == nil && servers.CanGoOn(server.Kind)
 }
 
 type leaving struct {
@@ -93,7 +181,7 @@ type leaving struct {
 }
 
 func (l leaving) Read(into []byte) (int, error) {
-	l.goesOn()
+	l.hangs.Stop()
 	defer l.goesOn()
 	return l.content.Read(into)
 }
@@ -111,6 +199,7 @@ func (f farShelf) Write(name string, one servers.Upload) error {
 type carried struct {
 	worker *worker
 	from   io.Reader
+	sum    hash.Hash
 	count  int64
 	err    error
 }
@@ -122,6 +211,9 @@ func (c *carried) Read(into []byte) (int, error) {
 	}
 	count, err := c.from.Read(into)
 	c.count += int64(count)
+	if c.sum != nil {
+		_, _ = c.sum.Write(into[:count])
+	}
 	c.worker.moved(int64(count))
 	if err != nil && !errors.Is(err, io.EOF) {
 		c.err = err
@@ -181,19 +273,7 @@ func (w *worker) bringAcross(one load, part string) (lost, err error) {
 	if lost, err = lostOutside(one); err != nil || w.moves() && errors.Is(lost, errNoFork) {
 		return nil, errors.Join(err, lost)
 	}
-	for tries := 1; ; tries++ {
-		if err = w.send(one, part); !isCut(err) || tries == mostTries {
-			break
-		}
-		select {
-		case <-w.ctx.Done():
-			return nil, err
-		case <-time.After(untilRetry):
-		}
-		if err := removed(one.into, part); err != nil {
-			return nil, err
-		}
-	}
+	err = w.sendWhole(one, part)
 	if err == nil && w.moves() {
 		if _, seen := one.folder.LstatAt(one.folder.At(part)); seen == nil {
 			err = errIntoItself
@@ -218,13 +298,59 @@ func lostOutside(one load) (lost, err error) {
 	return marksOutside(file), nil
 }
 
-func (w *worker) send(one load, part string) error {
-	from, err := one.folder.Read(one.name, one.details)
-	if err != nil {
-		return err
+func (w *worker) sendWhole(one load, part string) error {
+	furthest := int64(-1)
+	for tries, hasTried := 0, false; ; hasTried = true {
+		sent, err := w.send(one, part, hasTried)
+		if errors.Is(err, errOtherPart) {
+			if err := w.dropHalf(one.into); err != nil {
+				return err
+			}
+			continue
+		}
+		if tries++; sent > furthest {
+			furthest, tries = sent, 0
+		}
+		if hasTried && nodelink.HasCode(explained(err), nodelink.CodeExplorerBusy) {
+			err = errors.Join(servers.ErrUnreachable, err)
+		}
+		if tries == mostTries || !w.awaits(err) {
+			return err
+		}
 	}
-	content := &carried{worker: w, from: from}
-	err = one.into.Write(part, servers.Upload{Content: content, Size: one.details.Size(), Mode: modeOf(one.details), Changed: timeOf(one.details), IsOnlyCopy: w.moves()})
+}
+
+func (w *worker) openSource(one load, begin start) (io.ReadCloser, error) {
+	source, isIn := one.folder.(packedShelf)
+	if !isIn || !isServer(source.spot.PlaceID) {
+		return one.folder.Read(one.name, one.details, begin)
+	}
+	from, _, err := again(w, func() (io.ReadCloser, bool, error) {
+		from, err := source.Read(one.name, one.details, begin)
+		return from, true, err
+	})
+	return from, err
+}
+
+func (w *worker) send(one load, part string, hasTried bool) (sent int64, err error) {
+	begin, err := w.startOf(one, part, hasTried)
+	if err != nil {
+		return 0, err
+	}
+	from, err := w.openSource(one, begin)
+	if err != nil {
+		return 0, err
+	}
+	content := &carried{worker: w, from: from, count: begin.at}
+	upload := servers.Upload{Content: content, Size: one.details.Size(), Mode: modeOf(one.details), Changed: timeOf(one.details), IsOnlyCopy: w.moves(), At: begin.at}
+	if w.isLarge(one) && one.into.GoesOn() {
+		if content.sum, err = sumFrom(begin.sum); err != nil {
+			return 0, errors.Join(errOtherPart, from.Close())
+		}
+		upload.Piece, upload.Kept = w.jobs.piece, func(at int64) { w.keepUpTo(one, at, content.sum) }
+	}
+	w.moved(begin.at)
+	err = one.into.Write(part, upload)
 	if content.err != nil {
 		err = content.err
 	}
@@ -232,10 +358,13 @@ func (w *worker) send(one load, part string) error {
 	if err == nil {
 		err = w.compare(one, part, content.count)
 	}
+	if err == nil && begin.at > 0 {
+		err = w.isPutTogether(one, part, begin.at, content.sum)
+	}
 	if err != nil {
 		w.moved(-content.count)
 	}
-	return err
+	return content.count, err
 }
 
 func (w *worker) compare(one load, part string, count int64) error {
@@ -280,7 +409,7 @@ func isBelow(folder, inside string, isUnix bool) bool {
 
 func (w *worker) isSeenInside(at stop, into shelf) (isSeen bool, err error) {
 	parts := strings.Split(filepath.ToSlash(into.At(".")), "/")
-	part, isWritten := w.partName(), false
+	part, isWritten := w.probeName(), false
 	for index, one := range parts {
 		if folded(one) != folded(filepath.Base(at.real)) {
 			continue
@@ -303,6 +432,8 @@ func (w *worker) isSeenInside(at stop, into shelf) (isSeen bool, err error) {
 }
 
 func (w *worker) partName() string { return partStart + w.job.ID + partEnd }
+
+func (w *worker) probeName() string { return partStart + w.job.ID + probeEnd }
 
 func (w *worker) show(at shelf, details fs.FileInfo) nodelink.ExplorerEntry {
 	if _, isHere := at.(onDisk); isHere {

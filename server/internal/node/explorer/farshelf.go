@@ -12,19 +12,14 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const (
-	mostTries  = 3
-	untilRetry = 2 * time.Second
-)
-
 type line struct {
-	ctx  context.Context
-	book *book
-	spot nodelink.ExplorerSpot
+	ctx    context.Context
+	worker *worker
+	spot   nodelink.ExplorerSpot
 }
 
 func (w *worker) lineTo(placeID string) line {
-	return line{ctx: w.ctx, book: w.book, spot: nodelink.ExplorerSpot{PlaceID: placeID, Path: w.job.ID}}
+	return line{ctx: w.ctx, worker: w, spot: nodelink.ExplorerSpot{PlaceID: placeID, Path: w.job.ID}}
 }
 
 func isCut(err error) bool {
@@ -37,7 +32,7 @@ func askAgain[Answer any](l line, do func(far remote, hasTried bool) (Answer, er
 		err    error
 	}
 	for tries := 1; ; tries++ {
-		told, err := onServer(l.ctx, l.book, l.spot, func(far remote) (given, error) {
+		told, err := onServer(l.ctx, l.worker.book, l.spot, func(far remote) (given, error) {
 			answer, err := do(far, tries > 1)
 			err = saidThere(err)
 			if stateOf(err) != "" {
@@ -46,15 +41,11 @@ func askAgain[Answer any](l line, do func(far remote, hasTried bool) (Answer, er
 			return given{answer: answer, err: err}, nil
 		})
 		if err == nil {
+			l.worker.isBack()
 			return told.answer, told.err
 		}
-		if !isCut(err) || tries == mostTries {
+		if !l.worker.awaits(err) {
 			return told.answer, err
-		}
-		select {
-		case <-l.ctx.Done():
-			return told.answer, err
-		case <-time.After(untilRetry):
 		}
 	}
 }
@@ -204,7 +195,15 @@ func (f farShelf) change(do func(far remote, hasTried bool) error) error {
 }
 
 func (f farShelf) Mkdir(name string) error {
-	return f.change(func(far remote, _ bool) error { return far.MakeFolder(f.At(name)) })
+	return f.change(func(far remote, hasTried bool) error {
+		err := far.MakeFolder(f.At(name))
+		if err != nil && hasTried && stateOf(err) == "" {
+			if made, problem := far.Look(f.At(name)); problem == nil && made.IsDir() {
+				return nil
+			}
+		}
+		return err
+	})
 }
 
 func (f farShelf) Dress(name string, mode fs.FileMode, changed time.Time) {
@@ -256,12 +255,3 @@ func (f farShelf) take(from, as string, replaces bool) error {
 }
 
 func (farShelf) Close() error { return nil }
-
-func (w *worker) waits(patience time.Duration) bool {
-	select {
-	case <-w.ctx.Done():
-		return false
-	case <-time.After(patience):
-		return true
-	}
-}

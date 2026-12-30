@@ -49,6 +49,7 @@ type record struct {
 	Name         string                     `json:"name,omitempty"`
 	WhenThere    string                     `json:"whenThere,omitempty"`
 	Part         string                     `json:"part,omitempty"`
+	Half         *half                      `json:"half,omitempty"`
 	Aside        string                     `json:"aside,omitempty"`
 	Replaces     string                     `json:"replaces,omitempty"`
 	Undoes       string                     `json:"undoes,omitempty"`
@@ -64,7 +65,7 @@ func (j *job) told() nodelink.ExplorerJob {
 	return nodelink.ExplorerJob{
 		ToDeviceID: toDeviceID, IsAway: j.isAway,
 		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
-		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo && j.isOver, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
+		Current: j.current, Question: j.question, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo && j.isOver, CanRetry: j.canRetry(), StartedAt: j.StartedAt, EndedAt: j.EndedAt,
 	}
 }
 

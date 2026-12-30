@@ -31,6 +31,7 @@ type worker struct {
 	isFull   bool
 	isCut    bool
 	isBroken bool
+	away     absence
 	steps    *os.File
 	done     map[string]step
 	brought  map[string]string
@@ -121,7 +122,7 @@ func (w *worker) fail(at string, err error) {
 	if w.isSilent && (errors.Is(err, errOwnFolder) || errors.Is(err, errOtherDisk)) {
 		w.obstacle = err
 	}
-	isFirstCut := isCut(err) && !w.isCut
+	isFirstCut := stateOf(err) != "" && !w.isCut
 	w.isCut = w.isCut || isFirstCut
 	if w.isSilent && !isFirstCut || w.ctx.Err() != nil {
 		return

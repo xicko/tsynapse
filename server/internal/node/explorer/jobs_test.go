@@ -3,6 +3,7 @@
 package explorer
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -24,6 +26,8 @@ func (b *bench) works() (end func()) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	opened.pauses = cmp.Or(b.pauses, pauses{first: 2 * time.Millisecond, longest: 20 * time.Millisecond, server: 200 * time.Millisecond, computer: time.Hour})
+	opened.piece = cmp.Or(b.piece, usualPiece)
 	b.executor.jobs = opened
 	ctx, cancel := context.WithCancel(b.Context())
 	ended := make(chan struct{})

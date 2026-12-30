@@ -16,8 +16,11 @@ const (
 	partStart  = ".tsynapse-"
 	partEnd    = ".part"
 	asideEnd   = ".old"
+	probeEnd   = "-look.part"
 	copyBuffer = 1 << 20
 	partMode   = 0o600
+
+	mostTries = 3
 
 	cleaningPatience = 10 * time.Second
 )
@@ -25,12 +28,20 @@ const (
 func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 	part := w.partName()
 	_, _, areDisks := one.disks()
+	if !w.isHalf(one) {
+		if err := w.dropHalf(one.into); err != nil {
+			return err
+		}
+	}
 	if err := w.announcePart(one.into.At(part)); err != nil {
 		return err
 	}
 	defer func() {
-		if err != nil {
+		if err != nil && !w.keepsHalf(err) {
 			err = errors.Join(err, w.cleanUp(one.into, part))
+		}
+		if w.job.Half != nil && !w.keepsHalf(err) {
+			err = errors.Join(err, w.keepHalf(nil))
 		}
 	}()
 	var lost error
@@ -174,7 +185,7 @@ func (w *worker) copyContent(one load, part string) (err error) {
 	} else if !os.SameFile(opened, one.details) {
 		return errMoved
 	}
-	to, written, err := w.fill(from, into.Root, part)
+	to, written, err := w.fill(one, from, into.Root, part)
 	if to == nil {
 		return err
 	}
@@ -197,7 +208,7 @@ func (w *worker) copyContent(one load, part string) (err error) {
 	return nil
 }
 
-func (w *worker) fill(from *os.File, into *os.Root, part string) (to *os.File, written int64, err error) {
+func (w *worker) fill(one load, from *os.File, into *os.Root, part string) (to *os.File, written int64, err error) {
 	if made, isMade := clone(from, into, part); isMade {
 		details, err := made.Stat()
 		if err == nil {
@@ -206,10 +217,22 @@ func (w *worker) fill(from *os.File, into *os.Root, part string) (to *os.File, w
 		}
 		return made, written, err
 	}
-	if to, err = into.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode); err != nil {
-		return nil, 0, err
+	to, same, err := w.reopen(one, from, into, part)
+	if err != nil {
+		return to, same, err
 	}
-	if written, err = w.pour(from, to); err != nil {
+	if to == nil {
+		if to, err = into.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode); err != nil {
+			return nil, 0, err
+		}
+	}
+	if w.isLarge(one) && !w.isHalf(one) {
+		if err = w.keepHalf(&half{Part: one.into.At(part), Key: one.key(), Size: one.details.Size(), ChangedAt: one.details.ModTime()}); err != nil {
+			return to, same, err
+		}
+	}
+	written, err = w.pour(from, to)
+	if written += same; err != nil {
 		return to, written, err
 	}
 	if missing := keepMarks(from, to); isFull(missing) || w.moves() && errors.Is(missing, errNoFork) {
@@ -275,7 +298,7 @@ func (w *worker) recall(into shelf) error {
 			return err
 		}
 	}
-	if part := w.job.Part; part != "" {
+	if part := w.job.Part; part != "" && (w.job.Half == nil || w.job.Half.Part != part) {
 		if err := into.RemoveAt(part); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}

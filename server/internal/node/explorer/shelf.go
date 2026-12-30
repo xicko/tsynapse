@@ -21,7 +21,8 @@ type shelf interface {
 	Names() ([]string, error)
 	Enter(name string, seen fs.FileInfo) (shelf, error)
 	IsMounted() bool
-	Read(name string, seen fs.FileInfo) (io.ReadCloser, error)
+	Read(name string, seen fs.FileInfo, from start) (io.ReadCloser, error)
+	GoesOn() bool
 	Write(name string, one servers.Upload) error
 	Settle(part, as string, replaces bool) error
 	Dress(name string, mode fs.FileMode, changed time.Time)
@@ -121,7 +122,9 @@ func (o onDisk) Dress(name string, mode fs.FileMode, changed time.Time) {
 	_ = o.Root.Chtimes(name, changed, changed)
 }
 
-func (o onDisk) Read(name string, seen fs.FileInfo) (io.ReadCloser, error) {
+func (onDisk) GoesOn() bool { return true }
+
+func (o onDisk) Read(name string, seen fs.FileInfo, from start) (io.ReadCloser, error) {
 	file, err := o.Root.Open(name)
 	if err != nil {
 		return nil, err
@@ -130,6 +133,11 @@ func (o onDisk) Read(name string, seen fs.FileInfo) (io.ReadCloser, error) {
 	if err == nil && !os.SameFile(opened, seen) {
 		err = errMoved
 	}
+	if err == nil && from.at > 0 {
+		if _, err = file.Seek(from.at-int64(len(from.end)), io.SeekStart); err == nil {
+			err = from.follows(file)
+		}
+	}
 	if err != nil {
 		return nil, errors.Join(err, file.Close())
 	}
@@ -137,11 +145,26 @@ func (o onDisk) Read(name string, seen fs.FileInfo) (io.ReadCloser, error) {
 }
 
 func (o onDisk) Write(name string, one servers.Upload) error {
-	file, err := o.Root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, partMode)
+	ways := os.O_CREATE | os.O_EXCL | os.O_WRONLY
+	if one.At > 0 {
+		ways = os.O_WRONLY
+	}
+	file, err := o.Root.OpenFile(name, ways, partMode)
 	if err != nil {
 		return err
 	}
-	_, err = io.CopyBuffer(struct{ io.Writer }{file}, one.Content, make([]byte, copyBuffer))
+	if one.At > 0 {
+		if err = file.Truncate(one.At); err == nil {
+			_, err = file.Seek(one.At, io.SeekStart)
+		}
+	}
+	if err == nil {
+		buffer := make([]byte, copyBuffer)
+		err = one.InPieces(func(piece io.Reader) error {
+			_, err := io.CopyBuffer(struct{ io.Writer }{file}, piece, buffer)
+			return err
+		})
+	}
 	if err == nil && one.IsOnlyCopy {
 		err = file.Sync()
 	}

@@ -19,6 +19,7 @@ const (
 	MethodExplorerUndo       = "explorer.undo"
 	MethodExplorerStop       = "explorer.stop"
 	MethodExplorerJobChanged = "explorer.jobChanged"
+	MethodExplorerRetry      = "explorer.retry"
 	MethodExplorerExpect     = "explorer.expect"
 
 	MethodExplorerCheckServer  = "explorer.checkServer"
@@ -234,8 +235,10 @@ type ExplorerJob struct {
 	Problems     []ExplorerProblem `json:"problems"`
 	ProblemCount int               `json:"problemCount"`
 	CanUndo      bool              `json:"canUndo"`
-	StartedAt    time.Time         `json:"startedAt"`
-	EndedAt      *time.Time        `json:"endedAt,omitempty"`
+	CanRetry     bool              `json:"canRetry,omitempty"`
+
+	StartedAt time.Time  `json:"startedAt"`
+	EndedAt   *time.Time `json:"endedAt,omitempty"`
 }
 
 type ExplorerJobs struct {

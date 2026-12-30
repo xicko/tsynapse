@@ -21,11 +21,16 @@ import (
 const (
 	uploadsAtOnce = 64
 	whoeverMay    = 0o666
+	ownerWrites   = 0o200
 	statusFull    = 0xC000007F
 	statusQuota   = 0xC0000044
+	statusInUse   = 0xC0000043
 )
 
-var ErrFull = nodelink.Errorf(nodelink.CodeExplorerFull, "the server has no free space left")
+var (
+	ErrFull  = nodelink.Errorf(nodelink.CodeExplorerFull, "the server has no free space left")
+	ErrInUse = nodelink.Errorf(nodelink.CodeExplorerBusy, "another program uses it")
+)
 
 type Upload struct {
 	Content io.Reader
@@ -34,15 +39,49 @@ type Upload struct {
 	Changed time.Time
 
 	IsOnlyCopy bool
+
+	At    int64
+	Piece int64
+	Kept  func(at int64)
 }
 
+func (u Upload) InPieces(write func(piece io.Reader) error) error {
+	if u.Kept == nil || u.Piece <= 0 {
+		return write(u.Content)
+	}
+	for at := u.At + u.Piece; ; at += u.Piece {
+		piece := &io.LimitedReader{R: u.Content, N: u.Piece}
+		if err := write(piece); err != nil {
+			return err
+		}
+		if piece.N > 0 {
+			return nil
+		}
+		u.Kept(at)
+	}
+}
+
+func (u Upload) ways() int {
+	if u.At > 0 {
+		return os.O_WRONLY
+	}
+	return os.O_WRONLY | os.O_CREATE | os.O_EXCL
+}
+
+func CanGoOn(kind string) bool { return kind == SFTP || kind == SMB }
+
 func (s *sftpSession) Write(full string, one Upload) error {
-	file, err := s.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+	file, err := s.OpenFile(full, one.ways())
 	if err != nil {
 		return asProblem(err)
 	}
-	_ = file.Chmod(one.Mode)
-	_, err = file.ReadFromWithConcurrency(one.Content, uploadsAtOnce)
+	_ = file.Chmod(one.Mode | ownerWrites)
+	if _, err = file.Seek(one.At, io.SeekStart); err == nil {
+		err = one.InPieces(func(piece io.Reader) error {
+			_, err := file.ReadFromWithConcurrency(piece, uploadsAtOnce)
+			return err
+		})
+	}
 	if err == nil && one.IsOnlyCopy {
 		if err = file.Sync(); isUnknownThere(err) {
 			err = nil
@@ -89,6 +128,10 @@ func Problem(err error) error {
 	return err
 }
 
+func IsEnd(err error) bool {
+	return errors.Is(err, io.EOF) && !errors.Is(err, sftp.ErrSSHFxConnectionLost)
+}
+
 func replaceInSteps(session Session, from, to, aside string) error {
 	if err := session.Rename(to, aside); err != nil {
 		return err
@@ -107,11 +150,16 @@ func (s *smbSession) Write(full string, one Upload) error {
 	if inside == "" {
 		return fs.ErrPermission
 	}
-	file, err := share.OpenFile(inside, os.O_WRONLY|os.O_CREATE|os.O_EXCL, whoeverMay)
+	file, err := share.OpenFile(inside, one.ways(), whoeverMay)
 	if err != nil {
 		return s.problem(err)
 	}
-	_, err = file.ReadFrom(one.Content)
+	if _, err = file.Seek(one.At, io.SeekStart); err == nil {
+		err = one.InPieces(func(piece io.Reader) error {
+			_, err := file.ReadFrom(piece)
+			return err
+		})
+	}
 	if err := errors.Join(err, file.Close()); err != nil {
 		return s.problem(err)
 	}

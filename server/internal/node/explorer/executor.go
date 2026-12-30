@@ -83,6 +83,7 @@ func (e *Executor) Watch(ctx context.Context) {
 	if e.inbox != nil {
 		e.inbox.Resume()
 	}
+	e.jobs.tidy = e.tidy
 	var tidying sync.WaitGroup
 	defer tidying.Wait()
 	tidying.Go(func() { e.keepGuests(ctx) })
@@ -194,6 +195,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		}),
 		nodelink.MethodExplorerUndo: answering(func(_ context.Context, asked nodelink.ExplorerJobID) (any, error) {
 			return e.jobs.undo(asked.ID)
+		}),
+		nodelink.MethodExplorerRetry: answering(func(_ context.Context, asked nodelink.ExplorerJobID) (any, error) {
+			return e.jobs.retry(asked.ID)
 		}),
 		nodelink.MethodExplorerStop: answering(func(_ context.Context, asked nodelink.ExplorerJobID) (any, error) {
 			return struct{}{}, e.jobs.stop(asked.ID)

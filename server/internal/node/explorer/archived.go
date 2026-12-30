@@ -60,7 +60,7 @@ func (w watched) Read(into []byte) (int, error) {
 	late := time.AfterFunc(transferPatience, w.hangs)
 	defer late.Stop()
 	count, err := w.ReadCloser.Read(into)
-	if err != nil && !errors.Is(err, io.EOF) {
+	if err != nil && !servers.IsEnd(err) {
 		err = saidThere(servers.Problem(err))
 	}
 	return count, err
@@ -419,13 +419,27 @@ func (p packedShelf) Enter(name string, _ fs.FileInfo) (shelf, error) {
 
 func (packedShelf) IsMounted() bool { return false }
 
-func (p packedShelf) Read(name string, _ fs.FileInfo) (io.ReadCloser, error) {
+func (p packedShelf) Read(name string, _ fs.FileInfo, from start) (io.ReadCloser, error) {
 	found, err := p.child(name)
 	if err != nil {
 		return nil, err
 	}
-	return p.archive.Open(p.ctx, p.again, found, 0, found.Size())
+	content, err := p.archive.Open(p.ctx, p.again, found, 0, found.Size())
+	if err != nil || from.at == 0 {
+		return content, err
+	}
+	if _, err = io.CopyN(io.Discard, content, from.at-int64(len(from.end))); err == nil {
+		err = from.follows(content)
+	} else if errors.Is(err, io.EOF) {
+		err = errOtherPart
+	}
+	if err != nil {
+		return nil, errors.Join(err, content.Close())
+	}
+	return content, nil
 }
+
+func (packedShelf) GoesOn() bool { return false }
 
 func (packedShelf) Write(string, servers.Upload) error { return errOnlyRead }
 

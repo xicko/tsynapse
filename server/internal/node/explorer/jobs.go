@@ -45,15 +45,16 @@ const (
 type job struct {
 	record
 
-	items    []chosen
-	current  string
-	question *nodelink.ExplorerQuestion
-	reply    chan nodelink.ExplorerAnswer
-	savedAt  time.Time
-	isAway   bool
-	isActive bool
-	isOver   bool
-	cancel   context.CancelFunc
+	items     []chosen
+	current   string
+	question  *nodelink.ExplorerQuestion
+	reply     chan nodelink.ExplorerAnswer
+	savedAt   time.Time
+	awaySince time.Time
+	isAway    bool
+	isActive  bool
+	isOver    bool
+	cancel    context.CancelFunc
 }
 
 type jobs struct {
@@ -61,6 +62,9 @@ type jobs struct {
 	logger *slog.Logger
 	hurry  chan struct{}
 	news   chan struct{}
+	pauses pauses
+	piece  int64
+	tidy   func(ctx context.Context, left record)
 
 	mutex   sync.Mutex
 	all     map[string]*job
@@ -77,7 +81,7 @@ func openJobs(folder string, logger *slog.Logger) (*jobs, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), all: known, changed: map[string]struct{}{}}, nil
+	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), pauses: usualPauses, piece: usualPiece, tidy: func(context.Context, record) {}, all: known, changed: map[string]struct{}{}}, nil
 }
 
 func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen, host *nodelink.ExplorerHost) (nodelink.ExplorerJob, error) {
@@ -232,7 +236,7 @@ func (j *jobs) isBusy() bool {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	for _, one := range j.all {
-		if !one.isOver && !one.rests() {
+		if !one.isOver && one.question == nil && (!one.isAway || clock.AwakeSince(one.awaySince) < j.pauses.server) {
 			return true
 		}
 	}
@@ -244,7 +248,7 @@ func (j *jobs) run(ctx context.Context, work func(at *worker)) {
 	old := time.NewTicker(lookForOld)
 	defer old.Stop()
 	for {
-		j.forgetOld()
+		j.forgetOld(ctx)
 		for next := j.next(ctx); next != nil; next = j.next(ctx) {
 			j.running.Go(func() {
 				defer poke.Send(j.hurry)
@@ -287,13 +291,18 @@ func (j *jobs) next(ctx context.Context) *worker {
 	return &worker{ctx: ctx, jobs: j, job: first, isAgain: again, done: map[string]step{}, brought: map[string]string{}, apart: map[string]bool{}}
 }
 
-func (j *jobs) forgetOld() {
+func (j *jobs) lookAgain() { poke.Send(j.hurry) }
+
+func (j *jobs) forgetOld(ctx context.Context) {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	for id, one := range j.all {
 		if one.isOver && !one.isActive && clock.Since(*one.EndedAt) > keptJobs && !j.isNeeded(id) {
 			delete(j.all, id)
 			j.store.forget(id)
+			if one.Half != nil || one.Host != nil {
+				j.running.Go(func() { j.tidy(ctx, one.record) })
+			}
 		}
 	}
 }

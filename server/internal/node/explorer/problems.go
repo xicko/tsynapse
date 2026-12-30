@@ -43,6 +43,7 @@ var (
 	errTooMuchWork   = nodelink.Errorf(nodelink.CodeExplorerBusy, "too much work with files waits on this computer already")
 	errNoJob         = nodelink.Errorf(nodelink.CodeExplorerMissing, "this job is not known here any more")
 	errNoUndo        = nodelink.Errorf(nodelink.CodeExplorerStale, "this cannot be undone any more")
+	errNoRetry       = nodelink.Errorf(nodelink.CodeExplorerStale, "this job cannot be tried again")
 	errNotOver       = nodelink.Errorf(nodelink.CodeExplorerBusy, "this job is not over yet")
 	errNoTrash       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this disk has no trash. It can only be deleted forever")
 	errInTrash       = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is in the trash already")

@@ -204,7 +204,7 @@ func (p pack) addFile(at stop, name string, details fs.FileInfo) error {
 	case !mode.IsRegular():
 		return errNoFile
 	}
-	file, err := at.folder.Read(at.name, details)
+	file, err := at.folder.Read(at.name, details, start{})
 	if err != nil {
 		return err
 	}

@@ -108,6 +108,7 @@ func (w *worker) unpack() {
 			w.unpackInto(into, item, root)
 		}
 	}
+	w.leaveNoHalf(into)
 }
 
 func (w *worker) openRoot(item chosen) (packedShelf, bool) {
@@ -172,7 +173,9 @@ func (w *worker) unpackInto(into shelf, item chosen, root packedShelf) {
 func (w *worker) folderFor(into shelf, item chosen, root packedShelf) (as string, err error) {
 	key := item.PlaceID + "\n" + item.Path
 	if known, isKnown := w.done[key]; isKnown {
-		return filepath.Base(known.To), nil
+		if _, err := into.Lstat(filepath.Base(known.To)); !errors.Is(err, fs.ErrNotExist) {
+			return filepath.Base(known.To), err
+		}
 	}
 	name, isPath := nodelink.ExplorerPathOnDisk(path.Base(item.Path))
 	if !isPath {
@@ -213,9 +216,12 @@ func makeTop(into shelf, name string) error {
 }
 
 func again[Answer any](w *worker, ask func() (Answer, bool, error)) (Answer, bool, error) {
-	for tries := 1; ; tries++ {
+	for {
 		answer, isIn, err := ask()
-		if !isCut(err) || tries == mostTries || !w.waits(untilRetry) {
+		if err == nil {
+			w.isBack()
+		}
+		if !w.awaits(err) {
 			return answer, isIn, err
 		}
 	}

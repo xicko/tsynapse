@@ -29,6 +29,8 @@ type bench struct {
 	home     string
 	state    string
 	disks    []string
+	pauses   pauses
+	piece    int64
 	executor *Executor
 }
 

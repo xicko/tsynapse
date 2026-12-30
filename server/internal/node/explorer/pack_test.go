@@ -179,30 +179,40 @@ func TestFilesOfAServerArePackedOnTheComputer(t *testing.T) {
 	}
 }
 
-func TestAZipThatLosesItsServerLeavesNothing(t *testing.T) {
+func TestAZipWaitsForItsServer(t *testing.T) {
 	t.Parallel()
-	b := newBench(t)
-	b.works()
-	b.write("far/a.txt", "out/", "z.txt")
-	big, err := os.Create(filepath.Join(b.home, "far", "big"))
-	if err == nil {
-		err = errors.Join(big.Truncate(64<<30), big.Close())
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	shown := serverstest.ServeSFTP(t, filepath.Join(b.home, "far"))
-	place := b.keep(b.attic(shown))
-	started, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, zipOf(append(far(place.ID, "a.txt", "big"), home("z.txt")), "out", "all.zip"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	until.True(t, "the large file to begin", func() bool { return b.jobNow(started.ID).DoneBytes > 1<<20 })
-	shown.HangUp()
-	if told := b.ended(started.ID); told.State != jobFailed || told.ProblemCount == 0 || told.CanUndo {
-		t.Errorf("the job ended as %+v", told)
-	}
-	if left := b.left("out"); len(left) != 0 {
-		t.Errorf("%q is left", left)
+	for name, comesBack := range map[string]bool{"comes back": true, "stays away": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			if comesBack {
+				b.pauses = forLong
+			}
+			content := noise(8, longFile)
+			b.write("far/a.txt", "out/", "z.txt")
+			b.put("far/big", content)
+			place, gate := b.behindAGate(everyServer()["sftp"], "far")
+			b.works()
+			gate.CutAfter(longFile / 2)
+			started, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, zipOf(append(far(place, "a.txt", "big"), home("z.txt")), "out", "all.zip"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if comesBack {
+				until.True(t, "the zip to wait for the server", func() bool { return b.jobNow(started.ID).IsAway })
+				gate.Open()
+				b.wantDone("after the cut", b.ended(started.ID), 3)
+				if inside := b.wantInside("out/all.zip", "a.txt", "big", "z.txt"); inside["big"] != string(content) {
+					t.Error("the large file in the zip is not that of the server")
+				}
+				return
+			}
+			if told := b.ended(started.ID); told.State != jobFailed || told.ProblemCount == 0 || told.CanUndo {
+				t.Errorf("the job ended as %+v", told)
+			}
+			if left := b.left("out"); len(left) != 0 {
+				t.Errorf("%q is left", left)
+			}
+		})
 	}
 }

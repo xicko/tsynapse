@@ -60,6 +60,7 @@ func (w *worker) carry() {
 		}
 		w.carryItem(item, into)
 	}
+	w.leaveNoHalf(into)
 }
 
 func (w *worker) openTarget() (shelf, error) {
@@ -353,7 +354,7 @@ func (w *worker) bringFolder(one load, as string, isNew bool) (isWhole bool) {
 }
 
 func mayWorkByCopying(err error) bool {
-	return err != nil && !isCut(err) && !errors.Is(err, fs.ErrExist) && !errors.Is(err, fs.ErrNotExist)
+	return err != nil && stateOf(err) == "" && !errors.Is(err, fs.ErrExist) && !errors.Is(err, fs.ErrNotExist)
 }
 
 func (w *worker) syncTarget(one load) error {

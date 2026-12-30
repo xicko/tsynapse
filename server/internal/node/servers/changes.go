@@ -89,17 +89,7 @@ func (w *webdavSession) Remove(full string, isFolder bool) error {
 		}
 		full = gowebdav.FixSlash(full)
 	}
-	err := w.client.Remove(full)
-	if told, isTold := errors.AsType[gowebdav.StatusError](err); !isTold || told.Status != http.StatusBadRequest {
-		return webdavProblem(err)
-	}
-	if _, err = w.Look(full); err == nil {
-		return fs.ErrPermission
-	}
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	return err
+	return webdavProblem(w.client.Remove(full))
 }
 
 func asOneAnswer(answer *http.Response) {
