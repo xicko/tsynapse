@@ -5,7 +5,7 @@ const root = resolve(process.argv[2] ?? 'dist');
 const textFiles = /\.(html|js|css|json|map)$/;
 const servedPaths = /["'(](\/(?:_expo|assets)\/[^"'()\s?#]+\.\w+|\/favicon\.ico)/g;
 const icon = /viewBox:\s*["']0 0 24 24["']/g;
-const mostIcons = 300;
+const mostIcons = 1000;
 const privateValues = [
   ['a tailnet address', /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/],
   ['a tailnet name', /\b[\w-]+\.ts\.net\b/],

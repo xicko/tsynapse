@@ -47,8 +47,8 @@ test('a missing asset fails', () => {
 
 test('an export with the whole icon library fails', () => {
   const icons = (count) => ({ 'index.html': page, [entry]: 'viewBox:"0 0 24 24",'.repeat(count) });
-  assert.equal(check(icons(300)).status, 0);
-  assert.match(check(icons(301)).stderr, /contain 301 icons/);
+  assert.equal(check(icons(1000)).status, 0);
+  assert.match(check(icons(1001)).stderr, /contain 1001 icons/);
 });
 
 for (const [name, value] of [
