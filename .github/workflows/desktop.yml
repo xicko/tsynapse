@@ -24,6 +24,7 @@ on:
       - 'server/internal/chance/**'
       - 'server/internal/clock/**'
       - 'server/internal/config/**'
+      - 'server/internal/core/**'
       - 'server/internal/diskspace/**'
       - 'server/internal/events/**'
       - 'server/internal/filelock/**'
