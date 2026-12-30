@@ -4,9 +4,12 @@ package agent
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -31,11 +34,38 @@ func TestAProjectIsClonedOnlyWhereItMayBe(t *testing.T) {
 			t.Errorf("%s into %s says %v, want %q", asked.address, asked.folder, err, asked.says)
 		}
 	}
-	if left, err := os.ReadDir(filepath.Join(root, "work")); err != nil || len(left) != 0 {
-		t.Fatalf("a failed clone leaves %v, %v", left, err)
+	if _, err := os.Lstat(filepath.Join(root, "work")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a failed clone leaves the folder that it made for it, %v", err)
 	}
 	if text, err := os.ReadFile(filepath.Join(shop, "a.txt")); err != nil || string(text) != "one\n" {
 		t.Fatalf("the other repository has %q, %v", text, err)
+	}
+}
+
+func TestAFailedCloneRemovesOnlyFoldersThatWereMadeForIt(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	root := b.computer.Root
+	repository := b.computer.Repository("shop", map[string]string{"a.txt": "one\n"})
+	if err := os.Mkdir(filepath.Join(root, "mine"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	clone := func(folder string) {
+		t.Helper()
+		if err := b.call(nodelink.MethodAgentClone, nodelink.AgentClone{Address: "127.0.0.1/acme/garden", Folder: filepath.Join(root, folder)}, nil); err == nil {
+			t.Errorf("%s was cloned from nowhere", folder)
+		}
+	}
+	var clones sync.WaitGroup
+	for _, folder := range []string{"mine/web/garden", "mine/web/shed", "mine/web/deep/pond", "shop/new/garden"} {
+		clones.Go(func() { clone(folder) })
+	}
+	clones.Wait()
+	if left, err := os.ReadDir(filepath.Join(root, "mine")); err != nil || len(left) != 0 {
+		t.Errorf("the folder that was there has %v, %v", left, err)
+	}
+	if _, err := os.Lstat(filepath.Join(repository, "new")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a refused clone leaves a folder in a repository, %v", err)
 	}
 }
 

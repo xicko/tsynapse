@@ -20,6 +20,9 @@ const clonesNow = "a project is cloned to this computer"
 type cloning struct {
 	mutex   sync.Mutex
 	folders []string
+
+	placing sync.Mutex
+	parents map[string]string
 }
 
 func (c *cloning) begin(folder string) (end func()) {
@@ -27,10 +30,15 @@ func (c *cloning) begin(folder string) (end func()) {
 	defer c.mutex.Unlock()
 	c.folders = append(c.folders, folder)
 	return func() {
+		c.placing.Lock()
+		defer c.placing.Unlock()
 		c.mutex.Lock()
 		defer c.mutex.Unlock()
 		if index := slices.Index(c.folders, folder); index >= 0 {
 			c.folders = slices.Delete(c.folders, index, index+1)
+		}
+		if len(c.folders) == 0 {
+			c.parents = nil
 		}
 	}
 }
@@ -68,30 +76,42 @@ func (e *Executor) cloneFrom(ctx context.Context, asked nodelink.AgentClone, sou
 	}
 	_, _ = e.openFolders()
 	roots := e.allowed()
-	if err := makeParents(roots, filepath.Dir(asked.Folder)); err != nil {
-		return none, err
-	}
-	above, err := allowedDirectory(roots, filepath.Dir(asked.Folder))
-	if err != nil {
-		return none, err
-	}
-	if err := liesInNoRepository(ctx, program, above); err != nil {
-		return none, err
-	}
-	made, err := makeBelow(roots, above, name)
+	above, made, err := e.placeClone(ctx, program, roots, asked.Folder)
 	if err != nil {
 		return none, err
 	}
 	if err := program.Clone(ctx, above, name, sources); err != nil {
 		e.logger.Warn("clone a repository", "folder", made, "error", err)
 		e.removeHalf(above, name)
+		e.clones.giveUp(filepath.Dir(asked.Folder))
 		return none, whyNotCloned(asked.Address, err)
 	}
 	e.repositories.forget()
 	return nodelink.AgentFolderMade{Folder: made}, nil
 }
 
-func makeParents(roots []string, above string) error {
+func (e *Executor) placeClone(ctx context.Context, program git.Program, roots []string, folder string) (above, made string, err error) {
+	e.clones.placing.Lock()
+	defer e.clones.placing.Unlock()
+	defer func() {
+		if err != nil {
+			e.clones.removeParents(filepath.Dir(folder))
+		}
+	}()
+	if err := e.clones.makeParents(roots, filepath.Dir(folder)); err != nil {
+		return "", "", err
+	}
+	if above, err = allowedDirectory(roots, filepath.Dir(folder)); err != nil {
+		return "", "", err
+	}
+	if err := liesInNoRepository(ctx, program, above); err != nil {
+		return "", "", err
+	}
+	made, err = makeBelow(roots, above, filepath.Base(folder))
+	return above, made, err
+}
+
+func (c *cloning) makeParents(roots []string, above string) error {
 	index := slices.IndexFunc(roots, func(root string) bool { return contains(root, above) })
 	if index < 0 {
 		return nil
@@ -100,7 +120,8 @@ func makeParents(roots []string, above string) error {
 	if err != nil || between == "." {
 		return nil
 	}
-	for part := range strings.SplitSeq(between, string(filepath.Separator)) {
+	parts := strings.Split(between, string(filepath.Separator))
+	for _, part := range parts {
 		if !isFolderName(part) {
 			return nodelink.Errorf(nodelink.CodeInvalid, "a new folder cannot be called %s", part)
 		}
@@ -110,13 +131,59 @@ func makeParents(roots []string, above string) error {
 		return nodelink.Errorf(nodelink.CodeInvalid, "%s cannot be opened", roots[index])
 	}
 	defer func() { _ = root.Close() }()
-	switch err := root.MkdirAll(between, newFolderMode); {
-	case errors.Is(err, fs.ErrPermission):
-		return nodelink.Errorf(nodelink.CodeForbidden, "tsynapse may not write in %s", roots[index])
-	case err != nil:
-		return nodelink.Errorf(nodelink.CodeInvalid, "the folder %s could not be made", above)
+	for count := range parts {
+		parent := filepath.Join(parts[:count+1]...)
+		switch err := root.Mkdir(parent, newFolderMode); {
+		case err == nil:
+			if c.parents == nil {
+				c.parents = map[string]string{}
+			}
+			c.parents[filepath.Join(roots[index], parent)] = roots[index]
+		case errors.Is(err, fs.ErrExist):
+		case errors.Is(err, fs.ErrPermission):
+			return nodelink.Errorf(nodelink.CodeForbidden, "tsynapse may not write in %s", roots[index])
+		default:
+			return nodelink.Errorf(nodelink.CodeInvalid, "the folder %s could not be made", above)
+		}
 	}
 	return nil
+}
+
+func (c *cloning) giveUp(above string) {
+	c.placing.Lock()
+	defer c.placing.Unlock()
+	c.removeParents(above)
+}
+
+func (c *cloning) removeParents(above string) {
+	for {
+		root, isMade := c.parents[above]
+		if !isMade || removeEmpty(root, above) != nil {
+			return
+		}
+		delete(c.parents, above)
+		above = filepath.Dir(above)
+	}
+}
+
+func removeEmpty(inside, folder string) error {
+	name, err := filepath.Rel(inside, folder)
+	if err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(inside)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	details, err := root.Lstat(name)
+	if err != nil {
+		return err
+	}
+	if !details.IsDir() {
+		return fs.ErrExist
+	}
+	return root.Remove(name)
 }
 
 func (e *Executor) removeHalf(above, name string) {

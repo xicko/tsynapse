@@ -20,7 +20,7 @@ A project groups the sessions that work on the same thing, on any computer. The 
 - **The Git address is enough.** The hub stores it without login and protocol, so the node asks with `git ls-remote` over HTTPS first and then over SSH, and clones from the first one that answers, with the Git login of that computer.
 - **Git never asks a question there.** Without a login the clone fails and says for which host. The owner logs in on that computer and presses the button again.
 - **Two clones run at once on a computer,** and the others wait. The hub keeps the list in memory for a day. A restart of the hub ends what runs, and the page offers those projects again.
-- **A clone that fails leaves nothing behind.** The node removes the folder that it made, never one that was there.
+- **A clone that fails leaves nothing behind.** The node removes the folder that it made, and the folders above it that it made for it and that are still empty. It never removes one that was there.
 - **A clone is work of the computer,** as an agent is. The computer stays awake for it, an update waits, and an installation names it before it ends it.
 
 ## The tools of a manager
