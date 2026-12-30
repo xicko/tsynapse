@@ -33,7 +33,7 @@ var openToComputers = map[string][]string{
 		"withdraw-file-offer", "withdraw-node",
 	},
 	"a message to an agent, which keeps its policy": {
-		"answer-agent-todo", "ask-agent-opinion", "edit-agent-message", "fork-agent-session", "resume-all-agents", "rewind-agent-session",
+		"answer-agent-overload", "answer-agent-todo", "ask-agent-opinion", "edit-agent-message", "fork-agent-session", "resume-all-agents", "rewind-agent-session",
 		"send-agent-message", "send-agent-message-now", "take-back-agent-session", "take-back-agent-turn", "upload-agent-attachment",
 	},
 	"it chooses among what the owner set up on that computer": {
