@@ -76,6 +76,11 @@ function onlyOfList(value, template, list) {
   return isIn ? { ...value, items: value.items.filter(isIn) } : value;
 }
 
+const onlyOfDevice = (value, template, deviceId) =>
+  template === '/explorer/jobs' && deviceId
+    ? { ...value, items: value.items.filter((job) => job.deviceId === deviceId) }
+    : value;
+
 function answerTo({ path, method = 'GET', search }, change) {
   const template = operationOf(path, method);
   if (!template) return problem(404, `the contract has no ${method} ${path}`);
@@ -88,7 +93,8 @@ function answerTo({ path, method = 'GET', search }, change) {
     template,
     search?.get('show') ?? 'review',
   );
-  const value = onlyOfProject(everything, search?.get('projectId'));
+  const ofProject = onlyOfProject(everything, search?.get('projectId'));
+  const value = onlyOfDevice(ofProject, template, search?.get('deviceId'));
   return json(change(value, template), status);
 }
 

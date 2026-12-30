@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 
 import { newId } from '@/features/files/transfers/transfer';
@@ -24,10 +25,14 @@ export const explorerOfHub = (api: Api, hubAddress: string): Explorer => ({
   changes: {
     makeFolder: (at, name) => unwrap(api.POST('/explorer/folders', { body: { at, name } })),
     rename: (at, name) => unwrap(api.POST('/explorer/renames', { body: { at, name } })),
-    start: (job) => {
+    start: async ({ kind, ...job }) => {
+      if (kind === 'restore') throw new Error(t`This computer cannot do that.`);
       const header = { 'Idempotency-Key': newId('request') };
       return unwrap(
-        api.POST('/explorer/jobs', { params: { header }, body: { whenThere: 'ask', ...job } }),
+        api.POST('/explorer/jobs', {
+          params: { header },
+          body: { whenThere: 'ask', kind, ...job },
+        }),
       );
     },
     jobs: async (deviceId, signal) => {

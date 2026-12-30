@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Copy, Download, PackageOpen } from '@tamagui/lucide-icons';
+import { Copy, Download, PackageOpen, Undo2 } from '@tamagui/lucide-icons';
 import type { FoundFile, Node } from '@tsynapse/api';
 import { showToast, type MenuItem } from '@tsynapse/ui';
 import { SheetManager } from '@tsynapse/ui/sheets';
@@ -62,10 +62,11 @@ type EntryActionsProps = {
   readonly spot: Spot;
   readonly entry: EntryDetails;
   readonly sheetId: 'entry-sheet';
-  readonly onUnpack: (() => void) | undefined;
+  readonly onUnpack?: (() => void) | undefined;
+  readonly onPutBack?: (() => void) | undefined;
 };
 
-export function EntryActions({ spot, entry, sheetId, onUnpack }: EntryActionsProps) {
+export function EntryActions({ spot, entry, sheetId, onUnpack, onPutBack }: EntryActionsProps) {
   const query = useNodes();
   useTellMissing(query, t`computers`);
   const places = usePlaces(spot.deviceId);
@@ -90,6 +91,11 @@ export function EntryActions({ spot, entry, sheetId, onUnpack }: EntryActionsPro
       {save && from && !isFolder && !needsPhone ? (
         <WideButton look="primary" icon={Download} onPress={download}>
           {t`Download`}
+        </WideButton>
+      ) : null}
+      {onPutBack ? (
+        <WideButton icon={Undo2} onPress={() => void leave().then(onPutBack)}>
+          {t`Put back`}
         </WideButton>
       ) : null}
       {onUnpack ? (

@@ -53,8 +53,15 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **The job writes down each step,** in a file beside it. `POST /explorer/jobs/{jobId}/undo` makes a new job that goes through them backwards. It replaces nothing: when the name is taken by then, that file stays in the trash and is among the problems.
 - **Only a job that is over can be undone.** After a stop the undo waits until the file in work is done, so it knows every step. The steps are written through to the disk at the end. When they are lost all the same, the undo fails and says so, and the files stay in the trash.
 - **Deleting works on a full disk, too.** The job then lives only in memory until there is room again, so a restart before that ends it.
+- **What can be undone stays in the app** where the running job is shown: the last one with its button, and a list of all of them behind it when there are more. It comes from `canUndo` of the jobs, so it is there after the message is gone and on every device of the owner.
 - **A second press gives the same job,** and after a day the steps are forgotten. The files stay in the trash.
 - **A folder that holds one of tsynapse or another disk** stays as a whole, because it would go along.
+
+### The trash of a phone
+
+- **Android has none for files,** so the app keeps one on each volume: `.Trash/files`, with a note for each item in `.Trash/info`, in the format of the trash of a Linux desktop. The note says where the item was, relative to its volume.
+- **"Put back" reads the note.** It makes the folders again when they are gone, also for one file out of a folder in the trash, and asks as every job does when the name is taken. Undoing it writes the note again.
+- **Without a note, or when its volume is not connected,** the item stays in the trash. The app says why and offers "Move". Only a phone puts back this way, because a computer has no place for its trash in the explorer.
 
 ### Copying and moving
 

@@ -3,8 +3,9 @@ import type { showToast } from '@tsynapse/ui';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { sentence } from '@/sentences/sentence';
+import { timeAgo } from '@/time/format-time';
 
-import type { Job } from './provider';
+import type { Job, JobKind } from './provider';
 import { here, partsOf } from './spot';
 
 type Told = Parameters<typeof showToast>[0];
@@ -25,6 +26,8 @@ export function runningTitle({ kind, itemCount }: Job): string {
       return plural(itemCount, { one: 'Copying # item', other: 'Copying # items' });
     case 'move':
       return plural(itemCount, { one: 'Moving # item', other: 'Moving # items' });
+    case 'restore':
+      return plural(itemCount, { one: 'Putting back # item', other: 'Putting back # items' });
     case 'trash':
     case 'delete':
       return plural(itemCount, { one: 'Deleting # item', other: 'Deleting # items' });
@@ -50,7 +53,7 @@ export function progressOf(job: Job): string {
   return files ? t`${doneFiles} of ${files} files` : t`Counting…`;
 }
 
-export function nothingDone(kind: Job['kind']): string {
+export function nothingDone(kind: JobKind): string {
   switch (kind) {
     case 'copy':
       return t`Nothing was copied`;
@@ -60,6 +63,8 @@ export function nothingDone(kind: Job['kind']): string {
       return t`Could not make the zip`;
     case 'unzip':
       return t`Could not unpack it`;
+    case 'restore':
+      return t`Nothing was put back`;
     case 'trash':
     case 'delete':
     case 'measure':
@@ -67,14 +72,16 @@ export function nothingDone(kind: Job['kind']): string {
   }
 }
 
-const makesNew: readonly Job['kind'][] = ['zip', 'unzip'];
+const makesNew: readonly JobKind[] = ['zip', 'unzip'];
+const takesAway: readonly JobKind[] = ['move', 'trash'];
 
-export const notUndone = (kind: Job['kind']): string =>
-  makesNew.includes(kind) ? t`Could not undo it` : t`Nothing was brought back`;
+export const notUndone = (kind: JobKind): string =>
+  takesAway.includes(kind) ? t`Nothing was brought back` : t`Could not undo it`;
 
-function doneTitle({ kind, itemCount }: Job, bringsBack: boolean): string {
-  if (bringsBack && makesNew.includes(kind)) return t`Undone`;
-  if (bringsBack) return plural(itemCount, { one: '# item is back', other: '# items are back' });
+const areBack = (itemCount: number): string =>
+  plural(itemCount, { one: '# item is back', other: '# items are back' });
+
+function doneTitle({ kind, itemCount }: Job): string {
   switch (kind) {
     case 'copy':
       return plural(itemCount, { one: '# item copied', other: '# items copied' });
@@ -85,6 +92,8 @@ function doneTitle({ kind, itemCount }: Job, bringsBack: boolean): string {
         one: '# item is in the trash',
         other: '# items are in the trash',
       });
+    case 'restore':
+      return areBack(itemCount);
     case 'zip':
       return plural(itemCount, { one: '# item packed', other: '# items packed' });
     case 'unzip':
@@ -95,6 +104,39 @@ function doneTitle({ kind, itemCount }: Job, bringsBack: boolean): string {
   }
 }
 
+function partlyDone(kind: JobKind): string {
+  switch (kind) {
+    case 'copy':
+      return t`Some items copied`;
+    case 'move':
+      return t`Some items moved`;
+    case 'trash':
+      return t`Some items are in the trash`;
+    case 'restore':
+      return t`Some items are back`;
+    case 'zip':
+      return t`Some items packed`;
+    case 'unzip':
+      return t`Partly unpacked`;
+    case 'delete':
+    case 'measure':
+      return t`Some items deleted`;
+  }
+}
+
+export const whatItDid = (job: Job): string =>
+  job.state === 'done' && job.problemCount === 0 ? doneTitle(job) : partlyDone(job.kind);
+
+export const whenAndWhat = ({ names, endedAt, startedAt }: Job, now: number): string =>
+  [timeAgo(endedAt ?? startedAt, now), names.join(', ')].filter(Boolean).join(' · ');
+
+const endedAtOf = ({ endedAt, startedAt }: Job): number => Date.parse(endedAt ?? startedAt);
+
+export const undoable = (jobs: readonly Job[]): readonly Job[] =>
+  jobs
+    .filter((job) => job.canUndo && hasEnded(job))
+    .sort((one, other) => endedAtOf(other) - endedAtOf(one));
+
 function whyNot({ problems }: Job): string | undefined {
   const [first] = problems;
   if (!first) return undefined;
@@ -103,14 +145,14 @@ function whyNot({ problems }: Job): string | undefined {
   return name === undefined ? reason : `${name}: ${reason}`;
 }
 
-function leftOut({ kind, problemCount }: Job, bringsBack: boolean): string {
-  if (kind === 'copy') {
+function leftOut({ kind, problemCount }: Job, undoes: JobKind | undefined): string {
+  if (kind === 'copy' && !undoes) {
     return plural(problemCount, {
       one: '# item was not copied',
       other: '# items were not copied',
     });
   }
-  if (makesNew.includes(kind) && !bringsBack) {
+  if (makesNew.includes(kind) && !undoes) {
     return plural(problemCount, { one: '# item was left out', other: '# items were left out' });
   }
   return plural(problemCount, {
@@ -119,16 +161,20 @@ function leftOut({ kind, problemCount }: Job, bringsBack: boolean): string {
   });
 }
 
-export function endOf(job: Job, bringsBack: boolean): Told {
+function undoneTitle(undoes: JobKind, { itemCount }: Job): string {
+  return takesAway.includes(undoes) ? areBack(itemCount) : t`Undone`;
+}
+
+export function endOf(job: Job, undoes: JobKind | undefined): Told {
   const { state, kind, problemCount } = job;
   if (state === 'stopped') {
     const leaves = kind === 'zip' ? t`No zip was made.` : t`What was finished stays.`;
     return { title: t`Stopped`, message: leaves, tone: 'info' };
   }
   if (state === 'failed') {
-    const title = bringsBack ? notUndone(kind) : nothingDone(kind);
+    const title = undoes ? notUndone(undoes) : nothingDone(kind);
     return { title, message: whyNot(job), tone: 'error' };
   }
-  if (problemCount === 0) return { title: doneTitle(job, bringsBack) };
-  return { title: leftOut(job, bringsBack), message: whyNot(job), tone: 'warning' };
+  if (problemCount === 0) return { title: undoes ? undoneTitle(undoes, job) : doneTitle(job) };
+  return { title: leftOut(job, undoes), message: whyNot(job), tone: 'warning' };
 }

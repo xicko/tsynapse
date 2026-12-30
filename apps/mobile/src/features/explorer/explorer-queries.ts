@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useInfiniteQuery,
   useQuery,
   type InfiniteData,
@@ -98,11 +99,16 @@ export function useFolder(wish: FolderWish, isReady: boolean) {
 
 const freshFor = 10_000;
 
+export const jobsOptions = (deviceId: string, changes: Explorer['changes']) =>
+  queryOptions({
+    queryKey: explorerKeys.jobs(deviceId),
+    queryFn: ({ signal }) => changes?.jobs(deviceId, signal) ?? [],
+  });
+
 export function useJobs(deviceId: string) {
   const { changes } = useExplorerOf(deviceId);
   return useQuery({
-    queryKey: explorerKeys.jobs(deviceId),
-    queryFn: ({ signal }) => changes?.jobs(deviceId, signal) ?? [],
+    ...jobsOptions(deviceId, changes),
     staleTime: freshFor,
     refetchInterval: ({ state }) =>
       !state.error && state.data?.some((job) => !hasEnded(job)) ? lookEvery(deviceId) : false,

@@ -27,6 +27,7 @@ type Shown = {
   readonly spot: Spot;
   readonly onOpen?: (() => void) | undefined;
   readonly onUnpack?: (() => void) | undefined;
+  readonly onPutBack?: (() => void) | undefined;
 };
 type DetailsProps = Shown & { readonly entry: EntryDetails };
 
@@ -36,7 +37,7 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-function Details({ spot, entry, onOpen, onUnpack }: DetailsProps) {
+function Details({ spot, entry, onOpen, ...ways }: DetailsProps) {
   const viewed = useViewed(spot, entry);
   const now = useNow();
   const { name, folder, target, changedAt, createdAt, isReadOnly = false } = entry;
@@ -62,7 +63,7 @@ function Details({ spot, entry, onOpen, onUnpack }: DetailsProps) {
           <OpenViewedElsewhere viewed={viewed} place="column" />
         </>
       ) : null}
-      <EntryActions spot={spot} entry={entry} sheetId={sheetId} onUnpack={onUnpack} />
+      <EntryActions spot={spot} entry={entry} sheetId={sheetId} {...ways} />
       <Facts>
         <Fact label={t`Folder`} icon="folder">
           {folder}

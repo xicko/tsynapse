@@ -1324,6 +1324,10 @@ msgid "{itemCount, plural, one {Packing # item} other {Packing # items}}"
 msgstr "{itemCount, plural, one {# зүйлийг zip болгож байна} other {# зүйлийг zip болгож байна}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
+msgid "{itemCount, plural, one {Putting back # item} other {Putting back # items}}"
+msgstr "{itemCount, plural, one {# зүйлийг буцааж байна} other {# зүйлийг буцааж байна}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {Unpacking # zip} other {Unpacking # zips}}"
 msgstr "{itemCount, plural, one {# zip задалж байна} other {# zip задалж байна}}"
 
@@ -8035,6 +8039,10 @@ msgstr "бүгд push хийгдсэн"
 msgid "Everything is pushed"
 msgstr "Бүгд push хийгдсэн"
 
+#: apps/mobile/src/features/explorer/job-line.tsx
+msgid "Everything that can be undone"
+msgstr "Буцааж болох бүх үйлдэл"
+
 #: apps/mobile/src/features/terminals/tmux/tmux-text.ts
 msgid "Everything that still runs in it on {computer} is ended."
 msgstr "Үүн дотор {computer} дээр ажиллаж байгаа бүх зүйл зогсоно."
@@ -11841,6 +11849,7 @@ msgstr "Нэмэх: {label}"
 msgid "Most used first, sorted while you are away."
 msgstr "Хамгийн их ашигладаг нь эхэнд гарна. Таныг байхгүй үед эрэмбэлнэ."
 
+#: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/explorer/use-changes.ts
 msgid "Move"
 msgstr "Зөөх"
@@ -12756,6 +12765,10 @@ msgstr "Тэр компьютер дээр {name} програмд хэн ч н�
 msgid "Nobody knows where this answer is in the conversation."
 msgstr "Энэ хариу ярианы аль хэсэгт байгааг тогтоож чадсангүй."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "Nobody noted where it was before."
+msgstr "Өмнө нь хаана байсан нь тэмдэглэгдээгүй."
+
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 msgid "Nobody was asked"
@@ -13449,6 +13462,10 @@ msgstr "Одоогоор юу ч хийгээгүй"
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Nothing was moved"
 msgstr "Юу ч зөөгдсөнгүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Nothing was put back"
+msgstr "Юу ч буцаагдсангүй"
 
 #: apps/mobile/src/features/agents/voice/dictation.ts
 msgid "Nothing was recorded"
@@ -14677,6 +14694,10 @@ msgstr "{computer} компьютерийг энэ утастай хослуул
 msgid "Part of a title or message"
 msgstr "Гарчиг, мессежийн хэсэг"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Partly unpacked"
+msgstr "Зарим хэсгийг нь задаллаа"
+
 #: apps/mobile/src/features/devices/device-details.tsx
 msgid "Parts of {displayName}"
 msgstr "{displayName}: хэсгүүд"
@@ -15279,6 +15300,11 @@ msgstr "Шинэ branch руу push хийлээ"
 #: apps/mobile/src/features/agents/unpushed/use-push.ts
 msgid "Pushing…"
 msgstr "Push хийж байна…"
+
+#: apps/mobile/src/features/explorer/entry-actions.tsx
+#: apps/mobile/src/features/explorer/use-changes.ts
+msgid "Put back"
+msgstr "Байсан газарт нь буцаах"
 
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
 msgid "Put it into the message"
@@ -17353,6 +17379,30 @@ msgstr "Жижигрүүлэх"
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 msgid "Smaller text"
 msgstr "Текстийг жижигрүүлэх"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Some items are back"
+msgstr "Зарим зүйлийг буцаалаа"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Some items are in the trash"
+msgstr "Зарим зүйлийг хогийн саванд хийлээ"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Some items copied"
+msgstr "Зарим зүйлийг хууллаа"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Some items deleted"
+msgstr "Зарим зүйлийг устгалаа"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Some items moved"
+msgstr "Зарим зүйлийг зөөлөө"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Some items packed"
+msgstr "Зарим зүйл zip боллоо"
 
 #: apps/mobile/src/components/open-link.ts
 msgid "Some of its letters can look like those of another address."
@@ -19940,6 +19990,10 @@ msgstr "Одоо агентын фолдеруудад нь worktree алга."
 msgid "There is nothing here"
 msgstr "Энд юу ч алга"
 
+#: apps/mobile/src/features/explorer/undo-sheet.tsx
+msgid "There is nothing left to undo."
+msgstr "Буцаах үйлдэл үлдсэнгүй."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "There is nothing to undo"
 msgstr "Буцаах зүйл алга"
@@ -20109,6 +20163,10 @@ msgstr "Энэ компьютер"
 #: apps/mobile/src/features/clipboard/kept-here.tsx
 msgid "This computer · {since}"
 msgstr "Энэ компьютер · {since}"
+
+#: apps/mobile/src/features/explorer/hub-provider.ts
+msgid "This computer cannot do that."
+msgstr "Энэ компьютер үүнийг хийх боломжгүй."
 
 #: apps/mobile/src/features/files/transfers/problems.ts
 msgid "This computer could not download the file."
@@ -21509,6 +21567,7 @@ msgstr "Доогуур зураас"
 #: apps/mobile/src/features/agents/start/templates/use-template.ts
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #: apps/mobile/src/features/agents/todos/use-settling.ts
+#: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/panel/panel-strips.tsx
@@ -21524,6 +21583,10 @@ msgstr "{name}ийг буцаах"
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Undo the whole session"
 msgstr "Session-ийг бүхэлд нь буцаах"
+
+#: apps/mobile/src/features/explorer/undo-sheet.tsx
+msgid "Undo: {did}"
+msgstr "Буцаах: {did}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Undone"
@@ -22737,6 +22800,14 @@ msgstr "“{name}” файлын хүлээн авсан хэсгийг уст�
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 msgid "What came without a package manager is not in the list."
 msgstr "Багцын менежер ашиглалгүй суулгасан програмууд жагсаалтад байхгүй."
+
+#: apps/mobile/src/features/explorer/undo-sheet.tsx
+msgid "what can be undone"
+msgstr "юуг буцааж болох нь"
+
+#: apps/mobile/src/features/explorer/undo-sheet.tsx
+msgid "What can be undone"
+msgstr "Буцааж болох үйлдлүүд"
 
 #: apps/mobile/src/features/agents/instructions/instructions-screen.tsx
 msgid "What Claude Code and Codex always read on your computers appears here."

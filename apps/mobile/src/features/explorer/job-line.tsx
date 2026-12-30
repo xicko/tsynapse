@@ -1,18 +1,29 @@
 import { t } from '@lingui/core/macro';
-import { Square } from '@tamagui/lucide-icons';
-import { Button, IconButton, ProgressBar, Reveal } from '@tsynapse/ui';
-import { use } from 'react';
+import { History, Square, Undo2 } from '@tamagui/lucide-icons';
+import { Button, IconButton, ProgressBar, QuietButton, Reveal } from '@tsynapse/ui';
+import { use, useState } from 'react';
 
 import { showFailure } from '@/hub/show-failure';
 import { HasKeyboard } from '@/navigation/details/side';
 import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { useLate } from '@/time/use-late';
+import { useNow } from '@/time/use-now';
 
 import { BottomLine } from './bottom-line';
 import { useExplorerOf, useJobs } from './explorer-queries';
-import { hasEnded, percentOf, progressOf, runningTitle } from './job-words';
+import { useHeldEntriesStore } from './held-entries';
+import {
+  hasEnded,
+  percentOf,
+  progressOf,
+  runningTitle,
+  undoable,
+  whatItDid,
+  whenAndWhat,
+} from './job-words';
 import type { Job } from './provider';
+import { useUndo } from './use-undo';
 
 const quickWork = 700;
 
@@ -50,6 +61,32 @@ function OneJob({ deviceId, job, others }: OneJobProps) {
   );
 }
 
+type LastJobProps = { readonly deviceId: string; readonly job: Job; readonly hasMore: boolean };
+
+function LastJob({ deviceId, job, hasMore }: LastJobProps) {
+  const undo = useUndo(deviceId);
+  const now = useNow();
+  const [isGoing, setIsGoing] = useState(false);
+  const takeBack = () => {
+    setIsGoing(true);
+    void undo(job).then(() => setIsGoing(false));
+  };
+  return (
+    <BottomLine title={whatItDid(job)} detail={whenAndWhat(job, now)}>
+      {hasMore ? (
+        <IconButton
+          label={t`Everything that can be undone`}
+          icon={History}
+          onPress={() => void openSheet('undo-sheet', { deviceId })}
+        />
+      ) : null}
+      <QuietButton icon={Undo2} busy={isGoing} onPress={takeBack}>
+        {t`Undo`}
+      </QuietButton>
+    </BottomLine>
+  );
+}
+
 export function JobLine({ deviceId }: { readonly deviceId: string }) {
   const isActive = use(HasKeyboard);
   const { data, error, refetch, isLoading } = useJobs(deviceId);
@@ -60,10 +97,17 @@ export function JobLine({ deviceId }: { readonly deviceId: string }) {
   const running = error ? [] : (data ?? []).filter((job) => !hasEnded(job));
   const job = firstOf(running);
   const lasting = useLate(job?.id, job ? quickWork : 0);
-  const isShown = isActive && job !== undefined && lasting === job.id;
+  const isHolding = useHeldEntriesStore(({ held }) => held !== undefined);
+  const [last, ...earlier] = error || isHolding ? [] : undoable(data ?? []);
+  const line =
+    job && lasting === job.id ? (
+      <OneJob deviceId={deviceId} job={job} others={running.length - 1} />
+    ) : last ? (
+      <LastJob key={last.id} deviceId={deviceId} job={last} hasMore={earlier.length > 0} />
+    ) : null;
   return (
-    <Reveal open={isShown}>
-      {isShown ? <OneJob deviceId={deviceId} job={job} others={running.length - 1} /> : null}
+    <Reveal open={isActive && line !== null} follows>
+      {line}
     </Reveal>
   );
 }

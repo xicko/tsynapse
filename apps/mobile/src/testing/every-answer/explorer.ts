@@ -132,6 +132,33 @@ const jobs = [
     problemCount: 1,
     endedAt: at(-1),
   }),
+  jobOf(706, {
+    deviceId: 'server',
+    kind: 'trash',
+    state: 'done',
+    names: ['old plans.zip'],
+    itemCount: 1,
+    canUndo: true,
+    startedAt: at(-5),
+    endedAt: at(-4),
+  }),
+  jobOf(707, {
+    deviceId: 'server',
+    kind: 'move',
+    state: 'done',
+    names: ['A folder with a name that is so long that it needs more than one line', 'Photos'],
+    itemCount: 2,
+    canUndo: true,
+    startedAt: at(-50),
+    endedAt: at(-45),
+  }),
+  jobOf(708, {
+    deviceId: 'server',
+    state: 'stopped',
+    canUndo: true,
+    startedAt: at(-200),
+    endedAt: at(-180),
+  }),
 ] satisfies ExplorerJob[];
 
 export const manyPictures = (count = 10_000): readonly ExplorerEntry[] =>

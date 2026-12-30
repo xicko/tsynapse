@@ -5,6 +5,7 @@ import { showToast } from '@tsynapse/ui';
 import { showFailure } from '@/hub/show-failure';
 
 import { readAgain, useExplorerOf } from './explorer-queries';
+import type { Source } from './held-entries';
 import { nothingDone } from './job-words';
 import type { JobWish } from './provider';
 import { useStartedJobsStore } from './started-jobs';
@@ -15,10 +16,10 @@ export function useStartJob(deviceId: string) {
   const queryClient = useQueryClient();
   const follow = useStartedJobsStore((state) => state.follow);
 
-  return async (job: JobWish): Promise<boolean> => {
+  return async (job: JobWish, source?: Source): Promise<boolean> => {
     if (!changes) return false;
     try {
-      follow(deviceId, await changes.start({ deviceId, ...job }));
+      follow(deviceId, await changes.start({ deviceId, ...job }), { source });
       return true;
     } catch (error) {
       if (codeOf(error) !== 'stale') {

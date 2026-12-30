@@ -3,9 +3,9 @@ import { create } from 'zustand';
 import type { ChosenEntries } from './provider';
 import type { Spot } from './spot';
 
-export type HeldEntries = {
-  readonly from: Spot;
-  readonly folderName: string;
+export type Source = { readonly from: Spot; readonly folderName: string };
+
+export type HeldEntries = Source & {
   readonly wanted: ChosenEntries;
   readonly count: number;
   readonly name: string | undefined;

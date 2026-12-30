@@ -18,6 +18,7 @@ import { EntrySheet } from '@/features/explorer/entry-sheet';
 import { ServerKeySheet } from '@/features/explorer/server-key-sheet';
 import { ServerSheet } from '@/features/explorer/server-sheet';
 import { TakenNameSheet } from '@/features/explorer/taken-name-sheet';
+import { UndoSheet } from '@/features/explorer/undo-sheet';
 import { UploadIntoSheet } from '@/features/explorer/upload-into-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { FoundFileSheet } from '@/features/files/search/found-file-sheet';
@@ -97,6 +98,7 @@ export const sheets = {
   'server-key-sheet': ServerKeySheet,
   'server-sheet': ServerSheet,
   'taken-name-sheet': TakenNameSheet,
+  'undo-sheet': UndoSheet,
   'file-sheet': FileSheet,
   'folder-sheet': FolderSheet,
   'fork-sheet': ForkSheet,

@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Copy, ListChecks, Pencil, Scissors, Trash2 } from '@tamagui/lucide-icons';
+import { Copy, ListChecks, Pencil, Scissors, Trash2, Undo2 } from '@tamagui/lucide-icons';
 import { showToast, type MenuItem } from '@tsynapse/ui';
 
 import { openSheet } from '@/sheets/open-sheet';
@@ -8,10 +8,11 @@ import { useExplorerOf } from './explorer-queries';
 import { useHeldEntriesStore } from './held-entries';
 import { nameOfPlace } from './place-words';
 import type { Entry, Place } from './provider';
-import { joined, partsOf, type Spot } from './spot';
+import { here, joined, partsOf, type Spot } from './spot';
 import { mostChosen, type FolderChoice } from './use-folder-choice';
 import { usePacking } from './use-packing';
 import { useRemoval, type ChosenOnes } from './use-removal';
+import { useStartJob } from './use-start-job';
 
 export type FolderChanges = {
   readonly makeFolder: (() => void) | undefined;
@@ -20,6 +21,7 @@ export type FolderChanges = {
   readonly packing: readonly MenuItem[];
   readonly menuOf: (entry: Entry) => readonly MenuItem[];
   readonly unpackOf: (entry: Entry) => (() => void) | undefined;
+  readonly putBackOf: (entry: Entry) => (() => void) | undefined;
 };
 
 type FolderHere = {
@@ -45,18 +47,29 @@ const onOnes = (chosen: Chosen, work: (ones: ChosenOnes) => void) => () => {
 
 function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove }: Rights) {
   const { goesToTrash, remove } = useRemoval(spot.deviceId, place);
+  const start = useStartJob(spot.deviceId);
   const hold = useHeldEntriesStore((state) => state.hold);
   const folderName = partsOf(spot.path).at(-1) ?? nameOfPlace(place);
+  const source = { from: spot, folderName };
+  const putsBack = place.kind === 'trash' && spot.deviceId === here;
 
   return (chosen: Chosen, onTaken: () => void): readonly MenuItem[] => {
     const holdThem = (moves: boolean) =>
       onOnes(chosen, (ones) => {
-        hold({ from: spot, folderName, moves, ...ones });
+        hold({ ...source, moves, ...ones });
         onTaken();
       });
     const removeThem = onOnes(chosen, (ones) => {
       void remove(ones).then((isTaken) => isTaken && onTaken());
     });
+    const putBack = {
+      name: 'put-back',
+      label: t`Put back`,
+      icon: Undo2,
+      run: onOnes(chosen, ({ wanted }) => {
+        void start({ kind: 'restore', ...wanted }, source).then((isTaken) => isTaken && onTaken());
+      }),
+    };
     const move = { name: 'move', label: t`Move`, icon: Scissors, run: holdThem(true) };
     const removal = {
       name: 'delete',
@@ -66,6 +79,7 @@ function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove }: Rights)
       run: removeThem,
     };
     return [
+      ...(putsBack ? [putBack] : []),
       { name: 'copy', label: t`Copy`, icon: Copy, run: holdThem(false) },
       ...(mayWrite ? [move] : []),
       ...(mayRemove ? [removal] : []),
@@ -98,12 +112,19 @@ export function useFolderChanges(
       void work(ones).then((isTaken) => isTaken && selection.clear());
     }),
   );
+  const onChosen = actionsOn(allChosen, selection.clear);
+  const isRare = ({ name }: MenuItem) => place.kind === 'trash' && name === 'copy';
   const oneOf = ({ name }: Entry): ChosenOnes => {
     const { placeId, path } = spot;
     return { wanted: { items: [{ placeId, path: joined(path, name) }] }, count: 1, name };
   };
   const packingOfOne = (entry: Entry) =>
     packingOf([entry], (work) => () => void work(oneOf(entry)));
+  const actionsOnOne = (entry: Entry) =>
+    actionsOn(
+      () => oneOf(entry),
+      () => undefined,
+    );
   const menuOf = (entry: Entry): readonly MenuItem[] => {
     const { name } = entry;
     const at = { ...spot, path: joined(spot.path, name) };
@@ -123,18 +144,16 @@ export function useFolderChanges(
       choose,
       ...(mayArrange ? [rename] : []),
       ...packingOfOne(entry),
-      ...actionsOn(
-        () => oneOf(entry),
-        () => undefined,
-      ),
+      ...actionsOnOne(entry),
     ];
   };
   return {
     makeFolder: mayArrange ? () => void openSheet('entry-name-sheet', { at: spot }) : undefined,
     mayPaste: mayArrange,
-    actions: actionsOn(allChosen, selection.clear),
-    packing,
+    actions: onChosen.filter((action) => !isRare(action)),
+    packing: [...packing, ...onChosen.filter(isRare)],
     menuOf: mayChange ? menuOf : () => [],
     unpackOf: (entry) => packingOfOne(entry).find(({ name }) => name === 'unzip')?.run,
+    putBackOf: (entry) => actionsOnOne(entry).find(({ name }) => name === 'put-back')?.run,
   };
 }

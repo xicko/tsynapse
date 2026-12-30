@@ -21,6 +21,7 @@ export const phoneReasons: Readonly<Record<string, string>> = {
   'It is not there any more.': notThere,
   'It needs a folder to go to.': cannot,
   'It needs the time when the folder was read.': cannot,
+  'Nobody noted where it was.': t`Nobody noted where it was before.`,
   'The app may not see all files.': t`This app may not see all files yet.`,
   'The data of this app is closed.': holdsThisApp,
   'The data of this app is in there.': holdsThisApp,

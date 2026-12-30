@@ -61,6 +61,7 @@ export function FolderList({
         spot: own,
         onOpen: mayBeFolder ? openOwn : undefined,
         onUnpack: changes.unpackOf(entry),
+        onPutBack: changes.putBackOf(entry),
       });
     const changing = changes.menuOf(entry);
     const details = { name: 'details', label: t`Details`, icon: Info, run: seeDetails };

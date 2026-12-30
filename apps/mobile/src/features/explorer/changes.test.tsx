@@ -54,6 +54,8 @@ const jobOf = (more: Partial<ExplorerJob> = {}): ExplorerJob => ({
   ...more,
 });
 
+const everything = 'Everything that can be undone';
+
 const tellAboutTheJob = () => {
   jest.advanceTimersByTime(1);
   hub.publish({ type: 'explorer.job.updated', data: { deviceId: 'laptop', jobId: 'job-1' } });
@@ -93,8 +95,61 @@ test('what goes to the trash can be brought back', async () => {
   ]);
   expect(await screen.findByText('This folder is empty')).toBeOnTheScreen();
 
-  await press('Undo');
+  const [first] = await screen.findAllByRole('button', { name: 'Undo' });
+  if (first) fireEvent.press(first);
   expect(await screen.findByText('1 item is back')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen());
+});
+
+test.each([
+  ['copy', '1 item copied', 'Undone'],
+  ['move', '1 item moved', '1 item is back'],
+  ['trash', '1 item is in the trash', '1 item is back'],
+] as const)('a %s from before is undone in its folder', async (kind, did, undone) => {
+  offerFolders({ '': [file('new.txt')] });
+  hub.answer('get', '/explorer/jobs', { items: [jobOf({ kind, state: 'done', canUndo: true })] });
+  hub.answer('post', '/explorer/jobs/{jobId}/undo', jobOf({ id: 'job-2', state: 'done' }));
+  await openApp(hub, pageOf());
+  expect(await screen.findByText(did)).toBeOnTheScreen();
+  expect(screen.getByText(/ · old\.txt$/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: everything })).not.toBeOnTheScreen();
+  await press('Undo');
+  expect(await screen.findByText(undone)).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText(did)).not.toBeOnTheScreen());
+});
+
+test('of several jobs an older one is undone, too', async () => {
+  offerFolders({ '': [file('new.txt')] });
+  const ended = { state: 'done', canUndo: true } as const;
+  hub.answer('get', '/explorer/jobs', {
+    items: [
+      jobOf({ ...ended, kind: 'copy', endedAt: '2026-01-01T00:01:00Z' }),
+      jobOf({ ...ended, id: 'job-2', endedAt: '2026-01-01T00:02:00Z' }),
+      jobOf({ id: 'job-3', kind: 'move', state: 'done', endedAt: '2026-01-01T00:03:00Z' }),
+    ],
+  });
+  hub.answer('post', '/explorer/jobs/{jobId}/undo', jobOf({ id: 'job-4', state: 'done' }));
+  await openApp(hub, pageOf());
+  expect(await screen.findByText('1 item is in the trash')).toBeOnTheScreen();
+  expect(screen.queryByText('1 item copied')).not.toBeOnTheScreen();
+  await press(everything);
+  expect(await row('Undo: 1 item is in the trash')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /1 item moved/ })).not.toBeOnTheScreen();
+  await press('Undo: 1 item copied');
+  expect(await screen.findByText('Undone')).toBeOnTheScreen();
+  expect(hub.requests.filter(({ path }) => path === '/explorer/jobs/job-1/undo')).toHaveLength(1);
+});
+
+test('what cannot be undone any more says so and goes away', async () => {
+  offerFolders({ '': [file('new.txt')] });
+  hub.answer('get', '/explorer/jobs', { items: [jobOf({ state: 'done', canUndo: true })] });
+  hub.fail('post', '/explorer/jobs/{jobId}/undo', 404);
+  await openApp(hub, pageOf());
+  expect(await row('Undo')).toBeOnTheScreen();
+  hub.answer('get', '/explorer/jobs', { items: [] });
+  await press('Undo');
+  expect(await screen.findByText('Nothing was brought back')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen());
 });
 
 test('without a trash it asks, and a long folder goes as a whole but for some', async () => {

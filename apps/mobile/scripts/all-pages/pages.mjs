@@ -89,6 +89,7 @@ export const pages = [
   { name: 'files-folders', path: '/storage?tab=folders', shows: 'Documents' },
   { name: 'files-browse', path: '/storage?tab=browse', shows: 'old server' },
   { name: 'folder', path: '/storage/browse?on=laptop&place=home', shows: 'Photos' },
+  { name: 'folder-undo', path: '/storage/browse?on=server&place=home', shows: 'Undo' },
   { name: 'file-page', path: `/storage/pages/${file}`, shows: 'report.html' },
   { name: 'terminal', path: '/terminal', shows: 'pnpm test' },
   { name: 'nowhere', path: '/nowhere', shows: 'There is nothing here' },

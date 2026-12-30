@@ -1,27 +1,32 @@
 import { create } from 'zustand';
 
-import type { Job } from './provider';
+import type { Source } from './held-entries';
+import type { Job, JobKind } from './provider';
 
-export type StartedJob = {
+type AboutJob = {
+  readonly undoes?: JobKind;
+  readonly source?: Source | undefined;
+};
+
+export type StartedJob = AboutJob & {
   readonly deviceId: string;
   readonly job: Job;
-  readonly bringsBack: boolean;
   readonly startedAt: number;
   readonly touchedAt: number;
 };
 
 type StartedJobsState = {
   readonly started: readonly StartedJob[];
-  readonly follow: (deviceId: string, job: Job, bringsBack?: boolean) => void;
+  readonly follow: (deviceId: string, job: Job, about?: AboutJob) => void;
   readonly touch: (jobId: string) => void;
   readonly forget: (jobId: string) => void;
 };
 
 export const useStartedJobsStore = create<StartedJobsState>((set) => ({
   started: [],
-  follow: (deviceId, job, bringsBack = false) => {
+  follow: (deviceId, job, about) => {
     const startedAt = Date.now();
-    const one = { deviceId, job, bringsBack, startedAt, touchedAt: startedAt };
+    const one = { ...about, deviceId, job, startedAt, touchedAt: startedAt };
     set(({ started }) => ({ started: [...started, one] }));
   },
   touch: (jobId) =>

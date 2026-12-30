@@ -14,7 +14,8 @@ import type { Spot } from './spot';
 export type Place = Answer<ExplorerPlace>;
 export type Entry = Answer<ExplorerEntry>;
 export type EntryDetails = Answer<ExplorerDetails>;
-export type Job = Omit<Answer<ExplorerJob>, 'deviceId'>;
+export type JobKind = ExplorerJob['kind'] | 'restore';
+export type Job = Omit<Answer<ExplorerJob>, 'deviceId' | 'kind'> & { readonly kind: JobKind };
 export type EntryOrder = 'name' | 'changed' | 'size' | 'kind';
 
 export type FolderWish = {
@@ -46,7 +47,7 @@ export type ChosenEntries =
     };
 
 export type JobWish = ChosenEntries & {
-  readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'zip' | 'unzip';
+  readonly kind: Exclude<JobKind, 'measure'>;
   readonly to?: Spot;
   readonly name?: string;
   readonly whenThere?: 'ask' | 'both';
