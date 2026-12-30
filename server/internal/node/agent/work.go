@@ -25,6 +25,9 @@ func (e *Executor) Work(by node.Asker) []node.Work {
 			work = append(work, node.Work{What: what})
 		}
 	}
+	for _, folder := range e.clones.now() {
+		work = append(work, node.Work{What: fmt.Sprintf("the clone of a project into %s", folder)})
+	}
 	return work
 }
 

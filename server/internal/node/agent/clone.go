@@ -9,10 +9,37 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
+
+const clonesNow = "a project is cloned to this computer"
+
+type cloning struct {
+	mutex   sync.Mutex
+	folders []string
+}
+
+func (c *cloning) begin(folder string) (end func()) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.folders = append(c.folders, folder)
+	return func() {
+		c.mutex.Lock()
+		defer c.mutex.Unlock()
+		if index := slices.Index(c.folders, folder); index >= 0 {
+			c.folders = slices.Delete(c.folders, index, index+1)
+		}
+	}
+}
+
+func (c *cloning) now() []string {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return slices.Clone(c.folders)
+}
 
 func (e *Executor) clone(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var asked nodelink.AgentClone
@@ -32,6 +59,7 @@ func (e *Executor) cloneFrom(ctx context.Context, asked nodelink.AgentClone, sou
 	if err != nil {
 		return none, err
 	}
+	defer e.clones.begin(name)()
 	ctx, cancel := within(ctx, nodelink.LongestClone)
 	defer cancel()
 	program, err := e.git(ctx)

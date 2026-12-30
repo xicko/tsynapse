@@ -104,6 +104,7 @@ type Executor struct {
 	queue          *heavy.Queue
 	queueProgram   string
 	requests       *filerequests.Requests
+	clones         cloning
 	consent        *ownerConsent
 	news           chan struct{}
 	answering      sync.Mutex
@@ -218,6 +219,9 @@ func (e *Executor) lacks(ctx context.Context) error {
 }
 
 func (e *Executor) Busy() string {
+	if len(e.clones.now()) > 0 {
+		return clonesNow
+	}
 	if e.limit.isPaused() {
 		return ""
 	}
@@ -232,6 +236,9 @@ func (e *Executor) Busy() string {
 func (e *Executor) Holds() string {
 	if len(e.running()) > 0 {
 		return "an agent is open"
+	}
+	if len(e.clones.now()) > 0 {
+		return clonesNow
 	}
 	return e.gives()
 }

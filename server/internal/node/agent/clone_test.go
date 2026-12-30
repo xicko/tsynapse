@@ -3,11 +3,13 @@
 package agent
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -34,5 +36,32 @@ func TestAProjectIsClonedOnlyWhereItMayBe(t *testing.T) {
 	}
 	if text, err := os.ReadFile(filepath.Join(shop, "a.txt")); err != nil || string(text) != "one\n" {
 		t.Fatalf("the other repository has %q, %v", text, err)
+	}
+}
+
+func TestAComputerIsAtWorkWhileItClones(t *testing.T) {
+	t.Parallel()
+	hasBegun, goesOn := make(chan struct{}), make(chan struct{})
+	b := startBench(t, func(e *Executor) {
+		e.locateGit = func(context.Context) (string, error) {
+			close(hasBegun)
+			<-goesOn
+			return "", errNotInstalled
+		}
+	})
+	ended := make(chan error)
+	go func() {
+		ended <- b.call(nodelink.MethodAgentClone, nodelink.AgentClone{Address: "example.com/acme/garden", Folder: filepath.Join(b.computer.Root, "garden")}, nil)
+	}()
+	<-hasBegun
+	if busy, held, work := b.executor.Busy(), b.executor.Holds(), b.executor.Work(node.Asker{}); busy != clonesNow || held != clonesNow || len(work) != 1 || work[0] != (node.Work{What: "the clone of a project into garden"}) {
+		t.Errorf("during a clone the computer is busy with %q, held by %q and would end %+v", busy, held, work)
+	}
+	close(goesOn)
+	if err := <-ended; !nodelink.HasCode(err, nodelink.CodeNotFound) {
+		t.Errorf("the clone says %v", err)
+	}
+	if busy, held, work := b.executor.Busy(), b.executor.Holds(), b.executor.Work(node.Asker{}); busy != "" || held != "" || len(work) != 0 {
+		t.Errorf("after the clone the computer is busy with %q, held by %q and would end %+v", busy, held, work)
 	}
 }
