@@ -1,4 +1,4 @@
-import { helpersAreDone, refusedByPhone } from '../all-pages/rules.mjs';
+import { helpersAreDone, jobsAreDone, refusedByPhone } from '../all-pages/rules.mjs';
 
 const details = /^Show the details/;
 const moreForAnswer = { last: 'More for this answer' };
@@ -67,6 +67,7 @@ export const sheets = [
   { on: 'folder', button: ['Add', 'Upload files'] },
   { on: 'folder', button: /^plan-of-the-garden/ },
   { on: 'folder', button: 'Choose' },
+  { on: 'folder', button: 'Everything that can be undone', rule: jobsAreDone },
   { on: 'left-by-agents', button: /^checkout/ },
   { on: 'messages', menuOf: /^Read this/, button: 'Open on a computer' },
   { on: 'notifications', button: 'Filter' },

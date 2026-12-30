@@ -26,7 +26,17 @@ export const refusedByPhone = (kind) =>
     problem(502, 'The phone did not answer.', `urn:tsynapse:adb:${kind}`),
   );
 
-export const helpersAreDone = only('/agent-sessions/{sessionId}', (request) => {
+function changed(request, change) {
   const answer = good(request);
-  return { ...answer, body: JSON.stringify({ ...JSON.parse(answer.body), helpers: 0 }) };
-});
+  return { ...answer, body: JSON.stringify(change(JSON.parse(answer.body))) };
+}
+
+export const helpersAreDone = only('/agent-sessions/{sessionId}', (request) =>
+  changed(request, (session) => ({ ...session, helpers: 0 })),
+);
+
+export const jobsAreDone = only('/explorer/jobs', (request) =>
+  changed({ ...request, search: undefined }, ({ items }) => ({
+    items: items.filter(({ canUndo }) => canUndo),
+  })),
+);
