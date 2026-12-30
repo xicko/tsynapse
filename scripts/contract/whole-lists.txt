@@ -2,6 +2,7 @@
 /agent-accounts
 /agent-approval-rules
 /agent-branches
+/agent-clones
 /agent-commands
 /agent-conversations
 /agent-conversations/{conversationId}
