@@ -24,6 +24,7 @@ type crewBench struct {
 	*bench
 	manager AgentSession
 	begun   *begunWorkers
+	givers  giving
 }
 
 type begunWorkers struct {

@@ -207,7 +207,7 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	case len(given.always) > 0:
 		err = s.checkAlways(ctx, caller, approval, given.always)
 	case given.forWorkers && given.allow:
-		err = s.checkWorkerComputer(ctx, approval)
+		err = s.checkWorkerYes(ctx, caller, approval)
 	}
 	if err == nil {
 		err = given.fits(approval)

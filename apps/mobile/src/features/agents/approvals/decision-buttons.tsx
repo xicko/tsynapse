@@ -28,7 +28,8 @@ export function DenyButton({ decision, reason, short = false }: DenyProps) {
 }
 
 export function AllowButton({ decision, short = false }: DecisionProps) {
-  const { approvers, wasSent, sending, isPending, mayAllow, step, askPhone, allow } = decision;
+  const { approvers, wasSent, sending, isPending, mayAllow, step, askPhone, allow, refused } =
+    decision;
   if (approvers) {
     return (
       <AskPhoneButton
@@ -40,6 +41,7 @@ export function AllowButton({ decision, short = false }: DecisionProps) {
       />
     );
   }
+  if (refused) return null;
   return (
     <AnswerButton
       key={mayAllow ? 'allow' : 'allow later'}
@@ -62,10 +64,10 @@ export function Refusal({ decision }: Pick<DecisionProps, 'decision'>) {
 type HoldsProps = Pick<DecisionProps, 'decision'> & { readonly tellsToRead?: boolean };
 
 export function WhatHoldsItUp({ decision, tellsToRead = true }: HoldsProps) {
-  const { approvers, wasSent, blocked, isUnread, later } = decision;
+  const { approvers, wasSent, refused, blocked, isUnread, later } = decision;
   if (approvers) return <PhoneNote approvers={approvers} wasSent={wasSent} />;
   const unread = isUnread && tellsToRead ? t`Read the request to its end to allow it.` : undefined;
-  const reason = blocked ?? unread ?? later;
+  const reason = refused ?? blocked ?? unread ?? later;
   return reason ? (
     <Text fontSize="$2" color="$color">
       {reason}

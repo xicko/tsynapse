@@ -128,6 +128,23 @@ describe('on a computer', () => {
     expect(button('Send again')).toBeEnabled();
     expect(button('Deny')).toBeEnabled();
   });
+
+  test('workers elsewhere are only allowed by a device that may trust a computer', async () => {
+    hub.answer('get', '/approvers', {
+      mayApprove: true,
+      because: 'setting',
+      trustRefusal: 'only a phone or tablet can allow this',
+      items: [],
+    });
+    const worker = { name: 'fix', project: 'shop', nodeId: 'laptop' };
+    const { approval } = ask({ worker });
+    await openApproval(approval);
+    layOut(300);
+    expect(await screen.findByText('Only a phone or tablet can allow this.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+    fireEvent.press(button('Deny'));
+    await waitFor(() => expect(answers()).toEqual([{ decision: 'deny' }]));
+  });
 });
 
 describe('allowing', () => {

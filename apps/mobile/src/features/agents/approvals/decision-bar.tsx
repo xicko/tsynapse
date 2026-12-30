@@ -39,7 +39,7 @@ export function DecisionBar({ approval, decision, suggestedReason }: DecisionBar
   const [reason, setReason] = useState(suggestedReason);
   useTypedText(reason);
   const [explaining, setExplaining] = useState(suggestedReason !== '');
-  const { approvers, asks, always, mayAllow, isPending } = decision;
+  const { approvers, asks, always, mayAllow, isPending, refused } = decision;
   const workers = useWorkersNote(approval);
   const given = explaining ? reason.trim() : '';
 
@@ -85,7 +85,7 @@ export function DecisionBar({ approval, decision, suggestedReason }: DecisionBar
         <Note>{t`Exactly this command, in this folder and session, runs again without a question.`}</Note>
       ) : null}
       {asks ? <Note>{asks}</Note> : null}
-      {workers && !approvers ? <Note>{workers}</Note> : null}
+      {workers && !approvers && !refused ? <Note>{workers}</Note> : null}
     </YStack>
   );
 }

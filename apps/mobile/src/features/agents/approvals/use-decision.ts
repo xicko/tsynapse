@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 
-import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
+import { asksPhone, useNeedsPhone, useTrustRefusal } from '@/features/approvers/use-approvers';
 
 import { openAlways } from '../always/always-sheet';
 import { whyItAsks } from '../always/always-words';
@@ -44,12 +44,16 @@ export function useDecision(approval: AgentApproval, session: AgentSession, wasR
   const { asks, always } = useAlways(approval, session, later !== undefined);
   const step = useSignedAllow(approval, session.nodeId, decide);
   const needsPhone = useNeedsPhone();
+  const approvers = needsPhone ?? step?.elsewhere;
+  const trustRefusal = useTrustRefusal();
+  const refused = approval.worker && !approvers ? trustRefusal : undefined;
   const blocked = whyNotYet(approval, asker);
-  const mayAllow = ready && wasRead && blocked === undefined;
+  const mayAllow = ready && wasRead && (refused ?? blocked) === undefined;
   return {
     asker,
     decide,
     ready,
+    refused,
     blocked,
     isUnread: ready && !wasRead,
     later,
@@ -59,7 +63,7 @@ export function useDecision(approval: AgentApproval, session: AgentSession, wasR
     mayAllow,
     isPending,
     sending: isPending ? variables?.decision : undefined,
-    approvers: needsPhone ?? step?.elsewhere,
+    approvers,
     wasSent: asksPhone(error),
     error: error ?? step?.error,
     askPhone: () => mutate({ decision: 'allow' }),

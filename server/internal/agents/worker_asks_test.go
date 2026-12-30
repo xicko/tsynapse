@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -17,6 +18,7 @@ func newAskingBench(t *testing.T, loads map[string]nodelink.AgentLoad) *crewBenc
 	b, _ := newPlaceBench(t, loads)
 	b.run("DELETE FROM agent_approval_rules")
 	b.service.UseTrust(&trusting{workshop, attic, cellar})
+	b.service.UseGivers(&b.givers)
 	return b
 }
 
@@ -24,6 +26,7 @@ func (b *crewBench) hubRestarts() {
 	b.t.Helper()
 	b.serve()
 	b.service.UseTrust(&trusting{workshop, attic, cellar})
+	b.service.UseGivers(&b.givers)
 	for _, nodeID := range []string{workshop, attic, cellar} {
 		if err := b.link(b.t.Context(), nodeID, nodelink.MethodAgentSync, nodelink.AgentSync{Instance: instance, KnowsMessages: true, KnowsQueue: true}, nil); err != nil {
 			b.t.Fatal(err)
@@ -330,11 +333,40 @@ func TestAComputerAllowsNoWorkers(t *testing.T) {
 		t.Fatalf("after a restore the rule is %+v", rule)
 	}
 	b.asksFor("attic", "after the restore")
+	b.givers = "only a phone or tablet can allow this"
 	coretest.WantStatus(t, b.laptop.Put("/agent-approval-rules/"+rule.ID+"/yes").Code, http.StatusForbidden)
+	b.givers = ""
 	coretest.WantStatus(t, b.phone.Put("/agent-approval-rules/"+rule.ID+"/yes").Code, http.StatusOK)
 	if b.rules().Workers[0].Off {
 		t.Fatal("the rule is still off")
 	}
+}
+
+func TestAComputerAllowsNoWorkersOnItself(t *testing.T) {
+	t.Parallel()
+	b := newAskingBench(t, nil)
+	asked := b.asksFor("attic", "fix")
+	itself := coretest.Serve(t, b.service, identity.Caller{Login: coretest.Caller.Login, DeviceID: attic})
+	coretest.WantStatus(t, b.decide(itself, asked.ID, "allow", ""), http.StatusForbidden)
+	b.startsAnswered()
+	if len(b.begunOn()) != 0 || b.onlyAsk().ID != asked.ID {
+		t.Fatalf("workers began on %v", b.begunOn())
+	}
+}
+
+func TestADeviceThatMayApproveButNotTrustAllowsNoWorkers(t *testing.T) {
+	t.Parallel()
+	b := newAskingBench(t, nil)
+	asked := b.asksFor("attic", "fix")
+	b.givers = "only a phone or tablet can allow this"
+	refused := b.decide(b.laptop, asked.ID, "allow", "")
+	coretest.WantStatus(t, refused, http.StatusForbidden)
+	b.startsAnswered()
+	if len(b.begunOn()) != 0 || len(b.rules().Workers) != 0 || b.onlyAsk().ID != asked.ID {
+		t.Fatalf("workers began on %v, allowed are %+v", b.begunOn(), b.rules().Workers)
+	}
+	b.givers = ""
+	coretest.WantStatus(t, b.decide(b.laptop, asked.ID, "deny", ""), http.StatusOK)
 }
 
 func TestWorkersNeedAComputerThatMayStillRunAgents(t *testing.T) {

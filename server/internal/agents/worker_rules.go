@@ -126,9 +126,12 @@ func (c *change) keepWorkerRule(ctx context.Context, asked store.AgentApproval, 
 	return &kept, nil
 }
 
-func (s *Service) checkWorkerComputer(ctx context.Context, asked store.AgentApproval) error {
+func (s *Service) checkWorkerYes(ctx context.Context, caller identity.Caller, asked store.AgentApproval) error {
 	worker, err := workerOf(asked)
 	if err != nil {
+		return err
+	}
+	if err := s.checkWorkerGiver(ctx, caller, worker.NodeID); err != nil {
 		return err
 	}
 	trusted, err := s.trust.TrustedWith(ctx, nodelink.CapabilityAgent)
@@ -145,9 +148,9 @@ func (s *Service) checkWorkerGiver(ctx context.Context, caller identity.Caller, 
 	if caller.DeviceID == nodeID {
 		return notGiverError("a computer cannot allow this for itself, use another device")
 	}
-	refusal, err := s.approvers.WhyNotApprover(ctx, caller)
+	refusal, err := s.givers.WhyNotGiver(ctx, caller)
 	if err != nil {
-		return fmt.Errorf("find out who may approve: %w", err)
+		return fmt.Errorf("find out who may allow workers on a computer: %w", err)
 	}
 	if refusal != "" {
 		return notGiverError(refusal)
