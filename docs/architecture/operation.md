@@ -205,12 +205,27 @@ Security-relevant events of the devices are collected in a short list. It is not
 
 **Logins on Linux** are read from `systemd-logind`. This covers SSH, Tailscale SSH and everything else that opens such a session. It does not cover logins that started and ended while `tsyn` was not running, and those of an SSH server without PAM. The user name stays on the computer. An address is known if it is the tailnet address of a device. For a device that was online then, its private address at the same [place](devices.md#places) and its public IPv6 address count, too. The public IPv4 address of the home alone counts as unknown, because all devices there share it.
 
-**Logins on a Mac** come from two places, and `tsyn` changes the rights of neither:
-
-- **SSH** from `/var/run/utmpx`, the list of open terminals, which every account may read. It names the address and the time. A connection without a terminal, such as `scp` or a single command, is not in it, and the SSH server writes neither failed logins nor keys into the system log.
-- **Screen sharing** from the system log, which `log stream` follows and filters. Only the line that the screen sharing service of macOS writes after a successful login counts, and only its address and time are used. It has the name of the account too, which stays on the computer. Whoever chooses that name cannot forge the address, because the last one in the line counts. macOS shows its log only to administrators. For another account only SSH is seen.
+**Logins on a Mac** over SSH come from `/var/run/utmpx`, the list of open terminals, which every account may read. It names the address and the time. A connection without a terminal, such as `scp` or a single command, is not in it, and the SSH server writes neither failed logins nor keys into the system log.
 
 Logins on Windows are not read.
+
+### Who watches or controls a screen
+
+Each computer looks every 15 seconds who sees its screen, and which phone its own scrcpy shows (`node/onlookers`). The hub keeps in memory who looks now (`onlookers`), notes the beginning once as a security event, and shows it on the page of the device and in the list. It stops nothing. Only the way, an address, a time and "only watches" leave the computer.
+
+| Where | How it is known | What it cannot tell |
+| --- | --- | --- |
+| scrcpy, on the computer that runs it | scrcpy keeps an `adb -s <phone> shell … com.genymobile.scrcpy.Server` running while it shows a phone. Its arguments name the phone, and `control=false` says that it only watches. Programs that build on scrcpy do the same | One of another account, one with an ADB server of its own, one on a computer without `tsyn`, and a phone without an address of the tailnet or of the same place |
+| Screen of a Mac | A connection to port 5900 that sent at least 64 KB, from `netstat`. An administrator also reads the line of a successful login in the system log, so the viewer is seen at once | Other programs than the screen sharing of macOS |
+| Linux, VNC and RDP | A connection to port 3389 or 5900 to 5999 that sent at least 64 KB, from `ss` | Other ports, connections of the computer to itself, and without `ss` anything. The login page of `xrdp` is a picture and counts, too |
+| Windows, Remote Desktop | The session of `tsyn` itself says whether it is remote, from which address and since when | The session of another account, and VNC |
+
+- **An ordinary account is enough.** The bytes that a connection sent tell a picture from a password question, so nobody who only knocks is shown. A computer that cannot look says so under **What is noted**.
+- **The phone cannot know it by itself.** Android shows an ordinary app neither the programs nor the connections of others, and the mirror of a screen is a private display. Only `scrcpy --new-display` makes a display that every app sees. That Wireless debugging is on says nothing about a viewer. So the hub nudges the phone, and the app asks the hub and shows a silent notification with an icon in the status bar. It goes when the hub says that nobody looks any more, or after 40 minutes without a word of the hub.
+- **The app itself counts, too:** a phone whose screen is open in tsynapse has the same sign.
+- **There is a message** when it begins, except from a device that is in use now.
+- **A time is missing** when it began before `tsyn` looked for the first time.
+- **A computer that loses the hub** is forgotten after 3 minutes.
 
 **The SSH key identifies the computer behind a shared address.** The journal contains the fingerprint of the key that the SSH server accepted. Each node reports the fingerprints of its own keys: the `.pub` files in `~/.ssh` that have a private key next to them, which `tsyn` never opens.
 

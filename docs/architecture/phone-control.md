@@ -36,6 +36,7 @@ scrcpy server  -- ADB -->  node/screen  -- adb.screen -->  screens  -- socket --
 - **The phone** runs the server of [scrcpy](https://github.com/Genymobile/scrcpy), which is embedded in `tsyn`. It only runs while somebody looks and changes no setting.
 - **The node** runs its own ADB server during that time. It forwards the video without decoding it, and only forwards control messages that it knows.
 - **Low latency has priority.** The app acknowledges what it received. If the connection is too slow, the node drops frames instead of queueing them, and adapts the quality.
+- **The phone shows that it is controlled,** also when [scrcpy runs by hand](operation.md#who-watches-or-controls-a-screen).
 - **One viewer at a time.** The socket closes with 4001 if the screen was opened elsewhere, and with 4004 if the view has ended.
 
 ## Test phones for agents
