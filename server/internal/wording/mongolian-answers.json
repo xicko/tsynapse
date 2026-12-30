@@ -384,6 +384,7 @@
   "expected words or an app": "үг эсвэл апп байх ёстой",
   "failed %s ago: %s": "амжилтгүй болсноос хойш %s: %s",
   "fetch Syncthing from GitHub: %w": "Syncthing-ийг GitHub-аас татаж чадсангүй: %w",
+  "files arrive in %s first, and macOS protects that folder. Allow full disk access for tsyn in the settings of that Mac first": "файлууд эхлээд %s-д ирдэг бөгөөд macOS тэр фолдерыг хамгаалдаг. Эхлээд тэр Mac-ийн тохиргоонд tsyn-д дискний бүрэн хандалтыг зөвшөөрнө үү",
   "give a file that an agent sent": "агентын илгээсэн файлыг өгөх",
   "give either the path of a page or its HTML": "хуудасны зам эсвэл HTML-ийн аль нэгийг өгнө үү",
   "give your skills to Codex": "таны ур чадваруудыг Codex-д өгөх",
