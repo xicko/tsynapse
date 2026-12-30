@@ -149,7 +149,7 @@ A session can have its own Git worktree in `.worktrees` of the agent folder. A w
 - No program runs in the worktree, was started with a path in it, or has a file of it open. On macOS an open file is not noticed. No session of an agent is open there.
 - Nothing in it changed in the last 10 minutes, because a build in a container is not seen as a program.
 
-The folder is first moved into a new one beside it, which Git ignores and which is marked as a cache. So a build never finds half of a folder, and what a crash leaves is listed again. The repository itself, a locked worktree and Windows are left out.
+The folder is first moved into a new one beside it, which Git ignores and which is marked as a cache. So a build never finds half of a folder, and what a crash leaves is listed again. There the node weighs it once more, and when anything in it changed after the look, all of the folders go back to their places. The repository itself, a locked worktree and Windows are left out.
 
 **The same page shows the caches of builds** of Go, Gradle and Cargo with their size. They belong to the whole computer, so tsynapse never deletes them. For Go, whose tool has a command for it, a button types that command into a terminal, and it only starts when somebody presses Enter there. The node looks at the usual places and at the variables of its own environment, such as `GOCACHE` (`node/leftovers/caches.go`). A place that was set with `go env -w` or only in a shell is not found. When a disk is nearly full, *Needs attention* also names each cache above 5 GB.
 

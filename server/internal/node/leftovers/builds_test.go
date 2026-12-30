@@ -226,6 +226,64 @@ func TestABuildThatAProgramUsesStays(t *testing.T) {
 	}
 }
 
+func TestWhatChangedAfterTheLookBringsAllBuildsBack(t *testing.T) {
+	t.Parallel()
+	for name, change := range map[string]func(b *bench){
+		"nothing":            func(*bench) {},
+		"a new file":         func(b *bench) { b.write("work/tree/target/new.txt", "new") },
+		"a file deep inside": func(b *bench) { b.write("work/tree/target/debug/shop", "other") },
+		"a repository":       func(b *bench) { b.git("init", "-q", b.at("work/tree/target/debug/other")) },
+		"a build that is gone": func(b *bench) {
+			b.remove("work/tree/target")
+		},
+		"a link instead of it": func(b *bench) {
+			b.remove("work/tree/target")
+			b.link("elsewhere", "work/tree/target")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			b.write("work/shop/.gitignore", "node_modules/\ntarget\n")
+			b.git("-C", b.at("work/shop"), "commit", "-q", "-a", "-m", "more to ignore")
+			b.worktree("work/tree")
+			b.build("work/tree/node_modules/a.js", "work/tree/target/debug/shop", "elsewhere/kept.js")
+			b.age("work/tree")
+			worktree, _ := b.builds()
+			seen, err := weigh(t.Context(), Load{Folder: worktree.Path, Builds: worktree.Builds})
+			if err != nil {
+				t.Fatal(err)
+			}
+			change(b)
+			before := b.files()
+			err = deleteFolders(t.Context(), worktree.Path, []string{"node_modules", "target"}, seen.Builds)
+			if name == "nothing" {
+				before = []string{".git", ".gitignore"}
+			}
+			if (err == nil) != (name == "nothing") {
+				t.Errorf("the answer is %v", err)
+			}
+			if after := b.files(); !slices.Equal(after, before) {
+				t.Errorf("there is %q, want %q", after, before)
+			}
+			if _, err := os.Stat(b.at("elsewhere/kept.js")); err != nil {
+				t.Errorf("a file behind a link: %v", err)
+			}
+		})
+	}
+}
+
+func (b *bench) age(name string) {
+	b.t.Helper()
+	before := time.Now().Add(-time.Hour)
+	err := filepath.WalkDir(b.at(name), func(path string, _ fs.DirEntry, err error) error {
+		return errors.Join(err, os.Chtimes(path, before, before))
+	})
+	if err != nil {
+		b.t.Fatal(err)
+	}
+}
+
 func (b *bench) open(name string) *os.File {
 	b.t.Helper()
 	file, err := os.OpenInRoot(b.base, name)

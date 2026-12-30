@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -79,26 +80,59 @@ func ClearBuilds(ctx context.Context, program git.Program, worktree Worktree, wa
 	if user != "" {
 		return 0, &InUseError{Program: user}
 	}
-	return bytes, deleteFolders(worktree.Path, wanted)
+	return bytes, deleteFolders(ctx, worktree.Path, wanted, weight.Builds)
 }
 
-func deleteFolders(top string, folders []string) (err error) {
+type setAside struct{ folder, place string }
+
+func (s setAside) build() string { return path.Join(s.place, path.Base(s.folder)) }
+
+func deleteFolders(ctx context.Context, top string, folders []string, seen map[string]Weight) (err error) {
 	root, err := os.OpenRoot(top)
 	if err != nil {
 		return fmt.Errorf("open a worktree: %w", err)
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
-	var aside []string
+	var aside []setAside
 	for _, folder := range folders {
-		place, moved := moveAside(root, folder)
-		if place != "" {
-			aside = append(aside, place)
+		place, err := moveAside(root, folder)
+		if err != nil {
+			return errors.Join(err, bringBack(root, aside))
 		}
-		err = errors.Join(err, moved)
+		aside = append(aside, setAside{folder: folder, place: place})
 	}
-	for _, place := range aside {
-		if failed := root.RemoveAll(place); failed != nil {
+	for _, one := range aside {
+		if err := one.isAs(ctx, top, seen[one.folder]); err != nil {
+			return errors.Join(err, bringBack(root, aside))
+		}
+	}
+	for _, one := range aside {
+		if failed := root.RemoveAll(one.place); failed != nil {
 			err = errors.Join(err, fmt.Errorf("delete a build: %w", failed))
+		}
+	}
+	return err
+}
+
+func (s setAside) isAs(ctx context.Context, top string, seen Weight) error {
+	now, err := weigh(ctx, Load{Folder: filepath.Join(top, filepath.FromSlash(s.build()))})
+	if err != nil {
+		return err
+	}
+	if now.Holds || !now.ChangedAt.Equal(seen.ChangedAt) {
+		return ErrBuildsChanged
+	}
+	return nil
+}
+
+func bringBack(root *os.Root, aside []setAside) (err error) {
+	for _, one := range aside {
+		failed := root.Rename(one.build(), one.folder)
+		if failed == nil {
+			failed = root.RemoveAll(one.place)
+		}
+		if failed != nil {
+			err = errors.Join(err, fmt.Errorf("bring a build back: %w", failed))
 		}
 	}
 	return err
@@ -116,13 +150,20 @@ func moveAside(root *os.Root, folder string) (place string, err error) {
 	if err := root.Mkdir(place, 0o700); err != nil {
 		return "", fmt.Errorf("make a folder for a build: %w", err)
 	}
+	if err := moveInto(root, folder, place); err != nil {
+		return "", errors.Join(err, root.RemoveAll(place))
+	}
+	return place, nil
+}
+
+func moveInto(root *os.Root, folder, place string) error {
 	for name, content := range map[string]string{".gitignore": ignoresAll, git.CacheTag: git.CacheSignature + "\n"} {
 		if err := root.WriteFile(path.Join(place, name), []byte(content), 0o600); err != nil {
-			return place, fmt.Errorf("mark a folder for a build: %w", err)
+			return fmt.Errorf("mark a folder for a build: %w", err)
 		}
 	}
 	if err := root.Rename(folder, path.Join(place, path.Base(folder))); err != nil {
-		return place, fmt.Errorf("move a build aside: %w", err)
+		return fmt.Errorf("move a build aside: %w", err)
 	}
-	return place, nil
+	return nil
 }
