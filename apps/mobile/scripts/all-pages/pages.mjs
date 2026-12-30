@@ -16,7 +16,7 @@ export const pages = [
   {
     name: 'agent-overloaded',
     path: `/agents/${overloadIds.ended}`,
-    shows: 'Go on with Example Small',
+    shows: 'Continue with Example Small',
   },
   {
     name: 'agent-overloaded-tries',
