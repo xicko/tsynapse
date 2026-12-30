@@ -17922,7 +17922,7 @@ msgstr "Дүрмүүдээ эхлүүлнэ"
 
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 msgid "Starts on"
-msgstr "Эхлэх компьютер"
+msgstr "Эхлэх газар"
 
 #: apps/mobile/src/features/devices/computer-section.tsx
 #: apps/mobile/src/features/devices/sender-section.tsx
