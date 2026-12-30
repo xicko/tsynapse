@@ -3596,7 +3596,6 @@ msgid "Allowed without asking you"
 msgstr "Танаас асуухгүйгээр зөвшөөрсөн"
 
 #: apps/mobile/src/features/settings/without-login.ts
-#, fuzzy
 msgid "Also before somebody logs in?"
 msgstr "Хэн ч нэвтрээгүй байсан ажиллах уу?"
 
@@ -3659,7 +3658,6 @@ msgid "Ampersand"
 msgstr "Ба тэмдэг"
 
 #: apps/mobile/src/features/settings/away-reason.ts
-#, fuzzy
 msgid "An administrator of the tailnet has to approve this computer in Tailscale."
 msgstr "tailnet-ийн админ Tailscale дотор энэ компьютерийг зөвшөөрөх ёстой."
 
@@ -10231,9 +10229,8 @@ msgid "It uses the same worktree. Wait until its turn has ended, or stop it."
 msgstr "Ижил worktree ашиглаж байна. Ээлж нь дуустал хүлээх эсвэл зогсооно уу."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
-#, fuzzy
 msgid "It waits for a login after a restart"
-msgstr "Дахин асаасны дараа нэвтрэлт хүлээдэг"
+msgstr "Унтрааж асаасны дараа нэвтрэлт хүлээдэг"
 
 #: apps/mobile/src/features/devices/waking/tile-row.tsx
 msgid "It wakes {displayName}"
@@ -17396,7 +17393,6 @@ msgid "Show the code again and scan it."
 msgstr "Кодыг дахин гаргаж, уншуулна уу."
 
 #: apps/mobile/src/features/settings/without-login.ts
-#, fuzzy
 msgid "Show the command"
 msgstr "Командыг харуулах"
 
@@ -18475,12 +18471,10 @@ msgid "Tailnet"
 msgstr "Tailnet"
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
-#, fuzzy
 msgid "Tailscale connects it only when somebody logs in there. Run this command on it once to change that."
 msgstr "Тэнд хэн нэгэн нэвтрэх хүртэл Tailscale холбогдохгүй. Үүнийг өөрчлөхийн тулд энэ командыг тэнд нэг удаа ажиллуулна уу."
 
 #: apps/mobile/src/features/settings/away-reason.ts
-#, fuzzy
 msgid "Tailscale does not run here. Start it and log in."
 msgstr "Tailscale энд ажиллахгүй байна. Асаагаад нэвтэрнэ үү."
 
@@ -18497,12 +18491,10 @@ msgid "Tailscale IP"
 msgstr "Tailscale IP"
 
 #: apps/mobile/src/features/settings/away-reason.ts
-#, fuzzy
 msgid "Tailscale is not connected here yet."
 msgstr "Tailscale энд хараахан холбогдоогүй байна."
 
 #: apps/mobile/src/features/settings/away-reason.ts
-#, fuzzy
 msgid "Tailscale is not logged in here. Log in to it."
 msgstr "Tailscale энд нэвтрээгүй байна. Нэвтэрнэ үү."
 
@@ -18513,7 +18505,6 @@ msgid "Tailscale is off"
 msgstr "Tailscale унтраалттай"
 
 #: apps/mobile/src/features/settings/away-reason.ts
-#, fuzzy
 msgid "Tailscale is turned off here. Connect it."
 msgstr "Tailscale энд унтраалттай байна. Холбоно уу."
 
@@ -20446,7 +20437,6 @@ msgid "This app takes over when that one stops."
 msgstr "Тэр нь зогсоход энэ апп үргэлжлүүлнэ."
 
 #: apps/mobile/src/features/settings/without-login.ts
-#, fuzzy
 msgid "This app works only while you are logged in. One command lets tsynapse start with the computer."
 msgstr "Энэ апп зөвхөн таныг нэвтэрсэн үед ажиллана. Нэг командаар tsynapse-г компьютертэй хамт эхэлдэг болгоно."
 
@@ -23570,9 +23560,8 @@ msgid "whether agents tell when they wait"
 msgstr "агент хүлээхдээ мэдэгдэх эсэх"
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
-#, fuzzy
 msgid "whether it waits for a login after a restart"
-msgstr "дахин асаасны дараа нэвтрэлт хүлээдэг эсэх"
+msgstr "унтрааж асаасны дараа нэвтрэлт хүлээдэг эсэх"
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "whether its network card listens for the wake packet"
