@@ -19,6 +19,10 @@ const compiledPackages = [
   '@noble',
   '@tanstack/(react-table|table-core|react-store|store)',
   'standard-navigation',
+  'franc',
+  'trigram-utils',
+  'n-gram',
+  'collapse-white-space',
 ];
 
 const compiled = [require.resolve('./transformer'), { ...transform[scripts][1], plugins }];

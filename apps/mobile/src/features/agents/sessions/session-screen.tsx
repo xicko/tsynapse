@@ -34,6 +34,7 @@ import { HeldMessages } from '../queue/queued-messages';
 import { addressWith } from '../sides/shown-sides';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { RoomToRead, roomToRead, useTellHeight } from '../room/room-to-read';
+import { useStopReadingOnLeaving } from '../aloud/use-read-aloud-action';
 import { QuoteInto } from '../text/quote/quote-into';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
@@ -67,6 +68,7 @@ function Conversation({ children }: { readonly children: ReactNode }) {
 type LoadedSessionProps = { readonly session: AgentSession; readonly from: number | undefined };
 
 function LoadedSession({ session, from }: LoadedSessionProps) {
+  useStopReadingOnLeaving(session.id);
   const computers = useComputers();
   const name = computers.nameOf(session.nodeId);
   const computer = computers.get(session.nodeId);

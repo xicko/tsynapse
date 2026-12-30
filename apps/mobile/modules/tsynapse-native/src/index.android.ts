@@ -1,5 +1,6 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
+import { aloud } from './aloud-module';
 import type { OwnerKey } from './owner-key';
 import { phoneShells } from './shell-module';
 import type {
@@ -28,6 +29,7 @@ import type {
   WakeTiles,
 } from './types';
 
+export type * from './aloud';
 export type * from './owner-key';
 export type * from './phone-shells';
 export type * from './types';
@@ -283,6 +285,7 @@ export const tsynapseNative: TsynapseNative = {
     setUp: (step) => root.setUp(step),
   },
   shells: phoneShells,
+  aloud,
   wirelessAdb: {
     readState: () => android.readWirelessAdb(),
     askRoot: () => android.askRootAboutAdb(),

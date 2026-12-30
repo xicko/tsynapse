@@ -1,6 +1,7 @@
 import { now } from '../../src/testing/every-answer/index.ts';
 import { meetsTheHub } from '../scrolling/meets-the-hub.mjs';
 import { fullAnswer, operationOf } from './answers.mjs';
+import { speaksOnTheDevice } from './own-voice.mjs';
 import { good } from './rules.mjs';
 
 export const sizes = {
@@ -38,6 +39,7 @@ export async function openPage(browser, origin, { path }, options = {}) {
     const sent = answer ? route.fulfill(answer) : route.abort();
     await sent.catch(() => undefined);
   });
+  await page.addInitScript(speaksOnTheDevice);
   await options.beforeOpening?.(page);
   await page.goto(origin + path);
   return { page, asked, problems };

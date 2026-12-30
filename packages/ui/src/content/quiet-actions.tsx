@@ -22,6 +22,7 @@ import { howManyFit, type Widths } from './shown/how-many-fit';
 export type QuietAction = {
   readonly name: string;
   readonly words: string;
+  readonly others?: readonly string[];
   readonly label?: string;
   readonly icon: typeof X;
   readonly opensDialog?: boolean;
@@ -46,6 +47,7 @@ const withGap = { ...asWideAsItsWords, paddingInlineEnd: scale.space['0.5'] } as
 const outOfSight = { position: 'absolute', opacity: 0 } as const;
 const onlyMeasured = { 'aria-hidden': true, pointerEvents: 'none' } as const;
 
+const widestOf = ({ words, others }: QuietAction) => others?.join(' ') ?? words;
 const widthOf = (element: Element | null | undefined) => boxOf(element)?.width ?? 0;
 
 function useRoom(wanted: string, names: readonly string[], hasMenu: boolean) {
@@ -98,7 +100,7 @@ export function QuietActions({ more, actions = noActions, children }: QuietActio
   const sizes = useQuietSizes();
   const beside = actions.filter(({ inMenu = false }) => !inMenu);
   const always = actions.filter(({ inMenu = false }) => inMenu);
-  const wanted = [fontScale, sizes.letters, ...beside.map(({ words }) => words)].join('\n');
+  const wanted = [fontScale, sizes.letters, ...beside.map(widestOf)].join('\n');
   const names = beside.map(({ name }) => name);
   const room = useRoom(wanted, names, always.length > 0);
   const { frame, stays, moreButton, keep, isKnown, fits, onLayout } = room;
@@ -116,21 +118,24 @@ export function QuietActions({ more, actions = noActions, children }: QuietActio
       <View ref={stays} style={asWideAsItsWords}>
         <View style={{ flexDirection: 'row' }}>{children}</View>
       </View>
-      {beside.slice(0, fits).map(({ name, words, label, icon, opensDialog, disabled, run }) => (
-        <View key={name} ref={keep(name)} style={withGap}>
-          <FadeIn>
-            <QuietButton
-              icon={icon}
-              disabled={disabled ?? false}
-              {...(label ? { 'aria-label': label } : {})}
-              {...(opensDialog ? { 'aria-haspopup': 'dialog' } : {})}
-              onPress={run}
-            >
-              {words}
-            </QuietButton>
-          </FadeIn>
-        </View>
-      ))}
+      {beside
+        .slice(0, fits)
+        .map(({ name, words, others, label, icon, opensDialog, disabled, run }) => (
+          <View key={name} ref={keep(name)} style={withGap}>
+            <FadeIn>
+              <QuietButton
+                icon={icon}
+                disabled={disabled ?? false}
+                {...(others ? { others } : {})}
+                {...(label ? { 'aria-label': label } : {})}
+                {...(opensDialog ? { 'aria-haspopup': 'dialog' } : {})}
+                onPress={run}
+              >
+                {words}
+              </QuietButton>
+            </FadeIn>
+          </View>
+        ))}
       {hasMore || !isKnown ? (
         <View
           ref={moreButton}

@@ -7,6 +7,8 @@ import { throwIfAborted } from '@/features/files/on-device/aborted';
 import { newId } from '@/features/files/transfers/transfer';
 import { endsByItself } from '@/hub/let-pass';
 
+import { stopReading } from '../aloud/reading';
+
 import { useLiveStore } from './live-store';
 import { followWords, prepareLiveText } from './live-text';
 import { engine } from './on-device/engine';
@@ -183,6 +185,7 @@ async function recordPart(
 
 export async function speak(draft: string): Promise<void> {
   if (!engine || stateOf().doing[draft]) return;
+  stopReading();
   if (stateOf().byDraft[draft]?.cancelled) drop(draft);
   const { tell, settle, note } = stateOf();
   const start: Doing = { name: 'starting', isNew: !stateOf().byDraft[draft] };

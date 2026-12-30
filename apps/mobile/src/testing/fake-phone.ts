@@ -6,6 +6,7 @@ import type {
   PhonePlace,
   OwnerStatement,
   PhoneShells,
+  Aloud,
   RootResult,
   ScreenshotState,
   ServiceState,
@@ -71,6 +72,7 @@ export const phone = {
   fingerprint: 'signed' as SignedStatement['outcome'],
   signed: [] as OwnerStatement[],
   shells: null as PhoneShells | null,
+  aloud: null as Aloud | null,
   tile: null as string | null,
   commandTile: null as string | null,
   tileOutcome: 'there' as TileOutcome,
@@ -130,6 +132,7 @@ export function resetPhone() {
   phone.fingerprint = 'signed';
   phone.signed = [];
   phone.shells = null;
+  phone.aloud = null;
   phone.tile = null;
   phone.commandTile = null;
   phone.tileOutcome = 'there';
@@ -196,6 +199,9 @@ export const tsynapseNative: TsynapseNative = {
   documents: null,
   get shells() {
     return phone.shells;
+  },
+  get aloud() {
+    return phone.aloud;
   },
   share: {
     take: () => Promise.resolve(phone.shared.shift() ?? null),

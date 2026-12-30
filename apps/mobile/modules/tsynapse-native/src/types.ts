@@ -1,4 +1,7 @@
 import type { PhoneExplorer } from './explorer';
+import type { OwnerKey } from './owner-key';
+import type { Aloud } from './aloud';
+import type { PhoneShells } from './phone-shells';
 
 export type * from './explorer';
 
@@ -549,4 +552,5 @@ export type TsynapseNative = {
   readonly clipboard: PhoneClipboard | null;
   readonly updates: AppUpdates | null;
   readonly explorer: PhoneExplorer | null;
+  readonly aloud: Aloud | null;
 };

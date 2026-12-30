@@ -3,6 +3,7 @@ import { Reveal } from '@tsynapse/ui';
 import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { View } from 'tamagui';
 
+import { useReadAloudAction } from '../../aloud/use-read-aloud-action';
 import { useAnswerForks } from '../../forks/answer-forks';
 import { ForksMade } from '../../forks/fork-links';
 import { useAnswerOpinions } from '../../opinions/answer-opinions';
@@ -31,6 +32,7 @@ export function AnswerFooter({
   const { mayAsk, made, judgedId } = useAnswerOpinions(sequence);
   const quote = useQuoteAction(copies).map((action) => ({ ...action, inMenu: true }));
   const actions = useAnswerActions(forks, { mayAsk, live });
+  const aloud = useReadAloudAction(forks, copies);
   const more = t`More for this answer`;
   return (
     <>
@@ -41,7 +43,7 @@ export function AnswerFooter({
       ) : (
         <View mt={closer} minH="$6">
           {live ? null : (
-            <QuietActions more={more} actions={[...actions, ...quote]}>
+            <QuietActions more={more} actions={[...actions, ...aloud, ...quote]}>
               <CopyTextOf text={copies} what={what} />
             </QuietActions>
           )}

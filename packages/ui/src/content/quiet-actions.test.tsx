@@ -4,7 +4,7 @@ import { Quote, Scale, Split } from '@tamagui/lucide-icons';
 import { boxOf } from '../components/measured';
 import { QuietButton } from '../components/quiet-button';
 import { showMenu } from '../menu/show-menu';
-import { renderThemed } from '../testing/render';
+import { inTheme, renderThemed } from '../testing/render';
 
 import { QuietActions, type QuietAction } from './quiet-actions';
 
@@ -89,4 +89,23 @@ test('a short word keeps the full name for screen readers', () => {
   expect(screen.getByText('Continue')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Continue in a new session' }));
   expect(goOn).toHaveBeenCalledTimes(1);
+});
+
+test('a button that knows its other words keeps its place when they change', () => {
+  const read: QuietAction = {
+    name: 'read',
+    words: 'Read aloud',
+    others: ['Read aloud', 'Stop'],
+    icon: Quote,
+    run: nothing,
+  };
+  layOut(320, [read, fork]);
+  const measured = jest.mocked(boxOf).mock.calls.length;
+  screen.rerender(
+    inTheme(
+      <QuietActions more="More for this answer" actions={[{ ...read, words: 'Stop' }, fork]} />,
+    ),
+  );
+  expect(button('Stop')).toBeOnTheScreen();
+  expect(boxOf).toHaveBeenCalledTimes(measured);
 });

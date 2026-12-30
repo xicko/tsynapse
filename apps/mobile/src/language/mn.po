@@ -2547,6 +2547,10 @@ msgstr "Хөтөч файлыг өөрөө дахин нээж чадахгүй.
 msgid "A browser cannot reopen files by itself. Choose them again to continue."
 msgstr "Хөтөч файлуудыг өөрөө дахин нээж чадахгүй. Үргэлжлүүлэхийн тулд тэдгээрийг дахин сонгоно уу."
 
+#: apps/mobile/src/features/agents/aloud/reading.ts
+msgid "A call or another app is using the sound"
+msgstr "Дууг дуудлага эсвэл өөр апп ашиглаж байна"
+
 #: apps/mobile/src/features/agents/skills/skill-list.tsx
 msgid "A change counts from the next start of an agent."
 msgstr "Агент дараагийн удаа эхлэхэд өөрчлөлт хүчин төгөлдөр болно."
@@ -6843,6 +6847,10 @@ msgstr "Програмуудыг уншиж чадсангүй"
 #: apps/mobile/src/features/services/services-screen.tsx
 msgid "Could not read the services"
 msgstr "Үйлчилгээнүүдийг уншиж чадсангүй"
+
+#: apps/mobile/src/features/agents/aloud/reading.ts
+msgid "Could not read this answer aloud"
+msgstr "Энэ хариултыг чангаар уншиж чадсангүй"
 
 #: apps/mobile/src/features/explorer/folder-list.tsx
 msgid "Could not read this folder"
@@ -12699,6 +12707,10 @@ msgstr "“{search}”-г бүтнээр агуулсан гарчиг, фолд
 msgid "No values"
 msgstr "Утга алга"
 
+#: apps/mobile/src/features/agents/aloud/reading.ts
+msgid "No voice on this device speaks the language of this answer"
+msgstr "Энэ хариултын хэлээр уншдаг хоолой энэ төхөөрөмж дээр алга"
+
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "No words were found. The recording is still here."
 msgstr "Үг олдсонгүй. Бичлэг энд хэвээр байна."
@@ -14275,6 +14287,7 @@ msgstr "Remote Desktop нээх"
 msgid "Open screen"
 msgstr "Дэлгэцийг нээх"
 
+#: apps/mobile/src/features/agents/aloud/reading.ts
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "Open settings"
 msgstr "Тохиргоог нээх"
@@ -15428,6 +15441,10 @@ msgstr "Файл уншсан"
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 msgid "Read again"
 msgstr "Дахин унших"
+
+#: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
+msgid "Read aloud"
+msgstr "Чангаар унших"
 
 #: apps/mobile/src/features/agents/tokens/tokens-fact.tsx
 msgid "Read from the cache"
@@ -17819,6 +17836,7 @@ msgstr "Ачаалсаар байна: {names}"
 msgid "Still open"
 msgstr "Нээлттэй байгаа"
 
+#: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/explorer/job-line.tsx
@@ -17903,6 +17921,10 @@ msgstr "{0}-ийн нөөцлөлтийг хуулбарлахаа болих"
 #: apps/mobile/src/features/files/transfers/transfer-row.tsx
 msgid "Stop download"
 msgstr "Таталтыг зогсоох"
+
+#: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
+msgid "Stop reading aloud"
+msgstr "Чангаар уншихыг зогсоох"
 
 #: apps/mobile/src/features/devices/ring-rows.tsx
 msgid "Stop ringing"
@@ -21233,6 +21255,7 @@ msgstr "Одоо дахин оролдох"
 msgid "Try again, or open another page."
 msgstr "Дахин оролдох эсвэл өөр хуудас нээнэ үү."
 
+#: apps/mobile/src/features/agents/aloud/reading.ts
 #: apps/mobile/src/features/agents/voice/dictation.ts
 #: apps/mobile/src/features/terminals/here/save-picture.ts
 #: apps/mobile/src/features/terminals/use-openings.ts

@@ -12,6 +12,7 @@ import expo.modules.tsynapsenative.mirror.MirrorListener
 
 private const val SHOWN_SETTING = ":settings:fragment_args_key"
 private const val WIRELESS_DEBUGGING = "toggle_adb_wireless"
+private const val VOICE_SETTINGS = "com.android.settings.TTS_SETTINGS"
 
 internal fun wirelessDebuggingSettings(): Intent =
   Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(SHOWN_SETTING, WIRELESS_DEBUGGING)
@@ -81,6 +82,9 @@ internal class SystemScreens(private val context: Context) {
       appInfo(),
     )
   }
+
+  fun openVoiceSettings(): Boolean =
+    openFirst(Intent(VOICE_SETTINGS), Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(Settings.ACTION_SETTINGS))
 
   private fun notificationSettings(app: String = context.packageName) =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app)

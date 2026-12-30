@@ -484,6 +484,7 @@ A computer accepts files only with `files`, which is off at first.
 - **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back. (`TestOnlyTheIPhoneItselfConnectsBark`)
 - **What an agent reads** goes to Anthropic or OpenAI, with [notifications](security-of-agents.md#notifications-that-an-agent-reads) only after the owner turned that on.
 - **The sound of a spoken message never leaves the phone.** The app uses only the recognizer that Android offers as "on device", from Android 13 on, and records only while its page is in front. It cannot check what the maker of a phone does there.
+- **An answer that is read aloud stays on the device.** The app uses only voices that Android marks as installed and as working without a network, and in a browser or the desktop app only those that are marked as local. Without such a voice for the language it reads nothing. It cannot check what the maker of a voice does there. (`DeviceVoiceTest`)
 - **Google Play learns which apps send you notifications.** The hub looks up the package name of each Android app there, about once a week, for its name, icon, category and publisher. It sends no text of a notification.
 - **The Android services send nothing outside of the tailnet** once they know that the hub is on it. The libraries that load pictures, videos and sounds in the open app do not know this rule. The address of such a picture has a random ID. The icon of an app in the list of notifications comes from Google.
 

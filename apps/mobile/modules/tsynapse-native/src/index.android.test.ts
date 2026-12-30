@@ -72,6 +72,18 @@ jest.mock('expo', () => {
     addressOf: jest.fn(() => Promise.resolve('file:///a.jpg')),
     thumbnail: jest.fn(() => Promise.resolve(null)),
     openAllFilesAccess: jest.fn(() => true),
+    makeFolder: jest.fn(() => Promise.resolve({ name: 'Trip', kind: 'folder' })),
+    rename: jest.fn(() => Promise.resolve({ name: 'b.jpg', kind: 'file' })),
+    start: jest.fn(() => Promise.resolve({ id: 'job' })),
+    jobs: jest.fn(() => Promise.resolve([])),
+    answer: jest.fn(() => Promise.resolve()),
+    undo: jest.fn(() => Promise.resolve({ id: 'back' })),
+    stop: jest.fn(() => Promise.resolve()),
+    create: jest.fn(() => Promise.resolve({ state: 'there' })),
+    readAloud: jest.fn(() => Promise.resolve('done')),
+    stopReading: jest.fn(),
+    openVoiceSettings: jest.fn(() => true),
+    sign: jest.fn(() => Promise.resolve({ outcome: 'cancelled' })),
   };
   return { requireNativeModule: () => android };
 });
@@ -306,4 +318,55 @@ test('the files of the phone are asked by place and path', async () => {
   expect(called('look')?.mock.calls).toEqual([['storage', 'a.jpg']]);
   expect(called('addressOf')?.mock.calls).toEqual([['storage', 'a.jpg']]);
   expect(called('thumbnail')?.mock.calls).toEqual([['storage', 'a.jpg']]);
+});
+
+test('the files of the phone are changed by jobs that tell how they go', async () => {
+  const { explorer } = tsynapseNative;
+  const job = {
+    kind: 'move',
+    items: [{ placeId: 'storage', path: 'a.jpg' }],
+    to: { placeId: 'storage', path: 'Trip' },
+  } as const;
+  await explorer?.makeFolder('storage', '', 'Trip');
+  await explorer?.rename('storage', 'a.jpg', 'b.jpg');
+  await expect(explorer?.start(job)).resolves.toEqual({ id: 'job' });
+  await explorer?.answer('job', 'both', true);
+  await explorer?.undo('job');
+  await explorer?.stop('job');
+  await expect(explorer?.jobs()).resolves.toEqual([]);
+  expect(called('makeFolder')?.mock.calls).toEqual([['storage', '', 'Trip']]);
+  expect(called('rename')?.mock.calls).toEqual([['storage', 'a.jpg', 'b.jpg']]);
+  expect(called('start')?.mock.calls).toEqual([[job]]);
+  expect(called('answer')?.mock.calls).toEqual([['job', 'both', true]]);
+  const heard = jest.fn();
+  const stop = explorer?.onJobChanged(heard);
+  const [event, tell] = called('addListener')?.mock.calls[0] as [string, (event: unknown) => void];
+  tell({ jobId: 'job' });
+  stop?.();
+  expect([event, heard.mock.calls]).toEqual(['onJobChanged', [['job']]]);
+});
+
+test('the key of the owner signs the statement that the page shows', async () => {
+  const { ownerKey } = tsynapseNative;
+  const statement = {
+    ...{ action: 'test.action', subject: 'session-1', about: 'Fix the tests' },
+    ...{ computer: 'nDESK1CNTRL', computerName: 'desk', number: 'AAgQ', until: 1_767_323_045 },
+  };
+  await ownerKey?.read();
+  expect(called('read')).toHaveBeenCalledTimes(1);
+  expect(await ownerKey?.create()).toEqual({ state: 'there' });
+  expect(await ownerKey?.sign(statement, 'Cancel')).toEqual({ outcome: 'cancelled' });
+  expect(called('sign')?.mock.calls).toEqual([[statement, 'Cancel']]);
+});
+
+test('stops every text that it read aloud so far, also one that has not begun', async () => {
+  const { aloud } = tsynapseNative;
+  await expect(aloud?.read('en', ['Hello.'])).resolves.toBe('done');
+  const [number] = called('readAloud')?.mock.lastCall as [number];
+  expect(called('readAloud')).toHaveBeenLastCalledWith(number, 'en', ['Hello.']);
+  aloud?.stop();
+  expect(called('stopReading')).toHaveBeenLastCalledWith(number);
+  void aloud?.read('en', ['Again.']);
+  expect(called('readAloud')).toHaveBeenLastCalledWith(number + 1, 'en', ['Again.']);
+  expect(aloud?.openVoiceSettings()).toBe(true);
 });

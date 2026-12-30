@@ -75,6 +75,11 @@ class SystemScreensTest {
     )
   }
 
+  @Test
+  fun `opens the settings for voices, or the next best page`() {
+    assertOpens("com.android.settings.TTS_SETTINGS", screens::openVoiceSettings)
+  }
+
   private fun setDeveloperOptions(value: Int) =
     Settings.Global.putInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, value)
 
