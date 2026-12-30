@@ -107,7 +107,7 @@ func authenticate(resolver identity.Resolver, policy identity.Policy, logger *sl
 			}
 			rememberVisitor(request.Context(), caller)
 			if !policy.Allows(caller) {
-				httperror.WriteFor(response, request, http.StatusForbidden, "this account may not use the hub")
+				refuseLogin(response, request, caller)
 				return
 			}
 			next.ServeHTTP(response, request.WithContext(identity.WithCaller(request.Context(), caller)))

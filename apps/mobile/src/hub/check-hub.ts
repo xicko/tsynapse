@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { chosenLanguage } from '@/language/language';
 
-import { isUnreachable } from './failure';
+import { isUnreachable, refusedLogin } from './failure';
 import { hubFetchWithin } from './hub-fetch';
 
 const checkLimit = 8_000;
@@ -34,7 +34,7 @@ const apiOf = (hubUrl: string) =>
 
 function problemOf(error: unknown, hubUrl: string, signal: AbortSignal): string {
   if (signal.aborted) throw error;
-  if (error instanceof ApiError) return refusal(error);
+  if (error instanceof ApiError) return refusedLogin(error) ?? refusal(error);
   return isUnreachable(error) ? unreachableMessage(hubUrl) : notAHub;
 }
 

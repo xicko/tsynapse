@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -11,9 +12,11 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/danielgtaylor/huma/v2"
 	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/node/succession"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -29,7 +32,10 @@ type tailnet interface {
 	Addresses(ctx context.Context) ([]netip.Addr, error)
 }
 
-var errAnotherDevice = errors.New("another computer answers at the address of the hub")
+var (
+	errAnotherDevice = errors.New("another computer answers at the address of the hub")
+	errLoginRefused  = errors.New("the hub does not allow the Tailscale login of this computer. Add it to TSYN_ALLOWED_LOGINS there, or its tag to TSYN_ALLOWED_TAGS")
+)
 
 type opener func(ctx context.Context, network, address string) (net.Conn, error)
 
@@ -63,10 +69,21 @@ func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 	if response != nil && response.Body != nil {
 		defer func() { _ = response.Body.Close() }()
 	}
+	if err != nil && isLoginRefused(response) {
+		return nil, "", errLoginRefused
+	}
 	if err != nil {
 		return nil, "", fmt.Errorf("reach the hub: %w", err)
 	}
 	return connection, device, nil
+}
+
+func isLoginRefused(response *http.Response) bool {
+	if response == nil || response.StatusCode != http.StatusForbidden {
+		return false
+	}
+	var problem huma.ErrorModel
+	return json.NewDecoder(response.Body).Decode(&problem) == nil && problem.Type == core.ProblemType(core.LoginRefused)
 }
 
 func steadily(open opener) opener {

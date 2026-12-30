@@ -18,6 +18,8 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
@@ -119,6 +121,22 @@ func TestTheHubCannotSendTheNodeElsewhere(t *testing.T) {
 	}
 	if elsewhere.Load() != 0 {
 		t.Fatal("the node followed the redirect")
+	}
+}
+
+func TestARefusedLoginIsNamedInTheLog(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		kind string
+		want bool
+	}{"a refused login": {core.LoginRefused, true}, "another refusal": {core.NoAccess, false}} {
+		hub := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+			httperror.WriteAs(response, core.ProblemType(test.kind), http.StatusForbidden, "No")
+		}))
+		defer hub.Close()
+		if err := newNode(t, config.Node{HubURL: hub.URL}, &bytes.Buffer{}).connect(t.Context()); errors.Is(err, errLoginRefused) != test.want {
+			t.Errorf("%s gives %v", name, err)
+		}
 	}
 }
 

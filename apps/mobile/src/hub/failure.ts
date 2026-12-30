@@ -13,6 +13,14 @@ export function isRefused(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403;
 }
 
+const loginRefused = 'urn:tsynapse:login-refused';
+
+export function refusedLogin(error: unknown): string | undefined {
+  if (!(error instanceof ApiError) || error.problem?.type !== loginRefused) return undefined;
+  const { message } = error;
+  return t`${message} Switch the account in Tailscale here, or ask the owner of the hub to allow it.`;
+}
+
 export function failureMessage(error: unknown): string {
   if (isUnknownToHub(error)) return hubTooOld;
   if (error instanceof ApiError || error instanceof UnreachableError) return error.message;

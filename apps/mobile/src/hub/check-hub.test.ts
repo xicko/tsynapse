@@ -39,6 +39,14 @@ test.each([
   expect(await check()).toMatch(expected);
 });
 
+test('a login that the hub does not allow reads what to do', async () => {
+  hub.fail('get', '/settings', 403, {
+    type: 'urn:tsynapse:login-refused',
+    detail: 'The hub does not allow this login.',
+  });
+  expect(await check()).toMatch(/^The hub does not allow this login\. Switch the account/);
+});
+
 test.each([
   ['a web page', () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } })],
   ['other JSON', () => new Response('{"hello":1}', { headers: { 'content-type': 'json' } })],

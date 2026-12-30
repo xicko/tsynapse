@@ -13,6 +13,7 @@ import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { LeftRecordings } from '@/features/agents/voice/left-recordings';
 import { WaysToSend } from '@/features/clipboard/ways-to-send';
 import { ConnectScreen } from '@/features/connect/connect-screen';
+import { LoginGate } from '@/features/connect/login-gate';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
 import { JobWatch } from '@/features/explorer/job-watch';
@@ -218,9 +219,11 @@ export default function HubLayout() {
             <UnsentAnswers />
             <LeftRecordings />
             <ConnectionWatch>
-              <WithSidebar>
-                <HubPages />
-              </WithSidebar>
+              <LoginGate>
+                <WithSidebar>
+                  <HubPages />
+                </WithSidebar>
+              </LoginGate>
             </ConnectionWatch>
             <AppSheets />
             <PaletteHost />

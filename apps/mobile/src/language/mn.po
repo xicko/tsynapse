@@ -1581,6 +1581,11 @@ msgstr "{made}, шалгасан"
 msgid "{managerName} · {chosen} of {count}"
 msgstr "{managerName} · {chosen} / {count}"
 
+#: apps/mobile/src/hub/failure.ts
+#, fuzzy
+msgid "{message} Switch the account in Tailscale here, or ask the owner of the hub to allow it."
+msgstr "{message} Энд Tailscale-ийн бүртгэлээ солих, эсвэл хабын эзнээс зөвшөөрөхийг хүснэ үү."
+
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "{milliseconds} ms"
 msgstr "{milliseconds} мс"
@@ -14611,6 +14616,7 @@ msgstr "Төлөвийн мөр нээх"
 
 #: apps/mobile/src/events/connection-sheet.tsx
 #: apps/mobile/src/events/hub-away.tsx
+#: apps/mobile/src/features/connect/login-gate.tsx
 #: apps/mobile/src/features/services/tailscale-section.tsx
 msgid "Open Tailscale"
 msgstr "Tailscale-г нээх"
@@ -19461,6 +19467,11 @@ msgstr "Хаб {port} портыг хараахан мэдэхгүй байна.
 msgid "The hub does not know whether one of these is a bank."
 msgstr "Эдгээрийн аль нэг нь банк мөн эсэхийг хаб мэдэх боломжгүй."
 
+#: apps/mobile/src/features/connect/login-gate.tsx
+#, fuzzy
+msgid "The hub does not let you in"
+msgstr "Хаб таныг нэвтрүүлэхгүй байна"
+
 #: apps/mobile/src/features/settings/node-status.tsx
 msgid "The hub does not use"
 msgstr "Хаб ашигладаггүй"
@@ -21656,6 +21667,7 @@ msgstr "{name}-г турших"
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/connect/login-gate.tsx
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/files/view/not-shown.tsx
@@ -22382,6 +22394,11 @@ msgstr "4–64 үсэг эсвэл цифр ашиглана уу."
 #: apps/mobile/src/features/remote/command-card.tsx
 msgid "Use again: {text}"
 msgstr "Дахин ашиглах: {text}"
+
+#: apps/mobile/src/features/connect/login-gate.tsx
+#, fuzzy
+msgid "Use another hub"
+msgstr "Өөр хаб ашиглах"
 
 #: apps/mobile/src/features/connect/join-screen.tsx
 #: apps/mobile/src/features/settings/hub-address-sheet.tsx

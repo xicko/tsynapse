@@ -68,7 +68,10 @@ func TestAnAccountThatMayNotUseTheHubReadsItInItsLanguage(t *testing.T) {
 		Policy:       identity.Policy{Logins: []string{"me@example.com"}},
 		AllowedHosts: []string{"hub"},
 	})
-	for wanted, want := range map[string]string{"": "This account may not use the hub", "mn": "Энэ бүртгэлд хабыг ашиглах эрх алга"} {
+	for wanted, want := range map[string]string{
+		"":   "This device is logged in to Tailscale as other@example.com, and the hub does not allow this login.",
+		"mn": "Энэ төхөөрөмж Tailscale-д other@example.com бүртгэлээр нэвтэрсэн бөгөөд хаб энэ бүртгэлийг зөвшөөрдөггүй.",
+	} {
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/refuse", nil)
 		request.Host = "hub"
 		request.Header.Set("Accept-Language", wanted)

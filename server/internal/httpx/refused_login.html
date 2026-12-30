@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{{title}}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        box-sizing: border-box;
+        display: grid;
+        align-content: center;
+        min-height: 100dvh;
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        font: 1rem/1.5 system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.5rem;
+        line-height: 1.25;
+      }
+      p {
+        margin: 0 0 0.75rem;
+      }
+      a {
+        justify-self: start;
+        margin-top: 0.75rem;
+        padding: 0.625rem 1rem;
+        border: 1px solid;
+        border-radius: 0.625rem;
+        color: inherit;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>{{title}}</h1>
+    {{said}}
+    <a href="">{{again}}</a>
+  </body>
+</html>

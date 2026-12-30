@@ -79,9 +79,10 @@ func Problem(status int, kind, detail string) error {
 const (
 	ThisComputer = "this computer"
 
-	NeedsPhone  = "needs-phone"
-	NoAccess    = "no-access"
-	AccessTaken = "the access of this device was taken away. Another device can give it back"
+	NeedsPhone   = "needs-phone"
+	NoAccess     = "no-access"
+	LoginRefused = "login-refused"
+	AccessTaken  = "the access of this device was taken away. Another device can give it back"
 )
 
 func TooOld(computer, doWhat string) string {

@@ -1251,7 +1251,6 @@
   "this MCP server has no login that can be finished from another device": "энэ MCP серверийн нэвтрэлтийг өөр төхөөрөмжөөс дуусгах боломжгүй",
   "this Windows account may not shut down the computer": "энэ Windows бүртгэлд компьютерийг унтраах эрх алга",
   "this account has no session with a screen": "энэ бүртгэлд дэлгэцтэй session алга",
-  "this account may not use the hub": "энэ бүртгэлд хабыг ашиглах эрх алга",
   "this adb command is not allowed": "энэ adb command зөвшөөрөгдөөгүй",
   "this address does not belong to the login that waits": "энэ хаяг хүлээж буй нэвтрэлтийнх биш",
   "this agent is not on the computer of the session": "энэ агент session-ийн компьютер дээр алга",
