@@ -48,6 +48,11 @@ function Watchers() {
               {t`Its account may not read the system journal`}
             </Text>
           ) : null}
+          {watcher.screens === false ? (
+            <Text fontSize="$2" color="$textMuted">
+              {t`It cannot tell who sees its screen`}
+            </Text>
+          ) : null}
         </YStack>
       ))}
     </FactSection>

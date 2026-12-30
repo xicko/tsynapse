@@ -1,5 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
+import { ScanEye } from '@tamagui/lucide-icons';
 import { endGoesBelow, oneLineOrTwo, scale, StatusDot, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { PixelRatio } from 'react-native';
 import { XStack } from 'tamagui';
@@ -85,6 +86,9 @@ export function DeviceLines({ device, usualOwner, now, agents }: DeviceLinesProp
         <Text {...quiet} numberOfLines={oneLineOrTwo()} shrink={1} minW={0}>
           {stateOf(device, agents, now)}
         </Text>
+        {device.controlledBy ? (
+          <ScanEye aria-hidden testID="controlled" size="$icon.small" shrink={0} color="$accent" />
+        ) : null}
       </XStack>
       <XStack {...endGoesBelow} items="center" columnGap="$2">
         {battery ? <LevelMark battery={battery} now={now} /> : null}

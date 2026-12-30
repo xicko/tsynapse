@@ -124,7 +124,7 @@ test('each kind has its choice, and a computer that cannot see everything is nam
     items: [
       { deviceId: 'server', logins: true, failedLogins },
       { deviceId: 'mac', logins: true, failedLogins: false },
-      { deviceId: 'old', logins: false, failedLogins: false },
+      { deviceId: 'old', logins: false, failedLogins: false, screens: false },
     ],
   }));
   hub.answer('patch', '/security-kinds/{kind}', ({ body }) => {

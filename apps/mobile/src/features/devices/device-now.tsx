@@ -26,6 +26,7 @@ import { LostLineNote } from './lost-line-note';
 import { LostPhone } from './lost-phone';
 import { NotBackSection } from './not-back/not-back-section';
 import { macAddressOf } from './mac-address';
+import { OnlookersNote } from './onlookers-note';
 import { PhoneStorage } from './phone-storage';
 import { MoreWithProgram, NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
@@ -140,6 +141,7 @@ export function DeviceNow({ device, now }: NowProps) {
   return (
     <YStack gap="$4">
       <KeyWarning device={device} now={now} />
+      <OnlookersNote device={device} now={now} />
       <LostLineNote device={device} />
       <NotBackSection device={device} now={now} onlyIf="in time" />
       <Reveal open={hasPower && (!device.online || offersPower(device, node))} inGap="$4">

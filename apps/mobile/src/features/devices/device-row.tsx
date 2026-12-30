@@ -12,6 +12,7 @@ import { summaryOf } from './device-facts';
 import { keyWarning } from './device-key';
 import { DeviceLines, workOf } from './device-lines';
 import { DeviceMark } from './device-mark';
+import { onlookersOf } from './onlookers';
 import { openDevice } from './open-device';
 import { useDeviceMenu } from './use-device-menu';
 
@@ -39,7 +40,12 @@ export function DeviceLine({
 }: DeviceLineProps) {
   const warning = keyWarning(device, now);
   const workingAgents = useWorkingAgents(device);
-  const said = [summaryOf(device), workingAgents > 0 && workOf(workingAgents), warning];
+  const said = [
+    summaryOf(device),
+    ...onlookersOf(device, now),
+    workingAgents > 0 && workOf(workingAgents),
+    warning,
+  ];
   return (
     <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>

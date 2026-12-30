@@ -139,6 +139,7 @@ const securityKinds = [
   ['unknown-login', 'A login from outside of the tailnet', 'message'],
   ['known-login', 'A login from a device of the tailnet', 'list'],
   ['failed-logins', 'Failed logins', 'list'],
+  ['screen-watched', 'Somebody watches or controls a screen', 'message'],
 ] as const;
 
 export const hubAnswers = {
@@ -250,6 +251,17 @@ export const hubAnswers = {
   '/jobs/{jobId}/runs/{runId}/output': { text: 'pulling web\nweb started', leftOut: 1_200 },
   '/security-events': {
     items: [
+      noticed(0, {
+        id: idOf(349),
+        kind: 'screen-watched',
+        title: 'Screen of phone',
+        detail: 'With scrcpy from laptop.',
+        deviceId: 'phone',
+        deviceName: 'phone',
+        service: 'scrcpy',
+        firstAt: at(-12),
+        lastAt: at(-12),
+      }),
       noticed(0, {}),
       noticed(1, {
         kind: 'failed-logins',
@@ -277,8 +289,8 @@ export const hubAnswers = {
   },
   '/security-watchers': {
     items: [
-      { deviceId: 'laptop', logins: true, failedLogins: false },
-      { deviceId: 'server', logins: true, failedLogins: true },
+      { deviceId: 'laptop', logins: true, failedLogins: false, screens: true },
+      { deviceId: 'server', logins: true, failedLogins: true, screens: false },
     ],
   },
   '/audit-entries': {

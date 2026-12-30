@@ -3663,6 +3663,10 @@ msgstr "Энэ асуултад зориулж үүсгэсэн хоосон ф�
 msgid "An NFC tag is tapped"
 msgstr "NFC таг уншуулахад"
 
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "an unknown device"
+msgstr "үл мэдэгдэх төхөөрөмж"
+
 #. placeholder {0}: server.moreTools
 #: apps/mobile/src/features/agents/servers/server-part.tsx
 msgid "And {0} more tools."
@@ -6053,6 +6057,22 @@ msgstr "Удирдлагын товчнууд"
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Control phones"
 msgstr "Утас удирдах"
+
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "Controlled by {name}"
+msgstr "Удирдаж байна: {name}"
+
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "Controlled by {name} since {time}"
+msgstr "Удирдаж байна: {name}, {time} цагаас хойш"
+
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "Controlled through a tunnel"
+msgstr "Туннелээр удирдаж байна"
+
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "Controlled through a tunnel since {time}"
+msgstr "Туннелээр удирдаж байна, {time} цагаас хойш"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/artifacts/chat-and-artifacts.tsx
@@ -9607,6 +9627,10 @@ msgstr "Холбогдож чадахгүй байна"
 #: apps/mobile/src/features/explorer/phone-reasons.ts
 msgid "It cannot go to the trash."
 msgstr "Үүнийг хогийн саванд хийх боломжгүй."
+
+#: apps/mobile/src/features/security/noted-screen.tsx
+msgid "It cannot tell who sees its screen"
+msgstr "Дэлгэцийг нь хэн харж байгааг мэдэх боломжгүй"
 
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 msgid "It cannot wake other computers"
@@ -22783,6 +22807,14 @@ msgstr "Харах"
 #: apps/mobile/src/features/settings/messages/lookout.tsx
 msgid "Watch the hub"
 msgstr "Хабыг ажиглах"
+
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "Watched by {name}"
+msgstr "Харж байна: {name}"
+
+#: apps/mobile/src/features/devices/onlookers.ts
+msgid "Watched by {name} since {time}"
+msgstr "Харж байна: {name}, {time} цагаас хойш"
 
 #: apps/mobile/src/features/explorer/place-words.ts
 #: apps/mobile/src/features/explorer/server-fields.tsx

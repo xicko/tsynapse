@@ -32,6 +32,7 @@ const phone = createDevice({
     measuredAt: at(-3),
   },
   config: { adbPort: 5555, character: 'corgi' },
+  controlledBy: [{ deviceId: 'laptop', name: 'laptop', way: 'scrcpy', since: at(-12) }],
   place: { ...home, address: '192.0.2.20', seenAt: at(-1) },
   facts: { ...computer, kind: 'phone', model: 'Example Phone 9', system: 'Android 17' },
   lastSeenAt: at(-1),
@@ -71,6 +72,10 @@ const devices: readonly Device[] = [
     os: 'linux',
     config: { character: 'owl' },
     hostsHub: true,
+    controlledBy: [
+      { deviceId: 'laptop', name: 'laptop', way: 'vnc', since: at(-40) },
+      { name: '203.0.113.9', way: 'remote-desktop' },
+    ],
     tags: ['tag:server'],
     facts: { ...computer, kind: 'server', model: 'Example Server', system: 'Ubuntu 24.04' },
     lastSeenAt: at(-1),

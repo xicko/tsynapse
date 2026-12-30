@@ -6,6 +6,7 @@ import {
   DoorOpen,
   EyeOff,
   KeyRound,
+  ScanEye,
   ShieldAlert,
   ShieldQuestion,
   Smartphone,
@@ -30,6 +31,7 @@ const icons: Readonly<Record<string, typeof X>> = {
   'terminal-opened': SquareTerminal,
   'phone-controlled': Smartphone,
   'agent-used': Bot,
+  'screen-watched': ScanEye,
   'kind-turned-off': EyeOff,
   'kind-muted': BellOff,
 };
