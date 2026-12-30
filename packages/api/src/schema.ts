@@ -7825,10 +7825,10 @@ export interface components {
     readonly AgentWorkerNews: {
       readonly branch?: string;
       readonly computer: string;
-      /** @description The last characters of the id of its session */
+      /** @description The last characters of the id of its session. Empty for a worker that did not start */
       readonly handle: string;
       /**
-       * @description What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. Begun means that it waited for a yes of the owner. A new kind can come, show the text of the event
+       * @description What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. Begun means that it waited for a yes of the owner, and unstarted that it waited and did not start. A new kind can come, show the text of the event
        * @enum {string}
        */
       readonly kind:
@@ -7841,13 +7841,14 @@ export interface components {
         | 'ended'
         | 'allowance'
         | 'undelivered'
-        | 'begun';
+        | 'begun'
+        | 'unstarted';
       /**
        * Format: int64
        * @description How many entries for the owner were open
        */
       readonly left?: number;
-      /** @description Why it failed or did not get the message, or what it does after it reached its usage limit */
+      /** @description Why it failed, did not start or did not get the message, or what it does after it reached its usage limit */
       readonly reason?: string;
       /** @description The message, or the last answer of the worker */
       readonly said?: string;

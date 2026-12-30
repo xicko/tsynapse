@@ -90,7 +90,7 @@ func TestTheOwnerIsAskedOnceBeforeWorkersStartOnAnotherComputer(t *testing.T) {
 	t.Parallel()
 	b := newAskingBench(t, nil)
 	asked := b.asksFor("attic", "fix")
-	if asked.Kind != kindPermission || asked.Tool != workerTitle || asked.SessionID != b.manager.ID || asked.Repeatable || asked.Command != nil {
+	if asked.Kind != kindPermission || asked.Tool != "Start a worker on another computer" || asked.SessionID != b.manager.ID || asked.Repeatable || asked.Command != nil {
 		t.Fatalf("the owner is asked %+v", asked)
 	}
 	if asked.Worker == nil || *asked.Worker != (AgentWorker{Name: "fix", Project: "app", NodeID: attic}) {

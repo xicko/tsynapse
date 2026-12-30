@@ -22,6 +22,9 @@ const (
 	startByRuleAction   = "agent.allow_workers.use"
 	removeWorkersAction = "agent.allow_workers.remove"
 	turnOnWorkersAction = "agent.allow_workers.turn_on"
+
+	noAnswerAbout = "The owner did not answer whether workers of this project may run on "
+	unwantedOn    = "The owner does not want workers of this project on "
 )
 
 const (
@@ -188,9 +191,9 @@ func (s *Service) mayAskAgain(ctx context.Context, asking seat, asked store.Agen
 
 func whyNoWorkers(asked store.AgentApproval, computer string) string {
 	if asked.Status == statusExpired {
-		return "The owner did not answer whether workers of this project may run on " + computer + ", and that is a no."
+		return noAnswerAbout + computer + ", and that is a no."
 	}
-	return "The owner does not want workers of this project on " + computer + "."
+	return unwantedOn + computer + "."
 }
 
 func (s *Service) clearComputers(ctx context.Context, asking seat, computers []crewComputer) error {

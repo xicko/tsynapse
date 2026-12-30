@@ -19,7 +19,10 @@ const (
 	turnSettles      = 15 * time.Second
 )
 
-const errNoComputer = crewRefusalError("No computer can take this worker now.")
+const (
+	noRoomAnywhere = "No computer has room for another worker now."
+	errNoComputer  = crewRefusalError("No computer can take this worker now.")
+)
 
 type crewPlaces struct {
 	mutex    sync.Mutex
@@ -244,7 +247,7 @@ func (s *Service) takeRoomiest(ctx context.Context, managerID uuid.UUID, able []
 }
 
 func noRoomFor(able []crewComputer) string {
-	said := []string{"No computer has room for another worker now."}
+	said := []string{noRoomAnywhere}
 	for _, computer := range able {
 		said = append(said, computer.name+": "+computer.lacks()+".")
 	}

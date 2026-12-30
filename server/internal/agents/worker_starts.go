@@ -20,6 +20,8 @@ import (
 const (
 	yesKeptFor = 10 * time.Minute
 
+	closedUnanswered = "The request to the owner was closed without an answer: "
+
 	errRuleGone     = crewRefusalError("The owner took the permission back before the worker started.")
 	errOtherProject = crewRefusalError("The agent that asked for it belongs to another project now.")
 	errManagerEnded = crewRefusalError("The owner stopped the manager before the worker started.")
@@ -63,17 +65,17 @@ func (s *Service) settleStart(ctx context.Context, start store.AgentWorkerStart,
 			reason = "The hub could not start it."
 		}
 	}
-	return s.endStart(ctx, start, approval, "The worker "+name+" did not start on "+computer+". "+reason)
+	return s.endStart(ctx, start, approval, unstarted(name, computer, reason))
 }
 
 func whyNotAnswered(approval store.AgentApproval, computer string) string {
 	switch {
 	case isNo(approval) && approval.Status == statusDenied && approval.Reason != "":
-		return whyNoWorkers(approval, computer) + " The reason: " + shorten.Line(approval.Reason, detailLimit) + "." + doNotAskAgain
+		return whyNoWorkers(approval, computer) + reasonOfNo + shorten.Line(approval.Reason, detailLimit) + "." + doNotAskAgain
 	case isNo(approval):
 		return whyNoWorkers(approval, computer) + doNotAskAgain
 	default:
-		return "The request to the owner was closed without an answer: " + shorten.Line(approval.Reason, detailLimit) + "."
+		return closedUnanswered + shorten.Line(approval.Reason, detailLimit) + "."
 	}
 }
 

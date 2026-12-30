@@ -513,6 +513,7 @@
   "Something that it needs no longer exists": "Юунд зориулсан нь алга болсон",
   "Something went wrong in the hub": "Хабд алдаа гарлаа",
   "Start %s": "Эхлүүлэх: %s",
+  "Start a worker on another computer": "Өөр компьютер дээр ажилтан эхлүүлэх",
   "Start a worker where the owner allows it": "Эзэмшигчийн зөвшөөрсөн компьютер дээр ажилтан эхлүүлэх",
   "Start again what did not start after a restart": "Унтрааж асаасны дараа ажиллаагүй зүйлийг дахин эхлүүлэх",
   "Start an agent": "Агент эхлүүлэх",

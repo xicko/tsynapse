@@ -15,10 +15,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
-	workerTitle   = "Start a worker on another computer"
 	taskShown     = 600
 	startsWaiting = 20
 
@@ -26,6 +26,8 @@ const (
 
 	errManyWaiting = crewRefusalError("Many starts wait for the owner already. End your turn, the news come to you by themselves.")
 )
+
+var workerTitle = wording.Say("Start a worker on another computer")
 
 type askOfWorkers struct {
 	wasAsked  bool
@@ -143,7 +145,7 @@ func (s *Service) requestForWorker(asking seat, place workerPlace, provider stri
 		return store.CreateAgentApprovalParams{}, fmt.Errorf("describe a worker to the owner: %w", err)
 	}
 	return store.CreateAgentApprovalParams{
-		ID: id, Tool: workerTitle, Kind: kindPermission, Dangers: []string{}, Worker: encoded,
+		ID: id, Tool: workerTitle.String(), Kind: kindPermission, Dangers: []string{}, Worker: encoded,
 		Summary: strings.Join([]string{
 			"computer: " + shorten.Line(place.computer.name, titleLimit),
 			"project: " + asked.Project,

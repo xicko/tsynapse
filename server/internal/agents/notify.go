@@ -101,7 +101,7 @@ func asks(asked store.AgentApproval, computer wording.Text) wording.Text {
 	case kindPlan:
 		return wording.Say("%s has a plan for you to read", computer)
 	default:
-		return forWhom(asked, wording.Say("%s waits for your answer: %s", computer, asked.Tool))
+		return forWhom(asked, wording.Say("%s waits for your answer: %s", computer, toolOf(asked)))
 	}
 }
 
@@ -112,8 +112,15 @@ func stillAsks(asked store.AgentApproval, computer wording.Text) wording.Text {
 	case kindPlan:
 		return wording.Say("%s still waits for you to read its plan", computer)
 	default:
-		return forWhom(asked, wording.Say("%s still waits for your answer: %s", computer, asked.Tool))
+		return forWhom(asked, wording.Say("%s still waits for your answer: %s", computer, toolOf(asked)))
 	}
+}
+
+func toolOf(asked store.AgentApproval) wording.Text {
+	if asked.Worker != nil {
+		return workerTitle
+	}
+	return wording.AsIs(asked.Tool)
 }
 
 func forWhom(asked store.AgentApproval, told wording.Text) wording.Text {

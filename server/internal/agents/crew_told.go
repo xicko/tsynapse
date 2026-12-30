@@ -26,11 +26,11 @@ const (
 )
 
 type AgentWorkerNews struct {
-	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance,undelivered,begun" doc:"What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. Begun means that it waited for a yes of the owner. A new kind can come, show the text of the event"`
+	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance,undelivered,begun,unstarted" doc:"What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. Begun means that it waited for a yes of the owner, and unstarted that it waited and did not start. A new kind can come, show the text of the event"`
 	Worker   string `json:"worker" doc:"What the worker is called"`
-	Handle   string `json:"handle" doc:"The last characters of the id of its session"`
+	Handle   string `json:"handle" doc:"The last characters of the id of its session. Empty for a worker that did not start"`
 	Computer string `json:"computer"`
-	Reason   string `json:"reason,omitempty" translate:"yes" doc:"Why it failed or did not get the message, or what it does after it reached its usage limit"`
+	Reason   string `json:"reason,omitempty" translate:"yes" doc:"Why it failed, did not start or did not get the message, or what it does after it reached its usage limit"`
 	Branch   string `json:"branch,omitempty"`
 	Left     int    `json:"left,omitempty" doc:"How many entries for the owner were open"`
 	Said     string `json:"said,omitempty" doc:"The message, or the last answer of the worker"`
@@ -91,7 +91,7 @@ func newsOfWorker(line string) (AgentWorkerNews, bool) {
 	}
 	head := newsHead.FindStringSubmatch(line)
 	if head == nil {
-		return AgentWorkerNews{}, false
+		return newsOfUnstarted(line)
 	}
 	rest := newsRest.FindStringSubmatch(head[5])
 	if rest == nil {
