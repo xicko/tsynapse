@@ -1,10 +1,11 @@
 import { useMutationState } from '@tanstack/react-query';
 import type { AgentApproval } from '@tsynapse/api';
-import { Reveal, Swap, useAwake } from '@tsynapse/ui';
+import { hasLargeLetters, Reveal, Swap, useAwake } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { agentKeys } from '../keys';
+import { useIsLow } from '../room-for-field';
 import { useSession } from '../sessions/session-queries';
 
 import { AnswerCard } from './answer-card';
@@ -38,6 +39,7 @@ function Card({ asked, waits, inSession, onGone }: CardProps) {
   const { data = asked, isError } = useApproval(asked.id, !waits);
   const { data: session } = useSession(asked.sessionId);
   const isAwake = useAwake();
+  const hidesAnswers = useIsLow() && hasLargeLetters();
   const [isOver, setIsOver] = useState(false);
   const approval = waits ? asked : data;
   const isSettled = approval.status !== 'pending';
@@ -57,7 +59,8 @@ function Card({ asked, waits, inSession, onGone }: CardProps) {
     return () => clearTimeout(timer);
   }, [isOver, onGone, asked.id]);
 
-  const isHere = session !== undefined && kindOf(approval) === 'permission' && !approval.keptAnswer;
+  const canAnswer = kindOf(approval) === 'permission' && !approval.keptAnswer && !hidesAnswers;
+  const isHere = session !== undefined && canAnswer;
   const isElsewhere = asked.sessionId !== inSession || asked.helper !== undefined;
   return (
     <Reveal open={!isOver}>

@@ -81,7 +81,8 @@ async function checkPage({ browser, origin, height, isCrowded }) {
   const send = shown('button', 'Send the message');
   await field.fill(words.repeat(8));
   if (isCrowded) {
-    await shown('button', /^Review the request/).waitFor();
+    await shown('group', /^Request for Bash/).waitFor();
+    await shown('button', 'Deny').waitFor();
     await shown('button', /^Show the details/).click();
   }
   const parts = { 'the message field': field, 'the send button': send };

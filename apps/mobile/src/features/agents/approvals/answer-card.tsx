@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { ArrowUpRight } from '@tamagui/lucide-icons';
-import { oneOff, QuietButton, Reveal, StateRing, Swap, Text } from '@tsynapse/ui';
+import { endGoesBelow, oneOff, QuietButton, Reveal, StateRing, Swap, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -73,9 +73,16 @@ function Answers({ approval, decision, words }: PartProps) {
       ) : (
         <View />
       )}
-      <XStack shrink={1} items="center" gap="$2">
+      <XStack
+        testID="what to do"
+        shrink={1}
+        flexWrap="wrap"
+        items="center"
+        justify="flex-end"
+        gap="$2"
+      >
         <DenyButton short decision={decision} />
-        <View minW={roomForAnswer}>
+        <View minW={roomForAnswer} maxW="100%">
           <Yes approval={approval} decision={decision} words={words} />
         </View>
       </XStack>
@@ -144,7 +151,7 @@ export function AnswerCard({ approval, session, isElsewhere }: AnswerCardProps) 
       borderColor="$borderCard"
     >
       <YStack flexBasis={roomForWords} grow={1_000} shrink={1} minW={0} self="center">
-        <XStack items="flex-start" gap="$3">
+        <XStack {...endGoesBelow} items="flex-start" columnGap="$3">
           <CardWords
             words={words}
             isCode

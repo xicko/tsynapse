@@ -1,6 +1,8 @@
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { PixelRatio } from 'react-native';
 
+import * as keyboard from '@/keyboard/keyboard-frame';
 import { phone, resetPhone } from '@/testing/fake-phone';
 import { createGate } from '@/testing/gate';
 
@@ -51,6 +53,7 @@ async function ask(fields: Partial<AgentApproval> = {}) {
 }
 
 beforeEach(resetPhone);
+afterEach(() => jest.restoreAllMocks());
 
 describe('answering in the conversation', () => {
   test('allows a short command without leaving the page', async () => {
@@ -63,6 +66,19 @@ describe('answering in the conversation', () => {
     expect(screen).toHavePathname(`/agents/${session.id}`);
     await agents.wait(3_000);
     expect(screen.queryByLabelText(/Bash/)).toBeNull();
+  });
+
+  test.each([
+    [1, 'Allow'],
+    [2, /^Review the request for Bash/],
+  ])('above a keyboard, letters at %s leave room for %s', async (letters, name) => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(letters);
+    jest.spyOn(keyboard, 'useKeyboardShown').mockReturnValue(true);
+    const session = agents.session({ state: 'waiting' });
+    agents.approval(session);
+    await agents.open(`/agents/${session.id}`);
+    expect(await screen.findByRole('button', { name })).toBeOnTheScreen();
+    expect(screen.queryAllByRole('button', { name: 'Deny' })).toHaveLength(letters === 1 ? 1 : 0);
   });
 
   test('denies a change of a file in place too', async () => {

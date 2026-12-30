@@ -1,4 +1,4 @@
-import { codeStyle, oneOff, SmoothHeight, Text } from '@tsynapse/ui';
+import { codeStyle, oneOff, SmoothHeight, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, type LayoutChangeEvent } from 'react-native';
 import { View } from 'tamagui';
@@ -75,7 +75,7 @@ type CardWordsProps = Omit<WordsProps, 'lines'> & {
 export function CardWords({ words, ...said }: CardWordsProps) {
   const { isOpen, tellShown, tellWhole, scroller, endMarker } = words;
   return (
-    <View flex={1} minW={0}>
+    <View {...textBeforeAnEnd()}>
       <SmoothHeight keeps="bottom">
         {isOpen ? (
           <ScrollView

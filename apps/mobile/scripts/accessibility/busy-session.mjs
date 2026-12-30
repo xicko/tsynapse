@@ -38,7 +38,7 @@ function findLostParts(least) {
   return [
     ...(room < least ? [`the conversation has ${room} points, and ${least} are the least`] : []),
     ...(isInside(send) ? [] : ['the button that sends is not in the window']),
-    ...(answer && isInside(answer) ? [] : ['the word on the request is not in view']),
+    ...(answer && isInside(answer) ? [] : ['what to do about the request is not in view']),
   ];
 }
 
