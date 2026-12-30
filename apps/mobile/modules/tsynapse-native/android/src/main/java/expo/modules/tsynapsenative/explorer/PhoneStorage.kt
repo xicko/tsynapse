@@ -29,8 +29,8 @@ internal class PhoneStorage(private val context: Context) : Places {
       val root = volume.directory
       when {
         root == null -> emptyList()
-        volume.isPrimary -> listOf(whole(root, "storage", PlaceKind.STORAGE)) + insideOf(root)
-        else -> listOf(comesAndGoes(volume, root))
+        volume.isPrimary -> listOf(whole(root, "storage", PlaceKind.STORAGE)) + insideOf(root) + trashOf(root, "trash")
+        else -> comesAndGoes(volume, root).let { listOf(it) + trashOf(root, "trash:${it.id}", it.name) }
       }
     }
   }
@@ -46,6 +46,13 @@ internal class PhoneStorage(private val context: Context) : Places {
   private fun comesAndGoes(volume: StorageVolume, root: File): Place {
     val kind = if (root.path.startsWith(WHERE_STICKS_ARE)) PlaceKind.DISK else PlaceKind.CARD
     return whole(root, "${kind.word}:${volume.uuid ?: root.name}", kind).copy(name = volume.getDescription(context))
+  }
+
+  @RequiresApi(Build.VERSION_CODES.R)
+  private fun trashOf(root: File, id: String, name: String? = null): List<Place> {
+    val files = Trash(root.toPath()).files
+    if (!Environment.isExternalStorageManager(root) || !files.toFile().isDirectory) return emptyList()
+    return listOf(Place(id, PlaceKind.TRASH, files, name))
   }
 
   @RequiresApi(Build.VERSION_CODES.R)

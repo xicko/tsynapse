@@ -11,6 +11,7 @@ internal enum class PlaceKind(val word: String) {
   VIDEOS("videos"),
   CARD("card"),
   DISK("disk"),
+  TRASH("trash"),
 }
 
 internal enum class PlaceState(val word: String) {
@@ -30,12 +31,19 @@ internal data class Place(
   val isVolume: Boolean
     get() = kind == PlaceKind.STORAGE || kind == PlaceKind.CARD || kind == PlaceKind.DISK
 
+  private val can: List<String>
+    get() = when {
+      state != PlaceState.READY -> emptyList()
+      kind == PlaceKind.TRASH -> listOf("write", "thumbnails")
+      else -> listOf("write", "trash", "thumbnails")
+    }
+
   fun toMap(): Map<String, Any> = buildMap {
     put("id", id)
     put("kind", kind.word)
     name?.let { put("name", it) }
     put("state", state.word)
-    put("can", if (state == PlaceState.READY) listOf("write", "trash", "thumbnails") else emptyList<String>())
+    put("can", can)
     freeBytes?.let { put("freeBytes", it) }
     totalBytes?.let { put("totalBytes", it) }
   }
@@ -47,5 +55,7 @@ internal fun interface Places {
   fun closed(): List<Path> = emptyList()
 }
 
-internal fun List<Place>.trashOf(item: Path): Trash? =
-  filter { it.isVolume && item.startsWith(it.root) }.maxByOrNull { it.root.nameCount }?.let { Trash(it.root) }
+internal fun List<Place>.volumeOf(item: Path): Path? =
+  filter { it.isVolume && item.startsWith(it.root) }.map(Place::root).maxByOrNull(Path::getNameCount)
+
+internal fun List<Place>.trashOf(item: Path): Trash? = volumeOf(item)?.let { Trash(it) }

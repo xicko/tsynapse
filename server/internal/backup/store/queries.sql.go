@@ -28,6 +28,15 @@ func (q *Queries) CountOtherClients(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const forgetConsents = `-- name: ForgetConsents :exec
+DELETE FROM consents WHERE allowed
+`
+
+func (q *Queries) ForgetConsents(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, forgetConsents)
+	return err
+}
+
 const forgetKeptApprovals = `-- name: ForgetKeptApprovals :exec
 UPDATE agent_approvals SET kept_answer = NULL WHERE kept_answer ->> 'decision' = 'allow'
 `

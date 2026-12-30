@@ -22,11 +22,20 @@ const (
 )
 
 type step struct {
-	Trashed *trash.Thrown `json:"trashed,omitempty"`
-	Path    string        `json:"path"`
-	Files   int64         `json:"files"`
-	Bytes   int64         `json:"bytes"`
-	Made    time.Time     `json:"made,omitzero"`
+	Kind      string      `json:"kind"`
+	Key       string      `json:"key,omitempty"`
+	Path      string      `json:"path"`
+	From      string      `json:"from,omitempty"`
+	To        string      `json:"to,omitempty"`
+	Note      string      `json:"note,omitempty"`
+	Files     int64       `json:"files,omitempty"`
+	Bytes     int64       `json:"bytes,omitempty"`
+	Made      time.Time   `json:"made,omitzero"`
+	ChangedAt time.Time   `json:"changedAt,omitzero"`
+	SourceAt  time.Time   `json:"sourceAt,omitzero"`
+	Mode      fs.FileMode `json:"mode,omitempty"`
+	IsFolder  bool        `json:"isFolder,omitempty"`
+	IsFinal   bool        `json:"isFinal,omitempty"`
 }
 
 func (w *worker) remember(done step) {
@@ -63,13 +72,7 @@ func (w *worker) throwAway() {
 			continue
 		}
 		one := found{item: item, real: real, step: step{Path: item.Path}}
-		w.isSilent, w.obstacle = true, nil
-		w.one(item, errand{staysOnADisk: true, file: func(_ *os.Root, _ string, details fs.FileInfo) error {
-			one.Files++
-			one.Bytes += sizeOnDisk(details)
-			return nil
-		}})
-		w.isSilent = false
+		obstacle := w.scanItem(&one.step, real)
 		if w.ctx.Err() != nil {
 			return
 		}
@@ -108,7 +111,7 @@ func (w *worker) throwAway() {
 			w.fail(one.Path, err)
 			return
 		}
-		one.Trashed = &thrown
+		one.Kind, one.From, one.To, one.Note = stepTrashed, thrown.From, thrown.Kept, thrown.Note
 		w.remember(one.step)
 		w.did(filepath.Base(path), one.Files, one.Bytes)
 	})
@@ -174,6 +177,9 @@ func (w *worker) bringBack(one step) error {
 	case stepTrashed, stepMoved:
 		if w.isAgain && isGone(one.To) && !isGone(one.From) {
 			return nil
+		}
+		if (chosen{Made: one.Made}).isAnother(bornAt(one.To)) {
+			return errNoUndo
 		}
 		return trash.Back(trash.Thrown{From: one.From, Kept: one.To, Note: one.Note})
 	case stepLeft:

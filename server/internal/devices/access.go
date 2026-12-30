@@ -29,6 +29,14 @@ type Apps interface {
 	ReachesApp(ctx context.Context, deviceID string) (bool, error)
 }
 
+type Sites interface {
+	CloseSitesOf(ctx context.Context, deviceID string)
+}
+
+func (s *Service) UseSites(sites Sites) {
+	s.sites = sites
+}
+
 func (s *Service) UseApps(apps Apps) {
 	s.apps = apps
 }
@@ -94,6 +102,7 @@ func (s *Service) changeAccess(ctx context.Context, deviceID, action string) err
 	if isTaken {
 		s.doors.close(deviceID)
 		s.apps.Clear(deviceID)
+		s.sites.CloseSitesOf(ctx, deviceID)
 		said = wording.Say("It cannot use the hub any more. %s took its access away", by)
 	} else {
 		s.doors.open(deviceID)

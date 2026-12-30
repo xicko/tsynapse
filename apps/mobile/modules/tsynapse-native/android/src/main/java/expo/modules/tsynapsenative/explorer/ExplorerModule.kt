@@ -12,6 +12,10 @@ import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.SystemScreens
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+private const val JOB_CHANGED = "onJobChanged"
 
 private class RefusedException(refusal: ExplorerException) :
   CodedException("explorer.${refusal.trouble.code}", refusal.message, refusal.cause)
@@ -43,10 +47,21 @@ class ExplorerModule : Module() {
   private val explorer: Explorer
     get() = Services.of(context).explorer
 
+  private val jobs: ExplorerJobs
+    get() = Services.of(context).explorerJobs
+
+  private var watching: Job? = null
+
   private val thumbnails by lazy { ExplorerThumbnails(context.contentResolver) }
 
   override fun definition() = ModuleDefinition {
     Name("TsynapseExplorer")
+
+    Events(JOB_CHANGED)
+
+    OnStartObserving { watch() }
+    OnStopObserving { watching?.cancel() }
+    OnDestroy { watching?.cancel() }
 
     AsyncFunction("places") Coroutine { -> answered { explorer.places().map(Place::toMap) } }
 
@@ -60,7 +75,34 @@ class ExplorerModule : Module() {
 
     AsyncFunction("thumbnail") Coroutine { placeId: String, path: String -> answered { thumbnail(placeId, path) } }
 
+    AsyncFunction("makeFolder") Coroutine { placeId: String, path: String, name: String ->
+      answered { explorer.makeFolder(placeId, path, name).toMap() }
+    }
+
+    AsyncFunction("rename") Coroutine { placeId: String, path: String, name: String ->
+      answered { explorer.rename(placeId, path, name).toMap() }
+    }
+
+    AsyncFunction("start") Coroutine { request: JobRequest -> answered { jobs.start(request.toNewJob()).toMap() } }
+
+    AsyncFunction("jobs") Coroutine { -> answered { jobs.all().map(ExplorerJob::toMap) } }
+
+    AsyncFunction("answer") Coroutine { jobId: String, whenThere: String, forAll: Boolean ->
+      answered { jobs.answer(jobId, WhenThere.of(whenThere) ?: WhenThere.SKIP, forAll) }
+    }
+
+    AsyncFunction("undo") Coroutine { jobId: String -> answered { jobs.undo(jobId).toMap() } }
+
+    AsyncFunction("stop") Coroutine { jobId: String -> answered { jobs.stop(jobId) } }
+
     Function("openAllFilesAccess") { SystemScreens(context).openAllFilesAccess() }
+  }
+
+  private fun watch() {
+    watching?.cancel()
+    watching = appContext.backgroundCoroutineScope.launch {
+      jobs.tellChanges { id -> sendEvent(JOB_CHANGED, mapOf("jobId" to id)) }
+    }
   }
 
   private suspend fun thumbnail(placeId: String, path: String): String? {

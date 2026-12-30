@@ -5,6 +5,7 @@ package explorer
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -451,9 +452,9 @@ func (f *frozen) Look(string) (fs.FileInfo, error) {
 	return nil, servers.ErrUnreachable
 }
 
-func (f *frozen) Root() string    { return "/" }
-func (f *frozen) IsWindows() bool { return false }
-func (f *frozen) Wait()           { <-f.ends }
+func (f *frozen) Root() string           { return "/" }
+func (f *frozen) System() servers.System { return servers.Unix }
+func (f *frozen) Wait()                  { <-f.ends }
 
 func (f *frozen) Close() error {
 	f.isClosed.Do(func() { close(f.ends) })

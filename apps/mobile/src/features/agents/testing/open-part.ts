@@ -10,7 +10,7 @@ export async function openPart(name: Part): Promise<void> {
   fireEvent.press(await screen.findByRole('button', partsButton));
   fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
   await isPartOpen(name);
-  await sheetToClose('Limits');
+  await sheetToClose('Parts of agents');
 }
 
 export const isPartOpen = (name: Part) =>

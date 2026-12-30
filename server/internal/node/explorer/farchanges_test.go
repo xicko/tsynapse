@@ -4,7 +4,6 @@ package explorer
 
 import (
 	"io/fs"
-	"maps"
 	"os"
 	"path"
 	"path/filepath"

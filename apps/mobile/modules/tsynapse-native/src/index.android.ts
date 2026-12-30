@@ -95,12 +95,21 @@ declare class DocumentsModule extends NativeModule {
   putDown: Documents['putDown'];
 }
 
-declare class ExplorerModule extends NativeModule {
+declare class ExplorerModule extends NativeModule<{
+  onJobChanged: (event: { readonly jobId: string }) => void;
+}> {
   places: PhoneExplorer['places'];
   list: PhoneExplorer['list'];
   look: PhoneExplorer['look'];
   addressOf: PhoneExplorer['addressOf'];
   thumbnail: PhoneExplorer['thumbnail'];
+  makeFolder: PhoneExplorer['makeFolder'];
+  rename: PhoneExplorer['rename'];
+  start: PhoneExplorer['start'];
+  jobs: PhoneExplorer['jobs'];
+  answer: PhoneExplorer['answer'];
+  undo: PhoneExplorer['undo'];
+  stop: PhoneExplorer['stop'];
   openAllFilesAccess: PhoneExplorer['openAllFilesAccess'];
 }
 
@@ -433,6 +442,17 @@ export const tsynapseNative: TsynapseNative = {
     look: (placeId, path) => explorer.look(placeId, path),
     addressOf: (placeId, path) => explorer.addressOf(placeId, path),
     thumbnail: (placeId, path) => explorer.thumbnail(placeId, path),
+    makeFolder: (placeId, path, name) => explorer.makeFolder(placeId, path, name),
+    rename: (placeId, path, name) => explorer.rename(placeId, path, name),
+    start: (job) => explorer.start(job),
+    jobs: () => explorer.jobs(),
+    answer: (jobId, whenThere, forAll) => explorer.answer(jobId, whenThere, forAll),
+    undo: (jobId) => explorer.undo(jobId),
+    stop: (jobId) => explorer.stop(jobId),
+    onJobChanged: (listener) => {
+      const subscription = explorer.addListener('onJobChanged', ({ jobId }) => listener(jobId));
+      return () => subscription.remove();
+    },
     openAllFilesAccess: () => explorer.openAllFilesAccess(),
   },
 };

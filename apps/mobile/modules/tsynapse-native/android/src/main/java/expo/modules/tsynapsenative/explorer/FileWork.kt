@@ -21,7 +21,16 @@ import java.util.zip.ZipFile
 
 private const val PIECE = 1L shl 20
 
-internal enum class WhenThere { SKIP, REPLACE, BOTH }
+internal enum class WhenThere(val word: String) {
+  SKIP("skip"),
+  REPLACE("replace"),
+  BOTH("both"),
+  ;
+
+  companion object {
+    fun of(word: String): WhenThere? = entries.find { it.word == word }
+  }
+}
 
 internal enum class Deed { COPY, MOVE }
 
@@ -44,6 +53,8 @@ internal fun renameInPlace(item: Path, target: Path) {
 internal class FileWork(
   private val watcher: WorkWatcher,
   private val trashOf: (Path) -> Trash?,
+  private val closed: ClosedFolders = ClosedFolders(emptyList()),
+  private val parts: PartNotes? = null,
   private val rename: (Path, Path) -> Unit = ::renameInPlace,
 ) {
   private val done = mutableListOf<Step>()
@@ -195,7 +206,7 @@ internal class FileWork(
   private suspend fun carry(item: Path, facts: BasicFileAttributes, target: Path, deed: Deed) {
     watcher.began(item)
     when {
-      deed == Deed.MOVE && isRenamed(item, target) -> done += Step.Moved(item, target)
+      deed == Deed.MOVE && !hasClosed(item, facts) && isRenamed(item, target) -> done += Step.Moved(item, target)
 
       facts.isDirectory -> {
         makeFolder(target)
@@ -290,7 +301,7 @@ internal class FileWork(
   private fun putInTrash(item: Path) {
     val trash = trashOf(item) ?: throw ExplorerException(Trouble.UNSUPPORTED, "There is no trash here.")
     if (trash.holds(item)) throw ExplorerException(Trouble.UNSUPPORTED, "It cannot go to the trash.")
-    factsOf(item)
+    if (hasClosed(item, factsOf(item))) throw ExplorerException(Trouble.DENIED, "The data of this app is in there.")
     val place = trash.reserve(item)
     var isThere = false
     try {
@@ -321,7 +332,9 @@ internal class FileWork(
     var isGone = false
     guarded(item) {
       watcher.began(item)
-      val isEmpty = !factsOf(item).isDirectory || childrenOf(item).map { remove(it) }.all { it }
+      val facts = factsOf(item)
+      refuseClosed(item, facts)
+      val isEmpty = !facts.isDirectory || childrenOf(item).map { remove(it) }.all { it }
       if (isEmpty) Files.delete(item)
       isGone = isEmpty
       if (isGone) watcher.finished(item)

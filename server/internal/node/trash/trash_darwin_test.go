@@ -24,7 +24,7 @@ func TestTheTrashOfAMacGivesAFileBack(t *testing.T) {
 		}
 		paths = append(paths, another)
 	}
-	Put(t.Context(), paths, func(asked string, thrown Thrown, err error) {
+	Put(t.Context(), paths, func(string) error { return nil }, func(asked string, thrown Thrown, err error) {
 		if asked == paths[1] {
 			if err == nil {
 				t.Errorf("nothing was thrown away as %+v", thrown)

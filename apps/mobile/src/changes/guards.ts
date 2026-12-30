@@ -11,6 +11,7 @@ type Ending = Extract<
   | `${string}/merge`
   | `${string}/remove-worktree`
   | `${string}/take-back`
+  | `${string}/take-all-back`
   | '/explorer/jobs'
 >;
 

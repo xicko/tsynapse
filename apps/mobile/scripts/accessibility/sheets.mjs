@@ -6,7 +6,7 @@ const command = ['Terminal', /^Model and/, 'Send command'];
 
 export const sheets = [
   { on: 'agent', button: [moreForAnswer, 'Ask the other agent for a second opinion'] },
-  { on: 'agent', button: /^Edit: / },
+  { on: 'agent', button: [/ queued$/, /^Edit: /] },
   { on: 'agent', button: [moreForAnswer, 'Quote'] },
   { on: 'agent', button: /^Change this session/ },
   { on: 'agent', button: /of the conversation is used$/ },

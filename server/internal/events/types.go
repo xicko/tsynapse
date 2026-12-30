@@ -44,6 +44,7 @@ const (
 	BackupsUpdated        Type = "backups.updated"
 	FoldersUpdated        Type = "folders.updated"
 	ExplorerJobUpdated    Type = "explorer.job.updated"
+	ConsentsUpdated       Type = "consents.updated"
 	ProblemUpdated        Type = "problem.updated"
 	SecurityUpdated       Type = "security.updated"
 	TerminalsUpdated      Type = "terminals.updated"

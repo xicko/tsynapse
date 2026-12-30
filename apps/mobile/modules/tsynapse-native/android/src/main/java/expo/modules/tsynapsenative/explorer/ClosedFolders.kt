@@ -9,6 +9,8 @@ internal class ClosedFolders(folders: List<Path>) {
 
   fun holds(item: Path): Boolean = plain(realPathOf(item)).let { place -> real.any(place::startsWith) }
 
+  fun isInside(item: Path): Boolean = plain(realPathOf(item)).let { place -> real.any { it.startsWith(place) } }
+
   fun namesIn(folder: Path): Set<String> {
     val place = plain(realPathOf(folder))
     return real.filter { it.parent == place }.map { "${it.fileName}" }.toSet()

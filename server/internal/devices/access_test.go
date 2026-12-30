@@ -27,6 +27,7 @@ type phoneApps struct {
 	mutex   sync.Mutex
 	cleared []string
 	away    bool
+	shut    []string
 }
 
 func (c *phoneApps) ReachesApp(context.Context, string) (bool, error) {
@@ -41,7 +42,7 @@ func (c *phoneApps) Clear(deviceID string) {
 
 type phonesForTests []string
 
-func (c *clearedShades) CloseSitesOf(_ context.Context, deviceID string) {
+func (c *phoneApps) CloseSitesOf(_ context.Context, deviceID string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.shut = append(c.shut, deviceID)
@@ -57,6 +58,7 @@ func newAccessBench(t *testing.T) (*bench, *phoneApps) {
 	tablet.ID, tablet.DNSName, tablet.HostName = spareID, "tablet.example.ts.net.", "tablet"
 	current, apps := newBench(t, phone(), tablet), &phoneApps{}
 	current.service.UseApps(apps)
+	current.service.UseSites(apps)
 	current.service.UseTestPhones(phonesForTests{})
 	return current, apps
 }
@@ -114,8 +116,8 @@ func TestALostPhoneLosesItsAccessAndGetsItBack(t *testing.T) {
 	if !slices.Equal(apps.cleared, []string{phoneID}) {
 		t.Fatalf("messages were taken from %q", apps.cleared)
 	}
-	if !slices.Equal(shades.shut, []string{phoneID}) {
-		t.Fatalf("the pages of %q were closed", shades.shut)
+	if !slices.Equal(apps.shut, []string{phoneID}) {
+		t.Fatalf("the pages of %q were closed", apps.shut)
 	}
 	b.wantAlerts("phone: It cannot use the hub any more. laptop took its access away", "phone: It can use the hub again, allowed by tablet")
 	for _, sent := range b.Push.Sent() {

@@ -4372,6 +4372,14 @@ msgstr "Утаснаас асуух"
 msgid "Asked {ago}, no answer yet"
 msgstr "{ago} хүссэн, хариу хараахан алга"
 
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Asked by"
+msgstr "Хүсэлт илгээсэн"
+
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Asked by {deviceName}"
+msgstr "Хүсэлт илгээсэн: {deviceName}"
+
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 msgid "Asked by the agent to do"
 msgstr "Агентын өгсөн даалгавар"
@@ -5743,6 +5751,10 @@ msgstr "Код {exitCode}"
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
 msgid "Code with the address of the hub"
 msgstr "Хабын хаягтай код"
+
+#: apps/mobile/src/features/services/codes-command.tsx
+msgid "Codes still hidden after that? Restart the phone."
+msgstr "Дараа нь ч код нуугдсаар байна уу? Утсаа унтрааж асаана уу."
 
 #: apps/mobile/src/features/notifications/unopened-screen.tsx
 msgid "Codes, calls, alarms, chats, and what is about money are never listed."
@@ -7176,9 +7188,12 @@ msgstr "Тоолж эхлэх өдөр"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 #: apps/mobile/src/features/notifications/unopened-screen.tsx
-#, fuzzy
 msgid "Counting…"
 msgstr "Тоолж байна…"
+
+#: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
+msgid "Counts from now on. When it is used up, the agent stops until you send a message."
+msgstr "Одооноос тоолно. Дуусмагц агент зогсож, таныг мессеж илгээхэд үргэлжилнэ."
 
 #: apps/mobile/src/features/devices/left-by-agents/build-cache-words.ts
 msgid "Crates that Cargo downloaded"
@@ -7188,13 +7203,17 @@ msgstr "Cargo-гийн татсан crate-ууд"
 msgid "Create"
 msgstr "Үүсгэх"
 
-#: apps/mobile/src/features/agents/everything/everything-sheet.tsx
+#: apps/mobile/src/features/agents/owner-key/with-owner-key.tsx
 msgid "Create a new key"
 msgstr "Шинэ түлхүүр үүсгэх"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 msgid "Create job"
 msgstr "Ажил үүсгэх"
+
+#: apps/mobile/src/features/agents/owner-key/with-owner-key.tsx
+msgid "Create the key"
+msgstr "Түлхүүр үүсгэх"
 
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
 msgid "Created"
@@ -7501,6 +7520,10 @@ msgstr "Шалтгаан хэлж татгалзах…"
 #: packages/ui/src/content/table/header-row.tsx
 msgid "descending"
 msgstr "буурахаар эрэмбэлсэн"
+
+#: apps/mobile/src/features/agents/steering/room-parts.tsx
+msgid "Descriptions of tools"
+msgstr "Хэрэгслүүдийн тайлбар"
 
 #: apps/mobile/src/features/explorer/place-words.ts
 msgid "Desktop"
@@ -8000,7 +8023,6 @@ msgid "Effort"
 msgstr "Чармайлт"
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
-#, fuzzy
 msgid "Encrypted"
 msgstr "Шифрлэсэн"
 
@@ -8701,16 +8723,14 @@ msgid "For failed checks and comments"
 msgstr "Амжилтгүй шалгалт, сэтгэгдэлд"
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
-#, fuzzy
 msgid "For Nextcloud and many drives on the internet."
 msgstr "Nextcloud болон интернэт дэх олон хадгалах сангад."
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
-#, fuzzy
 msgid "For older servers."
 msgstr "Хуучин серверүүдэд."
 
-#: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "For one app only, start from one of its notifications."
 msgstr "Зөвхөн нэг аппад хамааруулах бол түүний мэдэгдлээс эхэлнэ үү."
 
@@ -10964,7 +10984,6 @@ msgid "Leave it"
 msgstr "Орхих"
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
-#, fuzzy
 msgid "Leave it empty to keep the password."
 msgstr "Нууц үгийг хэвээр үлдээх бол хоосон орхино уу."
 
@@ -14393,7 +14412,6 @@ msgid "Only this kind of notification from {appName}. Its others still come."
 msgstr "{appName} аппын зөвхөн энэ төрлийн мэдэгдэл. Бусад нь ирсээр байна."
 
 #: apps/mobile/src/features/explorer/paste-line.tsx
-#, fuzzy
 msgid "Only to a folder on {host}"
 msgstr "Зөвхөн {host} дээрх фолдерт"
 
@@ -15002,7 +15020,6 @@ msgid "Other places"
 msgstr "Бусад байршил"
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
-#, fuzzy
 msgid "Others can read the password and files."
 msgstr "Бусад хүн нууц үг, файлыг унших боломжтой."
 
@@ -15140,9 +15157,12 @@ msgstr "Амжилттай"
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/explorer/server-key-sheet.tsx
-#, fuzzy
 msgid "Password"
 msgstr "Нууц үг"
+
+#: apps/mobile/src/features/agents/sessions/export-sheet.tsx
+msgid "Passwords, names and private texts can still be in it. Read it before you give it to others."
+msgstr "Нууц үг, нэр, хувийн бичвэр үлдсэн байж болно. Бусдад өгөхөөсөө өмнө уншаарай."
 
 #: apps/mobile/src/features/notifications/time-range.ts
 msgid "Past 7 days"
@@ -16266,7 +16286,6 @@ msgstr "Давтах"
 
 #: apps/mobile/src/features/agents/start/templates/template-sheet.tsx
 #: apps/mobile/src/features/explorer/taken-name-sheet.tsx
-#, fuzzy
 msgid "Replace"
 msgstr "Солих"
 
@@ -17538,6 +17557,10 @@ msgstr "Эхэнд харуулах"
 msgid "Show hidden files"
 msgstr "Далд файлуудыг харуулах"
 
+#: apps/mobile/src/features/services/repairs.ts
+msgid "Show how"
+msgstr "Яаж хийхийг харах"
+
 #: apps/mobile/src/features/files/view/zoom-picture.web.tsx
 msgid "Show in its own size"
 msgstr "Бодит хэмжээгээр харуулах"
@@ -17785,7 +17808,6 @@ msgid "Skills"
 msgstr "Ур чадвар"
 
 #: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
 msgid "Skills and helpers"
 msgstr "Ур чадвар ба туслахууд"
 
@@ -19178,7 +19200,6 @@ msgid "The build folders of {name} are deleted."
 msgstr "{name}-ийн build фолдеруудыг устгалаа."
 
 #: apps/mobile/src/features/explorer/server-key.tsx
-#, fuzzy
 msgid "The certificate that the server shows"
 msgstr "Серверийн харуулж буй сертификат"
 
@@ -19440,6 +19461,10 @@ msgstr "томорсон фолдер"
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 msgid "The folder that was made for this question is deleted, too, with every file in it. Files in other places stay as they are."
 msgstr "Энэ асуултад зориулж үүсгэсэн фолдер доторх бүх файлтайгаа устана. Бусад газрын файл хэвээрээ үлдэнэ."
+
+#: apps/mobile/src/features/agents/take-back/take-back-text.ts
+msgid "The folder was not compared right when a turn began or ended, for example because it is large."
+msgstr "Ээлж эхлэх эсвэл дуусах үед нь фолдерыг харьцуулж амжаагүй. Жишээ нь, фолдер том бол ингэдэг."
 
 #: apps/mobile/src/features/explorer/entry-name-sheet.tsx
 msgid "The folder was not created"
@@ -20505,7 +20530,7 @@ msgstr "Энэ фолдерт файл алга."
 msgid "There is no free space left."
 msgstr "Сул зай үлдээгүй."
 
-#: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/rules/field-parts.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 msgid "There is no job yet. Make one under Schedules first."
 msgstr "Одоогоор ажил алга. Эхлээд Хуваарь дотор нэгийг үүсгэнэ үү."
@@ -20903,6 +20928,14 @@ msgstr "Энэ файл 5 MB-аас том тул мөрүүдийг нь хар
 msgid "This file is no longer on the hub."
 msgstr "Энэ файл хаб дээр байхгүй болсон."
 
+#: apps/mobile/src/features/agents/instructions/instruction-card.tsx
+msgid "This file is too large to show here."
+msgstr "Энэ файл энд харуулахад хэт том байна."
+
+#: apps/mobile/src/features/agents/instructions/instruction-card.tsx
+msgid "This file leads to a place where agents may not work, so it is not shown."
+msgstr "Энэ файл агент ажиллаж болохгүй газар руу хөтөлдөг тул харуулахгүй."
+
 #: apps/mobile/src/features/explorer/entry-sheet.tsx
 #: apps/mobile/src/features/files/entry-text.ts
 msgid "This file no longer exists"
@@ -20911,6 +20944,10 @@ msgstr "Энэ файл алга болсон"
 #: apps/mobile/src/features/files/transfers/problems.ts
 msgid "This file was changed or deleted since you chose it."
 msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
+
+#: apps/mobile/src/features/explorer/troubles.ts
+msgid "This folder cannot be opened"
+msgstr "Энэ фолдерыг нээх боломжгүй"
 
 #: apps/mobile/src/features/explorer/use-start-job.ts
 msgid "This folder has changed"
@@ -21124,7 +21161,6 @@ msgid "This phone (root)"
 msgstr "Энэ утас (root)"
 
 #: apps/mobile/src/features/explorer/phone-reasons.ts
-#, fuzzy
 msgid "This phone cannot do that."
 msgstr "Энэ утас үүнийг хийх боломжгүй."
 
@@ -22123,7 +22159,6 @@ msgid "Type a part of the name"
 msgstr "Нэрийн хэсгийг бичнэ үү"
 
 #: apps/mobile/src/features/explorer/server-key-sheet.tsx
-#, fuzzy
 msgid "Type it again. The computer sends it to no new key by itself."
 msgstr "Дахин бичнэ үү. Компьютер нууц үгийг шинэ түлхүүр рүү өөрөө илгээхгүй."
 
@@ -23366,7 +23401,6 @@ msgstr "Харж байна: {name}, {time} цагаас хойш"
 
 #: apps/mobile/src/features/explorer/place-words.ts
 #: apps/mobile/src/features/explorer/server-fields.tsx
-#, fuzzy
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -23643,6 +23677,10 @@ msgstr "Юу зай эзэлж байна"
 msgid "What was finished stays."
 msgstr "Хийж дууссан нь хэвээр үлдэнэ."
 
+#: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
+msgid "What was said since then stays readable."
+msgstr "Дараах яриаг уншиж болно."
+
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What you allowed in the settings of the agent on that computer runs without asking, but not when it may only read."
 msgstr "Тэр компьютер дээрх агентын тохиргоонд таны зөвшөөрсөн зүйл асуухгүйгээр ажиллана, харин зөвхөн унших эрхтэй үед ажиллахгүй."
@@ -23654,11 +23692,6 @@ msgstr "Та хоёрын бичсэн зүйл"
 #: apps/mobile/src/features/agents/sessions/export-sheet.tsx
 msgid "What you and the agent wrote, with commands and results in short. Pictures and files are only named."
 msgstr "Та болон агентын бичсэн зүйлс. Command, үр дүн нь товчилсон. Зураг, файлын зөвхөн нэр нь бий."
-
-#: apps/mobile/src/features/agents/steering/room-parts.tsx
-#, fuzzy
-msgid "What you and the agent wrote"
-msgstr "Та хоёрын бичсэн зүйл"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "What you changed by hand while the agent worked counts as the agent's."
@@ -24465,6 +24498,10 @@ msgstr "Таны өөрчлөлт хэрэггүй болсон"
 msgid "Your command was replaced"
 msgstr "Таны command солигдлоо"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Your computers approve what agents ask for, until you open tsynapse on a phone."
+msgstr "Утсан дээр tsynapse-г нээх хүртэл агентуудын хүсэлтийг таны компьютерууд зөвшөөрнө."
+
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 msgid "your message"
 msgstr "таны мессеж"
@@ -24508,6 +24545,10 @@ msgstr "Бусад төхөөрөмжөөсөө зөвхөн home фолдер �
 #: apps/mobile/src/features/services/iphone-codes.tsx
 msgid "Your other devices get them at once"
 msgstr "Бусад төхөөрөмжид тань тэр дор нь очно"
+
+#: apps/mobile/src/features/services/phone-troubles.ts
+msgid "Your other devices see only who sent them."
+msgstr "Бусад төхөөрөмж тань зөвхөн хэн илгээснийг харна."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Your own changes could go back too"

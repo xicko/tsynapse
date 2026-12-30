@@ -222,6 +222,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	s.registerAnswers(api)
 	s.registerChat(api)
 	s.registerUnopened(api)
+	s.registerTextMessages(api)
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-notification", http.MethodGet, "/notifications/{notificationId}", tag, "Read a mirrored notification", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("delete-notification", http.MethodDelete, "/notifications/{notificationId}", tag, "Delete a mirrored notification", http.StatusNoContent), s.delete)

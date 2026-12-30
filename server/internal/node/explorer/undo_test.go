@@ -125,11 +125,11 @@ func TestAnUndoWaitsUntilTheJobItselfIsOver(t *testing.T) {
 	b.throwsInto()
 	throw := b.executor.computer.throw
 	halfway, goesOn := make(chan struct{}), make(chan struct{})
-	b.executor.computer.throw = func(ctx context.Context, paths []string, tell func(path string, thrown trash.Thrown, err error)) {
-		throw(ctx, paths[:1], tell)
+	b.executor.computer.throw = func(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown trash.Thrown, err error)) {
+		throw(ctx, paths[:1], check, tell)
 		close(halfway)
 		<-goesOn
-		throw(ctx, paths[1:], tell)
+		throw(ctx, paths[1:], check, tell)
 	}
 	b.write("a.txt", "b.txt")
 	b.works()

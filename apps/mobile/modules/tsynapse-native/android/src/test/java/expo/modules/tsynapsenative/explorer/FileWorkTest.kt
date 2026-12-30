@@ -65,7 +65,12 @@ class FileWorkTest {
     renameInPlace(item, target)
   }
 
-  private fun work() = FileWork(watcher, { Trash(volumeOf(it)) { LocalDateTime.of(2026, 12, 28, 1, 2, 3) } }, ::renameInside)
+  private fun work(closed: List<Path> = emptyList()) = FileWork(
+    watcher,
+    { Trash(volumeOf(it)) { LocalDateTime.of(2026, 12, 28, 1, 2, 3) } },
+    ClosedFolders(closed),
+    rename = ::renameInside,
+  )
 
   private fun Path.file(path: String, content: String = path): Path {
     val file = resolve(path)

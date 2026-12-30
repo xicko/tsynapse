@@ -12,7 +12,7 @@ export type PhonePlace = {
     | 'trash';
   readonly name?: string;
   readonly state: 'ready' | 'needs_right';
-  readonly can: readonly 'thumbnails'[];
+  readonly can: readonly ('write' | 'trash' | 'thumbnails')[];
   readonly freeBytes?: number;
   readonly totalBytes?: number;
 };
@@ -123,5 +123,13 @@ export type PhoneExplorer = {
   readonly look: (placeId: string, path: string) => Promise<PhoneEntryDetails>;
   readonly addressOf: (placeId: string, path: string) => Promise<string>;
   readonly thumbnail: (placeId: string, path: string) => Promise<string | null>;
+  readonly makeFolder: (placeId: string, path: string, name: string) => Promise<PhoneEntry>;
+  readonly rename: (placeId: string, path: string, name: string) => Promise<PhoneEntry>;
+  readonly start: (job: NewPhoneJob) => Promise<PhoneJob>;
+  readonly jobs: () => Promise<readonly PhoneJob[]>;
+  readonly answer: (jobId: string, whenThere: WhenThere, forAll: boolean) => Promise<void>;
+  readonly undo: (jobId: string) => Promise<PhoneJob>;
+  readonly stop: (jobId: string) => Promise<void>;
+  readonly onJobChanged: (listener: (jobId: string) => void) => () => void;
   readonly openAllFilesAccess: () => boolean;
 };

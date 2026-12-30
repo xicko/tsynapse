@@ -26,6 +26,8 @@ import expo.modules.tsynapsenative.device.PhoneState
 import expo.modules.tsynapsenative.device.PhoneStateReporter
 import expo.modules.tsynapsenative.documents.Documents
 import expo.modules.tsynapsenative.explorer.Explorer
+import expo.modules.tsynapsenative.explorer.ExplorerJobs
+import expo.modules.tsynapsenative.explorer.PartNotes
 import expo.modules.tsynapsenative.explorer.PhoneStorage
 import expo.modules.tsynapsenative.explorer.asPeopleCount
 import expo.modules.tsynapsenative.explorer.typeByEnding
@@ -333,7 +335,8 @@ internal class Services(
   val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
   val explorer = Explorer(PhoneStorage(context), ::asPeopleCount, ::typeByEnding, scope, File(context.cacheDir, "looked-into"))
   val explorerJobs = ExplorerJobs(explorer, PartNotes(File(context.noBackupFilesDir, "explorer-parts")), scope, schedule::workOnFiles)
-  val rest = Rest({ transfers.engine.isMoving() || explorerJobs.isBusy })
+  val shells = Shells(context, scope, rootShell::program, noteRoot = { rootMemory.note(RootDeed.SHELL_OPENED) })
+  val rest = Rest({ transfers.engine.isMoving || explorerJobs.isBusy || shells.isAnyOpen })
   val failures = AppFailures(context, database)
   val updates = Updates(
     context = context,

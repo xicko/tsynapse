@@ -72,6 +72,9 @@ UPDATE agent_approval_rules SET off_since = sqlc.arg('now')::timestamptz WHERE o
 -- name: ForgetKeptApprovals :exec
 UPDATE agent_approvals SET kept_answer = NULL WHERE kept_answer ->> 'decision' = 'allow';
 
+-- name: ForgetConsents :exec
+DELETE FROM consents WHERE allowed;
+
 -- name: LetOnlyPhonesApprove :exec
 UPDATE settings SET computers_approve = false WHERE computers_approve;
 

@@ -25,10 +25,10 @@ var openToComputers = map[string][]string{
 	"it says no, stops, ends or deletes": {
 		"cancel-upload", "clear-agent-builds", "clear-file-arrivals", "close-agent-site", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
 		"delete-bark", "delete-clip", "delete-clips", "delete-file", "delete-file-group", "delete-files", "delete-job", "delete-note", "delete-notification",
-		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-tmux-session", "forbid-test-phone",
+		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-consent", "end-tmux-session", "forbid-test-phone",
 		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "lock-device-app", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
-		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-folder", "remove-node", "remove-notifications",
-		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-job-run", "stop-ringing",
+		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-explorer-server", "remove-folder", "remove-node", "remove-notifications",
+		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-explorer-job", "stop-job-run", "stop-ringing",
 		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "take-device-access", "unpin-clip",
 		"withdraw-file-offer", "withdraw-node",
 	},

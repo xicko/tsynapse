@@ -35,10 +35,19 @@ internal enum class JobState(val word: String) {
 
 internal data class ItemAt(val placeId: String, val path: String)
 
+internal data class AllIn(
+  val at: ItemAt,
+  val seenAt: Long,
+  val withHidden: Boolean = false,
+  val search: String = "",
+  val except: List<String> = emptyList(),
+)
+
 internal data class NewJob(
   val kind: JobKind,
   val items: List<ItemAt>,
   val to: ItemAt? = null,
+  val allIn: AllIn? = null,
   val whenThere: WhenThere? = null,
 )
 

@@ -14,6 +14,7 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.NotDirectoryException
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 
 private const val MOST_ENTRIES = 200_000
 private const val LARGEST_PAGE = 1_000
@@ -120,12 +121,18 @@ internal class Explorer(
     }
   }
 
-  private fun locate(placeId: String, path: String): Path {
-    val place = places.all().find { it.id == placeId }
+  suspend fun findAll(items: List<ItemAt>): List<Path> = reading {
+    val all = places.all()
+    val closed = closed()
+    items.map { locate(it.placeId, it.path, all, closed) }
+  }
+
+  private fun locate(placeId: String, path: String, all: List<Place> = places.all(), closed: ClosedFolders = closed()): Path {
+    val place = all.find { it.id == placeId }
     if (place == null || !Files.exists(place.root)) throw ExplorerException(Trouble.GONE, "The place is not there any more.")
     if (place.state != PlaceState.READY) throw ExplorerException(Trouble.DENIED, "The app may not see all files.")
     val item = namesOnDisk(path).fold(place.root, Path::resolve)
-    if (ClosedFolders(places.closed()).holds(item)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
+    if (closed.holds(item)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
     return item
   }
 
@@ -145,7 +152,7 @@ internal class Explorer(
   }
 
   private suspend fun entriesOf(folder: Path, isWished: (String) -> Boolean): List<Entry> = withContext(Dispatchers.IO) {
-    val closed = ClosedFolders(places.closed()).namesIn(folder)
+    val closed = closed().namesIn(folder)
     val entries = mutableListOf<Entry>()
     Files.newDirectoryStream(folder).use { items ->
       for (item in items) {

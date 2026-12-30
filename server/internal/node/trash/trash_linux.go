@@ -38,8 +38,8 @@ type can struct {
 
 var errNoFolder = fmt.Errorf("%w that belongs to this account", ErrNone)
 
-func Put(ctx context.Context, paths []string, tell func(path string, thrown Thrown, err error)) {
-	each(ctx, paths, tell, func(path string) (Thrown, error) {
+func Put(ctx context.Context, paths []string, check func(path string) error, tell func(path string, thrown Thrown, err error)) {
+	each(ctx, paths, check, tell, func(path string) (Thrown, error) {
 		return throw(path, filepath.Join(xdg.DataHome, "Trash"), time.Now())
 	})
 }

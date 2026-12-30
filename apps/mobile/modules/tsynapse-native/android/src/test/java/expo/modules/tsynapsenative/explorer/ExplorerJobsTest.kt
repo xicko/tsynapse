@@ -1,16 +1,20 @@
 package expo.modules.tsynapsenative.explorer
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +39,8 @@ private const val PATIENCE = 10_000L
 @RunWith(RobolectricTestRunner::class)
 class ExplorerJobsTest {
   @get:Rule val disk = TemporaryFolder()
+
+  @get:Rule val notes = TemporaryFolder()
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private var time = 1_000L
@@ -182,6 +188,45 @@ class ExplorerJobsTest {
   }
 
   @Test
+  fun `takes everything in a folder but what was left out or came later`() = runBlocking {
+    for (name in listOf("a.jpg", "b.jpg", "c.jpg", "a.txt", ".hidden.jpg")) file("Trip/$name")
+    val later = File(disk.root, "Trip/later.jpg")
+    val seenAt = System.currentTimeMillis()
+    withTimeout(PATIENCE) { while (System.currentTimeMillis() <= seenAt + 20) delay(1) }
+    later.writeText("came later")
+    later.setLastModified(1_000)
+    val all = AllIn(at("Trip"), seenAt, search = "jpg", except = listOf("b.jpg"))
+    val job = over(jobs.start(NewJob(JobKind.DELETE, emptyList(), allIn = all)))
+    assertEquals(2, job.itemCount)
+    assertEquals(setOf("b.jpg", "a.txt", ".hidden.jpg", "later.jpg"), File(disk.root, "Trip").list()?.toSet())
+  }
+
+  @Test
+  fun `removes a half file of an app that was ended, and nothing else`() = runBlocking {
+    val half = file("Trip/${nameOfPart()}")
+    val running = PartNotes(notes.root).apply { begin(half.toPath()) }
+    val photo = file("Trip/a.jpg")
+    File(notes.root, "a.jpg").writeText(photo.path)
+    val onACard = File(disk.root, "card/${nameOfPart()}")
+    running.begin(onACard.toPath())
+    jobs.all()
+    assertFalse(half.exists())
+    assertTrue(photo.exists())
+    assertEquals(listOf(onACard.name), notes.root.list()?.toList())
+  }
+
+  @Test
+  fun `tells which jobs changed`() = runBlocking {
+    file("a.jpg")
+    val told = CompletableDeferred<String>()
+    val listening = launch { jobs.tellChanges(told::complete) }
+    yield()
+    val job = jobs.start(NewJob(JobKind.TRASH, listOf(at("a.jpg"))))
+    assertEquals(job.id, withTimeout(PATIENCE) { told.await() })
+    listening.cancel()
+  }
+
+  @Test
   fun `refuses a whole place, no folder and too many things`() {
     file("a.jpg")
     val wrong = listOf(
@@ -197,7 +242,7 @@ class ExplorerJobsTest {
       val refusal = assertThrows(ExplorerException::class.java) { runBlocking { jobs.start(wish) } }
       assertEquals(Trouble.UNSUPPORTED, refusal.trouble)
     }
-    assertTrue(jobs.all().isEmpty())
+    assertTrue(jobs.state.value.isEmpty())
   }
 
   @Test
@@ -221,10 +266,13 @@ class ExplorerJobsTest {
     assertEquals(setOf("b.jpg", "c.jpg"), File(disk.root, "Trip").list()?.toSet())
     val refused = mapOf(
       Trouble.EXISTS to suspend { explorer.rename(PLACE, "Trip/c.jpg", "b.jpg") },
-      Trouble.BAD_NAME to suspend { explorer.rename(PLACE, "Trip/c.jpg", "../c.jpg") },
-      Trouble.UNSUPPORTED to suspend { explorer.rename(PLACE, "", "x") },
+      Trouble.BAD_NAME to suspend { explorer.rename(PLACE, "", "x") },
       Trouble.MISSING to suspend { explorer.rename(PLACE, "Trip/away.jpg", "x") },
     )
+    for (name in listOf("../c.jpg", "a/b", "..", "")) {
+      val refusal = runCatching { explorer.rename(PLACE, "Trip/c.jpg", name) }.exceptionOrNull()
+      assertEquals(name, Trouble.BAD_NAME, (refusal as ExplorerException).trouble)
+    }
     for ((trouble, work) in refused) {
       assertEquals(trouble, (runCatching { work() }.exceptionOrNull() as ExplorerException).trouble)
     }

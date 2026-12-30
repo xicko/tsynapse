@@ -63,6 +63,18 @@ class PhoneStorageTest {
   }
 
   @Test
+  fun `shows a trash where there is one`() {
+    allow(AppOpsManager.MODE_ALLOWED)
+    File(disk.root, "inside/.Trash/files").mkdirs()
+    File(disk.root, "card/.Trash/files").mkdirs()
+    val trash = storage.all().filter { it.kind == PlaceKind.TRASH }
+    assertEquals(listOf("trash" to null, "trash:card:1A2B-3C4D" to "Holiday"), trash.map { it.id to it.name })
+    assertEquals(listOf("write", "thumbnails"), trash.first().toMap()["can"])
+    val item = trash.first().root.resolve("a.jpg")
+    assertEquals(trash.first().root, storage.all().trashOf(item)?.files)
+  }
+
+  @Test
   fun `closes the folders of this app on every volume`() {
     val closed = storage.closed().map(Path::toString)
     val name = context.packageName

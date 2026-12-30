@@ -119,6 +119,8 @@ A program on a computer has the login of its owner at the hub. So the hub lets i
 - **`CLAUDE.md` and `AGENTS.md` on another computer.** (`TestInstructionsOnAnotherComputerNeedThePhone`)
 - **Changing files on another computer or on a server** in the file explorer, and opening files there that can hold a key or a login. This is the one approval that counts for an hour, because nobody approves each copy. It counts for one computer that asks and one that has the files. (`TestFilesOfAnotherComputerNeedThePhone`, `TestFilesOnAServerNeedThePhone`)
 - **A server among the places of a computer,** when it is added or changed, or when another computer lets it connect. (`TestOneYesCoversTheStepsToAServer`)
+- **A synced folder,** and each computer or place that is added to one. The phone shows every computer that then holds it, and where. (`TestASyncedFolderNeedsThePhone`, `TestAYesForOneFolderCountsForNoOther`)
+- **A file of another computer that can hold a key or a login:** everything hidden, `AppData`, `Library`, and names such as `id_ed25519`, `*.pem` or `*.kdbx`. The computer looks at the real path, after all links. It is a list of known names and not a wall. Every other file can be requested without it. (`TestAKeyThatIsRequestedNeedsThePhone`, `TestAFileThatCanHoldAKeyIsNotSentUnasked`, `TestKeysAndLoginsArePrivate`)
 
 How the phone is asked:
 

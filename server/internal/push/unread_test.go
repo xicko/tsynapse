@@ -112,8 +112,8 @@ func TestOnlyAnOpenedMessageCountsAsOpened(t *testing.T) {
 		return nil
 	})
 	response := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n1"}).Post("/devices/n1/read-messages", map[string]any{"items": []map[string]any{
-		{"key": "notification:1", "withEarlier": true},
-		{"key": "notification:2"},
+		{"key": "notification:1", "id": "", "withEarlier": true},
+		{"key": "notification:2", "id": ""},
 		{"key": "notification:3", "id": "m3", "withEarlier": true},
 	}})
 	coretest.WantStatus(t, response.Code, http.StatusNoContent)

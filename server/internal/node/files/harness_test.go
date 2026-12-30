@@ -60,8 +60,8 @@ type harness struct {
 	directory string
 	state     string
 	tailnet   *fakeTailnet
-	logs      *syncBuffer
-	told      *syncBuffer
+	logs      *printedtest.Buffer
+	told      *printedtest.Buffer
 	carrier   *porter
 	*reception
 }

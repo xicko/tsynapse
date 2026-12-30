@@ -35,8 +35,12 @@ func (c computer) locate(ctx context.Context, spot nodelink.ExplorerSpot) (place
 	return at, filepath.Join(at.root, filepath.FromSlash(inside)), nil
 }
 
-func isPossibleOn(system, path string) bool {
-	if system != windowsNames || path == "" {
+func isPossibleHere(path string) bool {
+	return runtime.GOOS != "windows" || isPossibleOnWindows(path)
+}
+
+func isPossibleOnWindows(path string) bool {
+	if path == "" {
 		return true
 	}
 	for part := range strings.SplitSeq(path, "/") {

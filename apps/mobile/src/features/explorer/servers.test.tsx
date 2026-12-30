@@ -162,6 +162,21 @@ test('a server is removed only after a question', async () => {
   expect(await screen.findByText('nas removed')).toBeOnTheScreen();
 });
 
+test('a file on a server offers no terminal, since its folder is not on the computer', async () => {
+  const letter = { name: 'letter.docx', kind: 'file', sizeBytes: 5 } as const;
+  hub.answer('get', '/explorer/entries', {
+    items: [letter],
+    total: 1,
+    mark: 'as-it-is',
+    canWrite: false,
+  });
+  hub.answer('get', '/explorer/entry', { ...letter, folder: '/srv' });
+  await openApp(hub, inNas);
+  await press(/^letter/);
+  expect(await row('Copy the path')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open a terminal here' })).not.toBeOnTheScreen();
+});
+
 test('a WebDAV server is changed, and says what goes over the network in plain', async () => {
   const address = { host: 'cloud', login: 'ada', isEncrypted: true };
   offer({ ...nas, server: 'webdav', name: 'cloud', address });

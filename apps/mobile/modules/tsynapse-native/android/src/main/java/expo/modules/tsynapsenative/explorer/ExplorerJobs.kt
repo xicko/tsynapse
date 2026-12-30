@@ -1,25 +1,31 @@
 package expo.modules.tsynapsenative.explorer
 
+import expo.modules.tsynapsenative.logFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
 private const val AT_ONCE = 2
 private const val MOST_ITEMS = 1_000
@@ -31,6 +37,7 @@ private val keptFor = 1.days.inWholeMilliseconds
 
 internal class ExplorerJobs(
   private val explorer: Explorer,
+  private val parts: PartNotes,
   private val scope: CoroutineScope,
   private val takesLong: () -> Unit = {},
   private val now: () -> Long = System::currentTimeMillis,
@@ -42,10 +49,25 @@ internal class ExplorerJobs(
   private val answers = ConcurrentHashMap<String, CompletableDeferred<Answer>>()
   private val undo = ConcurrentHashMap<String, List<Step>>()
   private val turns = Semaphore(AT_ONCE)
+  private val tidying = Mutex()
+  private var isTidy = false
 
   val state: StateFlow<Map<String, ExplorerJob>> = jobs.asStateFlow()
 
-  fun all(): List<ExplorerJob> {
+  val isBusy: Boolean
+    get() = jobs.value.values.any { !it.state.isOver }
+
+  suspend fun tellChanges(tell: (String) -> Unit) {
+    var before = jobs.value
+    jobs.collect { now ->
+      for ((id, job) in now) if (before[id] !== job) tell(id)
+      before = now
+      delay(betweenNews)
+    }
+  }
+
+  suspend fun all(): List<ExplorerJob> {
+    tidy()
     forgetOld()
     return jobs.value.values.sortedByDescending(ExplorerJob::startedAt)
   }
@@ -97,7 +119,7 @@ internal class ExplorerJobs(
     change(id) { it.copy(canUndo = false) }
     val kind = if (before.kind == JobKind.COPY || before.kind == JobKind.UNZIP) JobKind.TRASH else JobKind.MOVE
     return begin(kind, before.names, before.itemCount) { undoing ->
-      FileWork(Watcher(undoing, WhenThere.SKIP), volumes::trashOf).takeBack(steps)
+      FileWork(Watcher(undoing, WhenThere.SKIP), volumes::trashOf, explorer.closed(), parts).takeBack(steps)
     }
   }
 

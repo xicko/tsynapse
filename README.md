@@ -127,10 +127,7 @@ to stop, press ctrl+c in both, then run `docker compose -f server/compose.dev.ym
 > [!WARNING]
 > everyone you let in can read most of what the hub stores and run commands on your devices. start with only your own login and one computer without sensitive data. read [the risks](#the-risks) first.
 
-- **a new computer offers its battery level, Wake-on-LAN, sleep and shutdown, and `adb`.** shells, agents, received files, synced folders, the file explorer and shared notifications are off until you enable them there. `adb`, shells, agents, synced folders and the file explorer also need your approval on your phone.
-- **an agent runs with the permissions of your user** on that computer, and with your own subscription. the folder that you choose limits where it starts, not what an approved command can reach.
-- **the hub collects private things:** notifications with one-time codes, your chat, your sessions with agents. backups are not encrypted.
-- **start small:** only your own login, a computer without sensitive data, and only what you need. [docs/security.md](docs/security.md) says who can do what, and what is not protected.
+you need tailscale on every device, and one linux computer that's always on, with docker 25+ and the compose plugin.
 
 there are no downloads yet, so you build it yourself on linux or macOS. same tools as above, about 8 GB of free space, and the android sdk if you want the android app.
 

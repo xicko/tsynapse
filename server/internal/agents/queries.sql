@@ -2011,3 +2011,19 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) AS begun ON true
 WHERE agent_sessions.id = ANY(sqlc.arg('session_ids')::uuid[]);
+
+-- name: ListAgentTemplates :many
+SELECT * FROM agent_templates ORDER BY lower(name), id;
+
+-- name: CountOtherAgentTemplates :one
+SELECT count(*) FROM agent_templates WHERE lower(name) <> lower(sqlc.arg('name')::text);
+
+-- name: SaveAgentTemplate :one
+INSERT INTO agent_templates (id, name, prompt, approval_policy, plan_first, targets, changed_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (lower(name)) DO UPDATE SET name = excluded.name, prompt = excluded.prompt, approval_policy = excluded.approval_policy,
+    plan_first = excluded.plan_first, targets = excluded.targets, changed_at = excluded.changed_at
+RETURNING *;
+
+-- name: RemoveAgentTemplate :execrows
+DELETE FROM agent_templates WHERE id = $1;

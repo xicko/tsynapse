@@ -54,7 +54,7 @@ func (s *Service) stream(ctx context.Context, row store.File, input *ContentInpu
 	return &huma.StreamResponse{Body: func(response huma.Context) {
 		defer content.Close()
 		part.Begin(response, header)
-		s.send(response, content, part, row.ID)
+		s.send(response, content, part, row)
 	}}, nil
 }
 
@@ -79,13 +79,18 @@ func (s *Service) openFile(ctx context.Context, id uuid.UUID) (*os.File, error) 
 	}
 }
 
-func (s *Service) send(response huma.Context, content *os.File, part fileanswer.Part, id uuid.UUID) {
+func (s *Service) send(response huma.Context, content *os.File, part fileanswer.Part, row store.File) {
 	if _, err := content.Seek(part.Start, io.SeekStart); err != nil {
-		s.dependencies.Logger.Error("find a range in the content", "file", id, "error", err)
+		s.dependencies.Logger.Error("find a range in the content", "file", row.ID, "error", err)
 		return
 	}
 	ctx, done := s.untilStopped(response.Context())
 	defer done()
+	if isWaitingForCaller(ctx, row) {
+		var left func()
+		ctx, left = s.fetches.begin(ctx, row.ID)
+		defer left()
+	}
 	err := deadline.Send(ctx, response, content, part.Length, s.idle)
 	switch {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):

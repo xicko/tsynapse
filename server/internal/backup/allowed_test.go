@@ -27,6 +27,8 @@ func TestARestoreAsksAgainBeforeSavedCommandsRun(t *testing.T) {
 			SELECT gen_random_uuid(), '0197c0de-0000-7000-8000-0000000000aa', 'Bash', decision, 'pending', now(), now() + interval '1 day', jsonb_build_object('decision', decision)
 			FROM unnest('{allow,deny}'::text[]) AS decision`,
 		"UPDATE settings SET computers_approve = true",
+		`INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, created_at, pushed_at, expires_at, allowed)
+			VALUES ('me@example.com', 'nDESK2CNTRL', 'desk', '\x00', '{}', '', 3600, now(), now(), now() + interval '1 hour', true)`,
 	} {
 		source.run(t, statement)
 	}
@@ -49,6 +51,7 @@ func TestARestoreAsksAgainBeforeSavedCommandsRun(t *testing.T) {
 	}
 	for question, want := range map[string][]string{
 		"SELECT name FROM jobs WHERE allowed_at IS NOT NULL":                                              {"a reminder"},
+		"SELECT device_id FROM consents WHERE allowed":                                                    nil,
 		"SELECT id::text FROM settings WHERE computers_approve":                                           nil,
 		"SELECT line FROM agent_approval_rules WHERE off_since IS NULL":                                   nil,
 		"SELECT summary FROM agent_approvals WHERE kept_answer IS NOT NULL":                               {"deny"},
