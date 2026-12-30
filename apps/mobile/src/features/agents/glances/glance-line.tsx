@@ -11,8 +11,8 @@ import type { Glance } from './glance';
 type Name = Glance['name'];
 type Length = 'words' | 'short' | 'count';
 
-function textOf({ words, inShort = words, count }: Glance, length: Length) {
-  return { words, short: inShort, count }[length];
+function textOf({ words, inShort = words, count, failed }: Glance, length: Length) {
+  return { words, short: inShort, count: failed ? inShort : count }[length];
 }
 
 type GlanceButtonProps = {

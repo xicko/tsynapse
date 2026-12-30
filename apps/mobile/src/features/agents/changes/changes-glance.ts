@@ -30,6 +30,7 @@ export function useChangesGlance(session: AgentSession): Glance | undefined {
       icon: RotateCcw,
       inShort: t`Changes did not load`,
       words: t`Changes did not load. Try again`,
+      failed: true,
       busy: isFetching,
       onPress: () => void refetch(),
     };
