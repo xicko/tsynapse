@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Approvers } from '@tsynapse/api';
-import { Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { Group, Reveal, Row, Section, SmoothHeight, SwitchRow, Text } from '@tsynapse/ui';
 import { LoadingShape, SkeletonText } from '@tsynapse/ui/show/skeleton';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { router } from 'expo-router';
@@ -12,6 +12,7 @@ import { useApproversQuery } from '@/features/approvers/use-approvers';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
+import { isMissing } from '@/hub/is-missing';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
@@ -67,7 +68,7 @@ function MayComputers({ approvers }: { readonly approvers: Approvers }) {
   const mayTurnOn =
     approvers.because === 'phone' && approvers.mayApprove && !approvers.trustRefusal;
   return (
-    <>
+    <YStack gap="$2">
       <Text px="$1">{inWords(approvers, computersMay)}</Text>
       <Reveal open={computersMay || mayTurnOn} inGap="$2">
         <Group>
@@ -81,7 +82,7 @@ function MayComputers({ approvers }: { readonly approvers: Approvers }) {
           />
         </Group>
       </Reveal>
-    </>
+    </YStack>
   );
 }
 
@@ -98,15 +99,28 @@ function PlaceOfApprovers() {
   );
 }
 
+type WhatIsKnownProps = {
+  readonly approvers: Approvers | undefined;
+  readonly isUnknown: boolean;
+};
+
+function WhatIsKnown({ approvers, isUnknown }: WhatIsKnownProps) {
+  if (approvers) return <MayComputers approvers={approvers} />;
+  if (!isUnknown) return <PlaceOfApprovers />;
+  return <Text px="$1" color="$textMuted">{t`Could not load who approves.`}</Text>;
+}
+
 export function WhoApproves() {
   const query = useApproversQuery();
   useTellMissing(query, t`who approves`);
-  const { data: approvers, isLoading } = query;
+  const { data: approvers, error } = query;
   return (
-    <Reveal open={isLoading || approvers !== undefined} inGap="$4">
+    <Reveal open={approvers !== undefined || !isMissing(error)} inGap="$4">
       <Section label={t`Who approves`}>
         <AskedByComputers />
-        {approvers ? <MayComputers approvers={approvers} /> : <PlaceOfApprovers />}
+        <SmoothHeight>
+          <WhatIsKnown approvers={approvers} isUnknown={error !== null} />
+        </SmoothHeight>
       </Section>
     </Reveal>
   );

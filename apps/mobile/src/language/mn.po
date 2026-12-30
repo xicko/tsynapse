@@ -6886,6 +6886,10 @@ msgstr "Агентуудын тань хийсэн зүйлсийг ачаалж
 msgid "Could not load where you are"
 msgstr "Таны байршлын мэдээллийг ачаалж чадсангүй"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Could not load who approves."
+msgstr "Хэн зөвшөөрөхийг ачаалж чадсангүй."
+
 #: apps/mobile/src/features/clipboard/copied-screen.tsx
 #: apps/mobile/src/features/panel/copied-part.web.tsx
 msgid "Could not load your clipboard"

@@ -15,6 +15,8 @@ import type { Place } from './provider';
 import type { Spot } from './spot';
 import { useServerMenu } from './use-server-menu';
 
+export const usualPlaces = 7;
+
 type PlaceRowProps = {
   readonly place: Place;
   readonly shown: boolean | undefined;
@@ -64,7 +66,7 @@ function PlacesOf({ host, at, onOpen }: PlacesProps & { readonly host: Host }) {
         query={usePlaces(deviceId)}
         fits="content"
         loading={t`Looking for its places…`}
-        shape={<SkeletonGroup icon rows={3} />}
+        shape={<SkeletonGroup icon rows={usualPlaces} />}
         failed={t`Could not read its places`}
       >
         {(places) => (

@@ -91,3 +91,10 @@ test.each([
     screen.getByText('Only your phone approves what agents ask for: Pixel.'),
   ).toBeOnTheScreen();
 });
+
+test('the section stays in its place when it did not load', async () => {
+  hub.fail('get', '/approvers', 500);
+  renderWithHub(hub, <Page />);
+  expect(await screen.findByText('Could not load who approves.')).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: 'Who approves' })).toBeOnTheScreen();
+});

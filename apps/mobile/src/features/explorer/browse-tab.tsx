@@ -10,7 +10,7 @@ import { WaitingState } from '@/queries/waiting-state';
 
 import { FolderSides, showFolders } from './folder-sides';
 import type { Hosts } from './hosts';
-import { PlaceList } from './place-list';
+import { PlaceList, usualPlaces } from './place-list';
 import { folderPage, keyOf, type Spot } from './spot';
 import { foldersIn, goneTo } from './two-folders';
 
@@ -43,7 +43,7 @@ export function BrowseTab({ hosts, areAsked }: BrowseTabProps) {
           {areAsked && hosts.open.length === 0 ? (
             <WaitingState
               message={t`Looking for its places…`}
-              shape={<SkeletonGroup icon rows={3} heading />}
+              shape={<SkeletonGroup icon rows={usualPlaces} heading />}
             />
           ) : (
             <PlaceList hosts={hosts} at={spot} onOpen={open} />

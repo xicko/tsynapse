@@ -31,7 +31,7 @@ export function NewAgentsByComputer({ exceptions, onForget }: NewAgentsByCompute
   const here = withPage(exceptions, nodes);
   const gone = Object.keys(exceptions).filter((nodeId) => !here.includes(nodeId));
   return (
-    <Reveal open={here.length + gone.length > 0} inGap="$4">
+    <Reveal open={here.length + gone.length > 0} inGap="$4" follows>
       <Group>
         {here.map((nodeId) => (
           <Row
