@@ -22,7 +22,9 @@ export function usePacking(spot: Spot, place: Place, mayWrite: boolean) {
   const nameFor = (name: string | undefined) => `${name ?? safeFileName(folderName)}${ending}`;
 
   return (entries: readonly Entry[], onThem: OnThem): readonly MenuItem[] => {
-    if (!mayWrite || !place.can.includes('zip')) return [];
+    if (!mayWrite) return [];
+    const mayPack = place.can.includes('zip');
+    const mayUnpack = (entry: Entry) => entry.isArchive ?? (mayPack && isZip(entry));
     const pack = {
       name: 'zip',
       label: t`Make a zip`,
@@ -37,6 +39,9 @@ export function usePacking(spot: Spot, place: Place, mayWrite: boolean) {
       icon: PackageOpen,
       run: onThem(({ wanted }) => start({ kind: 'unzip', ...wanted, to: spot })),
     };
-    return entries.length > 0 && entries.every(isZip) ? [unpack, pack] : [pack];
+    return [
+      ...(entries.length > 0 && entries.every(mayUnpack) ? [unpack] : []),
+      ...(mayPack ? [pack] : []),
+    ];
   };
 }

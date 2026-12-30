@@ -13,7 +13,7 @@ import { EntryRow, EntryTile } from './entry-look';
 import type { useFolder } from './explorer-queries';
 import type { FolderView } from './folder-look';
 import type { Entry } from './provider';
-import { joined, keyOf, opensAsFolder, type Spot } from './spot';
+import { joined, keyOf, opensInPlace, type Spot } from './spot';
 import type { FolderChanges } from './use-changes';
 
 const tileWidth = 104;
@@ -22,6 +22,7 @@ type FolderListProps = {
   readonly spot: Spot;
   readonly query: ReturnType<typeof useFolder>['rows'];
   readonly search: string;
+  readonly isPacked: boolean;
   readonly view: FolderView;
   readonly selection: Selection;
   readonly changes: FolderChanges;
@@ -32,6 +33,7 @@ export function FolderList({
   spot,
   query,
   search,
+  isPacked,
   view,
   selection,
   changes,
@@ -43,7 +45,12 @@ export function FolderList({
         message: t`Nothing here has "${search}" in its name.`,
         isPlain: true,
       }
-    : { title: t`This folder is empty`, message: t`Files that are put here appear here.` };
+    : {
+        title: t`This folder is empty`,
+        message: isPacked
+          ? t`Nothing was packed into it.`
+          : t`Files that are put here appear here.`,
+      };
   const list = {
     query,
     loading: t`Reading the folder…`,
@@ -59,7 +66,7 @@ export function FolderList({
     const seeDetails = () =>
       void openSheet('entry-sheet', {
         spot: own,
-        onOpen: mayBeFolder ? openOwn : undefined,
+        onOpen: mayBeFolder || entry.isArchive ? openOwn : undefined,
         onUnpack: changes.unpackOf(entry),
         onPutBack: changes.putBackOf(entry),
       });
@@ -74,7 +81,7 @@ export function FolderList({
         : [details, ...changing],
       onPress: (event: unknown) => {
         if (changing.length > 0 && selection.takesPress(event, row)) return;
-        if (opensAsFolder(entry)) openOwn();
+        if (opensInPlace(entry)) openOwn();
         else seeDetails();
       },
     };

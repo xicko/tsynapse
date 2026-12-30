@@ -8,7 +8,7 @@ import { useExplorerOf } from './explorer-queries';
 import { useHeldEntriesStore } from './held-entries';
 import { nameOfPlace } from './place-words';
 import type { Entry, Place } from './provider';
-import { here, joined, partsOf, type Spot } from './spot';
+import { above, here, joined, partsOf, type Spot } from './spot';
 import { mostChosen, type FolderChoice } from './use-folder-choice';
 import { usePacking } from './use-packing';
 import { useRemoval, type ChosenOnes } from './use-removal';
@@ -20,12 +20,14 @@ export type FolderChanges = {
   readonly actions: readonly MenuItem[];
   readonly packing: readonly MenuItem[];
   readonly menuOf: (entry: Entry) => readonly MenuItem[];
+  readonly unpackAll: (() => void) | undefined;
   readonly unpackOf: (entry: Entry) => (() => void) | undefined;
   readonly putBackOf: (entry: Entry) => (() => void) | undefined;
 };
 
 type FolderHere = {
   readonly canWrite: boolean;
+  readonly archive: string | undefined;
   readonly entries: readonly Entry[];
   readonly choice: FolderChoice;
 };
@@ -90,7 +92,7 @@ function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove }: Rights)
 export function useFolderChanges(
   spot: Spot,
   place: Place,
-  { canWrite, entries, choice }: FolderHere,
+  { canWrite, archive, entries, choice }: FolderHere,
 ): FolderChanges {
   const { selection, wanted } = choice;
   const { changes } = useExplorerOf(spot.deviceId);
@@ -100,6 +102,13 @@ export function useFolderChanges(
   const mayRemove = mayWrite || (mayChange && place.kind === 'trash');
   const actionsOn = useActionsOn(spot, place, { mayWrite, mayRemove });
   const packingOf = usePacking(spot, place, mayArrange);
+  const start = useStartJob(spot.deviceId);
+  const mayUnpackBeside = mayChange && place.can.includes('write') && place.kind !== 'trash';
+
+  const unpackBeside = (path: string) => () => {
+    const items = [{ placeId: spot.placeId, path }];
+    void start({ kind: 'unzip', items, to: { ...spot, path: above(path) } });
+  };
 
   const allChosen = () => {
     const { count, ids } = selection;
@@ -152,6 +161,7 @@ export function useFolderChanges(
     mayPaste: mayArrange,
     actions: onChosen.filter((action) => !isRare(action)),
     packing: [...packing, ...onChosen.filter(isRare)],
+    unpackAll: archive && mayUnpackBeside ? unpackBeside(archive) : undefined,
     menuOf: mayChange ? menuOf : () => [],
     unpackOf: (entry) => packingOfOne(entry).find(({ name }) => name === 'unzip')?.run,
     putBackOf: (entry) => actionsOnOne(entry).find(({ name }) => name === 'put-back')?.run,

@@ -105,6 +105,10 @@ export function troubleOf(error: unknown): Trouble | undefined {
     case 'changed-key':
     case 'unreachable':
       return { title: wordOfServer[code], message: told, mayHelpAgain: true };
+    case 'locked':
+      return { title: t`This archive needs a password`, message: told, mayHelpAgain: false };
+    case 'damaged':
+      return { title: t`This archive cannot be opened`, message: told, mayHelpAgain: false };
     case 'older-node':
       return {
         title: t`This computer needs an update`,
@@ -156,6 +160,8 @@ const endsTheFolder: readonly (string | undefined)[] = [
   'denied',
   'login',
   'changed-key',
+  'locked',
+  'damaged',
 ];
 
 export const mayStillShow = (error: unknown): boolean => !endsTheFolder.includes(codeOf(error));

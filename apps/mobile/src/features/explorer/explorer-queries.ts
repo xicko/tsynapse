@@ -48,9 +48,15 @@ export function usePlaces(deviceId: string) {
   });
 }
 
+const looksAgainAfter = 1_000;
+const longestWait = 30_000;
+const isStillReading = (error: unknown) => codeOf(error) === 'reading';
+
 const oneAnswerCounts = {
   retry: (failures: number, error: Error) =>
-    codeOf(error) === undefined && triesAgain(failures, error),
+    isStillReading(error) || (codeOf(error) === undefined && triesAgain(failures, error)),
+  retryDelay: (failures: number, error: Error) =>
+    isStillReading(error) ? looksAgainAfter : Math.min(1_000 * 2 ** failures, longestWait),
   refetchOnWindowFocus: ({ state }: { readonly state: { readonly error: unknown } }) =>
     Platform.OS === 'web' && codeOf(state.error) !== 'login',
 };
@@ -62,6 +68,7 @@ const inOne = ({ pages }: Pages) => ({
   total: pages[0]?.total ?? 0,
   canWrite: pages[0]?.canWrite ?? false,
   mark: pages[0]?.mark,
+  archive: pages[0]?.archive,
 });
 
 export function useFolder(wish: FolderWish, isReady: boolean) {

@@ -85,11 +85,11 @@ function useFolderHere(spot: Spot, place: Place) {
   const { rows, folder, hasMore } = useFolder(wish, mayAsk(place));
   const seen = stateSeen(rows.error, rows.data !== undefined);
   usePlaceAgain(spot.deviceId, place, seen);
-  const { entries = [], total = 0, mark, canWrite = false } = folder ?? {};
+  const { entries = [], total = 0, mark, archive, canWrite = false } = folder ?? {};
   const choice = useFolderChoice({ wish, entries, total, mark, hasMore });
-  const changes = useFolderChanges(spot, place, { canWrite, entries, choice });
+  const changes = useFolderChanges(spot, place, { canWrite, archive, entries, choice });
   const state = mayAsk(place) ? (seen ?? place.state) : place.state;
-  return { rows, state, total: folder?.total, typed, setTyped, search, choice, changes };
+  return { rows, state, archive, total: folder?.total, typed, setTyped, search, choice, changes };
 }
 
 type OpenPlaceProps = WaysProps & { readonly place: Place; readonly onRetry: () => void };
@@ -116,6 +116,7 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
             onBeside={onBeside}
             onNewFolder={changes.makeFolder}
             onUpload={upload}
+            onUnpack={changes.unpackAll}
             instead={
               selection.choosing ? (
                 <SelectionBar
@@ -139,6 +140,7 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
             spot={spot}
             query={rows}
             search={search}
+            isPacked={here.archive !== undefined}
             view={view}
             selection={selection}
             changes={changes}

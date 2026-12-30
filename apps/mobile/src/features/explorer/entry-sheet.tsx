@@ -18,7 +18,7 @@ import { sizeOf } from './entry-text';
 import { useEntry } from './explorer-queries';
 import { LockedFile } from './locked-file';
 import type { EntryDetails } from './provider';
-import { opensAsFolder, type Spot } from './spot';
+import { opensAsFolder, opensInPlace, type Spot } from './spot';
 import { useViewed } from './use-viewed';
 
 const sheetId = 'entry-sheet';
@@ -49,12 +49,14 @@ function Details({ spot, entry, onOpen, ...ways }: DetailsProps) {
         detail={sizeOf(entry) ?? ''}
         whole
       />
-      {onOpen && opensAsFolder(entry) ? (
+      {onOpen && opensInPlace(entry) ? (
         <Button
           look="primary"
           icon={FolderOpen}
           onPress={() => void SheetManager.hide(sheetId).then(onOpen)}
-        >{t`Open the folder`}</Button>
+        >
+          {entry.isArchive ? t`Look inside` : t`Open the folder`}
+        </Button>
       ) : null}
       {entry.needsPhone ? <LockedFile deviceId={spot.deviceId} /> : null}
       {viewed ? (

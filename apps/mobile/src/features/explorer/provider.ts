@@ -31,6 +31,7 @@ export type FolderPage = {
   readonly nextCursor?: string;
   readonly mark?: string;
   readonly canWrite: boolean;
+  readonly archive?: string;
 };
 
 type ItemOfHost = { readonly placeId: string; readonly path: string };

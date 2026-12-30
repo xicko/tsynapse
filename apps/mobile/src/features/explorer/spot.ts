@@ -14,6 +14,11 @@ export const joined = (path: string, name: string): string => (path ? `${path}/$
 export const opensAsFolder = ({ kind, leadsTo }: Pick<ExplorerEntry, 'kind' | 'leadsTo'>) =>
   kind === 'folder' || leadsTo === 'folder';
 
+export const opensInPlace = (entry: Pick<ExplorerEntry, 'kind' | 'leadsTo' | 'isArchive'>) =>
+  opensAsFolder(entry) || entry.isArchive === true;
+
+export const above = (path: string): string => partsOf(path).slice(0, -1).join('/');
+
 export const addressOf = ({ deviceId, placeId, path }: Spot) => ({
   on: deviceId,
   place: placeId,

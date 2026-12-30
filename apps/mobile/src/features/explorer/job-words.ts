@@ -34,7 +34,7 @@ export function runningTitle({ kind, itemCount }: Job): string {
     case 'zip':
       return plural(itemCount, { one: 'Packing # item', other: 'Packing # items' });
     case 'unzip':
-      return plural(itemCount, { one: 'Unpacking # zip', other: 'Unpacking # zips' });
+      return plural(itemCount, { one: 'Unpacking # archive', other: 'Unpacking # archives' });
     case 'measure':
       return plural(itemCount, { one: 'Working on # item', other: 'Working on # items' });
   }
@@ -98,7 +98,7 @@ function doneTitle({ kind, itemCount }: Job): string {
     case 'zip':
       return plural(itemCount, { one: '# item packed', other: '# items packed' });
     case 'unzip':
-      return plural(itemCount, { one: '# zip unpacked', other: '# zips unpacked' });
+      return plural(itemCount, { one: '# archive unpacked', other: '# archives unpacked' });
     case 'delete':
     case 'measure':
       return plural(itemCount, { one: '# item deleted', other: '# items deleted' });

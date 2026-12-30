@@ -6,6 +6,7 @@ import {
   FolderPlus,
   LayoutGrid,
   List,
+  PackageOpen,
   Plus,
   Search,
   Upload,
@@ -22,6 +23,8 @@ import {
 import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
+
+import { useHasDetails } from '@/navigation/layout-store';
 
 import { useFolderLookStore } from './folder-look';
 import { nameOfPlace } from './place-words';
@@ -62,6 +65,7 @@ type FolderBarProps = {
   readonly onBeside: (() => void) | undefined;
   readonly onNewFolder: (() => void) | undefined;
   readonly onUpload: (() => void) | undefined;
+  readonly onUnpack: (() => void) | undefined;
   readonly instead: ReactNode;
 };
 
@@ -82,6 +86,18 @@ function AddButton({ onNewFolder, onUpload }: AddProps) {
   );
 }
 
+function UnpackButton({ onUnpack }: Pick<FolderBarProps, 'onUnpack'>) {
+  const isWide = useHasDetails();
+  if (!onUnpack) return null;
+  const label = t`Unpack all`;
+  if (!isWide) return <IconButton label={label} icon={PackageOpen} onPress={onUnpack} />;
+  return (
+    <Button look="ghost" px="$2" icon={PackageOpen} onPress={onUnpack}>
+      {label}
+    </Button>
+  );
+}
+
 export function FolderBar({
   total,
   typed,
@@ -89,6 +105,7 @@ export function FolderBar({
   onBeside,
   onNewFolder,
   onUpload,
+  onUnpack,
   instead,
 }: FolderBarProps) {
   const sort = useFolderLookStore((state) => state.sort);
@@ -144,6 +161,7 @@ export function FolderBar({
                 onPress={() => change({ view: view === 'list' ? 'grid' : 'list' })}
               />
               <AddButton onNewFolder={onNewFolder} onUpload={onUpload} />
+              <UnpackButton onUnpack={onUnpack} />
               {onBeside ? (
                 <IconButton label={t`Show a second folder`} icon={Columns2} onPress={onBeside} />
               ) : null}

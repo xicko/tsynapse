@@ -1284,6 +1284,10 @@ msgid "{inUseNow}, a message opens it"
 msgstr "{inUseNow}, мессеж дээр дарж нээнэ"
 
 #: apps/mobile/src/features/explorer/job-words.ts
+msgid "{itemCount, plural, one {# archive unpacked} other {# archives unpacked}}"
+msgstr "{itemCount, plural, one {# архив задаллаа} other {# архив задаллаа}}"
+
+#: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {# item copied} other {# items copied}}"
 msgstr "{itemCount, plural, one {# зүйл хууллаа} other {# зүйл хууллаа}}"
 
@@ -1308,10 +1312,6 @@ msgid "{itemCount, plural, one {# item packed} other {# items packed}}"
 msgstr "{itemCount, plural, one {# зүйл zip боллоо} other {# зүйл zip боллоо}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-msgid "{itemCount, plural, one {# zip unpacked} other {# zips unpacked}}"
-msgstr "{itemCount, plural, one {# zip задаллаа} other {# zip задаллаа}}"
-
-#: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {Copying # item} other {Copying # items}}"
 msgstr "{itemCount, plural, one {# зүйл хуулж байна} other {# зүйл хуулж байна}}"
 
@@ -1332,8 +1332,8 @@ msgid "{itemCount, plural, one {Putting back # item} other {Putting back # items
 msgstr "{itemCount, plural, one {# зүйлийг буцааж байна} other {# зүйлийг буцааж байна}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
-msgid "{itemCount, plural, one {Unpacking # zip} other {Unpacking # zips}}"
-msgstr "{itemCount, plural, one {# zip задалж байна} other {# zip задалж байна}}"
+msgid "{itemCount, plural, one {Unpacking # archive} other {Unpacking # archives}}"
+msgstr "{itemCount, plural, one {# архив задалж байна} other {# архив задалж байна}}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "{itemCount, plural, one {Working on # item} other {Working on # items}}"
@@ -11362,6 +11362,10 @@ msgstr "Android-ын мэдэгдлийн тохиргооноос Бөмбөл�
 msgid "Look for tsynapse in the settings of the phone."
 msgstr "Утасны тохиргооноос tsynapse-г хайна уу."
 
+#: apps/mobile/src/features/explorer/entry-sheet.tsx
+msgid "Look inside"
+msgstr "Дотор нь харах"
+
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Looked at {worker}"
 msgstr "{worker}-г харсан"
@@ -13568,6 +13572,10 @@ msgstr "Одоогоор юу ч хийгээгүй"
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Nothing was moved"
 msgstr "Юу ч зөөгдсөнгүй"
+
+#: apps/mobile/src/features/explorer/folder-list.tsx
+msgid "Nothing was packed into it."
+msgstr "Дотор нь юу ч алга."
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Nothing was put back"
@@ -20297,6 +20305,14 @@ msgstr "Энэ апп: хувилбар нь мэдэгдэхгүй"
 msgid "This approval has ended."
 msgstr "Энэ зөвшөөрөл дууссан."
 
+#: apps/mobile/src/features/explorer/troubles.ts
+msgid "This archive cannot be opened"
+msgstr "Энэ архивыг нээх боломжгүй"
+
+#: apps/mobile/src/features/explorer/troubles.ts
+msgid "This archive needs a password"
+msgstr "Энэ архивт нууц үг хэрэгтэй"
+
 #: apps/mobile/src/features/settings/this-device/this-device.ts
 msgid "This browser"
 msgstr "Энэ хөтөч"
@@ -21821,6 +21837,10 @@ msgstr "Түгжээг тайлж байна…"
 #: apps/mobile/src/features/explorer/use-packing.ts
 msgid "Unpack"
 msgstr "Задлах"
+
+#: apps/mobile/src/features/explorer/folder-head.tsx
+msgid "Unpack all"
+msgstr "Бүгдийг задлах"
 
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
