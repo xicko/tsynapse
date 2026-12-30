@@ -7,6 +7,7 @@ import { View } from 'tamagui';
 
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { GroupedList } from '@/queries/grouped-list';
+import { withRows } from '@/queries/with-data';
 import { clockOf } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -60,7 +61,7 @@ export function AuditLogScreen() {
   return (
     <View flex={1} bg="$background">
       <GroupedList
-        query={query}
+        query={devices.isLoading ? withRows<AuditEntry>(query, undefined) : query}
         header={
           <Text px="$1" pb="$4" fontSize="$2" color="$textMuted">
             {t`Who opened, allowed or changed something in the last 180 days. Texts, commands and names of files are not in here.`}

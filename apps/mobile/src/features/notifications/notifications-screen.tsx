@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Filter, Trash2 } from '@tamagui/lucide-icons';
-import { IconButton, SearchField, Swap } from '@tsynapse/ui';
+import { IconButton, Reveal, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View, XStack } from 'tamagui';
@@ -102,25 +102,27 @@ export function NotificationsScreen() {
       <ArrivesTogether loading={t`Loading notifications…`} shape={<NotificationsPageShape />}>
         <View flex={1} gap="$2">
           <PageColumn kind="list" gap="$2">
-            <Swap at={selection.choosing ? 'selection' : 'search'}>
-              {selection.choosing ? (
-                <SelectionBar selection={selection} actions={actions} />
-              ) : isBare ? null : (
-                <XStack gap="$2">
-                  <SearchField
-                    label={t`Search notifications`}
-                    value={filter.search}
-                    onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
-                  />
-                  <IconButton
-                    label={t`Filter`}
-                    icon={Filter}
-                    look="secondary"
-                    onPress={() => void chooseFilter()}
-                  />
-                </XStack>
-              )}
-            </Swap>
+            <Reveal open={selection.choosing || !isBare} inGap="$2">
+              <Swap at={selection.choosing ? 'selection' : 'search'}>
+                {selection.choosing ? (
+                  <SelectionBar selection={selection} actions={actions} />
+                ) : (
+                  <XStack gap="$2">
+                    <SearchField
+                      label={t`Search notifications`}
+                      value={filter.search}
+                      onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
+                    />
+                    <IconButton
+                      label={t`Filter`}
+                      icon={Filter}
+                      look="secondary"
+                      onPress={() => void chooseFilter()}
+                    />
+                  </XStack>
+                )}
+              </Swap>
+            </Reveal>
             <ActiveFilters
               filter={filter}
               devices={devices}

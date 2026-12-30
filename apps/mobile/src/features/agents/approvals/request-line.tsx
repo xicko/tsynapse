@@ -3,6 +3,7 @@ import { Bot, X } from '@tamagui/lucide-icons';
 import type { AgentApproval } from '@tsynapse/api';
 import { focusRing, reachable, Reveal, scale, Spoken, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { useNews } from '@/events/use-news';
@@ -48,6 +49,7 @@ function textFor(requests: readonly AgentApproval[]): string {
 
 export function RequestLine() {
   const waiting = useWaitingApprovals();
+  const [cameLate] = useState(waiting.data === undefined);
   useTellMissing(waiting, t`requests of agents`);
   const requests = useNewRequests(waiting.data ?? []);
   const isPageSeen = useIsPageSeen();
@@ -62,7 +64,7 @@ export function RequestLine() {
   };
   if (!waiting.data) return null;
   return (
-    <Reveal open={requests.length > 0} appears={isPageSeen}>
+    <Reveal open={requests.length > 0} appears={isPageSeen || cameLate}>
       <XStack mb="$2" bg="$accentSurface">
         <Spoken role="status" aria-live={isNews ? 'polite' : 'off'} flex={1}>
           <XStack

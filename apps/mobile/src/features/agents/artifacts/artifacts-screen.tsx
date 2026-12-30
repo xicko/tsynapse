@@ -107,7 +107,7 @@ export function ArtifactsScreen() {
       listId={isLibrary ? JSON.stringify(choice) : list}
       header={
         <YStack gap="$3" pb="$3">
-          {isBare ? null : (
+          <Reveal open={!isBare} inGap="$3">
             <ChoiceGroup
               label={t`What to show`}
               labelShown={false}
@@ -115,7 +115,7 @@ export function ArtifactsScreen() {
               selected={list}
               onSelect={setList}
             />
-          )}
+          </Reveal>
           <Reveal open={isLibrary} inGap="$3">
             <Narrow typed={typed} filter={filter} onType={setTyped} onFilter={setFilter} />
           </Reveal>

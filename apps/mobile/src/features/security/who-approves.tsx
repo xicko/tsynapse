@@ -1,7 +1,10 @@
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Approvers } from '@tsynapse/api';
-import { Group, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { LoadingShape, SkeletonText } from '@tsynapse/ui/show/skeleton';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { router } from 'expo-router';
+import { View, YStack } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { useOpenConsents } from '@/features/consents/consent-queries';
@@ -9,6 +12,7 @@ import { useApproversQuery } from '@/features/approvers/use-approvers';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
+import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
 function inWords({ because, items, refusal }: Approvers, computersMay: boolean): string {
@@ -26,43 +30,46 @@ function AskedByComputers() {
   const query = useOpenConsents();
   useTellMissing(query, t`requests of computers`);
   const items = query.data?.items ?? [];
-  if (items.length === 0) return null;
+  const requests = items.length;
   return (
-    <Group>
-      {items.map(({ id, says, deviceName, state, expiresAt }) => (
-        <Row
-          key={id}
-          title={says}
-          detail={
-            state === 'allowed'
-              ? t`${deviceName} may do this until ${{ time: clockTime(expiresAt, now) }}`
-              : t`Asked by ${deviceName}`
-          }
-          icon="computer"
-          onPress={() =>
-            router.push({ pathname: '/consents/[consentId]', params: { consentId: id } })
-          }
-        />
-      ))}
-    </Group>
+    <LatePart
+      isHere={requests > 0}
+      label={t`Needs your answer`}
+      detail={plural(requests, { one: 'Show # request', other: 'Show # requests' })}
+      icon="computer"
+      inGap="$2"
+    >
+      <Group>
+        {items.map(({ id, says, deviceName, state, expiresAt }) => (
+          <Row
+            key={id}
+            title={says}
+            detail={
+              state === 'allowed'
+                ? t`${deviceName} may do this until ${{ time: clockTime(expiresAt, now) }}`
+                : t`Asked by ${deviceName}`
+            }
+            icon="computer"
+            onPress={() =>
+              router.push({ pathname: '/consents/[consentId]', params: { consentId: id } })
+            }
+          />
+        ))}
+      </Group>
+    </LatePart>
   );
 }
 
-export function WhoApproves() {
-  const query = useApproversQuery();
-  useTellMissing(query, t`who approves`);
-  const approvers = query.data;
+function MayComputers({ approvers }: { readonly approvers: Approvers }) {
   const { settings, unsaved, waits } = useSettings();
   const { mutate } = useChangeSettings();
-  if (!approvers) return null;
   const computersMay = settings?.computersApprove ?? false;
   const mayTurnOn =
     approvers.because === 'phone' && approvers.mayApprove && !approvers.trustRefusal;
   return (
-    <Section label={t`Who approves`}>
+    <>
       <Text px="$1">{inWords(approvers, computersMay)}</Text>
-      <AskedByComputers />
-      {computersMay || mayTurnOn ? (
+      <Reveal open={computersMay || mayTurnOn} inGap="$2">
         <Group>
           <SwitchRow
             label={t`Computers may approve, too`}
@@ -73,7 +80,34 @@ export function WhoApproves() {
             onChange={(computersApprove) => mutate({ computersApprove })}
           />
         </Group>
-      ) : null}
-    </Section>
+      </Reveal>
+    </>
+  );
+}
+
+function PlaceOfApprovers() {
+  return (
+    <LoadingShape label={t`Loading who approves…`}>
+      <YStack gap="$2">
+        <View px="$1">
+          <SkeletonText lines={2} />
+        </View>
+        <SkeletonGroup rows={1} icon />
+      </YStack>
+    </LoadingShape>
+  );
+}
+
+export function WhoApproves() {
+  const query = useApproversQuery();
+  useTellMissing(query, t`who approves`);
+  const { data: approvers, isLoading } = query;
+  return (
+    <Reveal open={isLoading || approvers !== undefined} inGap="$4">
+      <Section label={t`Who approves`}>
+        <AskedByComputers />
+        {approvers ? <MayComputers approvers={approvers} /> : <PlaceOfApprovers />}
+      </Section>
+    </Reveal>
   );
 }

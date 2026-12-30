@@ -2,7 +2,7 @@ import type { AgentEvent, AgentSession } from '@tsynapse/api';
 import { createContext, use, type ReactNode } from 'react';
 
 import { isRunning } from '../overview/arrange-sessions';
-import { isOffered, useSessionProvider } from '../use-providers';
+import { isOffered, useAwaitsOffers, useSessionProvider } from '../use-providers';
 
 import { partOf } from './forgotten';
 import { messagesAfterAnswers, type RewindPoints } from './rewind-points';
@@ -24,12 +24,13 @@ type RewindsOfProps = {
 
 export function RewindsOf({ session, events, children }: RewindsOfProps) {
   const provider = useSessionProvider(session);
-  const offered = isOffered(provider, 'rewind') && !session.worktree?.removed;
+  const awaitsOffers = useAwaitsOffers();
+  const offered = (awaitsOffers || isOffered(provider, 'rewind')) && !session.worktree?.removed;
   const { background = 0, helpers = 0, rewound = [] } = session;
   const isKept = (sequence: number) => !partOf(rewound, sequence);
   const rewinds = offered && {
     sessionId: session.id,
-    mayGoBack: !isRunning(session) && background + helpers === 0,
+    mayGoBack: !awaitsOffers && !isRunning(session) && background + helpers === 0,
     points: messagesAfterAnswers(events.filter(({ sequence }) => isKept(sequence))),
     isKept,
   };

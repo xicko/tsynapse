@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Node, Settings } from '@tsynapse/api';
-import { Group, Row } from '@tsynapse/ui';
+import { Group, Reveal, Row } from '@tsynapse/ui';
 
 import { policies, type ApprovalPolicy } from '@/features/agents/names';
 import { useComputers } from '@/features/agents/use-computers';
@@ -30,31 +30,32 @@ export function NewAgentsByComputer({ exceptions, onForget }: NewAgentsByCompute
   const { nameOf } = useComputers();
   const here = withPage(exceptions, nodes);
   const gone = Object.keys(exceptions).filter((nodeId) => !here.includes(nodeId));
-  if (here.length + gone.length === 0) return null;
   return (
-    <Group>
-      {here.map((nodeId) => (
-        <Row
-          key={nodeId}
-          title={nameOf(nodeId)}
-          detail={titleOf(exceptions[nodeId])}
-          icon="oneComputer"
-          onPress={() => openDeviceSettings({ id: nodeId })}
-        />
-      ))}
-      {gone.map((nodeId) => {
-        const name = nameOf(nodeId);
-        return (
+    <Reveal open={here.length + gone.length > 0} inGap="$4">
+      <Group>
+        {here.map((nodeId) => (
           <Row
             key={nodeId}
-            title={t`Forget the choice for ${name}`}
+            title={nameOf(nodeId)}
             detail={titleOf(exceptions[nodeId])}
-            icon="delete"
-            trailing={null}
-            onPress={() => onForget(nodeId)}
+            icon="oneComputer"
+            onPress={() => openDeviceSettings({ id: nodeId })}
           />
-        );
-      })}
-    </Group>
+        ))}
+        {gone.map((nodeId) => {
+          const name = nameOf(nodeId);
+          return (
+            <Row
+              key={nodeId}
+              title={t`Forget the choice for ${name}`}
+              detail={titleOf(exceptions[nodeId])}
+              icon="delete"
+              trailing={null}
+              onPress={() => onForget(nodeId)}
+            />
+          );
+        })}
+      </Group>
+    </Reveal>
   );
 }

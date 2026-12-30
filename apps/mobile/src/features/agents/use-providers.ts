@@ -50,6 +50,8 @@ export function useProviderAt(
 export const useSessionProvider = (session: AgentSession, freshFor?: number) =>
   useProviderAt(session, freshFor);
 
+export const useAwaitsOffers = (): boolean => useProviders(offersLastFor).isLoading;
+
 export function isOffered(provider: AgentProvider | undefined, offer: Offer): boolean {
   return provider?.offers?.includes(offer) ?? false;
 }

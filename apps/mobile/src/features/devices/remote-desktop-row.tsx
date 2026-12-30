@@ -40,10 +40,9 @@ export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
   useEffect(() => {
     if (isWanted) start();
   }, [isWanted]);
-  if (!remoteDesktop) return null;
   const sleeps = waking.waiting || canBeWoken(device);
   return (
-    <YStack>
+    <Reveal open={remoteDesktop !== undefined}>
       <Row
         title={title}
         detail={sleeps ? captionOf(waking, t`Wakes it first`, t`As soon as it is on`) : undefined}
@@ -56,6 +55,6 @@ export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
           <WakingNote waking={waking} />
         </YStack>
       </Reveal>
-    </YStack>
+    </Reveal>
   );
 }

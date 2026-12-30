@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
-import { Button, FadeIn, Group, oneLineOrTwo, Section, Text } from '@tsynapse/ui';
+import { Button, FadeIn, Group, oneLineOrTwo, Reveal, Section, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -64,19 +64,20 @@ type AwaitedSessionsProps = SessionsProps & {
 };
 
 function AwaitedSessions({ label, awaited, children, ...props }: AwaitedSessionsProps) {
-  if ((awaited ?? props.sessions.length) === 0) return null;
   const what = label.toLowerCase();
   return (
-    <Section label={label}>
-      {awaited === undefined ? (
-        <FadeIn>
-          <Sessions {...props} />
-        </FadeIn>
-      ) : (
-        <ProjectSessionsShape label={t`Loading ${what}…`} rows={Math.min(awaited, mostShapes)} />
-      )}
-      {children}
-    </Section>
+    <Reveal open={(awaited ?? props.sessions.length) > 0} inGap="$5">
+      <Section label={label}>
+        {awaited === undefined ? (
+          <FadeIn>
+            <Sessions {...props} />
+          </FadeIn>
+        ) : (
+          <ProjectSessionsShape label={t`Loading ${what}…`} rows={Math.min(awaited, mostShapes)} />
+        )}
+        {children}
+      </Section>
+    </Reveal>
   );
 }
 

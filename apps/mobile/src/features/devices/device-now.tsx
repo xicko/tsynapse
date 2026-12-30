@@ -58,14 +58,10 @@ function PhoneRows({ device }: DeviceProps) {
   const { phones } = usePhonesOnCable(!isKnown);
   const isOnCable = phones?.has(device.id) ?? false;
   return (
-    <>
-      {isKnown || isOnCable ? (
-        <>
-          <Row title={t`Phone control`} icon="phone" onPress={() => openShell(device.id)} />
-          <Row title={t`See the screen`} icon="screen" onPress={() => openScreen(device.id)} />
-        </>
-      ) : null}
-    </>
+    <Reveal open={isKnown || isOnCable}>
+      <Row title={t`Phone control`} icon="phone" onPress={() => openShell(device.id)} />
+      <Row title={t`See the screen`} icon="screen" onPress={() => openScreen(device.id)} />
+    </Reveal>
   );
 }
 
@@ -83,8 +79,11 @@ function PowerWithoutProgram({ device }: DeviceProps) {
 function ChatRow({ device }: DeviceProps) {
   const query = useChats();
   useTellMissing(query, t`chat`);
-  if (!query.data?.some(({ deviceId }) => deviceId === device.id)) return null;
-  return <Row title={t`Chat`} icon="messages" onPress={() => openChat(device.id)} />;
+  return (
+    <Reveal open={query.data?.some(({ deviceId }) => deviceId === device.id) ?? false}>
+      <Row title={t`Chat`} icon="messages" onPress={() => openChat(device.id)} />
+    </Reveal>
+  );
 }
 
 type ComputerProps = DeviceProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
@@ -95,10 +94,14 @@ function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
   const isMissing = useNodes().data !== undefined && !hasTsyn;
   return (
     <>
-      {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
-      {!isSomewhereElse && isMissing && isOurs ? <MoreWithProgram device={device} /> : null}
+      <Reveal open={isSomewhereElse && !hasPower} follows>
+        <PowerWithoutProgram device={device} />
+      </Reveal>
+      <Reveal open={!isSomewhereElse && isMissing && isOurs}>
+        <MoreWithProgram device={device} />
+      </Reveal>
       <RemoteDesktopRow device={device} />
-      {hasTsyn ? (
+      <Reveal open={hasTsyn}>
         <Row
           title={t`Installed programs`}
           icon="programs"
@@ -109,7 +112,7 @@ function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
             })
           }
         />
-      ) : null}
+      </Reveal>
     </>
   );
 }

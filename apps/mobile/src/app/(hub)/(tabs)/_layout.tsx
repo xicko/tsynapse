@@ -36,7 +36,7 @@ export default function TabsLayout() {
       screenLayout={inPageFrame}
     >
       {tabs.map(({ name, title }) => (
-        <Tabs.Screen key={name} name={name} options={{ title }} />
+        <Tabs.Screen key={name} name={name} options={{ title, headerShown: name !== 'agents' }} />
       ))}
     </Tabs>
   );

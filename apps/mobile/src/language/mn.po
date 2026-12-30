@@ -2222,6 +2222,7 @@ msgid "{repairs} of {most} repairs done"
 msgstr "Нийт {most} засварын {repairs} нь хийгдсэн"
 
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
+#: apps/mobile/src/features/security/who-approves.tsx
 msgid "{requests, plural, one {Show # request} other {Show # requests}}"
 msgstr "{requests, plural, one {# хүсэлт харуулах} other {# хүсэлт харуулах}}"
 
@@ -11478,6 +11479,10 @@ msgstr "Агентуудын тань хийсэн зүйлсийг ачаалж
 msgid "Loading where it asks…"
 msgstr "Хаана асууж байгааг ачаалж байна…"
 
+#: apps/mobile/src/features/security/who-approves.tsx
+msgid "Loading who approves…"
+msgstr "Хэн зөвшөөрөхийг ачаалж байна…"
+
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
 #: apps/mobile/src/features/files/search/search-screen.tsx
 msgid "Loading your computers…"
@@ -12352,6 +12357,7 @@ msgstr "Тэнд tmux 3.3 эсвэл түүнээс шинэ хувилбар х
 #: apps/mobile/src/features/agents/overview/overview-rows.ts
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
 #: apps/mobile/src/features/panel/now-part.tsx
+#: apps/mobile/src/features/security/who-approves.tsx
 msgid "Needs your answer"
 msgstr "Таны хариу хэрэгтэй"
 

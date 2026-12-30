@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
@@ -7,7 +7,9 @@ import { WakeOffer } from '@/features/files/wake-offer';
 
 import type { Asker } from './use-asker';
 
-export function AskerNotices({ asker }: { readonly asker: Asker }) {
+type AskerProps = { readonly asker: Asker };
+
+function WhyNotReached({ asker }: AskerProps) {
   if (asker.isAway) {
     return (
       <YStack gap="$2">
@@ -16,7 +18,6 @@ export function AskerNotices({ asker }: { readonly asker: Asker }) {
       </YStack>
     );
   }
-  if (!asker.isUnknown) return null;
   return (
     <YStack gap="$2">
       <Notice
@@ -27,5 +28,13 @@ export function AskerNotices({ asker }: { readonly asker: Asker }) {
         {t`Look again`}
       </Button>
     </YStack>
+  );
+}
+
+export function AskerNotices({ asker }: AskerProps) {
+  return (
+    <Reveal open={asker.isAway || asker.isUnknown} inGap="$4">
+      <WhyNotReached asker={asker} />
+    </Reveal>
   );
 }

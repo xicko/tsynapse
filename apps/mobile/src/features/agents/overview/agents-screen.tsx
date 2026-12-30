@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus, Shapes } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons, LendingHead } from '@tsynapse/ui';
-import { router, Tabs, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Theme, View } from 'tamagui';
 
@@ -155,9 +155,9 @@ export function AgentsScreen() {
   const { requests, sessions, projects, conversations } = shown;
   const canStart = useNodes().data?.length !== 0;
   useNewKey(start.onPress, tab === 'agents' && canStart);
+  const canFind = canStart || typed !== '' || isNarrowed(filter);
   return (
     <View flex={1} bg="$background">
-      <Tabs.Screen options={{ headerShown: false }} />
       <WithDetails shown={shown} tab={tab}>
         <LendingHead
           head={
@@ -166,7 +166,7 @@ export function AgentsScreen() {
               selected={tab}
               onSelect={setTab}
               finding={
-                tab === 'agents' && canStart
+                tab === 'agents' && canFind
                   ? { typed, filter, onType: setTyped, onFilter: setFilter }
                   : undefined
               }

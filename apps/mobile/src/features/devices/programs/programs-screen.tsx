@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, SearchField, Text } from '@tsynapse/ui';
+import { Button, EmptyState, SearchField, SmoothHeight, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
@@ -78,10 +78,12 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             {t`${{ title: obstacle.title }}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
-          <XStack gap="$2" flexWrap="wrap">
-            <ReadButton deviceId={deviceId} label={t`Read again`} />
-            <SetUpButton deviceId={deviceId} />
-          </XStack>
+          <SmoothHeight>
+            <XStack gap="$2" flexWrap="wrap">
+              <ReadButton deviceId={deviceId} label={t`Read again`} />
+              <SetUpButton deviceId={deviceId} />
+            </XStack>
+          </SmoothHeight>
         )}
         {countOf(lists) > searchedFrom ? (
           <XStack>

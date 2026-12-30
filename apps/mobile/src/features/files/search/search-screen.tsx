@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { EmptyState, SearchField } from '@tsynapse/ui';
+import { EmptyState, Reveal, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
@@ -71,7 +71,7 @@ export function SearchScreen() {
   const hasComputers = !nodes || hostsOf(nodes).length > 0;
   return (
     <View flex={1} bg="$background">
-      {hasComputers ? (
+      <Reveal open={hasComputers}>
         <PageColumn kind="list" pt="$3" pb="$2">
           <XStack>
             <SearchField
@@ -82,7 +82,7 @@ export function SearchScreen() {
             />
           </XStack>
         </PageColumn>
-      ) : null}
+      </Reveal>
       <YStack flex={1} minH={0}>
         <Computers words={words} />
       </YStack>
