@@ -83,7 +83,7 @@ beforeEach(() => {
 
 test('what is copied on one computer is put into a folder of another one', async () => {
   await openApp(hub, '/storage/browse?on=desktop&place=home&path=Trips');
-  expect(await screen.findByText('From Photos on laptop')).toBeOnTheScreen();
+  expect(await screen.findByText('From laptop · Photos')).toBeOnTheScreen();
   await press('Copy here');
   await waitFor(() => expect(sentTo('POST', '/explorer/jobs')).toHaveLength(1));
   expect(sentTo('POST', '/explorer/jobs')[0]?.body).toMatchObject({
@@ -112,6 +112,22 @@ test('what is copied on one computer is put into a folder of another one', async
   tell(copy({ state: 'done' }));
   expect(await screen.findByText('1 item copied')).toBeOnTheScreen();
   expect(await row(/^a\.jpg/)).toBeOnTheScreen();
+});
+
+test('the open folder shows what has arrived while the rest is on its way', async () => {
+  await openApp(hub, '/storage/browse?on=desktop&place=home&path=');
+  await press('Copy here');
+  await waitFor(() => expect(sentTo('POST', '/explorer/jobs')).toHaveLength(1));
+  onTheDesktop = [file('b.jpg'), file('c.jpg')];
+  tell(copy({ doneFiles: 1 }));
+  expect(await row(/^c\.jpg/)).toBeOnTheScreen();
+  const looks = sentTo('GET', '/explorer/entries').length;
+  onTheDesktop = [file('b.jpg'), file('c.jpg'), file('d.jpg')];
+  tell(copy({ doneFiles: 2 }));
+  await waitFor(() => expect(sentTo('GET', '/explorer/jobs').length).toBeGreaterThan(1));
+  expect(sentTo('GET', '/explorer/entries')).toHaveLength(looks);
+  act(() => jest.advanceTimersByTime(5_000));
+  expect(await row(/^d\.jpg/)).toBeOnTheScreen();
 });
 
 test('it is stopped from the folder where it arrives', async () => {

@@ -8645,13 +8645,13 @@ msgstr "{device} дээрээс"
 msgid "From {folderName}"
 msgstr "{folderName} фолдероос"
 
-#: apps/mobile/src/features/explorer/paste-line.tsx
-msgid "From {folderName} on {host}"
-msgstr "{host} дээрх {folderName} дотроос"
-
 #: packages/ui/src/dates/parts/choose-span.tsx
 msgid "From {from}"
 msgstr "Эхлэх: {from}"
+
+#: apps/mobile/src/features/explorer/paste-line.tsx
+msgid "From {host} · {folderName}"
+msgstr "{host} · {folderName} фолдероос"
 
 #: packages/ui/src/fields/parts/number-limits.ts
 msgid "From {least} to {most}"

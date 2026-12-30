@@ -30,6 +30,9 @@ export async function readAgain(queryClient: QueryClient, deviceId: string): Pro
   );
 }
 
+export const readFoldersAgain = (queryClient: QueryClient, deviceId: string): Promise<void> =>
+  queryClient.invalidateQueries({ queryKey: ['explorer', deviceId, 'folder'] });
+
 function useExplorers() {
   const { api } = useHub();
   const hubAddress = useHubAddress();

@@ -31,7 +31,7 @@ function useDetail(held: HeldEntries | undefined, { spot, mayPaste, isServer }: 
     const host = sender ? nameOfHost(sender) : folderName;
     if (!mayTravel(from, spot)) return t`Only to a folder on ${host}`;
     if (isServer) return t`From another device only to a disk, not to a server`;
-    if (mayPaste) return t`From ${folderName} on ${host}`;
+    if (mayPaste) return t`From ${host} · ${folderName}`;
   }
   if (moves && keyOf(from) === keyOf(spot)) return t`To move, open another folder`;
   return mayPaste ? t`From ${folderName}` : t`Nothing can be put here`;
