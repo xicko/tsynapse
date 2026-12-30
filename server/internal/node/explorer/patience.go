@@ -14,9 +14,21 @@ const (
 )
 
 func through[Answer any](ctx context.Context, at nodelink.ExplorerSpot, patience time.Duration, ask func() (Answer, error)) (Answer, error) {
+	return throughPlace(ctx, placeOf(at), patience, ask)
+}
+
+func throughPlace[Answer any](ctx context.Context, place string, patience time.Duration, ask func() (Answer, error)) (Answer, error) {
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	branch, _, _ := strings.Cut(at.Path, "/")
-	answer, err := slowdisk.Ask(ctx, strings.Join([]string{string(nodelink.CapabilityExplorer), at.PlaceID, branch}, " "), ask)
+	answer, err := slowdisk.Ask(ctx, string(nodelink.CapabilityExplorer)+" "+place, ask)
 	return answer, explained(err)
 }
+
+func placeOf(at nodelink.ExplorerSpot) string {
+	branch, _, _ := strings.Cut(at.Path, "/")
+	return at.PlaceID + " " + branch
+}
+
+func placeOfPictures(at nodelink.ExplorerSpot) string { return "pictures " + placeOf(at) }
+
+func (g *guest) place() string { return "guest " + g.ID }

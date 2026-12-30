@@ -264,7 +264,7 @@ func (e *Executor) sendAway(one *guest, err error) {
 }
 
 func (e *Executor) takeHalfAway(ctx context.Context, one *guest) error {
-	_, err := through(ctx, one.To, diskPatience, func() (struct{}, error) {
+	_, err := throughPlace(ctx, one.place(), diskPatience, func() (struct{}, error) {
 		release, err := one.takeTurn(ctx)
 		if err != nil {
 			return struct{}{}, err

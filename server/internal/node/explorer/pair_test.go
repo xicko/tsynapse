@@ -193,12 +193,17 @@ func (p *pair) asks(ctx context.Context, method string, asked any) (any, error) 
 
 func (p *pair) sends(kind string, paths ...string) nodelink.ExplorerJob {
 	p.Helper()
+	return p.sendsTo("Backup", kind, paths...)
+}
+
+func (p *pair) sendsTo(folder, kind string, paths ...string) nodelink.ExplorerJob {
+	p.Helper()
 	key := fmt.Sprint(kind, paths)
-	guest, err := ask[nodelink.ExplorerGuest](p.into, nodelink.MethodExplorerAdmit, nodelink.ExplorerAdmit{SenderID: attic, Key: key, To: home("Backup")})
+	guest, err := ask[nodelink.ExplorerGuest](p.into, nodelink.MethodExplorerAdmit, nodelink.ExplorerAdmit{SenderID: attic, Key: key, To: home(folder)})
 	if err != nil {
 		p.Fatal(err)
 	}
-	to := home("Backup")
+	to := home(folder)
 	asked := nodelink.ExplorerSending{ExplorerNewJob: nodelink.ExplorerNewJob{Key: key, Kind: kind, To: &to, WhenThere: thereAsk}, Host: nodelink.ExplorerHost{DeviceID: cellar, Guest: guest}}
 	for _, one := range paths {
 		asked.Items = append(asked.Items, home(one))

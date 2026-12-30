@@ -72,7 +72,7 @@ func (e *Executor) visit(ctx context.Context, asked nodelink.ExplorerVisit, cont
 	if err := e.guests.takeOver(known, asked, cancel); err != nil {
 		return nodelink.ExplorerSeen{}, err
 	}
-	seen, err := through(ctx, known.To, patience, func() (nodelink.ExplorerSeen, error) {
+	seen, err := throughPlace(ctx, known.place(), patience, func() (nodelink.ExplorerSeen, error) {
 		release, err := known.takeTurn(ctx)
 		if err != nil {
 			return nodelink.ExplorerSeen{}, err

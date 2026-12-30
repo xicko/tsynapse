@@ -168,7 +168,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			if isServer(spot.PlaceID) {
 				return nil, errNoDrawing
 			}
-			return through(ctx, spot, diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
+			return throughPlace(ctx, placeOfPictures(spot), diskPatience, func() (nodelink.ExplorerThumbnail, error) { return e.computer.draw(ctx, spot) })
 		}),
 		nodelink.MethodExplorerMakeFolder: answering(func(ctx context.Context, asked nodelink.ExplorerNamed) (any, error) {
 			if isServer(asked.PlaceID) {

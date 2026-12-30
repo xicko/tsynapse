@@ -173,6 +173,6 @@ A server is a place of the **computer** that connects to it (`node/servers`). So
 
 ## A disk that hangs
 
-A network drive whose server is gone blocks every program that touches it. So a question touches only the place that it names, ends after 15 seconds, and at most 8 wait for the same place and the same folder directly in it (`node/slowdisk`). The next one is refused immediately.
+A network drive whose server is gone blocks every program that touches it. So a question touches only the place that it names, ends after 15 seconds, and at most 8 wait for the same place and the same folder directly in it (`node/slowdisk`). The next one is refused immediately. Two kinds of questions wait for longer on something else than the disk, so they have places of their own and take none away. The files that another computer brings wait for the network, and each of its jobs has its own place. Small pictures wait for each other. So a folder with many photos that somebody just opened does not turn a copy away.
 
 A folder can hold a drive or a link to one. Each folder and each link in a list has 1 second of its own. Then the folder is shown without its time, and the link without saying where it leads. After 2 slow links to the same disk, the others are not asked. The free space of a disk has 2 seconds, then it is left out.
