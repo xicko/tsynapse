@@ -5908,6 +5908,26 @@
         ],
         "type": "object"
       },
+      "ExplorerAdmit": {
+        "additionalProperties": true,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ExplorerSpot"
+          }
+        },
+        "required": [
+          "senderId",
+          "key",
+          "to"
+        ],
+        "type": "object"
+      },
       "ExplorerAnswer": {
         "additionalProperties": true,
         "properties": {
@@ -5973,6 +5993,27 @@
         "required": [
           "name",
           "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerDoor": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "format": "ip",
+            "type": "string"
+          },
+          "guest": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "guest",
+          "senderId",
+          "address"
         ],
         "type": "object"
       },
@@ -6072,6 +6113,38 @@
         ],
         "type": "object"
       },
+      "ExplorerGuest": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "folder"
+        ],
+        "type": "object"
+      },
+      "ExplorerHost": {
+        "additionalProperties": true,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "guest": {
+            "$ref": "#/components/schemas/ExplorerGuest"
+          }
+        },
+        "required": [
+          "deviceId",
+          "guest"
+        ],
+        "type": "object"
+      },
       "ExplorerJob": {
         "additionalProperties": true,
         "properties": {
@@ -6103,6 +6176,9 @@
           },
           "id": {
             "type": "string"
+          },
+          "isAway": {
+            "type": "boolean"
           },
           "itemCount": {
             "format": "int64",
@@ -6141,6 +6217,9 @@
             "type": "string"
           },
           "state": {
+            "type": "string"
+          },
+          "toDeviceId": {
             "type": "string"
           }
         },
@@ -6225,6 +6304,42 @@
         ],
         "type": "object"
       },
+      "ExplorerMeet": {
+        "additionalProperties": true,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "guest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "guest"
+        ],
+        "type": "object"
+      },
+      "ExplorerMet": {
+        "additionalProperties": true,
+        "properties": {
+          "computerUrl": {
+            "type": "string"
+          },
+          "receiverKey": {
+            "type": "string"
+          },
+          "senderKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "computerUrl",
+          "senderKey",
+          "receiverKey"
+        ],
+        "type": "object"
+      },
       "ExplorerNamed": {
         "additionalProperties": true,
         "properties": {
@@ -6279,6 +6394,29 @@
         "required": [
           "key",
           "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerOpenDoor": {
+        "additionalProperties": true,
+        "properties": {
+          "port": {
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "receiverKey": {
+            "type": "string"
+          },
+          "senderKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "port",
+          "senderKey",
+          "receiverKey"
         ],
         "type": "object"
       },
@@ -6467,6 +6605,83 @@
         ],
         "type": "object"
       },
+      "ExplorerRelay": {
+        "additionalProperties": true,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "length": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deviceId",
+          "length"
+        ],
+        "type": "object"
+      },
+      "ExplorerSeen": {
+        "additionalProperties": true,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mode": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ExplorerSending": {
+        "additionalProperties": true,
+        "properties": {
+          "allIn": {
+            "$ref": "#/components/schemas/ExplorerWholeFolder"
+          },
+          "host": {
+            "$ref": "#/components/schemas/ExplorerHost"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExplorerSpot"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ExplorerSpot"
+          },
+          "whenThere": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "key",
+          "kind"
+        ],
+        "type": "object"
+      },
       "ExplorerServer": {
         "additionalProperties": true,
         "properties": {
@@ -6538,6 +6753,22 @@
         ],
         "type": "object"
       },
+      "ExplorerThere": {
+        "additionalProperties": true,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "visit": {
+            "$ref": "#/components/schemas/ExplorerVisit"
+          }
+        },
+        "required": [
+          "deviceId",
+          "visit"
+        ],
+        "type": "object"
+      },
       "ExplorerThumbnail": {
         "additionalProperties": true,
         "properties": {
@@ -6551,6 +6782,75 @@
         },
         "required": [
           "jpeg"
+        ],
+        "type": "object"
+      },
+      "ExplorerTicket": {
+        "additionalProperties": true,
+        "properties": {
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket"
+        ],
+        "type": "object"
+      },
+      "ExplorerVisit": {
+        "additionalProperties": true,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "do": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "guest": {
+            "type": "string"
+          },
+          "isEnd": {
+            "type": "boolean"
+          },
+          "isLasting": {
+            "type": "boolean"
+          },
+          "length": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mode": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offset": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "replaces": {
+            "type": "boolean"
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "guest",
+          "do"
         ],
         "type": "object"
       },
@@ -13214,6 +13514,32 @@
         }
       }
     },
+    "/explorer.admit": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerAdmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerGuest"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/explorer.answer": {
       "post": {
         "requestBody": {
@@ -13258,6 +13584,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerServerCheck"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.door": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerDoor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerOpenDoor"
                 }
               }
             },
@@ -13474,6 +13826,32 @@
         }
       }
     },
+    "/explorer.meet": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerMeet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerMet"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/explorer.open": {
       "post": {
         "requestBody": {
@@ -13552,6 +13930,32 @@
         }
       }
     },
+    "/explorer.relay": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerRelay"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerTicket"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/explorer.rename": {
       "post": {
         "requestBody": {
@@ -13570,6 +13974,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerEntry"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.send": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerSending"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJob"
                 }
               }
             },
@@ -13630,6 +14060,32 @@
         }
       }
     },
+    "/explorer.there": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerThere"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerSeen"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/explorer.thumbnail": {
       "post": {
         "requestBody": {
@@ -13674,6 +14130,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerJob"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.visit": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerVisit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerSeen"
                 }
               }
             },
@@ -15180,6 +15662,10 @@
                   "dismissed",
                   "do",
                   "done",
+                  "dress",
+                  "drop",
+                  "elsewhere",
+                  "ended",
                   "explorer",
                   "explorer.bad_name",
                   "explorer.busy",
@@ -15229,6 +15715,7 @@
                   "invalid",
                   "laptop",
                   "large",
+                  "leave",
                   "leave_for_owner",
                   "limited",
                   "list_computers",
@@ -15241,9 +15728,11 @@
                   "logged_out",
                   "login",
                   "login_waits",
+                  "look",
                   "look_at_phone",
                   "magic-packet",
                   "main_folder",
+                  "make",
                   "manager",
                   "may-wake",
                   "memory",
@@ -15306,6 +15795,7 @@
                   "program",
                   "prompt",
                   "propose_rule",
+                  "put",
                   "question",
                   "queue",
                   "reached",
@@ -15335,6 +15825,7 @@
                   "send_file",
                   "server",
                   "settings",
+                  "settle",
                   "several",
                   "shortened",
                   "show_page",

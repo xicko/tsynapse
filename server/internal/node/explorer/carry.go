@@ -59,6 +59,9 @@ func (w *worker) carry() {
 }
 
 func (w *worker) openTarget() (shelf, error) {
+	if w.job.Host != nil {
+		return w.openElsewhere(*w.job.Host)
+	}
 	if isServer(w.job.To.PlaceID) {
 		return w.openFarTarget(*w.job.To)
 	}

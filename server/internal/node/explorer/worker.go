@@ -18,6 +18,7 @@ type worker struct {
 	computer
 
 	book     *book
+	wayTo    func(host nodelink.ExplorerHost) *way
 	ctx      context.Context
 	jobs     *jobs
 	job      *job

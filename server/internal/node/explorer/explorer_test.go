@@ -64,6 +64,17 @@ func (b *bench) reopen() {
 		b.executor.book.close()
 	}
 	b.executor.book = known
+	visiting, err := openGuests(b.state, b.executor.logger)
+	if err != nil {
+		b.Fatal(err)
+	}
+	if b.executor.guests != nil {
+		b.executor.guests.close()
+	}
+	b.executor.guests = visiting
+	if b.executor.doorway == nil {
+		b.executor.doorway = b.executor.newDoorway(nil)
+	}
 }
 
 func (b *bench) write(paths ...string) {

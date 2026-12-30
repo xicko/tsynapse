@@ -126,11 +126,18 @@ func (w *worker) removeSource(one load, known step, details fs.FileInfo) error {
 }
 
 func (w *worker) cleanUp(folder shelf, part string) error {
-	if far, isFar := folder.(farShelf); isFar && w.ctx.Err() != nil {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(w.ctx), cleaningPatience)
-		defer cancel()
+	if w.ctx.Err() == nil {
+		return removed(folder, part)
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(w.ctx), cleaningPatience)
+	defer cancel()
+	switch far := folder.(type) {
+	case farShelf:
 		far.ctx = ctx
-		return removed(far, part)
+		folder = far
+	case elsewhere:
+		far.ctx, far.isLast = ctx, true
+		folder = far
 	}
 	return removed(folder, part)
 }

@@ -45,6 +45,7 @@ type record struct {
 	StartedAt    time.Time                  `json:"startedAt"`
 	EndedAt      *time.Time                 `json:"endedAt,omitempty"`
 	To           *nodelink.ExplorerSpot     `json:"to,omitempty"`
+	Host         *nodelink.ExplorerHost     `json:"host,omitempty"`
 	Name         string                     `json:"name,omitempty"`
 	WhenThere    string                     `json:"whenThere,omitempty"`
 	Part         string                     `json:"part,omitempty"`
@@ -56,7 +57,12 @@ type record struct {
 }
 
 func (j *job) told() nodelink.ExplorerJob {
+	toDeviceID := ""
+	if j.Host != nil {
+		toDeviceID = j.Host.DeviceID
+	}
 	return nodelink.ExplorerJob{
+		ToDeviceID: toDeviceID, IsAway: j.isAway,
 		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
 		Current: j.current, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo && j.isOver, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
 	}

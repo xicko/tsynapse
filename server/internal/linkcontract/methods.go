@@ -80,6 +80,14 @@ var methods = map[string]method{
 	nodelink.MethodExplorerExpect:     call(nodelink.ExplorerExpected{}, nothing{}),
 	nodelink.MethodExplorerJobChanged: call(nodelink.ExplorerJobID{}, nothing{}),
 
+	nodelink.MethodExplorerAdmit: call(nodelink.ExplorerAdmit{}, nodelink.ExplorerGuest{}),
+	nodelink.MethodExplorerVisit: call(nodelink.ExplorerVisit{}, nodelink.ExplorerSeen{}),
+	nodelink.MethodExplorerDoor:  call(nodelink.ExplorerDoor{}, nodelink.ExplorerOpenDoor{}),
+	nodelink.MethodExplorerSend:  call(nodelink.ExplorerSending{}, nodelink.ExplorerJob{}),
+	nodelink.MethodExplorerThere: call(nodelink.ExplorerThere{}, nodelink.ExplorerSeen{}),
+	nodelink.MethodExplorerMeet:  call(nodelink.ExplorerMeet{}, nodelink.ExplorerMet{}),
+	nodelink.MethodExplorerRelay: call(nodelink.ExplorerRelay{}, nodelink.ExplorerTicket{}),
+
 	nodelink.MethodExplorerCheckServer:  call(nodelink.ExplorerServer{}, nodelink.ExplorerServerCheck{}),
 	nodelink.MethodExplorerKeepServer:   call(nodelink.ExplorerServer{}, nodelink.ExplorerPlace{}),
 	nodelink.MethodExplorerForgetServer: call(nodelink.ExplorerPlaceID{}, nothing{}),

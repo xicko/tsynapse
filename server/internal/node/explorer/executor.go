@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -24,6 +25,10 @@ type Executor struct {
 	jobs     *jobs
 	book     *book
 	inbox    Inbox
+	guests   *guests
+	doorway  *doorway
+	reach    func(address, deviceID string) (post, error)
+	hub      atomic.Pointer[node.Caller]
 	isOn     atomic.Bool
 }
 
@@ -52,12 +57,19 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return err
 	}
-	e.jobs, e.book = work, known
-	e.computer, e.sender = here, newSender(hub.Do, e.logger)
+	visiting, err := openGuests(e.settings.StateDir, e.logger)
+	if err != nil {
+		return err
+	}
+	e.jobs, e.book, e.guests = work, known, visiting
+	e.computer, e.sender, e.reach = here, newSender(hub.Do, e.logger), e.reachComputer
+	e.doorway = e.newDoorway(node.NewTailnet(e.settings))
 	return nil
 }
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
+	e.hub.Store(&hub)
+	defer e.hub.CompareAndSwap(&hub, nil)
 	return e.jobs.tell(ctx, hub)
 }
 
@@ -66,6 +78,9 @@ func (e *Executor) Watch(ctx context.Context) {
 	if e.inbox != nil {
 		e.inbox.Resume()
 	}
+	var tidying sync.WaitGroup
+	defer tidying.Wait()
+	tidying.Go(func() { e.keepGuests(ctx) })
 	e.jobs.run(ctx, e.work)
 }
 
@@ -73,12 +88,21 @@ func (e *Executor) TurnOff() {
 	e.isOn.Store(false)
 	e.book.pool.DropAll()
 	e.jobs.stopAll()
+	e.doorway.close()
+	e.sendGuestsAway()
 }
 
 func (e *Executor) Close() {
 	e.lists.clear()
 	if e.sender != nil {
 		e.sender.close()
+	}
+	if e.doorway != nil {
+		e.doorway.close()
+		e.doorway.running.Wait()
+	}
+	if e.guests != nil {
+		e.guests.close()
 	}
 	if e.jobs != nil {
 		e.jobs.store.close()
@@ -93,14 +117,16 @@ func (e *Executor) Busy() string {
 }
 
 func (e *Executor) Work(node.Asker) []node.Work {
-	if e.jobs != nil && e.jobs.isBusy() {
+	if e.jobs != nil && e.jobs.isBusy() || e.takesFiles() {
 		return []node.Work{{What: changesFiles + ". It continues afterwards"}}
 	}
 	return nil
 }
 
+func (e *Executor) takesFiles() bool { return e.guests != nil && e.guests.isBusy() }
+
 func (e *Executor) Holds() string {
-	if e.jobs != nil && e.jobs.isBusy() {
+	if e.jobs != nil && e.jobs.isBusy() || e.takesFiles() {
 		return changesFiles
 	}
 	if e.sender != nil && e.sender.isBusy() {
@@ -142,7 +168,11 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			}
 			return through(ctx, asked.ExplorerSpot, diskPatience, func() (nodelink.ExplorerEntry, error) { return e.computer.rename(ctx, asked) })
 		}),
-		nodelink.MethodExplorerStart: answering(func(ctx context.Context, asked nodelink.ExplorerNewJob) (any, error) { return e.start(ctx, asked) }),
+		nodelink.MethodExplorerStart: answering(func(ctx context.Context, asked nodelink.ExplorerNewJob) (any, error) { return e.start(ctx, asked, nil) }),
+		nodelink.MethodExplorerSend:  answering(e.sendAcross),
+		nodelink.MethodExplorerAdmit: answering(e.admit),
+		nodelink.MethodExplorerVisit: answering(e.visitFromHub),
+		nodelink.MethodExplorerDoor:  answering(e.openDoor),
 		nodelink.MethodExplorerJobs: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
 			return e.jobs.list(), nil
 		},

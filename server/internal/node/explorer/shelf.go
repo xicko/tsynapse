@@ -38,6 +38,12 @@ type onDisk struct {
 	ours   fs.FileInfo
 }
 
+func (c computer) openDisk(path string) (onDisk, error) {
+	folder, err := freename.Open(path)
+	ours, _ := os.Stat(c.own)
+	return onDisk{Folder: folder, closed: c.guarded(), ours: ours}, err
+}
+
 func (w *worker) openDisk(path string) (onDisk, error) {
 	folder, err := freename.Open(path)
 	return onDisk{Folder: folder, closed: w.closed, ours: w.ours}, err

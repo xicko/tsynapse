@@ -216,6 +216,8 @@ type ExplorerJob struct {
 	ID           string            `json:"id"`
 	Kind         string            `json:"kind"`
 	State        string            `json:"state"`
+	ToDeviceID   string            `json:"toDeviceId,omitempty"`
+	IsAway       bool              `json:"isAway,omitempty"`
 	Names        []string          `json:"names"`
 	ItemCount    int               `json:"itemCount"`
 	DoneFiles    int64             `json:"doneFiles"`

@@ -50,6 +50,7 @@ type job struct {
 	question *nodelink.ExplorerQuestion
 	reply    chan nodelink.ExplorerAnswer
 	savedAt  time.Time
+	isAway   bool
 	isActive bool
 	isOver   bool
 	cancel   context.CancelFunc
@@ -79,7 +80,7 @@ func openJobs(folder string, logger *slog.Logger) (*jobs, error) {
 	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), all: known, changed: map[string]struct{}{}}, nil
 }
 
-func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen) (nodelink.ExplorerJob, error) {
+func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen, host *nodelink.ExplorerHost) (nodelink.ExplorerJob, error) {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	waiting := 0
@@ -94,8 +95,15 @@ func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen) (nodelink.Exp
 	if waiting >= mostWaiting {
 		return nodelink.ExplorerJob{}, errTooMuchWork
 	}
+	id := rand.Text()
+	if host != nil {
+		id = host.Guest.ID
+	}
+	if j.all[id] != nil {
+		return nodelink.ExplorerJob{}, errInvalid
+	}
 	made := &job{
-		record: record{ID: rand.Text(), Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(items), ItemCount: len(items), To: wanted.To, Name: wanted.Name, WhenThere: wanted.WhenThere, StartedAt: time.Now().UTC()},
+		record: record{ID: id, Host: host, Key: wanted.Key, Kind: wanted.Kind, State: jobWaiting, Names: firstNames(items), ItemCount: len(items), To: wanted.To, Name: wanted.Name, WhenThere: wanted.WhenThere, StartedAt: time.Now().UTC()},
 		items:  items,
 	}
 	if err := j.store.keep(made); err != nil && (made.Kind != jobDelete || !isFull(err)) {
@@ -198,7 +206,7 @@ func (j *jobs) end(one *job, state string) {
 		return
 	}
 	now := time.Now().UTC()
-	one.State, one.EndedAt, one.current, one.question, one.reply, one.isOver = state, &now, "", nil, nil, true
+	one.State, one.EndedAt, one.current, one.question, one.reply, one.isAway, one.isOver = state, &now, "", nil, nil, false, true
 	if one.cancel != nil {
 		one.cancel()
 	}
@@ -218,11 +226,13 @@ func (j *jobs) note(one *job) {
 	poke.Send(j.news)
 }
 
+func (j *job) rests() bool { return j.question != nil || j.isAway }
+
 func (j *jobs) isBusy() bool {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
 	for _, one := range j.all {
-		if !one.isOver && one.question == nil {
+		if !one.isOver && !one.rests() {
 			return true
 		}
 	}
@@ -257,7 +267,7 @@ func (j *jobs) next(ctx context.Context) *worker {
 	active := 0
 	var first *job
 	for _, one := range j.all {
-		if one.isActive && one.question == nil {
+		if one.isActive && !one.rests() {
 			active++
 		}
 		if j.mayBegin(one) && (first == nil || one.StartedAt.Before(first.StartedAt)) {

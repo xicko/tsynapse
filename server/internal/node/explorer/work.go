@@ -11,7 +11,15 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (nodelink.ExplorerJob, error) {
+func (e *Executor) sendAcross(ctx context.Context, asked nodelink.ExplorerSending) (any, error) {
+	if asked.Kind != jobCopy && asked.Kind != jobMove || asked.To == nil || asked.Host.DeviceID == "" || !guestID.MatchString(asked.Host.Guest.ID) {
+		return nil, errInvalid
+	}
+	asked.To = &nodelink.ExplorerSpot{PlaceID: computerPrefix + asked.Host.DeviceID, Path: asked.To.Path}
+	return e.start(ctx, asked.ExplorerNewJob, &asked.Host)
+}
+
+func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob, host *nodelink.ExplorerHost) (nodelink.ExplorerJob, error) {
 	if known, isKnown := e.jobs.known(asked.Key); isKnown && asked.Key != "" {
 		return known, nil
 	}
@@ -49,7 +57,7 @@ func (e *Executor) start(ctx context.Context, asked nodelink.ExplorerNewJob) (no
 	if err != nil {
 		return nodelink.ExplorerJob{}, err
 	}
-	return e.jobs.add(asked, items)
+	return e.jobs.add(asked, items, host)
 }
 
 func mayPack(asked nodelink.ExplorerNewJob) error {
@@ -118,6 +126,8 @@ func withoutInner(items []nodelink.ExplorerSpot) []nodelink.ExplorerSpot {
 
 func (e *Executor) work(w *worker) {
 	w.begin(e.computer, e.book)
+	w.wayTo = e.wayTo
+	defer w.sayGoodbye()
 	switch {
 	case w.job.Undoes != "":
 		w.undo()

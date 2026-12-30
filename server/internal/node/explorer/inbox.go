@@ -118,6 +118,6 @@ func (e *Executor) Carry(ctx context.Context, came []files.Came, to nodelink.Exp
 	for index, one := range came {
 		items[index].As = one.As
 	}
-	_, err = e.jobs.add(nodelink.ExplorerNewJob{Key: rand.Text(), Kind: jobMove, To: &to, WhenThere: thereBoth}, items)
+	_, err = e.jobs.add(nodelink.ExplorerNewJob{Key: rand.Text(), Kind: jobMove, To: &to, WhenThere: thereBoth}, items, nil)
 	return err
 }
