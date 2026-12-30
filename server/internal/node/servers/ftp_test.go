@@ -6,11 +6,14 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"net/textproto"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/jlaffaye/ftp"
 
 	"github.com/xicko/tsynapse/server/internal/node/servers/serverstest"
 	"github.com/xicko/tsynapse/server/internal/until"
@@ -206,6 +209,47 @@ func TestAFileThatIsGoneIsToldSoByAnFTPServer(t *testing.T) {
 	for _, want := range []error{nil, fs.ErrNotExist} {
 		if err := session.Remove("/a.txt", false); !errors.Is(err, want) {
 			t.Errorf("removing the file is %v, want %v", err, want)
+		}
+	}
+}
+
+func TestALostDataConnectionIsACut(t *testing.T) {
+	t.Parallel()
+	for _, isEncrypted := range []bool{false, true} {
+		folder := t.TempDir()
+		fill(t, folder, map[string]string{"a.txt": "a", ".hidden": ""})
+		shown := serverstest.ServeFTP(t, folder, isEncrypted, false)
+		session := enterFTP(t, ftpAt(shown))
+		shown.LoseDataAfter(0)
+		if found, err := session.List(t.Context(), "/"); err != nil || len(found) != 2 {
+			t.Errorf("the folder has %d entries, %v", len(found), err)
+		}
+		shown.LoseDataAfter(0)
+		if err := session.Write("/b.txt", Upload{Content: strings.NewReader("b"), Size: 1}); !errors.Is(err, ErrUnreachable) {
+			t.Errorf("a file that is sent is %v", err)
+		}
+		file, err := session.Open("/a.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		shown.LoseDataAfter(0)
+		if _, err := file.Part(0, 1); !errors.Is(err, ErrUnreachable) {
+			t.Errorf("a file that is read is %v", err)
+		}
+		for kept := range int64(2) {
+			shown.LoseDataAfter(kept)
+			if _, err := Connect(t.Context(), ftpAt(shown)); !errors.Is(err, ErrUnreachable) {
+				t.Errorf("a server that loses list %d at the beginning is %v", kept, err)
+			}
+		}
+	}
+}
+
+func TestATransferThatTheServerBreaksOffIsACut(t *testing.T) {
+	t.Parallel()
+	for code, want := range map[int]error{ftp.StatusCanNotOpenDataConnection: ErrUnreachable, ftp.StatusTransfertAborted: ErrUnreachable, ftp.StatusFileUnavailable: fs.ErrNotExist, ftp.StatusExceededStorage: ErrFull} {
+		if err := ftpProblem(&textproto.Error{Code: code}); !errors.Is(err, want) {
+			t.Errorf("%d is %v, want %v", code, err, want)
 		}
 	}
 }

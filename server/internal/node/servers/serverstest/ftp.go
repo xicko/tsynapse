@@ -27,6 +27,7 @@ type FTP struct {
 	keys      *tls.Config
 	passwords atomic.Int64
 	clients   atomic.Int64
+	untilLost atomic.Int64
 }
 
 func (f *FTP) Passwords() int64 { return f.passwords.Load() }

@@ -94,18 +94,20 @@ func (f *ftpSession) enter() error {
 	if err := control.ChangeDir(f.root); err != nil {
 		return ftpProblem(err)
 	}
-	f.compareLists()
-	return nil
+	return f.compareLists()
 }
 
-func (f *ftpSession) compareLists() {
+func (f *ftpSession) compareLists() error {
 	other, err := f.wires.connect(false)
 	if err != nil {
-		return
+		return asCut(f.control.NoOp())
 	}
 	if err := other.ChangeDir(f.root); err == nil {
-		whole, _ := f.control.List("")
-		short, _ := other.List("")
+		whole, problem := f.control.List("")
+		short, otherProblem := other.List("")
+		if err := errors.Join(asCut(problem), asCut(otherProblem)); err != nil {
+			return errors.Join(err, other.Quit())
+		}
 		if slices.ContainsFunc(short, func(one *ftp.Entry) bool {
 			return !slices.ContainsFunc(whole, func(same *ftp.Entry) bool { return same.Name == one.Name })
 		}) {
@@ -113,14 +115,24 @@ func (f *ftpSession) compareLists() {
 		}
 	}
 	_ = other.Quit()
+	return nil
 }
+
+func asCut(err error) error {
+	if errors.Is(ftpProblem(err), ErrUnreachable) {
+		return ErrUnreachable
+	}
+	return nil
+}
+
+var breaksOff = []int{ftp.StatusNotAvailable, ftp.StatusCanNotOpenDataConnection, ftp.StatusTransfertAborted}
 
 func ftpProblem(err error) error {
 	told, isTold := errors.AsType[*textproto.Error](err)
 	switch {
 	case err == nil:
 		return nil
-	case isTold && told.Code == ftp.StatusNotAvailable, isBroken(err):
+	case isTold && slices.Contains(breaksOff, told.Code), isBroken(err):
 		return ErrUnreachable
 	case isTold && told.Code == ftp.StatusFileUnavailable:
 		return fs.ErrNotExist

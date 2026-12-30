@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/servers"
+	"github.com/xicko/tsynapse/server/internal/node/servers/serverstest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -164,5 +165,35 @@ func TestAFolderIsNotOpenBecauseNobodyAnswers(t *testing.T) {
 	far = remote{Session: deaf{hears: settingsOfOurs[0]}}
 	if err := far.refuseOwn("/home/ada"); !errors.Is(err, errOwnFolder) {
 		t.Errorf("a folder with the settings: %v", err)
+	}
+}
+
+func TestALostDataConnectionIsWaitedFor(t *testing.T) {
+	t.Parallel()
+	const dataConnections = 12
+	for name, one := range map[string]struct{ from, into string }{"there": {"mine", "far"}, "here": {"far", "mine"}} {
+		for kept := range int64(dataConnections) {
+			t.Run(fmt.Sprint(name, " ", kept), func(t *testing.T) {
+				t.Parallel()
+				b := newBench(t)
+				b.piece, b.pauses = testPiece, forLong
+				b.write("far/", "mine/", one.from+"/box/deep/b.txt")
+				content := noise(22, shortFile)
+				b.put(one.from+"/box/long", content)
+				shown := serverstest.ServeFTP(t, b.home+"/far", kept%2 == 0, false)
+				place := b.keep(b.other(servers.FTP, shown.Host, shown.Port, "", shown.Fingerprint)).ID
+				b.works()
+				item, target := home("mine/box"), to(place, "")
+				if one.from == "far" {
+					item, target = far(place, "box")[0], to("home", "mine")
+				}
+				shown.LoseDataAfter(kept)
+				b.wantDone(name, b.ended(b.begins(jobMove, target, item)), 2)
+				b.wantSame(name, one.into+"/box/long", content)
+				if tree := b.tree(); strings.Contains(tree, partStart) || strings.Contains(tree, one.from+"/box") {
+					t.Errorf("there is %q", tree)
+				}
+			})
+		}
 	}
 }
