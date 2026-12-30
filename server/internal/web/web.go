@@ -22,8 +22,8 @@ const (
 
 var foldersNamedByContent = []string{"_expo/static/", "assets/"}
 
-func Handler(root fs.FS) http.Handler {
-	files := newLibrary(root)
+func Handler(root, before fs.FS) http.Handler {
+	files, earlier := newLibrary(root), newVersionBefore(before)
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		header := response.Header()
 		header.Set("X-Content-Type-Options", "nosniff")
@@ -36,12 +36,14 @@ func Handler(root fs.FS) http.Handler {
 		}
 		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
 		namedByContent := slices.ContainsFunc(foldersNamedByContent, func(folder string) bool { return strings.HasPrefix(name, folder) })
-		cache := askAgain
+		source, cache := files, askAgain
 		switch {
 		case name != "" && exists(root, name):
 			if namedByContent {
 				cache = keepForAge
 			}
+		case namedByContent && earlier.has(name):
+			source, cache = earlier.files, keepForAge
 		case namedByContent:
 			httperror.WriteFor(response, request, http.StatusNotFound, "this version of the app has no such file")
 			return
@@ -49,8 +51,15 @@ func Handler(root fs.FS) http.Handler {
 			name += ".html"
 		default:
 			name = entryPage
+			if tag, begins := earlier.begins(request); begins {
+				header.Set("Cache-Control", askAgain)
+				header.Set("ETag", tag)
+				header.Set("Vary", "Accept-Encoding")
+				response.WriteHeader(http.StatusNotModified)
+				return
+			}
 		}
-		if err := files.serve(deadline.NewResponse(response, patience), request, name, cache); err != nil {
+		if err := source.serve(deadline.NewResponse(response, patience), request, name, cache); err != nil {
 			httperror.WriteFor(response, request, http.StatusInternalServerError, "the file could not be read")
 		}
 	})

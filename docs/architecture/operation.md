@@ -17,6 +17,7 @@ How the hub is installed, updated, backed up and monitored. [setup.md](../setup.
 - **A new Android app goes to one phone first** (`internal/apptrials`): a test phone if there is one, and last the one that the owner carries. The others get it when it ran there without an error for 5 minutes on the screen, or for 12 hours. Two errors stop the rollout with a message, and the others keep their version. A phone that installs the new app and stays silent counts as failed, too, because an app that cannot start cannot report it.
 - **Ways around the wait:** a phone whose own app keeps failing always installs the newest version. A press on the phone or "Give it to all now" on the page of the hub ends the wait. With only one phone there is no rollout.
 - **An open page** downloads the files of the new version in the background and stays usable. Then it reloads, or offers this if unsaved input would be lost or a file could not be downloaded.
+- **A page that is opened after an update starts with the version before,** which the browser still has, so it does not wait for the new files on a slow line. Then it changes like an open page. For this, each hub keeps its own page and the one of the version before in `.pages` of `TSYN_FILES_DIR` (`internal/web/keep.go`). It answers the first request that names the old start page with `304`, once for each device until the hub starts again, and still has the scripts of that version. A second visit, a reload and a browser without the old page get the new version, so a fault in the old page never lasts. After `hub.sh back` nothing newer is used.
 
 ## Backups
 
@@ -42,6 +43,7 @@ The hub has to run on a small server for years, so nothing in the database grows
 | Kind | Kept |
 | --- | --- |
 | Previews of files | with the file, on the disk, about 16 KB each |
+| The page of the hub, and the one of the version before | until the next update, on the disk, about 8 MB each |
 | Output of agents | 90 days or the time in the settings. The session itself stays for a year, or without a limit if its output has none or the session is pinned |
 | Messages of the chat | until somebody deletes them. Between two devices also until both have been out of the tailnet for 90 days |
 | Notifications | 30 days, or `TSYN_NOTIFICATION_RETENTION` |

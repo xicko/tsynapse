@@ -53,7 +53,7 @@ func builtFiles() fstest.MapFS {
 }
 
 func TestSendsWhatTheBuildHasPacked(t *testing.T) {
-	handler := Handler(builtFiles())
+	handler := Handler(builtFiles(), nil)
 	for name, request := range map[string]struct {
 		path, accepts, coding, want, contentType string
 	}{
@@ -81,7 +81,7 @@ func TestSendsWhatTheBuildHasPacked(t *testing.T) {
 }
 
 func TestABrokenOffFileGoesOnWhereItStopped(t *testing.T) {
-	handler := Handler(builtFiles())
+	handler := Handler(builtFiles(), nil)
 	first := get(t, handler, "/"+script, map[string]string{"Accept-Encoding": "gzip"})
 	rest := get(t, handler, "/"+script, map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=7-", "If-Range": first.Header.Get("ETag")})
 	if content := textOf(t, rest); rest.StatusCode != http.StatusPartialContent || content != "in gzip" || rest.Header.Get("Content-Encoding") != "gzip" || rest.Header.Get("Content-Length") != "7" {
@@ -121,7 +121,7 @@ func (f *failingFS) Open(name string) (fs.File, error) {
 
 func TestAFileIsReadOnceForItsHashUntilItChanges(t *testing.T) {
 	root := &countedFS{MapFS: fstest.MapFS{script: {Data: []byte("one")}}}
-	handler := Handler(root)
+	handler := Handler(root, nil)
 	var readers sync.WaitGroup
 	for range 20 {
 		readers.Go(func() { get(t, handler, "/"+script, nil) })
@@ -139,7 +139,7 @@ func TestAFileIsReadOnceForItsHashUntilItChanges(t *testing.T) {
 
 func TestAFileThatCouldNotBeReadIsTriedAgain(t *testing.T) {
 	root := &failingFS{MapFS: fstest.MapFS{"index.html": {Data: []byte("home")}}}
-	handler := Handler(root)
+	handler := Handler(root, nil)
 	root.failing.Store(true)
 	if failed := get(t, handler, "/", nil); failed.StatusCode != http.StatusInternalServerError || failed.Header.Get("Cache-Control") != "no-store" {
 		t.Errorf("a file that cannot be read gives %d %v", failed.StatusCode, failed.Header)
@@ -153,7 +153,7 @@ func TestAFileThatCouldNotBeReadIsTriedAgain(t *testing.T) {
 func TestAnOlderVersionReplacesANewerOneInABrowser(t *testing.T) {
 	for name, asked := range map[string]map[string]string{"plain": {}, "packed": {"Accept-Encoding": "gzip"}} {
 		release := func(text string, built time.Time) http.Handler {
-			return Handler(fstest.MapFS{"index.html": {Data: []byte(text), ModTime: built}, "index.html.gz": {Data: []byte(text), ModTime: built}})
+			return Handler(fstest.MapFS{"index.html": {Data: []byte(text), ModTime: built}, "index.html.gz": {Data: []byte(text), ModTime: built}}, nil)
 		}
 		newer, older := release("two", time.Unix(2000, 0)), release("one", time.Unix(1000, 0))
 		kept := get(t, newer, "/", asked).Header
@@ -171,7 +171,7 @@ func TestAnOlderVersionReplacesANewerOneInABrowser(t *testing.T) {
 }
 
 func TestAMissingFileIsNotStored(t *testing.T) {
-	handler := Handler(fstest.MapFS{"index.html": {Data: []byte("home")}, "assets/font.ttf": {Data: []byte("font")}})
+	handler := Handler(fstest.MapFS{"index.html": {Data: []byte("home")}, "assets/font.ttf": {Data: []byte("font")}}, nil)
 	for _, path := range []string{"/" + script, "/assets/gone.ttf"} {
 		missing := get(t, handler, path, nil)
 		if missing.StatusCode != http.StatusNotFound || missing.Header.Get("Cache-Control") != "no-store" {

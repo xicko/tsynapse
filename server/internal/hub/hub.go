@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -75,7 +76,8 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 		Enter:          h.devices.Enter,
 	}
 	if h.config.WebDir != "" {
-		options.Web = web.Handler(os.DirFS(h.config.WebDir))
+		page := os.DirFS(h.config.WebDir)
+		options.Web = web.Handler(page, h.pageBefore(page))
 	}
 	if h.config.Environment == config.Development {
 		me := identity.Caller{Login: "dev@localhost", DisplayName: "Developer", DeviceID: "nDEVELOPER", DeviceName: "localhost"}
@@ -96,6 +98,18 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 	}
 	handler, api := httpx.NewRouter(options)
 	return handler, api, nil
+}
+
+func (h *Hub) pageBefore(page fs.FS) fs.FS {
+	own := web.Release{Name: version.Current(), BuiltAt: version.BuiltAt()}
+	if own.BuiltAt == 0 || h.config.FilesDir == "" {
+		return nil
+	}
+	before, err := web.Keep(h.config.FilesDir, own, page)
+	if err != nil {
+		h.logger.Warn("the first page after an update may open slowly", "error", err)
+	}
+	return before
 }
 
 func (h *Hub) Run(ctx context.Context) error {

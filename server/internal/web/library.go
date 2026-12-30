@@ -1,9 +1,9 @@
 package web
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"io"
 	"io/fs"
 	"net/http"
@@ -62,9 +62,9 @@ func (l *library) serve(response http.ResponseWriter, request *http.Request, nam
 		return err
 	}
 	defer func() { _ = file.Close() }()
-	content, seeks := file.(io.ReadSeeker)
-	if !seeks {
-		return errors.New("the file cannot be read in parts")
+	content, err := inParts(file)
+	if err != nil {
+		return err
 	}
 	header := response.Header()
 	header.Set("Cache-Control", cache)
@@ -79,6 +79,14 @@ func (l *library) serve(response http.ResponseWriter, request *http.Request, nam
 	}
 	http.ServeContent(response, request, name, time.Time{}, content)
 	return nil
+}
+
+func inParts(file fs.File) (io.ReadSeeker, error) {
+	if content, seeks := file.(io.ReadSeeker); seeks {
+		return content, nil
+	}
+	content, err := io.ReadAll(file)
+	return bytes.NewReader(content), err
 }
 
 func (l *library) choose(request *http.Request, name string) (chosen, coding string) {

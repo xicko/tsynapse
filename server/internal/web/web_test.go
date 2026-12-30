@@ -18,7 +18,7 @@ func TestHandler(t *testing.T) {
 		"index.html":              {Data: []byte("home")},
 		"settings.html":           {Data: []byte("settings")},
 		"_expo/static/js/main.js": {Data: []byte("script")},
-	})
+	}, nil)
 	cases := map[string]struct {
 		body  string
 		cache string
@@ -48,7 +48,7 @@ func TestHandlerRefusesToLeaveItsFolder(t *testing.T) {
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	request.URL.Path = "/../../etc/passwd"
 	recorder := httptest.NewRecorder()
-	Handler(fstest.MapFS{"index.html": {Data: []byte("home")}}).ServeHTTP(recorder, request)
+	Handler(fstest.MapFS{"index.html": {Data: []byte("home")}}, nil).ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
 	}
@@ -67,7 +67,7 @@ func (*visit) WriteHeader(int) {}
 func fetchThrough(t *testing.T, connection net.Conn, content []byte) {
 	t.Helper()
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/assets/large.bin", nil)
-	Handler(fstest.MapFS{"assets/large.bin": {Data: content}}).ServeHTTP(&visit{Conn: connection, head: http.Header{}}, request)
+	Handler(fstest.MapFS{"assets/large.bin": {Data: content}}, nil).ServeHTTP(&visit{Conn: connection, head: http.Header{}}, request)
 	_ = connection.Close()
 }
 

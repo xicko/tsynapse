@@ -27,7 +27,7 @@ It keeps the settings of the computer. The node of the desktop app changes only 
 
 After an update, macOS may ask again whether `tsyn` may open a folder such as Downloads or find devices on the local network, because it identifies a program by its hash.
 
-An open page of the web app reloads automatically. With unsaved text, an upload or an open terminal it asks first.
+An open page of the web app reloads automatically. With unsaved text, an upload or an open terminal it asks first. The first time you open the web app after an update, it starts with the old version and changes to the new one when its files are there.
 
 **The Android app updates automatically** when it was installed from the hub. It checks every hour and when the hub has another version, downloads over Wi-Fi, and installs when it has been in the background for 10 minutes without active work. With more than one phone, the update is staged: one phone installs the new version first. The others follow after it has run there for 5 minutes on the screen or for 12 hours. After the update, notifications, transfers and the connection resume without opening the app. **Settings > About** shows both versions, the state of the update, a switch and **Install now**, which also uses mobile data.
 
