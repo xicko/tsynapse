@@ -11,6 +11,14 @@ import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.transfers.Recipient
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+
+private const val CHANGED = "onChanged"
+private const val BETWEEN_CHANGES = 1_000L
 
 internal class ChoiceRecord : Record {
   @Field val computerId: String = ""
@@ -33,8 +41,17 @@ class CameraModule : Module() {
   private val photos: CameraPhotos
     get() = Services.of(context).cameraPhotos
 
+  private var watching: Job? = null
+
   override fun definition() = ModuleDefinition {
     Name("TsynapseCamera")
+
+    Events(CHANGED)
+
+    OnStartObserving { watch() }
+    OnStopObserving { stopWatching() }
+    OnDestroy { stopWatching() }
+    OnActivityEntersForeground { photos.phoneChanged() }
 
     AsyncFunction("read") Coroutine { -> photos.state() }
 
@@ -45,5 +62,23 @@ class CameraModule : Module() {
     AsyncFunction("choose") Coroutine { choice: ChoiceRecord -> photos.choose(choice.toChoice()) }
 
     AsyncFunction("turnOff") Coroutine { -> photos.turnOff() }
+  }
+
+  @Synchronized
+  private fun watch() {
+    if (watching?.isActive == true) return
+    val changes = merge(photos.changes, whatPhotosWaitFor(context))
+    watching = appContext.backgroundCoroutineScope.launch {
+      changes.conflate().collect {
+        sendEvent(CHANGED)
+        delay(BETWEEN_CHANGES)
+      }
+    }
+  }
+
+  @Synchronized
+  private fun stopWatching() {
+    watching?.cancel()
+    watching = null
   }
 }

@@ -139,7 +139,7 @@ declare class RootModule extends NativeModule {
   setUp: PhoneRoot['setUp'];
 }
 
-declare class CameraModule extends NativeModule {
+declare class CameraModule extends NativeModule<{ onChanged: () => void }> {
   read: CameraPhotos['read'];
   askForAccess: CameraPhotos['askForAccess'];
   choose: CameraPhotos['choose'];
@@ -349,6 +349,10 @@ export const tsynapseNative: TsynapseNative = {
   },
   camera: {
     read: () => camera.read(),
+    onChanged: (listener) => {
+      const subscription = camera.addListener('onChanged', listener);
+      return () => subscription.remove();
+    },
     askForAccess: () => camera.askForAccess(),
     choose: (choice) => camera.choose(choice),
     turnOff: () => camera.turnOff(),

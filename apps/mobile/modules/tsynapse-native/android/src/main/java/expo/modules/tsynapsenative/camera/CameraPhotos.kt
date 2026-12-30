@@ -7,6 +7,10 @@ import expo.modules.tsynapsenative.shelves.ShelfDelivery
 import expo.modules.tsynapsenative.shelves.ShelfOrder
 import expo.modules.tsynapsenative.transfers.Shelf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,6 +45,13 @@ internal class CameraPhotos(
   private val longestRound: Long = LONGEST_ROUND,
 ) {
   private val turn = Mutex()
+  private val news = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+  val changes: Flow<Unit> = news.onSubscription { emit(Unit) }
+
+  fun phoneChanged() {
+    news.tryEmit(Unit)
+  }
 
   fun start() {
     val plan = memory.plan
@@ -86,12 +97,18 @@ internal class CameraPhotos(
     val seen = seenNow()
     val waiting = waitingFor(plan)
     if (waiting == null) {
-      memory.note(plan, Obstacle(Reason.NO_ACCESS))
+      note(plan, Obstacle(Reason.NO_ACCESS))
       return true
     }
     val isDone = delivery.deliver(address, Order(plan), waiting)
     if (memory.obstacle == null) memory.rememberSeen(plan, seen)
     return isDone
+  }
+
+  private fun note(plan: CameraPlan, obstacle: Obstacle?) {
+    if (memory.obstacle == obstacle) return
+    memory.note(plan, obstacle)
+    news.tryEmit(Unit)
   }
 
   private fun goOnLater(plan: CameraPlan): Boolean {
@@ -147,10 +164,11 @@ internal class CameraPhotos(
 
     override fun hasSent(sha256: String) = memory.hasSent(computer, sha256)
 
-    override fun arrived(picture: Picture, sha256: String) = memory.rememberSent(computer, picture, sha256)
-
-    override fun note(obstacle: Obstacle?) {
-      memory.note(plan, obstacle)
+    override fun arrived(picture: Picture, sha256: String) {
+      memory.rememberSent(computer, picture, sha256)
+      news.tryEmit(Unit)
     }
+
+    override fun note(obstacle: Obstacle?) = note(plan, obstacle)
   }
 }

@@ -19,6 +19,9 @@ import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.transfers.FileApi
 import expo.modules.tsynapsenative.transfers.Limits
 import expo.modules.tsynapsenative.transfers.Recipient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -247,6 +250,27 @@ class CameraPhotosTest {
     choose(onlyCharging = false)
     assertNull(obstacle())
     assertEquals(1, plan()?.get("waiting"))
+  }
+
+  @Test
+  fun `tells the open page each step, and nothing when a round changed nothing`() {
+    choose()
+    var told = 0
+    val page = CoroutineScope(Dispatchers.Unconfined).launch { photos.changes.collect { told += 1 } }
+    assertEquals(1, told)
+    connect()
+    take("one.jpg")
+    assertTrue(send())
+    assertEquals(2, told)
+    assertTrue(send())
+    assertEquals(2, told)
+    connect(attic)
+    assertTrue(send())
+    assertEquals(4, told)
+    assertEquals(1 to 0, plan()?.let { it["sent"] to it["waiting"] })
+    assertTrue(send())
+    assertEquals(4, told)
+    page.cancel()
   }
 
   @Test

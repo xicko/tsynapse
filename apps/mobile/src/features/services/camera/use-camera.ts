@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { use } from 'react';
+import { use, useEffect } from 'react';
 import { tsynapseNative, type CameraChoice, type CameraPhotos } from 'tsynapse-native';
 
 import { PageIsShown } from '@/events/shown-age';
@@ -11,15 +11,18 @@ const stateKey = ['camera'];
 
 export function useCamera(camera: CameraPhotos) {
   const queryClient = useQueryClient();
+  const isShown = use(PageIsShown);
   const { data: state } = useQuery({
     queryKey: stateKey,
     queryFn: () => camera.read(),
     networkMode: 'always',
-    enabled: use(PageIsShown),
+    enabled: isShown,
     staleTime: 0,
-    refetchInterval: 5_000,
-    refetchOnWindowFocus: 'always',
   });
+  useEffect(() => {
+    if (!isShown) return undefined;
+    return camera.onChanged(() => void queryClient.invalidateQueries({ queryKey: stateKey }));
+  }, [camera, isShown, queryClient]);
   const onSettled = () => queryClient.invalidateQueries({ queryKey: stateKey });
 
   const askForAccess = async () => {

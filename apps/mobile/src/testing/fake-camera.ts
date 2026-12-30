@@ -5,12 +5,17 @@ export const noCamera = () => ({
   photoAccess: 'none' as CameraState['access'],
   photosAllowed: 'all' as CameraState['access'],
   asksForPhotos: true,
+  cameraListeners: new Set<() => void>(),
 });
 
 type PhoneWithCamera = ReturnType<typeof noCamera> & { readonly calls: string[] };
 
 export const cameraOf = (phone: PhoneWithCamera): TsynapseNative['camera'] => ({
   read: () => Promise.resolve({ access: phone.photoAccess, plan: phone.camera }),
+  onChanged: (listener) => {
+    phone.cameraListeners.add(listener);
+    return () => phone.cameraListeners.delete(listener);
+  },
   askForAccess: () => {
     phone.calls.push('ask for photos');
     if (phone.asksForPhotos) phone.photoAccess = phone.photosAllowed;

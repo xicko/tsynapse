@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { CameraPlan } from 'tsynapse-native';
 
 import { answerConnect } from '@/testing/answer-connect';
@@ -132,6 +132,17 @@ test.each([
   phone.photoAccess = 'all';
   show({ ...running, ...progress });
   expect(await screen.findByText(text)).toBeOnTheScreen();
+});
+
+test('the open page follows what the phone tells, and hears nothing after it is gone', async () => {
+  phone.photoAccess = 'all';
+  show({ ...running, waiting: 1 });
+  expect(await screen.findByText('1 waits.')).toBeOnTheScreen();
+  phone.camera = { ...running, sent: 1 };
+  act(() => phone.cameraListeners.forEach((tell) => tell()));
+  expect(await screen.findByText('1 is copied.')).toBeOnTheScreen();
+  screen.unmount();
+  expect(phone.cameraListeners.size).toBe(0);
 });
 
 test('a folder stays inside the one for received files', () => {

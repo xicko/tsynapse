@@ -513,7 +513,10 @@ internal class Services(
       clipboard.arrivals.tailnetCameUp()
     }
 
-    override fun costChanged() = transfers.look()
+    override fun costChanged() {
+      transfers.look()
+      cameraPhotos.phoneChanged()
+    }
   }
 
   companion object {

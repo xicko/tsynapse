@@ -58,6 +58,7 @@ export type CameraState = {
 
 export type CameraPhotos = {
   readonly read: () => Promise<CameraState>;
+  readonly onChanged: (listener: () => void) => () => void;
   readonly askForAccess: () => Promise<{ readonly canAskAgain: boolean }>;
   readonly choose: (choice: CameraChoice) => Promise<boolean>;
   readonly turnOff: () => Promise<void>;
