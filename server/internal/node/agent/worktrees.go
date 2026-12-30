@@ -137,6 +137,21 @@ func (w *worktrees) sessions() []string {
 	return sessions
 }
 
+func (e *Executor) worktreeAtWork(sessionID string) *nodelink.AgentWorktree {
+	known, found, err := e.worktrees.load(sessionID)
+	if err != nil {
+		e.logger.Warn("the hub is not told where an agent works", "session", sessionID, "error", err)
+	}
+	if err != nil || !found || !known.Ready || known.Removed {
+		return nil
+	}
+	directory, err := allowedDirectory(e.allowed(), known.Folder)
+	if err != nil {
+		return nil
+	}
+	return &nodelink.AgentWorktree{Directory: directory, Branch: known.Branch}
+}
+
 func (e *Executor) workplace(ctx context.Context, request nodelink.AgentStart) (string, *nodelink.AgentWorktree, error) {
 	if request.Question {
 		directory, err := e.questions.prepare(request.SessionID)

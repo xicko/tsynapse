@@ -3754,6 +3754,9 @@
           },
           "sessionId": {
             "type": "string"
+          },
+          "worktree": {
+            "$ref": "#/components/schemas/AgentWorktree"
           }
         },
         "required": [

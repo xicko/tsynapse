@@ -411,6 +411,8 @@ type AgentForget struct {
 type AgentRun struct {
 	SessionID string `json:"sessionId"`
 	Run       int64  `json:"run"`
+
+	Worktree *AgentWorktree `json:"worktree,omitempty"`
 }
 
 type AgentSync struct {

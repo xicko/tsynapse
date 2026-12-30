@@ -168,6 +168,9 @@ func (e *Executor) sync(ctx context.Context, hub node.Caller) error {
 		report.Running = append(report.Running, nodelink.AgentRun{SessionID: session.id, Run: session.run})
 	}
 	e.mutex.Unlock()
+	for index, run := range report.Running {
+		report.Running[index].Worktree = e.worktreeAtWork(run.SessionID)
+	}
 	result, err := e.compare(ctx, hub, report)
 	if err != nil {
 		return err

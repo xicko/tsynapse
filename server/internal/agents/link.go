@@ -368,12 +368,12 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 		if err != nil {
 			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
 		}
-		wanted, err := n.service.keepRun(ctx, n.nodeID, report.Instance, sessionID, run.Run)
+		wanted, err := n.service.keepRun(ctx, n.nodeID, report.Instance, sessionID, run)
 		if err != nil {
 			return nil, err
 		}
 		if !wanted {
-			result.Stop = append(result.Stop, run)
+			result.Stop = append(result.Stop, nodelink.AgentRun{SessionID: run.SessionID, Run: run.Run})
 			continue
 		}
 		running[sessionID] = run.Run
@@ -402,18 +402,21 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	return result, nil
 }
 
-func (s *Service) keepRun(ctx context.Context, nodeID, instance string, sessionID uuid.UUID, run int64) (bool, error) {
+func (s *Service) keepRun(ctx context.Context, nodeID, instance string, sessionID uuid.UUID, run nodelink.AgentRun) (bool, error) {
 	wanted := false
 	_, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		if made.session.NodeID != nodeID {
 			return nil
 		}
-		if err := made.takeUp(ctx, run); err != nil {
+		if err := made.takeUp(ctx, run.Run); err != nil {
 			return err
 		}
-		wanted = made.session.Run == run && isActive(made.session.State)
+		wanted = made.session.Run == run.Run && isActive(made.session.State)
 		if wanted {
 			made.session.NodeInstance = instance
+			if made.session.WorktreeDirectory == "" {
+				made.worksIn(run.Worktree)
+			}
 		}
 		return nil
 	})
