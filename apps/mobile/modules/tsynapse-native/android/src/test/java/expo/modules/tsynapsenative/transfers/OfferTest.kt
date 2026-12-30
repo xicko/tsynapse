@@ -67,7 +67,7 @@ private class FragileListener(address: InetAddress) : ServerSocket(0, 16, addres
 class OfferTest {
   private val client = OkHttpClient()
   private val content = bytes(3 shl 20)
-  private var test = TransfersFixture(offers = patient, handsOutFiles = true)
+  private var test = TransfersFixture(offers = patient)
 
   private val hub: FakeFileHub
     get() = test.hub
@@ -77,7 +77,7 @@ class OfferTest {
 
   private fun startWith(waits: OfferWaits) {
     test.close()
-    test = TransfersFixture(offers = waits, handsOutFiles = true)
+    test = TransfersFixture(offers = waits)
   }
 
   private fun send(name: String = FILM): FakeFileHub.Made {
@@ -130,9 +130,9 @@ class OfferTest {
   }
 
   @Test
-  fun `until two phones have tried it, a phone opens no door and sends over the hub`() {
+  fun `a phone that hands nothing out opens no door and sends over the hub`() {
     test.close()
-    test = TransfersFixture()
+    test = TransfersFixture(handsOutFiles = false)
     test.hold()
     test.upload(FILM, content, pocket)
     assertSentThroughHub(FILM)
@@ -359,7 +359,6 @@ class OfferTest {
     test.close()
     test = TransfersFixture(
       offers = patient,
-      handsOutFiles = true,
       listen = { address -> FragileListener(address).also(listeners::add) },
     )
     val film = send()

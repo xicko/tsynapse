@@ -33,7 +33,7 @@ The content is stored on the disk of the hub in `TSYN_FILES_DIR`, the metadata i
 | any app | such a computer that is offline | the hub stores the file for it |
 | a page opened over https | a computer | through the hub, because a browser blocks requests of such a page to an http address |
 | a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that receives files | directly, otherwise through the hub |
-| the desktop app | such a phone | directly, otherwise through the hub |
+| the desktop app, or the app on another Android phone | such a phone | directly, otherwise through the hub |
 | any other app, and a page | such a phone | through the hub, which wakes the phone |
 | any device | every device | through the hub, and each device downloads it manually |
 
@@ -46,7 +46,8 @@ The content is stored on the disk of the hub in `TSYN_FILES_DIR`, the metadata i
 - **The offer and the upload have the same ID,** so the phone resumes at its last byte with either method.
 - **The sender asks the hub whether the file arrived.** An offer closes when it is accepted or withdrawn, or at most 5 minutes after the last request of its sender.
 - **An older app or hub** does not support offers, so all transfers go through the hub.
-- **An Android phone that sends** opens no port and uses the hub. The code for a direct transfer to another phone is turned off (`HANDS_OUT_FILES`).
+- **An Android phone that sends to another one** does the same as a computer. It opens a port on its Tailscale address while it sends, also when the app is closed, and offers the file again when that address changes. Without Tailscale on the phone the file goes through the hub. `HANDS_OUT_FILES` turns this off.
+- **The server of the phone lists its steps itself** (`FileDoor`). The ready-made list of the library keeps one step of each class, and R8 merges small classes of a release build into one, so a step would be lost there, and no test would show it.
 - **The desktop app** passes the path of the file to `tsyn deliver`, which sends it like `tsyn send` and reports the progress. The app knows the path of files from Explorer, Finder and its own dialog, so nothing is copied and the page reads nothing. For a file that was dropped on the window or pasted, the page only has the content. It passes that to the app, which keeps a copy until the transfer is finished or cancelled, if 5 GB of the disk stay free. If `tsyn deliver` fails, the page sends the file through the hub itself.
 
 For all transfers to a computer:

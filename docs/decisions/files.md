@@ -23,7 +23,7 @@ What would lose a file, send it to the wrong place, or open one that nobody chos
 | --- | --- |
 | The hub finds the type of a file in its content and keeps it in its own field. `mediaType` stays what the sender said | A type that a sender chooses would let a page run with the rights of the hub |
 | The hub makes both keys when a computer offers a file to a phone | A key that a device sends could end up in the answer to a wrong request or in a log |
-| Between two Android phones a file goes through the hub (`HANDS_OUT_FILES` is off) | The direct way was never tried with two real phones |
+| Between two Android phones a file goes directly, and through the hub only when that fails | The hub needs no copy, and two phones in one Wi-Fi do not have to use the internet |
 | A device in the top row of the share sheet has a random token | It gets the files without another press, and other apps could do the same |
 | "Send to" of the Explorer is a shortcut to a program, not a `.cmd` file | Windows runs what follows an `&` in the name of a file as a command |
 | The page of the desktop app reads a dropped file by a number, not by its path | With a path, the app would have to open whole folders to the page |

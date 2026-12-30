@@ -3,7 +3,7 @@ package expo.modules.tsynapsenative.transfers
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.logInfo
 
-internal const val HANDS_OUT_FILES = false
+internal const val HANDS_OUT_FILES = true
 
 private class Made(val door: FileDoor, val offer: Offer)
 
