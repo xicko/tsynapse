@@ -17,6 +17,21 @@ A device has **places**: the home folder, its usual folders such as Documents, e
 - **Folders come first,** and names sort as people count: `2.jpg` before `10.jpg`.
 - **Limits:** 200,000 entries in a folder, 8 kept lists.
 
+## Looking into an archive
+
+A `.zip`, `.tar`, `.tar.gz` or `.tgz` opens like a folder, and its entry has `isArchive`. The path goes on through it, `Documents/Trip.zip/day/a.txt`, so the list, the order, the search, the details, the content and a copy out of it need no request of their own. The list then names the `archive`, and nothing in it can be changed. A real folder called `x.zip` stays a folder.
+
+- **A zip is not unpacked for a look.** Its list is at its end, so the node reads that, and later only the part of the file that is opened. For a zip of 1 GB with 1,000 files that was 140 KB. On a server it asks for these parts only, for every kind of server.
+- **A tar has no list,** so the node goes through it once, from the head of one file to the next. A `.tar.gz` has to be read as a whole for that. The app gets `explorer:reading` and asks again each second. Without a question for 30 seconds the node stops.
+- **Only the names stay, in memory,** for 8 archives and 2 minutes. An archive that changed is read again. Nothing is written to the disk.
+- **Names are cleaned while they are read.** One that leads out, begins at the root or has a drive letter is left out, and of two with the same name the first counts. A link is shown and never followed.
+- **Limits:** 200,000 entries, 32 MB for the list, 200 folders inside each other. A file above 1 GB that would become more than 200 times as large stays packed.
+- **A zip with a password** answers `explorer:locked`, and a broken one `explorer:damaged`. Each file of a zip is compared with its checksum when it is read as a whole.
+- **There are no small pictures** for a `.tar.gz` and for an archive on a server, because each one would need everything before it. A file far inside a large `.tar.gz` is not shown, only copied out.
+- **An archive inside an archive** is copied out first.
+
+**The phone** does the same for a zip of its own, with what Android has (`ZipFile`), and takes no tar. It has smaller limits, 100,000 entries and 16 MB for the list. It leaves an archive closed as a whole when one name leads out of it, as Android does since version 14, and when one file has a password. A file that is opened is unpacked into the cache of the app, up to 256 MB. The cache keeps at most 512 MB and nothing longer than an hour after the next look.
+
 ## A new folder and a new name
 
 - **Neither ever replaces something.** The node asks the system for a rename that fails when the name is taken (`renameat2` on Linux, `renameatx_np` on macOS, `MoveFileEx` on Windows). A disk that does not know this, such as a drive of Windows in WSL, gets a look first. A name with other capital letters works also where the disk takes both for the same.
@@ -100,14 +115,14 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **A file that cannot be opened** is left out and named. When reading breaks off inside a file, the whole job ends, because a zip cannot take back what it has begun.
 - **What goes in:** the content, the time, the permissions and links as links. A name that is not UTF-8 stays as it is on the disk. Pictures, videos and archives are not compressed again.
 
-### Unpacking a zip
+### Unpacking an archive
 
-- **Each zip gets a new folder** with its name, or with a number when that is taken. So nothing that is there is changed, and a zip with a thousand files at its top makes one folder.
+- **Each archive gets a new folder** with its name, or with a number when that is taken. So nothing that is there is changed, and one with a thousand files at its top makes one folder.
 - **A name that leads out of that folder is left out,** and so are links, because one can lead anywhere, and the names that tsynapse needs for itself. All are named among the problems, and the rest comes out.
-- **It does not begin when there is too little room** for what the zip says it holds. A file that turns out longer than it said ends there and is not kept.
+- **It does not begin when there is too little room** for what the archive says it holds. A file that turns out longer than it said ends there and is not kept.
 - **After a restart it goes on** with the next file. A damaged file is not kept.
 - **It can be undone,** which takes away what came out and is still as it was.
-- **Only a zip on a disk of the computer** is unpacked, and only there. One with a password is not.
+- **It is the same as copying out of it,** so it takes the same kinds, also from a server and to one. One with a password is not unpacked.
 
 ### Files that are sent into a folder
 

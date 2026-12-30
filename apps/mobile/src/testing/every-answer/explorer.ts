@@ -1,4 +1,10 @@
-import type { ExplorerEntry, ExplorerJob, ExplorerPlace, ExplorerServerCheck } from '@tsynapse/api';
+import type {
+  ExplorerEntry,
+  ExplorerFolder,
+  ExplorerJob,
+  ExplorerPlace,
+  ExplorerServerCheck,
+} from '@tsynapse/api';
 
 import type { EveryAnswer } from './answer-types.ts';
 import { at, idOf, listOf } from './basics.ts';
@@ -60,6 +66,7 @@ const entryOf = (
   more: Partial<ExplorerEntry> = {},
 ): ExplorerEntry => ({ name, kind, changedAt: at(-60 * (1 + (name.length % 40))), ...more });
 
+const archive = 'old plans.zip';
 const entries = [
   entryOf('A folder with a name that is so long that it needs more than one line', 'folder'),
   entryOf('Photos', 'folder'),
@@ -71,7 +78,7 @@ const entries = [
   entryOf('caf‛E9.txt', 'file', { sizeBytes: 5 }),
   entryOf('holiday.mp4', 'file', { sizeBytes: 5_400_000_000, hasThumbnail: true }),
   entryOf('line\nbreak.txt', 'file', { sizeBytes: 12 }),
-  entryOf('old plans.zip', 'file', { sizeBytes: 48_000_000, isArchive: true }),
+  entryOf(archive, 'file', { sizeBytes: 48_000_000, isArchive: true }),
   entryOf('plan-of-the-garden.pdf', 'file', { sizeBytes: 1_200_000, isReadOnly: true }),
   ...listOf(12, (index) =>
     entryOf(`roses ${index + 1}.jpg`, 'file', {
@@ -82,6 +89,25 @@ const entries = [
   entryOf('socket', 'other'),
   entryOf('Монгол үсэг.txt', 'file', { sizeBytes: 48 }),
 ] satisfies ExplorerEntry[];
+
+const packed = [
+  entryOf('Drawings', 'folder'),
+  entryOf('A house with a name that is so long that it needs more than one line.jpg', 'file', {
+    sizeBytes: 2_400_000,
+    hasThumbnail: true,
+  }),
+  entryOf('costs.txt', 'file', { sizeBytes: 900 }),
+  entryOf('more plans.zip', 'file', { sizeBytes: 1_200_000 }),
+  entryOf('way out', 'link', { leadsTo: 'nothing' }),
+] satisfies ExplorerEntry[];
+
+const inside = {
+  items: packed,
+  total: packed.length,
+  mark: 'made-up',
+  canWrite: false,
+  archive,
+} satisfies ExplorerFolder;
 
 const jobOf = (number: number, more: Partial<ExplorerJob>): ExplorerJob => ({
   id: idOf(number),
@@ -184,4 +210,7 @@ const check: ExplorerServerCheck = {
   fingerprint: '256 SHA256:exampleExampleExampleExampleExampleExample0 (ED25519)',
 };
 
-export const answersOfServers = { '/explorer/server-checks': check };
+export const answersOfPlaces = {
+  '/explorer/server-checks': check,
+  [`/explorer/entries?path=${archive}`]: inside,
+};
