@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'tamagui';
 
+import { useOneKeyStore } from '@/keyboard/one-key-store';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { rememberNeighbor, useListKeys } from './list-keys';
@@ -70,6 +71,25 @@ test('the arrow keys move through the list and stop at its ends', async () => {
   expect(current()).toBe('three');
   await press('ArrowUp');
   expect(current()).toBe('two');
+  await remove();
+});
+
+test('J and K move like the arrows, by their place on a Mongolian keyboard, until turned off', async () => {
+  const remove = await drawInBrowser(<List names={['one', 'two', 'three']} />);
+  await press('j');
+  await press('о', { code: 'KeyJ' });
+  expect(current()).toBe('two');
+  await press('k');
+  expect(current()).toBe('one');
+  await press('j', {}, field());
+  await press('J', { shiftKey: true });
+  await press('j', { ctrlKey: true });
+  await doing(() => useOneKeyStore.getState().setOn(false));
+  await press('j');
+  expect(current()).toBe('one');
+  await press('ArrowDown');
+  expect(current()).toBe('two');
+  await doing(() => useOneKeyStore.getState().setOn(true));
   await remove();
 });
 

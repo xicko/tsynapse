@@ -2,6 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { use, useEffect, useEffectEvent } from 'react';
 
 import { isCovered, isTyping } from '@/keyboard/free-keys';
+import { isKey } from '@/keyboard/which-key';
 import { HasKeyboard } from '@/navigation/details/side';
 
 import type { SelectionKeys } from './selection-keys';
@@ -9,7 +10,7 @@ import type { SelectionKeys } from './selection-keys';
 function actionOf(event: KeyboardEvent, keys: SelectionKeys): (() => void) | undefined {
   const { key, altKey, ctrlKey, metaKey, shiftKey, repeat } = event;
   if (altKey || shiftKey || repeat) return undefined;
-  if (ctrlKey || metaKey) return key.toLowerCase() === 'a' ? keys.chooseAll : undefined;
+  if (ctrlKey || metaKey) return isKey(event, 'a') ? keys.chooseAll : undefined;
   if (key === 'Escape') return keys.clear;
   return key === 'Delete' || key === 'Backspace' ? keys.remove : undefined;
 }

@@ -6,6 +6,7 @@ import { View, type TamaguiElement } from 'tamagui';
 
 import { giveFocus } from '@/components/give-focus';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { useNewKey } from '@/keyboard/use-new-key';
 import { titleWithConnection } from '@/navigation/connection-title';
 import type { Direction } from '@/navigation/split/layout';
 import { SplitView } from '@/navigation/split/split-view';
@@ -58,6 +59,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const wordsOf = useLiveArgumentsStore((state) => state.byTerminal);
   const tmuxSessions = useTmuxSessions(isFocused);
   const openNext = useNextTerminal();
+  useNewKey(() => void openNext());
   const shown = useShownPanes(terminals, activeId);
   const { active, titles, split, tabIds, place, leave } = shown;
   const openings = useOpenings({ activeId, shown, onReturn: returnToTerminal });

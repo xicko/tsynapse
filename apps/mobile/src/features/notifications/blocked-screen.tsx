@@ -7,6 +7,7 @@ import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, YStack } from 'tamagui';
 
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
+import { useNewKey } from '@/keyboard/use-new-key';
 import { PageAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { GroupedList } from '@/queries/grouped-list';
@@ -52,6 +53,7 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
 }
 
 export function BlockedScreen() {
+  useNewKey(newRule.onPress);
   const rules = useRules();
   const { removed, remove } = useRemovals();
   const { nameOf } = useTailnetDevices();

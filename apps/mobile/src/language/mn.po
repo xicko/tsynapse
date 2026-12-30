@@ -3118,6 +3118,10 @@ msgstr "Төхөөрөмж хуудасны “+” товчоор нэмнэ ү
 msgid "Add pictures or files"
 msgstr "Зураг эсвэл файл нэмэх"
 
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Add something new on this page"
+msgstr "Энэ хуудсанд шинээр нэмэх"
+
 #: apps/mobile/src/features/services/iphone-codes.tsx
 msgid "Add the action Get Contents of URL and paste the address from below."
 msgstr "Get Contents of URL үйлдлийг нэмээд доорх хаягийг буулгана уу."
@@ -8970,8 +8974,8 @@ msgid "Go to the one beside"
 msgstr "Хажуугийнх руу очих"
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
-msgid "Go to the page before"
-msgstr "Өмнөх хуудас руу очих"
+msgid "Go to the page before or after it"
+msgstr "Өмнөх эсвэл дараагийн хуудас руу очих"
 
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 msgid "Go to the terminal beside it"
@@ -14347,6 +14351,10 @@ msgstr "Шинийг нээх"
 msgid "Open a new one on"
 msgstr "Шинийг нээх төхөөрөмж"
 
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Open a page: one key, then the other"
+msgstr "Хуудас нээх: эхлээд нэг товч, дараа нь нөгөө"
+
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 msgid "Open a pull request…"
 msgstr "Pull request нээх…"
@@ -17300,8 +17308,8 @@ msgid "Shortcuts"
 msgstr "Түргэн сонголтууд"
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
-msgid "Shortcuts with only “/” or “?”"
-msgstr "Зөвхөн “/” эсвэл “?” дарах товчлол"
+msgid "Shortcuts with a single key"
+msgstr "Ганц товч дардаг товчлол"
 
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx

@@ -25,6 +25,7 @@ import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { useNewKey } from '@/keyboard/use-new-key';
 import { useHasDetails } from '@/navigation/layout-store';
 
 import { useFolderLookStore } from './folder-look';
@@ -73,7 +74,10 @@ type FolderBarProps = {
 
 type AddProps = Pick<FolderBarProps, 'onNewFolder' | 'onUpload'>;
 
+const nothing = () => undefined;
+
 function AddButton({ onNewFolder, onUpload }: AddProps) {
+  useNewKey(onNewFolder ?? nothing, onNewFolder !== undefined);
   if (!onNewFolder) return null;
   const folder = { name: 'folder', label: t`New folder`, icon: FolderPlus, run: onNewFolder };
   if (!onUpload) return <IconButton label={folder.label} icon={FolderPlus} onPress={onNewFolder} />;

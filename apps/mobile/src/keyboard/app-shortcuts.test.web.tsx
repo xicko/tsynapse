@@ -12,7 +12,10 @@ const mockTerminal = jest.fn();
 
 jest.mock('expo-router', () => ({ usePathname: () => '/devices' }));
 jest.mock('@/sheets/open-sheet', () => ({ openSheet: (id: string) => mockShow(id) as unknown }));
-jest.mock('@/navigation/places', () => ({ goTo: jest.fn() }));
+jest.mock('@/navigation/places', () => ({
+  ownPages: [{ name: 'settings', title: 'Settings' }],
+  goTo: jest.fn(),
+}));
 jest.mock('@/desktop/size', () => ({ changeSize: jest.fn() }));
 jest.mock('@/features/terminals/use-next-terminal', () => ({
   useNextTerminal: () => mockTerminal,
@@ -122,5 +125,102 @@ test('a key alone does nothing after it was turned off, and works again after', 
   await doing(() => useOneKeyStore.getState().setOn(true));
   await press('/');
   expect(document.activeElement).toBe(field('Search files'));
+  await remove();
+});
+
+const opened = () => open.mock.calls.map(([name]) => name);
+
+test('in a browser g and a letter open a page, also with Mongolian letters', async () => {
+  const remove = await draw();
+  await press('g');
+  await press('a');
+  await press('п', { code: 'KeyG' });
+  await press('ш', { code: 'KeyF' });
+  await press('g');
+  await press(',');
+  expect(opened()).toEqual(['agents', 'storage', 'settings']);
+  await press('a');
+  expect(open).toHaveBeenCalledTimes(3);
+  await remove();
+});
+
+test('g waits only a moment, and not while something is typed or open', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(10_000);
+  const remove = await draw();
+  await press('g');
+  clock.mockReturnValue(12_000);
+  await press('a');
+  await press('g', {}, field('Search files'));
+  await press('a');
+  await press('g');
+  await press('a', {}, field('Search files'));
+  await press('g', { ctrlKey: true });
+  await press('a');
+  const sheet = document.body.appendChild(document.createElement('div'));
+  sheet.setAttribute('role', 'dialog');
+  await press('g');
+  await press('a');
+  sheet.remove();
+  await doing(() => useOneKeyStore.getState().setOn(false));
+  await press('g');
+  await press('a');
+  expect(open).not.toHaveBeenCalled();
+  await doing(() => useOneKeyStore.getState().setOn(true));
+  await remove();
+  mockApp.here = true;
+  const removeApp = await draw();
+  await press('g');
+  await press('a');
+  expect(open).not.toHaveBeenCalled();
+  await removeApp();
+});
+
+test('the list opens with a held key, too, and with the place of the question mark', async () => {
+  const remove = await draw();
+  await press('/', { ctrlKey: true });
+  await press('ю', { ctrlKey: true, code: 'Slash' });
+  await press('Ю', { shiftKey: true, code: 'Slash' });
+  await press('?', { code: 'Digit0' });
+  expect(mockShow).toHaveBeenCalledTimes(4);
+  await press('/', { ctrlKey: true }, field('Search files'));
+  expect(mockShow).toHaveBeenCalledTimes(4);
+  await press('ю', { code: 'Slash' });
+  expect(document.activeElement).toBe(field('Search files'));
+  await remove();
+});
+
+test('signs above the numbers of a Mongolian keyboard do one thing only', async () => {
+  mockApp.here = true;
+  const remove = await draw();
+  await press('-', { ctrlKey: true, code: 'Digit2' });
+  await press(',', { ctrlKey: true, code: 'Digit8' });
+  await press('ь', { ctrlKey: true, code: 'Comma' });
+  expect(opened()).toEqual(['notifications', 'copied', 'settings']);
+  expect(changeSize).not.toHaveBeenCalled();
+  await press('щ', { ctrlKey: true, code: 'Equal' });
+  await press('е', { ctrlKey: true, code: 'Minus' });
+  await press('?', { ctrlKey: true, code: 'Digit0' });
+  expect(jest.mocked(changeSize).mock.calls).toEqual([['bigger'], ['smaller'], ['usual size']]);
+  await remove();
+});
+
+test.each([
+  ['Windows', { altKey: true }, 'ArrowLeft', 'ArrowRight', [-1, 1]],
+  ['Macintosh', { metaKey: true }, 'ArrowLeft', ']', [1]],
+])('on %s the app goes back and forward', async (system, held, back, forward, steps) => {
+  jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(system);
+  const go = jest.spyOn(window.history, 'go').mockReturnValue();
+  const removeBrowser = await draw();
+  await press(forward, held);
+  await removeBrowser();
+  expect(go).not.toHaveBeenCalled();
+  mockApp.here = true;
+  const remove = await draw();
+  await press(back, held);
+  await press(forward, held);
+  await press(forward, held, field('Search files'));
+  await press(forward, { ...held, shiftKey: true });
+  await press(forward);
+  expect(go.mock.calls.map(([step]) => step)).toEqual(steps);
   await remove();
 });

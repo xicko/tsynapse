@@ -10,6 +10,7 @@ import { AddComputerButton } from '@/features/nodes/first-computer';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { NotReady } from '@/features/nodes/not-ready';
 import { isMissing } from '@/hub/is-missing';
+import { useNewKey } from '@/keyboard/use-new-key';
 import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
@@ -61,6 +62,9 @@ export function FoldersTab() {
   const query = together({ folders: useFolders(), nodes: useNodes() });
   const wide = useHasSidebar();
   const states = useFolderStates((query.data?.folders.length ?? 0) > 0);
+  const helpers = helpersOf(query.data?.nodes ?? []);
+  const canBegin = helpers.filter(({ obstacle }) => !obstacle).length >= fewest;
+  useNewKey(newFolder.onPress, canBegin);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
 
   if (query.data === undefined && isMissing(query.error)) {
@@ -75,8 +79,6 @@ export function FoldersTab() {
         failed={t`Could not load the folders`}
       >
         {({ folders, nodes }) => {
-          const helpers = helpersOf(nodes);
-          const canBegin = helpers.filter(({ obstacle }) => !obstacle).length >= fewest;
           return (
             <>
               <ScrollView

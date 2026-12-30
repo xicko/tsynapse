@@ -6,8 +6,8 @@ import { goTo } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useOneKeyStore } from './one-key-store';
-import { hasPageKeys, pageKeys, type PageKey } from './page-keys';
-import { usePlainKey, useShortcut, useSizeKeys } from './use-shortcut';
+import { hasPageKeys, pageKeys, pageLetters, type PageKey } from './page-keys';
+import { useHistoryKeys, useKeyAfter, usePlainKey, useShortcut, useSizeKeys } from './use-shortcut';
 
 const isDrawn = (field: HTMLElement) => field.getClientRects().length > 0;
 
@@ -26,14 +26,24 @@ function PageShortcut({ name, letter }: PageKey) {
   return null;
 }
 
+function PageLetters({ enabled }: { readonly enabled: boolean }) {
+  const pathname = usePathname();
+  const runs = pageLetters.map(({ name, letter }) => [letter, () => goTo(name, pathname)] as const);
+  useKeyAfter('g', Object.fromEntries(runs), enabled);
+  return null;
+}
+
 export function AppShortcuts() {
   const inApp = hasPageKeys();
   const openTerminal = useNextTerminal();
   const withOneKey = useOneKeyStore((state) => state.isOn);
   usePlainKey('/', search, withOneKey);
   usePlainKey('?', showShortcuts, withOneKey);
+  useShortcut('/', showShortcuts, { whileTyping: false });
   useShortcut('f', search, { enabled: inApp });
   useShortcut('t', () => void openTerminal(), { enabled: inApp, inTerminal: 't' });
   useSizeKeys(changeSize, inApp);
-  return inApp ? pageKeys.map((page) => <PageShortcut key={page.name} {...page} />) : null;
+  useHistoryKeys(inApp);
+  if (!inApp) return <PageLetters enabled={withOneKey} />;
+  return pageKeys.map((page) => <PageShortcut key={page.name} {...page} />);
 }

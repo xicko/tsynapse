@@ -10,6 +10,7 @@ import { useTabInAddress } from '@/components/tab-in-address';
 import { useSettled } from '@/components/use-settled';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
+import { useNewKey } from '@/keyboard/use-new-key';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useFitsTwo } from '@/navigation/details/use-list-width';
 import { canDivide } from '@/navigation/split/can-divide';
@@ -153,6 +154,7 @@ export function AgentsScreen() {
 
   const { requests, sessions, projects, conversations } = shown;
   const canStart = useNodes().data?.length !== 0;
+  useNewKey(start.onPress, tab === 'agents' && canStart);
   return (
     <View flex={1} bg="$background">
       <Tabs.Screen options={{ headerShown: false }} />

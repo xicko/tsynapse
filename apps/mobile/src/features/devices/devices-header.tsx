@@ -16,6 +16,7 @@ import { XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { AddComputerButton } from '@/features/nodes/first-computer';
+import { useNewKey } from '@/keyboard/use-new-key';
 import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -23,6 +24,8 @@ import { useNow } from '@/time/use-now';
 import { ownDevices } from './device-groups';
 import { useOutdatedSince } from './devices-queries';
 import { PresenceButton } from './presence-button';
+
+const addComputer = () => void openSheet('add-computer-sheet');
 
 type DevicesHeaderProps = {
   readonly devices: readonly Device[];
@@ -37,6 +40,7 @@ export function DevicesHeader({
   refreshing,
   onRefresh,
 }: DevicesHeaderProps) {
+  useNewKey(addComputer);
   const own = ownDevices(devices);
   const online = own.filter((device) => device.online).length;
   const outdatedSince = useOutdatedSince();
@@ -65,11 +69,7 @@ export function DevicesHeader({
         {hasComputers ? (
           <>
             <PresenceButton devices={devices} />
-            <IconButton
-              label={t`Add a computer`}
-              icon={Plus}
-              onPress={() => void openSheet('add-computer-sheet')}
-            />
+            <IconButton label={t`Add a computer`} icon={Plus} onPress={addComputer} />
           </>
         ) : (
           <AddComputerButton />

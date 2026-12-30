@@ -5,7 +5,7 @@ import { Keys } from '@tsynapse/ui/show/keys';
 import { XStack, YStack } from 'tamagui';
 
 import { useOneKeyStore } from './one-key-store';
-import { hasPageKeys } from './page-keys';
+import { hasPageKeys, pageLetters } from './page-keys';
 import { shortcutLabel } from './use-shortcut';
 
 declare module '@tsynapse/ui/sheets' {
@@ -31,13 +31,17 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
   const inApp = hasPageKeys();
   const onApple = shortcutLabel('k') === '⌘K';
   const holding = onApple ? '⌘' : 'Ctrl';
-  const alone = (key: string): Ways => (withOneKey ? [[key]] : []);
+  const alone = (...keys: readonly string[]): Ways => (withOneKey ? [keys] : []);
   return [
     {
       title: t`Everywhere`,
       actions: [
         { action: t`Search and commands`, ways: held('k') },
         { action: t`Show or hide the names in the sidebar`, ways: held('b') },
+        {
+          action: t`Add something new on this page`,
+          ...orOff(inApp ? held('n') : alone('N')),
+        },
         ...(inApp
           ? [
               { action: t`Open the pages in the order of the sidebar`, ways: held('1–9') },
@@ -51,17 +55,39 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
                   [holding, '0'],
                 ],
               },
-              ...(onApple ? [{ action: t`Go to the page before`, ways: held('[') }] : []),
+              {
+                action: t`Go to the page before or after it`,
+                ways: onApple
+                  ? [...held('['), ...held(']')]
+                  : [
+                      ['Alt', '←'],
+                      ['Alt', '→'],
+                    ],
+              },
             ]
           : []),
-        { action: t`This list`, ...orOff(alone('?')) },
+        { action: t`This list`, ways: [...alone('?'), ...held('/')] },
       ],
     },
+    ...(inApp
+      ? []
+      : [
+          {
+            title: t`Open a page: one key, then the other`,
+            actions: pageLetters.map(({ title, letter }) => ({
+              action: title,
+              ...orOff(alone('G', letter.toUpperCase())),
+            })),
+          },
+        ]),
     {
       title: t`In a list`,
       actions: [
         { action: t`Search in it`, ...orOff([...alone('/'), ...(inApp ? held('f') : [])]) },
-        { action: t`Show the next or the previous one beside it`, ways: [['↑'], ['↓']] },
+        {
+          action: t`Show the next or the previous one beside it`,
+          ways: [['↓'], ['↑'], ...alone('J'), ...alone('K')],
+        },
         { action: t`Go into what is shown`, ways: [['Enter']] },
         { action: t`Go back`, ways: [['Esc']] },
         { action: t`Delete the chosen one`, ways: [[onApple ? '⌫' : 'Delete']] },
@@ -156,7 +182,7 @@ export function ShortcutsSheet() {
         ))}
         <Group>
           <SwitchRow
-            label={t`Shortcuts with only “/” or “?”`}
+            label={t`Shortcuts with a single key`}
             icon="keys"
             hint={t`Turn it off when you use voice control.`}
             value={isOn}

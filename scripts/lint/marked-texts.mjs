@@ -75,7 +75,7 @@ const holdNoTexts = [
   `${agents}{pages/reply,start/pull-task,text/markdown/languages}.ts`,
   `${app}features/nodes/add-computer.ts`,
   `${app}features/panel/panel-keys.ts`,
-  `${app}keyboard/{free-keys,global-keys,use-shortcut.web}.ts`,
+  `${app}keyboard/{free-keys,global-keys,use-shortcut.web,which-key}.ts`,
   `${app}palette/words-of-settings.ts`,
   `${files}file-kind.ts`,
   'packages/ui/src/scrollbar/look.ts',

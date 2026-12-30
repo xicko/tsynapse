@@ -9,6 +9,7 @@ import { useTellPart } from '@/features/agents/overview/part-on-screen';
 import { RulesTab } from '@/features/rules/rules-tab';
 import { useRules } from '@/features/rules/rules-queries';
 import { isMissing } from '@/hub/is-missing';
+import { useNewKey } from '@/keyboard/use-new-key';
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { leaveShown } from '@/navigation/details/leave-shown';
@@ -36,6 +37,7 @@ const noJob = {
 const showNoJob = () => showItem(undefined);
 
 function JobsTab() {
+  useNewKey(newJob.onPress);
   const { shown, isShown } = useShownItem();
   const now = useNow();
   const wide = useHasSidebar();

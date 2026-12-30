@@ -3,6 +3,8 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import type { TamaguiElement } from 'tamagui';
 
 import { isCovered, isTyping } from '@/keyboard/free-keys';
+import { useOneKeyStore } from '@/keyboard/one-key-store';
+import { isKey } from '@/keyboard/which-key';
 
 import { activeSideMark } from './side';
 
@@ -48,14 +50,20 @@ function passOn({ key }: KeyboardEvent, row: HTMLElement): void {
   row.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 }
 
+function stepOf(event: KeyboardEvent): 1 | -1 | undefined {
+  if (event.key === 'ArrowDown') return 1;
+  if (event.key === 'ArrowUp') return -1;
+  if (!useOneKeyStore.getState().isOn) return undefined;
+  if (isKey(event, 'j')) return 1;
+  return isKey(event, 'k') ? -1 : undefined;
+}
+
 function actionOf(event: KeyboardEvent, panes: Panes): (() => void) | undefined {
   const { key, target } = event;
   const { list, details } = panes;
   const on = target instanceof Element ? target : document.body;
-  if (key === 'ArrowDown' || key === 'ArrowUp') {
-    if (on.closest(usesArrows)) return undefined;
-    return () => move(list, key === 'ArrowDown' ? 1 : -1);
-  }
+  const step = stepOf(event);
+  if (step) return on.closest(usesArrows) ? undefined : () => move(list, step);
   const row = rowsIn(list).find(isShown);
   if (!row || event.repeat) return undefined;
   if (key === 'Escape') return () => goBack(panes, row);

@@ -4,6 +4,7 @@ import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { router } from 'expo-router';
 
+import { useNewKey } from '@/keyboard/use-new-key';
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useShownItem } from '@/navigation/details/shown-item';
@@ -32,6 +33,7 @@ const noRule = {
 const showNoRule = () => router.setParams({ rule: undefined });
 
 export function RulesTab() {
+  useNewKey(newRule.onPress);
   const { shown, isShown } = useShownItem('rule');
   const now = useNow();
   const wide = useHasSidebar();
