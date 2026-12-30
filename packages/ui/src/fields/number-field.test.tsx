@@ -42,6 +42,12 @@ test('the buttons go one step and stop at both ends', () => {
   expect(told.mock.calls).toEqual([[31], [30]]);
 });
 
+test('a plain number has no comma and no buttons', () => {
+  renderThemed(<NumberField isPlain label="Port" value={2222} onChange={jest.fn()} />);
+  expect(screen.getByLabelText('Port')).toHaveDisplayValue('2222');
+  expect(screen.queryByRole('button')).toBeNull();
+});
+
 test('an empty number starts at the first one that is allowed', () => {
   const told = show(undefined);
   fireEvent.press(button('More'));

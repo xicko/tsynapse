@@ -24,6 +24,7 @@ type NumberFieldProps = FieldWords & {
   readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly canBeEmpty?: boolean;
+  readonly isPlain?: boolean;
   readonly onChange: (value: number | undefined) => void;
 };
 
@@ -46,12 +47,13 @@ export function NumberField({
   busy = false,
   disabled = false,
   canBeEmpty = false,
+  isPlain = false,
   onChange,
 }: NumberFieldProps) {
   const limits = { least, most, step };
   const [typed, setTyped] = useState<Typed>();
   const [isLeft, setIsLeft] = useState(false);
-  const written = value === undefined ? '' : writeNumber(value);
+  const written = value === undefined ? '' : isPlain ? String(value) : writeNumber(value);
   const text = typed && typed.gives === value ? typed.text : written;
   const read = readNumber(text);
   useTypedText(text);
@@ -129,20 +131,24 @@ export function NumberField({
                 {unit}
               </Text>
             ) : null}
-            <IconButton
-              {...notInTabOrder}
-              label={t`Less: ${label}`}
-              icon={Minus}
-              disabled={off || (value ?? read ?? Infinity) <= least}
-              onPress={() => moveBy(-1)}
-            />
-            <IconButton
-              {...notInTabOrder}
-              label={t`More: ${label}`}
-              icon={Plus}
-              disabled={off || (value ?? read ?? -Infinity) >= most}
-              onPress={() => moveBy(1)}
-            />
+            {isPlain ? null : (
+              <>
+                <IconButton
+                  {...notInTabOrder}
+                  label={t`Less: ${label}`}
+                  icon={Minus}
+                  disabled={off || (value ?? read ?? Infinity) <= least}
+                  onPress={() => moveBy(-1)}
+                />
+                <IconButton
+                  {...notInTabOrder}
+                  label={t`More: ${label}`}
+                  icon={Plus}
+                  disabled={off || (value ?? read ?? -Infinity) >= most}
+                  onPress={() => moveBy(1)}
+                />
+              </>
+            )}
           </>
         }
       />

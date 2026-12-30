@@ -135,6 +135,7 @@ export function ServerFields({ isNew, ...props }: ServerFieldsProps) {
             least={1}
             most={highestPort}
             canBeEmpty
+            isPlain
             onChange={(port) => onChange({ port }, 'port', 'host')}
           />
           <TextField
