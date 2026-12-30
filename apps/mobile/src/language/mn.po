@@ -8571,7 +8571,7 @@ msgstr "{folderName} фолдероос"
 
 #: apps/mobile/src/features/explorer/paste-line.tsx
 msgid "From {folderName} on {host}"
-msgstr "{host} дээрх {folderName} фолдероос"
+msgstr "{host} дээрх {folderName} дотроос"
 
 #: packages/ui/src/dates/parts/choose-span.tsx
 msgid "From {from}"

@@ -103,6 +103,7 @@ test('what is copied on one computer is put into a folder of another one', async
   const question = { name: 'a.jpg', here: file('a.jpg'), there: file('a.jpg') };
   tell(copy({ state: 'asks', question }));
   hub.answer('post', '/explorer/jobs/{jobId}/answers', copy());
+  expect(await screen.findByText('From laptop · Waits for your answer')).toBeOnTheScreen();
   await press('Replace');
   await waitFor(() => expect(sentTo('POST', '/explorer/jobs/job-1/answers')).toHaveLength(1));
   expect(sentTo('POST', '/explorer/jobs/job-1/answers')[0]?.query).toEqual({ deviceId: 'laptop' });
