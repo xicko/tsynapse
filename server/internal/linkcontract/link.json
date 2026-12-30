@@ -7355,6 +7355,9 @@
       "FileShelf": {
         "additionalProperties": true,
         "properties": {
+          "folder": {
+            "type": "string"
+          },
           "kind": {
             "type": "string"
           },
@@ -16008,6 +16011,7 @@
                   "blocked",
                   "breaks_off",
                   "cable",
+                  "camera",
                   "cargo",
                   "cask",
                   "changed_later",

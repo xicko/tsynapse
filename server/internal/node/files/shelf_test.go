@@ -19,6 +19,12 @@ func onShelf(key, name, device string, takenAt time.Time, content []byte) nodeli
 	return wanted
 }
 
+func fromCamera(key, name, folder string, content []byte) nodelink.FileExpect {
+	wanted := onShelf(key, name, "Sample 10 Pro", december, content)
+	wanted.Shelf.Kind, wanted.Shelf.Folder = nodelink.ShelfCamera, folder
+	return wanted
+}
+
 func (h *harness) shelve(wanted nodelink.FileExpect, content []byte) {
 	h.t.Helper()
 	sent := h.introduce(wanted)
@@ -101,4 +107,54 @@ func TestATimeThatCannotBeIsNotKept(t *testing.T) {
 			t.Errorf("a screenshot of %v keeps %v", impossible, placed.takenAt)
 		}
 	}
+}
+
+func TestThePhotosOfACameraGoIntoTheChosenFolder(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	for index, folder := range []string{"", "Family/Summer trip", "../../outside", "/etc", "CON/a:b"} {
+		content := pattern(10+index, 1)
+		h.shelve(fromCamera(fmt.Sprintf("request-%d", index), "a.heic", folder, content), content)
+	}
+	h.wantTree(
+		"Photos/Sample 10 Pro/2026/12/a.heic",
+		"Photos/Sample 10 Pro/2026/12/a (2).heic",
+		"Photos/Sample 10 Pro/2026/12/a (3).heic",
+		"Family/Summer trip/2026/12/a.heic",
+		"_CON/a_b/2026/12/a.heic",
+	)
+}
+
+func TestTheSamePictureIsAskedForOnlyOnce(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	first, second := pattern(100, 1), pattern(100, 2)
+	h.shelve(fromCamera("request-1", "a.jpg", "", first), first)
+	h.shelve(fromCamera("request-2", "a.jpg", "", second), second)
+	again := h.startAgain()
+	for index, content := range [][]byte{first, second} {
+		if got := again.introduce(fromCamera(fmt.Sprintf("later-%d", index), "a.jpg", "", content)).received(); got != 100 {
+			t.Errorf("picture %d is asked for again from %d", index, got)
+		}
+	}
+	if got := again.introduce(fromCamera("other", "a.jpg", "", pattern(100, 3))).received(); got != 0 {
+		t.Errorf("another picture with the same name and size is said to be there")
+	}
+	again.wantTree("Photos/Sample 10 Pro/2026/12/a.jpg", "Photos/Sample 10 Pro/2026/12/a (2).jpg")
+	if left := again.saved(); len(left) != 0 {
+		t.Errorf("the computer remembers %+v", left)
+	}
+}
+
+func TestALargeVideoThatIsThereIsNotKeptTwice(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	video := pattern(quicklyRead+1, 1)
+	for _, key := range []string{"request-1", "request-2"} {
+		sent := h.introduce(fromCamera(key, "a.mp4", "", video))
+		sent.wantAppended(sent.append(0, video[:maxChunk]), maxChunk, "incomplete")
+		sent.wantAppended(sent.append(maxChunk, video[maxChunk:]), int64(len(video)), "complete")
+	}
+	h.wantTree("Photos/Sample 10 Pro/2026/12/a.mp4")
+	h.wantSettled()
 }

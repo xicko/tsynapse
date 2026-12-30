@@ -176,7 +176,7 @@ type IntroduceInput struct {
 		SHA256      string `json:"sha256" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
 
 		Group *GroupMembership `json:"group,omitempty" doc:"The files that are sent together with this one. The computer puts them into one folder"`
-		Shelf *ShelfPlace      `json:"shelf,omitempty" doc:"For a picture that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. Not together with a group"`
+		Shelf *ShelfPlace      `json:"shelf,omitempty" doc:"For a picture or a video that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. When the same file is there already, nothing has to be sent. Not together with a group"`
 	}
 }
 
@@ -204,7 +204,8 @@ type ListWaitingInput struct {
 }
 
 type ShelfPlace struct {
-	Kind    string    `json:"kind" enum:"screenshot"`
+	Kind    string    `json:"kind" enum:"screenshot,camera"`
+	Folder  string    `json:"folder,omitempty" maxLength:"255" doc:"Only for camera: the folder in the one for received files, with / between names. The computer adds the year and the month. Without it, the folder is Photos and the name of the device"`
 	TakenAt time.Time `json:"takenAt" doc:"The file on the computer keeps this time"`
 }
 

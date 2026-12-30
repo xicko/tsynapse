@@ -448,10 +448,14 @@ type FileExpect struct {
 	Shelf      *FileShelf `json:"shelf,omitempty"`
 }
 
-const ShelfScreenshot = "screenshot"
+const (
+	ShelfScreenshot = "screenshot"
+	ShelfCamera     = "camera"
+)
 
 type FileShelf struct {
 	Kind    string    `json:"kind"`
+	Folder  string    `json:"folder,omitempty"`
 	TakenAt time.Time `json:"takenAt"`
 }
 

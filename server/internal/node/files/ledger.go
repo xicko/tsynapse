@@ -203,6 +203,11 @@ func (l *ledger) knowsPart(key, name string) bool {
 }
 
 func (l *ledger) finish(done transfer) {
+	if done.shelf != nil && done.sizeBytes <= quicklyRead {
+		l.forget(done.key)
+		l.forgetSaved(done.key)
+		return
+	}
 	stored := record{Key: done.storedAs, SHA256: done.sum, SizeBytes: done.sizeBytes, Untold: done.direct}
 	if done.place != nil {
 		stored.Group = done.place.key

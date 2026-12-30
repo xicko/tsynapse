@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -15,6 +16,7 @@ import (
 const (
 	introduceAction  = "file.introduce"
 	introduceTimeout = 10 * time.Second
+	shelfFolder      = "body.shelf.folder"
 )
 
 func (s *Service) introduceUpload(ctx context.Context, input *IntroduceInput) (*core.Output[Introduction], error) {
@@ -30,6 +32,9 @@ func (s *Service) introduceUpload(ctx context.Context, input *IntroduceInput) (*
 	}
 	if input.Body.Shelf != nil && input.Body.Group != nil {
 		return nil, invalid("body.shelf", "must not be in a group", nil)
+	}
+	if err := input.Body.Shelf.check(); err != nil {
+		return nil, err
 	}
 	recipient, err := s.findRecipient(ctx, caller, input.Body.RecipientID)
 	if err != nil {
@@ -94,9 +99,24 @@ func (s *Service) introduce(ctx context.Context, sender identity.Caller, recipie
 	}, nil
 }
 
+func (p *ShelfPlace) check() error {
+	if p == nil || p.Folder == "" {
+		return nil
+	}
+	switch {
+	case p.Kind != nodelink.ShelfCamera:
+		return invalid(shelfFolder, "is only for the camera", nil)
+	case !storable(p.Folder):
+		return invalid(shelfFolder, "must be plain text", nil)
+	case !filename.IsFolder(p.Folder):
+		return invalid(shelfFolder, "must be names split by single slashes, without . and ..", nil)
+	}
+	return nil
+}
+
 func (p *ShelfPlace) forNode() *nodelink.FileShelf {
 	if p == nil {
 		return nil
 	}
-	return &nodelink.FileShelf{Kind: p.Kind, TakenAt: p.TakenAt}
+	return &nodelink.FileShelf{Kind: p.Kind, Folder: p.Folder, TakenAt: p.TakenAt}
 }

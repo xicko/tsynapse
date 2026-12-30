@@ -233,6 +233,9 @@ func (p *part) keep(name string) (string, error) {
 	if err := p.close(); err != nil {
 		return "", storageError(err)
 	}
+	if p.ledger.isOnShelf(p.transfer, name) {
+		return name, p.drop()
+	}
 	p.keepTime()
 	given, err := p.putAway(name)
 	if err != nil {

@@ -1,16 +1,22 @@
 package files
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
 	unnamedDevice = "phone"
-	monthFolder   = "2006-01"
 	clocksDiffer  = 24 * time.Hour
+	quicklyRead   = 64 << 20
 )
 
 var firstPlausible = time.Date(1980, 1, 2, 0, 0, 0, 0, time.UTC)
@@ -20,19 +26,23 @@ type shelf struct {
 	takenAt time.Time
 }
 
-func topOfShelf(kind string) string {
-	if kind == nodelink.ShelfScreenshot {
-		return "Screenshots"
+func pathOnShelf(wanted nodelink.FileShelf, device string, takenAt time.Time) []string {
+	switch wanted.Kind {
+	case nodelink.ShelfScreenshot:
+		return []string{"Screenshots", device, takenAt.Format("2006-01")}
+	case nodelink.ShelfCamera:
+		folder := []string{"Photos", device}
+		if filename.IsFolder(wanted.Folder) {
+			folder = filename.Folder(wanted.Folder)
+		}
+		return append(folder, takenAt.Format("2006"), takenAt.Format("01"))
+	default:
+		return nil
 	}
-	return ""
 }
 
 func shelfOf(wanted nodelink.FileExpect, now time.Time) *shelf {
 	if wanted.Shelf == nil {
-		return nil
-	}
-	top := topOfShelf(wanted.Shelf.Kind)
-	if top == "" {
 		return nil
 	}
 	device := wanted.SenderName
@@ -43,7 +53,57 @@ func shelfOf(wanted nodelink.FileExpect, now time.Time) *shelf {
 	if takenAt.Before(firstPlausible) || takenAt.After(now.Add(clocksDiffer)) {
 		takenAt = now
 	}
-	return &shelf{path: []string{top, device, takenAt.Local().Format(monthFolder)}, takenAt: takenAt}
+	path := pathOnShelf(*wanted.Shelf, device, takenAt.Local())
+	if path == nil {
+		return nil
+	}
+	return &shelf{path: path, takenAt: takenAt}
+}
+
+func (l *ledger) isOnShelf(wanted transfer, name string) bool {
+	if wanted.shelf == nil {
+		return false
+	}
+	root, err := os.OpenRoot(l.folder.path)
+	if err != nil {
+		return false
+	}
+	defer root.Close()
+	directory := ""
+	for _, folder := range wanted.shelf.path {
+		directory = filepath.Join(directory, filename.Safe(folder))
+	}
+	for number := 1; number <= mostCopies; number++ {
+		found := filepath.Join(directory, filename.Numbered(filename.Safe(name), number))
+		details, err := root.Lstat(found)
+		if err != nil {
+			return false
+		}
+		if !details.Mode().IsRegular() || details.Size() != wanted.sizeBytes {
+			continue
+		}
+		sum, err := sumOf(root, found)
+		if err != nil {
+			l.logger.Warn("compare a file with one that is there", "error", err)
+		}
+		if sum == wanted.sum {
+			return true
+		}
+	}
+	return false
+}
+
+func sumOf(root *os.Root, path string) (string, error) {
+	file, err := root.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	digest := sha256.New()
+	if _, err := io.CopyBuffer(digest, file, make([]byte, bufferSize)); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
 func (p *part) directory() (directory string, err error) {

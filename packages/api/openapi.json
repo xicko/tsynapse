@@ -10970,7 +10970,7 @@
           },
           "shelf": {
             "$ref": "#/components/schemas/ShelfPlace",
-            "description": "For a picture that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. Not together with a group"
+            "description": "For a picture or a video that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. When the same file is there already, nothing has to be sent. Not together with a group"
           },
           "sizeBytes": {
             "format": "int64",
@@ -16001,9 +16001,15 @@
       "ShelfPlace": {
         "additionalProperties": false,
         "properties": {
+          "folder": {
+            "description": "Only for camera: the folder in the one for received files, with / between names. The computer adds the year and the month. Without it, the folder is Photos and the name of the device",
+            "maxLength": 255,
+            "type": "string"
+          },
           "kind": {
             "enum": [
-              "screenshot"
+              "screenshot",
+              "camera"
             ],
             "type": "string"
           },

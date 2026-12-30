@@ -169,7 +169,7 @@ func (r *reception) arrivalFor(wanted nodelink.FileExpect) (*arrival, error) {
 	if err != nil {
 		return nil, err
 	}
-	if r.ledger.has(key, wanted.SHA256) {
+	if r.ledger.has(key, wanted.SHA256) || wanted.SizeBytes <= quicklyRead && r.ledger.isOnShelf(created.transfer(), wanted.Name) {
 		created.received.Store(wanted.SizeBytes)
 		created.finished.Store(true)
 		return created, nil

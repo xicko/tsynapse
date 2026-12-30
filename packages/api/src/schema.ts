@@ -9973,7 +9973,7 @@ export interface components {
       readonly recipientId: string;
       /** @description Checked when the upload completes */
       readonly sha256: string;
-      /** @description For a picture that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. Not together with a group */
+      /** @description For a picture or a video that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. When the same file is there already, nothing has to be sent. Not together with a group */
       readonly shelf?: components['schemas']['ShelfPlace'];
       /** Format: int64 */
       readonly sizeBytes: number;
@@ -11958,8 +11958,10 @@ export interface components {
       readonly text: string;
     };
     readonly ShelfPlace: {
+      /** @description Only for camera: the folder in the one for received files, with / between names. The computer adds the year and the month. Without it, the folder is Photos and the name of the device */
+      readonly folder?: string;
       /** @enum {string} */
-      readonly kind: 'screenshot';
+      readonly kind: 'screenshot' | 'camera';
       /**
        * Format: date-time
        * @description The file on the computer keeps this time

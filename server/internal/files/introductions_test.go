@@ -161,3 +161,30 @@ func TestAnIntroductionPassesOnTheShelf(t *testing.T) {
 		}
 	}
 }
+
+func TestAnIntroductionPassesOnTheFolderOfTheCamera(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWithComputer(t)
+	takenAt := time.Date(2026, 12, 20, 18, 2, 0, 0, time.UTC)
+	h.fixture.Nodes.Handlers[nodelink.MethodFilesExpect] = func(_ string, parameters any) (any, error) {
+		wanted, _ := parameters.(nodelink.FileExpect)
+		if wanted.Shelf == nil || *wanted.Shelf != (nodelink.FileShelf{Kind: nodelink.ShelfCamera, Folder: "Photos/Pocket phone", TakenAt: takenAt}) {
+			t.Errorf("the computer was asked for the shelf %+v", wanted.Shelf)
+		}
+		return nodelink.FileExpected{UploadID: "u1", Port: 4100, Shelved: true}, nil
+	}
+	for _, sent := range []struct {
+		kind, folder string
+		status       int
+	}{
+		{"camera", "Photos/Pocket phone", http.StatusOK},
+		{"camera", "../Photos", http.StatusUnprocessableEntity},
+		{"camera", "/Photos", http.StatusUnprocessableEntity},
+		{"camera", "Photos\x00", http.StatusUnprocessableEntity},
+		{"screenshot", "Photos", http.StatusUnprocessableEntity},
+		{"hologram", "", http.StatusUnprocessableEntity},
+	} {
+		shelf := map[string]any{"kind": sent.kind, "folder": sent.folder, "takenAt": takenAt}
+		h.want(h.introduce(requestKey, forComputer(map[string]any{"shelf": shelf})), sent.status)
+	}
+}
