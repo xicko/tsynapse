@@ -60,6 +60,9 @@ func (s *Service) endAll(ctx context.Context, wanted halt) (stopped int, running
 		if err := s.queries.DropAllQueuedAgentCrewNotes(ctx, s.now()); err != nil {
 			return stopped, running, fmt.Errorf("drop the messages of managers that wait: %w", err)
 		}
+		if err := s.dropWaitingStarts(ctx); err != nil {
+			return stopped, running, err
+		}
 		if len(sessionIDs) == 0 {
 			return stopped, running, nil
 		}

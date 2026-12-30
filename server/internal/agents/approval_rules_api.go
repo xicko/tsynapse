@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"path"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -48,7 +50,8 @@ type AgentApprovalRule struct {
 }
 
 type AgentApprovalRuleList struct {
-	Items []AgentApprovalRule `json:"items" nullable:"false"`
+	Items   []AgentApprovalRule `json:"items" nullable:"false"`
+	Workers []AgentWorkerRule   `json:"workers,omitempty" nullable:"false" doc:"The computers where the agents of a project may start workers without a question. Remove them and turn them on like a command"`
 }
 
 type ApprovalRulePathInput struct {
@@ -56,9 +59,9 @@ type ApprovalRulePathInput struct {
 }
 
 func (s *Service) registerApprovalRules(api huma.API) {
-	huma.Register(api, core.Operation("list-agent-approval-rules", http.MethodGet, "/agent-approval-rules", tag, "List the commands that agents may always run, newest first", http.StatusOK), s.listApprovalRules)
-	huma.Register(api, core.Operation("remove-agent-approval-rule", http.MethodDelete, "/agent-approval-rules/{ruleId}", tag, "Let a command ask again", http.StatusNoContent), s.removeApprovalRule)
-	huma.Register(api, core.Operation("turn-on-agent-approval-rule", http.MethodPut, "/agent-approval-rules/{ruleId}/yes", tag, "Let a command run without a question again that is off since a restore of the hub", http.StatusOK), s.turnOnApprovalRule)
+	huma.Register(api, core.Operation("list-agent-approval-rules", http.MethodGet, "/agent-approval-rules", tag, "List the commands that agents may always run, and where they may start workers, newest first", http.StatusOK), s.listApprovalRules)
+	huma.Register(api, core.Operation("remove-agent-approval-rule", http.MethodDelete, "/agent-approval-rules/{ruleId}", tag, "Let a command or the workers of a project ask again", http.StatusNoContent), s.removeApprovalRule)
+	huma.Register(api, core.Operation("turn-on-agent-approval-rule", http.MethodPut, "/agent-approval-rules/{ruleId}/yes", tag, "Turn on again what is off since a restore of the hub", http.StatusOK), s.turnOnApprovalRule)
 }
 
 func (s *Service) listApprovalRules(ctx context.Context, _ *struct{}) (*core.Output[AgentApprovalRuleList], error) {
@@ -69,6 +72,13 @@ func (s *Service) listApprovalRules(ctx context.Context, _ *struct{}) (*core.Out
 	list := AgentApprovalRuleList{Items: make([]AgentApprovalRule, 0, len(rows))}
 	for _, row := range rows {
 		list.Items = append(list.Items, toApprovalRule(row))
+	}
+	workers, err := s.queries.ListAgentWorkerRules(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list where workers may start: %w", err)
+	}
+	for _, row := range workers {
+		list.Workers = append(list.Workers, toWorkerRule(row.AgentApprovalRule, row.AgentProject))
 	}
 	return &core.Output[AgentApprovalRuleList]{Body: list}, nil
 }
@@ -82,13 +92,17 @@ func (s *Service) removeApprovalRule(ctx context.Context, input *ApprovalRulePat
 		return nil, problem(errUnknownRule)
 	}
 	removed, err := s.queries.RemoveAgentApprovalRule(ctx, ruleID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, problem(errUnknownRule)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("remove an approval rule: %w", err)
 	}
-	if removed == 0 {
-		return nil, problem(errUnknownRule)
+	action := removeRuleAction
+	if removed.ProjectID != nil {
+		action = removeWorkersAction
 	}
-	s.record(ctx, removeRuleAction, ruleID.String(), core.Succeeded)
+	s.record(ctx, action, ruleID.String(), core.Succeeded)
 	return &core.Empty{}, nil
 }
 

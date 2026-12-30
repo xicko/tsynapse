@@ -72,7 +72,24 @@ func newCrewBench(t *testing.T, also ...map[string]any) *crewBench {
 	policy := map[string]any{"approvalPolicy": "edit"}
 	manager := b.startAt(workshop, shopFolder, append([]map[string]any{policy}, also...)...)
 	b.deliver(manager.ID, state(1, 1, stateWorking))
-	return &crewBench{bench: b, manager: manager, begun: begun}
+	made := &crewBench{bench: b, manager: manager, begun: begun}
+	made.allowsWorkersOn(attic)
+	return made
+}
+
+func (b *crewBench) allowsWorkersOn(nodeID string) {
+	b.t.Helper()
+	b.run("INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at) VALUES ($1, $1, '1', 'linux', 'amd64', '{agent}', now()) ON CONFLICT DO NOTHING", nodeID)
+	b.run(`INSERT INTO agent_approval_rules (id, key, node_id, project_id, line, repository, main, folder, policy, made_by, made_at)
+		SELECT gen_random_uuid(), 'workers ' || project_id || ' ' || $1::text, $1, project_id, '', '', '', '', '', 'phone', now()
+		FROM agent_sessions WHERE id = $2 AND project_id IS NOT NULL`, nodeID, b.manager.ID)
+}
+
+func (b *crewBench) run(statement string, arguments ...any) {
+	b.t.Helper()
+	if _, err := b.fixture.Dependencies.Database.Exec(b.t.Context(), statement, arguments...); err != nil {
+		b.t.Fatal(err)
+	}
 }
 
 func (b *crewBench) use(nodeID string, session AgentSession, tool string, arguments any) nodelink.AgentCrewAnswer {

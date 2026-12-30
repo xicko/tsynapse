@@ -19,13 +19,14 @@ const (
 	newsLimit      = " reached its usage limit and "
 	newsUnanswered = " stopped its turn, because the owner did not answer its request."
 	newsEnded      = " ended its turn."
+	newsBegun      = " began, because the owner allows workers of this project there."
 	newsBranch     = " Its branch is "
 	newsLeft       = " Open entries that it left for the owner: "
 	newsSaid       = " Its last message:"
 )
 
 type AgentWorkerNews struct {
-	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance,undelivered" doc:"What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. A new kind can come, show the text of the event"`
+	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended,allowance,undelivered,begun" doc:"What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. Begun means that it waited for a yes of the owner. A new kind can come, show the text of the event"`
 	Worker   string `json:"worker" doc:"What the worker is called"`
 	Handle   string `json:"handle" doc:"The last characters of the id of its session"`
 	Computer string `json:"computer"`
@@ -47,6 +48,7 @@ var (
 		newsLimit:      noteLimit,
 		newsUnanswered: noteUnanswered,
 		newsEnded:      noteEnded,
+		newsBegun:      noteBegun,
 	}
 	newsHead    = regexp.MustCompile(`^` + whichWorker + `(` + anyOf(slices.Sorted(maps.Keys(newsKinds))) + `)(.*)$`)
 	newsRest    = regexp.MustCompile(`^(?:(.*?)\.)??(?:` + newsBranch + `(\S+)\.)?(?:` + newsLeft + `(\d+)\.)?(?:` + newsSaid + `)?$`)

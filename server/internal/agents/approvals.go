@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -152,6 +153,15 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 }
 
 func (c *change) ask(ctx context.Context, asked store.CreateAgentApprovalParams, window time.Duration) (store.AgentApproval, error) {
+	approval, err := c.request(ctx, asked, window)
+	if err != nil {
+		return store.AgentApproval{}, err
+	}
+	c.note(stateWaiting, asked.Tool, "waiting for an answer")
+	return approval, nil
+}
+
+func (c *change) request(ctx context.Context, asked store.CreateAgentApprovalParams, window time.Duration) (store.AgentApproval, error) {
 	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("list pending agent approvals: %w", err)
@@ -164,7 +174,6 @@ func (c *change) ask(ctx context.Context, asked store.CreateAgentApprovalParams,
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("store an agent approval: %w", err)
 	}
-	c.note(stateWaiting, asked.Tool, "waiting for an answer")
 	c.approvals = append(c.approvals, approval)
 	c.asked = &approval
 	return approval, nil
@@ -193,8 +202,12 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	ctx = context.WithoutCancel(ctx)
 	given.deviceID, given.by, given.sender = caller.DeviceID, core.CallerName(ctx, s.devices, caller), caller
 	given.isSigned = len(approval.Dangers) > 0 && given.allow
-	if len(given.always) > 0 {
+	given.forWorkers = approval.Worker != nil
+	switch {
+	case len(given.always) > 0:
 		err = s.checkAlways(ctx, caller, approval, given.always)
+	case given.forWorkers && given.allow:
+		err = s.checkWorkerComputer(ctx, approval)
 	}
 	if err == nil {
 		err = given.fits(approval)
@@ -216,7 +229,7 @@ func outcomeOf(err error) core.Outcome {
 		return core.Succeeded
 	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable),
 		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errCutRequest),
-		errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errManyRules), errors.As(err, new(notGiverError)), isRefusal(err):
+		errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errManyRules), errors.Is(err, errWorkerProject), errors.Is(err, errWorkerComputer), errors.As(err, new(notGiverError)), isRefusal(err):
 		return core.Refused
 	default:
 		return core.Failed
@@ -227,6 +240,7 @@ type answer struct {
 	allow      bool
 	keep       bool
 	forSession bool
+	forWorkers bool
 	expired    bool
 	reason     string
 	signature  []byte
@@ -251,6 +265,8 @@ func (a answer) action(kind string) string {
 		return approvePlanAction
 	case a.forSession:
 		return allowForSessionAction
+	case a.forWorkers:
+		return allowWorkersAction
 	case len(a.always) > 0:
 		return allowAlwaysAction
 	default:
@@ -285,6 +301,10 @@ func (a answer) detail() string {
 	return quoting(fmt.Sprintf("denied from %s", a.by), a.reason)
 }
 
+func (s *Service) isHeard(session store.AgentSession, asked store.AgentApproval) bool {
+	return asked.Worker != nil || s.waiters.present(waiting{nodeID: session.NodeID, approvalID: asked.ID})
+}
+
 func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
 	if err := given.fits(asked); err != nil {
 		return asked, err
@@ -297,7 +317,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		approval = current
-		isHeard := s.waiters.present(waiting{nodeID: made.session.NodeID, approvalID: current.ID})
+		isHeard := s.isHeard(made.session, current)
 		isRepeated, err := given.repeats(current)
 		if err != nil {
 			return err
@@ -348,9 +368,15 @@ func (c *change) decide(ctx context.Context, asked store.AgentApproval, given an
 			return store.AgentApproval{}, err
 		}
 	}
+	if given.allow && asked.Worker != nil {
+		var err error
+		if given.ruleID, err = c.keepWorkerRule(ctx, asked, given.by); err != nil {
+			return store.AgentApproval{}, err
+		}
+	}
 	settled, err := c.settle(ctx, asked.ID, given)
-	if err != nil {
-		return store.AgentApproval{}, err
+	if err != nil || asked.Worker != nil {
+		return settled, err
 	}
 	if given.allow && asked.Kind == kindPlan {
 		c.session.Plan = planApproved
@@ -376,7 +402,7 @@ func (c *change) proceed(ctx context.Context, settled store.AgentApproval, detai
 	}
 	state := stateWorking
 	switch {
-	case len(pending) > 0:
+	case slices.ContainsFunc(pending, func(approval store.AgentApproval) bool { return approval.Worker == nil }):
 		state = stateWaiting
 	case c.session.AgentIdle:
 		state = stateIdle
@@ -400,8 +426,8 @@ func (c *change) expire(ctx context.Context, approval store.AgentApproval) (stor
 		reason = cameTooLate
 	}
 	expired, err := c.settle(ctx, approval.ID, answer{expired: true, reason: reason})
-	if err != nil {
-		return store.AgentApproval{}, err
+	if err != nil || approval.Worker != nil {
+		return expired, err
 	}
 	waited := c.session.State == stateWaiting
 	if err := c.proceed(ctx, expired, reason); err != nil {

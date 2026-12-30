@@ -374,6 +374,7 @@ func (s *Service) deliver(ctx context.Context) {
 	}{
 		{"deliver waiting agent messages", s.deliverAll},
 		{"deliver the messages of managers that wait for room", s.deliverQueuedToCrew},
+		{"start the workers that the owner answered about", s.startAnsweredWorkers},
 		{"start the agents that wait for their computer", s.launchLate},
 		{"hand over the tasks of agents at their usage limit", s.handOver},
 		{"end the opinions that are written", s.restOpinions},

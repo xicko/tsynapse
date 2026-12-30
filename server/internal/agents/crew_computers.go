@@ -22,6 +22,8 @@ type crewComputer struct {
 	providers []nodelink.AgentProvider
 	isLinked  bool
 	isSilent  bool
+	clearance int
+	refusal   string
 	crewRoom
 }
 
@@ -174,6 +176,9 @@ func (s *Service) listCrewComputers(ctx context.Context, asking seat, _ struct{}
 	if err := s.countAgents(ctx, computers, asking.session.ID); err != nil {
 		return "", err
 	}
+	if err := s.clearComputers(ctx, asking, computers); err != nil {
+		return "", err
+	}
 	lines := []string{"Computers for the project " + projectName(asking.project) + ":"}
 	for _, computer := range computers {
 		line := "- " + computer.name
@@ -182,11 +187,24 @@ func (s *Service) listCrewComputers(ctx context.Context, asking seat, _ struct{}
 		}
 		line += ": " + s.computerSays(computer)
 		if computer.takesWorkers() {
-			line += ". Now: " + computer.says()
+			line += ". Now: " + computer.says() + computer.clearanceSays()
 		}
 		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n"), nil
+}
+
+func (c *crewComputer) clearanceSays() string {
+	switch c.clearance {
+	case ownerIsAsked:
+		return ". The owner is asked whether workers of this project may start there"
+	case ownerNotAsked:
+		return ". The owner is asked before the first worker of this project starts there"
+	case ownerRefused:
+		return ". " + strings.TrimSuffix(c.refusal, ".")
+	default:
+		return ""
+	}
 }
 
 func (s *Service) computerSays(computer crewComputer) string {

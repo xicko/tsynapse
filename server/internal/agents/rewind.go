@@ -224,6 +224,9 @@ func (s *Service) foldAway(ctx context.Context, before store.AgentSession, way w
 		if err := made.closeApprovals(ctx, rewoundReason); err != nil {
 			return err
 		}
+		if err := made.forgetWorkerAsks(ctx, rewoundReason); err != nil {
+			return err
+		}
 		made.forgetFrom(from)
 		made.leaveEndedGoal()
 		if found.ForgotGoal {

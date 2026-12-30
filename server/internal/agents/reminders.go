@@ -52,7 +52,7 @@ func (s *Service) remind(ctx context.Context, asked store.AgentApproval) error {
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		due := reminderDue(current, made.now)
-		waits := s.waiters.present(waiting{nodeID: made.session.NodeID, approvalID: current.ID})
+		waits := s.isHeard(made.session, current)
 		if current.Status != statusPending || current.Reminded >= due || !waits {
 			return nil
 		}

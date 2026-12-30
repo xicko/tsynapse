@@ -65,6 +65,7 @@ func newPlaceBench(t *testing.T, loads map[string]nodelink.AgentLoad) (*crewBenc
 	})
 	b.answerWith(nodelink.MethodAgentFolders, nodelink.AgentFolders{Folders: []nodelink.AgentFolder{{Path: atticFolder}, {Path: cellarFolder}}}, nil)
 	b.connected(workshop, attic, cellar)
+	b.allowsWorkersOn(cellar)
 	if err := b.link(t.Context(), cellar, nodelink.MethodAgentSync, nodelink.AgentSync{Instance: instance, KnowsMessages: true, KnowsQueue: true}, nil); err != nil {
 		t.Fatal(err)
 	}

@@ -29,6 +29,7 @@ const (
 
 	noteQueued      = "queued"
 	noteUndelivered = "undelivered"
+	noteBegun       = "begun"
 
 	mostMessagesRead = 20
 	stoppedByManager = "stopped by the manager"
@@ -39,7 +40,11 @@ func (s *Service) listCrew(ctx context.Context, asking seat, _ struct{}) (string
 	if err != nil {
 		return "", err
 	}
-	if len(workers) == 0 {
+	waiting, err := s.waitingStarts(ctx, asking.project.ID)
+	if err != nil {
+		return "", err
+	}
+	if len(workers)+len(waiting) == 0 {
 		return "This project has no workers yet. start_worker starts one.", nil
 	}
 	lines := []string{"Workers of the project " + projectName(asking.project) + ":"}
@@ -48,6 +53,9 @@ func (s *Service) listCrew(ctx context.Context, asking seat, _ struct{}) (string
 		if err != nil {
 			return "", err
 		}
+		lines = append(lines, "- "+line)
+	}
+	for _, line := range waiting {
 		lines = append(lines, "- "+line)
 	}
 	return strings.Join(lines, "\n"), nil

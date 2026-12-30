@@ -9,7 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 const turnOnRuleAction = "agent.approval_rule.turn_on"
@@ -30,18 +32,15 @@ func (s *Service) turnOnApprovalRule(ctx context.Context, input *ApprovalRulePat
 	if err != nil {
 		return nil, fmt.Errorf("read an approval rule: %w", err)
 	}
-	command := &askedCommand{Line: rule.Line, Repository: rule.Repository, Main: rule.Main, Folder: rule.Folder, Login: caller.Login}
-	key, err := command.keyOn(rule.NodeID)
-	if err != nil {
-		return nil, err
-	}
-	if key != rule.Key {
-		err = notGiverError("only the person who allowed this command can turn it on again")
+	action := turnOnRuleAction
+	if rule.ProjectID != nil {
+		action = turnOnWorkersAction
+		err = s.checkWorkerGiver(ctx, caller, rule.NodeID)
 	} else {
-		err = s.checkGiver(ctx, caller, command, []string{rule.NodeID})
+		err = s.checkRuleGiver(ctx, caller, rule)
 	}
 	if refusal := notGiverError(""); errors.As(err, &refusal) {
-		s.record(ctx, turnOnRuleAction, ruleID.String(), core.Refused)
+		s.record(ctx, action, ruleID.String(), core.Refused)
 		return nil, huma.Error403Forbidden(refusal.Error())
 	}
 	if err != nil {
@@ -54,6 +53,18 @@ func (s *Service) turnOnApprovalRule(ctx context.Context, input *ApprovalRulePat
 	if err != nil {
 		return nil, fmt.Errorf("turn an approval rule on: %w", err)
 	}
-	s.record(ctx, turnOnRuleAction, ruleID.String(), core.Succeeded)
+	s.record(ctx, action, ruleID.String(), core.Succeeded)
 	return &core.Output[AgentApprovalRule]{Body: toApprovalRule(turnedOn)}, nil
+}
+
+func (s *Service) checkRuleGiver(ctx context.Context, caller identity.Caller, rule store.AgentApprovalRule) error {
+	command := &askedCommand{Line: rule.Line, Repository: rule.Repository, Main: rule.Main, Folder: rule.Folder, Login: caller.Login}
+	key, err := command.keyOn(rule.NodeID)
+	if err != nil {
+		return err
+	}
+	if key != rule.Key {
+		return notGiverError("only the person who allowed this command can turn it on again")
+	}
+	return s.checkGiver(ctx, caller, command, []string{rule.NodeID})
 }

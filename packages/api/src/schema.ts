@@ -105,7 +105,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the commands that agents may always run, newest first */
+    /** List the commands that agents may always run, and where they may start workers, newest first */
     readonly get: operations['list-agent-approval-rules'];
     readonly put?: never;
     readonly post?: never;
@@ -125,7 +125,7 @@ export interface paths {
     readonly get?: never;
     readonly put?: never;
     readonly post?: never;
-    /** Let a command ask again */
+    /** Let a command or the workers of a project ask again */
     readonly delete: operations['remove-agent-approval-rule'];
     readonly options?: never;
     readonly head?: never;
@@ -140,7 +140,7 @@ export interface paths {
       readonly cookie?: never;
     };
     readonly get?: never;
-    /** Let a command run without a question again that is off since a restore of the hub */
+    /** Turn on again what is off since a restore of the hub */
     readonly put: operations['turn-on-agent-approval-rule'];
     readonly post?: never;
     readonly delete?: never;
@@ -5544,6 +5544,8 @@ export interface components {
       readonly status: 'pending' | 'allowed' | 'denied' | 'expired';
       readonly summary: string;
       readonly tool: string;
+      /** @description The worker that an agent wants to start on another computer. A yes counts for every worker of the project there, until somebody removes it from the approval rules. Missing for everything else */
+      readonly worker?: components['schemas']['AgentWorker'];
     };
     readonly AgentApprovalCommand: {
       /**
@@ -5612,6 +5614,8 @@ export interface components {
     };
     readonly AgentApprovalRuleList: {
       readonly items: readonly components['schemas']['AgentApprovalRule'][];
+      /** @description The computers where the agents of a project may start workers without a question. Remove them and turn them on like a command */
+      readonly workers?: readonly components['schemas']['AgentWorkerRule'][];
     };
     readonly AgentArtifact: {
       /** @description What to open it with when an answer names it */
@@ -7810,13 +7814,21 @@ export interface components {
       /** Format: date-time */
       readonly since: string;
     };
+    readonly AgentWorker: {
+      /** @description What the worker is called that asks first */
+      readonly name: string;
+      /** @description The computer where it would start */
+      readonly nodeId: string;
+      /** @description The name of the project when it asked */
+      readonly project: string;
+    };
     readonly AgentWorkerNews: {
       readonly branch?: string;
       readonly computer: string;
       /** @description The last characters of the id of its session */
       readonly handle: string;
       /**
-       * @description What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. A new kind can come, show the text of the event
+       * @description What happened to the worker. Message means that it wrote to the manager, and undelivered that a message of the manager waited for room and did not reach it. Begun means that it waited for a yes of the owner. A new kind can come, show the text of the event
        * @enum {string}
        */
       readonly kind:
@@ -7828,7 +7840,8 @@ export interface components {
         | 'unanswered'
         | 'ended'
         | 'allowance'
-        | 'undelivered';
+        | 'undelivered'
+        | 'begun';
       /**
        * Format: int64
        * @description How many entries for the owner were open
@@ -7840,6 +7853,29 @@ export interface components {
       readonly said?: string;
       /** @description What the worker is called */
       readonly worker: string;
+    };
+    readonly AgentWorkerRule: {
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: date-time */
+      readonly madeAt: string;
+      /** @description The name of the device that allowed it */
+      readonly madeBy: string;
+      /** @description The computer where workers of the project may start */
+      readonly nodeId: string;
+      /** @description True after a restore of the hub from a backup. The next worker asks until somebody turns this on again */
+      readonly off?: boolean;
+      /** @description The name of the project */
+      readonly project: string;
+      /** Format: uuid */
+      readonly projectId: string;
+      /**
+       * Format: date-time
+       * @description When a worker started there last. Missing when none did
+       */
+      readonly usedAt?: string;
+      /** Format: int64 */
+      readonly uses: number;
     };
     readonly AgentWorktree: {
       /** @description The new branch in it */
@@ -12710,7 +12746,9 @@ export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWatch = components['schemas']['AgentWatch'];
 export type AgentWholePullRequest = components['schemas']['AgentWholePullRequest'];
 export type AgentWithoutChecks = components['schemas']['AgentWithoutChecks'];
+export type AgentWorker = components['schemas']['AgentWorker'];
 export type AgentWorkerNews = components['schemas']['AgentWorkerNews'];
+export type AgentWorkerRule = components['schemas']['AgentWorkerRule'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];

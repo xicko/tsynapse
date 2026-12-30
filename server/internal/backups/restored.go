@@ -39,7 +39,7 @@ func (s *Service) lookAtRestored(ctx context.Context) ([]core.Finding, error) {
 	if len(allowed) == 0 {
 		action = wording.Say("Allow again what you still need.")
 	}
-	allowed = append(allowed, wording.Say("Saved commands wait for a new yes, and commands that agents could always run ask again."))
+	allowed = append(allowed, wording.Say("Saved commands wait for a new yes, and commands that agents could always run and workers on other computers ask again."))
 	return []core.Finding{{
 		Subject: hubSubject, Level: 1, Sure: true,
 		Title:  wording.Say("The hub was restored from the backup of %s", wording.OnDay(restored.RestoredFrom.In(zone), "15:04")),

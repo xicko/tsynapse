@@ -64,7 +64,13 @@ func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
 	answered("answered: ", "workshop", "attic")
 	task := `crew message_manager {\"text\":\"which private colour?\"}\nsay private painting`
 	coretest.WantStatus(t, s.say(manager, `crew start_worker {"computer":"attic","name":"paint","task":"`+task+`"}`), http.StatusAccepted)
-	answered("answered: paint (", ") on attic ", "It has a worktree from main")
+	answered("answered: The owner has to allow workers of this project on attic first")
+	var asked core.Page[agents.AgentApproval]
+	coretest.WantStatus(t, s.get("/agent-approvals?status=pending", &asked), http.StatusOK)
+	if len(asked.Items) != 1 || asked.Items[0].Worker == nil || asked.Items[0].Worker.NodeID != "attic" {
+		t.Fatalf("the owner is asked %+v", asked.Items)
+	}
+	coretest.WantStatus(t, s.request(http.MethodPost, "/agent-approvals/"+asked.Items[0].ID+"/decision", map[string]any{"decision": "allow"}, nil), http.StatusOK)
 
 	var worker agents.AgentSession
 	until.True(t, "the project has a worker", func() bool {
@@ -88,8 +94,8 @@ func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
 	}
 	coretest.WantStatus(t, s.say(manager, `crew message_worker {"worker":"paint","text":"say blue"}`), http.StatusAccepted)
 	until.True(t, "the worker goes on", func() bool { return slices.Contains(messages(s.timeline(worker.ID)), "blue") })
-	if asked := s.prompts(worker.ID, "manager"); len(asked) != 2 || !strings.HasSuffix(asked[1], "\n> say blue") {
-		t.Fatalf("the worker was asked %q", asked)
+	if told := s.prompts(worker.ID, "manager"); len(told) != 2 || !strings.HasSuffix(told[1], "\n> say blue") {
+		t.Fatalf("the worker was told %q", told)
 	}
 	coretest.WantStatus(t, s.say(manager, `crew read_worker {"worker":"paint"}`), http.StatusAccepted)
 	answered("> blue")

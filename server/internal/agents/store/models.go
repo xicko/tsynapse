@@ -33,6 +33,7 @@ type AgentApproval struct {
 	Command    []byte
 	RuleID     *uuid.UUID
 	Dangers    []string
+	Worker     []byte
 }
 
 type AgentApprovalRule struct {
@@ -49,6 +50,7 @@ type AgentApprovalRule struct {
 	UsedAt     *time.Time
 	Uses       int64
 	OffSince   *time.Time
+	ProjectID  *uuid.UUID
 }
 
 type AgentArtifact struct {
@@ -396,4 +398,15 @@ type AgentUnknownMessage struct {
 	Count    int64
 	FirstAt  time.Time
 	LastAt   time.Time
+}
+
+type AgentWorkerStart struct {
+	ID         uuid.UUID
+	ApprovalID uuid.UUID
+	Provider   string
+	Wanted     []byte
+	CreatedAt  time.Time
+	Outcome    string
+	SettledAt  *time.Time
+	ToldAt     *time.Time
 }

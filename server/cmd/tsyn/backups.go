@@ -186,7 +186,7 @@ func tellAllowed(allowed backup.Allowed, trusted config.TrustedNodes) {
 		say("%d saved commands wait for a new yes in the app", allowed.Commands)
 	}
 	if allowed.Rules > 0 {
-		say("%d commands that agents could always run ask again, until you turn them on in the app", allowed.Rules)
+		say("%d things that agents could always do ask again, until you turn them on in the app", allowed.Rules)
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
@@ -39,31 +40,60 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 	if len(wanted.Model) > modelLimit || len(wanted.Effort) > effortLimit {
 		return "", crewRefusalError("There is no such model or effort.")
 	}
+	wanted.Task = task
 	provider := cmp.Or(strings.ToLower(strings.TrimSpace(wanted.Agent)), asking.session.Provider)
 	place, err := s.placeFor(ctx, asking, wanted, provider)
 	if err != nil {
 		return "", err
 	}
 	defer place.release()
-	ctx = context.WithoutCancel(ctx)
-	asker := askerOf(asking.session)
-	asker.DeviceID = asking.session.CreatedBy
+	ruleID, waits, err := s.needOwner(ctx, asking, place, provider, wanted)
+	if err != nil || waits != "" {
+		return waits, err
+	}
+	worker, err := s.begin(context.WithoutCancel(ctx), asking, wanted, provider, place, begunWorker{ruleID: ruleID})
+	if err != nil {
+		return "", err
+	}
+	return s.saidOfStart(worker, place.computer) + place.why, nil
+}
+
+type begunWorker struct {
+	key    string
+	ruleID *uuid.UUID
+}
+
+func askerOfWorkers(manager store.AgentSession) identity.Caller {
+	asker := askerOf(manager)
+	asker.DeviceID = manager.CreatedBy
+	return asker
+}
+
+func (s *Service) begin(ctx context.Context, asking seat, wanted nodelink.CrewStart, provider string, place workerPlace, begun begunWorker) (store.AgentSession, error) {
 	created, err := s.createWorker(ctx, order{
-		caller: asker, prompt: fromManager(taskOpening, task), title: wanted.Name, titleBy: titleByManager, policy: place.policy,
-		begunBy: begunByManager, attachments: []uuid.UUID{}, manager: &asking.session.ID,
+		caller: askerOfWorkers(asking.session), prompt: fromManager(taskOpening, wanted.Task), title: wanted.Name, titleBy: titleByManager, policy: place.policy,
+		begunBy: begunByManager, attachments: []uuid.UUID{}, manager: &asking.session.ID, key: begun.key,
 		targets: []AgentTarget{{NodeID: place.computer.nodeID, Provider: provider, Directory: place.computer.folder, Model: wanted.Model, Effort: wanted.Effort, WorktreeFrom: place.branch}},
 	})
 	if err != nil {
-		return "", err
+		return store.AgentSession{}, err
 	}
-	if err := s.openLate(ctx, created.ID); err != nil {
-		return "", err
+	s.noteRuleUsed(ctx, begun.ruleID, created.ID)
+	return s.openWorker(ctx, created.ID, place.computer.name)
+}
+
+func (s *Service) openWorker(ctx context.Context, id uuid.UUID, computer string) (store.AgentSession, error) {
+	if err := s.openLate(ctx, id); err != nil {
+		return store.AgentSession{}, err
 	}
-	said, err := s.saidOfStart(ctx, place.computer, created.ID)
-	if err != nil {
-		return "", err
+	worker, err := s.find(ctx, id)
+	if err != nil || isActive(worker.State) {
+		return worker, err
 	}
-	return said + place.why, nil
+	if err := s.queries.OvertakeAgentCrewNotes(ctx, store.OvertakeAgentCrewNotesParams{WorkerID: id, At: s.now()}); err != nil {
+		return store.AgentSession{}, fmt.Errorf("note that a manager knows of a failed start: %w", err)
+	}
+	return store.AgentSession{}, crewRefusalError("The worker did not start on " + computer + ": " + shorten.Line(worker.Failure, detailLimit) + ".")
 }
 
 func (s *Service) offersAgent(computer crewComputer, name string) error {
@@ -165,22 +195,12 @@ func (s *Service) createWorker(ctx context.Context, wanted order) (store.AgentSe
 	return created[0], nil
 }
 
-func (s *Service) saidOfStart(ctx context.Context, computer crewComputer, id uuid.UUID) (string, error) {
-	worker, err := s.find(ctx, id)
-	if err != nil {
-		return "", err
-	}
-	if !isActive(worker.State) {
-		if err := s.queries.OvertakeAgentCrewNotes(ctx, store.OvertakeAgentCrewNotesParams{WorkerID: id, At: s.now()}); err != nil {
-			return "", fmt.Errorf("note that a manager knows of a failed start: %w", err)
-		}
-		return "", crewRefusalError("The worker did not start on " + computer.name + ": " + shorten.Line(worker.Failure, detailLimit) + ".")
-	}
+func (s *Service) saidOfStart(worker store.AgentSession, computer crewComputer) string {
 	said := s.named(worker, computer.name) + " " + s.doing(worker, "") + "."
 	if worker.WorktreeBranch != "" {
 		said += " It has a worktree from " + worker.WorktreeFrom + " on the new branch " + worker.WorktreeBranch + "."
 	}
-	return said + " It " + policyWords[worker.ApprovalPolicy] + ". Its news come to you by themselves.", nil
+	return said + " It " + policyWords[worker.ApprovalPolicy] + ". Its news come to you by themselves."
 }
 
 func (a *arrangement) hire(ctx context.Context, worker store.AgentSession, managerID uuid.UUID) (store.AgentSession, error) {

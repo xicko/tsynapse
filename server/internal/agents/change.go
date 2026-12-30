@@ -17,6 +17,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
+const sessionEnded = "the session ended before an answer reached it"
+
 var errUnknownSession = errors.New("the agent session does not exist")
 
 type change struct {
@@ -206,8 +208,13 @@ func (c *change) beginTurn() error {
 }
 
 func (c *change) end(ctx context.Context, state, detail string) error {
-	if err := c.closeApprovals(ctx, "the session ended before an answer reached it"); err != nil {
+	if err := c.closeApprovals(ctx, sessionEnded); err != nil {
 		return err
+	}
+	if state == stateStopped {
+		if err := c.closeWorkerAsks(ctx, sessionEnded); err != nil {
+			return err
+		}
 	}
 	if err := c.loseHelpers(ctx, detail); err != nil {
 		return err
@@ -228,11 +235,22 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 }
 
 func (c *change) closeApprovals(ctx context.Context, reason string) error {
+	return c.closePending(ctx, reason, func(approval store.AgentApproval) bool { return approval.Worker == nil })
+}
+
+func (c *change) closeWorkerAsks(ctx context.Context, reason string) error {
+	return c.closePending(ctx, reason, func(approval store.AgentApproval) bool { return approval.Worker != nil })
+}
+
+func (c *change) closePending(ctx context.Context, reason string, isMeant func(store.AgentApproval) bool) error {
 	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
 	if err != nil {
 		return fmt.Errorf("list pending agent approvals: %w", err)
 	}
 	for _, approval := range pending {
+		if !isMeant(approval) {
+			continue
+		}
 		if _, err := c.settle(ctx, approval.ID, answer{reason: reason}); err != nil {
 			return err
 		}
@@ -338,6 +356,9 @@ func (s *Service) announceApproval(ctx context.Context, made *change, approval s
 	s.waiters.wake(waiting{nodeID: made.session.NodeID, approvalID: approval.ID})
 	if isSettled || wasAnswered {
 		s.push.Withdraw(approvalKey(approval))
+	}
+	if isSettled && approval.Worker != nil {
+		s.expectDeliveries()
 	}
 	if isSettled && wasAnswered && made.session.State != stateStopped {
 		s.pushDropped(ctx, made.session, approval)

@@ -261,6 +261,7 @@ type AgentApproval struct {
 	Helper *AgentHelperName `json:"helper,omitempty" doc:"The helper that asks. Missing when the agent itself does"`
 
 	Command *AgentApprovalCommand `json:"command,omitempty" doc:"The plain command that waits for a yes. Missing for everything else, and from a node that is older"`
+	Worker  *AgentWorker          `json:"worker,omitempty" doc:"The worker that an agent wants to start on another computer. A yes counts for every worker of the project there, until somebody removes it from the approval rules. Missing for everything else"`
 	RuleID  string                `json:"ruleId,omitempty" format:"uuid" doc:"The approval rule that allowed it, or that the yes made"`
 
 	Dangers []string `json:"dangers,omitempty" nullable:"false" doc:"Why the computer calls the command dangerous, such as becomes_root or deletes_elsewhere. A yes needs the signature of the owner then. Missing for everything else"`

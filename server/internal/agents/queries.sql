@@ -483,8 +483,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_approvals WHERE id = $1;
 
 -- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper, command, dangers)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper, command, dangers, worker)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING *;
 
 -- name: DecideAgentApproval :one
@@ -505,7 +505,7 @@ WHERE key = sqlc.arg('key') AND policy = ANY(sqlc.arg('policies')::text[]) AND m
 RETURNING *;
 
 -- name: CountAgentApprovalRules :one
-SELECT count(*) FROM agent_approval_rules;
+SELECT count(*) FROM agent_approval_rules WHERE project_id IS NULL;
 
 -- name: KeepAgentApprovalRule :one
 INSERT INTO agent_approval_rules (id, key, node_id, line, repository, main, folder, policy, made_by, made_at)
@@ -515,7 +515,7 @@ RETURNING id;
 
 -- name: ListAgentApprovalRules :many
 SELECT * FROM agent_approval_rules
-WHERE made_at > sqlc.arg('made_after')
+WHERE project_id IS NULL AND made_at > sqlc.arg('made_after')
 ORDER BY made_at DESC, id;
 
 -- name: GetAgentApprovalRule :one
@@ -524,14 +524,85 @@ SELECT * FROM agent_approval_rules WHERE id = $1;
 -- name: TurnOnAgentApprovalRule :one
 UPDATE agent_approval_rules SET off_since = NULL WHERE id = $1 RETURNING *;
 
--- name: RemoveAgentApprovalRule :execrows
-DELETE FROM agent_approval_rules WHERE id = $1;
+-- name: RemoveAgentApprovalRule :one
+DELETE FROM agent_approval_rules WHERE id = $1 RETURNING *;
 
 -- name: RemoveAgentApprovalRulesOfNode :exec
 DELETE FROM agent_approval_rules WHERE node_id = $1;
 
 -- name: ForgetAgentApprovalRules :exec
-DELETE FROM agent_approval_rules WHERE made_at <= sqlc.arg('made_before');
+DELETE FROM agent_approval_rules WHERE project_id IS NULL AND made_at <= sqlc.arg('made_before');
+
+-- name: ListNodesForAgentWorkers :many
+SELECT node_id FROM agent_approval_rules WHERE project_id = sqlc.arg('project_id')::uuid AND off_since IS NULL;
+
+-- name: UseAgentWorkerRule :one
+UPDATE agent_approval_rules SET used_at = sqlc.arg('now')::timestamptz, uses = uses + 1
+WHERE project_id = sqlc.arg('project_id')::uuid AND node_id = sqlc.arg('node_id') AND off_since IS NULL
+RETURNING id;
+
+-- name: KeepAgentWorkerRule :one
+INSERT INTO agent_approval_rules (id, key, node_id, project_id, line, repository, main, folder, policy, made_by, made_at)
+VALUES ($1, $2, $3, sqlc.arg('project_id')::uuid, '', '', '', '', '', $4, $5)
+ON CONFLICT (key) DO UPDATE SET made_by = excluded.made_by, made_at = excluded.made_at, off_since = NULL
+RETURNING id;
+
+-- name: ListAgentWorkerRules :many
+SELECT sqlc.embed(rule), sqlc.embed(project)
+FROM agent_approval_rules AS rule
+JOIN agent_projects AS project ON project.id = rule.project_id
+ORDER BY rule.made_at DESC, rule.id;
+
+-- name: ListLastAgentWorkerAsks :many
+SELECT DISTINCT ON (approval.worker ->> 'nodeId') approval.*
+FROM agent_approvals AS approval
+WHERE approval.worker ->> 'projectId' = sqlc.arg('project_id')::text
+ORDER BY approval.worker ->> 'nodeId', approval.created_at DESC, approval.id DESC;
+
+-- name: CreateAgentWorkerStart :exec
+INSERT INTO agent_worker_starts (id, approval_id, provider, wanted, created_at) VALUES ($1, $2, $3, $4, $5);
+
+-- name: ListWaitingAgentWorkerStarts :many
+SELECT sqlc.embed(start), sqlc.embed(approval)
+FROM agent_worker_starts AS start
+JOIN agent_approvals AS approval ON approval.id = start.approval_id
+JOIN agent_sessions AS session ON session.id = approval.session_id
+WHERE start.settled_at IS NULL AND session.project_id = sqlc.arg('project_id')::uuid
+ORDER BY start.id;
+
+-- name: ListAnsweredAgentWorkerStarts :many
+SELECT sqlc.embed(start), sqlc.embed(approval)
+FROM agent_worker_starts AS start
+JOIN agent_approvals AS approval ON approval.id = start.approval_id
+WHERE start.settled_at IS NULL AND approval.status <> 'pending'
+ORDER BY start.id;
+
+-- name: SettleAgentWorkerStart :exec
+UPDATE agent_worker_starts
+SET wanted = '{}', outcome = sqlc.arg('outcome'), settled_at = sqlc.arg('at')::timestamptz,
+    told_at = CASE WHEN sqlc.arg('outcome') = '' THEN sqlc.arg('at')::timestamptz END
+WHERE id = sqlc.arg('id') AND settled_at IS NULL;
+
+-- name: DropAgentWorkerStarts :exec
+UPDATE agent_worker_starts SET wanted = '{}', settled_at = sqlc.arg('at')::timestamptz, told_at = sqlc.arg('at')::timestamptz
+WHERE settled_at IS NULL AND (sqlc.narg('session_id')::uuid IS NULL OR approval_id IN (
+    SELECT approval.id FROM agent_approvals AS approval WHERE approval.session_id = sqlc.narg('session_id')::uuid
+));
+
+-- name: ListUntoldAgentWorkerStarts :many
+SELECT start.id, start.outcome
+FROM agent_worker_starts AS start
+JOIN agent_approvals AS approval ON approval.id = start.approval_id
+JOIN agent_sessions AS session ON session.id = approval.session_id
+WHERE start.settled_at IS NOT NULL AND start.told_at IS NULL AND session.project_id = sqlc.arg('project_id')::uuid
+ORDER BY start.id
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: NoteToldAgentWorkerStarts :exec
+UPDATE agent_worker_starts SET told_at = sqlc.arg('at')::timestamptz, outcome = '' WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: ListSessionsWithAgentWorkerAsks :many
+SELECT DISTINCT session_id FROM agent_approvals WHERE status = 'pending' AND worker IS NOT NULL;
 
 -- name: ListPendingAgentApprovals :many
 SELECT * FROM agent_approvals
@@ -1406,17 +1477,26 @@ DELETE FROM agent_crew_notes WHERE worker_id = $1 AND at < sqlc.arg('before')::t
 
 -- name: GetLastAgentCrewNote :one
 SELECT kind FROM agent_crew_notes
-WHERE worker_id = $1 AND kind NOT IN ('message', 'sent', 'queued', 'undelivered')
+WHERE worker_id = $1 AND kind NOT IN ('message', 'sent', 'queued', 'undelivered', 'begun')
 ORDER BY at DESC, id DESC
 LIMIT 1;
 
 -- name: ListAgentManagersWithNews :many
-SELECT DISTINCT manager.id, manager.node_id
-FROM agent_crew_notes AS note
-JOIN agent_sessions AS worker ON worker.id = note.worker_id
-JOIN agent_projects AS project ON project.id = worker.project_id
+SELECT manager.id, manager.node_id
+FROM agent_projects AS project
 JOIN agent_sessions AS manager ON manager.id = project.manager_id
-WHERE note.told_at IS NULL AND note.kind <> 'queued' AND worker.is_worker
+WHERE project.id IN (
+        SELECT worker.project_id
+        FROM agent_crew_notes AS note
+        JOIN agent_sessions AS worker ON worker.id = note.worker_id
+        WHERE note.told_at IS NULL AND note.kind <> 'queued' AND worker.is_worker
+        UNION
+        SELECT session.project_id
+        FROM agent_worker_starts AS start
+        JOIN agent_approvals AS approval ON approval.id = start.approval_id
+        JOIN agent_sessions AS session ON session.id = approval.session_id
+        WHERE start.settled_at IS NOT NULL AND start.told_at IS NULL
+    )
     AND manager.state = 'idle' AND manager.queue_held = '' AND manager.continues = '' AND manager.approval_policy <> 'read_only'
 ORDER BY manager.id;
 

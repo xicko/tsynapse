@@ -393,7 +393,7 @@ func problem(err error) error {
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errNoKeptAnswer), errors.Is(err, errCannotContinue), errors.Is(err, errChanged), errors.Is(err, errNotOverloaded),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOtherTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared), errors.Is(err, errWorktreeJudged),
-		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
+		errors.Is(err, errWorkerProject), errors.Is(err, errWorkerComputer), errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
 		errors.Is(err, errManyRules), errors.Is(err, errStarForFile), errors.Is(err, errTodoSettled), errors.Is(err, errTodoChanged), errors.Is(err, errTodoToldOf),
 		errors.Is(err, errOpinionAtWork), errors.Is(err, errNoSuchAgent), errors.Is(err, errJudgesAnOpinion), errors.Is(err, errNothingChanged), errors.As(err, new(cannotJudgeError)), errors.As(err, new(takenFolderError)):
 		return huma.Error409Conflict(err.Error())
@@ -504,6 +504,9 @@ func toApproval(row store.AgentApproval) (AgentApproval, error) {
 		return AgentApproval{}, err
 	}
 	if approval.Command, err = toApprovalCommand(row); err != nil {
+		return AgentApproval{}, err
+	}
+	if approval.Worker, err = toWorker(row); err != nil {
 		return AgentApproval{}, err
 	}
 	if row.RuleID != nil {

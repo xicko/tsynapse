@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -131,7 +132,7 @@ func (s *Service) roomiestPlace(ctx context.Context, asking seat, wanted nodelin
 		}
 		place, err := s.prepareInTime(ctx, asking, wanted, provider, chosen, len(able) > 1)
 		if err == nil {
-			place.why, place.release = whyTaken(chosen, len(able)), release
+			place.why, place.release = whyTaken(chosen, able), release
 			return place, nil
 		}
 		release()
@@ -205,6 +206,9 @@ func (s *Service) ableComputers(ctx context.Context, asking seat, provider strin
 		refusals = append(refusals, name+" did not answer in time.")
 	}
 	slices.SortFunc(able, byName)
+	if able, refusals, err = s.withoutRefused(ctx, asking, able, refusals); err != nil {
+		return nil, nil, err
+	}
 	return s.withoutFailing(ctx, able, refusals)
 }
 
@@ -232,7 +236,7 @@ func (s *Service) takeRoomiest(ctx context.Context, managerID uuid.UUID, able []
 	if len(able) == 0 {
 		return crewComputer{}, nil, errNoComputer
 	}
-	chosen := slices.MinFunc(able, byRoom)
+	chosen := slices.MinFunc(able, byClearance)
 	if chosen.lacks() != "" && atWork > 0 {
 		return crewComputer{}, nil, crewRefusalError(noRoomFor(able))
 	}
@@ -248,9 +252,29 @@ func noRoomFor(able []crewComputer) string {
 	return strings.Join(said, " ")
 }
 
-func whyTaken(chosen crewComputer, able int) string {
+func byClearance(left, right crewComputer) int {
+	isLeftFull, isRightFull := left.lacks() != "", right.lacks() != ""
+	switch {
+	case isLeftFull == isRightFull:
+		return cmp.Or(cmp.Compare(left.clearance, right.clearance), byRoom(left, right))
+	case isLeftFull:
+		return 1
+	default:
+		return -1
+	}
+}
+
+func whyTaken(chosen crewComputer, computers []crewComputer) string {
+	able := 0
+	for _, computer := range computers {
+		if computer.clearance == chosen.clearance {
+			able++
+		}
+	}
 	var why string
 	switch standing := chosen.standing(); {
+	case able == 1 && len(computers) > 1:
+		why = "It is the only one that can take this worker now without a question to the owner"
 	case able == 1 && chosen.isShortOnMemory():
 		why = "No other computer can take this worker now, although this one is short on memory"
 	case able == 1 && standing == isFull:
@@ -265,6 +289,9 @@ func whyTaken(chosen crewComputer, able int) string {
 		why = "No computer that can take this worker says how busy it is, and this one has the fewest agents at work"
 	default:
 		why = fmt.Sprintf("It has the most room of the %d computers that can take this worker now", able)
+		if len(computers) > able {
+			why += " without a question to the owner"
+		}
 	}
 	return " The hub chose " + chosen.name + ". " + why + ": " + chosen.says() + "."
 }

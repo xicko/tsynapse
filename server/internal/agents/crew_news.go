@@ -109,10 +109,14 @@ func (s *Service) newsOf(ctx context.Context, projectID uuid.UUID) (text string,
 	if err != nil {
 		return "", nil, fmt.Errorf("list the news of workers: %w", err)
 	}
-	if len(news) == 0 {
+	unstarted, err := s.queries.ListUntoldAgentWorkerStarts(ctx, store.ListUntoldAgentWorkerStartsParams{ProjectID: projectID, RowLimit: newsAtOnce})
+	if err != nil {
+		return "", nil, fmt.Errorf("list the workers that did not start: %w", err)
+	}
+	if len(news)+len(unstarted) == 0 {
 		return "", nil, nil
 	}
-	limit := min(max(crewTotalLimit/len(news), leastSaid), crewSaidLimit)
+	limit := min(max(crewTotalLimit/max(len(news), 1), leastSaid), crewSaidLimit)
 	parts := []string{newsOpening}
 	for _, item := range news {
 		part, isCut, err := s.newsLine(ctx, item.AgentCrewNote, item.AgentSession, limit)
@@ -124,6 +128,10 @@ func (s *Service) newsOf(ctx context.Context, projectID uuid.UUID) (text string,
 		}
 		parts = append(parts, part)
 		told = append(told, item.AgentCrewNote.ID)
+	}
+	for _, start := range unstarted {
+		parts = append(parts, start.Outcome)
+		told = append(told, start.ID)
 	}
 	return strings.Join(parts, "\n\n"), told, nil
 }
@@ -145,14 +153,14 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 		return newsPaused + name + newsRests, false, nil
 	case noteLimit:
 		return name + newsLimit + s.doing(worker, "") + ".", false, nil
+	case noteBegun:
+		return name + newsBegun + branchOf(worker), false, nil
 	case noteUnanswered:
 		name += newsUnanswered
 	default:
 		name += newsEnded
 	}
-	if worker.WorktreeBranch != "" {
-		name += newsBranch + worker.WorktreeBranch + "."
-	}
+	name += branchOf(worker)
 	left, err := s.queries.ListOpenAgentTodos(ctx, worker.ID)
 	if err != nil {
 		return "", false, fmt.Errorf("list what a worker left for the owner: %w", err)
@@ -168,9 +176,19 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 	return name + newsSaid + "\n\n" + quoted(short), isCut, nil
 }
 
+func branchOf(worker store.AgentSession) string {
+	if worker.WorktreeBranch == "" {
+		return ""
+	}
+	return newsBranch + worker.WorktreeBranch + "."
+}
+
 func (s *Service) noteTold(ctx context.Context, told []uuid.UUID) error {
 	if err := s.queries.NoteToldAgentCrewNews(ctx, store.NoteToldAgentCrewNewsParams{Ids: told, At: s.now()}); err != nil {
 		return fmt.Errorf("note what a manager was told: %w", err)
+	}
+	if err := s.queries.NoteToldAgentWorkerStarts(ctx, store.NoteToldAgentWorkerStartsParams{Ids: told, At: s.now()}); err != nil {
+		return fmt.Errorf("note that a manager knows which workers did not start: %w", err)
 	}
 	return nil
 }
@@ -191,12 +209,18 @@ func (s *Service) waitForWorkers(ctx context.Context, asking seat, wanted nodeli
 		if err != nil {
 			return "", err
 		}
+		waiting, err := s.waitingStarts(ctx, asking.project.ID)
+		if err != nil {
+			return "", err
+		}
 		text, told, err := s.newsOf(ctx, asking.project.ID)
 		switch {
 		case err != nil:
 			return "", err
 		case len(told) > 0:
 			return text, s.noteTold(ctx, told)
+		case count.Busy == 0 && len(waiting) > 0:
+			return "There are no news. " + strings.Join(waiting, ". ") + ". End your turn, the news come to you by themselves.", nil
 		case count.AtWork == 0:
 			return "There are no news, and no worker is at work.", nil
 		case count.Busy == 0:
