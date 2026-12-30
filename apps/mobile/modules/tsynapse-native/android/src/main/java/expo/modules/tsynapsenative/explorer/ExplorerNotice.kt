@@ -56,7 +56,7 @@ internal class ExplorerNotice(private val context: Context, private val jobs: Fl
 
   private fun titleOf(kind: JobKind): Int = when (kind) {
     JobKind.COPY -> R.string.tsynapse_files_copying
-    JobKind.MOVE, JobKind.TRASH -> R.string.tsynapse_files_moving
+    JobKind.MOVE, JobKind.TRASH, JobKind.RESTORE -> R.string.tsynapse_files_moving
     JobKind.DELETE -> R.string.tsynapse_files_deleting
     JobKind.MEASURE -> R.string.tsynapse_files_counting
   }

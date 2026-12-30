@@ -52,7 +52,19 @@ internal class FileWork(
     if (Files.isDirectory(item, NOFOLLOW_LINKS) && folder.toRealPath().startsWith(item.toRealPath())) {
       throw ExplorerException(Trouble.UNSUPPORTED, "A folder cannot go into itself.")
     }
-    place(item, folder.resolve(item.fileName), deed)
+    withItsNote(item) { place(item, folder.resolve(item.fileName), deed) }
+  }
+
+  suspend fun putBack(item: Path) = guarded(item) {
+    factsOf(item)
+    val origin = trashOf(item)?.originOf(item) ?: throw noOrigin()
+    val trash = trashOf(origin) ?: throw ExplorerException(Trouble.GONE, "The place is not there any more.")
+    if (trash.holds(origin)) throw noOrigin()
+    if (closed.holds(origin)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
+    withItsNote(item) {
+      makeFolders(origin.parent)
+      place(item, origin, Deed.MOVE)
+    }
   }
 
   suspend fun trash(item: Path) = guarded(item) {
@@ -75,6 +87,7 @@ internal class FileWork(
       is Step.Copied -> guarded(step.file) { removeCopy(step) }
       is Step.MadeFolder -> guarded(step.folder) { removeEmpty(step.folder) }
       is Step.RemovedFolder -> guarded(step.folder) { makeFolder(step.folder) }
+      is Step.ForgotNote -> guarded(step.place) { if (isThere(step.place)) trashOf(step.place)?.remember(step.place, step.note) }
     }
   }
 
@@ -87,6 +100,16 @@ internal class FileWork(
       watcher.failed(item, refusal)
       if (refusal.trouble == Trouble.FULL) throw refusal
     }
+  }
+
+  private suspend fun withItsNote(item: Path, work: suspend () -> Unit) {
+    val before = done.size
+    val trash = trashOf(item)
+    val note = trash?.noteOf(item)
+    work()
+    if (isThere(item)) return
+    trash?.forget(item)
+    if (note != null) done.add(before, Step.ForgotNote(item, note))
   }
 
   private suspend fun place(item: Path, target: Path, deed: Deed) {
@@ -237,6 +260,18 @@ internal class FileWork(
     return isGone
   }
 
+  private fun hasClosed(item: Path, facts: BasicFileAttributes) = facts.isDirectory && closed.isInside(item)
+
+  private fun refuseClosed(item: Path, facts: BasicFileAttributes) {
+    if (facts.isDirectory && closed.holds(item)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
+  }
+
+  private fun makeFolders(folder: Path) {
+    if (Files.isDirectory(folder)) return
+    folder.parent?.let(::makeFolders)
+    makeFolder(folder)
+  }
+
   private fun makeFolder(folder: Path) {
     Files.createDirectory(folder)
     done += Step.MadeFolder(folder)
@@ -256,6 +291,10 @@ internal class FileWork(
   } catch (failure: DirectoryIteratorException) {
     throw failure.cause ?: IOException(failure)
   }
+
+  private fun isThere(item: Path) = Files.exists(item, NOFOLLOW_LINKS)
+
+  private fun noOrigin() = ExplorerException(Trouble.NO_ORIGIN, "Nobody noted where it was.")
 
   private fun factsOf(item: Path) = Files.readAttributes(item, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
 }

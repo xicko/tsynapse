@@ -58,9 +58,14 @@ internal class ExplorerJobs(
     val items = wish.items.map { explorer.find(it.placeId, it.path) }
     val target = when (wish.kind) {
       JobKind.COPY, JobKind.MOVE -> folderAt(wish.to)
-      JobKind.TRASH, JobKind.DELETE, JobKind.MEASURE -> null
+      JobKind.TRASH, JobKind.RESTORE, JobKind.DELETE, JobKind.MEASURE -> null
     }
     val volumes = explorer.places()
+    val isCounted = when (wish.kind) {
+      JobKind.COPY, JobKind.MEASURE -> true
+      JobKind.MOVE -> items.any { volumes.volumeOf(it) != target?.let(volumes::volumeOf) }
+      JobKind.TRASH, JobKind.RESTORE, JobKind.DELETE -> false
+    }
     return begin(wish.kind, items) { id ->
       val work = FileWork(Watcher(id, wish.whenThere), volumes::trashOf)
       try {
@@ -68,6 +73,15 @@ internal class ExplorerJobs(
       } finally {
         keepSteps(id, work.steps)
       }
+    }
+  }
+
+  private fun refuseWrong(wish: NewJob) {
+    if (wish.allIn != null) return
+    if (wish.items.size !in 1..MOST_ITEMS) throw ExplorerException(Trouble.UNSUPPORTED, "One job takes 1 to $MOST_ITEMS things.")
+    val changesTheItems = wish.kind != JobKind.COPY && wish.kind != JobKind.MEASURE
+    if (changesTheItems && wish.items.any { it.path.isEmpty() }) {
+      throw ExplorerException(Trouble.UNSUPPORTED, "A whole place stays where it is.")
     }
   }
 
@@ -151,6 +165,7 @@ internal class ExplorerJobs(
         JobKind.COPY -> work.bring(item, target ?: throw noFolder(), Deed.COPY)
         JobKind.MOVE -> work.bring(item, target ?: throw noFolder(), Deed.MOVE)
         JobKind.TRASH -> work.trash(item)
+        JobKind.RESTORE -> work.putBack(item)
         JobKind.DELETE -> work.delete(item)
         JobKind.MEASURE -> Unit
       }

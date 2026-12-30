@@ -102,6 +102,28 @@ class ExplorerJobsTest {
   }
 
   @Test
+  fun `puts back out of the trash, asks for a taken name, and can be undone`() = runBlocking {
+    file("a.jpg", "old")
+    file("Trip/b.jpg")
+    over(jobs.start(NewJob(JobKind.TRASH, listOf(at("a.jpg"), at("Trip")))))
+    file("a.jpg", "new")
+    file(".Trash/files/c.jpg")
+    val items = listOf("a.jpg", "Trip", "c.jpg").map { at(".Trash/files/$it") }
+    val job = jobs.start(NewJob(JobKind.RESTORE, items))
+    assertEquals("a.jpg", reached(job.id) { it.state == JobState.ASKS }.question?.name)
+    jobs.answer(job.id, WhenThere.BOTH, isForAll = false)
+    val ended = over(job)
+    assertEquals(JobState.DONE, ended.state)
+    assertEquals(listOf(Problem("c.jpg", Trouble.NO_ORIGIN, "Nobody noted where it was.")), ended.problems)
+    assertEquals(listOf("new", "old"), listOf("a.jpg", "a (2).jpg").map { File(disk.root, it).readText() })
+    assertTrue(File(disk.root, "Trip/b.jpg").exists())
+    assertTrue(ended.canUndo)
+    over(jobs.undo(job.id))
+    assertEquals(setOf("a.jpg", "Trip", "c.jpg"), File(disk.root, ".Trash/files").list()?.toSet())
+    assertEquals(setOf("a.jpg.trashinfo", "Trip.trashinfo"), File(disk.root, ".Trash/info").list()?.toSet())
+  }
+
+  @Test
   fun `stops while it asks and while it waits`() = runBlocking {
     file("a.jpg")
     file("Trip/a.jpg")
@@ -164,6 +186,7 @@ class ExplorerJobsTest {
     file("a.jpg")
     val wrong = listOf(
       NewJob(JobKind.TRASH, listOf(at(""))),
+      NewJob(JobKind.RESTORE, listOf(at(""))),
       NewJob(JobKind.MOVE, listOf(at("")), at("")),
       NewJob(JobKind.COPY, listOf(at("a.jpg"))),
       NewJob(JobKind.COPY, listOf(at("a.jpg")), at("a.jpg")),

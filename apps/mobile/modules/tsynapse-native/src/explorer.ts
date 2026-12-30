@@ -52,6 +52,63 @@ export type PhoneFolderRequest = {
   readonly cursor?: string;
 };
 
+export type PhoneSpot = { readonly placeId: string; readonly path: string };
+
+export type PhoneFailure =
+  | 'missing'
+  | 'exists'
+  | 'stale'
+  | 'denied'
+  | 'full'
+  | 'bad-name'
+  | 'too-large'
+  | 'gone'
+  | 'no-origin'
+  | 'unsupported'
+  | 'failed';
+
+export type WhenThere = 'skip' | 'replace' | 'both';
+
+export type NewPhoneJob = {
+  readonly kind: 'copy' | 'move' | 'trash' | 'restore' | 'delete' | 'measure';
+  readonly items?: readonly PhoneSpot[];
+  readonly allIn?: PhoneSpot & {
+    readonly hidden?: boolean;
+    readonly search?: string;
+    readonly except?: readonly string[];
+    readonly seenAt: string;
+  };
+  readonly to?: PhoneSpot;
+  readonly whenThere?: 'ask' | WhenThere;
+};
+
+export type PhoneJob = {
+  readonly id: string;
+  readonly kind: NewPhoneJob['kind'];
+  readonly state: 'waiting' | 'running' | 'asks' | 'done' | 'failed' | 'stopped';
+  readonly names: readonly string[];
+  readonly itemCount: number;
+  readonly doneFiles: number;
+  readonly doneBytes: number;
+  readonly files?: number;
+  readonly bytes?: number;
+  readonly current?: string;
+  readonly question?: {
+    readonly name: string;
+    readonly here: PhoneEntry;
+    readonly there: PhoneEntry;
+  };
+  readonly problems: readonly {
+    readonly path: string;
+    readonly code: PhoneFailure;
+    readonly reason: string;
+  }[];
+  readonly problemCount: number;
+  readonly canUndo: boolean;
+  readonly startedAt: string;
+  readonly endedAt?: string;
+};
+
 export type PhoneExplorer = {
   readonly places: () => Promise<readonly PhonePlace[]>;
   readonly list: (request: PhoneFolderRequest) => Promise<PhoneFolder>;

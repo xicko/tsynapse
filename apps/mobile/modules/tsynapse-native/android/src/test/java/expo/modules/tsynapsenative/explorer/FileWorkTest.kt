@@ -193,6 +193,121 @@ class FileWorkTest {
   }
 
   @Test
+  fun `leaves out the data of the app and says so`() {
+    val key = phone.file("Android/data/own/key.txt")
+    phone.file("Android/data/other/a.txt")
+    val android = phone.resolve("Android")
+    val copies = Files.createDirectory(phone.resolve("Copies"))
+    val closed = listOf(key.parent)
+    runBlocking { work(closed).bring(android, card, Deed.COPY) }
+    assertEquals(setOf("Android/data/other/a.txt"), card.tree().keys)
+    assertEquals(mapOf("own" to Trouble.DENIED), watcher.failures)
+    runBlocking { work(closed).trash(android) }
+    assertEquals(Trouble.DENIED, watcher.failures["Android"])
+    runBlocking {
+      work(closed).bring(android, copies, Deed.MOVE)
+      work(closed).delete(android)
+    }
+    assertEquals(setOf("Android/data/own/key.txt", "Copies/Android/data/other/a.txt"), phone.tree().keys)
+  }
+
+  @Test
+  fun `forgets where a thing was when it is moved out of the trash`() {
+    runBlocking {
+      work().trash(phone.file("a.jpg"))
+      work().bring(phone.resolve(".Trash/files/a.jpg"), phone, Deed.MOVE)
+    }
+    assertEquals(setOf("a.jpg"), phone.tree().keys)
+  }
+
+  private fun inTrash(name: String, volume: Path = phone) = volume.resolve(".Trash/files/$name")
+
+  @Test
+  fun `puts a thing back, also when its folder is gone, and into the trash again`() {
+    val trip = phone.file("Trip/50% off/a.jpg").parent.parent
+    runBlocking { work().trash(phone.resolve("Trip/50% off")) }
+    Files.delete(trip)
+    val before = phone.tree()
+    val work = work()
+    runBlocking { work.putBack(inTrash("50% off")) }
+    assertEquals(mapOf("Trip/50% off/a.jpg" to "Trip/50% off/a.jpg"), phone.tree())
+    work.takenBack()
+    assertEquals(before, phone.tree())
+    assertTrue(Files.notExists(trip))
+    assertEquals(emptyMap<String, Trouble>(), watcher.failures)
+  }
+
+  @Test
+  fun `puts back one file out of a folder in the trash`() {
+    val trip = phone.file("Trip/a.jpg").parent
+    phone.file("Trip/day/b.jpg")
+    runBlocking {
+      work().trash(trip)
+      work().putBack(inTrash("Trip/day/b.jpg"))
+    }
+    assertEquals(setOf("Trip/day/b.jpg", ".Trash/files/Trip/a.jpg", ".Trash/info/Trip.trashinfo"), phone.tree().keys)
+  }
+
+  @Test
+  fun `asks when the old name is taken, and gives back the old name of a numbered one`() {
+    runBlocking {
+      work().trash(phone.file("a.jpg", "first"))
+      work().trash(phone.file("Trip/a.jpg", "second"))
+    }
+    phone.file("a.jpg", "new")
+    watcher.answer = WhenThere.SKIP
+    runBlocking {
+      work().putBack(inTrash("a.jpg"))
+      work().putBack(inTrash("a (2).jpg"))
+    }
+    assertEquals(listOf("a.jpg"), watcher.questions)
+    assertEquals(mapOf("a.jpg" to "new", "Trip/a.jpg" to "second"), phone.tree().filterKeys { !it.startsWith(".Trash") })
+    assertTrue(Files.exists(phone.resolve(".Trash/info/a.jpg.trashinfo")))
+    watcher.answer = WhenThere.BOTH
+    runBlocking { work().putBack(inTrash("a.jpg")) }
+    assertEquals(mapOf("a.jpg" to "new", "a (2).jpg" to "first", "Trip/a.jpg" to "second"), phone.tree())
+  }
+
+  @Test
+  fun `leaves in the trash what has no old place`() {
+    val away = disk.root.toPath().resolve("another card/a.jpg")
+    val notes = mapOf(
+      "no note.jpg" to null,
+      "no path.jpg" to "[Trash Info]\n",
+      "wrong.jpg" to "[Trash Info]\nPath=%00\n",
+      "whole.jpg" to "[Trash Info]\nPath=.\n",
+      "trash.jpg" to "[Trash Info]\nPath=.Trash/files/b.jpg\n",
+      "closed.jpg" to "[Trash Info]\nPath=Android/data/own/a.jpg\n",
+      "outside.jpg" to "[Trash Info]\nPath=../../a.jpg\n",
+      "gone.jpg" to "[Trash Info]\nPath=$away\n",
+    )
+    phone.file("Android/data/own/key.txt")
+    for ((name, note) in notes) {
+      phone.file(".Trash/files/$name")
+      if (note != null) phone.file(".Trash/info/$name.trashinfo", note)
+    }
+    val before = phone.tree()
+    val trashOf = { item: Path -> if (item.startsWith(phone)) Trash(phone) else null }
+    val work = FileWork(watcher, trashOf, ClosedFolders(listOf(phone.resolve("Android/data/own"))))
+    runBlocking { for (name in notes.keys) work.putBack(inTrash(name)) }
+    val gone = mapOf("closed.jpg" to Trouble.DENIED, "outside.jpg" to Trouble.GONE, "gone.jpg" to Trouble.GONE)
+    assertEquals(notes.keys.associateWith { gone[it] ?: Trouble.NO_ORIGIN }, watcher.failures)
+    assertEquals(before, phone.tree())
+    assertEquals(emptyList<Step>(), work.steps)
+  }
+
+  @Test
+  fun `knows the old place again when a move out of the trash is undone`() {
+    runBlocking { work().trash(phone.file("Trip/a.jpg")) }
+    val before = phone.tree()
+    val work = work()
+    runBlocking { work.bring(inTrash("a.jpg"), card, Deed.MOVE) }
+    assertEquals(emptyMap<String, String>(), phone.tree())
+    work.takenBack()
+    assertEquals(before, phone.tree())
+  }
+
+  @Test
   fun `keeps in the trash where a thing was`() {
     val first = phone.file("Trip/50% off.jpg", "first")
     val second = phone.file("50% off.jpg", "second")

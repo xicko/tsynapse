@@ -18,6 +18,7 @@ internal enum class Trouble(val code: String) {
   BAD_NAME("bad_name"),
   TOO_LARGE("too_large"),
   GONE("gone"),
+  NO_ORIGIN("no-origin"),
   UNSUPPORTED("unsupported"),
   FAILED("failed"),
 }

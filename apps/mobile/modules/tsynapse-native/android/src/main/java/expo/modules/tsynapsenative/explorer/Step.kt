@@ -10,4 +10,6 @@ internal sealed interface Step {
   data class MadeFolder(val folder: Path) : Step
 
   data class RemovedFolder(val folder: Path) : Step
+
+  data class ForgotNote(val place: Path, val note: String) : Step
 }

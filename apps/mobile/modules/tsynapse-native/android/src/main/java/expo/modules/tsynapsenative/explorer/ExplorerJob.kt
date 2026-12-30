@@ -9,6 +9,7 @@ internal enum class JobKind(val word: String) {
   COPY("copy"),
   MOVE("move"),
   TRASH("trash"),
+  RESTORE("restore"),
   DELETE("delete"),
   MEASURE("measure"),
   ;
