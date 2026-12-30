@@ -36,12 +36,14 @@ func (fullPush) Send(context.Context, core.Message) error {
 func TestALongJobThatEndedGivesOneMessage(t *testing.T) {
 	t.Parallel()
 	away := nodelink.ExplorerProblem{Path: "Films/movie.mkv", Code: nodelink.CodeExplorerUnreachable, Reason: "the server does not answer"}
+	nowhere := nodelink.ExplorerProblem{Code: nodelink.CodeExplorerUnreachable, Reason: "the server does not answer"}
 	for name, test := range map[string]struct {
 		ended                  nodelink.ExplorerJobEnded
 		title, body, mongolian string
 	}{
 		"whole":    {nodelink.ExplorerJobEnded{Kind: "copy", Names: []string{"a", "b", "c"}, ItemCount: 5, DoneFiles: 9}, "Copied", "a, b, c and 2 more · " + desk, "Хууллаа"},
 		"one file": {nodelink.ExplorerJobEnded{Kind: "copy", HasFailed: true, Names: []string{"movie.mkv"}, ItemCount: 1, ProblemCount: 1, Problem: &away}, "Nothing was copied", desk + "\nmovie.mkv: the server does not answer.", "Юу ч хуулагдсангүй"},
+		"no file":  {nodelink.ExplorerJobEnded{Kind: "copy", HasFailed: true, Names: []string{"Films"}, ItemCount: 1, ProblemCount: 1, Problem: &nowhere}, "Nothing was copied", "Films · " + desk + "\nthe server does not answer.", "Юу ч хуулагдсангүй"},
 		"cut off":  {nodelink.ExplorerJobEnded{Kind: "move", HasFailed: true, Names: []string{"Films"}, ItemCount: 1, DoneFiles: 3, ProblemCount: 1, Problem: &away}, "Not everything was moved", "Films · " + desk + "\nmovie.mkv: the server does not answer.", "Бүгдийг нь зөөж чадсангүй"},
 		"left out": {nodelink.ExplorerJobEnded{Kind: "zip", Names: []string{"Films"}, ItemCount: 1, DoneFiles: 3, ProblemCount: 1, Problem: &away}, "Not everything is in the zip", "Films · " + desk + "\nmovie.mkv: the server does not answer.", "Бүгд zip-д ороогүй"},
 		"undone":   {nodelink.ExplorerJobEnded{Kind: nodelink.ExplorerUndo, Names: []string{"a"}, ItemCount: 1, DoneFiles: 1}, "Undone", "a · " + desk, "Буцаалаа"},

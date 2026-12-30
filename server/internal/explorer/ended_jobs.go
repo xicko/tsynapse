@@ -113,10 +113,14 @@ func about(ended nodelink.ExplorerJobEnded, computer string) wording.Text {
 	if problem == nil {
 		return whole
 	}
-	name := path.Base(problem.Path)
-	reason := wording.Join([]wording.Text{wording.AsIs(name), wording.Known(problem.Reason)}, ": ").Changed(func(_ wording.Language, text string) string { return text + "." })
-	if ended.ItemCount == 1 && ended.Names[0] == name {
-		whole = where
+	reason := wording.Known(problem.Reason)
+	if problem.Path != "" {
+		name := path.Base(problem.Path)
+		reason = wording.Join([]wording.Text{wording.AsIs(name), reason}, ": ")
+		if ended.ItemCount == 1 && ended.Names[0] == name {
+			whole = where
+		}
 	}
+	reason = reason.Changed(func(_ wording.Language, text string) string { return text + "." })
 	return wording.Join([]wording.Text{whole, reason}, "\n")
 }
