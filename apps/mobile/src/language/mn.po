@@ -12745,13 +12745,13 @@ msgstr "Одоогоор мэдэгдэл алга"
 msgid "No open pull request"
 msgstr "Нээлттэй pull request алга"
 
-#: apps/mobile/src/features/explorer/use-keep-in-sync.ts
-msgid "No other computer can sync folders"
-msgstr "Фолдер синк хийж чадах өөр компьютер алга"
-
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 msgid "No other computer"
 msgstr "Өөр компьютер алга"
+
+#: apps/mobile/src/features/explorer/use-keep-in-sync.ts
+msgid "No other computer can sync folders"
+msgstr "Фолдер синк хийж чадах өөр компьютер алга"
 
 #: apps/mobile/src/features/devices/wake-help.ts
 msgid "No other computer is on that can wake it"
