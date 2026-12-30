@@ -42,8 +42,8 @@ test.each([
 });
 
 test('a card tells a screen reader what is asked and how long it waits', async () => {
-  const { summary } = await openWaiting();
-  expect(card()?.props.accessibilityHint).toMatch(new RegExp(`^${summary}\\. .* left$`));
+  await openWaiting();
+  expect(card()?.props.accessibilityHint).toMatch(/^pnpm test\. .* left$/);
 });
 
 test('a card names the file, not the whole path and what goes into it', async () => {

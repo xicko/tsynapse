@@ -30,10 +30,11 @@ export function whatWaits(approval: AgentApproval): string {
 }
 
 const fileFirst = /^file_path: (.+)(?:\n[^]*)?$/;
+const commandFirst = /^command: /;
 
-function fileOrAll(summary: string): string {
+function inShort(summary: string): string {
   const path = fileFirst.exec(summary)?.[1];
-  return path ? path.split(/[\\/]/).slice(-2).join('/') : summary;
+  return path ? path.split(/[\\/]/).slice(-2).join('/') : summary.replace(commandFirst, '');
 }
 
 export function previewOf(approval: AgentApproval): string {
@@ -44,6 +45,6 @@ export function previewOf(approval: AgentApproval): string {
     case 'plan':
       return summary.replace(/^#+\s+/gm, '').replace(/\n{2,}/g, '\n');
     case 'permission':
-      return fileOrAll(summary);
+      return inShort(summary);
   }
 }

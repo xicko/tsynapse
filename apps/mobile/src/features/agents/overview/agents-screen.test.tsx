@@ -51,7 +51,7 @@ test('an approval on the list leads to its own page and is never answered from t
   const session = agents.session({ state: 'waiting' });
   const approval = agents.approval(session, { summary: 'command: rm -rf build' });
   const app = await openList();
-  expect(await screen.findByText('command: rm -rf build')).toBeOnTheScreen();
+  expect(await screen.findByText('rm -rf build')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^(Allow|Deny)/ })).toBeNull();
   fireEvent.press(
     await screen.findByRole('button', {
