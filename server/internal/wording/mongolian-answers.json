@@ -954,7 +954,7 @@
   "the hub answered the question for %s with %d": "хаб %s-ийн хүсэлтэд %d гэж хариулсан",
   "the hub answered the question for its programs with %d": "хабаас програмуудыг нь асуухад %d гэж хариулсан",
   "the hub cannot read the notifications: %s": "хаб мэдэгдлийг уншиж чадахгүй байна: %s",
-  "the hub cannot show the files of this computer. Update tsynapse there, turn on “Show all files” there, and allow it under Devices": "хаб энэ компьютерын файлуудыг харуулж чадахгүй байна. Тэнд tsynapse-ийг шинэчилж, “Бүх файлыг харуулах”-ыг асаагаад, “Төхөөрөмж” дээр зөвшөөрнө үү",
+  "the hub cannot show the files of %s. Update tsynapse there, turn on “Show all files” there, and allow it under Devices": "хаб %s дээрх файлуудыг харуулж чадахгүй байна. Тэнд tsynapse-ийг шинэчилж, “Бүх файлыг харуулах”-ыг асаагаад, “Төхөөрөмж” дээр зөвшөөрнө үү",
   "the hub cannot store notifications now, try again later": "хаб одоогоор мэдэгдэл хадгалж чадахгүй байна, дараа дахин оролдоно уу",
   "the hub closes this kind of problem by itself": "ийм асуудлыг хаб өөрөө хаадаг",
   "the hub did not continue at the asked offset": "хаб хүссэн газраас үргэлжлүүлсэнгүй",

@@ -39,8 +39,6 @@ var statuses = map[nodelink.Code]int{
 	nodelink.CodeExplorerDamaged:     http.StatusUnprocessableEntity,
 }
 
-var errNotShown = nodelink.Errorf(nodelink.CodeUnavailable, "the hub cannot show the files of this computer. Update tsynapse there, turn on “Show all files” there, and allow it under Devices")
-
 var errOlderNode = core.Problem(http.StatusConflict, kindPrefix+"older-node", core.TooOld(core.ThisComputer, "show its files this way"))
 
 func problemOf(err error) error {

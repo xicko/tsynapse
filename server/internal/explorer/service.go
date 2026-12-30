@@ -45,7 +45,8 @@ func (s *Service) call(ctx context.Context, deviceID, method string, parameters,
 	defer cancel()
 	err := s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result)
 	if nodelink.HasCode(err, nodelink.CodeUnavailable) && !slices.Contains(s.dependencies.Nodes.WithCapability(nodelink.CapabilityExplorer), deviceID) {
-		return errNotShown
+		name := core.NameOf(context.WithoutCancel(ctx), s.dependencies.Devices, deviceID)
+		return nodelink.Errorf(nodelink.CodeUnavailable, "the hub cannot show the files of %s. Update tsynapse there, turn on “Show all files” there, and allow it under Devices", name)
 	}
 	return err
 }

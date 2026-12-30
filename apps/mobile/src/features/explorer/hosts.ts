@@ -53,7 +53,9 @@ export const hostIn = ({ open, away }: Hosts, deviceId: string): Host | undefine
   [...open, ...away].find((host) => host.deviceId === deviceId);
 
 export const areWorthATab = ({ open, away, waiting }: Hosts) =>
-  open.length > 0 || away.length > 0 || waiting.some(({ obstacle }) => obstacle !== notOffered && obstacle !== needsUpdate);
+  open.length > 0 ||
+  away.length > 0 ||
+  waiting.some(({ obstacle }) => obstacle !== notOffered && obstacle !== needsUpdate);
 
 export function useHosts() {
   const query = useNodes();
