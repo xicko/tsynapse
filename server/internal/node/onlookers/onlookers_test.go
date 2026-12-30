@@ -97,6 +97,51 @@ func TestAViewIsToldOnceWithTheTimeWhenItBegan(t *testing.T) {
 	})
 }
 
+func TestALookThatFailedOnceMakesNoNewView(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now().UTC()
+		var screen, phones madeUpSource
+		keeper := keeping(func(context.Context) ([]program, error) { return nil, nil }, &screen, &phones, slog.New(slog.DiscardHandler))
+		view := nodelink.ScreenView{Way: nodelink.WayScreenSharing, From: laptop, Since: start.Add(-time.Hour)}
+		sinceOf := func() time.Time {
+			t.Helper()
+			until.StillAfter(lookEvery)
+			synctest.Wait()
+			now := keeper.Now()
+			if len(now.Views) != 1 {
+				t.Fatalf("it sees %+v", now)
+			}
+			return now.Views[0].Since
+		}
+		misses := func(looks int) {
+			screen.shows(errors.New("the list took too long"))
+			until.StillAfter(time.Duration(looks) * lookEvery)
+			screen.shows(nil, view)
+		}
+		ctx, end := context.WithCancel(t.Context())
+		defer end()
+		go keeper.Run(ctx)
+		until.StillAfter(time.Second)
+		screen.shows(nil, view)
+		began := sinceOf()
+		misses(2)
+		if again := sinceOf(); !again.Equal(began) {
+			t.Fatalf("after a look that failed the view began at %s, before at %s", again, began)
+		}
+		misses(int(rememberedFor/lookEvery) + 2)
+		if again := sinceOf(); again.Equal(began) {
+			t.Fatal("a view after a long time without a look still counts as the old one")
+		}
+		screen.shows(nil)
+		until.StillAfter(lookEvery)
+		screen.shows(nil, view)
+		if again := sinceOf(); again.Equal(began) {
+			t.Fatal("a view that ended and came again counts as the old one")
+		}
+	})
+}
+
 func TestAMacNamesWhoeverSeesItsScreen(t *testing.T) {
 	t.Parallel()
 	began := time.Date(2026, 5, 4, 12, 0, 0, 0, time.UTC)

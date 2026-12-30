@@ -16,6 +16,8 @@ import (
 const (
 	lookEvery   = 15 * time.Second
 	lookTimeout = 10 * time.Second
+
+	rememberedFor = 3 * time.Minute
 )
 
 type source interface {
@@ -35,8 +37,10 @@ type Keeper struct {
 	news   chan struct{}
 	soon   chan struct{}
 
-	mutex sync.Mutex
-	now   nodelink.ScreenViews
+	mutex    sync.Mutex
+	now      nodelink.ScreenViews
+	seen     []nodelink.ScreenView
+	missedAt time.Time
 }
 
 func New(logger *slog.Logger) *Keeper {
@@ -73,7 +77,7 @@ func (k *Keeper) Run(ctx context.Context) {
 		}
 		screenProblem = k.note("who looks at this screen is not seen here", screenProblem, err)
 		phonesProblem = k.note("whose phone is shown here is not seen", phonesProblem, phonesErr)
-		k.keep(nodelink.ScreenViews{Views: append(seen, phones...), Sees: err == nil}, lookedAt, began)
+		k.keep(nodelink.ScreenViews{Views: append(seen, phones...), Sees: err == nil}, err == nil && phonesErr == nil, lookedAt, began)
 		lookedAt = began
 		k.rest(ctx)
 	}
@@ -103,26 +107,41 @@ func (k *Keeper) note(what, before string, err error) string {
 	return err.Error()
 }
 
-func (k *Keeper) keep(seen nodelink.ScreenViews, lookedAt, now time.Time) {
+func (k *Keeper) keep(seen nodelink.ScreenViews, isWhole bool, lookedAt, now time.Time) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
 	seen.Views = once(seen.Views)
 	for index := range seen.Views {
 		view := &seen.Views[index]
-		before := slices.IndexFunc(k.now.Views, view.IsSameAs)
+		before := slices.IndexFunc(k.seen, view.IsSameAs)
 		switch {
 		case before >= 0:
-			view.Since, view.BeganBefore = k.now.Views[before].Since, k.now.Views[before].BeganBefore
+			view.Since, view.BeganBefore = k.seen[before].Since, k.seen[before].BeganBefore
 		case view.Since.Before(lookedAt) || view.Since.IsZero():
 			view.Since, view.BeganBefore = now, lookedAt.IsZero()
 		}
 		view.Since = view.Since.UTC().Truncate(time.Second)
 	}
+	k.remember(seen.Views, isWhole, now)
 	if seen.Equal(k.now) {
 		return
 	}
 	k.now = seen
 	poke.Send(k.news)
+}
+
+func (k *Keeper) remember(views []nodelink.ScreenView, isWhole bool, now time.Time) {
+	switch {
+	case isWhole:
+		k.missedAt = time.Time{}
+	case k.missedAt.IsZero():
+		k.missedAt = now
+	}
+	remembered := slices.Clone(views)
+	if !isWhole && now.Sub(k.missedAt) < rememberedFor {
+		remembered = once(append(remembered, k.seen...))
+	}
+	k.seen = remembered
 }
 
 func once(views []nodelink.ScreenView) []nodelink.ScreenView {
