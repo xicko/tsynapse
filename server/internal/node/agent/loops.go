@@ -21,7 +21,8 @@ func (s *session) loops(told []nodelink.AgentLoop) {
 }
 
 func (s *session) setLoops(told []nodelink.AgentLoop) {
-	if s.ending != "" || slices.Equal(s.rounds, told) {
+	neverTold := s.rounds == nil && told != nil
+	if s.ending != "" || !neverTold && slices.Equal(s.rounds, told) {
 		return
 	}
 	s.rounds = told

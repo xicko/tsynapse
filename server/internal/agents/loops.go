@@ -203,11 +203,16 @@ func (c *change) endWithLoops(state string) error {
 	return c.endLoops(loopFailed, func(loop keptLoop) bool { return loop.Failures >= loopFailures })
 }
 
-func (c *change) forgiveLoops(state string) error {
+func (l keptLoop) cameOnce() bool {
+	return l.Runs && !l.PacesItself && !l.Repeats()
+}
+
+func (c *change) settleLoops(state string) error {
 	loops := keptLoops(c.session)
-	if state != stateIdle || !slices.ContainsFunc(loops, func(loop keptLoop) bool { return loop.Failures > 0 }) {
+	if state != stateIdle || !slices.ContainsFunc(loops, func(loop keptLoop) bool { return loop.Failures > 0 || loop.cameOnce() }) {
 		return nil
 	}
+	loops = slices.DeleteFunc(loops, keptLoop.cameOnce)
 	for index := range loops {
 		loops[index].Failures = 0
 	}

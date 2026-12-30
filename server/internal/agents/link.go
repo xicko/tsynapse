@@ -140,7 +140,7 @@ func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error
 	c.takeSuggestion(event.SuggestedMessage)
 	c.takeActing(event.Acting, at)
 	c.heedChecks(event)
-	if err := errors.Join(c.takeTasks(event.Tasks), c.takeLoops(event.Loops), c.forgiveLoops(event.State)); err != nil {
+	if err := errors.Join(c.takeTasks(event.Tasks), c.takeLoops(event.Loops), c.settleLoops(event.State)); err != nil {
 		return err
 	}
 	if err := c.takeGoal(event.Goal); err != nil {

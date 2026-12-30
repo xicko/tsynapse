@@ -97,6 +97,22 @@ func TestALoopThatAgentsForgetWithTheirProcessIsKept(t *testing.T) {
 	b.wantStarts(3)
 }
 
+func TestAPromptThatComesOnceDoesNotComeAgainAnHourLater(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.asleep(nodelink.AgentLoop{ID: "once", Prompt: "begin the measurement", NextAt: b.clock.read().Add(time.Hour)})
+	b.clock.advance(2 * time.Hour)
+	b.runLoops()
+	b.wantStarts(2)
+	b.deliver(id, state(6, 2, stateWorking), state(7, 2, stateIdle))
+	if left := b.session(id).Loops; len(left) != 0 {
+		t.Fatalf("after its round the session still has %+v", left)
+	}
+	b.clock.advance(3 * loopTriesAgain)
+	b.runLoops()
+	b.wantStarts(2)
+}
+
 func TestARoundThatTheOwnerStopsEndsALoopWithItsOwnPace(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

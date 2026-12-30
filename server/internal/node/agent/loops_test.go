@@ -84,6 +84,19 @@ func TestARoundThatBeginsMovesItsLoop(t *testing.T) {
 	}
 }
 
+func TestAnAgentWithoutLoopsSaysSoOnce(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	id := b.start(b.request(claudeName, b.computer.Folder("app"), "say one"))
+	b.waitFor(id, "no loop is told", tellsLoops())
+	b.waitForRests(id, 1)
+	b.say(id, "say two")
+	b.waitForRests(id, 2)
+	if told := timesTold(b.hub.received(id)); told != 1 {
+		t.Fatalf("that there is no loop was told %d times", told)
+	}
+}
+
 func TestAGoalLeavesTheLoopOfItsSession(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
