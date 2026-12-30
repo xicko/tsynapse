@@ -15,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -62,6 +63,7 @@ type CloneProjectsInput struct {
 type clone struct {
 	shown   AgentClone
 	address string
+	asker   identity.Caller
 }
 
 type cloneBoard struct {
@@ -176,7 +178,7 @@ func (s *Service) cloneOne(ctx context.Context, one *clone) {
 	if err != nil {
 		outcome = core.Failed
 	}
-	s.record(context.WithoutCancel(ctx), cloneAction, one.shown.ProjectID, outcome)
+	s.record(identity.WithCaller(ctx, one.asker), cloneAction, one.shown.ProjectID, outcome)
 	s.clones.end(one, problem, s.now())
 }
 
@@ -201,6 +203,7 @@ func (s *Service) cloneProjects(ctx context.Context, input *CloneProjectsInput) 
 }
 
 func (s *Service) wantedClones(ctx context.Context, nodeID string, projects []WantedClone) ([]*clone, error) {
+	asker, _ := identity.FromContext(ctx)
 	wanted := make([]*clone, 0, min(len(projects), mostClones))
 	seen := map[string]bool{}
 	for _, project := range projects {
@@ -216,7 +219,7 @@ func (s *Service) wantedClones(ctx context.Context, nodeID string, projects []Wa
 		if err != nil {
 			return nil, err
 		}
-		wanted = append(wanted, &clone{address: address, shown: AgentClone{
+		wanted = append(wanted, &clone{address: address, asker: asker, shown: AgentClone{
 			ProjectID: id.String(), NodeID: nodeID, Directory: storable(project.Directory), State: cloneWaits, ChangedAt: s.now(),
 		}})
 	}

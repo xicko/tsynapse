@@ -1,15 +1,39 @@
 package agents
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"sync"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
+
+type attributed struct {
+	core.Audit
+
+	mutex   sync.Mutex
+	callers map[string][]identity.Caller
+}
+
+func (a *attributed) Record(ctx context.Context, action, target string, outcome core.Outcome) error {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	caller, _ := identity.FromContext(ctx)
+	a.callers[action] = append(a.callers[action], caller)
+	return a.Audit.Record(ctx, action, target, outcome)
+}
+
+func (a *attributed) of(action string) []identity.Caller {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	return slices.Clone(a.callers[action])
+}
 
 type cloningComputer struct {
 	mutex  sync.Mutex
@@ -59,6 +83,8 @@ func TestProjectsAreClonedOnAnotherComputer(t *testing.T) {
 	b.disks(map[string]disk{workshop: {"/work/app": repository("/work/app", sharedAddress), "/work/notes": {Kind: nodelink.PlaceFolder}}, attic: {}})
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentClone] = computer.clone
 	shared, alone := b.session(b.startAt(workshop, "/work/app").ID).ProjectID, b.session(b.startAt(workshop, "/work/notes").ID).ProjectID
+	audit := &attributed{Audit: b.service.audit, callers: map[string][]identity.Caller{}}
+	b.service.audit = audit
 	go b.service.keepCloning(t.Context())
 	wanted := func(folders ...string) map[string]any {
 		var projects []map[string]any
@@ -100,6 +126,9 @@ func TestProjectsAreClonedOnAnotherComputer(t *testing.T) {
 	coretest.WantStatus(t, b.phone.Post("/agent-clones", wanted(last.Items[place].Directory)).Code, http.StatusAccepted)
 	computer.goOn <- nil
 	b.waitForClones(cloneIsDone, cloneIsDone, cloneIsDone)
+	if by := audit.of(cloneAction); len(by) != 4 || slices.ContainsFunc(by, func(one identity.Caller) bool { return one.DeviceID != phone.DeviceID || one.Login != phone.Login }) {
+		t.Errorf("the security log says that %+v cloned", by)
+	}
 	b.clock.advance(2 * cloneKeptFor)
 	b.service.clones.ring()
 	b.waitForClones()
