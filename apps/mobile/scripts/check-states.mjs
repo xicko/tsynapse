@@ -8,6 +8,7 @@ import { inTurns } from './all-pages/in-turns.mjs';
 import { isShown, openPage } from './all-pages/open-page.mjs';
 import { pages } from './all-pages/pages.mjs';
 import { failed, only } from './all-pages/rules.mjs';
+import { withoutHurry } from './all-pages/without-hurry.mjs';
 import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
@@ -38,8 +39,8 @@ async function lostWithoutAWord(page, known) {
   return lost;
 }
 
-async function whole(browser, origin, one) {
-  const { page, asked } = await openPage(browser, origin, one);
+async function whole(browser, origin, one, options) {
+  const { page, asked } = await openPage(browser, origin, one, options);
   await isShown(page, one);
   await page.waitForTimeout(settled);
   const lines = await linesOf(page);
@@ -55,7 +56,7 @@ async function visits(browser, origin, one) {
   return asked.map((operation) => ({ one, operation, lines }));
 }
 
-async function withoutOne(browser, origin, { one, operation, lines }) {
+async function withoutOne(browser, origin, { one, operation, lines }, options) {
   const tries = new Map();
   const fails = ({ path, search }) => {
     const address = `${path}?${search}`;
@@ -64,6 +65,7 @@ async function withoutOne(browser, origin, { one, operation, lines }) {
   };
   const { page, problems } = await openPage(browser, origin, one, {
     rule: only(operation, fails),
+    ...options,
   });
   const lost = await lostWithoutAWord(page, lines);
   await page.close();
@@ -76,16 +78,22 @@ async function withoutOne(browser, origin, { one, operation, lines }) {
   ];
 }
 
+async function withoutOneInPeace(browser, origin, pair) {
+  const { lines } = await whole(browser, origin, pair.one, withoutHurry);
+  const known = { ...pair, lines: pair.lines.intersection(lines) };
+  return withoutOne(browser, origin, known, withoutHurry);
+}
+
 const { origin, close } = await serveExport(root);
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const asked = pages.filter((one) =>
     chosen ? chosen.split(',').includes(one.name) : !galleryPages.includes(one),
   );
-  const tryAll = async (pairs, atOnce) =>
+  const tryAll = async (pairs, atOnce, tryOne) =>
     inTurns(
       pairs.map((pair) => async () => {
-        const wrong = await withoutOne(browser, origin, pair);
+        const wrong = await tryOne(browser, origin, pair);
         return wrong.length > 0 ? [{ pair, wrong }] : [];
       }),
       atOnce,
@@ -94,10 +102,11 @@ try {
     asked.map((one) => () => visits(browser, origin, one)),
     together,
   );
-  const doubtful = await tryAll(pairs, together);
+  const doubtful = await tryAll(pairs, together, withoutOne);
   const again = await tryAll(
     doubtful.map(({ pair }) => pair),
     1,
+    withoutOneInPeace,
   );
   const found = again.flatMap(({ wrong }) => wrong);
   for (const line of found.toSorted()) console.error(line);
