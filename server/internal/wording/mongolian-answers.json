@@ -59,6 +59,7 @@
   "A real phone shows this question on the screen. Look at the phone and tap the answer.": "Жинхэнэ утас энэ асуултыг дэлгэц дээрээ харуулна. Утсаа хараад, хариугаа товшино уу.",
   "Only copying and moving work between two devices": "Хоёр төхөөрөмжийн хооронд зөвхөн хуулж, зөөж болно",
   "a link stays where it is, because it leads nowhere on another computer": "холбоос байрандаа үлдэнэ, учир нь өөр компьютер дээр хаашаа ч хүргэхгүй",
+  "a newer question of the same job is already here": "энэ ажлын илүү шинэ хүсэлт аль хэдийн ирсэн байна",
   "a session moves to a new project or to one that is there, not both": "session-ийг шинэ эсвэл байгаа төслийн аль нэгэнд л шилжүүлнэ",
   "a template needs a text or a folder": "загварт текст эсвэл фолдер хэрэгтэй",
   "ADB is closed on this phone. Android closes it when it restarts.": "Энэ утсан дээр ADB хаалттай байна. Утсыг унтрааж асаахад Android үүнийг хаадаг.",

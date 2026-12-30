@@ -10,7 +10,7 @@ import (
 
 var asksThePhone = []string{
 	"add-explorer-server", "answer-explorer-job", "ask-to-open-explorer-files", "change-explorer-server", "check-explorer-server",
-	"expect-explorer-files", "make-explorer-folder", "rename-explorer-entry", "start-explorer-job", "undo-explorer-job",
+	"expect-explorer-files", "make-explorer-folder", "rename-explorer-entry", "retry-explorer-job", "start-explorer-job", "undo-explorer-job",
 	"change-agent-project", "change-agent-settings", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
 	"decide-agent-approval", "join-terminal", "make-agent-project", "open-terminal", "repair-agent-project-pull-request-by-itself", "request-file", "run-adb", "save-agent-instructions", "start-agent-sessions",
 	"update-folder", "update-job", "update-rule", "update-settings",

@@ -161,7 +161,7 @@ export function useFolderChanges(
       choose,
       ...(mayArrange ? [rename] : []),
       ...packingOfOne(entry),
-      ...syncingOf(entry),
+      ...(archive === undefined ? syncingOf(entry) : []),
       ...actionsOnOne(entry),
     ];
   };
