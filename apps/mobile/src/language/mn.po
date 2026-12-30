@@ -22273,6 +22273,10 @@ msgstr "Нэг ээлжийн өөрчлөлтийг харахын тулд {co
 msgid "Update tsynapse on this computer to see this."
 msgstr "Үүнийг харахын тулд энэ компьютерийн tsynapse-г шинэчилнэ үү."
 
+#: apps/mobile/src/features/explorer/hosts.ts
+msgid "Update tsynapse there if it is older than the hub. Then turn on \"Show all files\" in the app there."
+msgstr "Тэндхийн tsynapse хабаас хуучин бол шинэчилнэ үү. Дараа нь тэндхийн апп дотор “Бүх файлыг харуулах”-г асаана уу."
+
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 msgid "Updates"
 msgstr "Шинэчлэлт"

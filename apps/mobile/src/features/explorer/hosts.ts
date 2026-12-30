@@ -28,7 +28,18 @@ const needsUpdate: Obstacle = {
   help: t`Update it under Devices.`,
 };
 
-const isBehind = ({ update }: Node) => update !== undefined && update.state !== 'current';
+const needsUpdateOrTurningOn: Obstacle = {
+  title: t`Not turned on there`,
+  help: t`Update tsynapse there if it is older than the hub. Then turn on "Show all files" in the app there.`,
+};
+
+const thingsToDoThere: readonly Obstacle[] = [notOffered, needsUpdate, needsUpdateOrTurningOn];
+
+function toDoThere({ update }: Node): Obstacle {
+  if (update === undefined || update.state === 'current') return notOffered;
+  const isAgeUnknown = update.state === 'off' && update.automatic === undefined;
+  return isAgeUnknown ? needsUpdateOrTurningOn : needsUpdate;
+}
 
 const thisPhone: readonly Host[] = explorerOfPhone ? [{ deviceId: here }] : [];
 
@@ -43,7 +54,7 @@ export function hostsIn(nodes: readonly Node[]): Hosts {
     away: hosts.filter(({ connected }) => !connected),
     waiting: nodes.flatMap((node) => {
       if (!node.connected || offers(node.capabilities)) return [];
-      const obstacle = obstacleTo(node, capability, isBehind(node) ? needsUpdate : notOffered);
+      const obstacle = obstacleTo(node, capability, toDoThere(node));
       return obstacle ? [{ node, obstacle }] : [];
     }),
   };
@@ -55,7 +66,7 @@ export const hostIn = ({ open, away }: Hosts, deviceId: string): Host | undefine
 export const areWorthATab = ({ open, away, waiting }: Hosts) =>
   open.length > 0 ||
   away.length > 0 ||
-  waiting.some(({ obstacle }) => obstacle !== notOffered && obstacle !== needsUpdate);
+  waiting.some(({ obstacle }) => !thingsToDoThere.includes(obstacle));
 
 export function useHosts() {
   const query = useNodes();
