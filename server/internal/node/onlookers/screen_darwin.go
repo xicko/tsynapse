@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os/exec"
-	"time"
 
 	"golang.org/x/sys/unix"
 
@@ -15,26 +14,24 @@ import (
 const (
 	logProgram     = "/usr/bin/log"
 	netstatProgram = "/usr/sbin/netstat"
-	sharingProgram = "screensharingd"
 	viewersOnly    = `processImagePath == "/System/Library/CoreServices/RemoteManagement/screensharingd.bundle/Contents/MacOS/screensharingd" AND eventMessage BEGINSWITH "Authentication: SUCCEEDED "`
 	aTurnOfTheLog  = "1h"
 )
 
 func thisScreen(logger *slog.Logger) source {
-	return newMac(sharingSince, listOnMac, followOwnLog, logger)
+	return newMac(startOf, listOnMac, followOwnLog, logger)
 }
 
-func sharingSince() (time.Time, bool, error) {
+func listPrograms(context.Context) ([]program, error) {
 	running, err := unix.SysctlKinfoProcSlice("kern.proc.all")
 	if err != nil {
-		return time.Time{}, false, fmt.Errorf("list the programs: %w", err)
+		return nil, fmt.Errorf("list the programs: %w", err)
 	}
-	for _, one := range running {
-		if unix.ByteSliceToString(one.Proc.P_comm[:]) == sharingProgram {
-			return time.Unix(0, one.Proc.P_starttime.Nano()), true, nil
-		}
+	listed := make([]program, len(running))
+	for at := range running {
+		listed[at] = program{id: running[at].Proc.P_pid, name: unix.ByteSliceToString(running[at].Proc.P_comm[:])}
 	}
-	return time.Time{}, false, nil
+	return listed, nil
 }
 
 func listOnMac(ctx context.Context) ([]connection, error) {

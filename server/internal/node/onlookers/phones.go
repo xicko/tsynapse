@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/process"
-
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -35,24 +33,25 @@ type shownPhone struct {
 }
 
 type phones struct {
-	list  func(ctx context.Context) ([]shownPhone, error)
-	ask   func(ctx context.Context, serial string) ([]netip.Addr, error)
-	known map[string][]netip.Addr
+	arguments func(ctx context.Context, id int32) ([]string, error)
+	began     func(ctx context.Context, id int32) (time.Time, error)
+	ask       func(ctx context.Context, serial string) ([]netip.Addr, error)
+	known     map[string][]netip.Addr
 }
 
 func newPhones() *phones {
-	return &phones{list: listShown, ask: askUsual(usual.Find()), known: map[string][]netip.Addr{}}
+	return &phones{arguments: argumentsOf, began: startOf, ask: askUsual(usual.Find()), known: map[string][]netip.Addr{}}
 }
 
-func (p *phones) look(ctx context.Context) ([]nodelink.ScreenView, error) {
-	shown, err := p.list(ctx)
+func (p *phones) look(ctx context.Context, running programs) ([]nodelink.ScreenView, error) {
+	all, err := running()
 	if err != nil {
 		return nil, err
 	}
 	known := map[string][]netip.Addr{}
 	var views []nodelink.ScreenView
 	var failure error
-	for _, one := range shown {
+	for _, one := range p.shownIn(ctx, all) {
 		addresses := p.known[one.serial]
 		if len(addresses) == 0 {
 			if addresses, err = p.addressesOf(ctx, one.serial); err != nil {
@@ -76,18 +75,13 @@ func (p *phones) addressesOf(ctx context.Context, serial string) ([]netip.Addr, 
 	return p.ask(ctx, serial)
 }
 
-func listShown(ctx context.Context) ([]shownPhone, error) {
-	running, err := process.ProcessesWithContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list the programs: %w", err)
-	}
+func (p *phones) shownIn(ctx context.Context, all []program) []shownPhone {
 	var shown []shownPhone
-	for _, one := range running {
-		name, err := one.NameWithContext(ctx)
-		if err != nil || strings.TrimSuffix(strings.ToLower(name), ".exe") != "adb" {
+	for _, one := range all {
+		if strings.TrimSuffix(strings.ToLower(one.name), ".exe") != "adb" {
 			continue
 		}
-		arguments, err := one.CmdlineSliceWithContext(ctx)
+		arguments, err := p.arguments(ctx, one.id)
 		if err != nil {
 			continue
 		}
@@ -95,12 +89,12 @@ func listShown(ctx context.Context) ([]shownPhone, error) {
 		if !isShown {
 			continue
 		}
-		if began, err := one.CreateTimeWithContext(ctx); err == nil {
-			phone.since = time.UnixMilli(began)
+		if began, err := p.began(ctx, one.id); err == nil {
+			phone.since = began
 		}
 		shown = append(shown, phone)
 	}
-	return shown, nil
+	return shown
 }
 
 func shownBy(arguments []string) (shownPhone, bool) {

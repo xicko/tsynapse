@@ -19,7 +19,7 @@ const (
 )
 
 type source interface {
-	look(ctx context.Context) ([]nodelink.ScreenView, error)
+	look(ctx context.Context, running programs) ([]nodelink.ScreenView, error)
 }
 
 type watched interface {
@@ -28,6 +28,7 @@ type watched interface {
 }
 
 type Keeper struct {
+	list   func(ctx context.Context) ([]program, error)
 	screen source
 	phones source
 	logger *slog.Logger
@@ -39,11 +40,11 @@ type Keeper struct {
 }
 
 func New(logger *slog.Logger) *Keeper {
-	return keeping(thisScreen(logger), newPhones(), logger)
+	return keeping(listPrograms, thisScreen(logger), newPhones(), logger)
 }
 
-func keeping(screen, phones source, logger *slog.Logger) *Keeper {
-	return &Keeper{screen: screen, phones: phones, logger: logger, news: make(chan struct{}, 1), soon: make(chan struct{}, 1)}
+func keeping(list func(ctx context.Context) ([]program, error), screen, phones source, logger *slog.Logger) *Keeper {
+	return &Keeper{list: list, screen: screen, phones: phones, logger: logger, news: make(chan struct{}, 1), soon: make(chan struct{}, 1)}
 }
 
 func (k *Keeper) News() <-chan struct{} { return k.news }
@@ -64,8 +65,9 @@ func (k *Keeper) Run(ctx context.Context) {
 	var lookedAt time.Time
 	for ctx.Err() == nil {
 		began := time.Now()
-		seen, err := k.lookAt(ctx, k.screen)
-		phones, phonesErr := k.lookAt(ctx, k.phones)
+		running := sync.OnceValues(func() ([]program, error) { return k.list(ctx) })
+		seen, err := k.lookAt(ctx, k.screen, running)
+		phones, phonesErr := k.lookAt(ctx, k.phones, running)
 		if ctx.Err() != nil {
 			return
 		}
@@ -77,10 +79,10 @@ func (k *Keeper) Run(ctx context.Context) {
 	}
 }
 
-func (k *Keeper) lookAt(ctx context.Context, at source) ([]nodelink.ScreenView, error) {
+func (k *Keeper) lookAt(ctx context.Context, at source, running programs) ([]nodelink.ScreenView, error) {
 	ctx, cancel := context.WithTimeout(ctx, lookTimeout)
 	defer cancel()
-	return at.look(ctx)
+	return at.look(ctx, running)
 }
 
 func (k *Keeper) rest(ctx context.Context) {

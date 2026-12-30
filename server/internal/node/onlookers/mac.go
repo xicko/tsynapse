@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/netip"
+	"slices"
 	"sync"
 	"time"
 
@@ -14,33 +15,38 @@ import (
 )
 
 const (
-	portOfVNC = 5900
+	portOfVNC      = 5900
+	sharingProgram = "screensharingd"
 
 	firstPause   = 10 * time.Second
 	longestPause = time.Hour
 )
 
 type mac struct {
-	sharingSince func() (since time.Time, isSharing bool, err error)
-	list         func(ctx context.Context) ([]connection, error)
-	log          followLog
-	logger       *slog.Logger
+	began  func(ctx context.Context, id int32) (time.Time, error)
+	list   func(ctx context.Context) ([]connection, error)
+	log    followLog
+	logger *slog.Logger
 
 	mutex sync.Mutex
 	came  map[netip.Addr]bool
 }
 
-func newMac(sharingSince func() (time.Time, bool, error), list func(ctx context.Context) ([]connection, error), log followLog, logger *slog.Logger) *mac {
-	return &mac{sharingSince: sharingSince, list: list, log: log, logger: logger, came: map[netip.Addr]bool{}}
+func newMac(began func(ctx context.Context, id int32) (time.Time, error), list func(ctx context.Context) ([]connection, error), log followLog, logger *slog.Logger) *mac {
+	return &mac{began: began, list: list, log: log, logger: logger, came: map[netip.Addr]bool{}}
 }
 
-func (m *mac) look(ctx context.Context) ([]nodelink.ScreenView, error) {
-	since, isSharing, err := m.sharingSince()
+func (m *mac) look(ctx context.Context, running programs) ([]nodelink.ScreenView, error) {
+	all, err := running()
 	if err != nil {
 		return nil, err
 	}
+	var since time.Time
 	var open []connection
-	if isSharing {
+	if at := slices.IndexFunc(all, func(one program) bool { return one.name == sharingProgram }); at >= 0 {
+		if since, err = m.began(ctx, all[at].id); err != nil {
+			return nil, err
+		}
 		if open, err = m.list(ctx); err != nil {
 			return nil, err
 		}

@@ -15,7 +15,7 @@ type linux struct {
 	list func(ctx context.Context) ([]connection, error)
 }
 
-func (l linux) look(ctx context.Context) ([]nodelink.ScreenView, error) {
+func (l linux) look(ctx context.Context, _ programs) ([]nodelink.ScreenView, error) {
 	open, err := l.list(ctx)
 	if err != nil {
 		return nil, err
