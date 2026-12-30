@@ -6,8 +6,9 @@ import (
 )
 
 const (
-	TerminalWindow    = 64
-	TerminalFrameSize = 8 << 10
+	TerminalWindow      = 64
+	TerminalOutputAhead = 32
+	TerminalFrameSize   = 8 << 10
 
 	TerminalLifeAlone     = 24 * time.Hour
 	TerminalLifeAtAPrompt = time.Hour

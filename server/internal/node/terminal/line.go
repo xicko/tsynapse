@@ -41,7 +41,7 @@ func (s *session) serve(ctx context.Context, stream *nodelink.Stream, after int6
 	joined := &line{
 		session: s,
 		stream:  stream,
-		window:  nodelink.NewWindow(nodelink.TerminalWindow),
+		window:  nodelink.NewWindow(nodelink.TerminalOutputAhead),
 		news:    make(chan struct{}, 1),
 		leave:   leave,
 		isAsked: s.isKept(),

@@ -17,7 +17,7 @@ import (
 
 func (o *terminal) fillWindow() {
 	o.t.Helper()
-	for frames := 0; frames < nodelink.TerminalWindow; {
+	for frames := 0; frames < nodelink.TerminalOutputAhead; {
 		output := o.receive()
 		o.shown.Write(output.Data)
 		if len(output.Data) > 0 {
@@ -54,7 +54,7 @@ func TestAReaderThatStandsStillHoldsAProgramWithoutTmuxBack(t *testing.T) {
 		t.Fatal("the program goes on printing although nobody reads it")
 	}
 	held := printed()
-	opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
+	opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalOutputAhead})
 	for deadline := time.Now().Add(patience); printed() == held; opened.show() {
 		if time.Now().After(deadline) {
 			t.Fatal("the program does not go on although somebody reads it")
@@ -71,7 +71,7 @@ func TestASlowReaderGetsTheEndOfAKeptProgram(t *testing.T) {
 		opened.enter("")
 		opened.fillWindow()
 		_, inTime, _ := strings.Cut(opened.shown.String(), "1\r\n")
-		opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
+		opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalOutputAhead})
 		if exitCode, err := opened.finish(); err != nil || exitCode != 4 {
 			t.Fatalf("exit code = %d, %v, want 4", exitCode, err)
 		}

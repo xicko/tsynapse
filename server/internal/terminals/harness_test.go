@@ -307,6 +307,8 @@ type client struct {
 	t          *testing.T
 	connection *websocket.Conn
 	shown      bytes.Buffer
+
+	reports bool
 }
 
 func (c *client) read() (websocket.MessageType, []byte, error) {
@@ -329,6 +331,9 @@ func (c *client) waitForBytes(count int) string {
 			c.t.Fatalf("nothing was shown for %s after %q", patience, c.shown.String())
 		}
 		c.shown.Write(message)
+		if c.reports && len(message) > 0 {
+			c.acknowledge(len(message))
+		}
 	}
 	return c.shown.String()
 }

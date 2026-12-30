@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	acknowledgeAfter   = nodelink.TerminalWindow / 4
+	acknowledgeAfter   = nodelink.TerminalOutputAhead / 4
 	longestProgramName = 40
 )
 
@@ -104,12 +104,27 @@ func (s *session) unlockWithAcknowledgements() int {
 
 func (s *session) takeAcknowledgements() int {
 	current := s.line
-	if current == nil || current.unacknowledged < acknowledgeAfter || s.output.Unread() > scrollback.Size {
+	if current == nil || s.output.Unread() > s.mostUnread() {
 		return 0
 	}
-	due := current.unacknowledged
-	current.unacknowledged = 0
+	due := current.unacknowledged - s.heldBack()
+	if due < acknowledgeAfter {
+		return 0
+	}
+	current.unacknowledged -= due
 	return due
+}
+
+func (s *session) heldBack() int {
+	useful := max(acknowledgeAfter, s.mostUnread()/nodelink.TerminalFrameSize)
+	return max(0, nodelink.TerminalOutputAhead-useful)
+}
+
+func (s *session) mostUnread() int {
+	if s.viewer == nil || !s.viewer.allowance.limited() {
+		return scrollback.Size
+	}
+	return min(scrollback.Size, s.viewer.allowance.most())
 }
 
 func (s *session) goOnAt(from *line, place nodelink.TerminalPlace) bool {

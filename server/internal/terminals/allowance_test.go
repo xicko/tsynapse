@@ -29,6 +29,7 @@ func (r *rig) joinWithWindow(id string, window int) (*client, replay) {
 		r.t.Fatal(err)
 	}
 	joined.wantRoom(waitingInput)
+	joined.reports = window == largestWindow
 	return joined, notice.Replay
 }
 
@@ -73,6 +74,19 @@ func TestOutputWaitsForAcknowledgements(t *testing.T) {
 	}
 	if client.shown.String() != printed {
 		t.Fatal("the output arrived out of order")
+	}
+}
+
+func TestLittleOutputWaitsInTheHubForASlowScreen(t *testing.T) {
+	t.Parallel()
+	rig := newRig(t)
+	rig.runImpatiently()
+	opened, shell := rig.open()
+	rig.joinWithWindow(opened.ID, smallestWindow)
+	printed := shell.printUntilBlocked(t, numbered(nodelink.TerminalFrameSize))
+	const most = nodelink.TerminalOutputAhead * nodelink.TerminalFrameSize
+	if len(printed) > most {
+		t.Fatalf("%d bytes are on their way to a screen that stands still, want at most %d", len(printed), most)
 	}
 }
 
@@ -175,8 +189,8 @@ func TestTheReplayNoticeNamesWhatWasSeenBefore(t *testing.T) {
 	long := strings.Repeat("x", nodelink.TerminalFrameSize)
 	for range scrollback.Size/len(long) + 1 {
 		shell.mustPrint(t, long)
+		second.waitForBytes(second.shown.Len() + len(long))
 	}
-	second.waitForBytes(scrollback.Size + len(long) + len("before anybody looked and after"))
 	second.drop()
 	rig.waitUntilAlone(opened.ID)
 	third, notice := rig.joinWithWindow(opened.ID, largestWindow)

@@ -235,16 +235,16 @@ func TestOutputWaitsForAcknowledgements(t *testing.T) {
 	const last = 300_000
 	opened := connect(t, config.Node{}).script(t, fmt.Sprintf(`stty -opost; awk 'BEGIN { for (i = 1; i <= %d; i++) print i }'; exit 4`, last))
 
-	for range nodelink.TerminalWindow {
+	for range nodelink.TerminalOutputAhead {
 		opened.shown.Write(opened.receive().Data)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
 	defer cancel()
 	var early nodelink.TerminalOutput
 	if err := opened.stream.Receive(ctx, &early); err == nil {
-		t.Fatalf("frame %d arrived before any was acknowledged", nodelink.TerminalWindow+1)
+		t.Fatalf("frame %d arrived before any was acknowledged", nodelink.TerminalOutputAhead+1)
 	}
-	opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
+	opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalOutputAhead})
 
 	if exitCode, err := opened.finish(); err != nil || exitCode != 4 {
 		t.Fatalf("exit code = %d, %v, want 4", exitCode, err)

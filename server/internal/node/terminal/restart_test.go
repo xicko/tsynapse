@@ -297,14 +297,14 @@ func TestAProgramIsInterruptedWhileItsOutputWaits(t *testing.T) {
 	eachWay(t, func(t *testing.T, executor *Executor) {
 		opened := linkTo(t, executor.Handlers(nil)).keep(t, `trap 'echo; echo interrupted=$?; exit 9' INT; while :; do echo again and again; done`)
 		opened.look(true)
-		for frames := 0; frames < nodelink.TerminalWindow; {
+		for frames := 0; frames < nodelink.TerminalOutputAhead; {
 			if len(opened.receive().Data) > 0 {
 				frames++
 			}
 		}
 		time.Sleep(time.Second)
 		opened.send(nodelink.TerminalInput{Data: []byte{3}})
-		opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
+		opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalOutputAhead})
 		if code, err := opened.finish(); err != nil || code != 9 {
 			t.Fatalf("ended with %d, %v", code, err)
 		}

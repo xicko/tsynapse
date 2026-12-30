@@ -25,7 +25,7 @@ A node ends its terminals only after a response of the hub, never because the hu
 | Frame | From | Meaning |
 | --- | --- | --- |
 | `{"columns":80,"rows":24}` | client | the size |
-| `{"acknowledged":4096}` | client | the number of bytes that were rendered. With `?window=<bytes>` the hub never sends more than that ahead, because a browser cannot pause a WebSocket |
+| `{"acknowledged":4096}` | client | the number of bytes that were rendered. With `?window=<bytes>` the hub never sends more than that ahead, because a browser cannot pause a WebSocket. It starts with 64 KiB and sends less ahead again when rendering them takes more than a second. So a client reports at the latest after each 32 KiB, also during a replay |
 | `{"replay":{"bytes":4096,"complete":true,"modes":""}}` | hub | the following bytes were sent before, so terminal queries in them must not be answered again. If the replay is not complete, the client resets its terminal and writes `modes` first |
 | `{"input":1048576}` | hub | the number of additional bytes that the client may send |
 | `{"node":"away"}`, `{"node":"linked"}` | hub | the node disconnected or is back. The socket stays open |

@@ -20,7 +20,7 @@ const (
 	OwnFolder = "terminals"
 
 	longestSocket = 100
-	linesKept     = 3000
+	linesKept     = 5000
 	waitsAtMost   = "pause-after=2"
 	startAttempts = 2
 	hubNote       = "@hub"

@@ -26,7 +26,7 @@ type shell struct {
 func (r *rig) serveShell(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 	started := &shell{
 		stream: stream,
-		window: nodelink.NewWindow(nodelink.TerminalWindow),
+		window: nodelink.NewWindow(nodelink.TerminalOutputAhead),
 		inputs: make(chan nodelink.TerminalInput, 4096),
 		closed: ctx.Done(),
 		exit:   make(chan int, 1),

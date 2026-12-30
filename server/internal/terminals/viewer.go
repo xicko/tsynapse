@@ -108,7 +108,7 @@ func newViewer(session *session, connection *websocket.Conn, limits limits, arri
 		news:       make(chan struct{}, 1),
 		room:       make(chan struct{}, 1),
 		dismissal:  make(chan goodbye, 1),
-		allowance:  allowance{window: arrival.window},
+		allowance:  newAllowance(arrival.window),
 	}
 }
 

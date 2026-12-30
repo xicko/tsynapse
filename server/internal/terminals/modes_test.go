@@ -17,9 +17,7 @@ func TestTheModesAreKnownLongAfterTheyWereSet(t *testing.T) {
 	drawn := strings.Repeat("\x1b[1;1Hx", nodelink.TerminalFrameSize/7)
 	for range 5 * scrollback.Size / len(drawn) {
 		shell.mustPrint(t, drawn)
-		before := first.shown.Len()
-		first.waitForBytes(before + len(drawn))
-		first.acknowledge(first.shown.Len() - before)
+		first.waitForBytes(first.shown.Len() + len(drawn))
 	}
 	first.drop()
 	rig.waitUntilAlone(opened.ID)
