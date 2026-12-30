@@ -14,8 +14,6 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 import { hintFor } from '../hint/held-hint';
 import { faded } from '../theme/faded';
 import { hasLargeLetters, linesForLetters } from '../theme/letters';
-import { oneOff } from '../theme/one-off';
-import { scale } from '../theme/scale';
 
 import { ButtonWords, pictureScale, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
@@ -32,27 +30,10 @@ const withEdge = (borderColor: BaseProps['borderColor']) => ({
   pressStyle: { ...pressed, borderColor },
 });
 
-const aboveQuiet = scale.space['1.5'];
-const roundQuiet = scale.radius[4];
-const quietEdge = oneOff(aboveQuiet, 'an edge that nobody sees makes the button 44 high to touch');
-const quietCorner = oneOff(
-  `${roundQuiet}px ${roundQuiet + aboveQuiet}px`,
-  'the edge takes its height away from the corner inside of it',
-);
-
-const reachOfQuiet: object =
-  Platform.OS === 'web'
-    ? {
-        my: -aboveQuiet,
-        borderTopWidth: quietEdge,
-        borderBottomWidth: quietEdge,
-        borderTopLeftRadius: quietCorner,
-        borderTopRightRadius: quietCorner,
-        borderBottomLeftRadius: quietCorner,
-        borderBottomRightRadius: quietCorner,
-        backgroundClip: 'padding-box',
-      }
-    : { hitSlop: scale.space[2] };
+const whenTouched = {
+  hoverStyle: { bg: '$wash' },
+  pressStyle: { ...pressed, bg: '$washStrong' },
+} as const;
 
 const looks = {
   primary: { theme: 'accent' },
@@ -70,15 +51,19 @@ const looks = {
   quiet: {
     chromeless: true,
     height: 'auto',
-    minH: Platform.OS === 'web' ? '$true' : '$6',
     maxW: '100%',
     px: '$2',
     py: '$1',
     space: '$1.5',
-    hoverStyle: { bg: '$wash' },
-    pressStyle: { ...pressed, bg: '$washPress' },
-    ...reachOfQuiet,
+    ...whenTouched,
   },
+  soft: {
+    chromeless: true,
+    bg: '$washStrong',
+    hoverStyle: { bg: '$control' },
+    pressStyle: { ...pressed, bg: '$control' },
+  },
+  plain: { chromeless: true, ...whenTouched },
   danger: { theme: 'danger' },
 } as const;
 

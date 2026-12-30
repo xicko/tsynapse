@@ -18,8 +18,8 @@ test.each([1, 2])('it has no ground, and 48 to touch with letters of %i', (lette
       Copy
     </QuietButton>,
   );
-  expect(button()).toHaveStyle({ backgroundColor: 'transparent', minHeight: 32 });
-  expect(button()).toHaveProp('hitSlop', 8);
+  expect(button()).toHaveStyle({ backgroundColor: 'transparent', minHeight: 40 });
+  expect(button()).toHaveProp('hitSlop', 4);
 });
 
 test('its words are muted at rest and light up while it is touched', () => {
@@ -28,11 +28,11 @@ test('its words are muted at rest and light up while it is touched', () => {
       Copy
     </QuietButton>,
   );
-  expect(screen.getByText('Copy')).toHaveStyle({ color: themes.dark.textFaint });
+  expect(screen.getByText('Copy')).toHaveStyle({ color: themes.dark.textQuiet });
   fireEvent(button(), 'pressIn');
   expect(screen.getByText('Copy')).toHaveStyle({ color: themes.dark.color });
   fireEvent(button(), 'pressOut');
-  expect(screen.getByText('Copy')).toHaveStyle({ color: themes.dark.textFaint });
+  expect(screen.getByText('Copy')).toHaveStyle({ color: themes.dark.textQuiet });
 });
 
 test('it keeps the room of its longest words, which nobody hears', () => {

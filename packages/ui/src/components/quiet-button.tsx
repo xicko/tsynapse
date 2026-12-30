@@ -1,13 +1,15 @@
 import type { X } from '@tamagui/lucide-icons';
+import { Platform } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { oneOff } from '../theme/one-off';
+import type { QuietSizes } from '../theme/quiet-sizes';
 
 import { Button, inOneLineOrTwo, upToTwoLines, type ButtonProps } from './button';
 import { ButtonWords } from './button-parts';
 import { fromTheStart } from './pressable';
 import { Swap } from './swap';
-import { useForFingers, useTouched } from './touched';
+import { useQuietSizes, useTouched } from './touched';
 
 type Picture = typeof X;
 type Color = (typeof colors)[Tone];
@@ -26,34 +28,55 @@ export type QuietButtonProps = Omit<
 };
 
 const colors = {
-  faint: '$textFaint',
+  faint: '$textQuiet',
   full: '$color',
   success: '$successText',
   danger: '$dangerText',
 } as const;
 
-const letters = {
-  fingers: { fontSize: '$2', lineHeight: '$2' },
-  mouse: {
-    fontSize: oneOff(13, 'what is only beside a text is smaller than it'),
-    lineHeight: '$2',
-  },
-} as const;
+const calm = '400';
+
+function reachOf({ height, around, round }: QuietSizes): object {
+  if (Platform.OS !== 'web') return { minH: height, rounded: round, hitSlop: around };
+  const corner = oneOff(
+    `${round}px ${round + around}px`,
+    'the edge that nobody sees takes its height away from the corner inside of it',
+  );
+  return {
+    minH: height + 2 * around,
+    my: -around,
+    borderTopWidth: around,
+    borderBottomWidth: around,
+    borderTopLeftRadius: corner,
+    borderTopRightRadius: corner,
+    borderBottomLeftRadius: corner,
+    borderBottomRightRadius: corner,
+    backgroundClip: 'padding-box',
+  };
+}
 
 type CaptionProps = {
   readonly picture: Picture;
   readonly color: Color;
-  readonly size: (typeof letters)[keyof typeof letters];
+  readonly sizes: QuietSizes;
   readonly children: string;
 };
 
-function Caption({ picture: Shown, color, size, children }: CaptionProps) {
+function Caption({ picture: Shown, color, sizes, children }: CaptionProps) {
   return (
     <XStack items="center" gap="$1.5">
       <View shrink={0}>
-        <Shown size="$icon.small" color={color} />
+        <Shown size={sizes.icon} color={color} />
       </View>
-      <ButtonWords shrink={1} {...size} color={color} {...inOneLineOrTwo()} {...fromTheStart}>
+      <ButtonWords
+        shrink={1}
+        fontSize={sizes.letters}
+        lineHeight="$2"
+        fontWeight={calm}
+        color={color}
+        {...inOneLineOrTwo()}
+        {...fromTheStart}
+      >
         {children}
       </ButtonWords>
     </XStack>
@@ -90,18 +113,25 @@ export function QuietButton({
   ...rest
 }: QuietButtonProps) {
   const { isTouched, watches } = useTouched(words !== undefined);
-  const size = letters[useForFingers() ? 'fingers' : 'mouse'];
+  const sizes = useQuietSizes();
   const isLit = (isTouched || rest.forceStyle !== undefined) && !disabled;
   const color = isLit && tone === 'faint' ? colors.full : colors[tone];
-  const shared = { ...rest, ...watches, look: 'quiet', disabled } as const;
+  const shared = {
+    ...reachOf(sizes),
+    ...rest,
+    ...watches,
+    look: 'quiet',
+    disabled,
+    fontWeight: calm,
+  } as const;
   if (words === undefined) {
-    const picture = <Picture size="$icon.standard" color={color} />;
+    const picture = <Picture size={sizes.icon} color={color} />;
     return <Button width="$true" px={0} {...shared} icon={picture} />;
   }
   if (others) {
     return (
       <Button {...shared}>
-        <Steady picture={Picture} color={color} size={size} others={others} atEnd={atEnd}>
+        <Steady picture={Picture} color={color} sizes={sizes} others={others} atEnd={atEnd}>
           {words}
         </Steady>
       </Button>
@@ -111,8 +141,8 @@ export function QuietButton({
     <Button
       {...shared}
       color={color}
-      fontSize={size.fontSize}
-      icon={<Picture size="$icon.small" color={color} />}
+      fontSize={sizes.letters}
+      icon={<Picture size={sizes.icon} color={color} />}
       {...(long ? { textProps: { ...upToTwoLines, ...fromTheStart } } : {})}
     >
       {words}

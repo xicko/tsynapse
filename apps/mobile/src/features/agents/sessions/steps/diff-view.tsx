@@ -97,6 +97,11 @@ const removedLines = (lines: number) =>
 
 type LineCountsProps = Pick<AgentChange, 'added' | 'removed'>;
 
+export const countsInWords = ({ added, removed }: LineCountsProps) =>
+  [added > 0 ? addedLines(added) : '', removed > 0 ? removedLines(removed) : '']
+    .filter(Boolean)
+    .join(', ');
+
 export function LineCounts({ added, removed }: LineCountsProps) {
   return (
     <XStack gap="$1.5">

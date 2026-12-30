@@ -10,9 +10,11 @@ import { Reveal } from '../components/reveal';
 import { Text } from '../components/text';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
+import { oneOff } from '../theme/one-off';
 
 type FoldArrowProps = { readonly open: boolean; readonly beside?: boolean };
 
+const besideWords = oneOff(16, 'as large as the picture at the other end of the line');
 const turns = { below: '180deg', right: '90deg', left: '-90deg' } as const;
 
 export function FoldArrow({ open, beside = false }: FoldArrowProps) {
@@ -31,7 +33,7 @@ export function FoldArrow({ open, beside = false }: FoldArrowProps) {
       }}
     >
       {beside ? (
-        <Beside size="$icon.small" color="$textFaint" />
+        <Beside size={besideWords} color="$textQuiet" />
       ) : (
         <ChevronDown size="$icon.standard" color="$textMuted" />
       )}

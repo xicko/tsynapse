@@ -1,5 +1,6 @@
-import { codeStyle, scale, Text, TextPart } from '@tsynapse/ui';
+import { codeStyle, oneOff, Text, TextPart } from '@tsynapse/ui';
 import { memo, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 import { Link } from '@tsynapse/ui/show/link';
 
 import { agreesToOpen } from '@/components/open-link';
@@ -17,15 +18,12 @@ import { hostOf } from '../markdown/link-targets';
 import { askToOpen } from './ask-to-open';
 import { runGroups, type Run, type RunGroup } from './runs';
 import { SoftEdge } from './soft-edge';
+import { useTextSize, type InlineSize } from './text-sizes';
 
-const sizes = {
-  small: { size: '$2', code: '$1', line: scale.lineHeight[2] },
-  normal: { size: '$4', code: '$2', line: scale.lineHeight[4] },
-  large: { size: '$5', code: '$4', line: scale.lineHeight[5] },
-  largest: { size: '$6', code: '$5', line: scale.lineHeight[6] },
-} as const;
+const roundCode = oneOff(5, 'the corners of code in a line of text');
+const aroundCode =
+  Platform.OS === 'web' ? { paddingHorizontal: roundCode, borderRadius: roundCode } : {};
 
-export type InlineSize = keyof typeof sizes;
 type Weight = '400' | '600' | '700';
 
 type RunTextProps = {
@@ -42,6 +40,7 @@ function lineOf(isLink: boolean, isDeleted = false) {
 
 function RunText({ run, size, weight, isLink }: RunTextProps) {
   const { text, isCode, isStrong, isEmphasis, isDeleted } = run;
+  const { code } = useTextSize(size);
   const shown = revealHidden(text);
   if (!isCode && !isStrong && !isEmphasis && !isDeleted && !isLink) return shown;
   return (
@@ -50,7 +49,9 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
       fontWeight={isStrong ? '700' : weight}
       fontStyle={isEmphasis ? 'italic' : 'normal'}
       textDecorationLine={lineOf(isLink, isDeleted)}
-      {...(isCode ? { style: codeStyle, fontSize: sizes[size].code, bg: '$field' } : {})}
+      {...(isCode
+        ? { style: { ...codeStyle, ...aroundCode }, fontSize: code, bg: '$washStrong' }
+        : {})}
     >
       {shown}
     </TextPart>
@@ -150,13 +151,14 @@ export const InlineText = memo(function InlineText({
   level,
 }: InlineTextProps) {
   const groups = useMemo(() => runGroups(parseInline(children, growing)), [children, growing]);
+  const { letters, height, line } = useTextSize(size);
   const [hasGrown, setHasGrown] = useState(growing);
   if (growing && !hasGrown) setHasGrown(true);
   return (
     <Text
       select="text"
-      fontSize={sizes[size].size}
-      lineHeight={sizes[size].size}
+      fontSize={letters}
+      lineHeight={height}
       fontWeight={weight}
       color="$color"
       text={align}
@@ -165,7 +167,7 @@ export const InlineText = memo(function InlineText({
       {groups.map((group, index) => (
         <GroupText key={index} group={group} size={size} weight={weight} />
       ))}
-      {hasGrown ? <SoftEdge at={children} grows={growing} lineHeight={sizes[size].line} /> : null}
+      {hasGrown ? <SoftEdge at={children} grows={growing} lineHeight={line} /> : null}
     </Text>
   );
 });

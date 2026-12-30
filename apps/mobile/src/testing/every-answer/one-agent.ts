@@ -50,7 +50,7 @@ const eventsOf = (turn: number): readonly AgentEvent[] => {
     { sequence: from + 5, at: minute, kind: 'tool', ...edit, detail: change.path },
     { sequence: from + 6, at: minute, kind: 'result', ...edit, changes: [change] },
     { sequence: from + 7, at: minute, kind: 'message', text: answer },
-    { sequence: from + 8, at: minute, kind: 'state', text: 'idle' },
+    { sequence: from + 8, at: minute, kind: 'state', text: 'idle', forkable: true },
   ];
 };
 

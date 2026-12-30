@@ -1,124 +1,128 @@
 import { t } from '@lingui/core/macro';
-import { Button, FadeIn, Reveal, StateRing, Text, useForFingers, useTouched } from '@tsynapse/ui';
+import {
+  Button,
+  FadeIn,
+  Reveal,
+  Text,
+  useForFingers,
+  useQuietSizes,
+  useTouched,
+} from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { useStepOpen } from '../../shown/use-step-open';
 
-import { LineCounts } from './diff-view';
+import { countsInWords, LineCounts } from './diff-view';
 import { changesOf, firstEventOf, statusOf, type Step } from './step';
 import { hasDetails, StepDetails } from './step-details';
+import { EntrySign } from './step-picture';
 import { signOf } from './step-sign';
-import { LineLight, TitleLine, titleParts } from './step-title';
+import { CodeLine, LineIs, TitleLine, titleParts, type LineKind } from './step-title';
 import { titleOf } from './words';
 
 export function FailedMark({ children }: { readonly children: string }) {
   return (
-    <Text fontSize="$1" fontWeight="600" color="$dangerText">
+    <Text shrink={0} fontSize="$1" fontWeight="600" color="$dangerText">
       {children}
     </Text>
   );
 }
 
-function Mark({ step }: { readonly step: Step }) {
-  switch (statusOf(step)) {
-    case 'running':
-      return null;
-    case 'waiting':
-      return (
-        <Text fontSize="$1" fontWeight="600" color="$warningText">
-          {t`Waits for you`}
-        </Text>
-      );
-    case 'failed':
-      return <FailedMark>{t`Failed`}</FailedMark>;
-    case 'unknown':
-      return (
-        <Text fontSize="$1" color="$textMuted">
-          {t`No result`}
-        </Text>
-      );
-    case 'done': {
-      const changes = changesOf(step);
-      const added = changes.reduce((sum, change) => sum + change.added, 0);
-      const removed = changes.reduce((sum, change) => sum + change.removed, 0);
-      return <LineCounts added={added} removed={removed} />;
-    }
-  }
-}
+const stateWords = {
+  running: undefined,
+  waiting: t`Waits for you`,
+  failed: t`Failed`,
+  unknown: t`No result`,
+  done: undefined,
+} as const;
 
-function hasMark(step: Step): boolean {
-  const state = statusOf(step);
-  if (state !== 'done') return state !== 'running';
-  return changesOf(step).some(({ added, removed }) => added > 0 || removed > 0);
-}
+const colors = { waiting: '$warningText', failed: '$dangerText', unknown: '$textMuted' } as const;
 
 export function StepMark({ step }: { readonly step: Step }) {
-  if (!hasMark(step)) return null;
+  const status = statusOf(step);
+  const words = stateWords[status];
+  if (words === undefined || status === 'running' || status === 'done') return null;
   return (
-    <FadeIn key={statusOf(step)} quick>
-      <Mark step={step} />
+    <FadeIn key={status} quick>
+      <Text
+        shrink={0}
+        fontSize="$1"
+        fontWeight={status === 'unknown' ? '400' : '600'}
+        color={colors[status]}
+      >
+        {words}
+      </Text>
     </FadeIn>
   );
 }
 
+const linesOf = (step: Step) => {
+  const changes = statusOf(step) === 'done' ? changesOf(step) : [];
+  return {
+    added: changes.reduce((sum, change) => sum + change.added, 0),
+    removed: changes.reduce((sum, change) => sum + change.removed, 0),
+  };
+};
+
 const still = { role: 'none', tabIndex: -1, cursor: 'default', pressStyle: {} } as const;
 const lights = {
   hoverStyle: { bg: '$wash' },
-  pressStyle: { bg: '$washPress' },
+  pressStyle: { bg: '$washStrong' },
 } as const;
 
 type FlatRowProps = Pick<
   ComponentProps<typeof Button>,
   'aria-label' | 'aria-expanded' | 'onPress'
 > & {
+  readonly kind?: LineKind;
   readonly sign: ReactNode;
   readonly end?: ReactNode;
   readonly children: ReactNode;
 };
 
-export function FlatRow({ sign, end, children, onPress, ...told }: FlatRowProps) {
+export function FlatRow({ kind = 'line', sign, end, children, onPress, ...told }: FlatRowProps) {
   const isForFingers = useForFingers();
+  const { height, round } = useQuietSizes();
   const { isTouched, watches } = useTouched();
+  const ofAMouse = kind === 'line' ? height : '$5';
   return (
     <Button
       look="ghost"
       tag="button"
       height="auto"
-      minH={isForFingers ? '$true' : '$6'}
+      minH={isForFingers ? '$true' : ofAMouse}
       maxW="100%"
       self={isForFingers ? 'stretch' : 'flex-start'}
-      px="$2"
+      px="$1.5"
       py={0}
+      rounded={round}
       justify="flex-start"
       {...(onPress ? { ...lights, ...watches, ...told, onPress } : still)}
     >
-      <XStack shrink={1} minW={0} items="center" gap="$2">
-        {sign}
-        <LineLight value={isTouched}>{children}</LineLight>
-        {end ? <View shrink={0}>{end}</View> : null}
-      </XStack>
+      <LineIs value={{ kind, isLit: isTouched }}>
+        <XStack shrink={1} minW={0} items="center" gap="$2">
+          {sign}
+          {children}
+          {end ? <View shrink={0}>{end}</View> : null}
+        </XStack>
+      </LineIs>
     </Button>
   );
 }
 
-type FoldButtonProps = {
+type FoldButtonProps = Pick<FlatRowProps, 'kind' | 'sign' | 'children' | 'aria-label'> & {
   readonly open: boolean | undefined;
-  readonly sign: ReactNode;
   readonly onPress: () => void;
-  readonly children: ReactNode;
 };
 
-export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
-  if (open === undefined) return <FlatRow sign={sign}>{children}</FlatRow>;
+export function FoldButton({ open, onPress, children, ...row }: FoldButtonProps) {
+  if (open === undefined) return <FlatRow {...row}>{children}</FlatRow>;
   return (
-    <FlatRow
-      sign={sign}
-      end={<FoldArrow beside open={open} />}
-      aria-expanded={open}
-      onPress={onPress}
-    >
+    <FlatRow {...row} end={<FoldArrow beside open={open} />} aria-expanded={open} onPress={onPress}>
       {children}
     </FlatRow>
   );
@@ -133,18 +137,25 @@ type StepRowProps = { readonly sessionId: string; readonly step: Step; readonly 
 export function StepRow({ sessionId, step, now }: StepRowProps) {
   const id = stepId(sessionId, step);
   const { open, toggle } = useStepOpen(id);
+  const title = titleOf(step);
+  const { say, about, isCode } = title;
+  const lines = linesOf(step);
+  const label = [say(revealHidden(about)), stateWords[statusOf(step)], countsInWords(lines)];
   return (
     <YStack>
       <FoldButton
+        kind="entry"
         open={hasDetails(step) ? open : undefined}
-        sign={<StateRing {...signOf(step)} cools />}
+        sign={<EntrySign sign={signOf(step)} />}
+        aria-label={label.filter(Boolean).join(', ')}
         onPress={toggle}
       >
-        <TitleLine parts={titleParts(titleOf(step))} />
+        {isCode && about ? <CodeLine>{about}</CodeLine> : <TitleLine parts={titleParts(title)} />}
         <StepMark step={step} />
+        {lines.added + lines.removed > 0 ? <LineCounts {...lines} /> : null}
       </FoldButton>
       <Reveal open={open}>
-        <StepDetails id={id} step={step} now={now} />
+        <StepDetails id={id} step={step} now={now} isEntry />
       </Reveal>
     </YStack>
   );

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { AnswerPlace } from '../../forks/answer-forks';
 import { goOnFrom } from '../../forks/go-on-action';
 import { askOpinionOn } from '../../opinions/ask-opinion-action';
+import { rewindTo } from '../../rewind/rewind-action';
+import { useRewindAfter } from '../../rewind/rewinds';
 
 type Offers = { readonly mayAsk: boolean; readonly live: boolean };
 
@@ -21,10 +23,12 @@ export function useAnswerActions(
   const asks = answer?.isNewest === true && mayAsk && !live;
   const wentOn = useOnceOffered(goesOn);
   const asked = useOnceOffered(asks);
+  const rewind = useRewindAfter(answer?.sequence);
   if (!answer) return [];
   const { sessionId, sequence } = answer;
   return [
     ...(wentOn ? [goOnFrom({ sessionId, sequence }, goesOn)] : []),
-    ...(asked ? [askOpinionOn({ sessionId, about: { sequence } }, asks)] : []),
+    ...(rewind ? [rewindTo(rewind)] : []),
+    ...(asked ? [{ ...askOpinionOn({ sessionId, about: { sequence } }, asks), inMenu: true }] : []),
   ];
 }

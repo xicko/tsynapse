@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
-import { Reveal, Text } from '@tsynapse/ui';
+import { Reveal, Text, useForFingers } from '@tsynapse/ui';
 import { memo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { onlyHeard } from '@/components/only-heard';
 import { PlainText } from '@/components/plain-text-view';
 import { clockTime } from '@/time/format-time';
 
@@ -12,10 +13,12 @@ import { AttachmentsShown } from '../attachments/attachments-shown';
 import { PageCard } from '../pages/page-card';
 import { PictureCard } from '../pictures/picture-card';
 import { RewindButton } from '../rewind/rewind-button';
+import { useTextSize } from '../text/answer/text-sizes';
 import { FoldableText } from '../text/foldable-text';
 
 import { isFolded, letterOf } from './letters/letter';
 import { LetterRow } from './letters/letter-row';
+import { belowAMessage, isShownWhole, roundMessage } from './row-space';
 
 type EventProps = { readonly id: string; readonly event: AgentEvent; readonly now: number };
 
@@ -40,35 +43,40 @@ const senders: Readonly<Record<string, string>> = {
 
 function Prompt({ id, event, now }: EventProps) {
   const { detail = '', text } = event;
+  const isForFingers = useForFingers();
+  const { letters, height } = useTextSize('normal');
   const letter = letterOf(event);
   if (letter && isFolded(letter)) {
     return <LetterRow id={id} event={event} letter={letter} now={now} />;
   }
   const shown = letter?.said ?? text;
-  const sender = senders[detail] ?? t`You`;
+  const sender = senders[detail];
+  const heading = `${sender ?? t`You`}, ${clockTime(event.at, now)}`;
   return (
-    <YStack
-      self="flex-end"
-      maxW="90%"
-      p="$3"
-      gap="$1"
-      rounded="$4"
-      {...(letter
-        ? { borderWidth: '$line.hairline', borderColor: '$borderColor' }
-        : { bg: '$field' })}
-    >
-      <XStack items="center" justify="space-between" gap="$2">
-        <Text shrink={1} fontSize="$1" color="$textMuted">
-          {`${sender}, ${clockTime(event.at, now)}`}
-        </Text>
-        <RewindButton event={event} />
-      </XStack>
-      <AttachmentsShown attachments={event.attachments} />
-      {shown ? (
-        <FoldableText id={id} kind="prose">
-          {shown}
-        </FoldableText>
-      ) : null}
+    <YStack self="flex-end" items="flex-end" maxW={isForFingers ? '88%' : '78%'}>
+      <YStack
+        maxW="100%"
+        px="$4"
+        py="$2.5"
+        gap="$1"
+        rounded={roundMessage}
+        {...(letter
+          ? { borderWidth: '$line.hairline', borderColor: '$borderColor' }
+          : { bg: '$field' })}
+      >
+        <View {...(sender ? {} : onlyHeard)}>
+          <Text fontSize="$1" color="$textMuted">
+            {heading}
+          </Text>
+        </View>
+        <AttachmentsShown attachments={event.attachments} />
+        {shown ? (
+          <FoldableText id={id} kind="prose" fontSize={letters} lineHeight={height}>
+            {shown}
+          </FoldableText>
+        ) : null}
+      </YStack>
+      <RewindButton event={event} />
     </YStack>
   );
 }
@@ -118,10 +126,10 @@ export const EventRow = memo(function EventRow({ isUnread = false, ...props }: E
   if (asked) return <AskedRow asked={asked} attachments={attachments} at={at} now={props.now} />;
   if (kind === 'prompt') {
     return (
-      <>
+      <View pb={isShownWhole(props.event) ? belowAMessage : 0}>
         <Prompt {...props} />
         <Unread open={isUnread} />
-      </>
+      </View>
     );
   }
   if (kind === 'page') return <PageCard event={props.event} now={props.now} />;

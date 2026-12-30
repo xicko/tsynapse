@@ -12,6 +12,8 @@ import { useQuoteAction } from '../quote/use-quote-action';
 import { CopyTextOf, type Copied } from './copy-text-of';
 import { useAnswerActions } from './use-answer-actions';
 
+const closer = '$-1';
+
 type AnswerFooterProps = {
   readonly copies: string | undefined;
   readonly what?: Copied;
@@ -27,7 +29,7 @@ export function AnswerFooter({
 }: AnswerFooterProps) {
   const forks = useAnswerForks(sequence);
   const { mayAsk, made, judgedId } = useAnswerOpinions(sequence);
-  const quote = useQuoteAction(copies);
+  const quote = useQuoteAction(copies).map((action) => ({ ...action, inMenu: true }));
   const actions = useAnswerActions(forks, { mayAsk, live });
   const more = t`More for this answer`;
   return (
@@ -37,9 +39,9 @@ export function AnswerFooter({
           <QuietActions more={more} actions={actions} />
         </Reveal>
       ) : (
-        <View minH="$6">
+        <View mt={closer} minH="$6">
           {live ? null : (
-            <QuietActions more={more} actions={[...quote, ...actions]}>
+            <QuietActions more={more} actions={[...actions, ...quote]}>
               <CopyTextOf text={copies} what={what} />
             </QuietActions>
           )}

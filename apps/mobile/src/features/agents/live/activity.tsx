@@ -7,7 +7,7 @@ import {
   Reveal,
   RollingText,
   scale,
-  StateRing,
+  useQuietSizes,
 } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { useState } from 'react';
@@ -22,6 +22,7 @@ import { useShownWorkStore, type ShownWork } from '../shown/shown-work';
 
 import { lastLines } from './last-lines';
 import type { LiveBlocks, LiveState } from './live-blocks';
+import { LiveSign } from './live-sign';
 import { SoFar } from './so-far';
 import { useLiveText } from './use-live-text';
 import { openBlock, useWork, type Work, type WorkOptions } from './use-work';
@@ -36,10 +37,11 @@ type ThoughtsProps = { readonly isOpen: boolean; readonly onPress: () => void };
 function ThoughtsButton({ isOpen, onPress }: ThoughtsProps) {
   return (
     <Button
-      look="ghost"
+      look="plain"
       position="absolute"
       inset={0}
       height={lineHeight}
+      rounded={useQuietSizes().round}
       aria-expanded={isOpen}
       aria-label={isOpen ? t`Hide what the agent thinks` : t`Show what the agent thinks`}
       onPress={onPress}
@@ -48,12 +50,15 @@ function ThoughtsButton({ isOpen, onPress }: ThoughtsProps) {
 }
 
 type LineProps = {
+  readonly nodeId: string;
   readonly work: Work;
   readonly thoughts: ThoughtsProps | undefined;
   readonly isSeen: boolean;
 };
 
-function Line({ work: { sign, caption, isShown, since }, thoughts, isSeen }: LineProps) {
+function Line({ nodeId, work, thoughts, isSeen }: LineProps) {
+  const { sign, caption, isShown, since } = work;
+  const { stepLetters } = useQuietSizes();
   const isStill = useReducedMotion();
   return (
     <Animated.View
@@ -74,21 +79,21 @@ function Line({ work: { sign, caption, isShown, since }, thoughts, isSeen }: Lin
             height={lineHeight}
             px="$2"
             items="center"
-            gap="$2"
+            gap="$2.5"
             borderWidth="$line.hairline"
             borderColor="transparent"
             pointerEvents="none"
           >
-            <StateRing state={sign} />
-            <XStack flex={1} minW={0} gap="$1" aria-live={sign === 'working' ? 'off' : 'polite'}>
-              <RollingText by="phrases" fontSize="$2" color="$textMuted" parts={caption} />
+            <LiveSign nodeId={nodeId} sign={sign} />
+            <XStack shrink={1} minW={0} aria-live={sign === 'working' ? 'off' : 'polite'}>
+              <RollingText by="phrases" fontSize={stepLetters} color="$textMuted" parts={caption} />
               <PageIsShown value={isSeen && isShown}>
                 {since ? <SoFar since={since} /> : null}
               </PageIsShown>
             </XStack>
             {thoughts ? (
               <FadeIn>
-                <FoldArrow open={thoughts.isOpen} />
+                <FoldArrow beside open={thoughts.isOpen} />
               </FadeIn>
             ) : null}
           </XStack>
@@ -145,6 +150,7 @@ export function Activity({ live, isSeen, ...options }: ActivityProps) {
       <View mx="$-2">
         <Reveal open={work.isShown || !isCramped} follows>
           <Line
+            nodeId={options.session.nodeId}
             work={work}
             isSeen={isSeen}
             thoughts={

@@ -12,10 +12,11 @@ import { useToday } from '@/time/use-now';
 
 import { EarlierHeader } from '../sessions/earlier-header';
 import { LatestButton } from '../sessions/latest-button';
+import { spaceAbove } from '../sessions/row-space';
+import { SoftEnds } from '../sessions/soft-ends';
 import { StepsFrom } from '../sessions/steps/whole-step';
 import { useTimeline, type LoadedTimeline } from '../sessions/timeline';
 import { TimelineList } from '../sessions/timeline-list';
-import { gap } from '../sessions/timeline-list-props';
 import { TimelineRowView } from '../sessions/timeline-row-view';
 import { timelineRows, type TimelineRow } from '../sessions/timeline-rows';
 import { eventsOfHelper } from '../sessions/timeline-sources';
@@ -25,6 +26,7 @@ import { shownRows } from '../shown/shown-rows';
 import { useShownWorkStore } from '../shown/shown-work';
 import { useKeepPlace } from '../shown/use-keep-place';
 import { useShownKey } from '../shown/use-shown-key';
+import { TalkText } from '../text/answer/text-sizes';
 
 import type { Helpers } from './helper-queries';
 import { HelperTask } from './helper-task';
@@ -76,7 +78,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
     if (row.kind === 'live') return <View />;
     const [event] = row.events;
     return (
-      <View key={shown} pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
+      <View key={shown} pt={spaceAbove(row)}>
         {row.kind === 'event' && event?.kind === 'prompt' ? (
           <HelperTask id={`${helper.id}:${event.sequence.toString()}`} title={t`Then asked to do`}>
             {event.text ?? ''}
@@ -97,35 +99,38 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
 
   return (
     <View flex={1}>
-      <TimelineList<TimelineRow>
-        ref={list}
-        rows={rows}
-        opensAt="end"
-        follows={following}
-        keyOf={keyOf}
-        renderRow={renderRow}
-        header={
-          <YStack>
-            <HelperTask id={`${helper.id}:task`} title={t`Asked by the agent to do`}>
-              {task}
-            </HelperTask>
-            <EarlierHeader
-              earlier={earlier}
-              start={t`The start of the helper`}
-              removed={t`Its first steps were removed to save space`}
-            />
-          </YStack>
-        }
-        footer={<State helper={helper} />}
-        onMoved={(place) => {
-          const movedUp = moved(place);
-          if (movedUp && place.offset < place.viewport && earlier.available && !earlier.failed) {
-            earlier.load();
+      <TalkText>
+        <TimelineList<TimelineRow>
+          ref={list}
+          rows={rows}
+          opensAt="end"
+          follows={following}
+          keyOf={keyOf}
+          renderRow={renderRow}
+          header={
+            <YStack>
+              <HelperTask id={`${helper.id}:task`} title={t`Asked by the agent to do`}>
+                {task}
+              </HelperTask>
+              <EarlierHeader
+                earlier={earlier}
+                start={t`The start of the helper`}
+                removed={t`Its first steps were removed to save space`}
+              />
+            </YStack>
           }
-        }}
-        onHeld={held}
-        onResized={resized}
-      />
+          footer={<State helper={helper} />}
+          onMoved={(place) => {
+            const movedUp = moved(place);
+            if (movedUp && place.offset < place.viewport && earlier.available && !earlier.failed) {
+              earlier.load();
+            }
+          }}
+          onHeld={held}
+          onResized={resized}
+        />
+      </TalkText>
+      <SoftEnds />
       {following ? null : <LatestButton onPress={jumpToEnd}>{t`Latest`}</LatestButton>}
     </View>
   );

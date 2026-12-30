@@ -2,6 +2,7 @@ import type { AgentChange, AgentEvent, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { StateRing, tamaguiConfig } from '@tsynapse/ui';
 import { setStringAsync } from 'expo-clipboard';
+import type { ComponentProps } from 'react';
 
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
@@ -44,6 +45,7 @@ async function show(session: AgentSession, ...events: More[]) {
   await screen.findByText('The start of the session');
 }
 
+const stepRing = 16;
 const row = (name: RegExp) => screen.getByRole('button', { name });
 
 describe('what an agent did', () => {
@@ -134,25 +136,30 @@ describe('what an agent did', () => {
     expect(row(/Ran 2 commands/)).toBeOnTheScreen();
   });
 
-  test('a step is one row from its start to its end, and its ring closes in place', async () => {
+  test('a step is one row from its start to its end, with a ring only while it runs', async () => {
+    const rings = () =>
+      within(screen.getByTestId('timeline'))
+        .UNSAFE_queryAllByType(StateRing)
+        .map(({ props }): Partial<ComponentProps<typeof StateRing>> => props)
+        .filter(({ size }) => size === stepRing)
+        .map(({ state }) => state);
     const session = agents.session();
     await show(session, started('a', 'run', 'make one'));
     await hub.connect();
-    const [ring] = screen.UNSAFE_getAllByType(StateRing);
-    expect(ring?.props.state).toBe('working');
+    expect(rings()).toEqual(['working']);
     expect(screen.queryByRole('button', { name: /make one/ })).toBeNull();
     agents.write(session, ended('a', 'run', 'make one'));
     agents.announceEvents(session);
     await waitFor(() => expect(row(/Ran make one/)).toBeOnTheScreen());
-    expect(ring?.props.state).toBe('done');
+    await waitFor(() => expect(rings()).toHaveLength(0));
     agents.write(session, started('b', 'run', 'make two'));
     agents.announceEvents(session);
     await waitFor(() => expect(row(/Ran 1 command/)).toBeOnTheScreen());
-    expect(ring?.props.state).toBe('working');
+    await waitFor(() => expect(rings()).toEqual(['working']));
     agents.write(session, ended('b', 'run', 'make two', { detail: 'failed' }));
     agents.write(session, { kind: 'message', text: 'Ready' });
     agents.announceEvents(session);
-    await waitFor(() => expect(ring?.props.state).toBe('done'));
+    await waitFor(() => expect(rings()).toHaveLength(0));
     expect(within(row(/Ran 1 command/)).getByText('1 failed')).toBeOnTheScreen();
   });
 

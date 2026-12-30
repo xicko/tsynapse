@@ -9,9 +9,10 @@ import type { Block, Heading, List, ListItem } from '../markdown/blocks';
 import { mayNameADevice } from '../markdown/link-targets';
 
 import { CodeBlock } from './code-block';
-import { InlineText, type InlineSize } from './inline-text';
+import { InlineText } from './inline-text';
 import { NamedComputers } from './named-computers';
 import { TableBlock } from './table-block';
+import { useTextSize, type InlineSize } from './text-sizes';
 
 const headingSizes: readonly InlineSize[] = ['normal', 'largest', 'large'];
 
@@ -25,28 +26,49 @@ function HeadingText({ heading: { level, text }, growing }: HeadingProps) {
   );
 }
 
-function TaskBox({ done }: { readonly done: boolean }) {
+type TaskBoxProps = { readonly done: boolean; readonly height: number };
+
+function TaskBox({ done, height }: TaskBoxProps) {
   const Icon = done ? SquareCheck : Square;
   return (
-    <View role="img" aria-label={done ? t`Done` : t`Not done`} height="$5" justify="center">
+    <View role="img" aria-label={done ? t`Done` : t`Not done`} height={height} justify="center">
       <Icon size={scale.icon.standard} color="$textMuted" />
     </View>
   );
 }
 
-type ItemProps = { readonly item: ListItem; readonly mark: string; readonly growing: boolean };
+type MarkWidth = '$3' | '$4' | '$5';
+
+function widthOfMarks(first: number | undefined, count: number): MarkWidth {
+  if (first === undefined) return '$3';
+  return first + count > 10 ? '$5' : '$4';
+}
+
+type ItemProps = {
+  readonly item: ListItem;
+  readonly mark: string;
+  readonly markWidth: MarkWidth;
+  readonly growing: boolean;
+};
 
 const Item = memo(
-  function Item({ item: { done, blocks }, mark, growing }: ItemProps) {
+  function Item({ item: { done, blocks }, mark, markWidth, growing }: ItemProps) {
+    const { letters, height, line } = useTextSize('normal');
     return (
       <XStack role="listitem" gap="$2">
-        <View minW="$5" items="flex-end">
+        <View minW={markWidth} items="flex-end">
           {done === undefined ? (
-            <Text select="none" fontSize="$4" lineHeight="$4" color="$textMuted">
+            <Text
+              select="none"
+              fontVariant={['tabular-nums']}
+              fontSize={letters}
+              lineHeight={height}
+              color="$textMuted"
+            >
               {mark}
             </Text>
           ) : (
-            <TaskBox done={done} />
+            <TaskBox done={done} height={line} />
           )}
         </View>
         <YStack flex={1} minW={0} gap="$2">
@@ -57,6 +79,7 @@ const Item = memo(
   },
   (before, after) =>
     before.mark === after.mark &&
+    before.markWidth === after.markWidth &&
     before.growing === after.growing &&
     before.item.done === after.item.done &&
     before.item.source === after.item.source &&
@@ -66,13 +89,15 @@ const Item = memo(
 type ListProps = { readonly list: List; readonly growing: boolean };
 
 function ListBlock({ list: { first, items }, growing }: ListProps) {
+  const markWidth = widthOfMarks(first, items.length);
   return (
-    <YStack role="list" gap="$1.5">
+    <YStack role="list" gap="$1">
       {items.map((item, index) => (
         <Item
           key={index}
           item={item}
           mark={first === undefined ? '•' : `${(first + index).toString()}.`}
+          markWidth={markWidth}
           growing={growing && index === items.length - 1}
         />
       ))}

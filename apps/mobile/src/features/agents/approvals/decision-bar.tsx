@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
-import { Button, QuietButton, scale, Text, useTypedText } from '@tsynapse/ui';
+import { QuietButton, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { Check, Fingerprint, Pencil, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { AnswerButton } from '@/components/answer-button';
 import { AskPhoneButton } from '@/features/approvers/ask-phone-button';
 import { PhoneNote } from '@/features/approvers/phone-note';
 import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
@@ -111,17 +112,16 @@ export function DecisionBar({
         until={approval.expiresAt}
         asksPhone={approvers !== undefined}
         first={
-          <Button
+          <AnswerButton
             key={ready ? 'deny' : 'deny later'}
-            look="outline"
-            px="$2"
+            look="plain"
             icon={X}
             disabled={isPending || !ready}
             busy={sending === 'deny'}
             onPress={deny}
           >
             {t`Deny`}
-          </Button>
+          </AnswerButton>
         }
         second={
           approvers ? (
@@ -132,17 +132,16 @@ export function DecisionBar({
               onPress={() => mutate({ decision: 'allow' })}
             />
           ) : (
-            <Button
+            <AnswerButton
               key={mayAllow ? 'allow' : 'allow later'}
               look="primary"
-              px="$2"
               icon={step ? Fingerprint : Check}
               disabled={isPending || step?.isPending || !mayAllow}
               busy={sending === 'allow' || step?.isPending === true}
               onPress={allow}
             >
               {t`Allow`}
-            </Button>
+            </AnswerButton>
           )
         }
       />

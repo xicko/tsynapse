@@ -144,7 +144,7 @@ test('while the agent waits for the end of a usage limit the line is away', asyn
 
 const ago = (seconds: number) => new Date(Date.now() - seconds * 1_000).toISOString();
 const soFar = () => {
-  const [time] = within(screen.getByTestId('timeline')).queryAllByText(/^· \d+:\d\d$/);
+  const [time] = within(screen.getByTestId('timeline')).queryAllByText(/^, \d+:\d\d$/);
   const [minutes = 0, seconds = 0] =
     (time?.props as { children: string } | undefined)?.children.slice(2).split(':').map(Number) ??
     [];

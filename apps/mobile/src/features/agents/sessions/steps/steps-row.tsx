@@ -1,6 +1,6 @@
 import { plural } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
-import { FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
+import { FadeIn, Reveal, scale } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useLayoutEffect, useRef } from 'react';
 import { View, XStack, YStack } from 'tamagui';
@@ -15,18 +15,20 @@ import type { StepsRow } from '../timeline-rows';
 import { firstEventOf, isStep, statusOf, type Entry, type Step } from './step';
 import { hasDetails, NoteLine, StepDetails } from './step-details';
 import { FailedMark, FoldButton, stepId, StepMark, StepRow } from './step-row';
+import { StepSign } from './step-picture';
 import { signOf, signOfGroup } from './step-sign';
-import { LineLight, TitleLine, titleParts } from './step-title';
+import { LineIs, lineStart, TitleLine, titleParts } from './step-title';
 import { summaryOf, titleOf } from './words';
 
 const calmBeforeSign = 600;
 const entriesAtOnce = 40;
+const atRest = { kind: 'line', isLit: false } as const;
 
 type StrayNoteProps = { readonly note: AgentEvent; readonly now: number };
 
 function StrayNote(props: StrayNoteProps) {
   return (
-    <XStack px="$2" py="$1">
+    <XStack pl={lineStart.words} pr="$2" py="$1">
       <NoteLine {...props} />
     </XStack>
   );
@@ -58,7 +60,7 @@ function Entries({ id, sessionId, entries, now }: EntriesProps) {
         ),
       )}
       {left > 0 ? (
-        <View m="$2">
+        <View my="$2" pl={lineStart.words}>
           <ShowMore quiet more={left} step={entriesAtOnce} onPress={takeMore} />
         </View>
       ) : null}
@@ -78,10 +80,10 @@ function Highlight(props: HighlightProps) {
   return (
     <Reveal open={step !== undefined}>
       {step ? (
-        <XStack height={scale.lineHeight[2]} pl="$6" pr="$2">
-          <LineLight value={false}>
+        <XStack height={scale.lineHeight[2]} pl={lineStart.words} pr="$2">
+          <LineIs value={atRest}>
             <TitleLine parts={titleParts(titleOf(step))} />
-          </LineLight>
+          </LineIs>
         </XStack>
       ) : null}
     </Reveal>
@@ -139,18 +141,18 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
   const sign = useLate(signNow, mayRunAgain ? calmBeforeSign : 0);
   if (!first || !sign) {
     return (
-      <YStack mx="$-2">
+      <YStack mx="$-1.5">
         <Notes entries={entries} now={now} />
       </YStack>
     );
   }
   const at = entries.indexOf(first);
   return (
-    <YStack mx="$-2">
+    <YStack mx="$-1.5">
       {isGroup ? null : <Notes entries={entries.slice(0, at)} now={now} />}
       <FoldButton
         open={isGroup || hasDetails(first) ? open : undefined}
-        sign={<StateRing {...sign} cools />}
+        sign={<StepSign sign={sign} steps={steps} />}
         onPress={toggle}
       >
         <TitleLine parts={isGroup ? summaryOf(steps) : titleParts(titleOf(first))} />
@@ -159,9 +161,7 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
       <Highlight steps={open || !isGroup ? [] : steps} isGoingOn={goesOn} />
       <Reveal open={open}>
         {isGroup ? (
-          <YStack pl="$3">
-            <Entries id={id} sessionId={sessionId} entries={entries} now={now} />
-          </YStack>
+          <Entries id={id} sessionId={sessionId} entries={entries} now={now} />
         ) : (
           <StepDetails id={id} step={first} now={now} />
         )}

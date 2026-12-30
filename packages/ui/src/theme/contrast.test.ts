@@ -25,6 +25,12 @@ describe.each(names)('the %s theme', (name) => {
     }
   });
 
+  test('has readable quiet words where nothing is filled', () => {
+    for (const ground of [page, surface, raised, neutrals[name].inset]) {
+      expect(between(theme.textQuiet, ground)).toBeGreaterThanOrEqual(readable);
+    }
+  });
+
   test.each(states)('has a readable %s', (tone) => {
     const { solid, text, surface: own } = tones[name][tone];
     for (const ground of [page, surface, raised, field, own]) {

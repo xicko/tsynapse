@@ -39,6 +39,7 @@ const catalog = [
     components: [
       { name: 'Button', words: 'press action submit cta' },
       { name: 'IconButton', also: ['HintHost'], words: 'tooltip picture only' },
+      { name: 'AnswerButton', words: 'allow deny always request approval question' },
       { name: 'QuietButton', words: 'text button icon ghost link inline' },
       { name: 'QuietActions', words: 'message actions row overflow more menu' },
       { name: 'HeaderButton', words: 'app bar navbar top' },

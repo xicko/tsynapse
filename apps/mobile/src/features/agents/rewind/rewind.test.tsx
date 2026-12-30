@@ -1,5 +1,5 @@
 import type { AgentRewind, AgentSession, AgentTakeBack } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { sheetToClose } from '@/testing/sheet-to-close';
 
@@ -30,6 +30,8 @@ const files: AgentTakeBack = {
 
 const buttons = () => screen.queryAllByRole('button', { name: rewindName });
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
+const goBack = async () =>
+  within(await screen.findByTestId('rewind-sheet')).findByRole('button', { name: 'Rewind' });
 const field = () => screen.getByLabelText('Message to the agent');
 const sent = () =>
   hub.requests.filter(({ method, path: asked }) => method === 'POST' && asked.endsWith('rewinds'));
@@ -77,7 +79,7 @@ async function openSheet(session: AgentSession) {
   await waitFor(() => expect(buttons()).toHaveLength(2));
   const last = buttons().at(-1);
   if (last) fireEvent.press(last);
-  await button('Rewind');
+  await goBack();
 }
 
 beforeEach(() => {
@@ -93,7 +95,7 @@ test('going back folds the part away and returns the text and its pictures', asy
     return { rewound: true, messages: 1 };
   });
   await openSheet(session);
-  fireEvent.press(await button('Rewind'));
+  fireEvent.press(await goBack());
   await sheetToClose(rewindName);
   expect(sent().map(({ body }) => body)).toEqual([{ sequence: 4 }]);
   expect(field()).toHaveProp('value', 'Then fix it');
@@ -120,7 +122,7 @@ test('the files go along only after they were shown', async () => {
   expect(await screen.findByText('1 file changes')).toBeOnTheScreen();
   expect(screen.getByText(/^1 commit stays/)).toBeOnTheScreen();
   expect(screen.getByText(/^What you changed by hand while the agent worked/)).toBeOnTheScreen();
-  fireEvent.press(await button('Rewind'));
+  fireEvent.press(await goBack());
   await sheetToClose(rewindName);
   expect(sent().map(({ body }) => body)).toEqual([{ sequence: 4, filesState: 'as-seen' }]);
 });
@@ -132,7 +134,7 @@ test('files that changed since the look are shown again before anything happens'
   });
   await openSheet(twoTurns());
   fireEvent.press(screen.getByRole('radio', { name: /^The conversation and the files/ }));
-  fireEvent.press(await button('Rewind'));
+  fireEvent.press(await goBack());
   expect(await screen.findByText(/^The files have changed since/)).toBeOnTheScreen();
   expect(field()).toHaveProp('value', '');
 });
@@ -142,7 +144,7 @@ test('files that cannot go back leave the choice of the conversation', async () 
   await openSheet(twoTurns());
   expect(screen.getByRole('radio', { name: /^The conversation and the files/ })).toBeDisabled();
   expect(screen.getByText('Your own changes could go back too')).toBeOnTheScreen();
-  expect(await button('Rewind')).toBeEnabled();
+  expect(await goBack()).toBeEnabled();
 });
 
 test('files that stayed although they were asked for are told', async () => {
@@ -153,7 +155,7 @@ test('files that stayed although they were asked for are told', async () => {
   }));
   await openSheet(twoTurns());
   fireEvent.press(screen.getByRole('radio', { name: /^The conversation and the files/ }));
-  fireEvent.press(await button('Rewind'));
+  fireEvent.press(await goBack());
   expect(await screen.findByText('Rewound, but the files stay')).toBeOnTheScreen();
 });
 
@@ -161,7 +163,7 @@ test('an obstacle is told and nothing can be pressed', async () => {
   look = { rewound: false, messages: 1, obstacle: 'shortened' };
   await openSheet(twoTurns());
   expect(await screen.findByText('The agent has shortened its conversation')).toBeOnTheScreen();
-  expect(await button('Rewind')).toBeDisabled();
+  expect(await goBack()).toBeDisabled();
 });
 
 test('a computer that is not connected is told instead of asked', async () => {
@@ -207,6 +209,17 @@ test.each<[string, Partial<AgentSession>, number]>([
   await agents.wait(1_000);
   expect(buttons()).toHaveLength(count);
   for (const one of buttons()) expect(one).toBeDisabled();
+});
+
+test('the way back stands below the answer, and in no message that comes after one', async () => {
+  const session = twoTurns();
+  agents.write(session, { kind: 'prompt', text: 'Thanks', rewindable: true });
+  await open(session);
+  await waitFor(() => expect(buttons()).toHaveLength(3));
+  const last = buttons().at(-1);
+  if (last) fireEvent.press(last);
+  await goBack();
+  expect(hub.requests.some(({ path: asked }) => asked.endsWith('/rewinds/7'))).toBe(true);
 });
 
 test('a program that is too old has no button', async () => {

@@ -9,11 +9,13 @@ import { useToday } from '@/time/use-now';
 
 import { EarlierHeader } from '../sessions/earlier-header';
 import { LatestButton } from '../sessions/latest-button';
+import { spaceAbove } from '../sessions/row-space';
+import { SoftEnds } from '../sessions/soft-ends';
 import { TimelineList } from '../sessions/timeline-list';
-import { gap } from '../sessions/timeline-list-props';
 import { TimelineRowView } from '../sessions/timeline-row-view';
 import type { ScrollPlace } from '../sessions/use-follow-end';
 import { useFollowEnd } from '../sessions/use-follow-end';
+import { TalkText } from '../text/answer/text-sizes';
 
 import type { useConversation } from './conversation-queries';
 import { conversationRows, usedText, type ConversationRow } from './conversation-rows';
@@ -73,7 +75,7 @@ export function ConversationTimeline({ id, query, parts, opensAtEnd }: Conversat
         {usedText(row.tools)}
       </Text>
     ) : (
-      <View pt={gap}>
+      <View pt={spaceAbove(row)}>
         <TimelineRowView
           id={id}
           sessionId={id}
@@ -87,31 +89,34 @@ export function ConversationTimeline({ id, query, parts, opensAtEnd }: Conversat
 
   return (
     <View flex={1}>
-      <TimelineList<ConversationRow>
-        ref={list}
-        rows={rows}
-        opensAt={opensAtEnd ? 'end' : 'start'}
-        follows={following && !hasNextPage}
-        keyOf={keyOf}
-        renderRow={renderRow}
-        header={
-          <EarlierHeader
-            earlier={{
-              available: hasPreviousPage,
-              loading: isFetchingPreviousPage,
-              failed: isFetchPreviousPageError,
-              removed: false,
-              load: loadEarlier,
-            }}
-            start={t`The start of the conversation`}
-            removed=""
-          />
-        }
-        footer={<Later query={query} />}
-        onMoved={onMoved}
-        onHeld={held}
-        onResized={resized}
-      />
+      <TalkText>
+        <TimelineList<ConversationRow>
+          ref={list}
+          rows={rows}
+          opensAt={opensAtEnd ? 'end' : 'start'}
+          follows={following && !hasNextPage}
+          keyOf={keyOf}
+          renderRow={renderRow}
+          header={
+            <EarlierHeader
+              earlier={{
+                available: hasPreviousPage,
+                loading: isFetchingPreviousPage,
+                failed: isFetchPreviousPageError,
+                removed: false,
+                load: loadEarlier,
+              }}
+              start={t`The start of the conversation`}
+              removed=""
+            />
+          }
+          footer={<Later query={query} />}
+          onMoved={onMoved}
+          onHeld={held}
+          onResized={resized}
+        />
+      </TalkText>
+      <SoftEnds />
       {following || hasNextPage ? null : (
         <LatestButton onPress={jumpToEnd}>{t`Latest`}</LatestButton>
       )}

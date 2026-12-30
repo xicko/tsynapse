@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react-native';
 import { contrast, mix, toRgb, type Rgb } from '@tsynapse/ui/testing';
-import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { processColor, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 type Tree = ReturnType<typeof screen.toJSON>;
 type Host = Exclude<Tree, null | readonly unknown[]>;
@@ -23,11 +23,17 @@ function styleOf({ props }: Host) {
   };
 }
 
+function layerOn(under: Rgb, background: string): Rgb {
+  const packed = processColor(background);
+  const opacity = typeof packed === 'number' ? (packed >>> 24) / 255 : 1;
+  return mix(toRgb(background), under, opacity);
+}
+
 function readHost(host: Host, under: Rgb, show: Show): readonly PaintedText[] {
   const { background, color, opacity, unseen } = styleOf(host);
   if (unseen) return [];
   const visible = background !== undefined && background !== 'transparent';
-  const own = visible ? toRgb(background) : under;
+  const own = visible ? layerOn(under, background) : under;
   const showInside: Show = (inside) => show(mix(inside, under, opacity));
 
   const children = host.children ?? [];
@@ -38,7 +44,7 @@ function readHost(host: Host, under: Rgb, show: Show): readonly PaintedText[] {
   const fills = hosts.flatMap((child) => {
     const fill = styleOf(child);
     if (!fill.covers || fill.background === undefined) return [];
-    return [mix(toRgb(fill.background), own, fill.opacity)];
+    return [mix(layerOn(own, fill.background), own, fill.opacity)];
   });
   return [
     ...painted,

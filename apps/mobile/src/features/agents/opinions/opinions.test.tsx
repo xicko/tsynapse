@@ -14,7 +14,14 @@ const ask = 'Ask the other agent for a second opinion';
 const answer = 5;
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const askButtons = () => screen.queryAllByRole('button', { name: ask });
+const more = 'More for this answer';
+const menus = () => screen.queryAllByRole('button', { name: more });
+
+async function askAbout() {
+  await waitFor(() => expect(menus()).toHaveLength(1));
+  fireEvent.press(button(more));
+  fireEvent.press(await screen.findByRole('button', { name: ask }));
+}
 
 const choices: AgentOpinionChoices = {
   items: [
@@ -79,8 +86,7 @@ test('another agent is asked, and its answer stands folded below', async () => {
   const received = takesQuestions(session);
   await open(session);
   await hub.connect();
-  await waitFor(() => expect(askButtons()).toHaveLength(1));
-  fireEvent.press(button(ask));
+  await askAbout();
 
   expect(await screen.findByRole('radio', { name: 'Codex. 62% left' })).toBeChecked();
   expect(
@@ -95,7 +101,7 @@ test('another agent is asked, and its answer stands folded below', async () => {
   fireEvent.press(button('Ask'));
   expect(await screen.findByRole('button', { name: 'Codex looks at it' })).toBeOnTheScreen();
   expect(received.map(({ body }) => body)).toEqual([{ provider: 'codex', sequence: answer }]);
-  await waitFor(() => expect(button(ask)).toBeDisabled());
+  await waitFor(() => expect(button(more)).toBeDisabled());
 
   judge(session, opinionOn());
   agents.announce(session);
@@ -103,7 +109,7 @@ test('another agent is asked, and its answer stands folded below', async () => {
     name: 'Second opinion of Codex. No. The cart is still read twice. cart.ts:12 reads it again.',
   });
   expect(screen.queryByRole('button', { name: 'Copy opinion' })).toBeNull();
-  await waitFor(() => expect(button(ask)).toBeEnabled());
+  await waitFor(() => expect(button(more)).toBeEnabled());
 
   fireEvent.press(folded);
   expect(await screen.findByRole('button', { name: 'Copy opinion' })).toBeOnTheScreen();
@@ -114,8 +120,7 @@ test('what the last ones took is said before', async () => {
   const usual = { input: 9_000, output: 4_000, cacheRead: 90_000, cacheWrite: 30_000 };
   hub.answer('get', choicesPath, { ...choices, items: [{ provider: 'codex', usual }] });
   await open(finished());
-  await waitFor(() => expect(askButtons()).toHaveLength(1));
-  fireEvent.press(button(ask));
+  await askAbout();
   expect(
     await screen.findByText('Takes about 43k tokens, as the last ones did.'),
   ).toBeOnTheScreen();
@@ -126,8 +131,7 @@ test('the agent that is chosen stays chosen when another one has more room', asy
   const received = takesQuestions(session);
   await open(session);
   await hub.connect();
-  await waitFor(() => expect(askButtons()).toHaveLength(1));
-  fireEvent.press(button(ask));
+  await askAbout();
   expect(await screen.findByRole('radio', { name: 'Codex. 62% left' })).toBeChecked();
 
   const items = [
@@ -156,8 +160,7 @@ test('when nobody has room it says so', async () => {
   const session = finished();
   const received = takesQuestions(session);
   await open(session);
-  await waitFor(() => expect(askButtons()).toHaveLength(1));
-  fireEvent.press(button(ask));
+  await askAbout();
   expect(await screen.findByText('Nobody can look at it now')).toBeOnTheScreen();
   expect(
     screen.getByText(
@@ -171,16 +174,14 @@ test('when nobody has room it says so', async () => {
 test('an older hub asks for its update', async () => {
   hub.fail('get', choicesPath, 404, { detail: 'nothing is here' });
   await open(finished());
-  await waitFor(() => expect(askButtons()).toHaveLength(1));
-  fireEvent.press(button(ask));
+  await askAbout();
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
 });
 
 test('a computer that is away is not asked who has room', async () => {
   agents.known.nodes = [computer('desk', { connected: false })];
   await open(finished());
-  await waitFor(() => expect(askButtons()).toHaveLength(1));
-  fireEvent.press(button(ask));
+  await askAbout();
   await screen.findByRole('heading', { name: 'Second opinion' });
   expect(hub.requests.some(({ path }) => path.endsWith('/opinion-choices'))).toBe(false);
 });
@@ -192,7 +193,7 @@ test.each<[string, Partial<AgentSession>]>([
 ])('nobody can be asked %s', async (_, fields) => {
   await open(finished(fields));
   await agents.wait(1_000);
-  expect(askButtons()).toHaveLength(0);
+  expect(menus()).toHaveLength(0);
 });
 
 test('an opinion that failed says why and leads to its session', async () => {

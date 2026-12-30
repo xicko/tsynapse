@@ -10,7 +10,7 @@ const { hub } = agents;
 
 const pointPath = '/agent-sessions/{sessionId}/fork-points/{sequence}';
 const forksPath = '/agent-sessions/{sessionId}/forks';
-const goOn = 'Continue from here in a new session';
+const goOn = 'Fork: continue from here in a new session';
 const buttons = () => screen.queryAllByRole('button', { name: goOn });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 

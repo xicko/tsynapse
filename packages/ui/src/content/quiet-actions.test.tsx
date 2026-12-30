@@ -69,6 +69,15 @@ test('what does not fit is in the menu, with its full name', () => {
   ]);
 });
 
+test('what belongs into the menu is there, however wide the row is', () => {
+  layOut(900, [quote, { ...fork, inMenu: true }]);
+  expect(button('Quote')).toBeOnTheScreen();
+  expect(button('Continue in a new session')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'More for this answer' }));
+  const [, items] = jest.mocked(showMenu).mock.lastCall ?? [];
+  expect(items).toEqual([expect.objectContaining({ name: 'fork' })]);
+});
+
 test('a menu with nothing that can be done cannot be opened', () => {
   layOut(210, [quote, opinion]);
   expect(button('Quote')).toBeOnTheScreen();

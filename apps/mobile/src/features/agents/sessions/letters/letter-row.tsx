@@ -1,5 +1,5 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { scale, Text } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { ChevronRight, UserRound, UsersRound } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
@@ -8,7 +8,7 @@ import { clockTime } from '@/time/format-time';
 
 import { usePages } from '../../pages/pages-of';
 import { FailedMark, FlatRow } from '../steps/step-row';
-import { TitleLine, titleParts } from '../steps/step-title';
+import { lineStart, TitleLine, titleParts } from '../steps/step-title';
 
 import type { Letter } from './letter';
 import { openLetter } from './letter-sheet';
@@ -27,16 +27,16 @@ export function LetterRow({ id, event, letter, now }: LetterRowProps) {
   const time = clockTime(event.at, now);
   const label = [title.say(revealHidden(title.about)), failed, time];
   return (
-    <YStack mx="$-2">
+    <YStack mx="$-1.5">
       <FlatRow
-        sign={<Icon size={scale.icon.standard} color="$textFaint" />}
-        end={<ChevronRight size="$icon.small" color="$textFaint" />}
+        sign={<Icon size={lineStart.picture} color="$textQuiet" />}
+        end={<ChevronRight size={lineStart.picture} color="$textQuiet" />}
         aria-label={label.filter(Boolean).join(', ')}
         onPress={() => openLetter({ id, at: event.at, letter, sessionId })}
       >
         <TitleLine parts={titleParts({ ...title, isCode: false })} />
         {failed ? <FailedMark>{failed}</FailedMark> : null}
-        <Text shrink={0} fontSize="$1" color="$textFaint">
+        <Text shrink={0} fontSize="$1" color="$textQuiet">
           {time}
         </Text>
       </FlatRow>

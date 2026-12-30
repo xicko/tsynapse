@@ -26,16 +26,18 @@ import type { FoldedRow } from '../rewind/forgotten';
 import { ForgottenRow } from '../rewind/forgotten-row';
 import { RewindsOf } from '../rewind/rewinds';
 import { useForgotten } from '../rewind/use-forgotten';
+import { TalkText } from '../text/answer/text-sizes';
 
 import { createArrivals } from './arrivals';
 import { ArrivingRow } from './arriving-row';
 import { EarlierHeader } from './earlier-header';
 import { LatestButton } from './latest-button';
+import { spaceAbove } from './row-space';
+import { SoftEnds } from './soft-ends';
 import { useSoughtLetter } from './letters/use-sought-letter';
 import { StepsFrom } from './steps/whole-step';
 import { useTimeline, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
-import { gap } from './timeline-list-props';
 import { TimelineRowView } from './timeline-row-view';
 import { timelineRows } from './timeline-rows';
 import { eventsOfSession } from './timeline-sources';
@@ -130,7 +132,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
       <LiveMessage live={live.blocks} id={row.id} block={row.block} event={row.event} />
     ) : (
       <ArrivingRow key={shown} id={row.key} arrivals={arrivals} isNew={newKeys.includes(row.key)}>
-        <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>{renderStored(row)}</View>
+        <View pt={spaceAbove(row)}>{renderStored(row)}</View>
       </ArrivingRow>
     );
 
@@ -172,6 +174,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
         onHeld={held}
         onResized={resized}
       />
+      <SoftEnds />
       <NextMessage session={session} isAtEnd={following} />
       {following ? null : (
         <LatestButton onPress={jumpToEnd}>{latestLabel(unseen, full)}</LatestButton>
@@ -199,15 +202,17 @@ export function SessionTimeline({ session, standsStill, from, isShown }: Session
         <StepsFrom value={source}>
           <AnswerForksOf session={session} events={timeline.events}>
             <AnswerOpinionsOf session={session}>
-              <RewindsOf session={session}>
-                <Output
-                  session={session}
-                  standsStill={standsStill}
-                  from={from}
-                  isShown={isShown}
-                  timeline={timeline}
-                  end={end}
-                />
+              <RewindsOf session={session} events={timeline.events}>
+                <TalkText>
+                  <Output
+                    session={session}
+                    standsStill={standsStill}
+                    from={from}
+                    isShown={isShown}
+                    timeline={timeline}
+                    end={end}
+                  />
+                </TalkText>
               </RewindsOf>
             </AnswerOpinionsOf>
           </AnswerForksOf>

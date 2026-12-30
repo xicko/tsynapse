@@ -35,6 +35,8 @@ const looks: readonly ButtonLook[] = [
   'selected',
   'outline',
   'ghost',
+  'soft',
+  'plain',
   'danger',
 ];
 

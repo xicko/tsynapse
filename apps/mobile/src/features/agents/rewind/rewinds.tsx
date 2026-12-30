@@ -5,24 +5,52 @@ import { isRunning } from '../overview/arrange-sessions';
 import { isOffered, useSessionProvider } from '../use-providers';
 
 import { partOf } from './forgotten';
+import { messagesAfterAnswers, type RewindPoints } from './rewind-points';
 
-type Rewinds = { readonly session: AgentSession; readonly isOffered: boolean };
+type Rewinds = {
+  readonly sessionId: string;
+  readonly mayGoBack: boolean;
+  readonly points: RewindPoints;
+  readonly isKept: (sequence: number) => boolean;
+};
 
 const SessionRewinds = createContext<Rewinds | undefined>(undefined);
 
-type RewindsOfProps = { readonly session: AgentSession; readonly children: ReactNode };
+type RewindsOfProps = {
+  readonly session: AgentSession;
+  readonly events: readonly AgentEvent[];
+  readonly children: ReactNode;
+};
 
-export function RewindsOf({ session, children }: RewindsOfProps) {
+export function RewindsOf({ session, events, children }: RewindsOfProps) {
   const provider = useSessionProvider(session);
   const offered = isOffered(provider, 'rewind') && !session.worktree?.removed;
-  return <SessionRewinds value={{ session, isOffered: offered }}>{children}</SessionRewinds>;
+  const { background = 0, helpers = 0, rewound = [] } = session;
+  const isKept = (sequence: number) => !partOf(rewound, sequence);
+  const rewinds = offered && {
+    sessionId: session.id,
+    mayGoBack: !isRunning(session) && background + helpers === 0,
+    points: messagesAfterAnswers(events.filter(({ sequence }) => isKept(sequence))),
+    isKept,
+  };
+  return <SessionRewinds value={rewinds || undefined}>{children}</SessionRewinds>;
 }
 
-export function useRewindTo({ rewindable, sequence }: AgentEvent) {
+export function useRewindTo(message: AgentEvent) {
   const rewinds = use(SessionRewinds);
-  if (!rewinds?.isOffered || !rewindable) return undefined;
-  const { session } = rewinds;
-  if (partOf(session.rewound ?? [], sequence)) return undefined;
-  const { background = 0, helpers = 0 } = session;
-  return { sessionId: session.id, mayGoBack: !isRunning(session) && background + helpers === 0 };
+  if (!rewinds || !message.rewindable || !rewinds.isKept(message.sequence)) return undefined;
+  const isBelowAnAnswer = [...rewinds.points.values()].some(
+    ({ sequence }) => sequence === message.sequence,
+  );
+  if (isBelowAnAnswer) return undefined;
+  const { sessionId, mayGoBack } = rewinds;
+  return { sessionId, mayGoBack, message };
+}
+
+export function useRewindAfter(answer: number | undefined) {
+  const rewinds = use(SessionRewinds);
+  const message = answer === undefined ? undefined : rewinds?.points.get(answer);
+  if (!rewinds || !message) return undefined;
+  const { sessionId, mayGoBack } = rewinds;
+  return { sessionId, mayGoBack, message };
 }

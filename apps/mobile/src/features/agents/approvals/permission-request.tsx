@@ -29,13 +29,7 @@ function Request({ summary }: { readonly summary: string }) {
       <Text role="heading" fontSize="$3" color="$textMuted">
         {size ? t`The whole request, ${size}` : t`The whole request`}
       </Text>
-      <YStack
-        p="$3"
-        rounded="$4"
-        bg="$surface"
-        borderWidth="$line.hairline"
-        borderColor="$borderColor"
-      >
+      <YStack p="$3" rounded="$4" bg="$inset">
         {summary === '' ? (
           <Text color="$textMuted">{t`The request has no arguments.`}</Text>
         ) : (

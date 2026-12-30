@@ -13,6 +13,11 @@ test.each([
   expect(howManyFit(widths, room)).toBe(shown);
 });
 
+test('a menu that is always there needs its place, too', () => {
+  expect(howManyFit(widths, 404, true)).toBe(3);
+  expect(howManyFit(widths, 403, true)).toBe(2);
+});
+
 test('"More" is never there for nothing', () => {
   expect(howManyFit({ stays: 80, each: [100], more: 10 }, 179)).toBe(0);
   expect(howManyFit({ stays: 80, each: [100, 5], more: 0 }, 184)).toBe(1);

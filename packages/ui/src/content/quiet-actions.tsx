@@ -12,8 +12,9 @@ import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import { FadeIn } from '../components/fade-in';
 import { boxOf } from '../components/measured';
 import { QuietButton } from '../components/quiet-button';
-import { useForFingers } from '../components/touched';
+import { useQuietSizes } from '../components/touched';
 import { showMenu } from '../menu/show-menu';
+import type { QuietSizes } from '../theme/quiet-sizes';
 import { scale } from '../theme/scale';
 
 import { howManyFit, type Widths } from './shown/how-many-fit';
@@ -25,29 +26,29 @@ export type QuietAction = {
   readonly icon: typeof X;
   readonly opensDialog?: boolean;
   readonly disabled?: boolean;
+  readonly inMenu?: boolean;
   readonly run: () => void;
 };
 
 type Element = ComponentRef<typeof View>;
 type Measured = { readonly of: string; readonly widths: Widths };
 
-const beside = scale.space[2];
-const above = scale.space['1.5'];
-const row = {
-  flexDirection: 'row',
-  alignItems: 'center',
-  minHeight: scale.size.true,
-  marginHorizontal: -beside,
-  marginVertical: -above,
-} as const;
+const rowOf = ({ touched, around }: QuietSizes) =>
+  ({
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: touched,
+    marginHorizontal: scale.space['-2'],
+    marginVertical: -around,
+  }) as const;
 const asWideAsItsWords = { flexShrink: 0, maxWidth: '100%' } as const;
-const withGap = { ...asWideAsItsWords, paddingInlineEnd: scale.space[1] } as const;
+const withGap = { ...asWideAsItsWords, paddingInlineEnd: scale.space['0.5'] } as const;
 const outOfSight = { position: 'absolute', opacity: 0 } as const;
 const onlyMeasured = { 'aria-hidden': true, pointerEvents: 'none' } as const;
 
 const widthOf = (element: Element | null | undefined) => boxOf(element)?.width ?? 0;
 
-function useRoom(wanted: string, names: readonly string[]) {
+function useRoom(wanted: string, names: readonly string[], hasMenu: boolean) {
   const frame = useRef<Element>(null);
   const stays = useRef<Element>(null);
   const moreButton = useRef<Element>(null);
@@ -80,7 +81,7 @@ function useRoom(wanted: string, names: readonly string[]) {
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     if (Math.abs(nativeEvent.layout.width - room) >= 1) measure();
   };
-  const fits = isKnown ? howManyFit(measured.widths, room) : names.length;
+  const fits = isKnown ? howManyFit(measured.widths, room, hasMenu) : names.length;
   return { frame, stays, moreButton, keep, isKnown, fits, onLayout };
 }
 
@@ -94,11 +95,15 @@ const noActions: readonly QuietAction[] = [];
 
 export function QuietActions({ more, actions = noActions, children }: QuietActionsProps) {
   const { fontScale } = useWindowDimensions();
-  const isForFingers = useForFingers();
-  const wanted = [fontScale, isForFingers, ...actions.map(({ words }) => words)].join('\n');
-  const names = actions.map(({ name }) => name);
-  const { frame, stays, moreButton, keep, isKnown, fits, onLayout } = useRoom(wanted, names);
-  const hidden = actions.slice(fits);
+  const sizes = useQuietSizes();
+  const beside = actions.filter(({ inMenu = false }) => !inMenu);
+  const always = actions.filter(({ inMenu = false }) => inMenu);
+  const wanted = [fontScale, sizes.letters, ...beside.map(({ words }) => words)].join('\n');
+  const names = beside.map(({ name }) => name);
+  const room = useRoom(wanted, names, always.length > 0);
+  const { frame, stays, moreButton, keep, isKnown, fits, onLayout } = room;
+  const hidden = [...beside.slice(fits), ...always];
+  const hasMore = hidden.length > 0;
   const possible = hidden.filter(({ disabled = false }) => !disabled);
   const items = possible.map(({ name, words, label = words, icon, run }) => ({
     name,
@@ -107,11 +112,11 @@ export function QuietActions({ more, actions = noActions, children }: QuietActio
     run,
   }));
   return (
-    <View ref={frame} style={row} onLayout={onLayout}>
+    <View ref={frame} style={rowOf(sizes)} onLayout={onLayout}>
       <View ref={stays} style={asWideAsItsWords}>
         <View style={{ flexDirection: 'row' }}>{children}</View>
       </View>
-      {actions.slice(0, fits).map(({ name, words, label, icon, opensDialog, disabled, run }) => (
+      {beside.slice(0, fits).map(({ name, words, label, icon, opensDialog, disabled, run }) => (
         <View key={name} ref={keep(name)} style={withGap}>
           <FadeIn>
             <QuietButton
@@ -126,11 +131,11 @@ export function QuietActions({ more, actions = noActions, children }: QuietActio
           </FadeIn>
         </View>
       ))}
-      {hidden.length > 0 || !isKnown ? (
+      {hasMore || !isKnown ? (
         <View
           ref={moreButton}
-          {...(isKnown ? {} : onlyMeasured)}
-          style={isKnown ? asWideAsItsWords : outOfSight}
+          {...(hasMore ? {} : onlyMeasured)}
+          style={hasMore ? asWideAsItsWords : outOfSight}
         >
           <QuietButton
             icon={Ellipsis}

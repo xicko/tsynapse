@@ -12,16 +12,23 @@ export const knownSheets = Array.from(
 );
 
 export const wayTo = ({ on, menuOf, key, button = [] }) =>
-  [on, ...[menuOf, key, button].flat().filter(Boolean)].join(' > ');
+  [
+    on,
+    ...[menuOf, key, button]
+      .flat()
+      .filter(Boolean)
+      .map((name) => name.last ?? name),
+  ].join(' > ');
 
 const pressed = ['button', 'menuitem', 'menuitemradio', 'combobox', 'tab', 'checkbox'];
 
-const find = (page, name) =>
-  pressed
-    .map((role) => page.getByRole(role, { name }))
+function find(page, name) {
+  const found = pressed
+    .map((role) => page.getByRole(role, { name: name.last ?? name }))
     .reduce((one, other) => one.or(other))
-    .filter({ visible: true })
-    .first();
+    .filter({ visible: true });
+  return name.last ? found.last() : found.first();
+}
 
 export async function openSheet(page, { menuOf, key, button = [] }) {
   if (key) await page.keyboard.press(key);

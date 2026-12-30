@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { scale, Text } from '@tsynapse/ui';
+import { oneOff, quietSizes, scale, Text } from '@tsynapse/ui';
 import { Sideways } from '@tsynapse/ui/content/sideways';
 import { memo } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -11,14 +11,16 @@ import { languageName } from '../markdown/languages';
 
 const linesPerPiece = 40;
 const longestLine = 1_000;
+const letters = quietSizes.mouse.letters;
+const lineHeight = oneOff(21, 'lines of code stand a little further apart than their letters ask');
 const inside = {
-  paddingHorizontal: scale.space[3],
-  paddingBottom: scale.space[3],
+  paddingHorizontal: scale.space['3.5'],
+  paddingBottom: scale.space['3.5'],
 } as const;
 
 const CodePiece = memo(function CodePiece({ children }: { readonly children: string }) {
   return (
-    <PlainText code fontSize="$2" lineHeight="$2" color="$color">
+    <PlainText code fontSize={letters} lineHeight={lineHeight} color="$color">
       {children}
     </PlainText>
   );
@@ -40,15 +42,15 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
   const title = languageName(language) ?? t`Code`;
   const isWrapped = lines.some((line) => line.length > longestLine);
   return (
-    <YStack rounded="$4" bg="$inset" overflow="hidden">
-      <XStack height="$true" shrink={0} items="center" justify="space-between" pl="$3" pr="$1">
-        <Text shrink={1} fontSize="$1" color="$textMuted" numberOfLines={1} select="none">
+    <YStack rounded={scale.space['2.5']} bg="$inset" overflow="hidden">
+      <XStack height="$true" shrink={0} items="center" justify="space-between" pl="$3.5" pr="$1.5">
+        <Text shrink={1} fontSize="$1" color="$textQuiet" numberOfLines={1} select="none">
           {title}
         </Text>
         <QuietCopy atEnd label={t`Copy code`} text={children} />
       </XStack>
       {isWrapped ? (
-        <YStack px="$3" pb="$3">
+        <YStack px="$3.5" pb="$3.5">
           {pieces}
         </YStack>
       ) : (

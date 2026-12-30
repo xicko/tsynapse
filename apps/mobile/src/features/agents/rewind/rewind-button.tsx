@@ -1,28 +1,26 @@
-import { t } from '@lingui/core/macro';
-import { Undo2 } from '@tamagui/lucide-icons';
+import { QuietButton, scale, useQuietSizes } from '@tsynapse/ui';
 import type { AgentEvent } from '@tsynapse/api';
-import { IconButton } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
-import { openSheet } from '@/sheets/open-sheet';
-
+import { rewindTo } from './rewind-action';
 import { useRewindTo } from './rewinds';
 
 export function RewindButton({ event }: { readonly event: AgentEvent }) {
   const rewind = useRewindTo(event);
+  const { around } = useQuietSizes();
   if (!rewind) return null;
-  const { sessionId, mayGoBack } = rewind;
+  const { words, label, icon, disabled = false, run } = rewindTo(rewind);
   return (
-    <View my="$-2" mr="$-2">
-      <IconButton
-        label={t`Rewind to here`}
-        icon={Undo2}
-        iconSize="$icon.standard"
-        iconColor="$textMuted"
+    <View mt={scale.space[1] - around} mb={-around}>
+      <QuietButton
+        icon={icon}
+        aria-label={label ?? words}
         aria-haspopup="dialog"
-        disabled={!mayGoBack}
-        onPress={() => void openSheet('rewind-sheet', { sessionId, message: event })}
-      />
+        disabled={disabled}
+        onPress={run}
+      >
+        {words}
+      </QuietButton>
     </View>
   );
 }

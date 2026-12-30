@@ -1,12 +1,29 @@
-import { Monitor, Pencil, Quote, Scale, Split } from '@tamagui/lucide-icons';
+import { Check, GitFork, Monitor, Pencil, Quote, Undo2, X } from '@tamagui/lucide-icons';
 import { QuietButton } from '@tsynapse/ui';
 import { QuietActions, type QuietAction } from '@tsynapse/ui/content/quiet-actions';
-import { View, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
+import { AnswerButton } from '@/components/answer-button';
 import { QuietCopy } from '@/components/copy-button';
 
 import type { SomeExamples } from '../../catalog';
 import { InLine, nothingHappens, type ShownProps, State } from '../../example';
+
+type AnswersProps = ShownProps & { readonly disabled?: boolean; readonly busy?: boolean };
+
+const Answers = ({ data, ...state }: AnswersProps) => (
+  <XStack flexWrap="wrap" gap="$2">
+    <AnswerButton look="primary" icon={Check} {...state} onPress={nothingHappens}>
+      Allow
+    </AnswerButton>
+    <AnswerButton look="soft" {...state} onPress={nothingHappens}>
+      {data.labels[0] ?? ''}
+    </AnswerButton>
+    <AnswerButton look="plain" icon={X} {...state} onPress={nothingHappens}>
+      Deny
+    </AnswerButton>
+  </XStack>
+);
 
 function QuietButtons({ data }: ShownProps) {
   const [first = ''] = data.labels;
@@ -37,9 +54,9 @@ function QuietButtons({ data }: ShownProps) {
 }
 
 const quietly = (disabled: boolean): readonly QuietAction[] => [
-  { name: 'quote', words: 'Quote', icon: Quote, disabled, run: nothingHappens },
-  { name: 'fork', words: 'Continue', icon: Split, disabled, run: nothingHappens },
-  { name: 'ask', words: 'Second opinion', icon: Scale, disabled, run: nothingHappens },
+  { name: 'fork', words: 'Fork', icon: GitFork, disabled, run: nothingHappens },
+  { name: 'rewind', words: 'Rewind', icon: Undo2, disabled, run: nothingHappens },
+  { name: 'quote', words: 'Quote', icon: Quote, inMenu: true, disabled, run: nothingHappens },
 ];
 
 const RowsOfActions = ({ data }: ShownProps) => (
@@ -65,6 +82,15 @@ const RowsOfActions = ({ data }: ShownProps) => (
 );
 
 export const quiet = {
+  AnswerButton: {
+    Shown: Answers,
+    states: {
+      disabled: ({ data }) => <Answers disabled data={data} />,
+      busy: ({ data }) => <Answers busy data={data} />,
+      error: 'what failed is said above the answers',
+      empty: 'an answer always has words',
+    },
+  },
   QuietButton: {
     Shown: QuietButtons,
     states: {

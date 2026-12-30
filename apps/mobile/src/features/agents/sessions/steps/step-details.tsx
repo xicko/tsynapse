@@ -13,6 +13,7 @@ import { FoldableText } from '../../text/foldable-text';
 
 import { DiffView } from './diff-view';
 import { changesOf, describe, statusOf, type Step } from './step';
+import { lineStart } from './step-title';
 import { useWholeStep } from './whole-step';
 
 export function NoteLine({ note, now }: { readonly note: AgentEvent; readonly now: number }) {
@@ -86,14 +87,19 @@ function Part({ id, title, copy, leftOut = 0, children }: PartProps) {
   );
 }
 
-type StepDetailsProps = { readonly id: string; readonly step: Step; readonly now: number };
+type StepDetailsProps = {
+  readonly id: string;
+  readonly step: Step;
+  readonly now: number;
+  readonly isEntry?: boolean;
+};
 
-export function StepDetails({ id, step: known, now }: StepDetailsProps) {
+export function StepDetails({ id, step: known, now, isEntry = false }: StepDetailsProps) {
   const { step, failed: isCut, retry } = useWholeStep(known);
   const failed = statusOf(step) === 'failed';
   const changes = changesOf(step);
   return (
-    <YStack gap="$2" pl="$6" pr="$2" pb="$2">
+    <YStack gap="$2" pt="$1" pl={lineStart.words} pr="$2" pb="$2">
       {step.notes.map((note) => (
         <NoteLine key={note.sequence} note={note} now={now} />
       ))}
@@ -105,7 +111,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
           key={index}
           id={`${id}:${index.toString()}`}
           change={change}
-          isOnlyOne={changes.length === 1}
+          isOnlyOne={isEntry && changes.length === 1}
         />
       ))}
       <Part

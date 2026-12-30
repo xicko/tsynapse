@@ -5959,7 +5959,6 @@ msgstr "Холболт тасарлаа, дахин оролдож байна…
 msgid "Connects with the next action"
 msgstr "Дараагийн үйлдлээр холбогдоно"
 
-#: apps/mobile/src/features/agents/forks/go-on-action.ts
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
@@ -5980,10 +5979,6 @@ msgstr "Унтрааж асаасны дараа үргэлжлэх"
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 msgid "Continue from here"
 msgstr "Эндээс үргэлжлүүлэх"
-
-#: apps/mobile/src/features/agents/forks/go-on-action.ts
-msgid "Continue from here in a new session"
-msgstr "Эндээс шинэ session-д үргэлжлүүлэх"
 
 #: apps/mobile/src/features/agents/conversations/go-on-bar.tsx
 msgid "Continue in a new session"
@@ -8475,6 +8470,14 @@ msgstr "{name}-ийн жагсаалтыг арилгах"
 #: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
 msgid "Forget the programs of {name}?"
 msgstr "{name}-ийн програмын жагсаалтыг арилгах уу?"
+
+#: apps/mobile/src/features/agents/forks/go-on-action.ts
+msgid "Fork"
+msgstr "Салаалах"
+
+#: apps/mobile/src/features/agents/forks/go-on-action.ts
+msgid "Fork: continue from here in a new session"
+msgstr "Салаалах: эндээс шинэ session-д үргэлжлүүлэх"
 
 #: apps/mobile/src/features/panel/panel-list.web.tsx
 #: apps/mobile/src/palette/palette.web.tsx
@@ -15902,11 +15905,12 @@ msgstr "Хүсэлтийг хянах: {title}, {place}"
 msgid "Review…"
 msgstr "Хянуулах…"
 
+#: apps/mobile/src/features/agents/rewind/rewind-action.ts
 #: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 msgid "Rewind"
 msgstr "Буцаах"
 
-#: apps/mobile/src/features/agents/rewind/rewind-button.tsx
+#: apps/mobile/src/features/agents/rewind/rewind-action.ts
 #: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 msgid "Rewind to here"
 msgstr "Энд хүртэл буцаах"

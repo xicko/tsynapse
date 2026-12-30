@@ -1,14 +1,24 @@
-import { scale } from '@tsynapse/ui';
+import { oneOff, scale, useForFingers } from '@tsynapse/ui';
 import { useRef, type ReactElement, type Ref } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
-import { columnStyle, pageEdge } from '@/components/page-column';
+import { columnStyle } from '@/components/page-column';
 
 import type { ListHandle, ListSize, ScrollPlace } from './use-follow-end';
 
-export const gap = scale.space[3];
+export const gap = scale.space['2.5'];
 
-export const listContent = { ...columnStyle('text'), paddingTop: pageEdge } as const;
+const column = columnStyle('text');
+const contents = {
+  fingers: {
+    ...column,
+    paddingHorizontal: oneOff(18, 'text stands a little further from the edge of a phone'),
+    paddingTop: scale.space[3],
+  },
+  mouse: { ...column, paddingTop: oneOff(20, 'the first line is clear of the soft edge') },
+} as const;
+
+export const useListContent = () => contents[useForFingers() ? 'fingers' : 'mouse'];
 
 export type TimelineListProps<Row> = {
   readonly ref: Ref<ListHandle>;

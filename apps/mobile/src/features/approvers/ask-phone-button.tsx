@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Smartphone } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+
+import { AnswerButton } from '@/components/answer-button';
 
 type AskPhoneButtonProps = {
   readonly wasSent: boolean;
@@ -11,16 +12,15 @@ type AskPhoneButtonProps = {
 
 export function AskPhoneButton({ wasSent, busy, disabled, onPress }: AskPhoneButtonProps) {
   return (
-    <Button
+    <AnswerButton
       key="ask the phone"
       look="primary"
-      px="$2"
       icon={Smartphone}
       disabled={disabled}
       busy={busy}
       onPress={onPress}
     >
       {wasSent ? t`Send again` : t`Ask the phone`}
-    </Button>
+    </AnswerButton>
   );
 }

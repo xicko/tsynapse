@@ -1,4 +1,4 @@
-import { codeStyle, RollingText } from '@tsynapse/ui';
+import { codeStyle, oneOff, RollingText, useQuietSizes } from '@tsynapse/ui';
 import { createContext, use, type ComponentProps } from 'react';
 import { View } from 'tamagui';
 
@@ -14,13 +14,28 @@ const looks = {
   code: { color: '$color', style: codeStyle, fontSize: '$1' },
 } as const satisfies RollingProps['looks'];
 
-const inOneColor = {
-  about: {},
-  failed: looks.failed,
-  code: { style: codeStyle, fontSize: '$1' },
-} as const satisfies RollingProps['looks'];
+const inOneColor = { about: {}, code: {}, failed: looks.failed } as const;
+const codeLetters = oneOff(12.5, 'code beside words of 13.5 looks as large as they do');
 
-export const LineLight = createContext<boolean | undefined>(undefined);
+const picture = oneOff(16, 'as large as the letters beside it are high');
+
+export const lineStart = {
+  picture,
+  words: oneOff(30, 'the words begin behind the edge, the picture and the gap'),
+} as const;
+
+export type LineKind = 'line' | 'entry';
+type LineOf = { readonly kind: LineKind; readonly isLit: boolean };
+
+const Line = createContext<LineOf | undefined>(undefined);
+export const LineIs = Line;
+
+const colorOf = ({ kind, isLit }: LineOf) =>
+  isLit ? '$color' : kind === 'line' ? '$textQuiet' : '$textMuted';
+
+export function useLineColor() {
+  return colorOf(use(Line) ?? { kind: 'line', isLit: false });
+}
 
 const placeOfAbout = '\uFFFC';
 
@@ -33,19 +48,48 @@ export function titleParts({ say, about, isCode }: StepTitle) {
   ].filter(({ text }) => text !== '');
 }
 
-type TitleLineProps = Pick<RollingProps, 'parts' | 'lines'> & { readonly small?: boolean };
+type TitleLineProps = Pick<RollingProps, 'parts'> & { readonly small?: boolean };
 
-export function TitleLine({ small = false, ...rolling }: TitleLineProps) {
-  const isLit = use(LineLight);
-  const isLine = isLit !== undefined;
+export function TitleLine({ small = false, parts }: TitleLineProps) {
+  const line = use(Line);
+  const { stepLetters } = useQuietSizes();
+  if (!line) {
+    return (
+      <View flex={1} minW={0}>
+        <RollingText
+          parts={parts}
+          looks={looks}
+          text="left"
+          fontSize={small ? '$1' : '$2'}
+          color="$textMuted"
+        />
+      </View>
+    );
+  }
   return (
-    <View {...(isLine ? { shrink: 1 } : { flex: 1 })} minW={0}>
+    <View shrink={1} minW={0}>
       <RollingText
-        {...rolling}
-        looks={isLine ? inOneColor : looks}
+        parts={parts}
+        looks={inOneColor}
         text="left"
-        fontSize={small ? '$1' : '$2'}
-        color={isLine ? (isLit ? '$color' : '$textFaint') : '$textMuted'}
+        fontSize={stepLetters}
+        lineHeight="$2"
+        color={colorOf(line)}
+      />
+    </View>
+  );
+}
+
+export function CodeLine({ children }: { readonly children: string }) {
+  return (
+    <View shrink={1} minW={0}>
+      <RollingText
+        parts={revealHidden(children)}
+        text="left"
+        style={codeStyle}
+        fontSize={codeLetters}
+        lineHeight="$2"
+        color={useLineColor()}
       />
     </View>
   );

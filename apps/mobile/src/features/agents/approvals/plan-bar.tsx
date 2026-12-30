@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp, Check } from '@tamagui/lucide-icons';
-import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
+import { scale, Text, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { AnswerButton } from '@/components/answer-button';
 import { AskPhoneButton } from '@/features/approvers/ask-phone-button';
 import { PhoneNote } from '@/features/approvers/phone-note';
 import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
@@ -81,18 +82,13 @@ export function PlanBar({
         until={approval.expiresAt}
         asksPhone={approvers !== undefined && !changing}
         first={
-          <Button
-            look="outline"
-            px="$2"
-            disabled={isPending}
-            onPress={() => setChanging(!changing)}
-          >
+          <AnswerButton look="plain" disabled={isPending} onPress={() => setChanging(!changing)}>
             {changing ? t`Back` : t`Change it…`}
-          </Button>
+          </AnswerButton>
         }
         second={
           changing ? (
-            <Button
+            <AnswerButton
               key="send"
               look="primary"
               icon={ArrowUp}
@@ -101,7 +97,7 @@ export function PlanBar({
               onPress={sendChange}
             >
               {t`Send`}
-            </Button>
+            </AnswerButton>
           ) : approvers ? (
             <AskPhoneButton
               wasSent={wasSent}
@@ -110,29 +106,28 @@ export function PlanBar({
               onPress={() => mutate({ decision: 'allow' })}
             />
           ) : (
-            <Button
+            <AnswerButton
               key={mayApprove ? 'approve' : 'approve later'}
               look="primary"
-              px="$2"
               icon={Check}
               disabled={isPending || !mayApprove}
               busy={sending?.decision === 'allow'}
               onPress={approve}
             >
               {t`Approve`}
-            </Button>
+            </AnswerButton>
           )
         }
       />
       <XStack>
-        <Button
-          look="outline"
+        <AnswerButton
+          look="plain"
           disabled={isPending}
           busy={sending?.decision === 'deny' && sending.reason === undefined}
           onPress={reject}
         >
           {t`Reject it and stop`}
-        </Button>
+        </AnswerButton>
       </XStack>
     </YStack>
   );

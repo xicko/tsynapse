@@ -3,7 +3,7 @@ import { createSight, InSight } from '@tsynapse/ui';
 import { useEffect, useImperativeHandle, useRef, useState, type ComponentRef } from 'react';
 import { View } from 'react-native';
 
-import { listContent, useListSize, type TimelineListProps } from './timeline-list-props';
+import { useListContent, useListSize, type TimelineListProps } from './timeline-list-props';
 import { useLanding } from './use-landing';
 import { placeOf } from './use-follow-end';
 
@@ -70,7 +70,7 @@ export function TimelineList<Row extends { readonly kind: string }>({
           renderItem={({ item }) => renderRow(item)}
           ListHeaderComponent={header}
           ListFooterComponent={footer}
-          contentContainerStyle={listContent}
+          contentContainerStyle={useListContent()}
           estimatedItemSize={usualHeight}
           drawDistance={mountedAround}
           initialScrollAtEnd={opensAt === 'end'}

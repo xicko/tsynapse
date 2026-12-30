@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { putInClipboard } from './copy-text';
+import { onlyHeard } from './only-heard';
 import { PlainText } from './plain-text-view';
 
 type Outcome = 'copied' | 'failed';
@@ -60,12 +61,6 @@ export function CopyButton({ label, text, iconOnly = false, isSecret }: CopyButt
 
 const shortly = { copied: t`Copied`, failed: t({ message: 'Failed', context: 'copying a text' }) };
 const tones = { copied: 'success', failed: 'danger' } as const;
-const onlyHeard = {
-  position: 'absolute',
-  width: '$line.hairline',
-  height: '$line.hairline',
-  overflow: 'hidden',
-} as const;
 
 type QuietCopyProps = Pick<CopyButtonProps, 'label' | 'text'> & { readonly atEnd?: boolean };
 

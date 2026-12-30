@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
-import { Button } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
+
+import { AnswerButton } from '@/components/answer-button';
 
 type WiderAnswersProps = {
   readonly mayAllow: boolean;
@@ -13,24 +14,24 @@ export function WiderAnswers({ mayAllow, isPending, onSession, onAlways }: Wider
   return (
     <XStack shrink={1} flexWrap="wrap" justify="flex-end" gap="$2" ml="auto">
       {onSession ? (
-        <Button
+        <AnswerButton
           key={mayAllow ? 'allow for session' : 'allow for session later'}
-          look="outline"
+          look="soft"
           disabled={isPending || !mayAllow}
           onPress={onSession}
         >
           {t`Allow for this session`}
-        </Button>
+        </AnswerButton>
       ) : null}
       {onAlways ? (
-        <Button
+        <AnswerButton
           key={mayAllow ? 'always' : 'always later'}
-          look="outline"
+          look="soft"
           disabled={isPending || !mayAllow}
           onPress={onAlways}
         >
           {t`Always…`}
-        </Button>
+        </AnswerButton>
       ) : null}
     </XStack>
   );

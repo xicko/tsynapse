@@ -1,16 +1,16 @@
 import { helpersAreDone, refusedByPhone } from '../all-pages/rules.mjs';
 
 const details = /^Show the details/;
-const moreForAnswer = 'More for this answer';
+const moreForAnswer = { last: 'More for this answer' };
 const command = ['Terminal', /^Model and/, 'Send command'];
 
 export const sheets = [
-  { on: 'agent', button: 'Ask the other agent for a second opinion' },
-  { on: 'agent', button: [/ queued$/, /^Edit: /] },
-  { on: 'agent', button: 'Quote' },
+  { on: 'agent', button: [moreForAnswer, 'Ask the other agent for a second opinion'] },
+  { on: 'agent', button: /^Edit: / },
+  { on: 'agent', button: [moreForAnswer, 'Quote'] },
   { on: 'agent', button: /^Change this session/ },
   { on: 'agent', button: /of the conversation is used$/ },
-  { on: 'agent', button: 'Continue from here in a new session' },
+  { on: 'agent', button: 'Fork: continue from here in a new session' },
   { on: 'agent', button: 'Rewind to here', rule: helpersAreDone },
   { on: 'agent', button: /^News from / },
   { on: 'agent', button: [details, 'Send later'] },
