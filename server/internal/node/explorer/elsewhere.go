@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/text/unicode/norm"
+
 	"github.com/xicko/tsynapse/server/internal/node/servers"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -19,6 +21,7 @@ import (
 const (
 	computerPrefix = "computer:"
 	smallestPiece  = 256 << 10
+	coarsestTime   = 2 * time.Second
 )
 
 type elsewhere struct {
@@ -27,8 +30,21 @@ type elsewhere struct {
 	way    *way
 	base   string
 	folder string
-	half   *fs.FileInfo
+	seen   *lastSeen
 	isLast bool
+}
+
+type lastSeen struct {
+	half    fs.FileInfo
+	settled fs.FileInfo
+	at      string
+	whole   *whole
+	fresh   map[string]map[string]bool
+}
+
+type whole struct {
+	content []byte
+	upload  servers.Upload
 }
 
 type glimpse struct {
@@ -44,7 +60,7 @@ func (g glimpse) IsDir() bool        { return g.Mode().IsDir() }
 func (glimpse) Sys() any             { return nil }
 
 func (w *worker) openElsewhere(host nodelink.ExplorerHost) (elsewhere, error) {
-	at := elsewhere{ctx: w.ctx, worker: w, way: w.wayTo(host), base: strings.TrimSuffix(host.Guest.Folder, "/"), half: new(fs.FileInfo)}
+	at := elsewhere{ctx: w.ctx, worker: w, way: w.wayTo(host), base: strings.TrimSuffix(host.Guest.Folder, "/"), seen: &lastSeen{fresh: map[string]map[string]bool{}}}
 	details, err := at.Lstat(".")
 	if err == nil && !details.IsDir() {
 		err = errNoFolder
@@ -98,7 +114,27 @@ func (e elsewhere) split(full string) (folder, name string) {
 	return strings.TrimSuffix(folder, "/"), name
 }
 
-func (e elsewhere) Lstat(name string) (fs.FileInfo, error) { return e.look(e.folder, name) }
+func (e elsewhere) Lstat(name string) (fs.FileInfo, error) {
+	known, isFresh := e.seen.fresh[e.folder]
+	switch {
+	case name == e.worker.partName() && e.seen.half != nil:
+		return e.seen.half, nil
+	case e.seen.settled != nil && e.seen.at == e.At(name):
+		return e.seen.settled, nil
+	case isFresh && name != "." && !known[sameName(name)]:
+		return nil, fs.ErrNotExist
+	default:
+		return e.look(e.folder, name)
+	}
+}
+
+func sameName(name string) string { return folded(norm.NFC.String(name)) }
+
+func (e elsewhere) uses(name string) {
+	if known, isFresh := e.seen.fresh[e.folder]; isFresh {
+		known[sameName(name)] = true
+	}
+}
 
 func (e elsewhere) LstatAt(full string) (fs.FileInfo, error) { return e.look(e.split(full)) }
 
@@ -107,11 +143,7 @@ func (e elsewhere) look(folder, name string) (fs.FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	found := glimpse{name: name, seen: seen}
-	if name == e.worker.partName() {
-		*e.half = found
-	}
-	return found, nil
+	return glimpse{name: name, seen: seen}, nil
 }
 
 func (elsewhere) IsSame(one, other fs.FileInfo) bool { return farShelf{}.IsSame(one, other) }
@@ -124,7 +156,10 @@ func (elsewhere) Names() ([]string, error) { return nil, errNoSuchWork }
 
 func (elsewhere) Read(string, fs.FileInfo, start) (io.ReadCloser, error) { return nil, errNoSuchWork }
 
-func (elsewhere) Close() error { return nil }
+func (e elsewhere) Close() error {
+	delete(e.seen.fresh, e.folder)
+	return nil
+}
 
 func (e elsewhere) Enter(name string, _ fs.FileInfo) (shelf, error) {
 	e.folder = path.Join(e.folder, name)
@@ -132,9 +167,13 @@ func (e elsewhere) Enter(name string, _ fs.FileInfo) (shelf, error) {
 }
 
 func (e elsewhere) Mkdir(name string) error {
+	e.uses(name)
 	_, hasTried, err := e.do(nodelink.ExplorerVisit{Do: nodelink.VisitMake, Folder: nodelink.ShownExplorerName(e.folder), Name: shownPath(name)})
 	if hasTried && errors.Is(err, fs.ErrExist) {
 		return nil
+	}
+	if err == nil {
+		e.seen.fresh[path.Join(e.folder, name)] = map[string]bool{}
 	}
 	return err
 }
@@ -144,15 +183,36 @@ func (e elsewhere) Dress(name string, mode fs.FileMode, changed time.Time) {
 }
 
 func (e elsewhere) Settle(_, as string, replaces bool) error {
-	_, hasTried, err := e.do(nodelink.ExplorerVisit{Do: nodelink.VisitSettle, Folder: nodelink.ShownExplorerName(e.folder), Name: shownPath(as), Replaces: replaces})
-	if !hasTried || !errors.Is(err, fs.ErrNotExist) {
+	e.uses(as)
+	half, ready := e.seen.half, e.seen.whole
+	e.seen.half, e.seen.whole = nil, nil
+	visit := nodelink.ExplorerVisit{Do: nodelink.VisitSettle, Folder: nodelink.ShownExplorerName(e.folder), Name: shownPath(as), Replaces: replaces, IsLasting: e.worker.moves()}
+	var content []byte
+	if ready != nil {
+		content = ready.content
+		visit = asPiece(visit, content, 0, true, ready.upload)
+	}
+	seen, hasTried, err := e.ask(func() (nodelink.ExplorerVisit, []byte) { return visit, content })
+	there := fs.FileInfo(glimpse{name: as, seen: seen})
+	if hasTried && (errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrExist)) {
+		found, problem := e.look(e.folder, as)
+		if problem != nil || half == nil || !hasArrived(found, half) {
+			return errors.Join(err, problem)
+		}
+		there, err = found, nil
+	}
+	if err != nil {
 		return err
 	}
-	there, err := e.Lstat(as)
-	if err == nil && (*e.half == nil || !isSameContent(there, *e.half)) {
-		err = errBrokeOff
+	if half != nil && there.Size() != half.Size() {
+		return errNotWhole
 	}
-	return err
+	e.seen.settled, e.seen.at = there, e.At(as)
+	return nil
+}
+
+func hasArrived(there, half fs.FileInfo) bool {
+	return there.Mode().IsRegular() && there.Size() == half.Size() && there.ModTime().Sub(half.ModTime()).Abs() <= coarsestTime
 }
 
 func (e elsewhere) Remove(name string, _ bool) error { return e.RemoveAt(e.At(name)) }
@@ -161,11 +221,13 @@ func (e elsewhere) RemoveAt(full string) error {
 	if path.Base(full) != e.worker.partName() {
 		return errNoSuchWork
 	}
+	e.seen.half, e.seen.settled, e.seen.whole = nil, nil, nil
 	_, _, err := e.do(nodelink.ExplorerVisit{Do: nodelink.VisitDrop})
 	return err
 }
 
-func (e elsewhere) Write(_ string, one servers.Upload) error {
+func (e elsewhere) Write(name string, one servers.Upload) error {
+	e.seen.half, e.seen.settled, e.seen.whole = nil, nil, nil
 	buffer := make([]byte, min(one.Size+1, nodelink.LargestExplorerPiece))
 	for offset := int64(0); ; {
 		count, err := io.ReadFull(one.Content, buffer)
@@ -173,39 +235,50 @@ func (e elsewhere) Write(_ string, one servers.Upload) error {
 		if err != nil && !isEnd {
 			return err
 		}
-		if err := e.put(buffer[:count], offset, isEnd, one); err != nil {
+		if isEnd && offset == 0 && !one.IsOnlyCopy {
+			e.seen.whole = &whole{content: buffer[:count], upload: one}
+			e.seen.half = glimpse{name: name, seen: nodelink.ExplorerSeen{Mode: uint32(one.Mode), SizeBytes: int64(count), ChangedAt: one.Changed}}
+			return nil
+		}
+		seen, err := e.put(buffer[:count], offset, isEnd, one)
+		if err != nil {
 			return err
 		}
 		if isEnd {
+			e.seen.half = glimpse{name: name, seen: seen}
 			return nil
 		}
 		offset += int64(count)
 	}
 }
 
-func (e elsewhere) put(content []byte, offset int64, isEnd bool, one servers.Upload) error {
+func asPiece(visit nodelink.ExplorerVisit, content []byte, offset int64, isEnd bool, one servers.Upload) nodelink.ExplorerVisit {
+	sum := sha256.Sum256(content)
+	visit.Do, visit.Offset, visit.SHA256, visit.IsEnd = nodelink.VisitPut, offset, hex.EncodeToString(sum[:]), isEnd
+	visit.IsLasting, visit.Mode, visit.ChangedAt = one.IsOnlyCopy, uint32(one.Mode), one.Changed
+	return visit
+}
+
+func (e elsewhere) put(content []byte, offset int64, isEnd bool, one servers.Upload) (seen nodelink.ExplorerSeen, err error) {
 	for isFirst := true; isFirst || len(content) > 0; isFirst = false {
 		size, hasBegun := len(content), false
-		_, _, err := e.ask(func() (nodelink.ExplorerVisit, []byte) {
+		seen, _, err = e.ask(func() (nodelink.ExplorerVisit, []byte) {
 			if hasBegun && size > smallestPiece {
 				size = max(size/2, smallestPiece)
 			}
 			hasBegun = true
-			sum := sha256.Sum256(content[:size])
-			return nodelink.ExplorerVisit{
-				Do: nodelink.VisitPut, Folder: nodelink.ShownExplorerName(e.folder), Offset: offset, SHA256: hex.EncodeToString(sum[:]),
-				IsEnd: isEnd && size == len(content), IsLasting: one.IsOnlyCopy, Mode: uint32(one.Mode), ChangedAt: one.Changed,
-			}, content[:size]
+			visit := nodelink.ExplorerVisit{Folder: nodelink.ShownExplorerName(e.folder)}
+			return asPiece(visit, content[:size], offset, isEnd && size == len(content), one), content[:size]
 		})
 		if nodelink.HasCode(err, nodelink.CodeExplorerStale) {
-			return errBrokeOff
+			return seen, errBrokeOff
 		}
 		if err != nil {
-			return err
+			return seen, err
 		}
 		content, offset = content[size:], offset+int64(size)
 	}
-	return nil
+	return seen, nil
 }
 
 func (w *worker) sayGoodbye() {

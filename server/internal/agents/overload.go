@@ -88,10 +88,11 @@ func (s *Service) announceOverload(ctx context.Context, made *change) (isAsked b
 	}
 	s.sendPush(ctx, made.session, func(computer wording.Text) core.Message {
 		return core.Message{
-			Body:   wording.Say("The model is overloaded on %s. Continue with another one?", computer),
-			Key:    key,
-			Urgent: true,
-			Data:   map[string]string{"sessionId": made.session.ID.String()},
+			Body:       wording.Say("The model is overloaded on %s. Continue with another one?", computer),
+			Key:        key,
+			Urgent:     true,
+			OnlyPushed: true,
+			Data:       map[string]string{"sessionId": made.session.ID.String()},
 		}
 	})
 	return true

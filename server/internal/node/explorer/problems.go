@@ -63,6 +63,7 @@ var (
 	errFailedThere   = nodelink.Errorf(nodelink.CodeExplorerFailed, "the server could not do it")
 	errOnlyDisks     = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "files of another computer go into a folder on a disk of this one, not on a server")
 	errNoGuest       = nodelink.Errorf(nodelink.CodeExplorerGone, "this computer takes no files for this job")
+	errOvertaken     = nodelink.Errorf(nodelink.CodeExplorerStale, "a newer question of the same job is already here")
 	errHalfGone      = nodelink.Errorf(nodelink.CodeExplorerStale, "the beginning of this file is gone, so it begins again")
 	errSilentThere   = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the other computer does not answer")
 	errBrokeOff      = nodelink.Errorf(nodelink.CodeExplorerUnreachable, "the connection to the other computer ended in the middle of a file")

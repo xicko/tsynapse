@@ -52,6 +52,7 @@ type ExplorerSending struct {
 type ExplorerVisit struct {
 	Guest     string    `json:"guest"`
 	SenderID  string    `json:"senderId,omitempty"`
+	Number    int64     `json:"number,omitempty"`
 	Do        string    `json:"do"`
 	Folder    string    `json:"folder,omitempty"`
 	Name      string    `json:"name,omitempty"`

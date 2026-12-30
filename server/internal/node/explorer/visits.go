@@ -69,12 +69,18 @@ func (e *Executor) visit(ctx context.Context, asked nodelink.ExplorerVisit, cont
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
+	if err := e.guests.takeOver(known, asked, cancel); err != nil {
+		return nodelink.ExplorerSeen{}, err
+	}
 	seen, err := through(ctx, known.To, patience, func() (nodelink.ExplorerSeen, error) {
 		release, err := known.takeTurn(ctx)
 		if err != nil {
 			return nodelink.ExplorerSeen{}, err
 		}
 		defer release()
+		if err := ctx.Err(); err != nil {
+			return nodelink.ExplorerSeen{}, err
+		}
 		return e.serveGuest(ctx, known, asked, content)
 	})
 	return seen, saidAcross(err)
@@ -101,7 +107,12 @@ func (e *Executor) serveGuest(ctx context.Context, known *guest, asked nodelink.
 		if err := e.guests.announceHalf(known, asked.Folder); err != nil {
 			return none, err
 		}
-		return none, folder.put(ctx, known.half(), asked, content)
+		if err := folder.put(ctx, known, asked, content); err != nil || !asked.IsEnd {
+			return none, err
+		}
+		if asked.Name == "" {
+			return folder.see(known.half())
+		}
 	}
 	name, err := nameFrom(asked)
 	if err != nil {
@@ -109,11 +120,7 @@ func (e *Executor) serveGuest(ctx context.Context, known *guest, asked nodelink.
 	}
 	switch asked.Do {
 	case nodelink.VisitLook:
-		details, err := folder.Lstat(name)
-		if err != nil {
-			return none, err
-		}
-		return nodelink.ExplorerSeen{Mode: uint32(details.Mode()), SizeBytes: details.Size(), ChangedAt: details.ModTime()}, nil
+		return folder.see(name)
 	case nodelink.VisitMake:
 		if err := folder.Mkdir(name); err != nil {
 			return none, asNewName(err)
@@ -128,14 +135,28 @@ func (e *Executor) serveGuest(ctx context.Context, known *guest, asked nodelink.
 			folder.Dress(name, fs.FileMode(asked.Mode).Perm()&^noForeignWrite|alwaysMineInside, asked.ChangedAt)
 		}
 		return none, err
-	case nodelink.VisitSettle:
+	case nodelink.VisitPut, nodelink.VisitSettle:
 		if err := folder.Settle(known.half(), name, asked.Replaces); err != nil {
+			if asked.Do == nodelink.VisitPut {
+				err = errors.Join(err, removed(folder, known.half()))
+			}
 			return none, asNewName(err)
 		}
-		return none, folder.lasts(asked)
+		if err := folder.lasts(asked); err != nil {
+			return none, err
+		}
+		return folder.see(name)
 	default:
 		return none, errNoSuchWork
 	}
+}
+
+func (o onDisk) see(name string) (nodelink.ExplorerSeen, error) {
+	details, err := o.Lstat(name)
+	if err != nil {
+		return nodelink.ExplorerSeen{}, err
+	}
+	return nodelink.ExplorerSeen{Mode: uint32(details.Mode()), SizeBytes: details.Size(), ChangedAt: details.ModTime()}, nil
 }
 
 func nameFrom(asked nodelink.ExplorerVisit) (string, error) {
@@ -193,22 +214,55 @@ func (o onDisk) lasts(asked nodelink.ExplorerVisit) error {
 	return syncFolder(o.Root)
 }
 
-func (o onDisk) put(ctx context.Context, half string, asked nodelink.ExplorerVisit, content delivered) error {
+func (o onDisk) put(ctx context.Context, known *guest, asked nodelink.ExplorerVisit, content delivered) error {
 	if asked.Offset < 0 || asked.Length < 0 || asked.Length > nodelink.LargestExplorerPiece {
 		return errInvalid
 	}
-	file, err := o.openHalf(half, asked.Offset)
+	before := known.writing
+	if asked.Offset == 0 {
+		_ = before.settled()
+		before = nil
+	} else if before == nil {
+		return errHalfGone
+	}
+	file, err := o.openHalf(known.half(), asked.Offset)
 	if err != nil {
 		return err
 	}
-	err = o.pourPiece(ctx, file, asked, content)
-	if err == nil && (asked.IsLasting || !asked.IsEnd) {
-		err = file.Sync()
+	err = errors.Join(o.pourPiece(ctx, file, asked, content), before.settled())
+	known.writing = lastingLater(file, before.settled(), err == nil && (asked.IsLasting || !asked.IsEnd))
+	if err != nil || !asked.IsEnd {
+		return err
 	}
-	if err = errors.Join(err, file.Close()); err == nil && asked.IsEnd {
-		o.Dress(half, fs.FileMode(asked.Mode).Perm()&^noForeignWrite|alwaysMine, asked.ChangedAt)
+	if err = known.writing.settled(); err == nil {
+		o.Dress(known.half(), fs.FileMode(asked.Mode).Perm()&^noForeignWrite|alwaysMine, asked.ChangedAt)
 	}
 	return err
+}
+
+type writtenPiece struct {
+	isOnDisk chan struct{}
+	err      error
+}
+
+func lastingLater(file *os.File, before error, mustLast bool) *writtenPiece {
+	made := &writtenPiece{isOnDisk: make(chan struct{}), err: before}
+	go func() {
+		defer close(made.isOnDisk)
+		if mustLast {
+			made.err = errors.Join(made.err, file.Sync())
+		}
+		made.err = errors.Join(made.err, file.Close())
+	}()
+	return made
+}
+
+func (h *writtenPiece) settled() error {
+	if h == nil {
+		return nil
+	}
+	<-h.isOnDisk
+	return h.err
 }
 
 func (o onDisk) openHalf(half string, offset int64) (*os.File, error) {

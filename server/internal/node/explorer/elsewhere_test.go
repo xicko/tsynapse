@@ -3,197 +3,20 @@
 package explorer
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
-	"net/http"
-	"net/netip"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/identity"
-	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
-
-const (
-	attic  = "n1"
-	cellar = "n2"
-)
-
-type atHome struct{}
-
-func (atHome) Resolve(context.Context, string) (identity.Caller, error) {
-	return identity.Caller{DeviceID: attic}, nil
-}
-
-func (atHome) HasAddress(context.Context, netip.Addr) (bool, error) { return true, nil }
-
-type parcel struct {
-	content chan []byte
-}
-
-type pair struct {
-	*testing.T
-
-	from *bench
-	into *bench
-
-	isNear   atomic.Bool
-	isAway   atomic.Bool
-	pieces   atomic.Int64
-	straight atomic.Int64
-	refuses  func(visit nodelink.ExplorerVisit) error
-
-	mutex   sync.Mutex
-	parcels map[string]parcel
-}
-
-func newPair(t *testing.T) *pair {
-	t.Helper()
-	p := &pair{T: t, from: newBench(t), into: newBench(t), parcels: map[string]parcel{}, refuses: func(nodelink.ExplorerVisit) error { return nil }}
-	var hub node.Caller = p
-	p.from.executor.hub.Store(&hub)
-	p.from.executor.sender = newSender(p.toHub, p.from.executor.logger)
-	p.into.executor.sender = newSender(p.toHub, p.into.executor.logger)
-	p.from.executor.reach = p.reach
-	p.into.executor.doorway = p.into.executor.newDoorway(atHome{})
-	return p
-}
-
-func (p *pair) toHub(ctx context.Context, call node.Call) (*http.Response, error) {
-	p.mutex.Lock()
-	one, isKnown := p.parcels[path.Base(call.Path)]
-	p.mutex.Unlock()
-	if !isKnown {
-		return nil, errors.New("no such ticket")
-	}
-	answer := &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(""))}
-	if call.Method == http.MethodPost {
-		content, err := io.ReadAll(call.Body)
-		one.content <- content
-		return answer, err
-	}
-	select {
-	case content := <-one.content:
-		answer.Body = io.NopCloser(bytes.NewReader(content))
-		return answer, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-}
-
-func (p *pair) reach(address, _ string) (post, error) {
-	return func(ctx context.Context, call node.Call) (*http.Response, error) {
-		if p.isAway.Load() {
-			return nil, errors.New("connection refused")
-		}
-		request, err := http.NewRequestWithContext(ctx, call.Method, address+"/api/v1"+call.Path, call.Body)
-		if err != nil {
-			return nil, err
-		}
-		request.Header, request.ContentLength = call.Header, call.Length
-		p.straight.Add(1)
-		return (&http.Client{Timeout: time.Minute}).Do(request)
-	}, nil
-}
-
-func (p *pair) Call(ctx context.Context, _ string, parameters, result any) error {
-	if p.isAway.Load() {
-		return nodelink.ErrDisconnected
-	}
-	answer, err := p.answer(ctx, parameters)
-	if err != nil {
-		return err
-	}
-	encoded, err := json.Marshal(answer)
-	if err != nil || result == nil {
-		return err
-	}
-	return json.Unmarshal(encoded, result)
-}
-
-func (p *pair) answer(ctx context.Context, parameters any) (any, error) {
-	switch asked := parameters.(type) {
-	case nodelink.ExplorerMeet:
-		if !p.isNear.Load() {
-			return nil, errSilentThere
-		}
-		opened, err := p.asks(ctx, nodelink.MethodExplorerDoor, nodelink.ExplorerDoor{Guest: asked.Guest, SenderID: attic, Address: netip.MustParseAddr("127.0.0.1")})
-		if err != nil {
-			return nil, err
-		}
-		door, _ := opened.(nodelink.ExplorerOpenDoor)
-		return nodelink.ExplorerMet{ComputerURL: fmt.Sprintf("http://127.0.0.1:%d", door.Port), SenderKey: door.SenderKey, ReceiverKey: door.ReceiverKey}, nil
-	case nodelink.ExplorerRelay:
-		p.mutex.Lock()
-		defer p.mutex.Unlock()
-		ticket := fmt.Sprint("ticket", len(p.parcels))
-		p.parcels[ticket] = parcel{content: make(chan []byte, 1)}
-		p.pieces.Add(1)
-		return nodelink.ExplorerTicket{Ticket: ticket}, nil
-	case nodelink.ExplorerThere:
-		if err := p.refuses(asked.Visit); err != nil {
-			return nil, err
-		}
-		asked.Visit.SenderID = attic
-		return p.asks(ctx, nodelink.MethodExplorerVisit, asked.Visit)
-	default:
-		return struct{}{}, nil
-	}
-}
-
-func (p *pair) asks(ctx context.Context, method string, asked any) (any, error) {
-	body, err := json.Marshal(asked)
-	if err != nil {
-		return nil, err
-	}
-	return p.into.executor.Handlers(nil)[method](ctx, body, nil)
-}
-
-func (p *pair) sends(kind string, paths ...string) nodelink.ExplorerJob {
-	p.Helper()
-	key := fmt.Sprint(kind, paths)
-	guest, err := ask[nodelink.ExplorerGuest](p.into, nodelink.MethodExplorerAdmit, nodelink.ExplorerAdmit{SenderID: attic, Key: key, To: home("Backup")})
-	if err != nil {
-		p.Fatal(err)
-	}
-	to := home("Backup")
-	asked := nodelink.ExplorerSending{ExplorerNewJob: nodelink.ExplorerNewJob{Key: key, Kind: kind, To: &to, WhenThere: thereAsk}, Host: nodelink.ExplorerHost{DeviceID: cellar, Guest: guest}}
-	for _, one := range paths {
-		asked.Items = append(asked.Items, home(one))
-	}
-	told, err := ask[nodelink.ExplorerJob](p.from, nodelink.MethodExplorerSend, asked)
-	if err != nil {
-		p.Fatal(err)
-	}
-	return told
-}
-
-func (p *pair) fill(name string, size int) []byte {
-	p.Helper()
-	content := bytes.Repeat([]byte("0123456789abcde\n"), size/16+1)[:size]
-	if err := os.WriteFile(filepath.Join(p.from.home, name), content, 0o640); err != nil {
-		p.Fatal(err)
-	}
-	return content
-}
-
-func (p *pair) wantNoGuest(what string) {
-	p.Helper()
-	until.True(p.T, what+": no permit is left", func() bool { return len(p.into.executor.guests.list()) == 0 })
-}
 
 func TestFilesTravelToAnotherComputer(t *testing.T) {
 	t.Parallel()
@@ -243,6 +66,60 @@ func TestFilesOfAnArchiveTravelToAnotherComputer(t *testing.T) {
 	p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "Trip.zip/deep", "Trip.zip/b.txt", "old.tar.gz/x").ID), 4)
 	p.into.wantTree("the copy", "Backup", "b.txt", "deep/", "deep/a.txt", "x/", "x/1.txt", "x/2.txt")
 	p.into.wantContent("the copy", map[string]string{"Backup/deep/a.txt": "a", "Backup/x/2.txt": "content of x/2.txt"})
+}
+
+func TestASmallFileIsOneQuestion(t *testing.T) {
+	t.Parallel()
+	p := newPair(t)
+	p.from.works()
+	p.from.write("Photos/a.txt", "Photos/b.txt", "c.txt")
+	p.into.write("Backup/")
+	p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "Photos", "c.txt").ID), 3)
+	p.wantNoGuest("the copy")
+	wanted := "look, look Photos, make Photos, look Photos, put Photos/a.txt, put Photos/b.txt, dress Photos, look c.txt, put c.txt, leave"
+	inOtherOrder := strings.Replace(wanted, "put Photos/a.txt, put Photos/b.txt", "put Photos/b.txt, put Photos/a.txt", 1)
+	if told := p.visited(); told != wanted && told != inOtherOrder {
+		t.Errorf("asked %s\nwanted %s", told, wanted)
+	}
+	p.into.wantTree("the copy", "Backup", "Photos/", "Photos/a.txt", "Photos/b.txt", "c.txt")
+}
+
+func TestNamesThatDifferOnlyInCaseAreAskedInANewFolder(t *testing.T) {
+	t.Parallel()
+	p := newPair(t)
+	p.from.works()
+	p.from.write("Photos/A.txt", "Photos/a.txt")
+	if len(p.from.left("Photos")) == 1 {
+		t.Skip("this disk makes no difference between A.txt and a.txt")
+	}
+	p.into.write("Backup/")
+	p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "Photos").ID), 2)
+	if told := p.visited(); !strings.Contains(told, "put Photos/A.txt, look Photos/a.txt, put Photos/a.txt") {
+		t.Errorf("asked %s", told)
+	}
+}
+
+func TestAFileWhoseAnswerIsLostArrivesOnce(t *testing.T) {
+	t.Parallel()
+	for name, size := range map[string]int{"in one question": 100, "in pieces": nodelink.LargestExplorerPiece + 7} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := newPair(t)
+			p.from.works()
+			content := p.fill("a.bin", size)
+			p.into.write("Backup/")
+			var isLost atomic.Bool
+			p.loses = func(visit nodelink.ExplorerVisit) bool {
+				return visit.Name == "a.bin" && visit.Do != nodelink.VisitLook && isLost.CompareAndSwap(false, true)
+			}
+			p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "a.bin").ID), 1)
+			if !isLost.Load() {
+				t.Error("no answer was lost")
+			}
+			p.into.wantTree("the copy", "Backup", "a.bin")
+			p.into.wantContent("the copy", map[string]string{"Backup/a.bin": string(content)})
+		})
+	}
 }
 
 func TestATakenNameOnAnotherComputerIsAsked(t *testing.T) {
@@ -306,6 +183,7 @@ func TestACopyToAComputerThatStayedAwayIsTriedAgain(t *testing.T) {
 	p.refuses = func(visit nodelink.ExplorerVisit) error {
 		if visit.Do == nodelink.VisitPut && len(p.into.left("Backup")) == 1 {
 			p.isAway.Store(true)
+			return errSilentThere
 		}
 		return nil
 	}
@@ -454,6 +332,44 @@ func TestAGuestStaysInItsFolder(t *testing.T) {
 	p.into.wantTree("the folder", "Backup", "deep/", "deep/new/", "Code/", "Code/hub.env", "out")
 	p.into.executor.sendGuestsAway()
 	p.into.wantRefused("after it was turned off", visit(attic, nodelink.ExplorerVisit{Do: nodelink.VisitLook}), nodelink.CodeExplorerGone)
+}
+
+func TestANewerVisitTakesOverFromAStuckOne(t *testing.T) {
+	t.Parallel()
+	p := newPair(t)
+	p.into.write("Stuck/")
+	known, err := ask[nodelink.ExplorerGuest](p.into, nodelink.MethodExplorerAdmit, nodelink.ExplorerAdmit{SenderID: attic, Key: "key", To: home("Stuck")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	visit := func(asked nodelink.ExplorerVisit, content delivered) error {
+		asked.Guest, asked.SenderID = known.ID, attic
+		_, err := p.into.executor.visit(t.Context(), asked, content)
+		return err
+	}
+	stuck, ended := make(chan struct{}), make(chan error, 1)
+	go func() {
+		ended <- visit(nodelink.ExplorerVisit{Number: 7, Do: nodelink.VisitPut, Name: "a.txt", Length: 5, IsEnd: true}, func(ctx context.Context) (io.ReadCloser, error) {
+			close(stuck)
+			<-ctx.Done()
+			return nil, ctx.Err()
+		})
+	}()
+	until.Received(t, stuck)
+	if err := visit(nodelink.ExplorerVisit{Number: 8, Do: nodelink.VisitPut, Name: "a.txt", IsEnd: true}, nil); err != nil {
+		t.Errorf("the newer visit: %v", err)
+	}
+	if err := <-ended; err == nil {
+		t.Error("the stuck visit went well")
+	}
+	p.into.wantRefused("a visit that comes late", visit(nodelink.ExplorerVisit{Number: 7, Do: nodelink.VisitPut, Name: "late.txt", IsEnd: true}, nil), nodelink.CodeExplorerStale)
+	if err := visit(nodelink.ExplorerVisit{Number: 1, Do: nodelink.VisitLook}, nil); err != nil {
+		t.Errorf("the first look after a restart: %v", err)
+	}
+	if err := visit(nodelink.ExplorerVisit{Number: 2, Do: nodelink.VisitMake, Name: "new"}, nil); err != nil {
+		t.Errorf("the work after a restart: %v", err)
+	}
+	p.into.wantTree("the folder", "Stuck", "a.txt", "new/")
 }
 
 func TestTheDoorTakesOnlyWhoWasIntroduced(t *testing.T) {

@@ -45,6 +45,9 @@ type guest struct {
 	admission
 
 	turn        chan struct{}
+	leaves      context.CancelFunc
+	latest      int64
+	writing     *writtenPiece
 	savedAt     time.Time
 	senderKey   string
 	receiverKey string
@@ -195,6 +198,23 @@ func (g *guests) quietFor(known *guest) time.Duration {
 	return clock.Since(known.UsedAt)
 }
 
+func (g *guests) takeOver(known *guest, asked nodelink.ExplorerVisit, leaves context.CancelFunc) error {
+	g.mutex.Lock()
+	defer g.mutex.Unlock()
+	beginsAnew := asked.Do == nodelink.VisitLook || asked.Do == nodelink.VisitLeave
+	if asked.Number > 0 && asked.Number <= known.latest && !beginsAnew {
+		return errOvertaken
+	}
+	if asked.Number > 0 {
+		known.latest = asked.Number
+	}
+	if known.leaves != nil {
+		known.leaves()
+	}
+	known.leaves = leaves
+	return nil
+}
+
 func (g *guest) takeTurn(ctx context.Context) (release func(), err error) {
 	select {
 	case g.turn <- struct{}{}:
@@ -259,6 +279,8 @@ func (e *Executor) dropHalf(ctx context.Context, one *guest) error {
 	if !one.HasHalf {
 		return nil
 	}
+	_ = one.writing.settled()
+	one.writing = nil
 	folder, err := e.folderOf(ctx, one, one.Half)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil

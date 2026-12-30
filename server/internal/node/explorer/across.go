@@ -419,7 +419,7 @@ func (w *worker) isSeenInside(at stop, into shelf) (isSeen bool, err error) {
 				return false, err
 			}
 			defer func() { err = errors.Join(err, w.cleanUp(into, part)) }()
-			if err := into.Write(part, servers.Upload{Content: strings.NewReader(""), Mode: partMode, Changed: time.Now()}); err != nil {
+			if err := into.Write(part, servers.Upload{Content: strings.NewReader(""), Mode: partMode, Changed: time.Now(), IsOnlyCopy: true}); err != nil {
 				return false, err
 			}
 			isWritten = true

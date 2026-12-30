@@ -32,6 +32,7 @@ type way struct {
 	reach func(address, deviceID string) (post, error)
 	host  nodelink.ExplorerHost
 
+	number   int64
 	near     *near
 	triedAt  time.Time
 	tryAfter time.Duration
@@ -81,7 +82,7 @@ func (w *way) ask(ctx context.Context, visit nodelink.ExplorerVisit, content []b
 		w.meet(ctx)
 	}
 	for isAgain := false; w.near != nil; isAgain = true {
-		seen, err := w.near.ask(ctx, visit, content)
+		seen, err := w.near.ask(ctx, w.numbered(visit), content)
 		if !isAway(err) || ctx.Err() != nil {
 			return seen, err
 		}
@@ -90,7 +91,13 @@ func (w *way) ask(ctx context.Context, visit nodelink.ExplorerVisit, content []b
 			w.meet(ctx)
 		}
 	}
-	return w.throughHub(ctx, visit, content)
+	return w.throughHub(ctx, w.numbered(visit), content)
+}
+
+func (w *way) numbered(visit nodelink.ExplorerVisit) nodelink.ExplorerVisit {
+	w.number++
+	visit.Number = w.number
+	return visit
 }
 
 func (w *way) meet(ctx context.Context) {

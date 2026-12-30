@@ -6924,6 +6924,10 @@
           "name": {
             "type": "string"
           },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
           "offset": {
             "format": "int64",
             "type": "integer"

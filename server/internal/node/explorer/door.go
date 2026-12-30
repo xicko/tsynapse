@@ -126,7 +126,8 @@ func (e *Executor) visitStraight(response http.ResponseWriter, request *http.Req
 	response.Header().Set("Cache-Control", "no-store")
 	response.Header().Set("Content-Type", "application/json")
 	control := http.NewResponseController(response)
-	body := bufio.NewReaderSize(quickly{from: request.Body, limit: control.SetReadDeadline}, longestVisit)
+	arriving := &quickly{ctx: request.Context(), from: request.Body, limit: control.SetReadDeadline}
+	body := bufio.NewReaderSize(arriving, longestVisit)
 	var asked nodelink.ExplorerVisit
 	line, err := body.ReadSlice('\n')
 	if err != nil || json.Unmarshal(line, &asked) != nil {
@@ -134,7 +135,10 @@ func (e *Executor) visitStraight(response http.ResponseWriter, request *http.Req
 		return
 	}
 	asked.Guest, asked.SenderID = id, caller.DeviceID
-	seen, err := e.visit(request.Context(), asked, func(context.Context) (io.ReadCloser, error) { return io.NopCloser(body), nil })
+	seen, err := e.visit(request.Context(), asked, func(ctx context.Context) (io.ReadCloser, error) {
+		arriving.ctx = ctx
+		return heeding{Reader: body, stop: context.AfterFunc(ctx, func() { _ = control.SetReadDeadline(time.Now()) })}, nil
+	})
 	if refused, isRefused := errors.AsType[*nodelink.Error](explained(err)); isRefused {
 		response.Header().Set("Connection", "close")
 		response.WriteHeader(refusedStatus)
@@ -144,13 +148,28 @@ func (e *Executor) visitStraight(response http.ResponseWriter, request *http.Req
 	_ = json.NewEncoder(response).Encode(seen)
 }
 
+type heeding struct {
+	io.Reader
+
+	stop func() bool
+}
+
+func (h heeding) Close() error {
+	h.stop()
+	return nil
+}
+
 type quickly struct {
+	ctx   context.Context
 	from  io.Reader
 	limit func(time.Time) error
 }
 
-func (q quickly) Read(into []byte) (int, error) {
+func (q *quickly) Read(into []byte) (int, error) {
 	if err := q.limit(time.Now().Add(silence)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return 0, err
+	}
+	if err := q.ctx.Err(); err != nil {
 		return 0, err
 	}
 	return q.from.Read(into)
