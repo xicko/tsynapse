@@ -216,3 +216,26 @@ func TestAZipWaitsForItsServer(t *testing.T) {
 		})
 	}
 }
+
+func TestAZipThatWasMadeIsNotTriedAgain(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.works()
+	b.write("Trip/a.txt", "Pictures/")
+	if err := syscall.Mkfifo(filepath.Join(b.home, "Trip", "pipe"), 0o600); err != nil {
+		t.Skip("this disk takes no named pipe")
+	}
+	told := b.work(zipOf([]nodelink.ExplorerSpot{home("Trip")}, "Pictures", "Trip.zip"))
+	if told.State != jobDone || told.ProblemCount != 1 || told.DoneFiles != 1 || *told.Files != 2 {
+		t.Fatalf("the job ended as %+v", told)
+	}
+	if told.CanRetry {
+		t.Error("a second try would find the zip and say that nothing is missing")
+	}
+	_, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerRetry, nodelink.ExplorerJobID{ID: told.ID})
+	b.wantRefused("a second try", err, errNoRetry.Code)
+	if now := b.jobNow(told.ID); now.ProblemCount != 1 {
+		t.Errorf("the job forgot what is missing: %+v", now)
+	}
+	b.wantInside("Pictures/Trip.zip", "Trip/", "Trip/a.txt")
+}

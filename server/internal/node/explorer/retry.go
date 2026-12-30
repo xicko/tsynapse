@@ -15,7 +15,7 @@ func (j *job) canRetry() bool {
 	if !j.isOver || j.Undoes != "" || j.Kind == jobMeasure || j.ProblemCount == 0 {
 		return false
 	}
-	return j.State == jobFailed || j.State == jobDone && j.Files != nil && j.DoneFiles < *j.Files
+	return j.State == jobFailed || j.State == jobDone && j.Kind != jobZip && j.Files != nil && j.DoneFiles < *j.Files
 }
 
 func (j *jobs) retry(id string) (nodelink.ExplorerJob, error) {
