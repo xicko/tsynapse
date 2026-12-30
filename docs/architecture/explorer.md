@@ -76,6 +76,22 @@ Deleting, copying, moving and counting can take minutes, so they are **jobs**. T
 - **A resource fork is content.** When it cannot arrive, a move leaves the file where it is.
 - **`._name` beside `name` is not a file of its own** on a disk that keeps attributes that way. It is not counted, and it goes where its file goes.
 
+### Copying to another computer
+
+`POST /explorer/jobs` on one computer, with a folder of another one in `to.deviceId`. It is a job of the computer that has the files, with everything above: progress, a stop, the question about a taken name, and what is closed. The app shows it in both folders, because the job names the other computer in `toDeviceId`.
+
+- **The other computer agrees first.** The hub asks it for a permit for this folder and this sender (`explorer.admit`), and then gives the job to the sender (`explorer.send`). The permit has the same number as the job, so the half file is `.tsynapse-<job>.part` there, too.
+- **The sender asks, the other one does.** It can look at a name, make a folder, write a piece of a file and give a whole file its name, each only below the folder of the permit. The other computer checks every path itself.
+- **Straight when they reach each other, otherwise through the hub.** The hub introduces them (`explorer.meet`). The other computer then opens a port on its Tailscale address, and closes it 2 minutes after the last request. When that fails, each piece goes through the hub with a ticket, and the hub stores nothing. After 30 seconds, and then at most every 10 minutes, the sender tries the straight way again.
+- **A file travels in pieces** of at most 8 MB, each with its SHA-256. A piece that breaks off is sent again, and smaller, down to 256 KB. So a slow line gets through, too.
+- **A computer that is away** ends nothing. The job says `isAway`, takes no turn, does not keep its computer awake, and goes on when the other one is back. After 24 hours it fails.
+- **After a restart of either one** the job goes on. The file that was in work begins again, the ones before it stay.
+- **No half file stays.** The sender takes it away at a stop or an error. When it cannot, the other computer does, after 10 minutes without a word. A permit ends with its job, after 3 days without a word, or when the explorer is turned off there.
+- **A move takes a source away** only after its copy is on the disk of the other computer and was compared.
+- **What arrives:** the content, the time and the permissions. A link stays where it is, because it leads nowhere on another computer. It is named among the problems, and so is what else a disk keeps beside a file, such as tags and access rules.
+- **Only a folder on a disk** of the other computer takes files. A server has its place on the computer that connects to it, so its files go there first. The files themselves can come from a server.
+- **It cannot be undone** (`canUndo`), because the other computer may have changed them since.
+
 ### Packing into a zip
 
 - **The computer writes the zip** into a folder on one of its disks, also when the files are on a server. A folder on a server takes no zip, so `can` has no `zip` there.

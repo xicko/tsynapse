@@ -52,3 +52,4 @@ What would lose a file, send it to the wrong place, or open one that nobody chos
 | `rclone` never works on the disk of a computer for us | `rclone -L purge` (1.76.1) deleted all files behind a link, outside of the folder |
 | The trash is code of our own that only renames into the trash of the system | `wastebasket` (2.0.3) asks Windows to delete without a question, and Windows deletes forever what the trash cannot take |
 | macOS copies attributes and access rules itself, with `fcopyfile` through `purego`. The rules come after the last name | `golang.org/x/sys` knows no access rules of a Mac. One that forbids deleting forbids a new name, too |
+| A copy to another computer in the explorer has its own way, and does not go through `tsyn send` | `tsyn send` puts each file into the folder for received files, lists it there, tells its owner, and takes at most 500 in a group. It cannot ask about a taken name, and a folder with 10,000 files would be 10,000 entries |
