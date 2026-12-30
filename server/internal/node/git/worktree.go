@@ -31,6 +31,7 @@ type Left struct {
 	Loose        int64
 	Ignored      []string
 	IgnoredCount int64
+	Builds       []string
 }
 
 func (l Left) IsClean() bool {
@@ -163,7 +164,11 @@ func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree 
 	if err != nil {
 		return Left{}, err
 	}
-	return Left{Files: files, Commits: unique, Loose: loose, Ignored: ignored.names, IgnoredCount: ignored.count}, nil
+	builds, err := inside.unknownTo(ctx, commit, ignored.builds)
+	if err != nil {
+		return Left{}, err
+	}
+	return Left{Files: files, Commits: unique, Loose: loose, Ignored: ignored.names, IgnoredCount: ignored.count, Builds: builds}, nil
 }
 
 func (p Program) headOf(ctx context.Context, folder string) (string, error) {

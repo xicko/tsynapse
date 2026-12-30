@@ -17,8 +17,8 @@ import (
 const (
 	ignoredNamed = 20
 
-	cacheTag          = "CACHEDIR.TAG"
-	cacheSignature    = "Signature: 8a477f597d28d172789f06886806bc55"
+	CacheTag          = "CACHEDIR.TAG"
+	CacheSignature    = "Signature: 8a477f597d28d172789f06886806bc55"
 	pythonEnvironment = "pyvenv.cfg"
 	repositoryFolder  = ".git"
 )
@@ -38,9 +38,10 @@ var filesOfTools = []string{
 }
 
 type ignoredFiles struct {
-	top   string
-	names []string
-	count int64
+	top    string
+	names  []string
+	count  int64
+	builds []string
 }
 
 func isFolderOfTool(name string) bool {
@@ -98,6 +99,7 @@ func (f *ignoredFiles) note(name string) {
 
 func (f *ignoredFiles) open(folder string) (inside []string) {
 	if isFolderOfTool(folder) {
+		f.builds = append(f.builds, folder)
 		return nil
 	}
 	entries, err := os.ReadDir(f.place(folder))
@@ -109,6 +111,7 @@ func (f *ignoredFiles) open(folder string) (inside []string) {
 		return nil
 	}
 	if slices.ContainsFunc(entries, func(entry fs.DirEntry) bool { return f.isMarked(folder, entry.Name()) }) {
+		f.builds = append(f.builds, folder)
 		return nil
 	}
 	for _, entry := range entries {
@@ -129,7 +132,7 @@ func (f *ignoredFiles) isMarked(folder, name string) bool {
 	if name == pythonEnvironment {
 		return true
 	}
-	if name != cacheTag {
+	if name != CacheTag {
 		return false
 	}
 	tag, err := os.Open(f.place(folder + "/" + name))
@@ -137,9 +140,9 @@ func (f *ignoredFiles) isMarked(folder, name string) bool {
 		return false
 	}
 	defer func() { _ = tag.Close() }()
-	signature := make([]byte, len(cacheSignature))
+	signature := make([]byte, len(CacheSignature))
 	_, err = io.ReadFull(tag, signature)
-	return err == nil && bytes.Equal(signature, []byte(cacheSignature))
+	return err == nil && bytes.Equal(signature, []byte(CacheSignature))
 }
 
 func (f *ignoredFiles) isLink(name string) bool {
@@ -149,6 +152,18 @@ func (f *ignoredFiles) isLink(name string) bool {
 
 func (f *ignoredFiles) place(name string) string {
 	return filepath.Join(f.top, filepath.FromSlash(name))
+}
+
+func (p private) unknownTo(ctx context.Context, commit string, folders []string) ([]string, error) {
+	if len(folders) == 0 {
+		return nil, nil
+	}
+	known, err := p.run(ctx, nil, slices.Concat([]string{"ls-tree", "-z", "--name-only", commit, "--"}, folders)...)
+	if err != nil {
+		return nil, fmt.Errorf("look for folders of a commit: %w", err)
+	}
+	inCommit := records(known)
+	return slices.DeleteFunc(folders, func(folder string) bool { return slices.Contains(inCommit, folder) }), nil
 }
 
 func (p Program) IsFileOfRepository(ctx context.Context, path string) (bool, error) {

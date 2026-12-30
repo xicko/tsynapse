@@ -33,6 +33,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | allowance | allowance | how much one session may use before it stops, in tokens or in minutes of work. The owner sets it |
 | job | job | something that the hub does at a time or when you press it: a reminder, a check, a command, a prompt. The page is called **Schedules** |
 | cache of builds | build cache | files that a tool such as Go or Gradle keeps, so that the next build is faster. It belongs to the whole computer, and deleting it loses no work |
+| build folder | build folder | a folder in a project that a tool makes and can make again, such as `node_modules` or `target` |
 | tag | tag | a sticker with NFC that a phone reads. A tagged machine is something else: a device that joined Tailscale with a tag instead of the login of a person |
 | panel | panel | the small window beside the tray icon of the desktop app |
 | app lock | app lock | the app asks for your fingerprint, face or PIN before it opens |

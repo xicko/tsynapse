@@ -17,6 +17,10 @@ export const leftoverAnswers = {
         commits: 3,
         ignored: ['.env', 'data/orders.sqlite'],
         ignoredCount: 2,
+        builds: [
+          { folder: 'apps/desktop/src-tauri/target', sizeBytes: 2_600_000_000 },
+          { folder: 'node_modules', sizeBytes: 1_200_000_000 },
+        ],
       },
       {
         folder: '/projects/.worktrees/totals-of-an-order-with-more-than-one-currency',

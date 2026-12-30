@@ -2260,6 +2260,13 @@
             "description": "Missing when it is on no branch",
             "type": "string"
           },
+          "builds": {
+            "description": "Folders in it that Git ignores and that a tool makes again, the largest first. They can be deleted",
+            "items": {
+              "$ref": "#/components/schemas/WorktreeBuild"
+            },
+            "type": "array"
+          },
           "changedAt": {
             "description": "When something in it changed last",
             "format": "date-time",
@@ -7308,6 +7315,51 @@
         "required": [
           "manager",
           "packages"
+        ],
+        "type": "object"
+      },
+      "ClearBuildsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "builds": {
+            "description": "Which of its builds. All of them are deleted, or none when one is in use or not as it was",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "folder": {
+            "description": "The folder of the worktree",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "folder",
+          "builds"
+        ],
+        "type": "object"
+      },
+      "ClearedBuilds": {
+        "additionalProperties": false,
+        "properties": {
+          "sizeBytes": {
+            "description": "How much room came free",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sizeBytes"
         ],
         "type": "object"
       },
@@ -17981,6 +18033,26 @@
           "reason"
         ],
         "type": "object"
+      },
+      "WorktreeBuild": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Below the folder of the worktree, such as apps/web/node_modules",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "How much room comes free without it",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "sizeBytes"
+        ],
+        "type": "object"
       }
     }
   },
@@ -19859,6 +19931,54 @@
           }
         },
         "summary": "Make a worktree again that was removed because it was done",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-leftovers/clear-builds": {
+      "post": {
+        "operationId": "clear-agent-builds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearBuildsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedBuilds"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete build folders in a worktree, which a tool makes again",
         "tags": [
           "agents"
         ]

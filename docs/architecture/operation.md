@@ -95,9 +95,9 @@ Some things on a computer are large, and tsynapse does not delete them, or not a
 | Cache of Gradle | `~/.gradle/caches` | several GB | Gradle, 7 days after the last use, and after 30 days what it downloaded | `./gradlew --stop` in a project, then delete the folder |
 | Cache of Docker builds | in Docker. `docker system df` shows the size | several GB | Docker, after 60 days without use, or when the cache is above its limit | `docker builder prune --all` |
 | Crates that Cargo downloaded | `~/.cargo/registry` | about 1 GB | Cargo, after 3 months without use | delete the folder |
-| What Cargo compiled | `target` in each project | up to several GB for each worktree | nobody, except with its worktree | `cargo clean` in the project |
+| Build folders, such as `target` and `node_modules` | in each project and each worktree | up to several GB for each worktree | nobody, except with its worktree | on the page *Left by agents* choose **Delete build folders** in the menu of a worktree. In the project itself `cargo clean`, or delete the folder |
 
-The caches of Go, Gradle, Docker and Cargo belong to the whole computer and not only to the agents. Deleting one loses no work, but the next build takes longer and downloads again. The page *Left by agents* shows the size of those of Go and Gradle and of the crates of Cargo, but not of the cache of Docker and the `target` folders.
+The caches of Go, Gradle, Docker and Cargo belong to the whole computer and not only to the agents. Deleting one loses no work, but the next build takes longer and downloads again. The page *Left by agents* shows the size of those of Go and Gradle and of the crates of Cargo, but not of the cache of Docker.
 
 ## What it needs
 

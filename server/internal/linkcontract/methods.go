@@ -215,6 +215,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentDone:           call(nothing{}, nodelink.AgentDoneLeftovers{}),
 	nodelink.MethodAgentClear:          call(nodelink.AgentLeftoverToClear{}, nodelink.AgentLeftoverCleared{}),
 	nodelink.MethodAgentBringBack:      call(nodelink.AgentLeftoverWanted{}, nothing{}),
+	nodelink.MethodAgentClearBuilds:    call(nodelink.AgentBuildsToClear{}, nodelink.AgentBuildsCleared{}),
 	nodelink.MethodAgentUnfinished:     call(nothing{}, nodelink.AgentUnfinished{}),
 	nodelink.MethodAgentPush:           call(nodelink.AgentPushAsk{}, nodelink.AgentPush{}),
 	nodelink.MethodAgentRemoveWorktree: call(nodelink.AgentWorktreeRemoval{}, nodelink.AgentWorktreeLeft{}),

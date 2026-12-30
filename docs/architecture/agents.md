@@ -142,6 +142,15 @@ A session can have its own Git worktree in `.worktrees` of the agent folder. A w
 
 **Agents also create worktrees themselves,** and those belong to no session. So a node lists every worktree of the repositories in the agent folders, with its size, its last change and its unpushed content. It does this on request and measures the sizes in the background. The hub adds the session that works in it and stores none of this. The page *Left by agents* of a computer shows them. When a disk is nearly full, *Needs attention* shows the three largest. The app requests them on demand, so no push message contains their names.
 
+**Build folders in a worktree can be deleted on that page,** such as `node_modules`, `target` or `dist`, after a question that names them and the space that comes free. These are the ignored folders that a tool can generate again, by the same rule as for a worktree that is removed, from 1 MB on. The worktree and its files stay. `agent.clearBuilds` (`node/leftovers/builds.go`) checks everything again right before, and then deletes all of the named folders or none:
+
+- Git ignores the whole folder, and neither its index nor the current commit has a file in it.
+- No other repository, no other disk and no file of another user is in it.
+- No program runs in the worktree, was started with a path in it, or has a file of it open. On macOS an open file is not noticed. No session of an agent is open there.
+- Nothing in it changed in the last 10 minutes, because a build in a container is not seen as a program.
+
+The folder is first moved into a new one beside it, which Git ignores and which is marked as a cache. So a build never finds half of a folder, and what a crash leaves is listed again. The repository itself, a locked worktree and Windows are left out.
+
 **The same page shows the caches of builds** of Go, Gradle and Cargo with their size. They belong to the whole computer, so tsynapse never deletes them. For Go, whose tool has a command for it, a button types that command into a terminal, and it only starts when somebody presses Enter there. The node looks at the usual places and at the variables of its own environment, such as `GOCACHE` (`node/leftovers/caches.go`). A place that was set with `go env -w` or only in a shell is not found. When a disk is nearly full, *Needs attention* also names each cache above 5 GB.
 
 **Finished worktrees are deleted automatically,** until the owner disables that. The hub asks each node once a day. The node only returns a worktree if everything in it certainly exists elsewhere, nobody used it for a day, and an agent or tsynapse created it (`node/leftovers/done.go`). A worktree that a person created stays in the list and can be removed manually.

@@ -171,7 +171,12 @@ func TestWhatAWorktreeHoldsIsCounted(t *testing.T) {
 			if err := os.Symlink(b.home, filepath.Join(b.folder, "secrets", "build")); err != nil {
 				b.t.Fatal(err)
 			}
-		}, Left{}},
+		}, Left{Builds: []string{"node_modules", "secrets/Node_Modules", "secrets/made", "secrets/python"}}},
+		"a build with a file of the repository": {func(b *bench) {
+			b.write("node_modules/ours.js", "two\n")
+			b.write("node_modules/deep/made.js", "two\n")
+			b.git(b.folder, "add", "-f", "node_modules/ours.js")
+		}, Left{Files: 1, Ignored: []string{"node_modules/deep/made.js"}, IgnoredCount: 1}},
 		"a file with the name of such a folder": {func(b *bench) {
 			b.write("secrets/build", "two\n")
 			b.write("secrets/notes/CACHEDIR.TAG", "mine\n")

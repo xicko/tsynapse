@@ -207,7 +207,7 @@ func TestTheWeightIsWhatRemovingSetsFree(t *testing.T) {
 	if err := os.Chtimes(b.at("tree/own"), changedAt, changedAt); err != nil {
 		t.Fatal(err)
 	}
-	weight, err := weigh(t.Context(), b.at("tree"))
+	weight, err := weigh(t.Context(), Load{Folder: b.at("tree")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,22 +225,22 @@ func TestAWeightComesLaterAndIsKept(t *testing.T) {
 	b.write("tree/own", "something")
 	scales := Scales{}
 	defer scales.Close()
-	folders := []string{b.at("tree")}
-	if weights, isWeighing := scales.Of(folders); len(weights) != 0 || !isWeighing {
+	loads := []Load{{Folder: b.at("tree")}}
+	if weights, isWeighing := scales.Of(loads); len(weights) != 0 || !isWeighing {
 		t.Fatalf("the first answer is %+v, %t", weights, isWeighing)
 	}
 	until.True(t, "the weight is known", func() bool {
-		weights, isWeighing := scales.Of(folders)
-		return weights[folders[0]].Bytes > 0 && !isWeighing
+		weights, isWeighing := scales.Of(loads)
+		return weights[loads[0].Folder].Bytes > 0 && !isWeighing
 	})
 	b.write("later/own", "something")
-	folders = append(folders, b.at("later"))
-	if weights, isWeighing := scales.Of(folders); len(weights) != 1 || isWeighing {
+	loads = append(loads, Load{Folder: b.at("later")})
+	if weights, isWeighing := scales.Of(loads); len(weights) != 1 || isWeighing {
 		t.Fatalf("a worktree that came later makes it %+v, %t", weights, isWeighing)
 	}
 	until.True(t, "the weight of the later one is known", func() bool {
-		weights, _ := scales.Of(folders)
-		return weights[folders[1]].Bytes > 0
+		weights, _ := scales.Of(loads)
+		return weights[loads[1].Folder].Bytes > 0
 	})
 	if weights, isWeighing := scales.Of(nil); len(weights) != 0 || isWeighing {
 		t.Fatalf("a folder that is gone is still %+v, %t", weights, isWeighing)

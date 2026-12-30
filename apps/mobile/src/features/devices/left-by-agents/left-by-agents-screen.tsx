@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentLeftoverList, Node } from '@tsynapse/api';
-import { EmptyState, Row, showMenu, Text } from '@tsynapse/ui';
+import { EmptyState, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
@@ -13,16 +13,15 @@ import { useSettings } from '@/features/settings/settings-queries';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
-import { useNow } from '@/time/use-now';
 
 import { ComputerName } from '../computer-name';
 
 import { cachesOf } from './build-cache-words';
 import { BuildCaches } from './build-caches';
 import { useLeftByAgents } from './left-by-agents-queries';
-import { detailOf, inOrder, nameOf, sizeText, summaryOf } from './left-by-agents-words';
+import { inOrder, summaryOf } from './left-by-agents-words';
+import { LeftRow } from './left-row';
 import { RemovedWorktrees } from './removed-worktrees';
-import { useLeftMenu } from './use-left-menu';
 
 const noAgents: Obstacle = {
   title: t`No agents work there`,
@@ -53,32 +52,10 @@ function AboutWorktrees({ node, list }: WorktreesProps) {
 }
 
 function Worktrees({ node, list }: WorktreesProps) {
-  const now = useNow();
-  const menuOf = useLeftMenu(node);
   if (list.items.length === 0) return null;
   return (
     <FirstRows items={inOrder(list)} few={fewWorktrees}>
-      {(left) => {
-        const actions = menuOf(left);
-        const name = nameOf(left);
-        return (
-          <Row
-            key={left.folder}
-            icon="folder"
-            title={name}
-            titleLines={2}
-            detail={detailOf(left, now)}
-            label={[name, sizeText(left), detailOf(left, now)].filter(Boolean).join(', ')}
-            trailing={
-              <Text fontSize="$2" color="$textMuted">
-                {sizeText(left)}
-              </Text>
-            }
-            actions={actions}
-            onPress={(event) => showMenu(name, actions, event)}
-          />
-        );
-      }}
+      {(left) => <LeftRow key={left.folder} node={node} left={left} />}
     </FirstRows>
   );
 }

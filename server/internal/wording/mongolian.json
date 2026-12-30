@@ -278,6 +278,8 @@
   "Could not unpack it": "Задалж чадсангүй",
   "Count the size of files": "Файлын хэмжээг тооцоолох",
   "Delete a session": "Session устгах",
+  "Delete a template for new sessions": "Шинэ session-ий загвар устгах",
+  "Delete build folders in a worktree": "Worktree доторх build-ийн фолдерыг устгах",
   "Delete files": "Файл устгах",
   "Delete what you do not need any more there, such as videos and downloads.": "Видео, татсан файл зэрэг хэрэггүй зүйлээ тэндээс устгаарай.",
   "Deleted": "Устгалаа",

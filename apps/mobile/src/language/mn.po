@@ -2245,6 +2245,18 @@ msgstr "процессорын {share}"
 msgid "{size} before this are not kept"
 msgstr "Үүнээс өмнөх {size} хадгалагдаагүй"
 
+#: apps/mobile/src/features/devices/left-by-agents/use-build-removal.ts
+msgid "{size} comes free: {names}. The files of the project stay. The next build there takes longer and may have to download again."
+msgstr "{size} зай гарна: {names}. Төслийн файлууд хэвээр үлдэнэ. Тэнд хийх дараагийн build удаан үргэлжилж, дахин татаж авах шаардлагатай болж магадгүй."
+
+#: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
+msgid "{size} in build folders"
+msgstr "build-ийн фолдерт {size}"
+
+#: apps/mobile/src/features/devices/left-by-agents/left-by-agents-queries.ts
+msgid "{size} is free again"
+msgstr "{size} зай гарлаа"
+
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
 msgid "{size} so far"
 msgstr "одоогоор {size}"
@@ -6510,6 +6522,10 @@ msgstr "Хуулж чадсангүй"
 msgid "Could not count the notifications"
 msgstr "Мэдэгдлүүдийг тоолж чадсангүй"
 
+#: apps/mobile/src/features/devices/left-by-agents/left-by-agents-queries.ts
+msgid "Could not delete the build folders of {name}"
+msgstr "{name}-ийн build фолдеруудыг устгаж чадсангүй"
+
 #: apps/mobile/src/features/page-view/page-file.web.ts
 msgid "Could not download the page"
 msgstr "Хуудсыг татаж чадсангүй"
@@ -7238,6 +7254,7 @@ msgstr "Үндсэн модель"
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx
 #: apps/mobile/src/features/clipboard/search-row.tsx
+#: apps/mobile/src/features/devices/left-by-agents/use-build-removal.ts
 #: apps/mobile/src/features/explorer/use-changes.ts
 #: apps/mobile/src/features/explorer/use-removal.ts
 #: apps/mobile/src/features/files/entry-actions.tsx
@@ -7290,6 +7307,10 @@ msgstr "Бүгдийг устгах"
 msgid "Delete all of it?"
 msgstr "Бүгдийг устгах уу?"
 
+#: apps/mobile/src/features/devices/left-by-agents/use-build-removal.ts
+msgid "Delete build folders"
+msgstr "Build-ийн фолдерыг устгах"
+
 #: apps/mobile/src/features/panel/use-panel-actions.ts
 msgid "Delete everything that is not pinned, on all your devices?"
 msgstr "Бэхэлснээс бусдыг бүх төхөөрөмжөөсөө устгах уу?"
@@ -7317,6 +7338,10 @@ msgstr "{phone} утасны файлуудыг устгах эсвэл дарж
 #: apps/mobile/src/features/settings/history-time.tsx
 msgid "Delete output older than {age}?"
 msgstr "{age} хугацаанаас хуучин гаралтыг устгах уу?"
+
+#: apps/mobile/src/features/devices/left-by-agents/use-build-removal.ts
+msgid "Delete the build folders of {name}?"
+msgstr "{name}-ийн build фолдеруудыг устгах уу?"
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Delete the chosen one"
@@ -19042,6 +19067,10 @@ msgstr "Хөтөч зургийг хадгалж чадахгүй байна."
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 msgid "The bubble was not removed"
 msgstr "Бөмбөлгийг хасаж чадсангүй"
+
+#: apps/mobile/src/features/devices/left-by-agents/left-by-agents-queries.ts
+msgid "The build folders of {name} are deleted."
+msgstr "{name}-ийн build фолдеруудыг устгалаа."
 
 #: apps/mobile/src/features/explorer/server-key.tsx
 #, fuzzy

@@ -16,7 +16,10 @@ import (
 
 const leftoversTimeout = 50 * time.Second
 
-var errCannotLookForLeftovers = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "look for worktrees"))
+var (
+	errCannotLookForLeftovers = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "look for worktrees"))
+	errCannotClearBuilds      = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "delete build folders"))
+)
 
 type AgentLeftoversInput struct {
 	NodeID string `query:"nodeId" required:"true" minLength:"1" maxLength:"64"`
@@ -35,6 +38,13 @@ type AgentLeftover struct {
 	IgnoredCount int64     `json:"ignoredCount" doc:"How many of them there are"`
 	Locked       bool      `json:"locked,omitempty" doc:"Somebody told Git to keep it"`
 	Unread       bool      `json:"unread,omitempty" doc:"It could not be read, so what it holds is not known"`
+
+	Builds []WorktreeBuild `json:"builds,omitempty" nullable:"false" doc:"Folders in it that Git ignores and that a tool makes again, the largest first. They can be deleted"`
+}
+
+type WorktreeBuild struct {
+	Folder    string `json:"folder" doc:"Below the folder of the worktree, such as apps/web/node_modules"`
+	SizeBytes int64  `json:"sizeBytes" minimum:"0" doc:"How much room comes free without it"`
 }
 
 type AgentLeftoverList struct {
@@ -111,6 +121,16 @@ func toLeftover(worktree nodelink.AgentLeftover) AgentLeftover {
 		Folder: worktree.Folder, Repository: worktree.Repository, Branch: worktree.Branch, ChangedAt: worktree.ChangedAt,
 		SizeBytes: counted(worktree.SizeBytes), Files: max(worktree.Files, 0), Commits: counted(worktree.Commits),
 		Ignored: namesOfIgnored(worktree.Ignored), IgnoredCount: max(worktree.IgnoredCount, 0),
-		Locked: worktree.Locked, Unread: worktree.Unread,
+		Locked: worktree.Locked, Unread: worktree.Unread, Builds: toWorktreeBuilds(worktree.Builds),
 	}
+}
+
+func toWorktreeBuilds(told []nodelink.AgentBuild) []WorktreeBuild {
+	var builds []WorktreeBuild
+	for _, build := range told[:min(len(told), nodelink.MostAgentBuilds)] {
+		if build.Folder != "" && len(build.Folder) <= folderLimit {
+			builds = append(builds, WorktreeBuild{Folder: build.Folder, SizeBytes: max(build.SizeBytes, 0)})
+		}
+	}
+	return builds
 }

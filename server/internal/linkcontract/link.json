@@ -622,6 +622,23 @@
         ],
         "type": "object"
       },
+      "AgentBuild": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
       "AgentBuildAsk": {
         "additionalProperties": true,
         "properties": {
@@ -640,6 +657,41 @@
           "sessionId",
           "run",
           "file"
+        ],
+        "type": "object"
+      },
+      "AgentBuildsCleared": {
+        "additionalProperties": true,
+        "properties": {
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
+      "AgentBuildsToClear": {
+        "additionalProperties": true,
+        "properties": {
+          "builds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "folder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "builds"
         ],
         "type": "object"
       },
@@ -2019,6 +2071,15 @@
         "properties": {
           "branch": {
             "type": "string"
+          },
+          "builds": {
+            "items": {
+              "$ref": "#/components/schemas/AgentBuild"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "changedAt": {
             "format": "date-time",
@@ -10708,6 +10769,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentForkChecked"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.clearBuilds": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentBuildsToClear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBuildsCleared"
                 }
               }
             },

@@ -48,16 +48,17 @@ func (e *Executor) listLeftovers(ctx context.Context, _ json.RawMessage, _ *node
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the worktrees of this computer could not be read")
 	}
-	folders := make([]string, 0, len(found.worktrees))
+	loads := make([]leftovers.Load, 0, len(found.worktrees))
 	for _, worktree := range found.worktrees {
-		folders = append(folders, worktree.Path)
+		loads = append(loads, leftovers.Load{Folder: worktree.Path, Builds: worktree.Builds})
 	}
-	weights, isWeighing := e.leftBehind.scales.Of(folders)
+	weights, isWeighing := e.leftBehind.scales.Of(loads)
 	answer := nodelink.AgentLeftovers{Complete: found.isComplete, Weighing: isWeighing, Worktrees: []nodelink.AgentLeftover{}}
 	for _, worktree := range found.worktrees {
 		told := toLeftover(worktree)
 		if weight, isWeighed := weights[worktree.Path]; isWeighed {
 			told.SizeBytes = &weight.Bytes
+			told.Builds = toBuilds(worktree.BuildsToClear(weight))
 			if weight.ChangedAt.After(told.ChangedAt) {
 				told.ChangedAt = weight.ChangedAt.UTC()
 			}
@@ -81,11 +82,11 @@ func (e *Executor) listLeftovers(ctx context.Context, _ json.RawMessage, _ *node
 
 func (e *Executor) weighCaches() []nodelink.BuildCache {
 	found := e.cachePlaces()
-	folders := make([]string, 0, len(found))
+	loads := make([]leftovers.Load, 0, len(found))
 	for _, cache := range found {
-		folders = append(folders, cache.Folder)
+		loads = append(loads, leftovers.Load{Folder: cache.Folder})
 	}
-	weights, _ := e.leftBehind.caches.Of(folders)
+	weights, _ := e.leftBehind.caches.Of(loads)
 	told := make([]nodelink.BuildCache, 0, len(found))
 	for _, cache := range found {
 		one := nodelink.BuildCache{Kind: cache.Kind, Folder: cache.Folder}
@@ -130,6 +131,14 @@ func toLeftover(worktree leftovers.Worktree) nodelink.AgentLeftover {
 	}
 	if worktree.HasMain {
 		told.Commits = &worktree.Unmerged
+	}
+	return told
+}
+
+func toBuilds(builds []leftovers.Build) []nodelink.AgentBuild {
+	var told []nodelink.AgentBuild
+	for _, build := range builds[:min(len(builds), nodelink.MostAgentBuilds)] {
+		told = append(told, nodelink.AgentBuild{Folder: build.Folder, SizeBytes: build.Bytes})
 	}
 	return told
 }

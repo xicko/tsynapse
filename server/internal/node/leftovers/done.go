@@ -63,7 +63,7 @@ func (w *Worktree) WhyItStays(ctx context.Context, program git.Program, now time
 			return one.reason, err
 		}
 	}
-	weight, err := weigh(ctx, w.Path)
+	weight, err := weigh(ctx, Load{Folder: w.Path})
 	w.Bytes = weight.Bytes
 	switch {
 	case err != nil:
@@ -73,8 +73,8 @@ func (w *Worktree) WhyItStays(ctx context.Context, program git.Program, now time
 	case !isQuiet(w.Checkout, now) || now.Sub(weight.ChangedAt) < quietFor:
 		return ChangedLately, nil
 	}
-	isInUse, err := processes.AnyInside(ctx, w.Path)
-	if err != nil || isInUse {
+	user, err := processes.Inside(ctx, w.Path)
+	if err != nil || user != "" {
 		return InUse, err
 	}
 	return SurelyDone, nil

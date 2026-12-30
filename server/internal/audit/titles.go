@@ -90,6 +90,7 @@ var titles = map[string]wording.Text{
 	"agent.todo.change":                  wording.Say("Change a to-do of a project"),
 	"agent.turn.take_back":               wording.Say("Take back a turn of an agent"),
 	"agent.without_checks":               wording.Say("Let an agent work without any question"),
+	"agent.builds.clear":                 wording.Say("Delete build folders in a worktree"),
 	"agent.worktree.bring_back":          wording.Say("Bring back a worktree"),
 	"agent.worktree.clear":               wording.Say("Remove a worktree that is done"),
 	"agent.worktree.remove":              wording.Say("Remove a worktree"),

@@ -51,9 +51,18 @@ export function whyItStays(left: AgentLeftover): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+export const buildBytes = ({ builds = [] }: AgentLeftover) =>
+  builds.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
+
 export function detailOf(left: AgentLeftover, now: number): string {
   const time = timeAgo(left.changedAt, now);
-  return [whyItStays(left), t`changed ${time}`].join(' · ');
+  const bytes = buildBytes(left);
+  const size = formatBytes(bytes);
+  return [
+    whyItStays(left),
+    ...(bytes > 0 ? [t`${size} in build folders`] : []),
+    t`changed ${time}`,
+  ].join(' · ');
 }
 
 export function summaryOf({ items, weighing }: AgentLeftoverList): string {

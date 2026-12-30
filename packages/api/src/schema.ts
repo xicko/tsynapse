@@ -606,6 +606,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-leftovers/clear-builds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Delete build folders in a worktree, which a tool makes again */
+    readonly post: operations['clear-agent-builds'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-limit-days': {
     readonly parameters: {
       readonly query?: never;
@@ -6276,6 +6293,8 @@ export interface components {
     readonly AgentLeftover: {
       /** @description Missing when it is on no branch */
       readonly branch?: string;
+      /** @description Folders in it that Git ignores and that a tool makes again, the largest first. They can be deleted */
+      readonly builds?: readonly components['schemas']['WorktreeBuild'][];
       /**
        * Format: date-time
        * @description When something in it changed last
@@ -8504,6 +8523,20 @@ export interface components {
       /** @enum {string} */
       readonly manager: 'homebrew' | 'app_store' | 'winget' | 'apt';
       readonly packages: readonly components['schemas']['Package'][];
+    };
+    readonly ClearBuildsInputBody: {
+      /** @description Which of its builds. All of them are deleted, or none when one is in use or not as it was */
+      readonly builds: readonly string[];
+      /** @description The folder of the worktree */
+      readonly folder: string;
+      readonly nodeId: string;
+    };
+    readonly ClearedBuilds: {
+      /**
+       * Format: int64
+       * @description How much room came free
+       */
+      readonly sizeBytes: number;
     };
     readonly Clip: {
       /** Format: date-time */
@@ -12713,6 +12746,15 @@ export interface components {
       /** @description Why, and which setting changes it */
       readonly reason: string;
     };
+    readonly WorktreeBuild: {
+      /** @description Below the folder of the worktree, such as apps/web/node_modules */
+      readonly folder: string;
+      /**
+       * Format: int64
+       * @description How much room comes free without it
+       */
+      readonly sizeBytes: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -12929,6 +12971,8 @@ export type ChooseAgentMcpServersInputBody =
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type ChosenList = components['schemas']['ChosenList'];
+export type ClearBuildsInputBody = components['schemas']['ClearBuildsInputBody'];
+export type ClearedBuilds = components['schemas']['ClearedBuilds'];
 export type Clip = components['schemas']['Clip'];
 export type ClipPicture = components['schemas']['ClipPicture'];
 export type CloneProjectsInputBody = components['schemas']['CloneProjectsInputBody'];
@@ -13268,6 +13312,7 @@ export type WakeReadiness = components['schemas']['WakeReadiness'];
 export type WantedClone = components['schemas']['WantedClone'];
 export type WithdrawnMessage = components['schemas']['WithdrawnMessage'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
+export type WorktreeBuild = components['schemas']['WorktreeBuild'];
 export type $defs = Record<string, never>;
 export interface operations {
   readonly 'check-adb-cables': {
@@ -14476,6 +14521,40 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'clear-agent-builds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ClearBuildsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ClearedBuilds'];
+        };
       };
       /** @description Error */
       readonly default: {

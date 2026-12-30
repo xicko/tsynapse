@@ -24,6 +24,7 @@ export const deviceKeys = {
   grownFolder: (deviceId: string) => ['devices', 'grown-folder', deviceId],
   leftByAgents: (deviceId: string) => ['devices', 'left-by-agents', deviceId],
   bringBack: (deviceId: string) => ['devices', 'bring-back', deviceId],
+  clearBuilds: (deviceId: string) => ['devices', 'clear-builds', deviceId],
   access: (deviceId: string) => ['devices', 'access', deviceId],
   appLock: (deviceId: string) => ['devices', 'app-lock', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],

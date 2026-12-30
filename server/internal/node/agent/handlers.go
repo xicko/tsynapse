@@ -97,6 +97,7 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentDone:           e.doneLeftovers,
 		nodelink.MethodAgentClear:          e.clearLeftover,
 		nodelink.MethodAgentBringBack:      e.bringBackLeftover,
+		nodelink.MethodAgentClearBuilds:    e.clearBuilds,
 
 		nodelink.MethodAgentCheckFork:   e.checkFork,
 		nodelink.MethodAgentStartForked: e.start,

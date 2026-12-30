@@ -19,14 +19,30 @@ import (
 const (
 	clearWorktreeAction     = "agent.worktree.clear"
 	bringBackWorktreeAction = "agent.worktree.bring_back"
+	clearBuildsAction       = "agent.builds.clear"
 
 	clearingInterval  = time.Hour
 	clearingEvery     = 24 * time.Hour
 	clearingPatience  = 5 * time.Minute
 	bringBackPatience = 50 * time.Second
+	buildsPatience    = 4*time.Minute + 30*time.Second
 	mostCleared       = 200
 	mostConversations = 5000
 )
+
+var errBuildsPrivate = huma.Error403Forbidden("the files on a computer belong to a person, and this device has no owner")
+
+type ClearBuildsInput struct {
+	Body struct {
+		NodeID string   `json:"nodeId" minLength:"1" maxLength:"64"`
+		Folder string   `json:"folder" minLength:"1" maxLength:"1000" doc:"The folder of the worktree"`
+		Builds []string `json:"builds" minItems:"1" maxItems:"50" nullable:"false" doc:"Which of its builds. All of them are deleted, or none when one is in use or not as it was"`
+	}
+}
+
+type ClearedBuilds struct {
+	SizeBytes int64 `json:"sizeBytes" doc:"How much room came free"`
+}
 
 type RemovedWorktree struct {
 	Folder     string    `json:"folder"`
@@ -45,6 +61,7 @@ type BringBackInput struct {
 
 func (s *Service) registerClearing(api huma.API) {
 	huma.Register(api, core.Operation("bring-back-agent-worktree", http.MethodPost, "/agent-leftovers/bring-back", tag, "Make a worktree again that was removed because it was done", http.StatusNoContent), s.bringBack)
+	huma.Register(api, core.Operation("clear-agent-builds", http.MethodPost, "/agent-leftovers/clear-builds", tag, "Delete build folders in a worktree, which a tool makes again", http.StatusOK), s.clearBuilds)
 }
 
 func (s *Service) keepCleared(ctx context.Context) {
@@ -170,6 +187,39 @@ func (s *Service) bringBack(ctx context.Context, input *BringBackInput) (*struct
 	}
 	s.record(ctx, bringBackWorktreeAction, nodeID, core.Succeeded)
 	return nil, s.noteWorktrees(ctx, nodeID, folder, false)
+}
+
+func (s *Service) clearBuilds(ctx context.Context, input *ClearBuildsInput) (*PrivateOutput[ClearedBuilds], error) {
+	caller, err := callerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if caller.Login == "" {
+		return nil, errBuildsPrivate
+	}
+	nodeID := input.Body.NodeID
+	var cleared nodelink.AgentBuildsCleared
+	err = s.call(context.WithoutCancel(ctx), buildsPatience, nodeID, nodelink.MethodAgentClearBuilds, nodelink.AgentBuildsToClear{Folder: input.Body.Folder, Builds: input.Body.Builds}, &cleared)
+	outcome := core.Succeeded
+	if err != nil {
+		outcome = core.Failed
+	}
+	s.record(ctx, clearBuildsAction, nodeID, outcome)
+	if err != nil {
+		return nil, notCleared(err)
+	}
+	return &PrivateOutput[ClearedBuilds]{CacheControl: privateAnswer, Body: ClearedBuilds{SizeBytes: max(cleared.SizeBytes, 0)}}, nil
+}
+
+func notCleared(err error) error {
+	var refused *nodelink.Error
+	switch {
+	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
+		return errCannotClearBuilds
+	case nodelink.HasCode(err, nodelink.CodeInvalid) && errors.As(err, &refused):
+		return huma.Error409Conflict(refused.Message)
+	}
+	return core.NodeError(err)
 }
 
 func toRemovedWorktrees(told []nodelink.AgentRemovedLeftover) []RemovedWorktree {

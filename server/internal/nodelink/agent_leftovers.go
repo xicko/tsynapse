@@ -3,13 +3,17 @@ package nodelink
 import "time"
 
 const (
-	MethodAgentLeftovers = "agent.leftovers"
-	MethodAgentDone      = "agent.doneLeftovers"
-	MethodAgentClear     = "agent.clearLeftover"
-	MethodAgentBringBack = "agent.bringBackLeftover"
+	MethodAgentLeftovers   = "agent.leftovers"
+	MethodAgentDone        = "agent.doneLeftovers"
+	MethodAgentClear       = "agent.clearLeftover"
+	MethodAgentBringBack   = "agent.bringBackLeftover"
+	MethodAgentClearBuilds = "agent.clearBuilds"
 )
 
-const MostAgentLeftovers = 200
+const (
+	MostAgentLeftovers = 200
+	MostAgentBuilds    = 50
+)
 
 type AgentLeftovers struct {
 	Complete  bool            `json:"complete"`
@@ -49,6 +53,22 @@ type AgentLeftover struct {
 	IgnoredCount int64     `json:"ignoredCount,omitempty"`
 	Locked       bool      `json:"locked,omitempty"`
 	Unread       bool      `json:"unread,omitempty"`
+
+	Builds []AgentBuild `json:"builds,omitempty"`
+}
+
+type AgentBuild struct {
+	Folder    string `json:"folder"`
+	SizeBytes int64  `json:"sizeBytes"`
+}
+
+type AgentBuildsToClear struct {
+	Folder string   `json:"folder"`
+	Builds []string `json:"builds"`
+}
+
+type AgentBuildsCleared struct {
+	SizeBytes int64 `json:"sizeBytes"`
 }
 
 type AgentRemovedLeftover struct {

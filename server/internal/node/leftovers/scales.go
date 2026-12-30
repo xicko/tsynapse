@@ -27,19 +27,21 @@ type Scales struct {
 	isClosed   bool
 }
 
-func (s *Scales) Of(folders []string) (weights map[string]Weight, isWeighing bool) {
+func (s *Scales) Of(loads []Load) (weights map[string]Weight, isWeighing bool) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	maps.DeleteFunc(s.known, func(folder string, _ weighed) bool { return !slices.Contains(folders, folder) })
+	maps.DeleteFunc(s.known, func(folder string, _ weighed) bool {
+		return !slices.ContainsFunc(loads, func(load Load) bool { return load.Folder == folder })
+	})
 	weights = map[string]Weight{}
-	var wanted []string
-	for _, folder := range folders {
-		known, isKnown := s.known[folder]
+	var wanted []Load
+	for _, load := range loads {
+		known, isKnown := s.known[load.Folder]
 		if isKnown {
-			weights[folder] = known.Weight
+			weights[load.Folder] = known.Weight
 		}
 		if !isKnown || clock.Since(known.at) > weighAgainAfter {
-			wanted = append(wanted, folder)
+			wanted = append(wanted, load)
 		}
 	}
 	if len(wanted) > 0 && !s.isAtWork && !s.isClosed {
@@ -50,19 +52,19 @@ func (s *Scales) Of(folders []string) (weights map[string]Weight, isWeighing boo
 	return weights, s.isAtWork && !s.isMeasured
 }
 
-func (s *Scales) weigh(ctx context.Context, folders []string) {
+func (s *Scales) weigh(ctx context.Context, loads []Load) {
 	defer func() {
 		s.mutex.Lock()
 		defer s.mutex.Unlock()
 		s.stop()
 		s.isAtWork = false
 	}()
-	for _, folder := range folders {
-		weight, err := weigh(ctx, folder)
+	for _, load := range loads {
+		weight, err := weigh(ctx, load)
 		if err != nil {
 			return
 		}
-		s.keep(folder, weight)
+		s.keep(load.Folder, weight)
 	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -76,6 +78,12 @@ func (s *Scales) keep(folder string, weight Weight) {
 		s.known = map[string]weighed{}
 	}
 	s.known[folder] = weighed{Weight: weight, at: time.Now()}
+}
+
+func (s *Scales) Forget(folder string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	delete(s.known, folder)
 }
 
 func (s *Scales) Close() {
