@@ -10,14 +10,26 @@ import (
 	"github.com/google/uuid"
 )
 
-type NotificationRule struct {
+type EveryNotificationRule struct {
 	ID           uuid.UUID
 	Kind         string
 	Pattern      string
-	DeviceID     *string
-	CreatedAt    time.Time
 	ChannelID    string
 	ChannelName  string
+	DeviceID     *string
+	CreatedAt    time.Time
+	OnlyCollects bool
+	WithText     string
+}
+
+type NotificationLimitedRule struct {
+	ID           uuid.UUID
+	Kind         string
+	Pattern      string
+	ChannelID    string
+	ChannelName  string
+	DeviceID     *string
+	CreatedAt    time.Time
 	OnlyCollects bool
 	WithText     string
 }

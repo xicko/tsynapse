@@ -137,19 +137,50 @@ func TestTheWayBackNeverWidensARule(t *testing.T) {
 	blockChannel(t, api, map[string]any{"channelId": "warnings", "withText": "Sampletown"})
 	kept := map[string]any{"platform": "android", "appId": "com.example.weather", "channelId": "daily", "withText": "Hilltown"}
 	coretest.WantStatus(t, api.Put("/unopened-notification-kinds/kept", kept).Code, http.StatusNoContent)
+	limitedDown, limitedUp := migrationOf(t, "20261230000005_notifications_limited_rules.sql")
+	withTextDown, withTextUp := migrationOf(t, "20261229000013_notifications_with_text.sql")
+	for _, statements := range []string{limitedDown, withTextDown, withTextUp, limitedUp} {
+		h.apply(t, statements)
+	}
+	const left = "SELECT concat_ws(' ', (SELECT string_agg(channel_id, ',') FROM every_notification_rule), (SELECT count(*) FROM notification_kept_kinds))"
+	if got := h.single(t, left); got != "daily 0" {
+		t.Fatalf("the way back keeps %q", got)
+	}
+}
+
+func migrationOf(t *testing.T, name string) (down, up string) {
+	t.Helper()
 	migrations, err := database.Migrations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := fs.ReadFile(migrations, "20261229000013_notifications_with_text.sql")
+	content, err := fs.ReadFile(migrations, name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	up, down, _ := strings.Cut(string(content), "-- +goose Down")
+	up, down, _ = strings.Cut(string(content), "-- +goose Down")
+	return down, up
+}
+
+func TestAnOlderHubReadsNoLimitedRuleAsAFullOne(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	blockChannel(t, api, nil)
+	blockChannel(t, api, map[string]any{"withText": "Sampletown"})
+	blockChannel(t, api, map[string]any{"channelId": "warnings", "onlyCollects": true})
+	const readByOlder = "SELECT string_agg(channel_id, ',') FROM notification_rules"
+	if got := h.single(t, readByOlder); got != "daily" {
+		t.Fatalf("an older hub blocks %q", got)
+	}
+	down, up := migrationOf(t, "20261230000005_notifications_limited_rules.sql")
 	h.apply(t, down)
 	h.apply(t, up)
-	const left = "SELECT concat_ws(' ', (SELECT string_agg(channel_id, ',') FROM notification_rules), (SELECT count(*) FROM notification_kept_kinds))"
-	if got := h.single(t, left); got != "daily 0" {
-		t.Fatalf("the way back keeps %q", got)
+	if got := h.single(t, readByOlder); got != "daily" {
+		t.Fatalf("an older hub blocks %q after the migration", got)
+	}
+	const limits = "SELECT string_agg(concat_ws(' ', channel_id, only_collects, with_text), ', ' ORDER BY id) FROM every_notification_rule"
+	if got, want := h.single(t, limits), "daily f , daily f Sampletown, warnings t "; got != want {
+		t.Fatalf("the rules are %q, want %q", got, want)
 	}
 }

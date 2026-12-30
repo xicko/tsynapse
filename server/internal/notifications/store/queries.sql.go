@@ -66,18 +66,83 @@ func (q *Queries) CountSummaries(ctx context.Context, since time.Time) (int64, e
 	return count, err
 }
 
-const createNotificationRule = `-- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects, with_text)
-VALUES (
-    $1, $2, $3, $4, $5, $6,
-    $7
+const createFullRule = `-- name: CreateFullRule :one
+WITH gone AS (
+    DELETE FROM notification_limited_rules
+    WHERE kind = $1 AND lower(pattern) = lower($2) AND channel_id = $3 AND with_text = ''
+        AND device_id IS NOT DISTINCT FROM $5
+    RETURNING id, created_at
 )
-ON CONFLICT (kind, lower(pattern), channel_id, lower(with_text), device_id) DO UPDATE SET only_collects = excluded.only_collects
-WHERE notification_rules.only_collects <> excluded.only_collects
-RETURNING id, kind, pattern, device_id, created_at, channel_id, channel_name, only_collects, with_text
+INSERT INTO notification_rules (id, kind, pattern, channel_id, channel_name, device_id, created_at)
+VALUES (
+    coalesce((SELECT id FROM gone), uuidv7()), $1, $2, $3, $4,
+    $5, coalesce((SELECT created_at FROM gone), now())
+)
+ON CONFLICT DO NOTHING
+RETURNING id, kind, pattern, channel_id, channel_name, device_id, created_at, false AS only_collects, ''::text AS with_text
 `
 
-type CreateNotificationRuleParams struct {
+type CreateFullRuleParams struct {
+	Kind        string
+	Pattern     string
+	ChannelID   string
+	ChannelName string
+	DeviceID    *string
+}
+
+type CreateFullRuleRow struct {
+	ID           uuid.UUID
+	Kind         string
+	Pattern      string
+	ChannelID    string
+	ChannelName  string
+	DeviceID     *string
+	CreatedAt    time.Time
+	OnlyCollects bool
+	WithText     string
+}
+
+func (q *Queries) CreateFullRule(ctx context.Context, arg CreateFullRuleParams) (CreateFullRuleRow, error) {
+	row := q.db.QueryRow(ctx, createFullRule,
+		arg.Kind,
+		arg.Pattern,
+		arg.ChannelID,
+		arg.ChannelName,
+		arg.DeviceID,
+	)
+	var i CreateFullRuleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Pattern,
+		&i.ChannelID,
+		&i.ChannelName,
+		&i.DeviceID,
+		&i.CreatedAt,
+		&i.OnlyCollects,
+		&i.WithText,
+	)
+	return i, err
+}
+
+const createLimitedRule = `-- name: CreateLimitedRule :one
+WITH gone AS (
+    DELETE FROM notification_rules
+    WHERE kind = $1 AND lower(pattern) = lower($2) AND channel_id = $3 AND $7::text = ''
+        AND device_id IS NOT DISTINCT FROM $5
+    RETURNING id, created_at
+)
+INSERT INTO notification_limited_rules (id, kind, pattern, channel_id, channel_name, device_id, created_at, only_collects, with_text)
+VALUES (
+    coalesce((SELECT id FROM gone), uuidv7()), $1, $2, $3, $4,
+    $5, coalesce((SELECT created_at FROM gone), now()), $6, $7
+)
+ON CONFLICT (kind, lower(pattern), channel_id, lower(with_text), device_id) DO UPDATE SET only_collects = excluded.only_collects
+WHERE notification_limited_rules.only_collects <> excluded.only_collects
+RETURNING id, kind, pattern, channel_id, channel_name, device_id, created_at, only_collects, with_text
+`
+
+type CreateLimitedRuleParams struct {
 	Kind         string
 	Pattern      string
 	ChannelID    string
@@ -87,8 +152,8 @@ type CreateNotificationRuleParams struct {
 	WithText     string
 }
 
-func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotificationRuleParams) (NotificationRule, error) {
-	row := q.db.QueryRow(ctx, createNotificationRule,
+func (q *Queries) CreateLimitedRule(ctx context.Context, arg CreateLimitedRuleParams) (NotificationLimitedRule, error) {
+	row := q.db.QueryRow(ctx, createLimitedRule,
 		arg.Kind,
 		arg.Pattern,
 		arg.ChannelID,
@@ -97,31 +162,35 @@ func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotifica
 		arg.OnlyCollects,
 		arg.WithText,
 	)
-	var i NotificationRule
+	var i NotificationLimitedRule
 	err := row.Scan(
 		&i.ID,
 		&i.Kind,
 		&i.Pattern,
-		&i.DeviceID,
-		&i.CreatedAt,
 		&i.ChannelID,
 		&i.ChannelName,
+		&i.DeviceID,
+		&i.CreatedAt,
 		&i.OnlyCollects,
 		&i.WithText,
 	)
 	return i, err
 }
 
-const deleteNotificationRule = `-- name: DeleteNotificationRule :execrows
-DELETE FROM notification_rules WHERE id = $1
+const deleteNotificationRule = `-- name: DeleteNotificationRule :one
+WITH limited AS (
+    DELETE FROM notification_limited_rules WHERE notification_limited_rules.id = $1 RETURNING 1
+), whole AS (
+    DELETE FROM notification_rules WHERE notification_rules.id = $1 RETURNING 1
+)
+SELECT (SELECT count(*) FROM limited) + (SELECT count(*) FROM whole) AS deleted
 `
 
-func (q *Queries) DeleteNotificationRule(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteNotificationRule, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) DeleteNotificationRule(ctx context.Context, id uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, deleteNotificationRule, id)
+	var deleted int32
+	err := row.Scan(&deleted)
+	return deleted, err
 }
 
 const deleteNotifications = `-- name: DeleteNotifications :many
@@ -561,7 +630,7 @@ func (q *Queries) KeepKind(ctx context.Context, arg KeepKindParams) error {
 }
 
 const listAllRules = `-- name: ListAllRules :many
-SELECT kind, pattern, channel_id, only_collects, with_text FROM notification_rules
+SELECT kind, pattern, channel_id, only_collects, with_text FROM every_notification_rule
 `
 
 type ListAllRulesRow struct {
@@ -815,7 +884,7 @@ func (q *Queries) ListMessagesOfKind(ctx context.Context, arg ListMessagesOfKind
 }
 
 const listNotificationRules = `-- name: ListNotificationRules :many
-SELECT id, kind, pattern, device_id, created_at, channel_id, channel_name, only_collects, with_text FROM notification_rules
+SELECT id, kind, pattern, channel_id, channel_name, device_id, created_at, only_collects, with_text FROM every_notification_rule
 WHERE id < $1
 ORDER BY id DESC
 LIMIT $2::bigint
@@ -826,23 +895,23 @@ type ListNotificationRulesParams struct {
 	RowLimit int64
 }
 
-func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificationRulesParams) ([]NotificationRule, error) {
+func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificationRulesParams) ([]EveryNotificationRule, error) {
 	rows, err := q.db.Query(ctx, listNotificationRules, arg.Before, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []NotificationRule{}
+	items := []EveryNotificationRule{}
 	for rows.Next() {
-		var i NotificationRule
+		var i EveryNotificationRule
 		if err := rows.Scan(
 			&i.ID,
 			&i.Kind,
 			&i.Pattern,
-			&i.DeviceID,
-			&i.CreatedAt,
 			&i.ChannelID,
 			&i.ChannelName,
+			&i.DeviceID,
+			&i.CreatedAt,
 			&i.OnlyCollects,
 			&i.WithText,
 		); err != nil {
@@ -1231,7 +1300,7 @@ func (q *Queries) ListRecentSightings(ctx context.Context, arg ListRecentSightin
 }
 
 const listRulesForDevice = `-- name: ListRulesForDevice :many
-SELECT kind, pattern, channel_id, only_collects, with_text FROM notification_rules
+SELECT kind, pattern, channel_id, only_collects, with_text FROM every_notification_rule
 WHERE device_id IS NULL OR device_id = $1::text
 `
 

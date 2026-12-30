@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"io/fs"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -89,8 +90,9 @@ func TestStoredNotificationsSurviveTheMoveToSources(t *testing.T) {
 		t.Fatal(err)
 	}
 	var laterUp, laterDown string
+	touched := regexp.MustCompile(`ALTER TABLE notification(s|_sources)|CREATE VIEW every_notification_rule`)
 	for _, name := range names {
-		if forward, back := read(name); name > moved && (strings.Contains(forward, "ALTER TABLE notifications") || strings.Contains(forward, "ALTER TABLE notification_sources")) {
+		if forward, back := read(name); name > moved && touched.MatchString(forward) {
 			laterUp, laterDown = laterUp+forward, back+laterDown
 		}
 	}

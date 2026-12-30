@@ -112,6 +112,7 @@ func (p hubPlace) fill(t *testing.T) {
 			(7, 'Ünïcode ☕ 日本', E'two\nlines\r\n\\.\n', now())`,
 		`INSERT INTO recent_notifications (fingerprint, stored_at, posted_at) VALUES ('\x00ff0a5c', now(), now())`,
 		"INSERT INTO notification_rules (kind, pattern) VALUES ('text', 'a%b')",
+		"INSERT INTO notification_limited_rules (kind, pattern, only_collects, with_text) VALUES ('app', 'com.example.chat', false, 'offer')",
 		`INSERT INTO agent_sessions (id, node_id, provider, directory, title, prompt, approval_policy, state, created_by) VALUES
 			('0197c0de-0000-7000-8000-0000000000aa', 'nDESK2CNTRL', 'claude', '/srv/code', 'A title', 'A prompt', 'ask', 'idle', 'me@example.com')`,
 		`INSERT INTO agent_events (session_id, sequence, kind, body, at)

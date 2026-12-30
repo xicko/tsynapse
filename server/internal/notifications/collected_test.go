@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
@@ -36,5 +37,10 @@ func TestARuleCanCollectWithoutAPush(t *testing.T) {
 	if h.count(t) != 2 {
 		t.Fatalf("kept %d, want 2", h.count(t))
 	}
-	coretest.WantStatus(t, api.Delete("/notification-rules/"+blocked.ID).Code, http.StatusNoContent)
+	again, _ := blockChannel(t, api, map[string]any{"onlyCollects": true})
+	if rules := coretest.Decode[core.Page[NotificationRule]](t, api.Get("/notification-rules").Body.Bytes()).Items; len(rules) != 1 || rules[0] != again || again.ID != first.ID {
+		t.Fatalf("the rule %+v became %+v", blocked, rules)
+	}
+	coretest.WantStatus(t, api.Delete("/notification-rules/"+again.ID).Code, http.StatusNoContent)
+	coretest.WantStatus(t, api.Delete("/notification-rules/"+again.ID).Code, http.StatusNotFound)
 }

@@ -19,6 +19,7 @@ The hub, the nodes, the phones and the desktop apps never all run the same versi
 | **The node link** | The new field has `omitempty`, because the other side may not support it. Both sides ignore unknown fields |
 | **The node link, when ignoring the field would be unsafe** | Add a separate method, such as `agent.startPlanned`. An older node answers `unknown_method` instead of running without the restriction |
 | **The database** | Add tables and columns. A migration that is not compatible with the previous version declares it with `INSERT INTO breaking_migrations (version) VALUES (<its own number>);`. A test detects the common cases. Never change or rename a released migration, because restoring a backup of that version needs it |
+| **The database, when an older hub would read too much into a row** | Put such rows into a table of their own, such as `notification_limited_rules`, and read both through a view. An older hub does not see a new column, so it would take a rule with a limit for one without |
 
 ## Removing
 
@@ -33,7 +34,7 @@ Single fields have no such mark. Remove a field 90 days after the release in whi
 `pnpm check:last-release` builds and runs `tsyn` of the last release. It takes about a minute and needs `pnpm server:db`. Run it before each release, after `pnpm verify --all`. It checks that
 
 - the old node connects to the new hub and answers a request, and the new node does the same with the old hub,
-- the old hub either refuses the migrated database, or answers every parameterless `GET` request of its own API without an error.
+- the old hub either refuses the migrated database, or answers every parameterless `GET` request of its own API without an error, and does not block an app of which this version blocks only some messages.
 
 This detects a column that was dropped without the declaration above. The database is nearly empty, and the check does not test writes of the old version.
 

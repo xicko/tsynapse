@@ -420,30 +420,56 @@ WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE notifications.source_id = no
 DELETE FROM recent_notifications WHERE stored_at <= sqlc.arg('stored_before');
 
 -- name: ListNotificationRules :many
-SELECT * FROM notification_rules
+SELECT * FROM every_notification_rule
 WHERE id < sqlc.arg('before')
 ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListRulesForDevice :many
-SELECT kind, pattern, channel_id, only_collects, with_text FROM notification_rules
+SELECT kind, pattern, channel_id, only_collects, with_text FROM every_notification_rule
 WHERE device_id IS NULL OR device_id = sqlc.arg('device_id')::text;
 
 -- name: ListAllRules :many
-SELECT kind, pattern, channel_id, only_collects, with_text FROM notification_rules;
+SELECT kind, pattern, channel_id, only_collects, with_text FROM every_notification_rule;
 
--- name: CreateNotificationRule :one
-INSERT INTO notification_rules (kind, pattern, channel_id, channel_name, device_id, only_collects, with_text)
+-- name: CreateFullRule :one
+WITH gone AS (
+    DELETE FROM notification_limited_rules
+    WHERE kind = sqlc.arg('kind') AND lower(pattern) = lower(sqlc.arg('pattern')) AND channel_id = sqlc.arg('channel_id') AND with_text = ''
+        AND device_id IS NOT DISTINCT FROM sqlc.narg('device_id')
+    RETURNING id, created_at
+)
+INSERT INTO notification_rules (id, kind, pattern, channel_id, channel_name, device_id, created_at)
 VALUES (
-    sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'), sqlc.narg('device_id'), sqlc.arg('only_collects'),
-    sqlc.arg('with_text')
+    coalesce((SELECT id FROM gone), uuidv7()), sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'),
+    sqlc.narg('device_id'), coalesce((SELECT created_at FROM gone), now())
+)
+ON CONFLICT DO NOTHING
+RETURNING id, kind, pattern, channel_id, channel_name, device_id, created_at, false AS only_collects, ''::text AS with_text;
+
+-- name: CreateLimitedRule :one
+WITH gone AS (
+    DELETE FROM notification_rules
+    WHERE kind = sqlc.arg('kind') AND lower(pattern) = lower(sqlc.arg('pattern')) AND channel_id = sqlc.arg('channel_id') AND sqlc.arg('with_text')::text = ''
+        AND device_id IS NOT DISTINCT FROM sqlc.narg('device_id')
+    RETURNING id, created_at
+)
+INSERT INTO notification_limited_rules (id, kind, pattern, channel_id, channel_name, device_id, created_at, only_collects, with_text)
+VALUES (
+    coalesce((SELECT id FROM gone), uuidv7()), sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.arg('channel_id'), sqlc.arg('channel_name'),
+    sqlc.narg('device_id'), coalesce((SELECT created_at FROM gone), now()), sqlc.arg('only_collects'), sqlc.arg('with_text')
 )
 ON CONFLICT (kind, lower(pattern), channel_id, lower(with_text), device_id) DO UPDATE SET only_collects = excluded.only_collects
-WHERE notification_rules.only_collects <> excluded.only_collects
-RETURNING *;
+WHERE notification_limited_rules.only_collects <> excluded.only_collects
+RETURNING id, kind, pattern, channel_id, channel_name, device_id, created_at, only_collects, with_text;
 
--- name: DeleteNotificationRule :execrows
-DELETE FROM notification_rules WHERE id = $1;
+-- name: DeleteNotificationRule :one
+WITH limited AS (
+    DELETE FROM notification_limited_rules WHERE notification_limited_rules.id = sqlc.arg('id') RETURNING 1
+), whole AS (
+    DELETE FROM notification_rules WHERE notification_rules.id = sqlc.arg('id') RETURNING 1
+)
+SELECT (SELECT count(*) FROM limited) + (SELECT count(*) FROM whole) AS deleted;
 
 -- name: FindAppsByName :many
 SELECT app_id FROM app_icons

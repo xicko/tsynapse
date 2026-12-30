@@ -1,17 +1,14 @@
 package notifications
 
 import (
-	"io/fs"
 	"maps"
 	"net/http"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
-	"github.com/xicko/tsynapse/server/internal/database"
 )
 
 func forecast(sequence int, changes map[string]any) map[string]any {
@@ -104,21 +101,16 @@ func TestTheWayBackFromChannelsKeepsEveryNotification(t *testing.T) {
 	))
 	blockChannel(t, api, nil)
 	block(t, api, "text", "sale", "")
-	migrations, err := database.Migrations()
-	if err != nil {
-		t.Fatal(err)
-	}
-	content, err := fs.ReadFile(migrations, "20261229000004_notifications_channels.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	up, down, _ := strings.Cut(string(content), "-- +goose Down")
+	limitedDown, limitedUp := migrationOf(t, "20261230000005_notifications_limited_rules.sql")
+	down, up := migrationOf(t, "20261229000004_notifications_channels.sql")
+	h.apply(t, limitedDown)
 	h.apply(t, down)
 	const kept = "SELECT concat_ws(' ', (SELECT count(*) FROM notifications JOIN notification_sources AS source ON source.id = source_id), (SELECT count(*) FROM notification_sources), (SELECT string_agg(kind, ',') FROM notification_rules))"
 	if got := h.single(t, kept); got != "3 1 text" {
 		t.Fatalf("the way back keeps %q", got)
 	}
 	h.apply(t, up)
+	h.apply(t, limitedUp)
 	if got := bodies(list(t, api, nil)); got != "three,two,one" {
 		t.Fatalf("listed %q", got)
 	}

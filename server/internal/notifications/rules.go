@@ -87,8 +87,8 @@ func (s *Service) listRules(ctx context.Context, input *core.PageInput) (*core.O
 	if err != nil {
 		return nil, err
 	}
-	named := func(row store.NotificationRule) NotificationRule { return toRule(row, names) }
-	page := core.NewPage(rows, input.Limit, named, func(row store.NotificationRule) uuid.UUID { return row.ID })
+	named := func(row store.EveryNotificationRule) NotificationRule { return toRule(row, names) }
+	page := core.NewPage(rows, input.Limit, named, func(row store.EveryNotificationRule) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[NotificationRule]]{Body: page}, nil
 }
 
@@ -112,7 +112,7 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 	if err != nil {
 		return nil, err
 	}
-	row, err := s.queries.CreateNotificationRule(ctx, store.CreateNotificationRuleParams{
+	row, err := s.keepRule(ctx, store.CreateLimitedRuleParams{
 		Kind:         input.Body.Kind,
 		Pattern:      pattern,
 		ChannelID:    channelID,
@@ -135,6 +135,17 @@ func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleI
 		Location: httpx.BasePath + "/notification-rules/" + row.ID.String(),
 		Body:     toRule(row, names),
 	}, nil
+}
+
+func (s *Service) keepRule(ctx context.Context, wanted store.CreateLimitedRuleParams) (store.EveryNotificationRule, error) {
+	if wanted.OnlyCollects || wanted.WithText != "" {
+		row, err := s.queries.CreateLimitedRule(ctx, wanted)
+		return store.EveryNotificationRule(row), err
+	}
+	row, err := s.queries.CreateFullRule(ctx, store.CreateFullRuleParams{
+		Kind: wanted.Kind, Pattern: wanted.Pattern, ChannelID: wanted.ChannelID, ChannelName: wanted.ChannelName, DeviceID: wanted.DeviceID,
+	})
+	return store.EveryNotificationRule(row), err
 }
 
 func (s *Service) ruleDevice(ctx context.Context, deviceID string) (*string, error) {
@@ -167,7 +178,7 @@ func (s *Service) deleteRule(ctx context.Context, input *RulePathInput) (*core.E
 	return nil, nil
 }
 
-func (s *Service) appsOfRules(ctx context.Context, rules ...store.NotificationRule) (map[string]string, error) {
+func (s *Service) appsOfRules(ctx context.Context, rules ...store.EveryNotificationRule) (map[string]string, error) {
 	var appIDs []string
 	for _, rule := range rules {
 		if rule.Kind != textRule {
@@ -180,7 +191,7 @@ func (s *Service) appsOfRules(ctx context.Context, rules ...store.NotificationRu
 	return s.NamesOf(ctx, appIDs)
 }
 
-func toRule(row store.NotificationRule, names map[string]string) NotificationRule {
+func toRule(row store.EveryNotificationRule, names map[string]string) NotificationRule {
 	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, ChannelID: row.ChannelID, ChannelName: row.ChannelName, WithText: row.WithText, OnlyCollects: row.OnlyCollects, CreatedAt: row.CreatedAt}
 	if row.Kind != textRule {
 		rule.AppName = names[row.Pattern]

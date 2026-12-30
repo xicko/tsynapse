@@ -26,6 +26,7 @@ const (
 	lastReleaseSetting = "TSYN_TEST_LAST_RELEASE"
 	notesPath          = "/notes"
 	foldersPath        = "/terminal-folders"
+	rulesPath          = "/notification-rules"
 )
 
 type contract struct {
@@ -34,6 +35,11 @@ type contract struct {
 			Parameters []parameter `json:"parameters"`
 		} `json:"get"`
 	} `json:"paths"`
+	Components struct {
+		Schemas map[string]struct {
+			Properties map[string]json.RawMessage `json:"properties"`
+		} `json:"schemas"`
+	} `json:"components"`
 }
 
 type parameter struct {
@@ -57,6 +63,8 @@ func TestTheLastReleaseWorksWithThisOne(t *testing.T) {
 
 	stop := startHubProgram(t, settings)
 	call(t, http.MethodPost, "http://"+settings.Listen+"/api/v1"+notesPath, `{"body":"written with this version"}`, nil)
+	call(t, http.MethodPost, "http://"+settings.Listen+"/api/v1"+rulesPath, `{"kind":"app","pattern":"com.example.whole"}`, nil)
+	call(t, http.MethodPost, "http://"+settings.Listen+"/api/v1"+rulesPath, `{"kind":"app","pattern":"com.example.limited","withText":"offer"}`, nil)
 	t.Run("its node with this hub", func(t *testing.T) { askThroughNode(t, settings, last, known) })
 	stop()
 
@@ -125,6 +133,12 @@ func askEverything(t *testing.T, settings config.Hub, known contract, log string
 		if path == notesPath && !strings.Contains(string(body), "written with this version") {
 			t.Errorf("the last release does not show the note: %s", body)
 		}
+		if path == rulesPath && !strings.Contains(string(body), "com.example.whole") {
+			t.Errorf("the last release forgot a rule: %s", body)
+		}
+		if path == rulesPath && !known.has("NotificationRule", "withText") && strings.Contains(string(body), "com.example.limited") {
+			t.Errorf("the last release blocks an app of which only messages with one word are blocked: %s", body)
+		}
 	}
 	if t.Failed() {
 		t.Log(contentOf(t, log))
@@ -142,6 +156,11 @@ func knownTo(t *testing.T, executable string) contract {
 		t.Fatal(err)
 	}
 	return known
+}
+
+func (c contract) has(schema, property string) bool {
+	_, isKnown := c.Components.Schemas[schema].Properties[property]
+	return isKnown
 }
 
 func (c contract) questions() []string {
