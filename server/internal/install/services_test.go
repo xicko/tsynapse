@@ -152,6 +152,12 @@ func TestALoginWithoutServicesOfItsOwnGetsThem(t *testing.T) {
 			}
 			if test.fails {
 				wantText(t, err.Error(), byAdministrator)
+				return
+			}
+			if test.runsSudo {
+				delete(laptop.answers, "systemctl --user daemon-reload")
+				laptop.answers["loginctl disable-linger"] = func() (string, error) { return "", errors.New("access denied") }
+				wantText(t, laptop.mustUninstall(t), "sudo loginctl disable-linger me", "are gone from this computer")
 			}
 		})
 	}

@@ -171,12 +171,17 @@ func (s systemd) forget(ctx context.Context, say reporter) error {
 		}
 	}
 	if _, err := os.Stat(s.lingerFile()); err == nil {
-		if _, err := s.computer.run(ctx, "loginctl", "disable-linger", s.computer.account.Name); err != nil {
-			return err
-		}
-		say(wording.Say("programs of %s start only after a login again, as before", s.computer.account.Name))
+		say(s.startWithLoginAgain(ctx))
 	}
 	return installed.Remove(s.unitFile())
+}
+
+func (s systemd) startWithLoginAgain(ctx context.Context) wording.Text {
+	name := s.computer.account.Name
+	if _, err := s.computer.run(ctx, "loginctl", "disable-linger", name); err != nil {
+		return wording.Say("programs of %s may still start with the computer. To change that, run: sudo loginctl disable-linger %s", name, name)
+	}
+	return wording.Say("programs of %s start only after a login again, as before", name)
 }
 
 func (s systemd) stop(ctx context.Context) error {

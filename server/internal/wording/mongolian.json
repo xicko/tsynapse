@@ -500,6 +500,7 @@
   "Pauses all agents": "Бүх агентыг түр зогсооно",
   "Plan": "Төлөвлөгөө",
   "Press a button of a notification": "Мэдэгдлийн товчийг дарах",
+  "programs of %s may still start with the computer. To change that, run: sudo loginctl disable-linger %s": "%s-ийн програмууд компьютер асахад эхэлсэн хэвээр байж магадгүй. Үүнийг өөрчлөх бол ингэж ажиллуулна уу: sudo loginctl disable-linger %s",
   "programs of %s start only after a login again, as before": "%s-ийн програмууд өмнөх шигээ зөвхөн нэвтэрсний дараа эхэлнэ",
   "Put files that are sent into a chosen folder": "Илгээсэн файлуудыг сонгосон фолдерт хийх",
   "Push messages arrive through %s again.": "Push мэдэгдэл %s-ээр дахин хүрч байна.",
