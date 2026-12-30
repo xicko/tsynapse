@@ -23,7 +23,7 @@ var onlyFromThePhone = []string{
 
 var openToComputers = map[string][]string{
 	"it says no, stops, ends or deletes": {
-		"cancel-upload", "clear-file-arrivals", "close-agent-site", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
+		"cancel-upload", "clear-agent-builds", "clear-file-arrivals", "close-agent-site", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
 		"delete-bark", "delete-clip", "delete-clips", "delete-file", "delete-file-group", "delete-files", "delete-job", "delete-note", "delete-notification",
 		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-tmux-session", "forbid-test-phone",
 		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "lock-device-app", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
