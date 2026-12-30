@@ -162,6 +162,15 @@ func perform(actor actor, script string) {
 			actor.say(strings.Join(variableNames(), " "))
 		case "arguments":
 			actor.say(strings.Join(os.Args[1:], "\n"))
+		case "given":
+			codex, isCodex := actor.(*fakeCodex)
+			if !isCodex {
+				actor.say("only codex gets its settings this way")
+				continue
+			}
+			given, err := json.Marshal(codex.given)
+			must(err)
+			actor.say(string(given))
 		case "folder":
 			folder, err := os.Getwd()
 			must(err)

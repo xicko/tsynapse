@@ -105,9 +105,12 @@ func TestAYesThatNoLongerFitsIsNotAskedAgain(t *testing.T) {
 func TestAnAgentWaitsAsLongAsTheOwnerMayTake(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
-	for provider, limit := range map[string]string{"claude": `"timeout":87420000`, "codex": "tool_timeout_sec=87420"} {
-		sessionID := b.startWithDevices(provider, policyAsk, "arguments")
-		b.waitFor(sessionID, "the limit of a tool", func(event nodelink.AgentEvent) bool { return strings.Contains(event.Text, limit) })
+	for _, agent := range []struct{ provider, script, limit string }{
+		{"claude", "arguments", `"timeout":87420000`},
+		{"codex", "given", `"mcp_servers.tsynapse.tool_timeout_sec":87420`},
+	} {
+		sessionID := b.startWithDevices(agent.provider, policyAsk, agent.script)
+		b.waitFor(sessionID, "the limit of a tool", func(event nodelink.AgentEvent) bool { return strings.Contains(event.Text, agent.limit) })
 	}
 }
 
