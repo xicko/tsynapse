@@ -3,6 +3,7 @@ package devices
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"tailscale.com/ipn/ipnstate"
 
@@ -64,5 +65,24 @@ func TestAComputerThatWasInstalledAnewKeepsItsSettingsButNoRight(t *testing.T) {
 				t.Errorf("agents may use it: %q", config.AgentUse)
 			}
 		})
+	}
+}
+
+func TestAComputerThatWasThereBesideAnotherTakesNothingOver(t *testing.T) {
+	t.Parallel()
+	dock := cardOf("02", "Dock", nodelink.MediumWired)
+	bench := newBench(t, server())
+	bench.serverReports(dock)
+	bench.change(serverID, map[string]any{"name": "Attic"})
+	beside := anew(func(*ipnstate.PeerStatus) {})
+	bench.sync(server(), beside)
+	bench.clock.advance(time.Hour)
+	bench.sync(server(), beside)
+	bench.sync(offline(server()), beside)
+	if err := bench.reportCards(string(beside.ID), dock); err != nil {
+		t.Fatal(err)
+	}
+	if name := bench.device(string(beside.ID)).Config.Name; name != "" {
+		t.Errorf("with a dock that both use it is called %q", name)
 	}
 }

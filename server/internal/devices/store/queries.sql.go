@@ -1020,6 +1020,7 @@ JOIN devices AS earlier
     AND earlier.owner_login = present.owner_login
     AND earlier.tags = present.tags
     AND earlier.first_synced_at <= present.first_synced_at
+    AND coalesce(earlier.last_seen_at, earlier.first_synced_at) <= present.first_synced_at + interval '10 minutes'
     AND NOT earlier.online
 JOIN device_cards ON device_cards.device_id = earlier.id AND device_cards.source = 'computer'
 WHERE present.id = $1
