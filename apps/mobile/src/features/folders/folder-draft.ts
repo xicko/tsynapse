@@ -8,6 +8,12 @@ export const fewestAtFirst = 2;
 export const longestName = 100;
 export const longestPath = 500;
 
+export type FolderToSync = {
+  readonly nodeId: string;
+  readonly path: string;
+  readonly name: string;
+};
+
 export type FolderDraft = {
   readonly name: string;
   readonly chosen: readonly string[];
@@ -18,13 +24,28 @@ export function draftFor(
   folder: Folder | undefined,
   folders: readonly Folder[],
   helpers: readonly Helper[],
+  from?: FolderToSync,
 ): FolderDraft {
   if (folder) {
     return { name: folder.name, chosen: folder.computers.map(({ nodeId }) => nodeId), places: {} };
   }
-  const isTaken = folders.some(({ name }) => name.toLowerCase() === usualName.toLowerCase());
+  const wanted = from?.name.slice(0, longestName) ?? usualName;
+  const isTaken = folders.some(({ name }) => name.toLowerCase() === wanted.toLowerCase());
   const ready = helpers.filter(({ obstacle }) => obstacle === undefined);
-  return { name: isTaken ? '' : usualName, chosen: ready.map(({ node }) => node.id), places: {} };
+  return {
+    name: isTaken ? '' : wanted,
+    chosen: ready.map(({ node }) => node.id),
+    places: from ? { [from.nodeId]: from.path } : {},
+  };
+}
+
+export function heldAs(
+  folders: readonly Folder[] | undefined,
+  { nodeId, path }: FolderToSync,
+): Folder | undefined {
+  return folders?.find(({ computers }) =>
+    computers.some((held) => held.nodeId === nodeId && held.path === path),
+  );
 }
 
 export function joiningOf(

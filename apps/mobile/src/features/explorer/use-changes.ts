@@ -10,6 +10,7 @@ import { nameOfPlace } from './place-words';
 import type { Entry, Place } from './provider';
 import { above, here, joined, partsOf, type Spot } from './spot';
 import { mostChosen, type FolderChoice } from './use-folder-choice';
+import { useKeepInSync } from './use-keep-in-sync';
 import { usePacking } from './use-packing';
 import { useRemoval, type ChosenOnes } from './use-removal';
 import { useStartJob } from './use-start-job';
@@ -26,6 +27,7 @@ export type FolderChanges = {
 };
 
 type FolderHere = {
+  readonly places: readonly Place[];
   readonly canWrite: boolean;
   readonly archive: string | undefined;
   readonly entries: readonly Entry[];
@@ -95,7 +97,7 @@ function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove, putsBack 
 export function useFolderChanges(
   spot: Spot,
   place: Place,
-  { canWrite, archive, entries, choice }: FolderHere,
+  { places, canWrite, archive, entries, choice }: FolderHere,
 ): FolderChanges {
   const { selection, wanted } = choice;
   const { changes } = useExplorerOf(spot.deviceId);
@@ -114,6 +116,7 @@ export function useFolderChanges(
     const items = [{ placeId: spot.placeId, path }];
     void start({ kind: 'unzip', items, to: { ...spot, path: above(path) } });
   };
+  const syncingOf = useKeepInSync(spot, places);
 
   const allChosen = () => {
     const { count, ids } = selection;
@@ -158,6 +161,7 @@ export function useFolderChanges(
       choose,
       ...(mayArrange ? [rename] : []),
       ...packingOfOne(entry),
+      ...syncingOf(entry),
       ...actionsOnOne(entry),
     ];
   };

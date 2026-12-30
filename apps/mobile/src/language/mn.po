@@ -10524,6 +10524,10 @@ msgstr "Хоёуланг нь үлдээх"
 msgid "Keep copies"
 msgstr "Хуулбар хадгалах"
 
+#: apps/mobile/src/features/explorer/use-keep-in-sync.ts
+msgid "Keep in sync…"
+msgstr "Синк хийх…"
+
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
 msgid "Keep it here with a star"
 msgstr "Одоор тэмдэглэж энд хадгалах"
@@ -12710,6 +12714,10 @@ msgstr "Одоогоор мэдэгдэл алга"
 #: apps/mobile/src/features/agents/pulls/pulls-screen.tsx
 msgid "No open pull request"
 msgstr "Нээлттэй pull request алга"
+
+#: apps/mobile/src/features/explorer/use-keep-in-sync.ts
+msgid "No other computer can sync folders"
+msgstr "Фолдер синк хийж чадах өөр компьютер алга"
 
 #: apps/mobile/src/features/devices/wake-help.ts
 msgid "No other computer is on that can wake it"

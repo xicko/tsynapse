@@ -25,10 +25,12 @@ import {
   comingTogether,
   draftFor,
   fewestAtFirst,
+  heldAs,
   joiningOf,
   longestName,
   stayingOf,
   type FolderDraft,
+  type FolderToSync,
 } from './folder-draft';
 import { useFolderChecks, useFolders, useSaveFolder } from './folder-queries';
 import { helpersOf, isLarge } from './folder-text';
@@ -37,7 +39,9 @@ const sheetId = 'folder-sheet';
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
-    'folder-sheet': SheetDefinition<{ payload: { readonly folderId?: string } }>;
+    'folder-sheet': SheetDefinition<{
+      payload: { readonly folderId?: string; readonly from?: FolderToSync };
+    }>;
   }
 }
 
@@ -45,6 +49,7 @@ type FormProps = {
   readonly folder: Folder | undefined;
   readonly folders: readonly Folder[];
   readonly nodes: readonly Node[];
+  readonly from: FolderToSync | undefined;
 };
 
 const placesOf = (checks: readonly FolderCheck[]) =>
@@ -76,9 +81,9 @@ function howLarge(names: readonly string[]): string {
   );
 }
 
-function FolderForm({ folder, folders, nodes }: FormProps) {
+function FolderForm({ folder, folders, nodes, from }: FormProps) {
   const helpers = helpersOf(nodes);
-  const [draft, setDraft] = useState(() => draftFor(folder, folders, helpers));
+  const [draft, setDraft] = useState(() => draftFor(folder, folders, helpers, from));
   const [choosesPlaces, setChoosesPlaces] = useState(false);
   const [agreedTo, setAgreedTo] = useState('');
   const { mutateAsync } = useSaveFolder();
@@ -202,7 +207,8 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
 export function FolderSheet({ payload }: SheetProps<'folder-sheet'>) {
   const { data: folders } = useFolders();
   const { data: nodes } = useNodes();
-  const folder = folders?.find(({ id }) => id === payload?.folderId);
+  const from = payload?.from;
+  const folder = from ? heldAs(folders, from) : folders?.find(({ id }) => id === payload?.folderId);
   const isGone = payload?.folderId !== undefined && folders !== undefined && !folder;
   return (
     <BottomSheet
@@ -213,7 +219,7 @@ export function FolderSheet({ payload }: SheetProps<'folder-sheet'>) {
     >
       {isGone ? <Text>{t`This folder is not synced any more.`}</Text> : null}
       {folders && nodes && !isGone ? (
-        <FolderForm folder={folder} folders={folders} nodes={nodes} />
+        <FolderForm folder={folder} folders={folders} nodes={nodes} from={from} />
       ) : null}
     </BottomSheet>
   );

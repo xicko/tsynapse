@@ -10,6 +10,8 @@ The owner chooses a few small folders and the computers that share them. A chang
 - **Each time a computer joins a folder it gets a new ID.** A computer that joins again starts from the beginning, even if it was never told that it had been removed.
 - **Existing files of two computers are only merged after a confirmation.**
 
+**The menu of a folder in the [explorer](explorer.md) has "Keep in sync…".** It opens the same form with this computer and this folder filled in, or the synced folder that already lies there. Only a folder below the home folder has it, because a synced folder can lie nowhere else.
+
 ## Whether a folder is in sync
 
 **The app only shows "In sync" when it is proven.** One computer alone cannot know it: right after two Syncthing instances connect, both report "connected" and "nothing missing", since neither has received the index of the other. So the hub asks every computer. Each must have processed the index of the others up to its latest sequence number.

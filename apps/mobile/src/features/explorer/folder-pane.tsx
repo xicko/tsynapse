@@ -76,7 +76,7 @@ function usePlaceAgain(deviceId: string, { kind, state }: Place, seen: Place['st
   }, [isOutdated, seen, deviceId, queryClient]);
 }
 
-function useFolderHere(spot: Spot, place: Place) {
+function useFolderHere(spot: Spot, place: Place, places: readonly Place[]) {
   const sort = useFolderLookStore((state) => state.sort);
   const hidden = useFolderLookStore((state) => state.hidden);
   const [typed, setTyped] = useState<string>();
@@ -87,15 +87,20 @@ function useFolderHere(spot: Spot, place: Place) {
   usePlaceAgain(spot.deviceId, place, seen);
   const { entries = [], total = 0, mark, archive, canWrite = false } = folder ?? {};
   const choice = useFolderChoice({ wish, entries, total, mark, hasMore });
-  const changes = useFolderChanges(spot, place, { canWrite, archive, entries, choice });
+  const changes = useFolderChanges(spot, place, { places, canWrite, archive, entries, choice });
   const state = mayAsk(place) ? (seen ?? place.state) : place.state;
   return { rows, state, archive, total: folder?.total, typed, setTyped, search, choice, changes };
 }
 
-type OpenPlaceProps = WaysProps & { readonly place: Place; readonly onRetry: () => void };
+type OpenPlaceProps = WaysProps & {
+  readonly place: Place;
+  readonly places: readonly Place[];
+  readonly onRetry: () => void;
+};
 
-function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: OpenPlaceProps) {
-  const here = useFolderHere(spot, place);
+function OpenPlace(props: OpenPlaceProps) {
+  const { place, places, spot, onOpen, onUp, onPlaces, onBeside, onRetry } = props;
+  const here = useFolderHere(spot, place, places);
   const { rows, total, typed, setTyped, search, changes } = here;
   const { selection } = here.choice;
   const view = useFolderLookStore((state) => state.view);
@@ -173,7 +178,7 @@ export function FolderPane(ways: WaysProps) {
       {(found) => {
         const place = found.find(({ id }) => id === spot.placeId);
         return place ? (
-          <OpenPlace {...ways} place={place} onRetry={() => void places.refetch()} />
+          <OpenPlace {...ways} place={place} places={found} onRetry={() => void places.refetch()} />
         ) : (
           <TroubleState trouble={placeIsGone} onRetry={() => void places.refetch()} />
         );
