@@ -63,6 +63,15 @@ test('what is pressed and typed keeps its order', () => {
   assert.equal(page.name, 'tags-new-tag-save');
 });
 
+test('the menu of a row is a step like a press', () => {
+  const { page, steps } = readWishes(['folder', '--menu', 'Photos', '--press', 'Copy']);
+  assert.deepEqual(steps, [
+    { does: 'menu', text: 'Photos' },
+    { does: 'press', text: 'Copy' },
+  ]);
+  assert.equal(page.name, 'folder-photos-copy');
+});
+
 test('an address works without a name', () => {
   assert.equal(readWishes(['/settings/tags']).page.name, 'tags');
   const { page } = readWishes(['/devices/phone?tab=files']);

@@ -13,6 +13,7 @@ const options = {
   language: { type: 'string', default: 'en' },
   press: { type: 'string', multiple: true },
   type: { type: 'string', multiple: true },
+  menu: { type: 'string', multiple: true },
 };
 
 function choose(kind, wanted, known, read = (name) => known[name]) {
@@ -55,9 +56,9 @@ export function readWishes(args) {
   if (positionals.length > 1) throw new Error('name one page, and what to press in quotes');
   const page = findPage(positionals[0]);
   const steps = tokens
-    .filter(({ kind, name }) => kind === 'option' && ['press', 'type'].includes(name))
+    .filter(({ kind, name }) => kind === 'option' && ['press', 'type', 'menu'].includes(name))
     .map(({ name, value }) => ({ does: name, text: value }));
-  const pressed = steps.filter(({ does }) => does === 'press').map(({ text }) => asName(text));
+  const pressed = steps.filter(({ does }) => does !== 'type').map(({ text }) => asName(text));
   const name = [page.name, ...pressed].join('-');
   const views = choose('size', values.size, sizes, sizeOf).flatMap((size) =>
     choose('theme', values.theme, { light: 'light', dark: 'dark' }).flatMap((theme) =>

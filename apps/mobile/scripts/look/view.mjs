@@ -7,7 +7,7 @@ const forRest = 5_000;
 const roles = ['button', 'link', 'tab', 'menuitem', 'switch', 'checkbox', 'radio', 'textbox'];
 const madeByAnswers = /^Failed to load resource/;
 
-async function press(page, name) {
+async function press(page, name, button) {
   const options = { name, exact: true };
   const visible = (locator) => locator.filter({ visible: true }).first();
   const controls = visible(
@@ -15,7 +15,7 @@ async function press(page, name) {
   );
   const words = visible(page.getByText(name, { exact: true }));
   await controls.or(words).first().waitFor({ timeout: forSteps });
-  await ((await controls.isVisible()) ? controls : words).click({ timeout: forSteps });
+  await ((await controls.isVisible()) ? controls : words).click({ button, timeout: forSteps });
 }
 
 const isFieldChosen = () =>
@@ -32,8 +32,8 @@ async function namesOfButtons(page) {
 
 async function walk(page, steps) {
   for (const { does, text } of steps) {
-    if (does === 'press') {
-      const isPressed = await press(page, text).then(
+    if (does !== 'type') {
+      const isPressed = await press(page, text, does === 'menu' ? 'right' : 'left').then(
         () => true,
         () => false,
       );

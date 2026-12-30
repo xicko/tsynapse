@@ -18,6 +18,7 @@ pnpm look crons                                       # on a phone and in a wind
 pnpm look crons --size phone --data empty,failed      # without jobs, and when the hub fails
 pnpm look messages --language mn                       # in Mongolian
 pnpm look crons --press "New job" --press "Name" --type "Stretch"
+pnpm look folder --menu "Photos" --press "Copy"       # a right click first
 ```
 
 `crons` is the page **Schedules**. The command opens the real app in the installed Chrome with the mock data of `scripts/all-pages`, and saves each screenshot and an overview of all of them in `.look/`. It exits with 1 and says what is wrong when the page crashes, logs an error to the console, sends a request without a mocked answer, is wider than the window or does not show its text. The web export is built only when the app has changed.
