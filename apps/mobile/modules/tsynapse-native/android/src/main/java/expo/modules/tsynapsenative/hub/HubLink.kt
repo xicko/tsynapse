@@ -34,6 +34,12 @@ internal class HubLink(
     return api.read(hubUrl, listOf("devices", deviceId, "neighbours"), emptyMap(), whenMissing = JSONObject())
   }
 
+  suspend fun thisDevice(hubUrl: String): JSONObject? {
+    if (settings.deviceId == null) identify(hubUrl)
+    val deviceId = settings.deviceId ?: return null
+    return api.read(hubUrl, listOf("devices", deviceId), emptyMap())
+  }
+
   suspend fun unreadMessages(hubUrl: String): JSONObject? {
     if (settings.deviceId == null) identify(hubUrl)
     val deviceId = settings.deviceId ?: return null

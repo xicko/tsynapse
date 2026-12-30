@@ -21,6 +21,10 @@
   <string name="tsynapse_channel_connection">Холболт</string>
   <string name="tsynapse_channel_transfers">Файл дамжуулалт</string>
   <string name="tsynapse_channel_shells">Нээлттэй shell</string>
+  <string name="tsynapse_channel_onlookers">Энэ утсыг өөр төхөөрөмжөөс харж эсвэл удирдаж байна</string>
+  <string name="tsynapse_onlookers_controlled">Удирдаж байна: %1$s</string>
+  <string name="tsynapse_onlookers_watched">Харж байна: %1$s</string>
+  <string name="tsynapse_onlookers_unknown">үл мэдэгдэх төхөөрөмж</string>
   <string name="tsynapse_copy">Хуулах</string>
   <string name="tsynapse_copy_code">%1$s-г хуулах</string>
   <string name="tsynapse_copied">Хууллаа</string>

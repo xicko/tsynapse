@@ -54,6 +54,8 @@ import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.mirror.Standing
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
+import expo.modules.tsynapsenative.onlookers.Onlookers
+import expo.modules.tsynapsenative.onlookers.OnlookersNotice
 import expo.modules.tsynapsenative.push.ArrivingMessages
 import expo.modules.tsynapsenative.push.CatchUp
 import expo.modules.tsynapsenative.push.Channels
@@ -308,6 +310,8 @@ internal class Services(
   )
   val lostMessages = LostMessages(settings, hub, shade, removals, show = arriving::show)
   val lockFromElsewhere = LockFromElsewhere(context, settings, hub, appLock, widgets, schedule)
+  private val onlookersNotice = OnlookersNotice(context, settings::deviceId)
+  val onlookers = Onlookers(settings, hub, onlookersNotice)
   private val catchUp = CatchUp(push, lostMessages, lockFromElsewhere, scope)
   val messagesBack =
     MessagesBack(settings, hub, kept, { Channels.isShown(context, it.channel) }, arriving::showAgain, arriving::takeAway)
@@ -353,6 +357,7 @@ internal class Services(
       connection.hubChanged()
       kept.forgetAll()
       atWork.forget()
+      onlookersNotice.forget()
       shareTargets.clear()
       clipboard.hubChanged()
       bubbles.clear()

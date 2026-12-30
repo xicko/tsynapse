@@ -23,6 +23,7 @@ internal object Channels {
   const val CONNECTION = "connection"
   const val TRANSFERS = "transfers"
   const val SHELLS = "shells"
+  const val ONLOOKERS = "onlookers"
   const val PROBLEMS = "problems"
   const val BEFORE_UNLOCK = "before-unlock"
 
@@ -93,6 +94,7 @@ internal object Channels {
         ofThisPhone(context, CONNECTION, R.string.tsynapse_channel_connection),
         ofThisPhone(context, TRANSFERS, R.string.tsynapse_channel_transfers),
         ofThisPhone(context, SHELLS, R.string.tsynapse_channel_shells),
+        ofThisPhone(context, ONLOOKERS, R.string.tsynapse_channel_onlookers),
       ),
     )
     notifications.deleteNotificationChannel(BEFORE_THERE_WERE_KINDS)

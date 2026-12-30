@@ -21,6 +21,10 @@
   <string name="tsynapse_channel_connection">Connection</string>
   <string name="tsynapse_channel_transfers">File transfers</string>
   <string name="tsynapse_channel_shells">Open shells</string>
+  <string name="tsynapse_channel_onlookers">Somebody watches or controls this phone</string>
+  <string name="tsynapse_onlookers_controlled">Controlled by %1$s</string>
+  <string name="tsynapse_onlookers_watched">Watched by %1$s</string>
+  <string name="tsynapse_onlookers_unknown">an unknown device</string>
   <string name="tsynapse_copy">Copy</string>
   <string name="tsynapse_copy_code">Copy %1$s</string>
   <string name="tsynapse_copied">Copied</string>

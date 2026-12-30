@@ -15,6 +15,7 @@ private const val OFFERS = "offers"
 private const val CLIPBOARD = "clipboard"
 private const val ANSWERS = "answers"
 private const val LOCK = "lock"
+private const val ONLOOKERS = "onlookers"
 private val drawnByFirebase = listOf("gcm.n.", "gcm.notification.")
 
 private val Intent.wouldBeDrawnByFirebase: Boolean
@@ -44,6 +45,7 @@ internal class PushService : FirebaseMessagingService() {
       CLIPBOARD -> return services.clipboard.arrivals.lookSoon()
       ANSWERS -> return services.answersFromElsewhere.carryOut()
       LOCK -> return services.lockFromElsewhere.carryOut()
+      ONLOOKERS -> return services.onlookers.lookNow()
     }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {
