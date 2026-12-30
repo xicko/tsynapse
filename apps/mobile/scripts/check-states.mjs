@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core';
 
 import { galleryPages } from './all-pages/gallery.mjs';
 import { inTurns } from './all-pages/in-turns.mjs';
+import { looksForJumps, measureJumps } from './all-pages/jumps.mjs';
 import { isShown, openPage } from './all-pages/open-page.mjs';
 import { pages } from './all-pages/pages.mjs';
 import { failed, only } from './all-pages/rules.mjs';
@@ -84,34 +85,46 @@ async function withoutOneInPeace(browser, origin, pair) {
   return withoutOne(browser, origin, known, withoutHurry);
 }
 
+async function wrongTwice(all, tryOne, tryInPeace) {
+  const tryAll = (some, atOnce, look) =>
+    inTurns(
+      some.map((one) => async () => {
+        const wrong = await look(one);
+        return wrong.length > 0 ? [{ one, wrong }] : [];
+      }),
+      atOnce,
+    );
+  const doubtful = await tryAll(all, together, tryOne);
+  const again = await tryAll(
+    doubtful.map(({ one }) => one),
+    1,
+    tryInPeace,
+  );
+  return again.map(({ wrong }) => wrong);
+}
+
 const { origin, close } = await serveExport(root);
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const asked = pages.filter((one) =>
     chosen ? chosen.split(',').includes(one.name) : !galleryPages.includes(one),
   );
-  const tryAll = async (pairs, atOnce, tryOne) =>
-    inTurns(
-      pairs.map((pair) => async () => {
-        const wrong = await tryOne(browser, origin, pair);
-        return wrong.length > 0 ? [{ pair, wrong }] : [];
-      }),
-      atOnce,
-    );
   const pairs = await inTurns(
     asked.map((one) => () => visits(browser, origin, one)),
     together,
   );
-  const doubtful = await tryAll(pairs, together, withoutOne);
-  const again = await tryAll(
-    doubtful.map(({ pair }) => pair),
-    1,
-    withoutOneInPeace,
+  const silent = await wrongTwice(
+    pairs,
+    (pair) => withoutOne(browser, origin, pair),
+    (pair) => withoutOneInPeace(browser, origin, pair),
   );
-  const found = again.flatMap(({ wrong }) => wrong);
-  for (const line of found.toSorted()) console.error(line);
-  console.log(`${pairs.length} pairs of a page and an answer, ${found.length} of them are wrong`);
-  if (found.length > 0) process.exitCode = 1;
+  const looks = asked.flatMap((one) => looksForJumps.map((look) => ({ one, look })));
+  const measure = ({ one, look }) => measureJumps(browser, origin, one, look);
+  const jumping = await wrongTwice(looks, measure, measure);
+  for (const line of [...silent, ...jumping].flat()) console.error(line);
+  console.log(`${pairs.length} pairs of a page and an answer, ${silent.length} of them are wrong`);
+  console.log(`${looks.length} pages with late answers, ${jumping.length} of them jump`);
+  if (silent.length + jumping.length > 0) process.exitCode = 1;
 } finally {
   await browser.close();
   close();
