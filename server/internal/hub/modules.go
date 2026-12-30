@@ -128,6 +128,7 @@ func (h *Hub) build() *modules {
 	m.lookout = lookout.New(dependencies, m.push, m.devices)
 	m.jobs = jobs.New(dependencies, m.devices)
 	m.vitals = vitals.New(dependencies)
+	m.explorer = explorer.New(dependencies)
 	m.nodes = nodes.New(dependencies, registry, m.heardByNodes())
 	m.actions = actions.New(dependencies, actions.Hands{Waker: m.devices, Jobs: m.jobs, Ringer: m.push, Pauser: m.load, Pages: m.push, Agents: m.agents})
 	m.rules = rules.New(dependencies, m.devices, m.actions)
@@ -137,7 +138,6 @@ func (h *Hub) build() *modules {
 	m.deviceTools = devicetools.New(dependencies, m.devices, m.nodes, m.notifications, m.rules)
 	m.care = care.New(dependencies, m.checks())
 	m.fileSearch = filesearch.New(dependencies)
-	m.explorer = explorer.New(dependencies)
 	m.packages = packages.New(dependencies)
 	m.screens = screens.New(dependencies)
 	m.appTrials = apptrials.New(dependencies, m.programs, m.testPhones, m.devices)
@@ -198,7 +198,7 @@ func (h *Hub) introduce(m *modules) {
 func (m *modules) heardByNodes() []core.LinkModule {
 	return []core.LinkModule{
 		m.devices, m.adb, m.security, m.agents, m.accounts, m.load, m.files, m.notifications, m.terminals,
-		m.backups, m.fileRequests, m.folders, m.jobs, m.vitals, m.lookout,
+		m.backups, m.fileRequests, m.folders, m.jobs, m.vitals, m.lookout, m.explorer,
 	}
 }
 
