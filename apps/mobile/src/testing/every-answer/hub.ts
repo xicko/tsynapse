@@ -97,7 +97,7 @@ const problems: readonly Problem[] = [
     subject: 'hub',
     title: 'The hub was restored from the backup of 27 Dec 04:00',
     detail:
-      'desktop may offer a shell and run coding agents. Agents may use phone for tests. Saved commands wait for a new yes, and commands that agents could always run ask again.',
+      'desktop may offer a shell and run coding agents. Agents may use phone for tests. Saved commands wait for a new yes, and commands that agents could always run and workers on other computers ask again.',
     action:
       'Something may be allowed again that you had taken back since then. Check these devices.',
     since: at(-20),

@@ -25,4 +25,5 @@ export const ids = {
   group: idOf(10),
   terminal: idOf(11),
   conversation: idOf(12),
+  workerAsk: idOf(724),
 };

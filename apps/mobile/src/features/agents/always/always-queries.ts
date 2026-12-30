@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { AgentApprovalRule, Api } from '@tsynapse/api';
+import type { AgentApprovalRule, AgentApprovalRuleList, AgentWorkerRule, Api } from '@tsynapse/api';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -10,11 +10,20 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
 
+export type Allowed = AgentApprovalRule | AgentWorkerRule;
+
+export const isOfWorkers = (rule: Allowed): rule is AgentWorkerRule => 'projectId' in rule;
+
+const allowedIn = ({ items, workers = [] }: AgentApprovalRuleList): readonly Allowed[] => [
+  ...items,
+  ...workers,
+];
+
 const allowedOptions = (api: Api) =>
   queryOptions({
     queryKey: agentKeys.allowedCommands,
     queryFn: async ({ signal }) =>
-      (await unwrap(api.GET('/agent-approval-rules', { signal }))).items,
+      allowedIn(await unwrap(api.GET('/agent-approval-rules', { signal }))),
   });
 
 export function useAllowedCommands() {
@@ -39,7 +48,7 @@ export function useAskAgain(ruleId: string) {
   });
 }
 
-export function useTurnOn({ id: ruleId, line }: AgentApprovalRule) {
+export function useTurnOn(ruleId: string, name: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const { queryKey } = allowedOptions(api);
@@ -47,7 +56,7 @@ export function useTurnOn({ id: ruleId, line }: AgentApprovalRule) {
     mutationKey: agentKeys.turnOnRule(ruleId),
     mutationFn: () =>
       unwrap(api.PUT('/agent-approval-rules/{ruleId}/yes', { params: { path: { ruleId } } })),
-    onError: (error) => showFailure(t`${line} still asks`, error),
+    onError: (error) => showFailure(t`${name} still asks`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

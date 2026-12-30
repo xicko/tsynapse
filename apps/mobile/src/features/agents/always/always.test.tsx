@@ -1,4 +1,4 @@
-import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
+import type { AgentApproval, AgentApprovalRule, AgentWorkerRule } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { hubNeedsUpdate } from '@/hub/needs-update';
@@ -39,6 +39,19 @@ function rule(fields: Partial<AgentApprovalRule> = {}): AgentApprovalRule {
     madeBy: 'phone',
     madeAt: new Date(Date.now() - 7 * 86_400_000).toISOString(),
     endsAt: new Date(Date.now() + 83 * 86_400_000).toISOString(),
+    uses: 0,
+    ...fields,
+  };
+}
+
+function workersRule(fields: Partial<AgentWorkerRule> = {}): AgentWorkerRule {
+  return {
+    id: idOf(910),
+    projectId: idOf(911),
+    project: 'shop',
+    nodeId: 'laptop',
+    madeBy: 'phone',
+    madeAt: new Date(Date.now() - 86_400_000).toISOString(),
     uses: 0,
     ...fields,
   };
@@ -250,5 +263,61 @@ describe('the list', () => {
     hub.fail('get', '/agent-approval-rules', 404);
     await agents.open('/settings/allowed-commands');
     expect(await screen.findByText(hubNeedsUpdate.title)).toBeOnTheScreen();
+  });
+
+  test('names where workers may start, and lets the next one ask again', async () => {
+    let workers = [workersRule({ uses: 3, usedAt: new Date(Date.now() - 120_000).toISOString() })];
+    hub.answer('get', '/agent-approval-rules', () => ({ items: [rule()], workers }));
+    hub.answer('delete', '/agent-approval-rules/{ruleId}', () => {
+      workers = [];
+      return undefined;
+    });
+    await agents.open('/settings/allowed-commands');
+    expect(await screen.findByRole('heading', { name: 'Workers on other computers' })).toBeTruthy();
+    expect(screen.getByText('Workers of shop')).toBeOnTheScreen();
+    expect(screen.getByText('Used 3 times, last 2 min ago')).toBeOnTheScreen();
+    fireEvent.press(button('Ask again about Workers of shop'));
+    await waitFor(() => expect(screen.queryByText('Workers of shop')).not.toBeOnTheScreen());
+    expect(screen.queryByRole('heading', { name: 'Commands' })).toBeNull();
+    expect(screen.getByText('pnpm test')).toBeOnTheScreen();
+  });
+
+  test('workers that a restore turned off are turned on by the owner', async () => {
+    let kept = workersRule({ off: true });
+    hub.answer('get', '/agent-approval-rules', () => ({ items: [], workers: [kept] }));
+    hub.answer('put', '/agent-approval-rules/{ruleId}/yes', () => {
+      kept = workersRule();
+      return rule();
+    });
+    await agents.open('/settings/allowed-commands');
+    fireEvent.press(await screen.findByRole('button', { name: 'Turn on Workers of shop' }));
+    expect(await screen.findByText('Not used yet')).toBeOnTheScreen();
+    expect(mockAgrees).toHaveBeenLastCalledWith('Always allow Workers of shop on laptop');
+  });
+});
+
+describe('a worker on another computer', () => {
+  const worker = { name: 'fix', project: 'shop', nodeId: 'laptop' };
+  const tool = 'Start a worker on another computer';
+
+  test('is allowed with one yes, which says how far it goes', async () => {
+    await openRequest({ tool, repeatable: false, worker });
+    expect(screen.getByText('laptop')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Every worker of shop may then start on laptop without a question\./),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Always…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Allow for this session' })).toBeNull();
+    fireEvent.press(button('Allow'));
+    await waitFor(() => expect(answers()).toEqual([{ decision: 'allow' }]));
+  });
+
+  test('is answered at once while the computer of the manager is away', async () => {
+    const away = { trust: trusted, connected: false };
+    hub.answer('get', '/nodes', () => ({ items: [computer('desk', away), computer('laptop')] }));
+    await openRequest({ tool, repeatable: false, worker });
+    expect(screen.queryByText('It is sent when desk is back.')).toBeNull();
+    fireEvent.press(button('Deny'));
+    await waitFor(() => expect(answers()).toEqual([{ decision: 'deny' }]));
   });
 });

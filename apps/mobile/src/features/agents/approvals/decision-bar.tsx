@@ -11,7 +11,7 @@ import { PhoneNote } from '@/features/approvers/phone-note';
 import { asksPhone, useNeedsPhone } from '@/features/approvers/use-approvers';
 
 import { openAlways } from '../always/always-sheet';
-import { whyItAsks } from '../always/always-words';
+import { howLongWorkers, whyItAsks } from '../always/always-words';
 import { MultilineField } from '../multiline-field';
 import { useSignedAllow } from '../dangers/use-signed-allow';
 import { useComputers } from '../use-computers';
@@ -40,6 +40,11 @@ function useAlways(approval: AgentApproval, session: AgentSession, isLater: bool
   const mayAlways = !asks && get(session.nodeId)?.trust?.mayAllow;
   const always = mayAlways ? () => openAlways({ approval, command, session }) : undefined;
   return { asks, always };
+}
+
+function useWorkersNote({ worker }: AgentApproval) {
+  const { nameOf } = useComputers();
+  return worker && howLongWorkers(worker.project, nameOf(worker.nodeId));
 }
 
 function Note({ children }: { readonly children: string }) {
@@ -71,6 +76,7 @@ export function DecisionBar({
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
   const { asks, always } = useAlways(approval, session, later !== undefined);
+  const workers = useWorkersNote(approval);
   const step = useSignedAllow(approval, session.nodeId, decide);
   const needsPhone = useNeedsPhone();
   const approvers = needsPhone ?? step?.elsewhere;
@@ -164,6 +170,7 @@ export function DecisionBar({
         <Note>{t`Exactly this command, in this folder and session, runs again without a question.`}</Note>
       ) : null}
       {asks ? <Note>{asks}</Note> : null}
+      {workers && !approvers ? <Note>{workers}</Note> : null}
     </YStack>
   );
 }

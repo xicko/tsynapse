@@ -8,10 +8,12 @@ import { PlainText } from '@/components/plain-text-view';
 import { FolderFact } from '../folder-fact';
 import { nameOfAsker } from '../helpers/helper-words';
 import { providerName } from '../names';
+import { useComputers } from '../use-computers';
 import { useOpenFor } from '../use-open-for';
 import { WorktreeFacts } from '../worktrees/worktree-details';
 
 import { useDecide } from './approval-queries';
+import { whatWaits } from './asked-kind';
 import { AskerNotices } from './asker-notices';
 import { DangerNotice } from '../dangers/danger-notice';
 import { DecisionBar } from './decision-bar';
@@ -45,7 +47,10 @@ function Request({ summary }: { readonly summary: string }) {
 }
 
 export function PermissionRequest({ approval, session }: RequestProps) {
-  const asker = useAsker(session);
+  const { worker } = approval;
+  const { nameOf } = useComputers();
+  const from = useAsker(session);
+  const asker = worker ? { ...from, isAway: false } : from;
   const { reachedEnd, scroller, endMarker } = useReadToEnd();
   const ready = useOpenFor(doubleTap);
   const decide = useDecide(approval.id, asker.isAway);
@@ -101,9 +106,22 @@ export function PermissionRequest({ approval, session }: RequestProps) {
           {session.title}
         </Fact>
         <Fact label={t`Tool`} icon="tool">
-          {approval.tool}
+          {whatWaits(approval)}
         </Fact>
       </Facts>
+      {worker ? (
+        <Facts>
+          <Fact label={t`Worker`} icon="agents">
+            {worker.name}
+          </Fact>
+          <Fact label={t`Starts on`} icon="computer">
+            {nameOf(worker.nodeId)}
+          </Fact>
+          <Fact label={t`Project`} icon="folder">
+            {worker.project}
+          </Fact>
+        </Facts>
+      ) : null}
       <DangerNotice dangers={approval.dangers} />
       {approval.status === 'pending' ? <AskerNotices asker={asker} /> : null}
       <Request summary={approval.summary} />

@@ -1485,10 +1485,6 @@ msgstr "{length}, дараагийн өдөр хүртэл"
 msgid "{line} in turn {turn}"
 msgstr "{turn}-р ээлжийн {line}"
 
-#: apps/mobile/src/features/agents/always/always-queries.ts
-msgid "{line} still asks"
-msgstr "{line} асуусаар байна"
-
 #: apps/mobile/src/features/agents/sessions/steps/diff-view.tsx
 msgid "{lines, plural, one {# line added} other {# lines added}}"
 msgstr "{lines, plural, one {# мөр нэмсэн} other {# мөр нэмсэн}}"
@@ -1798,6 +1794,10 @@ msgstr "{name} эхэллээ"
 #: apps/mobile/src/features/notifications/unopened-screen.tsx
 msgid "{name} stays as it is"
 msgstr "{name}: хэвээр үлдэнэ"
+
+#: apps/mobile/src/features/agents/always/always-queries.ts
+msgid "{name} still asks"
+msgstr "{name} – зөвшөөрөл асуусаар байна"
 
 #: apps/mobile/src/features/devices/access-row.tsx
 msgid "{name} still has access"
@@ -3607,8 +3607,8 @@ msgid "Always allow"
 msgstr "Үргэлж зөвшөөрөх"
 
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "Always allow {line} on {computer}"
-msgstr "{line}-г {computer} дээр үргэлж зөвшөөрөх"
+msgid "Always allow {name} on {computer}"
+msgstr "{computer} дээр үргэлж зөвшөөрөх: {name}"
 
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 msgid "Always allow this on {computer} again?"
@@ -5719,6 +5719,7 @@ msgstr "Command эсвэл төсөл"
 msgid "commands"
 msgstr "command-ууд"
 
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 #: apps/mobile/src/features/agents/suggestions/use-suggestions.ts
 #: apps/mobile/src/features/jobs/computer-commands.tsx
 #: apps/mobile/src/features/services/widgets-section.tsx
@@ -8052,6 +8053,10 @@ msgstr "Тэндхийн бүх програм шууд хаагдана. Хад
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Every terminal on this computer ends immediately, with what runs in it."
 msgstr "Энэ компьютер дээрх бүх терминал шууд хаагдаж, дотор нь ажиллаж буй бүх зүйл зогсоно."
+
+#: apps/mobile/src/features/agents/always/always-words.ts
+msgid "Every worker of {project} may then start on {computer} without a question. You can take this back in the settings of the agents, under Allowed commands."
+msgstr "Ингэснээр {project} төслийн бүх ажилтан {computer} дээр зөвшөөрөл асуулгүй эхэлж болно. Агентын тохиргооны “Зөвшөөрсөн command-ууд” хэсгээс буцааж болно."
 
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
 msgid "Everybody can read it there."
@@ -15348,6 +15353,7 @@ msgid "project"
 msgstr "төсөл"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
@@ -15769,11 +15775,6 @@ msgstr "Зайнаас түгжээ тайлах"
 msgid "Remove"
 msgstr "Хасах"
 
-#. placeholder {0}: rule.line
-#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "Remove {0}"
-msgstr "{0}-г хасах"
-
 #: apps/mobile/src/features/nodes/remove-computer.tsx
 msgid "Remove {displayName}"
 msgstr "{displayName}-г хасах"
@@ -15789,6 +15790,10 @@ msgstr "{folder}-г хасах"
 #: apps/mobile/src/features/settings/agent-folders.tsx
 msgid "Remove {folder}?"
 msgstr "{folder}-г хасах уу?"
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Remove {line}"
+msgstr "{line} – хасах"
 
 #: apps/mobile/src/features/agents/attachments/attached-strip.tsx
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
@@ -17626,6 +17631,10 @@ msgstr "Эхлүүлэх"
 msgid "Start {name} again"
 msgstr "{name}-г дахин эхлүүлэх"
 
+#: apps/mobile/src/features/agents/approvals/asked-kind.ts
+msgid "Start a worker on another computer"
+msgstr "Өөр компьютер дээр ажилтан эхлүүлэх"
+
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
@@ -17869,6 +17878,10 @@ msgstr "Ажилтанд бичиж эхэлсэн"
 msgid "Started to write to the manager"
 msgstr "Менежерт бичиж эхэлсэн"
 
+#: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
+msgid "Started, because you allow workers there"
+msgstr "Та тэнд ажилтан зөвшөөрсөн тул эхэлсэн"
+
 #: apps/mobile/src/features/agents/live/use-work.ts
 #: apps/mobile/src/features/agents/session-state.tsx
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
@@ -17906,6 +17919,10 @@ msgstr "Дахин эхлэх нь: {when}."
 #: apps/mobile/src/features/tags/tag-words.ts
 msgid "Starts its rules"
 msgstr "Дүрмүүдээ эхлүүлнэ"
+
+#: apps/mobile/src/features/agents/approvals/permission-request.tsx
+msgid "Starts on"
+msgstr "Эхлэх компьютер"
 
 #: apps/mobile/src/features/devices/computer-section.tsx
 #: apps/mobile/src/features/devices/sender-section.tsx
@@ -23612,6 +23629,7 @@ msgstr "Агентын фолдеруудад, зөвхөн нэг компью�
 msgid "Work while the phone sleeps"
 msgstr "Утас унтаж байхад ажиллах"
 
+#: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #: apps/mobile/src/features/agents/projects/project-queries.ts
 msgid "Worker"
 msgstr "Ажилтан"
@@ -23632,6 +23650,14 @@ msgstr "Ажилтнууд"
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 msgid "Workers can start after its first commit"
 msgstr "Анхны commit-ийн дараа ажилтнууд эхэлж болно"
+
+#: apps/mobile/src/features/agents/always/always-words.ts
+msgid "Workers of {project}"
+msgstr "{project} төслийн ажилтнууд"
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Workers on other computers"
+msgstr "Бусад компьютер дээрх ажилтнууд"
 
 #: apps/mobile/src/features/agents/helpers/helper-timeline.tsx
 #: apps/mobile/src/features/agents/live/use-work.ts

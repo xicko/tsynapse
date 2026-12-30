@@ -15,7 +15,7 @@ export function isAskedTool(tool: string | undefined): boolean {
 }
 
 export function whatWaits(approval: AgentApproval): string {
-  const { tool, questions = [] } = approval;
+  const { tool, questions = [], worker } = approval;
   switch (kindOf(approval)) {
     case 'question':
       return plural(Math.max(questions.length, 1), {
@@ -25,7 +25,7 @@ export function whatWaits(approval: AgentApproval): string {
     case 'plan':
       return t`A plan`;
     case 'permission':
-      return tool;
+      return worker ? t`Start a worker on another computer` : tool;
   }
 }
 

@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import type { AgentApprovalRule } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
 import { Button, confirm, IconButton, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -16,28 +15,47 @@ import { useNow } from '@/time/use-now';
 import { whoIsOlder } from '../changes/change-queries';
 import { useComputers } from '../use-computers';
 
-import { useAllowedCommands, useAskAgain, useTurnOn } from './always-queries';
-import { placeOf, usesOf } from './always-words';
+import {
+  isOfWorkers,
+  useAllowedCommands,
+  useAskAgain,
+  useTurnOn,
+  type Allowed,
+} from './always-queries';
+import { placeOf, usesOf, usesOfWorkers, workersOf } from './always-words';
+
+type Words = {
+  readonly name: string;
+  readonly place: string;
+  readonly uses: string;
+};
 
 type RowProps = {
-  readonly rule: AgentApprovalRule;
+  readonly rule: Allowed;
   readonly computer: string;
   readonly now: number;
 };
 
-function TurnOn({ rule, computer }: Omit<RowProps, 'now'>) {
-  const { mutate, isPending } = useTurnOn(rule);
+function wordsOf({ rule, computer, now }: RowProps): Words {
+  return isOfWorkers(rule)
+    ? { name: workersOf(rule), place: computer, uses: usesOfWorkers(rule, now) }
+    : { name: rule.line, place: placeOf(rule, computer), uses: usesOf(rule, now) };
+}
+
+type TurnOnProps = Omit<RowProps, 'now'> & Pick<Words, 'name' | 'place'>;
+
+function TurnOn({ rule, computer, name, place }: TurnOnProps) {
+  const { mutate, isPending } = useTurnOn(rule.id, name);
   const refusal = useComputers().get(rule.nodeId)?.trust?.refusal;
-  const { line } = rule;
   const turnOn = async () => {
     const agreed = await confirm({
       title: t`Always allow this on ${computer} again?`,
-      message: [line, placeOf(rule, computer)].join('\n\n'),
+      message: [name, place].join('\n\n'),
       confirmLabel: t`Allow`,
       icon: 'agree',
       because: 'access',
     });
-    if (agreed && (await ownerAgrees(t`Always allow ${line} on ${computer}`))) mutate();
+    if (agreed && (await ownerAgrees(t`Always allow ${name} on ${computer}`))) mutate();
   };
   if (refusal) {
     return (
@@ -50,7 +68,7 @@ function TurnOn({ rule, computer }: Omit<RowProps, 'now'>) {
     <Button
       self="flex-start"
       busy={isPending}
-      aria-label={t`Turn on ${{ line }}`}
+      aria-label={t`Turn on ${{ line: name }}`}
       onPress={() => void turnOn()}
     >
       {t`Turn on`}
@@ -58,24 +76,25 @@ function TurnOn({ rule, computer }: Omit<RowProps, 'now'>) {
   );
 }
 
-function AllowedCommand({ rule, computer, now }: RowProps) {
+function AllowedRow({ rule, computer, now }: RowProps) {
   const { mutate, isPending } = useAskAgain(rule.id);
+  const { name, place, uses } = wordsOf({ rule, computer, now });
   return (
     <LinedRow gap="$2" pr="$2" py="$2">
       <YStack flex={1} minW={0} gap="$1">
-        <PlainText code fontSize="$3">
-          {rule.line}
+        <PlainText code={!isOfWorkers(rule)} fontSize="$3">
+          {name}
         </PlainText>
         <PlainText fontSize="$2" color="$textMuted">
-          {placeOf(rule, computer)}
+          {place}
         </PlainText>
         <Text fontSize="$2" color="$textMuted">
-          {usesOf(rule, now)}
+          {uses}
         </Text>
-        {rule.off ? <TurnOn rule={rule} computer={computer} /> : null}
+        {rule.off ? <TurnOn rule={rule} computer={computer} name={name} place={place} /> : null}
       </YStack>
       <IconButton
-        label={rule.off ? t`Remove ${rule.line}` : t`Ask again about ${{ line: rule.line }}`}
+        label={rule.off ? t`Remove ${{ line: name }}` : t`Ask again about ${{ line: name }}`}
         icon={Trash2}
         busy={isPending}
         disabled={isPending}
@@ -83,6 +102,16 @@ function AllowedCommand({ rule, computer, now }: RowProps) {
       />
     </LinedRow>
   );
+}
+
+function groupsOf(rules: readonly Allowed[]) {
+  const workers = rules.filter(isOfWorkers);
+  const commands = rules.filter((rule) => !isOfWorkers(rule));
+  if (workers.length === 0) return [{ items: commands }];
+  return [
+    { label: t`Commands`, items: commands },
+    { label: t`Workers on other computers`, items: workers },
+  ];
 }
 
 export function AllowedCommandsScreen() {
@@ -102,10 +131,9 @@ export function AllowedCommandsScreen() {
           message: t`On your phone, choose “Always…” when an agent asks for one, and it appears here.`,
           isPlain: true,
         }}
+        groupsOf={groupsOf}
         keyOf={({ id }) => id}
-        renderItem={(rule) => (
-          <AllowedCommand rule={rule} computer={nameOf(rule.nodeId)} now={now} />
-        )}
+        renderItem={(rule) => <AllowedRow rule={rule} computer={nameOf(rule.nodeId)} now={now} />}
       />
     </View>
   );

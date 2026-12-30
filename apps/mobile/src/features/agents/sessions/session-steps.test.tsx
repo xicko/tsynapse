@@ -92,6 +92,14 @@ describe('what an agent did', () => {
     for (const [, , title] of steps) expect(row(new RegExp(title))).toBeOnTheScreen();
   });
 
+  test('a worker that waits for the owner is not called started', async () => {
+    const text =
+      'The owner has to allow workers of this project on attic first, and is asked now. The start waits in the hub, so do not start this worker again.';
+    const tool = 'mcp__tsynapse__start_worker';
+    await show(agents.session(), { ...ended('a', 'other', 'fix', { text }), tool });
+    expect(row(/Wants to start the worker fix/)).toBeOnTheScreen();
+  });
+
   test('rows that follow each other are one, and a failure is seen without opening it', async () => {
     await show(
       agents.session({ state: 'idle' }),

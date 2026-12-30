@@ -118,8 +118,9 @@ export function useDecide(approvalId: string, isAway: boolean) {
         }),
       ).catch(explainOlderHub),
     ...showing,
-    onSettled: (_, __, { always }) => {
-      if (always) void queryClient.invalidateQueries({ queryKey: agentKeys.allowedCommands });
+    onSettled: (approval, _, { always }) => {
+      if (always || approval?.worker)
+        void queryClient.invalidateQueries({ queryKey: agentKeys.allowedCommands });
       return showing.onSettled();
     },
   });

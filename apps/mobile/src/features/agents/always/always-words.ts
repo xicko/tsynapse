@@ -1,5 +1,5 @@
 import { plural, t } from '@lingui/core/macro';
-import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
+import type { AgentApproval, AgentApprovalRule, AgentWorkerRule } from '@tsynapse/api';
 
 import { timeAgo, timeUntil } from '@/time/format-time';
 
@@ -50,11 +50,26 @@ export function placeOf({ place, folder, policy }: AgentApprovalRule, computer: 
   ].join(' · ');
 }
 
-export function usesOf({ uses, usedAt, endsAt, off }: AgentApprovalRule, now: number): string {
-  if (off) return t`Off since the hub was restored from a backup, so it asks`;
+function usedOf({ uses, usedAt }: Pick<AgentApprovalRule, 'uses' | 'usedAt'>, now: number): string {
   const last = usedAt && timeAgo(usedAt, now);
-  const used = last
+  return last
     ? plural(uses, { one: `Used once, last ${last}`, other: `Used # times, last ${last}` })
     : t`Not used yet`;
-  return t`${used} · asks again ${{ time: timeUntil(endsAt, now) }}`;
+}
+
+const offSince = t`Off since the hub was restored from a backup, so it asks`;
+
+export function usesOf(rule: AgentApprovalRule, now: number): string {
+  if (rule.off) return offSince;
+  return t`${{ used: usedOf(rule, now) }} · asks again ${{ time: timeUntil(rule.endsAt, now) }}`;
+}
+
+export const usesOfWorkers = (rule: AgentWorkerRule, now: number): string =>
+  rule.off ? offSince : usedOf(rule, now);
+
+export const workersOf = ({ project }: Pick<AgentWorkerRule, 'project'>) =>
+  t`Workers of ${project}`;
+
+export function howLongWorkers(project: string, computer: string): string {
+  return t`Every worker of ${project} may then start on ${computer} without a question. You can take this back in the settings of the agents, under Allowed commands.`;
 }

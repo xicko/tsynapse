@@ -1,7 +1,7 @@
-import type { AgentApprovalRule } from '@tsynapse/api';
+import type { AgentApproval, AgentApprovalRule, AgentWorkerRule } from '@tsynapse/api';
 
 import type { EveryAnswer } from './answer-types.ts';
-import { at, idOf } from './basics.ts';
+import { at, ids, idOf } from './basics.ts';
 
 const tests: AgentApprovalRule = {
   id: idOf(720),
@@ -38,6 +38,42 @@ const off: AgentApprovalRule = {
   off: true,
 };
 
+const workers: AgentWorkerRule = {
+  id: idOf(723),
+  projectId: idOf(400),
+  project: 'shop',
+  nodeId: 'laptop',
+  madeBy: 'phone',
+  madeAt: at(-1_500),
+  usedAt: at(-40),
+  uses: 6,
+};
+
 export const alwaysAnswers = {
-  '/agent-approval-rules': { items: [tests, vet, off] },
+  '/agent-approval-rules': { items: [tests, vet, off], workers: [workers] },
 } satisfies Partial<EveryAnswer>;
+
+const workerAsk: AgentApproval = {
+  id: ids.workerAsk,
+  sessionId: ids.session,
+  projectId: ids.project,
+  role: 'manager',
+  status: 'pending',
+  kind: 'permission',
+  tool: 'Start a worker on another computer',
+  summary: [
+    'computer: laptop',
+    'project: shop',
+    'counts for: every worker of this project on this computer, until you take it back',
+    'agent: Claude',
+    'worker: Test the cart',
+    'task: Run the tests of the cart on Linux and repair what fails.',
+  ].join('\n'),
+  worker: { name: 'Test the cart', project: 'shop', nodeId: 'laptop' },
+  createdAt: at(-2),
+  expiresAt: at(58),
+};
+
+export const answersOfOneApproval = {
+  [`/agent-approvals/${ids.workerAsk}`]: workerAsk,
+};

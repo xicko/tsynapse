@@ -1,7 +1,7 @@
 import { ids, overloadIds } from '../../src/testing/every-answer/index.ts';
 import { galleryPages } from './gallery.mjs';
 
-const { session, project, helper, approval, agentPage, job, file, conversation } = ids;
+const { session, project, helper, approval, workerAsk, agentPage, job, file, conversation } = ids;
 
 export const pages = [
   { name: 'agents', path: '/agents', shows: 'shop' },
@@ -29,6 +29,7 @@ export const pages = [
     shows: 'Example Small',
   },
   { name: 'approval', path: `/agents/approvals/${approval}`, shows: 'pnpm test' },
+  { name: 'approval-of-a-worker', path: `/agents/approvals/${workerAsk}`, shows: 'Starts on' },
   { name: 'consent', path: '/consents/01940000-0000-7000-8000-000000000001', shows: 'make deploy' },
   { name: 'away', path: '/agents/away', shows: 'Count the shelves' },
   { name: 'changes', path: `/agents/changes/${session}`, shows: 'part-0.ts' },

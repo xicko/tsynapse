@@ -31,6 +31,7 @@ const states: Readonly<Record<Told['kind'], string>> = {
   ended: t`Ended its turn`,
   allowance: t`Stopped, its allowance is used up`,
   undelivered: t`Did not get a message of the manager`,
+  begun: t`Started, because you allow workers there`,
 };
 
 function asSentence(text: string): string {

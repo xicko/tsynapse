@@ -1,6 +1,6 @@
 import { plural } from '@lingui/core/macro';
 
-import { crewSentencesOf } from './crew-steps';
+import { crewSentencesOf, waitsForOwner } from './crew-steps';
 import { changesOf, describe, statusOf, type Step } from './step';
 import { searchesTheWeb, type StepAction } from './step-actions';
 import {
@@ -33,6 +33,9 @@ function sentenceOf(step: Step): Sentence {
   const said = sentencesOf(step);
   const status = statusOf(step);
   if (status === 'failed' && hasRun(step)) return said.done;
+  if (status === 'done' && waitsForOwner(describe(step).tool, step.ended?.text ?? '')) {
+    return said.waiting;
+  }
   const isEdit = status === 'done' && describe(step).action === 'edit';
   return (isEdit ? changedOf(step) : undefined) ?? said[status];
 }

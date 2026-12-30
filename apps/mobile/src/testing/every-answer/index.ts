@@ -1,5 +1,5 @@
 import { agentAnswers } from './agents.ts';
-import { alwaysAnswers } from './always.ts';
+import { alwaysAnswers, answersOfOneApproval } from './always.ts';
 import type { EveryAnswer } from './answer-types.ts';
 import { appTrialAnswers } from './app-trial.ts';
 import { answersOfSaving, artifactAnswers } from './artifacts.ts';
@@ -31,6 +31,7 @@ import { templateAnswers } from './templates.ts';
 export { ids, now } from './basics.ts';
 export { overloadIds };
 export const answersOfOne: Readonly<Record<string, unknown>> = {
+  ...answersOfOneApproval,
   ...answersOfOneChat,
   ...answersOfOneDevice,
   ...answersOfSaving,

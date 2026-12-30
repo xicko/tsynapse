@@ -175,6 +175,12 @@ const crewSentences: Readonly<Record<string, Sentences>> = {
   },
 };
 
+const waitsInTheHub = /The start waits in the hub/;
+
+export function waitsForOwner(tool: string, answer: string): boolean {
+  return toolOfTheProject.exec(tool)?.[1] === 'start_worker' && waitsInTheHub.test(answer);
+}
+
 export function crewSentencesOf(tool: string): Sentences | undefined {
   const name = toolOfTheProject.exec(tool)?.[1] ?? '';
   return Object.hasOwn(crewSentences, name) ? crewSentences[name] : undefined;
