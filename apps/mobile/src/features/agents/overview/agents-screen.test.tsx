@@ -47,6 +47,17 @@ test('puts what needs an answer first, then what runs, then news, then the rest'
   ]);
 });
 
+test('a row says what was asked and whether the agent works, without a name for it', async () => {
+  const unnamed = { title: 'claude in shop', prompt: 'Count the shoes' };
+  agents.session({ ...unnamed, state: 'working' });
+  agents.session({ ...unnamed, prompt: 'Paint the door', state: 'idle' });
+  await openList();
+  expect(await screen.findByText('Count the shoes')).toBeOnTheScreen();
+  expect(screen.getByText('Paint the door')).toBeOnTheScreen();
+  expect(screen.queryByText('claude in shop')).toBeNull();
+  expect(screen.getAllByText('Working')).toHaveLength(1);
+});
+
 test('an approval on the list leads to its own page and is never answered from the list', async () => {
   const session = agents.session({ state: 'waiting' });
   const approval = agents.approval(session, { summary: 'command: rm -rf build' });

@@ -32,6 +32,7 @@ import { useTerminals } from '@/features/terminals/terminals-queries';
 import { openOnTab } from '@/navigation/places';
 import { clockTime, shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
+import { sessionName } from '@/features/agents/session-name';
 
 import type { Entry } from './entry';
 import type { Part } from './part';
@@ -63,7 +64,7 @@ export function useSessionEntries(): Part {
   const entries = data.map((session): Entry => ({
     id: `session ${session.id}`,
     kind: 'Agent',
-    label: revealHidden(session.title),
+    label: sessionName(session),
     detail: inOneLine(
       computers.nameOf(session.nodeId),
       workplaceName(session),

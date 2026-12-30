@@ -71,7 +71,7 @@ describe('what is asked', () => {
     });
     await openApproval(approval);
     await screen.findByText('desk');
-    for (const text of ['/home/me/projects/shop', 'Claude Code', 'claude in shop']) {
+    for (const text of ['/home/me/projects/shop', 'Claude Code', 'Work on the shop']) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
     expect(screen.getByText('Write')).toBeOnTheScreen();

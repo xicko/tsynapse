@@ -119,11 +119,12 @@ test('a session in which messages wait stays, and the hub says why', async () =>
 
 test('a session gets a name, or the first line of its prompt, or its old name', async () => {
   const prompt = 'Fix the checkout test\nIt fails since yesterday';
-  const session = agents.session({ state: 'idle', prompt, ...inPlace });
+  const session = agents.session({ title: 'claude in shop', state: 'idle', prompt, ...inPlace });
   await openDetails(session);
   press('Rename');
   const field = await screen.findByLabelText('Name');
   expect(field).toHaveProp('value', '');
+  expect(field).toHaveProp('placeholder', 'Fix the checkout test');
   fireEvent.changeText(field, '  The cart ');
   press('Save');
   await waitFor(() => expect(changes()).toEqual([{ title: 'The cart' }]));

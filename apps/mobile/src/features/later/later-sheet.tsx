@@ -7,13 +7,13 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNow } from '@/time/use-now';
 import { useItemsOf } from '@/queries/items-of';
 
 import { useNoAutoAtNight } from '../agents/auto-at-night';
 import { MultilineField } from '../agents/multiline-field';
+import { sessionName } from '../agents/session-name';
 import { useSession } from '../agents/sessions/session-queries';
 import { useComputers } from '../agents/use-computers';
 import { useProviderAt } from '../agents/use-providers';
@@ -70,7 +70,7 @@ function Target({ agent }: { readonly agent: AgentPrompt }) {
   const computers = useComputers();
   const withoutAuto = useNoAutoAtNight(agent, session);
   const words = sessionId
-    ? revealHidden(session?.title ?? t`A session that is there already`)
+    ? (session && sessionName(session)) || t`A session that is there already`
     : newSessionText(agent, computers.nameOf);
   return (
     <YStack>

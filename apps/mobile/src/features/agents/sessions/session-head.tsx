@@ -8,7 +8,6 @@ import { use, type ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { View, XStack } from 'tamagui';
 
-import { revealHidden } from '@/components/plain-text';
 import { useHubMissing } from '@/events/connection-watch';
 import { ConnectionNotice, titleWithConnection } from '@/navigation/connection-title';
 import { TellSideName, useIsInSide } from '@/navigation/details/side';
@@ -19,6 +18,7 @@ import { ArtifactsHere } from '../artifacts/artifacts-here';
 import { BesideButtons } from '../beside/beside-buttons';
 import { openChanges } from '../open-agent';
 import { ProjectButton } from '../projects/project-line';
+import { sessionName } from '../session-name';
 
 const placeGivesWay = 100;
 const roomyFrom = 600;
@@ -163,7 +163,7 @@ function HeadRow({
                   color="$color"
                   numberOfLines={1}
                 >
-                  {revealHidden(session.title)}
+                  {sessionName(session)}
                 </Text>
               )}
               <View shrink={hasTitleAbove ? 1 : placeGivesWay} minW={0}>
@@ -213,9 +213,7 @@ export function SessionHead({ session, screen, ...title }: SessionHeadProps) {
     <Stack.Screen
       options={{
         headerTitleAlign: 'left',
-        headerTitle: () => (
-          <Title {...title} title={revealHidden(session.title)} buttons={buttons} />
-        ),
+        headerTitle: () => <Title {...title} title={sessionName(session)} buttons={buttons} />,
         headerRight: () => (
           <XStack items="center" pr="$1">
             <ArtifactsHere value={artifacts}>

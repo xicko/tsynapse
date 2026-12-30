@@ -13,6 +13,7 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { useOrganizeSession } from '../organize/organize-queries';
 import { useSession } from '../sessions/session-queries';
+import { sessionName } from '../session-name';
 
 import { ProjectChoices } from './project-choices';
 import { useUndoMove } from './use-undo-move';
@@ -95,7 +96,7 @@ function MoveSheet({ sessionId }: { readonly sessionId: string }) {
     <BottomSheet
       id={sheetId}
       title={t`Move to a project`}
-      subtitle={session && revealHidden(session.title)}
+      subtitle={session && sessionName(session)}
     >
       {session ? <MoveForm session={session} /> : null}
     </BottomSheet>

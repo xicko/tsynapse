@@ -4,7 +4,6 @@ import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useRef } from 'react';
 
-import { revealHidden } from '@/components/plain-text';
 import { workplaceName } from '@/features/agents/names';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { stateLabel } from '@/features/agents/session-state';
@@ -20,6 +19,7 @@ import { closeSheets } from '@/navigation/close-sheets';
 import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
+import { sessionName } from '@/features/agents/session-name';
 
 import { contentOf } from './content-of';
 import {
@@ -109,7 +109,7 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
           return (
             <Row
               key={session.id}
-              title={revealHidden(session.title)}
+              title={sessionName(session)}
               titleLines={1}
               detail={[
                 computers.nameOf(session.nodeId),

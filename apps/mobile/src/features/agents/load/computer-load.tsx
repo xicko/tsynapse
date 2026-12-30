@@ -3,13 +3,13 @@ import type { ComputerLoad as Load, SessionLoad } from '@tsynapse/api';
 import { Card, Group, Row, Section, Text, withoutPicture } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { revealHidden } from '@/components/plain-text';
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { workplaceName } from '../names';
 import { openSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
+import { sessionName } from '../session-name';
 
 import { ComputerLimit } from './computer-limit';
 import { DivisionBar } from './division-bar';
@@ -20,7 +20,7 @@ function SessionRow({ sessionId, processor, memory }: SessionLoad) {
   const query = useSession(sessionId);
   const { data: session, error } = query;
   useTellMissing(query, t`names of agents`);
-  const title = session ? revealHidden(session.title) : isMissing(error) ? t`Unknown agent` : '…';
+  const title = session ? sessionName(session) : isMissing(error) ? t`Unknown agent` : '…';
   const detail = session && workplaceName(session);
   const share = percentShown(processor);
   const held = memoryShown(memory);

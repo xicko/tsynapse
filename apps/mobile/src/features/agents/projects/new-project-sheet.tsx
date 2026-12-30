@@ -5,11 +5,11 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
 import { FormButtons } from '@/components/form-buttons';
-import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import { useOrganizeSession } from '../organize/organize-queries';
 import { useSession } from '../sessions/session-queries';
+import { sessionName } from '../session-name';
 
 import { longestName } from './project-words';
 import { useUndoMove } from './use-undo-move';
@@ -23,7 +23,7 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 function NewProjectForm({ session }: { readonly session: AgentSession }) {
-  const [typed, setTyped] = useState(() => revealHidden(session.title).slice(0, longestName));
+  const [typed, setTyped] = useState(() => sessionName(session).slice(0, longestName));
   const { mutateAsync } = useOrganizeSession(session);
   const undo = useUndoMove(session);
   const form = useSheetForm({

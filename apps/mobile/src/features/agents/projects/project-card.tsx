@@ -16,7 +16,7 @@ import { leftWords } from '../todos/todo-words';
 import { useComputers } from '../use-computers';
 
 import { computersText, namedComputers } from './project-computers';
-import { projectCallsYou, ProjectState, projectStateLabel } from './project-state';
+import { isProjectSaidInLists, ProjectState, projectStateLabel } from './project-state';
 import { useProjectUsage } from './project-usage';
 import { crewText, withoutMarks } from './project-words';
 import { useProjectMenu } from './use-project-menu';
@@ -72,8 +72,8 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
         label={label.filter(Boolean).join(', ')}
         mark={<ComputerMark id={at?.nodeId ?? ''} isAtWork={isBusy} moves={isBusy} />}
         state={
-          projectCallsYou({ project, standstill, now }) ? (
-            <ProjectState inHeader plain project={project} standstill={standstill} now={now} />
+          isProjectSaidInLists({ project, standstill, now }) ? (
+            <ProjectState inHeader project={project} standstill={standstill} now={now} />
           ) : undefined
         }
         text={standstill ?? (doing || projectStateLabel({ project, standstill, now }))}

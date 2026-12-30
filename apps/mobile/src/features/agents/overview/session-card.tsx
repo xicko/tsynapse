@@ -8,12 +8,13 @@ import { shortTime } from '@/time/format-time';
 import { providerName, workplaceName } from '../names';
 import { openPressed } from '../open-agent';
 import { modelOf } from '../running-model';
-import { callsYou, SessionState, stateLabel } from '../session-state';
+import { isSaidInLists, SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
 import { DragSession } from '../sides/drag-session';
 import { SlimRow } from '../slim-row';
 import { howFar } from '../tasks/task-words';
 import { useSessionProvider } from '../use-providers';
+import { sessionName } from '../session-name';
 
 import { isPinned } from './arrange-sessions';
 import { ExcerptText } from './excerpt-text';
@@ -38,7 +39,7 @@ export function SessionCard({
   shown,
   excerpt,
 }: SessionCardProps) {
-  const { title, failure, updatedAt, tasks } = session;
+  const { failure, updatedAt, tasks } = session;
   const hasFailed = failure !== undefined && !session.continues;
   const model = modelOf(session, useSessionProvider(session));
   const place = [computer, workplaceName(session), providerName(session.provider), model]
@@ -52,8 +53,15 @@ export function SessionCard({
   return (
     <DragSession sessionId={session.id}>
       <SlimRow
-        name={revealHidden(title)}
-        label={[title, stateLabel({ session, standstill, now }), progress, place, when, ...marks]
+        name={sessionName(session)}
+        label={[
+          sessionName(session),
+          stateLabel({ session, standstill, now }),
+          progress,
+          place,
+          when,
+          ...marks,
+        ]
           .filter(Boolean)
           .join(', ')}
         mark={
@@ -64,8 +72,8 @@ export function SessionCard({
           />
         }
         state={
-          callsYou({ session, standstill, now }) ? (
-            <SessionState inHeader plain session={session} standstill={standstill} now={now} />
+          isSaidInLists({ session, standstill, now }) ? (
+            <SessionState inHeader session={session} standstill={standstill} now={now} />
           ) : undefined
         }
         text={hasFailed ? '' : (standstill ?? place)}

@@ -9,14 +9,13 @@ import { FormButtons } from '@/components/form-buttons';
 import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 
-import { folderName } from '../names';
 import { useSession } from '../sessions/session-queries';
+import { firstWords, isUnnamed, sessionName, usualName } from '../session-name';
 
 import { useOrganizeSession } from './organize-queries';
 
 const sheetId = 'session-name-sheet';
 const longestName = 200;
-const longestSuggestion = 80;
 const followsWork = t`Leave it empty, and the name says what the worker does now.`;
 
 declare module '@tsynapse/ui/sheets' {
@@ -25,21 +24,11 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-function firstLineOf({ prompt }: AgentSession): string {
-  const line = prompt.trim().split('\n', 1)[0]?.trim() ?? '';
-  if (line.length <= longestSuggestion) return line;
-  const cut = line.slice(0, longestSuggestion);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), longestSuggestion / 2)).trimEnd()}…`;
-}
-
 function NameForm({ session }: { readonly session: AgentSession }) {
-  const automatic = session.question
-    ? 'Your question'
-    : `${session.provider} in ${folderName(session.directory)}`;
-  const [name, setName] = useState(session.title === automatic ? '' : session.title);
+  const [name, setName] = useState(isUnnamed(session) ? '' : session.title);
   const { mutateAsync } = useOrganizeSession(session);
   const form = useSheetForm({ sheetId, fields: ['title'], failed: t`The name was not saved` });
-  const suggestion = firstLineOf(session);
+  const suggestion = firstWords(session.prompt);
 
   const save = (title: string) =>
     void form.save(async () => {
@@ -51,7 +40,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
     <>
       <TextField
         label={t`Name`}
-        placeholder={automatic}
+        placeholder={usualName(session)}
         value={name}
         hint={session.role === 'worker' ? followsWork : undefined}
         error={form.problems.title}
@@ -65,7 +54,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
         }}
         onSubmitEditing={() => save(name.trim())}
       />
-      {suggestion && suggestion !== session.title ? (
+      {suggestion && suggestion !== sessionName(session) ? (
         <Button
           height="auto"
           minH="$true"
@@ -92,7 +81,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
 function RenameSheet({ sessionId }: { readonly sessionId: string }) {
   const { data: session } = useSession(sessionId);
   return (
-    <BottomSheet id={sheetId} title={t`Rename`} subtitle={session && revealHidden(session.title)}>
+    <BottomSheet id={sheetId} title={t`Rename`} subtitle={session && sessionName(session)}>
       {session ? <NameForm session={session} /> : null}
     </BottomSheet>
   );

@@ -3,7 +3,6 @@ import type { AgentSession } from '@tsynapse/api';
 import { Badge, type MenuItem, Name, oneLineOrTwo, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
-import { revealHidden } from '@/components/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { useNow } from '@/time/use-now';
 import { shortTime } from '@/time/format-time';
@@ -18,6 +17,7 @@ import { DragSession } from '../sides/drag-session';
 import { tokensShown } from '../tokens/token-words';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
+import { sessionName } from '../session-name';
 
 type ProjectSessionRowProps = {
   readonly session: AgentSession;
@@ -34,7 +34,7 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
   const { standstillOf } = useStandstill();
   const standstill = standstillOf(session, now);
-  const title = revealHidden(session.title);
+  const title = sessionName(session);
   const place = [computers.nameOf(session.nodeId), namesProgram && providerName(session.provider)]
     .filter(Boolean)
     .join(' · ');

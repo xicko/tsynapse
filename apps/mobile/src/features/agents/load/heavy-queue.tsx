@@ -10,6 +10,7 @@ import { useNow } from '@/time/use-now';
 
 import { openSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
+import { sessionName } from '../session-name';
 
 const states = { running: t`Runs since`, waiting: t`Waits since` } as const;
 
@@ -17,7 +18,7 @@ type WorkRowProps = { readonly work: HeavyWork; readonly now: number };
 
 function SessionWork({ work, now, sessionId }: WorkRowProps & { readonly sessionId: string }) {
   const { data: session } = useSession(sessionId);
-  const detail = [stateOf({ work, now }), session && revealHidden(session.title)];
+  const detail = [stateOf({ work, now }), session && sessionName(session)];
   return (
     <Row
       title={revealHidden(work.command)}

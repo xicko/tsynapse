@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 
-import { callsYou, SessionState, StateLine, stateLabel } from '../session-state';
+import { isSaidInLists, SessionState, StateLine, stateLabel } from '../session-state';
 
 import { hasWorkers, workingText } from './project-words';
 
@@ -10,7 +10,6 @@ type ProjectStateProps = {
   readonly standstill: string | undefined;
   readonly now: number;
   readonly inHeader?: boolean;
-  readonly plain?: boolean;
 };
 
 function crewAtWork({ manager, ...crew }: AgentProject): string | undefined {
@@ -33,29 +32,16 @@ export function projectStateLabel({
     : nobodyLeads(project);
 }
 
-export const projectCallsYou = ({ project, standstill, now }: ProjectStateProps): boolean =>
-  !crewAtWork(project) &&
-  project.manager !== undefined &&
-  callsYou({ session: project.manager, standstill, now });
+export const isProjectSaidInLists = ({ project, standstill, now }: ProjectStateProps): boolean =>
+  crewAtWork(project) !== undefined ||
+  (project.manager !== undefined && isSaidInLists({ session: project.manager, standstill, now }));
 
-export function ProjectState({
-  project,
-  standstill,
-  now,
-  inHeader = false,
-  plain = false,
-}: ProjectStateProps) {
+export function ProjectState({ project, standstill, now, inHeader = false }: ProjectStateProps) {
   const working = crewAtWork(project);
   if (working) return <StateLine label={working} color="$infoText" inHeader={inHeader} />;
   if (!project.manager)
     return <StateLine label={nobodyLeads(project)} color="$textMuted" inHeader={inHeader} />;
   return (
-    <SessionState
-      inHeader={inHeader}
-      plain={plain}
-      session={project.manager}
-      standstill={standstill}
-      now={now}
-    />
+    <SessionState inHeader={inHeader} session={project.manager} standstill={standstill} now={now} />
   );
 }

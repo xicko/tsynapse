@@ -6,7 +6,6 @@ import { View } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';
-import { revealHidden } from '@/components/plain-text';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
@@ -40,6 +39,7 @@ import { QuoteInto } from '../text/quote/quote-into';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
 import { WorktreeGone } from '../worktrees/worktree-details';
+import { sessionName } from '../session-name';
 
 import { AskAgain } from './ask-again';
 import { Composer } from './composer';
@@ -91,7 +91,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>
-        <PageWithBar head={<PageTitle isInHead>{revealHidden(session.title)}</PageTitle>}>
+        <PageWithBar head={<PageTitle isInHead>{sessionName(session)}</PageTitle>}>
           <PagesOf sessionId={session.id}>
             <ChatAndArtifacts
               session={session}

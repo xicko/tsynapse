@@ -5,6 +5,7 @@ import { confirm } from '@tsynapse/ui';
 import { revealHidden } from '@/components/plain-text';
 
 import { isRunning } from '../overview/arrange-sessions';
+import { sessionName } from '../session-name';
 
 import { useDeleteSession } from './removal-queries';
 
@@ -25,7 +26,7 @@ const starsText = ({ artifacts }: AgentSession): string =>
 export function useSessionRemoval(session: AgentSession) {
   const removal = useDeleteSession(session);
   const askAndRemove = async (goOn?: () => void) => {
-    const title = revealHidden(session.title);
+    const title = sessionName(session);
     const sure = await confirm({
       title: t`Delete this session?`,
       message: [

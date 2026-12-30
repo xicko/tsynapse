@@ -14,6 +14,7 @@ import { WorktreeFacts } from '../worktrees/worktree-details';
 import { whatWaits } from './asked-kind';
 import { AskerNotices } from './asker-notices';
 import { DangerNotice } from '../dangers/danger-notice';
+import { sessionName } from '../session-name';
 import { DecisionBar } from './decision-bar';
 import { inParts, isCut, requestSize } from './request';
 import { RequestPage, type RequestProps } from './request-page';
@@ -83,7 +84,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
           </Fact>
         ) : null}
         <Fact label={t`Session`} icon="session">
-          {session.title}
+          {sessionName(session)}
         </Fact>
         <Fact label={t`Tool`} icon="tool">
           {whatWaits(approval)}

@@ -5,6 +5,7 @@ import { PlainText } from '@/components/plain-text-view';
 import { askingHelper } from '../helpers/helper-words';
 import { providerName, workplaceName } from '../names';
 import { useAskingWorker } from '../projects/project-queries';
+import { sessionName } from '../session-name';
 
 type RequestPlaceProps = {
   readonly approval: AgentApproval;
@@ -21,7 +22,7 @@ export function RequestPlace({ approval, session, computer }: RequestPlaceProps)
         computer,
         workplaceName(session),
         providerName(session.provider),
-        session.title,
+        sessionName(session),
         ...(approval.helper ? [askingHelper(approval.helper)] : []),
       ].join(' · ')}
     </PlainText>

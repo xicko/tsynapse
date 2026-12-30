@@ -2,12 +2,12 @@ import { t } from '@lingui/core/macro';
 import type { AgentSession, ChangeSessionInputBody } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
-import { revealHidden } from '@/components/plain-text';
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { isPinned, isRunning } from '../overview/arrange-sessions';
 import { stopFirst } from '../sessions/use-session-removal';
+import { sessionName } from '../session-name';
 
 import { useOrganizeSession } from './organize-queries';
 
@@ -34,7 +34,7 @@ export function useOrganizing(session: AgentSession) {
         change({ archived: true }, () =>
           showToast({
             title: t`Archived`,
-            message: revealHidden(session.title),
+            message: sessionName(session),
             action: { label: t`Undo`, onPress: takeBack },
           }),
         );

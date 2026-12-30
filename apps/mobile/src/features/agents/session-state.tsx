@@ -78,8 +78,10 @@ type StateLineProps = {
   readonly quiet?: boolean;
 };
 
-export const callsYou = (props: Omit<SessionStateProps, 'inHeader'>): boolean =>
-  ['$warningText', '$dangerText'].includes(stateOf(props).color);
+const saidInLists = ['$infoText', '$warningText', '$dangerText'];
+
+export const isSaidInLists = (props: Omit<SessionStateProps, 'inHeader'>): boolean =>
+  saidInLists.includes(stateOf(props).color);
 
 export function SessionState({
   inHeader = false,

@@ -4,6 +4,7 @@ import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { revealHidden } from '@/components/plain-text';
 
 import { isRunning } from '../overview/arrange-sessions';
+import { sessionName } from '../session-name';
 
 export const longestName = 200;
 
@@ -62,7 +63,7 @@ export function projectOf(session: AgentSession): AgentProject {
   return {
     id: session.id,
     kind: 'session',
-    name: session.title,
+    name: sessionName(session),
     manager: session,
     workers: { total: 0, atWork: 0 },
     others: { total: 0, atWork: 0 },

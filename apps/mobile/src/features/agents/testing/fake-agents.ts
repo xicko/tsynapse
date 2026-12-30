@@ -132,7 +132,7 @@ export function installFakeAgents() {
         nodeId: 'desk',
         provider: 'claude',
         directory: '/home/me/projects/shop',
-        title: 'claude in shop',
+        title: 'Work on the shop',
         prompt: 'Fix the checkout test',
         approvalPolicy: 'ask',
         state: 'working',

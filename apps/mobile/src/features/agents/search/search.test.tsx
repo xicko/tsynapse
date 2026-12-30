@@ -92,7 +92,7 @@ test('a hit opens the session at what was said, and leads on in both directions'
   });
   const app = await agents.open('/agents?q=event');
   await screen.findByTestId('agents-list');
-  fireEvent.press(await screen.findByRole('button', { name: /^claude in shop/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Work on the shop/ }));
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
   await screen.findByText('event 1000');
   expect(sequences()).toEqual(range(1_000, 999 + catchUpSize));
