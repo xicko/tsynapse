@@ -19,6 +19,8 @@ What would let an agent do more than the owner said, send something away, lose w
 | While an agent plans, the node refuses every request without a question, and the automatic checks of the programs are off | "Changes nothing before the plan is approved" has to hold also when somebody approves by habit |
 | A template stores the permission that the page showed, and a planned prompt the policy of the moment when it was made | A later change of the settings would silently let them do more |
 | A policy that the hub does not know counts as the narrowest | It can only come from a later version, after somebody rolled back |
+| The first worker of a project on another computer needs a yes of the owner, which then counts for this project there until it is taken back | A manager can be misled by what it reads, and its task then runs where the owner did not expect it. A question for each worker would soon be pressed away unread |
+| The hub keeps the start of a worker until the owner answered, and the manager goes on | A tool that waits for a person blocks the manager for hours, and a restart of the hub or of the node would lose the start |
 | A session that may do everything gets its yes from the node, not from the mode of the vendor that skips all checks | That mode stays blocked, so that a mistake in a start can never turn it on |
 | The node takes over the requests of Claude Code when the `PermissionRequest` hook did not run for 5 seconds. Such a request cannot be allowed for the session | Without that the agent would wait forever. The program does not say there in which folder the command runs |
 | Attachments are allowed with one `Read` rule, not with `--add-dir` | `--add-dir` would let an agent with the policy `edit` change them |
