@@ -11,6 +11,7 @@ internal enum class JobKind(val word: String) {
   TRASH("trash"),
   RESTORE("restore"),
   DELETE("delete"),
+  UNZIP("unzip"),
   MEASURE("measure"),
   ;
 

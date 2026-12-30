@@ -26,6 +26,8 @@ private const val PLACE = "storage"
 class ExplorerTest {
   @get:Rule val disk = TemporaryFolder()
 
+  @get:Rule val looks = TemporaryFolder()
+
   private val time = TestScope()
   private var state = PlaceState.READY
   private val root: Path
@@ -36,6 +38,7 @@ class ExplorerTest {
     names = ::asPeopleCount,
     typeOf = { name -> mapOf("jpg" to "image/jpeg", "txt" to "text/plain")[name.substringAfterLast('.', "")] },
     scope = time,
+    looks = looks.root,
   )
 
   private fun file(path: String, size: Int = 1, changedAt: Long = 1_000): Path {
@@ -93,7 +96,7 @@ class ExplorerTest {
 
       override fun closed() = listOf(root.resolve("Android/data/own"))
     }
-    val explorer = Explorer(own, ::asPeopleCount, { null }, time)
+    val explorer = Explorer(own, ::asPeopleCount, { null }, time, looks.root)
     assertEquals(listOf("other"), runBlocking { explorer.list(FolderWish(PLACE, "Android/data")) }.items.map(Entry::name))
     for (path in listOf("Android/data/own", "Android/data/own/key.txt", "Android/data/own/away", "Android/data/OWN", "link/key.txt")) {
       val refusal = assertThrows(ExplorerException::class.java) { runBlocking { explorer.look(PLACE, path) } }
@@ -186,7 +189,7 @@ class ExplorerTest {
 
   @Test
   fun `says that a card is gone, and not that a file is missing`() {
-    val card = Explorer({ listOf(Place("card", PlaceKind.CARD, root.resolve("out"))) }, ::asPeopleCount, { null }, time)
+    val card = Explorer({ listOf(Place("card", PlaceKind.CARD, root.resolve("out"))) }, ::asPeopleCount, { null }, time, looks.root)
     val refusal = assertThrows(ExplorerException::class.java) { runBlocking { card.look("card", "a.txt") } }
     assertEquals(Trouble.GONE, refusal.trouble)
   }

@@ -28,7 +28,7 @@ const changesOf = (phone: PhoneExplorer): Changes => ({
   makeFolder: ({ placeId, path }, name) => told(phone.makeFolder(placeId, path, name)),
   rename: ({ placeId, path }, name) => told(phone.rename(placeId, path, name)),
   start: async ({ kind, to, whenThere = 'ask', ...chosen }) => {
-    if (kind === 'zip' || kind === 'unzip') throw new Error(reasonOfPhone('unsupported', ''));
+    if (kind === 'zip') throw new Error(reasonOfPhone('unsupported', ''));
     const target = to ? { to: { placeId: to.placeId, path: to.path } } : {};
     const job = { kind, whenThere, ...target };
     if ('items' in chosen) {

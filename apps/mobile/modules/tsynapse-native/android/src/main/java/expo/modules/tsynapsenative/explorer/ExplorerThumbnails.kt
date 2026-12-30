@@ -24,6 +24,8 @@ internal class ExplorerThumbnails(private val resolver: ContentResolver) {
     known ?: artist.draw(Uri.fromFile(file.toFile()), mediaType)
   }
 
+  suspend fun draw(content: ByteArray): ByteArray? = turns.withPermit { artist.draw(content) }
+
   private fun inMediaStore(file: Path, mediaType: String): Uri? {
     val collection = if (mediaType.startsWith("video/")) {
       MediaStore.Video.Media.EXTERNAL_CONTENT_URI

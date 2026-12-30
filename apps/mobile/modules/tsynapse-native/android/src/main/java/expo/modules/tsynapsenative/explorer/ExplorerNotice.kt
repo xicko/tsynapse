@@ -58,6 +58,7 @@ internal class ExplorerNotice(private val context: Context, private val jobs: Fl
     JobKind.COPY -> R.string.tsynapse_files_copying
     JobKind.MOVE, JobKind.TRASH, JobKind.RESTORE -> R.string.tsynapse_files_moving
     JobKind.DELETE -> R.string.tsynapse_files_deleting
+    JobKind.UNZIP -> R.string.tsynapse_files_unpacking
     JobKind.MEASURE -> R.string.tsynapse_files_counting
   }
 }

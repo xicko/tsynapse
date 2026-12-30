@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.explorer
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.DirectoryIteratorException
@@ -15,7 +16,8 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
-import java.util.UUID
+import java.nio.file.attribute.FileTime
+import java.util.zip.ZipFile
 
 private const val PIECE = 1L shl 20
 
@@ -67,6 +69,21 @@ internal class FileWork(
     }
   }
 
+  suspend fun takeOut(item: Path, folder: Path, open: OpenArchive, find: suspend () -> PackedItem) = guarded(item) {
+    val packed = find()
+    placePacked(packed, open.of(packed.archive), folder.resolve(packed.entry.name))
+  }
+
+  suspend fun unpack(file: Path, folder: Path, read: suspend () -> Archive) = guarded(file) {
+    val archive = read()
+    val target = freeNameBeside(folder.resolve(withoutEnding("${file.fileName}")), isFolder = true)
+    archive.open().use { zip ->
+      makeFolder(target)
+      takeInside(PackedItem(archive, archive.root, file), zip, target)
+    }
+    archive.leftOut.forEach { watcher.failed(file.resolveSibling(it.name), it.why()) }
+  }
+
   suspend fun trash(item: Path) = guarded(item) {
     watcher.began(item)
     putInTrash(item)
@@ -114,24 +131,65 @@ internal class FileWork(
 
   private suspend fun place(item: Path, target: Path, deed: Deed) {
     val facts = factsOf(item)
-    if (!Files.exists(target, NOFOLLOW_LINKS)) return carry(item, facts, target, deed)
-    if (Files.isSameFile(item, target)) {
+    refuseClosed(item, facts)
+    if (Files.exists(target, NOFOLLOW_LINKS) && Files.isSameFile(item, target)) {
       if (deed == Deed.COPY) carry(item, facts, freeNameBeside(target, facts.isDirectory), deed)
       return
     }
+    settle(item, facts.isDirectory, target, { bringInside(item, target, deed) }) { carry(item, facts, it, deed) }
+  }
+
+  private suspend fun placePacked(item: PackedItem, zip: ZipFile, target: Path): Unit =
+    settle(item.path, item.entry.isFolder, target, { takeInside(item, zip, target) }) { write(item, zip, it) }
+
+  private suspend fun settle(
+    item: Path,
+    isFolder: Boolean,
+    target: Path,
+    merge: suspend () -> Unit,
+    carry: suspend (Path) -> Unit,
+  ) {
+    if (!Files.exists(target, NOFOLLOW_LINKS)) return carry(target)
     when (watcher.choose(item, target)) {
       WhenThere.SKIP -> Unit
-      WhenThere.BOTH -> carry(item, facts, freeNameBeside(target, facts.isDirectory), deed)
-      WhenThere.REPLACE -> replace(item, facts, target, deed)
+
+      WhenThere.BOTH -> carry(freeNameBeside(target, isFolder))
+
+      WhenThere.REPLACE -> {
+        val isFolderThere = Files.isDirectory(target, NOFOLLOW_LINKS)
+        if (isFolder != isFolderThere) throw ExplorerException(Trouble.EXISTS, "A file and a folder have the same name.")
+        if (isFolderThere) return merge()
+        putInTrash(target)
+        carry(target)
+      }
     }
   }
 
-  private suspend fun replace(item: Path, facts: BasicFileAttributes, target: Path, deed: Deed) {
-    val isFolderThere = Files.isDirectory(target, NOFOLLOW_LINKS)
-    if (facts.isDirectory != isFolderThere) throw ExplorerException(Trouble.EXISTS, "A file and a folder have the same name.")
-    if (isFolderThere) return bringInside(item, target, deed)
-    putInTrash(target)
-    carry(item, facts, target, deed)
+  private suspend fun write(item: PackedItem, zip: ZipFile, target: Path) {
+    watcher.began(item.path)
+    if (item.entry.isFolder) {
+      makeFolder(target)
+      return takeInside(item, zip, target)
+    }
+    fill(target, item.entry.changedAt?.let(FileTime::fromMillis)) { part ->
+      FileChannel.open(part, CREATE_NEW, WRITE).use { to ->
+        item.entry.read(zip) { piece, count ->
+          val rest = ByteBuffer.wrap(piece, 0, count)
+          while (rest.hasRemaining()) to.write(rest)
+          watcher.copied(count.toLong())
+        }
+      }
+    }
+    noteCopy(target)
+    watcher.finished(item.path)
+  }
+
+  private suspend fun takeInside(item: PackedItem, zip: ZipFile, target: Path) {
+    if (closed.holds(target)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
+    for (child in item.entry.children.values) {
+      val inside = PackedItem(item.archive, child, item.path.resolve(child.name))
+      guarded(inside.path) { placePacked(inside, zip, target.resolve(child.name)) }
+    }
   }
 
   private suspend fun carry(item: Path, facts: BasicFileAttributes, target: Path, deed: Deed) {
@@ -159,22 +217,34 @@ internal class FileWork(
   }
 
   private suspend fun carryFile(item: Path, facts: BasicFileAttributes, target: Path, deed: Deed) {
-    val part = target.resolveSibling(".${UUID.randomUUID()}.part")
-    try {
+    fill(target, facts.lastModifiedTime()) { part ->
       val copied = copyContent(item, part, isLasting = deed == Deed.MOVE)
       if (copied != Files.size(item)) throw ExplorerException(Trouble.STALE, "The file changed while it was copied.")
-      keepTime(part, facts)
-      Files.move(part, target)
-    } finally {
-      Files.deleteIfExists(part)
     }
     if (deed == Deed.MOVE) {
       Files.delete(item)
       done += Step.Moved(item, target)
     } else {
-      val now = factsOf(target)
-      done += Step.Copied(target, now.size(), now.lastModifiedTime().toMillis())
+      noteCopy(target)
     }
+  }
+
+  private suspend fun fill(target: Path, changedAt: FileTime?, write: suspend (Path) -> Unit) {
+    val part = target.resolveSibling(nameOfPart())
+    parts?.begin(part)
+    try {
+      write(part)
+      changedAt?.let { keepTime(part, it) }
+      Files.move(part, target)
+    } finally {
+      Files.deleteIfExists(part)
+      parts?.end(part)
+    }
+  }
+
+  private fun noteCopy(target: Path) {
+    val now = factsOf(target)
+    done += Step.Copied(target, now.size(), now.lastModifiedTime().toMillis())
   }
 
   private suspend fun copyContent(item: Path, part: Path, isLasting: Boolean): Long = FileChannel.open(item, READ).use { from ->
@@ -192,9 +262,9 @@ internal class FileWork(
     }
   }
 
-  private fun keepTime(part: Path, facts: BasicFileAttributes) {
+  private fun keepTime(part: Path, changedAt: FileTime) {
     try {
-      Files.setLastModifiedTime(part, facts.lastModifiedTime())
+      Files.setLastModifiedTime(part, changedAt)
     } catch (_: IOException) {
       return
     }
@@ -206,8 +276,7 @@ internal class FileWork(
       Files.delete(item)
       done += Step.Moved(item, target)
     } else {
-      val now = factsOf(target)
-      done += Step.Copied(target, now.size(), now.lastModifiedTime().toMillis())
+      noteCopy(target)
     }
   }
 

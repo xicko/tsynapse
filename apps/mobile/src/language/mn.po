@@ -9860,6 +9860,10 @@ msgstr "Шинэчлэлтээ асуухгүйгээр суулгадаг."
 msgid "It is compared from your next message on."
 msgstr "Таны дараагийн мессежээс эхлэн харьцуулна."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "It is damaged, or it is another kind of file."
+msgstr "Гэмтсэн, эсвэл өөр төрлийн файл байна."
+
 #: apps/mobile/src/features/files/view/document/document-pages.tsx
 msgid "It is damaged, or it needs more memory than this phone gives it."
 msgstr "Файл гэмтсэн эсвэл энэ утасны хуваарилж чадахаас их санах ой шаардаж байна."
@@ -9973,6 +9977,10 @@ msgstr "Одоо энэ менежер боллоо"
 #: apps/mobile/src/features/rules/action-fields.tsx
 msgid "It is told what happened, and asks you before it does something."
 msgstr "Агентад юу болсныг хэлнэ. Агент ямар нэг үйлдэл хийхээсээ өмнө танаас асууна."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "It is too large to show from here. Copy it out first."
+msgstr "Эндээс харуулахад хэт том байна. Эхлээд хуулж гаргана уу."
 
 #: apps/mobile/src/features/files/page/file-page.tsx
 msgid "It is too large, or it holds no text. Download it instead."
@@ -10242,6 +10250,10 @@ msgstr "Асааж чадсангүй"
 #: apps/mobile/src/features/explorer/troubles.ts
 msgid "It was renamed, moved or deleted."
 msgstr "Нэрийг нь сольсон, зөөсөн эсвэл устгасан байна."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "It would become far too large, so it stays packed."
+msgstr "Задлахад хэт том болох тул задалсангүй."
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 msgid "Its account may not read the system journal"
@@ -10953,6 +10965,10 @@ msgstr "{line}-р мөр, хассан"
 #: apps/mobile/src/components/open-link.ts
 msgid "Link"
 msgstr "Холбоос"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "Links in archives stay out, they can lead anywhere."
+msgstr "Архив доторх холбоос хаашаа ч зааж болох тул орхилоо."
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 msgid "List"
@@ -12058,6 +12074,10 @@ msgstr "Нэр, хэмжээ нь ижил. Агуулгыг харьцуулж 
 #: apps/mobile/src/features/devices/computer-name.tsx
 msgid "name of the computer"
 msgstr "компьютерийн нэр"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "Names in this archive lead out of it, so it stays closed."
+msgstr "Энэ архив доторх нэр гадагш заасан тул нээсэнгүй."
 
 #: apps/mobile/src/features/agents/approvals/asked-words.ts
 #: apps/mobile/src/features/agents/load/computer-load.tsx
@@ -13358,6 +13378,10 @@ msgstr "Юу ч ирээгүй"
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 msgid "Nothing blocks it now, so it happens in a moment."
 msgstr "Одоо саад болох зүйл алга тул удахгүй хийгдэнэ."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "Nothing can be changed inside an archive. Copy it out first."
+msgstr "Архив дотор юу ч өөрчлөх боломжгүй. Эхлээд хуулж гаргана уу."
 
 #: apps/mobile/src/features/explorer/paste-line.tsx
 msgid "Nothing can be put here"
@@ -20309,6 +20333,10 @@ msgstr "Энэ зөвшөөрөл дууссан."
 msgid "This archive cannot be opened"
 msgstr "Энэ архивыг нээх боломжгүй"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "This archive holds too much for this phone."
+msgstr "Энэ архив дотор энэ утсанд хэт олон зүйл байна."
+
 #: apps/mobile/src/features/explorer/troubles.ts
 msgid "This archive needs a password"
 msgstr "Энэ архивт нууц үг хэрэгтэй"
@@ -20664,6 +20692,10 @@ msgid "This model has no Auto."
 msgstr "Энэ модельд Автомат горим алга."
 
 #: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "This name is in the archive twice."
+msgstr "Энэ нэр архив дотор хоёр удаа байна."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
 msgid "This name is not possible here."
 msgstr "Ийм нэр энд өгөх боломжгүй."
 
@@ -20775,6 +20807,10 @@ msgstr "Энэ утас холбогдсон. Android тус бүрийг нь �
 #: apps/mobile/src/features/remote/obstacles.ts
 msgid "This phone is offline."
 msgstr "Энэ утас холболтгүй байна."
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "This phone only unpacks a zip."
+msgstr "Энэ утас зөвхөн zip задалдаг."
 
 #: apps/mobile/src/features/agents/attachments/prepare.ts
 msgid "This picture cannot be read here. Save it as JPEG or PNG and add that."
@@ -21841,6 +21877,10 @@ msgstr "Задлах"
 #: apps/mobile/src/features/explorer/folder-head.tsx
 msgid "Unpack all"
 msgstr "Бүгдийг задлах"
+
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "Unpack it with another app that asks for the password."
+msgstr "Нууц үг асуудаг өөр апп-аар задлаарай."
 
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts

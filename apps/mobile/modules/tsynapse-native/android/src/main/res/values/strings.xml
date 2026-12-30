@@ -92,6 +92,7 @@
   <string name="tsynapse_files_copying">Copying files</string>
   <string name="tsynapse_files_moving">Moving files</string>
   <string name="tsynapse_files_deleting">Deleting files</string>
+  <string name="tsynapse_files_unpacking">Unpacking files</string>
   <string name="tsynapse_files_counting">Counting files</string>
   <string name="tsynapse_files_stop">Stop</string>
   <string name="tsynapse_file_open">Open</string>

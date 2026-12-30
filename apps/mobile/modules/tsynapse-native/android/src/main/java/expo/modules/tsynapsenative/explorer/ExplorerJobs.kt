@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -50,26 +51,30 @@ internal class ExplorerJobs(
   }
 
   suspend fun start(wish: NewJob): ExplorerJob {
-    if (wish.items.size !in 1..MOST_ITEMS) throw ExplorerException(Trouble.UNSUPPORTED, "One job takes 1 to $MOST_ITEMS things.")
-    val changesTheItems = wish.kind == JobKind.MOVE || wish.kind == JobKind.TRASH || wish.kind == JobKind.DELETE
-    if (changesTheItems && wish.items.any { it.path.isEmpty() }) {
-      throw ExplorerException(Trouble.UNSUPPORTED, "A whole place stays where it is.")
-    }
-    val items = wish.items.map { explorer.find(it.placeId, it.path) }
+    tidy()
+    refuseWrong(wish)
+    val items = wish.allIn?.let { explorer.allIn(it) } ?: explorer.findAll(wish.items)
+    refuseChangesInside(wish.kind, items)
     val target = when (wish.kind) {
-      JobKind.COPY, JobKind.MOVE -> folderAt(wish.to)
+      JobKind.COPY, JobKind.MOVE, JobKind.UNZIP -> folderAt(wish.to)
       JobKind.TRASH, JobKind.RESTORE, JobKind.DELETE, JobKind.MEASURE -> null
     }
     val volumes = explorer.places()
     val isCounted = when (wish.kind) {
-      JobKind.COPY, JobKind.MEASURE -> true
+      JobKind.COPY, JobKind.UNZIP, JobKind.MEASURE -> true
       JobKind.MOVE -> items.any { volumes.volumeOf(it) != target?.let(volumes::volumeOf) }
       JobKind.TRASH, JobKind.RESTORE, JobKind.DELETE -> false
     }
     return begin(wish.kind, items) { id ->
-      val work = FileWork(Watcher(id, wish.whenThere), volumes::trashOf)
+      val watcher = Watcher(id, wish.whenThere)
+      val work = FileWork(watcher, volumes::trashOf, explorer.closed(), parts)
       try {
-        run(id, wish.kind, items, target, work)
+        if (isCounted && count(id, wish.kind, items) > (target?.toFile()?.usableSpace ?: Long.MAX_VALUE)) {
+          val refusal = ExplorerException(Trouble.FULL, "There is no room left.")
+          watcher.failed(items.first(), refusal)
+          throw refusal
+        }
+        run(wish.kind, items, target, work)
       } finally {
         keepSteps(id, work.steps)
       }
@@ -90,7 +95,7 @@ internal class ExplorerJobs(
     val volumes = explorer.places()
     val steps = undo.remove(id) ?: throw ExplorerException(Trouble.UNSUPPORTED, "It cannot be taken back any more.")
     change(id) { it.copy(canUndo = false) }
-    val kind = if (before.kind == JobKind.COPY) JobKind.TRASH else JobKind.MOVE
+    val kind = if (before.kind == JobKind.COPY || before.kind == JobKind.UNZIP) JobKind.TRASH else JobKind.MOVE
     return begin(kind, before.names, before.itemCount) { undoing ->
       FileWork(Watcher(undoing, WhenThere.SKIP), volumes::trashOf).takeBack(steps)
     }
@@ -131,7 +136,7 @@ internal class ExplorerJobs(
   private suspend fun folderAt(target: ItemAt?): Path {
     val folder = explorer.look((target ?: throw noFolder()).placeId, target.path)
     if (!folder.entry.isFolder) throw noFolder()
-    return explorer.find(target.placeId, target.path)
+    return explorer.find(target.placeId, target.path).also { if (explorer.archives.fileOf(it) != null) throw onlyForReading() }
   }
 
   private fun begin(kind: JobKind, items: List<Path>, work: suspend (String) -> Unit) =
@@ -157,12 +162,17 @@ internal class ExplorerJobs(
     return job
   }
 
-  private suspend fun run(id: String, kind: JobKind, items: List<Path>, target: Path?, work: FileWork) {
-    if (kind == JobKind.COPY || kind == JobKind.MEASURE) count(id, items)
+  private fun refuseChangesInside(kind: JobKind, items: List<Path>) {
+    if (kind == JobKind.COPY || kind == JobKind.MEASURE) return
+    if (items.any(explorer.archives::isInside)) throw onlyForReading()
+  }
+
+  private suspend fun run(kind: JobKind, items: List<Path>, target: Path?, work: FileWork) = OpenArchive().use { open ->
     for (item in items) {
       currentCoroutineContext().ensureActive()
       when (kind) {
-        JobKind.COPY -> work.bring(item, target ?: throw noFolder(), Deed.COPY)
+        JobKind.COPY -> copy(work, item, target ?: throw noFolder(), open)
+        JobKind.UNZIP -> work.unpack(item, target ?: throw noFolder()) { explorer.archives.find(item)?.archive ?: throw noArchive() }
         JobKind.MOVE -> work.bring(item, target ?: throw noFolder(), Deed.MOVE)
         JobKind.TRASH -> work.trash(item)
         JobKind.RESTORE -> work.putBack(item)
@@ -172,14 +182,32 @@ internal class ExplorerJobs(
     }
   }
 
-  private suspend fun count(id: String, items: List<Path>) {
+  private suspend fun copy(work: FileWork, item: Path, folder: Path, open: OpenArchive) {
+    if (!explorer.archives.isInside(item)) return work.bring(item, folder, Deed.COPY)
+    work.takeOut(item, folder, open) { explorer.archives.find(item) ?: throw NoSuchFileException("$item") }
+  }
+
+  private suspend fun count(id: String, kind: JobKind, items: List<Path>): Long {
     var files = 0
     var bytes = 0L
-    measure(items) { size ->
+    var unpacked = 0L
+    val (packed, plain) = items.partition { kind == JobKind.UNZIP || explorer.archives.isInside(it) }
+    measure(plain) { size ->
       files++
       bytes += size
     }
-    change(id) { it.copy(files = files, bytes = bytes) }
+    for (entry in packed.mapNotNull { packedAt(it) }.flatMap(Packed::files)) {
+      files++
+      unpacked += minOf(entry.size, Long.MAX_VALUE - unpacked)
+    }
+    change(id) { it.copy(files = files, bytes = bytes + unpacked) }
+    return unpacked
+  }
+
+  private suspend fun packedAt(item: Path): Packed? = try {
+    explorer.archives.find(item)?.entry
+  } catch (_: IOException) {
+    null
   }
 
   private fun ended(id: String, failure: Throwable?) {
@@ -216,6 +244,8 @@ internal class ExplorerJobs(
   }
 
   private fun missing() = ExplorerException(Trouble.MISSING, "The job is not there any more.")
+
+  private fun noArchive() = ExplorerException(Trouble.UNSUPPORTED, "This phone only unpacks a zip.")
 
   private fun noFolder() = ExplorerException(Trouble.UNSUPPORTED, "It needs a folder to go to.")
 

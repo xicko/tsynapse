@@ -26,6 +26,7 @@ export type PhoneEntry = {
   readonly isHidden?: boolean;
   readonly isReadOnly?: boolean;
   readonly hasThumbnail?: boolean;
+  readonly isArchive?: boolean;
 };
 
 export type PhoneEntryDetails = PhoneEntry & {
@@ -39,6 +40,7 @@ export type PhoneFolder = {
   readonly total: number;
   readonly nextCursor?: string;
   readonly canWrite: boolean;
+  readonly archive?: string;
 };
 
 export type PhoneFolderRequest = {
@@ -65,12 +67,14 @@ export type PhoneFailure =
   | 'gone'
   | 'no-origin'
   | 'unsupported'
+  | 'locked'
+  | 'damaged'
   | 'failed';
 
 export type WhenThere = 'skip' | 'replace' | 'both';
 
 export type NewPhoneJob = {
-  readonly kind: 'copy' | 'move' | 'trash' | 'restore' | 'delete' | 'measure';
+  readonly kind: 'copy' | 'move' | 'trash' | 'restore' | 'delete' | 'unzip' | 'measure';
   readonly items?: readonly PhoneSpot[];
   readonly allIn?: PhoneSpot & {
     readonly hidden?: boolean;

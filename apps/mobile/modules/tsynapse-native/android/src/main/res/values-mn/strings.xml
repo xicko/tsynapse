@@ -92,6 +92,7 @@
   <string name="tsynapse_files_copying">Файл хуулж байна</string>
   <string name="tsynapse_files_moving">Файл зөөж байна</string>
   <string name="tsynapse_files_deleting">Файл устгаж байна</string>
+  <string name="tsynapse_files_unpacking">Файл задалж байна</string>
   <string name="tsynapse_files_counting">Файл тоолж байна</string>
   <string name="tsynapse_files_stop">Зогсоох</string>
   <string name="tsynapse_file_open">Нээх</string>

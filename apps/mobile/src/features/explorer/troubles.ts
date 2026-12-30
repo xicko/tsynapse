@@ -16,6 +16,8 @@ const statuses: Readonly<Record<string, number>> = {
   denied: 403,
   gone: 410,
   'bad-name': 422,
+  damaged: 422,
+  locked: 422,
   unsupported: 422,
 };
 

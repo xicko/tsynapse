@@ -55,7 +55,7 @@ class ExplorerModule : Module() {
     AsyncFunction("look") Coroutine { placeId: String, path: String -> answered { explorer.look(placeId, path).toMap() } }
 
     AsyncFunction("addressOf") Coroutine { placeId: String, path: String ->
-      answered { Uri.fromFile(explorer.find(placeId, path).toFile()).toString() }
+      answered { Uri.fromFile(explorer.show(placeId, path).toFile()).toString() }
     }
 
     AsyncFunction("thumbnail") Coroutine { placeId: String, path: String -> answered { thumbnail(placeId, path) } }
@@ -66,7 +66,8 @@ class ExplorerModule : Module() {
   private suspend fun thumbnail(placeId: String, path: String): String? {
     val file = explorer.find(placeId, path)
     val type = typeByEnding(file.fileName.toString()) ?: return null
-    val picture = thumbnails.draw(file, type) ?: return null
+    val packed = explorer.picture(placeId, path)
+    val picture = (if (packed == null) thumbnails.draw(file, type) else thumbnails.draw(packed)) ?: return null
     return "data:image/jpeg;base64," + Base64.encodeToString(picture, Base64.NO_WRAP)
   }
 

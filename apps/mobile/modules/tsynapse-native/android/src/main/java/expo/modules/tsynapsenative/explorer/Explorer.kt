@@ -5,11 +5,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.NoSuchFileException
+import java.nio.file.NotDirectoryException
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 
@@ -32,8 +34,10 @@ internal class Explorer(
   private val names: () -> (String) -> CollationKey,
   private val typeOf: (String) -> String?,
   scope: CoroutineScope,
+  looks: File,
 ) {
   private val kept = KeptFolders(scope)
+  val archives = Archives(scope, looks)
 
   suspend fun places(): List<Place> = reading { places.all() }
 
@@ -41,12 +45,15 @@ internal class Explorer(
     val limit = wish.limit.coerceIn(1, LARGEST_PAGE)
     val folder = locate(wish.placeId, wish.path)
     if (wish.cursor != null) return@reading kept.nextPage(folder, wish.cursor, limit)
-    val sorted = inOrder(entriesOf(folder, choiceOf(wish)), wish.sort, wish.isDescending, names())
-    kept.firstPage(folder, sorted, Files.isWritable(folder), limit)
+    val packed = archives.find(folder)
+    val entries = packed?.entries(choiceOf(wish)) ?: entriesOf(folder, choiceOf(wish))
+    val sorted = inOrder(entries, wish.sort, wish.isDescending, names())
+    kept.firstPage(folder, sorted, packed == null && Files.isWritable(folder), limit, packed?.let { archiveIn(wish.path, it) })
   }
 
   suspend fun look(placeId: String, path: String): Details = reading {
     val item = locate(placeId, path)
+    archives.inside(item)?.let { return@reading Details(it.entry.toEntry(typeOf), item.parent.toString(), null, false) }
     val facts = Files.readAttributes(item, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
     val target = if (facts.isSymbolicLink) Files.readSymbolicLink(item).toString() else null
     Details(entryOf(item, facts), item.parent.toString(), target, Files.isWritable(item))
@@ -54,21 +61,51 @@ internal class Explorer(
 
   suspend fun find(placeId: String, path: String): Path = reading { locate(placeId, path) }
 
-  suspend fun describe(item: Path): Entry = reading { entryNow(item) }
+  suspend fun show(placeId: String, path: String): Path = reading {
+    val item = locate(placeId, path)
+    archives.inside(item)?.let { archives.show(it) } ?: item
+  }
+
+  suspend fun picture(placeId: String, path: String): ByteArray? = reading {
+    val packed = archives.inside(locate(placeId, path))
+    if (packed?.entry?.toEntry(typeOf)?.hasThumbnail == true) archives.picture(packed) else null
+  }
+
+  suspend fun describe(item: Path): Entry = reading { archives.inside(item)?.entry?.toEntry(typeOf) ?: entryNow(item) }
 
   suspend fun makeFolder(placeId: String, path: String, name: String): Entry = reading {
-    entryNow(Files.createDirectory(locate(placeId, path).resolve(nameOnDisk(name))))
+    val folder = locate(placeId, path)
+    if (archives.fileOf(folder) != null) throw onlyForReading()
+    entryNow(Files.createDirectory(folder.resolve(nameOnDisk(name))))
   }
 
   suspend fun rename(placeId: String, path: String, name: String): Entry = reading {
     val item = locate(placeId, path)
-    if (path.isEmpty()) throw ExplorerException(Trouble.UNSUPPORTED, "A whole place keeps its name.")
+    if (archives.isInside(item)) throw onlyForReading()
+    if (path.isEmpty()) throw ExplorerException(Trouble.BAD_NAME, "A whole place keeps its name.")
+    if (closed().isInside(item)) throw ExplorerException(Trouble.DENIED, "The data of this app is in there.")
     val target = item.resolveSibling(nameOnDisk(name))
     if (Files.exists(target, NOFOLLOW_LINKS) && !Files.isSameFile(item, target)) {
       throw ExplorerException(Trouble.EXISTS, "The name is taken.")
     }
     renameInPlace(item, target)
     entryNow(target)
+  }
+
+  suspend fun allIn(wish: AllIn): List<Path> = reading {
+    val folder = locate(wish.at.placeId, wish.at.path)
+    val isWished = choiceOf(FolderWish(wish.at.placeId, wish.at.path, withHidden = wish.withHidden, search = wish.search))
+    val except = wish.except.map(::nameOnDisk).toSet()
+    val packed = archives.find(folder)
+    val names = (packed?.entries(isWished) ?: entriesOf(folder, isWished)).map(Entry::name).filter { it !in except }
+    names.map(folder::resolve).filter { packed != null || !cameAfter(it, wish.seenAt) }
+  }
+
+  fun closed() = ClosedFolders(places.closed())
+
+  private fun cameAfter(item: Path, seenAt: Long): Boolean {
+    val times = Files.readAttributes(item, "unix:lastModifiedTime,ctime", NOFOLLOW_LINKS).values
+    return times.filterIsInstance<FileTime>().any { it.toMillis() > seenAt }
   }
 
   private fun entryNow(item: Path) = entryOf(item, Files.readAttributes(item, BasicFileAttributes::class.java, NOFOLLOW_LINKS))
@@ -91,6 +128,14 @@ internal class Explorer(
     if (ClosedFolders(places.closed()).holds(item)) throw ExplorerException(Trouble.DENIED, "The data of this app is closed.")
     return item
   }
+
+  private fun PackedItem.entries(isWished: (String) -> Boolean): List<Entry> {
+    if (!entry.isFolder) throw NotDirectoryException("$path")
+    return entry.children.values.filter { isWished(it.name) }.map { it.toEntry(typeOf) }
+  }
+
+  private fun archiveIn(path: String, inside: PackedItem): String =
+    path.split('/').dropLast(inside.path.nameCount - inside.archive.file.nameCount).joinToString("/")
 
   private fun choiceOf(wish: FolderWish): (String) -> Boolean {
     val words = wish.search.split(' ').filter(String::isNotEmpty)
@@ -139,6 +184,7 @@ internal class Explorer(
       sizeBytes = size,
       changedAt = changedAt,
       hasThumbnail = size > 0 && type != null && (type.startsWith("image/") || type.startsWith("video/")),
+      isArchive = isArchive(name),
     )
   }
 
@@ -148,3 +194,5 @@ internal class Explorer(
     else -> LinkEnd.NOTHING
   }
 }
+
+internal fun onlyForReading() = ExplorerException(Trouble.UNSUPPORTED, "Nothing can be changed inside of an archive.")

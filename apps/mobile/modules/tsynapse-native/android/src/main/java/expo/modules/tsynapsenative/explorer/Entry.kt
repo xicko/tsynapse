@@ -26,6 +26,7 @@ internal data class Entry(
   val sizeBytes: Long? = null,
   val changedAt: Long? = null,
   val hasThumbnail: Boolean = false,
+  val isArchive: Boolean = false,
 ) {
   val isFolder: Boolean
     get() = kind == EntryKind.FOLDER || leadsTo == LinkEnd.FOLDER
@@ -38,15 +39,23 @@ internal data class Entry(
     changedAt?.let { put("changedAt", Instant.ofEpochMilli(it).toString()) }
     if (name.startsWith('.')) put("isHidden", true)
     if (hasThumbnail) put("hasThumbnail", true)
+    if (isArchive) put("isArchive", true)
   }
 }
 
-internal data class Folder(val items: List<Entry>, val total: Int, val nextCursor: String?, val canWrite: Boolean) {
+internal data class Folder(
+  val items: List<Entry>,
+  val total: Int,
+  val nextCursor: String?,
+  val canWrite: Boolean,
+  val archive: String? = null,
+) {
   fun toMap(): Map<String, Any> = buildMap {
     put("items", items.map(Entry::toMap))
     put("total", total)
     nextCursor?.let { put("nextCursor", it) }
     put("canWrite", canWrite)
+    archive?.let { put("archive", it) }
   }
 }
 

@@ -158,3 +158,23 @@ test('a whole folder counts as it was when it was read', async () => {
     { kind: 'delete', whenThere: 'ask', allIn: { ...rest, seenAt } },
   ]);
 });
+
+test('an archive of this phone opens in place and is unpacked beside itself', async () => {
+  phone.folders = {
+    '': [{ name: 'Trip.zip', kind: 'file', sizeBytes: 5, isArchive: true }],
+    'Trip.zip': [{ name: 'a.txt', kind: 'file', sizeBytes: 5 }],
+  };
+  await openApp(hub, '/storage/browse?on=here&place=storage');
+  await press(/^Trip\.zip/);
+  expect(await row(/^a\.txt/)).toBeOnTheScreen();
+  await press('Unpack all');
+  expect(await row('Stop')).toBeOnTheScreen();
+  expect(fileJobs.wishes).toEqual([
+    {
+      kind: 'unzip',
+      whenThere: 'ask',
+      items: [{ placeId: 'storage', path: 'Trip.zip' }],
+      to: { placeId: 'storage', path: '' },
+    },
+  ]);
+});

@@ -9,6 +9,7 @@ const cannot = t`This phone cannot do that.`;
 export const phoneReasons: Readonly<Record<string, string>> = {
   'A file and a folder have the same name.': t`A file and a folder have the same name there.`,
   'A folder cannot go into itself.': t`A folder cannot go into itself.`,
+  'A link in an archive can lead anywhere.': t`Links in archives stay out, they can lead anywhere.`,
   'A name in the path is not allowed.': badName,
   'A whole place cannot be deleted.': t`A whole place cannot be deleted.`,
   'A whole place keeps its name.': t`A whole place keeps its name.`,
@@ -16,12 +17,16 @@ export const phoneReasons: Readonly<Record<string, string>> = {
   'Android does not let the app in.': notAllowed,
   'It cannot be taken back any more.': t`This cannot be undone any more.`,
   'It cannot go to the trash.': t`It cannot go to the trash.`,
+  'It is too large to show from the archive.': t`It is too large to show from here. Copy it out first.`,
   'It is not a file.': t`It is not a file.`,
   'It is not a folder.': t`It is not a folder.`,
   'It is not there any more.': notThere,
   'It needs a folder to go to.': cannot,
   'It needs the time when the folder was read.': cannot,
+  'It would become far too large.': t`It would become far too large, so it stays packed.`,
+  'Names in this archive lead out of it.': t`Names in this archive lead out of it, so it stays closed.`,
   'Nobody noted where it was.': t`Nobody noted where it was before.`,
+  'Nothing can be changed inside of an archive.': t`Nothing can be changed inside an archive. Copy it out first.`,
   'The app may not see all files.': t`This app may not see all files yet.`,
   'The data of this app is closed.': holdsThisApp,
   'The data of this app is in there.': holdsThisApp,
@@ -36,7 +41,12 @@ export const phoneReasons: Readonly<Record<string, string>> = {
   'The place takes no file of this size.': t`This place takes no file of this size.`,
   'There is no room left.': t`There is no free space left.`,
   'There is no trash here.': t`This place has no trash.`,
+  'This archive holds too much for this phone.': t`This archive holds too much for this phone.`,
+  'This archive is damaged, or it is another kind of file.': t`It is damaged, or it is another kind of file.`,
+  'This archive is locked with a password.': t`Unpack it with another app that asks for the password.`,
+  'This name is in the archive twice.': t`This name is in the archive twice.`,
   'This phone cannot do it.': cannot,
+  'This phone only unpacks a zip.': t`This phone only unpacks a zip.`,
 };
 
 const byCode: Readonly<Record<string, string>> = {

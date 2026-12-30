@@ -445,7 +445,9 @@ export const tsynapseNative: TsynapseNative = {
     list: ({ path }) => {
       const items = phone.folders[path];
       if (!items) return Promise.reject(new Error('missing'));
-      return Promise.resolve({ items, total: items.length, canWrite: true });
+      const archive = /^.*?\.zip/.exec(path)?.[0];
+      const inside = archive ? { archive } : {};
+      return Promise.resolve({ items, total: items.length, canWrite: !archive, ...inside });
     },
     look: (_placeId, path) => {
       const folder = path.slice(0, Math.max(path.lastIndexOf('/'), 0));

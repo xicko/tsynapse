@@ -31,7 +31,11 @@ type FolderHere = {
   readonly entries: readonly Entry[];
   readonly choice: FolderChoice;
 };
-type Rights = { readonly mayWrite: boolean; readonly mayRemove: boolean };
+type Rights = {
+  readonly mayWrite: boolean;
+  readonly mayRemove: boolean;
+  readonly putsBack: boolean;
+};
 type Chosen = () => ChosenOnes | undefined;
 
 const tellTooMany = () =>
@@ -47,13 +51,12 @@ const onOnes = (chosen: Chosen, work: (ones: ChosenOnes) => void) => () => {
   else tellTooMany();
 };
 
-function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove }: Rights) {
+function useActionsOn(spot: Spot, place: Place, { mayWrite, mayRemove, putsBack }: Rights) {
   const { goesToTrash, remove } = useRemoval(spot.deviceId, place);
   const start = useStartJob(spot.deviceId);
   const hold = useHeldEntriesStore((state) => state.hold);
   const folderName = partsOf(spot.path).at(-1) ?? nameOfPlace(place);
   const source = { from: spot, folderName };
-  const putsBack = place.kind === 'trash' && spot.deviceId === here;
 
   return (chosen: Chosen, onTaken: () => void): readonly MenuItem[] => {
     const holdThem = (moves: boolean) =>
@@ -99,8 +102,10 @@ export function useFolderChanges(
   const mayChange = changes !== undefined;
   const mayWrite = mayChange && canWrite && place.can.includes('write');
   const mayArrange = mayWrite && place.kind !== 'trash';
-  const mayRemove = mayWrite || (mayChange && place.kind === 'trash');
-  const actionsOn = useActionsOn(spot, place, { mayWrite, mayRemove });
+  const isInTrash = place.kind === 'trash' && archive === undefined;
+  const mayRemove = mayWrite || (mayChange && isInTrash);
+  const putsBack = isInTrash && spot.deviceId === here;
+  const actionsOn = useActionsOn(spot, place, { mayWrite, mayRemove, putsBack });
   const packingOf = usePacking(spot, place, mayArrange);
   const start = useStartJob(spot.deviceId);
   const mayUnpackBeside = mayChange && place.can.includes('write') && place.kind !== 'trash';
@@ -122,7 +127,7 @@ export function useFolderChanges(
     }),
   );
   const onChosen = actionsOn(allChosen, selection.clear);
-  const isRare = ({ name }: MenuItem) => place.kind === 'trash' && name === 'copy';
+  const isRare = ({ name }: MenuItem) => isInTrash && name === 'copy';
   const oneOf = ({ name }: Entry): ChosenOnes => {
     const { placeId, path } = spot;
     return { wanted: { items: [{ placeId, path: joined(path, name) }] }, count: 1, name };

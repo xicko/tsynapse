@@ -44,8 +44,8 @@ class ExplorerJobsTest {
   @Before
   fun begin() {
     val place = Place(PLACE, PlaceKind.STORAGE, disk.root.toPath())
-    explorer = Explorer({ listOf(place) }, ::asPeopleCount, { null }, scope)
-    jobs = ExplorerJobs(explorer, scope) { time }
+    explorer = Explorer({ listOf(place) }, ::asPeopleCount, { null }, scope, notes.root)
+    jobs = ExplorerJobs(explorer, PartNotes(notes.root), scope) { time }
   }
 
   @After

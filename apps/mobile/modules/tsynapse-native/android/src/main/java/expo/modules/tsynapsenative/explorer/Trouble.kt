@@ -20,6 +20,8 @@ internal enum class Trouble(val code: String) {
   GONE("gone"),
   NO_ORIGIN("no-origin"),
   UNSUPPORTED("unsupported"),
+  LOCKED("locked"),
+  DAMAGED("damaged"),
   FAILED("failed"),
 }
 
