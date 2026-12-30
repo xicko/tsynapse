@@ -7,11 +7,18 @@ import org.apache.hc.core5.http.ConnectionReuseStrategy
 import org.apache.hc.core5.http.HttpException
 import org.apache.hc.core5.http.URIScheme
 import org.apache.hc.core5.http.config.Http1Config
-import org.apache.hc.core5.http.impl.HttpProcessors
 import org.apache.hc.core5.http.impl.io.DefaultBHttpServerConnection
 import org.apache.hc.core5.http.impl.io.HttpService
 import org.apache.hc.core5.http.io.HttpServerRequestHandler.ResponseTrigger
+import org.apache.hc.core5.http.protocol.DefaultHttpProcessor
 import org.apache.hc.core5.http.protocol.HttpCoreContext
+import org.apache.hc.core5.http.protocol.RequestConformance
+import org.apache.hc.core5.http.protocol.RequestValidateHost
+import org.apache.hc.core5.http.protocol.ResponseConformance
+import org.apache.hc.core5.http.protocol.ResponseConnControl
+import org.apache.hc.core5.http.protocol.ResponseContent
+import org.apache.hc.core5.http.protocol.ResponseDate
+import org.apache.hc.core5.http.protocol.ResponseServer
 import org.apache.hc.core5.io.CloseMode
 import java.io.Closeable
 import java.io.IOException
@@ -30,6 +37,17 @@ private const val LONGEST_LINE = 8 shl 10
 private const val MOST_HEADERS = 64
 
 private val untilClosedHere = ConnectionReuseStrategy { _, _, _ -> true }
+
+private val manners = DefaultHttpProcessor(
+  listOf(RequestValidateHost.INSTANCE, RequestConformance.INSTANCE),
+  listOf(
+    ResponseConformance.INSTANCE,
+    ResponseDate.INSTANCE,
+    ResponseServer("tsynapse"),
+    ResponseContent.INSTANCE,
+    ResponseConnControl.INSTANCE,
+  ),
+)
 
 internal typealias Visitor = DefaultBHttpServerConnection
 
@@ -125,7 +143,7 @@ internal class FileDoor(
   }
 
   private fun serviceFor(visitor: Visitor, head: HeadDeadline) = HttpService(
-    HttpProcessors.server("tsynapse"),
+    manners,
     { request, trigger, _ ->
       head.exit()
       answer(request, trigger, visitor)
