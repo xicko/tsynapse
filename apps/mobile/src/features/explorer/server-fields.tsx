@@ -85,7 +85,7 @@ function Encryption({ draft: { isEncrypted }, onChange }: FieldsProps) {
     <Group>
       <SwitchRow
         label={t`Encrypted`}
-        icon="keys"
+        icon="security"
         hint={isEncrypted ? undefined : t`Others can read the password and files.`}
         value={isEncrypted}
         onChange={(next) => onChange({ isEncrypted: next }, 'host', 'password')}

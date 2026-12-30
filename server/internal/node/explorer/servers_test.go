@@ -82,8 +82,8 @@ func TestTheFilesOfAServerLookLikeAllOthers(t *testing.T) {
 	for _, one := range folder.Items {
 		got = append(got, strings.TrimSpace(one.Kind+" "+one.Name+" "+one.LeadsTo))
 	}
-	if want := []string{"folder deep", "link folder folder", "file .hidden", "file a.txt", "link broken nothing"}; !slices.Equal(got, want) {
-		t.Errorf("the folder has %q, want %q", got, want)
+	if want := []string{"folder deep", "link folder folder", "file .hidden", "file a.txt", "link broken nothing"}; !slices.Equal(got, want) || !folder.CanWrite {
+		t.Errorf("the folder has %q, want %q, and takes files: %v", got, want, folder.CanWrite)
 	}
 	inside, err := b.listAt(place.ID, "folder")
 	if err != nil || !slices.Equal(namesOf(inside), []string{"b.txt"}) {
@@ -136,7 +136,7 @@ func looksLikeAllOthers(b *bench, serve func(b *bench, folder string) nodelink.E
 		b.Errorf("the place is %+v", place)
 	}
 	folder, err := b.listAt(place.ID, "")
-	if want := []string{"deep", "set~1", "a.txt"}; err != nil || !slices.Equal(namesOf(folder), want) {
+	if want := []string{"deep", "set~1", "a.txt"}; err != nil || !slices.Equal(namesOf(folder), want) || !folder.CanWrite {
 		b.Errorf("the folder has %q, %v, want %q", namesOf(folder), err, want)
 	}
 	opened, err := ask[nodelink.ExplorerOpened](b, nodelink.MethodExplorerOpen, nodelink.ExplorerSpot{PlaceID: place.ID, Path: "deep/b.txt"})

@@ -245,7 +245,11 @@ func (r remote) list(ctx context.Context, asked nodelink.ExplorerList) (*list, e
 		return nil, errTooMany
 	}
 	found = slices.DeleteFunc(found, func(one fs.FileInfo) bool { return isOurs(one.Name()) })
-	return listOf(asked, r.entries(real, found), false), nil
+	return listOf(asked, r.entries(real, found), !r.isListOfDrives(real)), nil
+}
+
+func (r remote) isListOfDrives(folder string) bool {
+	return folder == "/" && r.System() == servers.Windows
 }
 
 func (r remote) entries(folder string, found []fs.FileInfo) []nodelink.ExplorerEntry {
