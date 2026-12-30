@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/succession"
 	"github.com/xicko/tsynapse/server/internal/release"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -35,7 +36,7 @@ const (
 	everyHubMay         = "battery"
 )
 
-func (c Computer) settings(options Options) (values map[string]string, notes []string, err error) {
+func (c Computer) settings(options Options) (values map[string]string, notes []wording.Text, err error) {
 	values, err = config.ReadFile(c.settingsFile())
 	if errors.Is(err, fs.ErrNotExist) {
 		values, err = map[string]string{capabilitiesSetting: firstCapabilities}, nil
@@ -72,12 +73,12 @@ func (c Computer) settings(options Options) (values map[string]string, notes []s
 	return values, notes, nil
 }
 
-func (c Computer) moveTo(values map[string]string, options Options) (notes []string) {
+func (c Computer) moveTo(values map[string]string, options Options) (notes []wording.Text) {
 	if c.isAnotherHub(values, options) {
 		assign(values, keySetting, "")
 		withdrawn := withdraw(values)
 		if options.Capabilities == "" && len(withdrawn) > 0 {
-			notes = append(notes, "this is another hub than before, so these are off now: "+strings.Join(withdrawn, ", ")+". To allow them again, name everything it may use with --capabilities")
+			notes = append(notes, wording.Say("this is another hub than before, so these are off now: %s. To allow them again, name everything it may use with --capabilities", strings.Join(withdrawn, ", ")))
 		}
 	}
 	if options.HubDevice != "" || values[hubSetting] != options.Hub {
@@ -110,9 +111,9 @@ func allow(values map[string]string, options Options) error {
 	return choose(values, updateSetting, "--update", options.Update)
 }
 
-func trust(values map[string]string, keys string) (notes []string) {
+func trust(values map[string]string, keys string) (notes []wording.Text) {
 	if known := values[keySetting]; known != "" && known != keys {
-		notes = append(notes, "the hub names other keys for its releases than at the last installation. This computer trusts only those from now on")
+		notes = append(notes, wording.Say("the hub names other keys for its releases than at the last installation. This computer trusts only those from now on"))
 	}
 	values[keySetting] = keys
 	return notes

@@ -69,7 +69,8 @@ func newMachine(t *testing.T, system string) *machine {
 		pause:      5 * time.Millisecond,
 		person:     func(io.Writer) (person, bool) { return nil, false },
 
-		stopsWaking: func(context.Context) []wake.Obstacle { return nil },
+		stopsWaking:    func(context.Context) []wake.Obstacle { return nil },
+		needsSomeoneIn: func(context.Context, string) bool { return false },
 	}
 	fake.download(t, "the first version")
 	fake.answers["launchctl print gui/501/"+launchdLabel] = notFound

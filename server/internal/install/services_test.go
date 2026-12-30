@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf16"
 )
 
@@ -23,10 +24,10 @@ func TestTheSystemdUnit(t *testing.T) {
 		`ExecStart="`+laptop.program()+`" "node" "--settings" "`+laptop.settingsFile()+`"`,
 		"Restart=always", "StartLimitIntervalSec=0", "KillMode=process", "TimeoutStopSec=30", "WantedBy=default.target")
 	want := []string{
-		"systemctl --user daemon-reload",
-		"systemctl --user enable " + unitName,
 		"loginctl show-user me --property=Linger",
 		"loginctl enable-linger me",
+		"systemctl --user daemon-reload",
+		"systemctl --user enable " + unitName,
 		"systemctl is-active ssh.service sshd.service ssh.socket sshd.socket",
 		"systemctl --user restart " + unitName,
 	}
@@ -103,6 +104,68 @@ func TestALinuxWithoutSystemdIsToldWhatToStart(t *testing.T) {
 	laptop.mustUninstall(t)
 	if files := laptop.files(t); len(files) > 0 {
 		t.Errorf("left behind: %q", files)
+	}
+}
+
+func (m *machine) hasNoSession(until string) {
+	m.pause = time.Millisecond
+	m.answers["systemctl --user daemon-reload"] = func() (string, error) {
+		if m.ran(until) {
+			return "", nil
+		}
+		return "", errors.New("Failed to connect to bus")
+	}
+}
+
+func TestALoginWithoutServicesOfItsOwnGetsThem(t *testing.T) {
+	const byAdministrator = "sudo loginctl enable-linger me"
+	for name, test := range map[string]struct {
+		isRefused bool
+		answers   string
+		runsSudo  bool
+		fails     bool
+	}{
+		"the account may do it alone":  {},
+		"a person allows it with sudo": {isRefused: true, answers: "y\n", runsSudo: true},
+		"a person says no":             {isRefused: true, answers: "n\n", fails: true},
+		"nobody is there":              {isRefused: true, fails: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.answers["loginctl show-user"] = func() (string, error) {
+				if laptop.ran(byAdministrator) {
+					return "Linger=yes", nil
+				}
+				return "Linger=no", nil
+			}
+			laptop.hasNoSession("enable-linger")
+			if test.isRefused {
+				laptop.answers["loginctl enable-linger"] = func() (string, error) { return "", errors.New("access denied") }
+				laptop.hasNoSession(byAdministrator)
+			}
+			if test.answers != "" {
+				laptop.sits(test.answers)
+			}
+			output, err := laptop.install(t, ourHub)
+			if laptop.ran(byAdministrator) != test.runsSudo || (err != nil) != test.fails {
+				t.Fatalf("Install() = %v after %q\n%s", err, laptop.commands, output)
+			}
+			if test.fails {
+				wantText(t, err.Error(), byAdministrator)
+			}
+		})
+	}
+}
+
+func TestALinuxThatSystemdDidNotStartIsToldWhatToDo(t *testing.T) {
+	for insideWindows, want := range map[bool]string{false: " node --settings ", true: "/etc/wsl.conf"} {
+		laptop := newMachine(t, "linux")
+		laptop.insideWindows = insideWindows
+		laptop.hasNoSession("never")
+		laptop.answers["systemctl is-system-running"] = func() (string, error) { return "offline", errors.New("exit status 1") }
+		if _, err := laptop.install(t, ourHub); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("inside of Windows %t: Install() = %v, want %q", insideWindows, err, want)
+		}
 	}
 }
 

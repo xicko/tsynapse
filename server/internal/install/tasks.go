@@ -85,7 +85,7 @@ func bringBackWhenMissing(program, previous string) string {
 	return fmt.Sprintf(`/d /s /c "if not exist "%[1]s" if exist "%[2]s" move "%[2]s" "%[1]s""`, program, previous)
 }
 
-func (t taskScheduler) apply(ctx context.Context, node service, _ reporter) error {
+func (t taskScheduler) apply(ctx context.Context, node service, _ desk) error {
 	path := filepath.Join(t.computer.folder(), taskFileName)
 	if err := os.WriteFile(path, encodeUTF16(t.task(node)), 0o600); err != nil {
 		return fmt.Errorf("write the task: %w", err)

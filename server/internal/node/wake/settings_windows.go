@@ -35,8 +35,15 @@ var (
 
 type windowsHere struct{}
 
-func readSettings(_ context.Context, wired *card) []nodelink.WakeCheck {
-	return windowsChecks(windowsHere{}, wired)
+func readSettings(ctx context.Context, wired *card) []nodelink.WakeCheck {
+	return append(windowsChecks(windowsHere{}, wired), checkLogin(TailscaleNeedsSomeoneIn(ctx, "")))
+}
+
+func checkLogin(needsSomeone bool) nodelink.WakeCheck {
+	if needsSomeone {
+		return nodelink.WakeCheck{Name: nodelink.WakeCheckLogin, State: nodelink.WakeCheckLimited}
+	}
+	return nodelink.WakeCheck{Name: nodelink.WakeCheckLogin, State: nodelink.WakeCheckOK}
 }
 
 func obstaclesHere(wired card) []Obstacle {

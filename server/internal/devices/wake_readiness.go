@@ -39,7 +39,7 @@ type WakeReadiness struct {
 }
 
 type WakeCheck struct {
-	Name  string `json:"name" doc:"cable, network-access, magic-packet, may-wake, fast-startup or battery. A newer node may add others"`
+	Name  string `json:"name" doc:"cable, network-access, magic-packet, may-wake, fast-startup, battery or login. A newer node may add others"`
 	State string `json:"state" enum:"ok,missing,limited,unknown" doc:"limited when waking works, but not always"`
 	Card  string `json:"card,omitempty" doc:"The network card that it is about"`
 }

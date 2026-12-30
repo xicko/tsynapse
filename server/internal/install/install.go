@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/version"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const windowsSystemAccount = "S-1-5-18"
@@ -34,7 +35,11 @@ type Options struct {
 }
 
 func (c Computer) Install(ctx context.Context, options Options, output io.Writer) error {
-	say := reporterTo(output)
+	return c.inOwnLanguage(c.install(ctx, options, output))
+}
+
+func (c Computer) install(ctx context.Context, options Options, output io.Writer) error {
+	say := c.reporterTo(output)
 	if err := errors.Join(c.checkAccount(), checkWhenBusy(options.WhenBusy)); err != nil {
 		return err
 	}
@@ -58,7 +63,7 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 	if err := c.prepareFolder(ctx); err != nil {
 		return err
 	}
-	if err := c.makeAgentFolders(options.AgentRoots); err != nil {
+	if err := c.makeFolders(options); err != nil {
 		return err
 	}
 	if err := c.placeProgram(); err != nil {
@@ -73,25 +78,26 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 		return err
 	}
 	for _, note := range notes {
-		say("%s", note)
+		say(note)
 	}
 	if c.hasDesktopApp() {
-		say("the desktop app has a node of its own, which now leaves the work to this one. What this computer may do is set with this command from now on, and no longer in the app")
+		say(wording.Say("the desktop app has a node of its own, which now leaves the work to this one. What this computer may do is set with this command from now on, and no longer in the app"))
 	}
 	started := time.Now()
-	if err := services.apply(ctx, c.node(), say); err != nil {
+	if err := services.apply(ctx, c.node(), desk{output: output, say: say}); err != nil {
 		if errors.Is(err, errNotStarted) {
 			return nil
 		}
-		return fmt.Errorf("start the node: %w", err)
+		return err
 	}
-	say("installed %s, version %s", c.program(), version.Current())
+	say(wording.Say("installed %s, version %s", c.program(), version.Current()))
 	if !c.isFoundByName() {
-		say("a terminal does not find tsyn by its name here, because %s is not in the PATH. Write the whole path in a command, or add this folder to the PATH", c.programs)
+		say(wording.Say("a terminal does not find tsyn by its name here, because %s is not in the PATH. Write the whole path in a command, or add this folder to the PATH", c.programs))
 	}
 	if err := c.confirmLink(ctx, settings, started, say); err != nil {
 		return err
 	}
+	c.offerToStayConnected(ctx, settings.TailscaleSocket, output, say)
 	c.offerToWake(ctx, output, say)
 	return nil
 }
@@ -103,18 +109,12 @@ func (c Computer) isFoundByName() bool {
 	})
 }
 
-func reporterTo(output io.Writer) reporter {
-	return func(format string, values ...any) {
-		_, _ = fmt.Fprintf(output, "tsynapse: "+format+"\n", values...)
-	}
-}
-
 func (c Computer) checkAccount() error {
 	switch {
 	case c.system == "windows" && !c.account.Privileged:
 		return errors.New("open PowerShell with \"Run as administrator\" and try again. Windows asks for that to start a program with the computer. The node itself runs without those rights")
 	case c.system != "windows" && c.account.Privileged:
-		return errors.New("run this as your own user, without sudo. A node must not run as root")
+		return errors.New("run this as your own user, without sudo, because tsynapse must not run as root. On a computer that has only root, make a user first: adduser ada")
 	default:
 		return nil
 	}
@@ -136,12 +136,12 @@ func (c Computer) prepareFolder(ctx context.Context) error {
 func (c Computer) confirmLink(ctx context.Context, settings config.Node, started time.Time, say reporter) error {
 	seen := c.waitForLink(ctx, settings.LogFile, started)
 	for _, missing := range seen.missing {
-		say("%s is off: %s", missing.Capability, missing.Reason)
+		say(wording.Say("%s is off: %s", missing.Capability, wording.Known(missing.Reason)))
 	}
 	if !seen.linked {
 		return fmt.Errorf("the node is installed and keeps trying, but it is not linked to %s yet: %s\nits log is in %s", settings.HubURL, seen.reason, settings.LogFile)
 	}
-	say("linked to %s", settings.HubURL)
+	say(wording.Say("linked to %s", settings.HubURL))
 	c.explainTrust(ctx, settings, seen, say)
 	return nil
 }
@@ -158,15 +158,15 @@ func (c Computer) explainTrust(ctx context.Context, settings config.Node, seen p
 		}
 	}
 	if len(entries) > 0 {
-		say("the hub uses %s here only after you allow it. Open the app on your phone, then this computer under Devices, and press Allow. Or run this on the computer of the hub: ~/tsynapse/hub.sh trust %s", namesOf(entries), strings.Join(entries, ","))
+		say(wording.Say("the hub uses %s here only after you allow it. Open the app on your phone, then this computer under Devices, and press Allow. Or run this on the computer of the hub: ~/tsynapse/hub.sh trust %s", namesOf(entries), strings.Join(entries, ",")))
 	}
 }
 
-func namesOf(entries []string) string {
-	names := make([]string, 0, len(entries))
+func namesOf(entries []string) wording.Text {
+	names := make([]wording.Text, 0, len(entries))
 	for _, entry := range entries {
 		name, _, _ := strings.Cut(entry, ":")
-		names = append(names, name)
+		names = append(names, wording.AsIs(name))
 	}
-	return strings.Join(names, " and ")
+	return wording.Listed(names)
 }

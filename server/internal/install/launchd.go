@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/installed"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -67,13 +68,13 @@ func escapeXML(text string) string {
 	return escaped.String()
 }
 
-func (l launchd) apply(ctx context.Context, node service, say reporter) error {
+func (l launchd) apply(ctx context.Context, node service, at desk) error {
 	changed, err := writeDefinition(l.agentFile(), l.agent(node))
 	if err != nil {
 		return err
 	}
 	if _, err := l.control(ctx, "print", l.domain()); err != nil {
-		say("nobody is logged in on the screen of this Mac. The node starts at the next login")
+		at.say(wording.Say("nobody is logged in on the screen of this Mac. The node starts at the next login"))
 		return errNotStarted
 	}
 	loaded := l.isLoaded(ctx)

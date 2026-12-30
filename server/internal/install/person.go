@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const mostQuestions = 3
@@ -35,14 +36,14 @@ func (c Computer) ask(ctx context.Context, output io.Writer, mayWait bool, nobod
 		return "", nobody
 	}
 	defer func() { _ = somebody.Close() }()
-	question, usual := "[w]ait until all of it is done, [e]nd it now, or [s]top here? [w] ", busyWait
+	question, usual := wording.Say("[w]ait until all of it is done, [e]nd it now, or [s]top here? [w] "), busyWait
 	if !mayWait {
-		question, usual = "[e]nd it now, or [s]top here? [s] ", busyStop
+		question, usual = wording.Say("[e]nd it now, or [s]top here? [s] "), busyStop
 	}
 	answers := make(chan string, mostQuestions)
 	go listen(somebody, answers)
 	for range mostQuestions {
-		if _, err := fmt.Fprint(somebody, "tsynapse: "+question); err != nil {
+		if _, err := fmt.Fprint(somebody, "tsynapse: "+question.In(c.speaks)); err != nil {
 			return "", nobody
 		}
 		select {

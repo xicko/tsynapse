@@ -3,9 +3,12 @@
 | Problem | Solution |
 | --- | --- |
 | Port 8081 is taken when you [try it on one computer](../README.md#try-it-on-one-computer) | Accept the port that Expo offers, such as 8082. Then stop the hub with Ctrl+C and allow that page: `TSYN_ALLOWED_ORIGINS=http://localhost:8082 pnpm server:hub`. Without it, the page says that the hub did not answer |
-| The [command that adds a computer](setup.md#3-a-computer) ends without output | Tailscale is not connected on that computer, or it is logged in to another tailnet than the hub |
+| The [command that adds a computer](setup.md#3-a-computer) says that Tailscale is not logged in to the account of your hub | That computer is in another tailnet than the hub. Log in with the account of the hub |
+| `systemd is off in this Linux under Windows` | Write `[boot]` and below it `systemd=true` into `/etc/wsl.conf`, run `wsl --shutdown` in PowerShell, and run the command again |
+| `this Linux has no systemd that starts it` | `tsynapse` is installed, but nothing starts it, for example in a container. Let the program that starts your services run the command in that message as your own user |
+| `needs Node.js … or newer` at an agent | Update Node.js on that computer, then open the list again |
 | `403` while downloading the script | The Tailscale login of the computer is not allowed on the hub. See [step 2](setup.md#2-the-hub) |
-| `is not reached through Tailscale` | Connect Tailscale on that computer. The node retries automatically |
+| `Tailscale does not run`, `is not logged in` or `is turned off on this computer`, or `is not reached through Tailscale` | Connect Tailscale on that computer. The node retries automatically |
 | The app or a browser does not reach the hub while another VPN is connected | That VPN also routes the IPv4 range of Tailscale. An app that was connected before switches to the IPv6 address of the hub, and **Settings > Hub** says so. For the first connection, or in a browser, use that address: `http://[<address>]:7420`. `tailscale ip -6 <hub>` prints it. `tsyn` bypasses such a VPN automatically |
 | `another computer answers at the address of the hub` | You moved the hub to [a new server](backups.md#a-new-server) without its data. Run the [command that adds a computer](setup.md#3-a-computer) there again, with the same `--capabilities` and folders. In the desktop app, turn the capabilities off and on again. If you did not move the hub, somebody else uses its address |
 | `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there has the reason, for example a full disk |

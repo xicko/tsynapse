@@ -6,10 +6,14 @@ import (
 	"fmt"
 	"os"
 	"os/user"
+	"slices"
 	"strings"
 )
 
-const runtimeFolder = "XDG_RUNTIME_DIR"
+const (
+	runtimeFolder  = "XDG_RUNTIME_DIR"
+	runtimeFolders = "/run/user"
+)
 
 func currentAccount() (account, error) {
 	current, err := user.Current()
@@ -20,12 +24,13 @@ func currentAccount() (account, error) {
 }
 
 func serviceEnvironment(inherited []string) []string {
+	own := fmt.Sprintf("%s=%s/%d", runtimeFolder, runtimeFolders, os.Getuid())
 	for _, entry := range inherited {
-		if strings.HasPrefix(entry, runtimeFolder+"=") {
+		if strings.HasPrefix(entry, runtimeFolder+"=") && !strings.HasPrefix(entry, runtimeFolder+"="+runtimeFolders+"/") {
 			return inherited
 		}
 	}
-	return append(inherited, fmt.Sprintf("%s=/run/user/%d", runtimeFolder, os.Getuid()))
+	return append(slices.Clone(inherited), own)
 }
 
 func removeAtRestart(path string) error {

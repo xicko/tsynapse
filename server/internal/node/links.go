@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/chance"
 	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/shorten"
 )
@@ -52,13 +54,23 @@ func (k keeper) keep(ctx context.Context, connect func(ctx context.Context) erro
 		if ctx.Err() != nil {
 			return
 		}
-		k.logger.Warn("the hub link is down", "retry", delay, "reason", brief(reason))
+		k.logger.Warn("the hub link is down", "retry", delay, "reason", brief(k.cause(ctx, reason)))
 		if k.pause(ctx, delay+chance.UpTo(delay/chanceShare)) {
 			delay = firstDelay
 			continue
 		}
 		delay = min(delay*2, longestDelay)
 	}
+}
+
+func (k keeper) cause(ctx context.Context, reason error) error {
+	ctx, cancel := context.WithTimeout(ctx, standingTimeout)
+	defer cancel()
+	_, err := k.network.Standing(ctx)
+	if away, isAway := errors.AsType[identity.AwayError](err); isAway {
+		return away
+	}
+	return reason
 }
 
 func (k keeper) pause(ctx context.Context, delay time.Duration) (isWorthATry bool) {

@@ -142,11 +142,18 @@ start_again() {
 check_computer() {
   [ "$(uname -s)" = Linux ] || fail 'the hub needs a Linux computer. Docker on macOS and Windows hides from the hub which device calls'
   [ "$(id -u)" != 0 ] || say 'only root can manage this hub now. Without sudo it belongs to you'
-  for tool in docker tailscale flock sha256sum; do
+  command -v docker >/dev/null 2>&1 || fail 'the hub runs in Docker, which is missing here. Install it as in https://docs.docker.com/engine/install/ and try again'
+  command -v tailscale >/dev/null 2>&1 || fail 'Tailscale is missing on this computer. Install it from https://tailscale.com/download, log in, and try again'
+  for tool in flock sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || fail "$tool is missing on this computer"
   done
-  docker compose version >/dev/null 2>&1 || fail 'the compose plugin of Docker is missing'
-  security=$(docker info --format '{{.SecurityOptions}}') || fail "this user may not use Docker, or Docker does not run. To allow it: sudo usermod -aG docker $(id -un), then log in again"
+  docker compose version >/dev/null 2>&1 || fail 'the hub needs Docker Compose, which is missing here. Install it as in https://docs.docker.com/compose/install/linux/ and try again. On Ubuntu this is enough: sudo apt-get install docker-compose-v2'
+  if ! security=$(LC_ALL=C docker info --format '{{.SecurityOptions}}' 2>&1); then
+    case $security in
+      *'permission denied'*) fail "your account $(id -un) may not use Docker yet. Run this, log in again and try again: sudo usermod -aG docker $(id -un)" ;;
+      *) fail "Docker does not run. Start it and try again: sudo systemctl enable --now docker" ;;
+    esac
+  fi
   case $security in
     *rootless*) fail 'Docker runs in rootless mode here and hides from the hub which device calls' ;;
   esac
@@ -286,12 +293,10 @@ Open the web app on any device of the tailnet:
 Add a computer. Connect it to Tailscale and run this on it as your own user.
 
   Linux and macOS:
-  PATH="\$PATH:/Applications/Tailscale.app/Contents/MacOS"; tailscale status >/dev/null && tailscale whois --json $address | grep -q '"StableID": *"$device"' && curl -fsS --noproxy '*' $hub/api/v1/install.sh | sh
+  PATH="\$PATH:/Applications/Tailscale.app/Contents/MacOS"; if ! tailscale status >/dev/null; then echo 'tsynapse: Tailscale is not connected here. Log in to it and try again' >&2; elif ! tailscale whois --json $address | grep -q '"StableID": *"$device"'; then echo 'tsynapse: Tailscale here is not logged in to the account of your hub' >&2; elif command -v curl >/dev/null; then curl -fsS --noproxy '*' $hub/api/v1/install.sh; else wget -qO- $hub/api/v1/install.sh; fi | sh
 
   Windows, in a PowerShell opened with "Run as administrator":
-  tailscale status > \$null; if (\$? -and (tailscale whois --json $address | Select-String '"StableID": *"$device"' -Quiet)) { \$web = New-Object Net.WebClient; \$web.Proxy = \$null; & ([scriptblock]::Create(\$web.DownloadString('$hub/api/v1/install.ps1'))) }
-
-If a command ends without a word, Tailscale on that computer does not know this hub.
+  tailscale status > \$null; if (-not \$?) { Write-Host 'tsynapse: Tailscale is not connected here. Log in to it and try again' } elseif (-not (tailscale whois --json $address | Select-String '"StableID": *"$device"' -Quiet)) { Write-Host 'tsynapse: Tailscale here is not logged in to the account of your hub' } else { \$web = New-Object Net.WebClient; \$web.Proxy = \$null; & ([scriptblock]::Create(\$web.DownloadString('$hub/api/v1/install.ps1'))) }
 EXPLANATION
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"strings"
 	"testing"
 
 	"tailscale.com/client/local"
@@ -111,6 +112,25 @@ func TestAComputerIsConnectedOnlyWhenTailscaleReachesItsServers(t *testing.T) {
 	} {
 		if err := (Tailscale{client: test.client}).Connected(t.Context()); (err == nil) != test.want {
 			t.Errorf("%s: Connected() = %v", name, err)
+		}
+	}
+}
+
+func TestWhyTailscaleIsAwayIsSaidPlainly(t *testing.T) {
+	for state, want := range map[string]string{
+		"":                 "does not run",
+		"NeedsLogin":       "not logged in",
+		"NeedsMachineAuth": "has to approve",
+		"Stopped":          "turned off",
+		"NoState":          "not connected",
+	} {
+		client := fakeClient{status: &ipnstate.Status{BackendState: state}}
+		if state == "" {
+			client = fakeClient{err: errors.New("no such socket")}
+		}
+		_, err := (Tailscale{client: client}).Standing(t.Context())
+		if away, isAway := errors.AsType[AwayError](err); !isAway || !strings.Contains(string(away), want) {
+			t.Errorf("in the state %q it says %v, want %q", state, err, want)
 		}
 	}
 }

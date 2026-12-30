@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -101,3 +102,17 @@ func TestANodeTriesAtOnceWhenTheNetworkIsBack(t *testing.T) {
 		node.wantTryWithin(t, lookInterval, func() { node.network.standing.Store("[100.64.0.10]") })
 	})
 }
+
+func TestAComputerWithoutTailscaleSaysThatAndNotWhatFailed(t *testing.T) {
+	t.Parallel()
+	failed, off := errors.New("connection refused"), identity.AwayError("Tailscale does not run")
+	for err, want := range map[error]error{nil: failed, errors.New("no right to ask"): failed, off: off} {
+		if cause := (keeper{network: refusing{err}}).cause(t.Context(), failed); !errors.Is(cause, want) {
+			t.Errorf("when Tailscale says %v, the reason is %v, want %v", err, cause, want)
+		}
+	}
+}
+
+type refusing struct{ err error }
+
+func (r refusing) Standing(context.Context) (string, error) { return "", r.err }

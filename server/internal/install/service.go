@@ -14,13 +14,16 @@ type service struct {
 	arguments []string
 }
 
+type desk struct {
+	output io.Writer
+	say    reporter
+}
+
 type manager interface {
-	apply(ctx context.Context, node service, say reporter) error
+	apply(ctx context.Context, node service, at desk) error
 	forget(ctx context.Context, say reporter) error
 	stop(ctx context.Context) error
 }
-
-type reporter func(format string, values ...any)
 
 func (c Computer) node() service {
 	return service{program: c.program(), arguments: []string{"node", "--settings", c.settingsFile()}}

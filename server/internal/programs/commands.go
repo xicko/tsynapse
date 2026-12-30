@@ -9,11 +9,22 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
-	unixCommand    = `PATH="$PATH:/Applications/Tailscale.app/Contents/MacOS"; tailscale status >/dev/null && tailscale whois --json {address} | grep -q '"StableID": *"{device}"' && curl -fsS --noproxy '*' {hub}/api/v1/install.sh | sh`
-	windowsCommand = "tailscale status > $null; if ($? -and (tailscale whois --json {address} | Select-String '\"StableID\": *\"{device}\"' -Quiet)) { $web = New-Object Net.WebClient; $web.Proxy = $null; & ([scriptblock]::Create($web.DownloadString('{hub}/api/v1/install.ps1'))) }"
+	unixCommand = `PATH="$PATH:/Applications/Tailscale.app/Contents/MacOS"; ` +
+		`if ! tailscale status >/dev/null; then echo 'tsynapse: {offline}' >&2; ` +
+		`elif ! tailscale whois --json {address} | grep -q '"StableID": *"{device}"'; then echo 'tsynapse: {stranger}' >&2; ` +
+		`elif command -v curl >/dev/null; then curl -fsS --noproxy '*' {hub}/api/v1/install.sh; else wget -qO- {hub}/api/v1/install.sh; fi | sh`
+	windowsCommand = `tailscale status > $null; if (-not $?) { Write-Host 'tsynapse: {offline}' } ` +
+		`elseif (-not (tailscale whois --json {address} | Select-String '"StableID": *"{device}"' -Quiet)) { Write-Host 'tsynapse: {stranger}' } ` +
+		`else { $web = New-Object Net.WebClient; $web.Proxy = $null; & ([scriptblock]::Create($web.DownloadString('{hub}/api/v1/install.ps1'))) }`
+)
+
+var (
+	offline  = wording.Say("Tailscale is not connected here. Log in to it and try again")
+	stranger = wording.Say("Tailscale here is not logged in to the account of your hub")
 )
 
 type Commands struct {
@@ -44,7 +55,9 @@ func (s *Service) commands(ctx context.Context, input *ScriptInput) (*core.Outpu
 		return nil, err
 	}
 	own := firstIPv4(status.Self.TailscaleIPs)
-	values := strings.NewReplacer("{address}", own.String(), "{device}", string(status.Self.ID), "{hub}", "http://"+net.JoinHostPort(own.String(), port))
+	reader := wording.OfReader(ctx)
+	values := strings.NewReplacer("{address}", own.String(), "{device}", string(status.Self.ID), "{hub}", "http://"+net.JoinHostPort(own.String(), port),
+		"{offline}", offline.In(reader), "{stranger}", stranger.In(reader))
 	return &core.Output[Commands]{Body: Commands{Unix: values.Replace(unixCommand), Windows: values.Replace(windowsCommand)}}, nil
 }
 

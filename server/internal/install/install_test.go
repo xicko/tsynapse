@@ -16,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/succession"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var ourHub = Options{Hub: hubAddress, HubDevice: hubDevice}
@@ -456,13 +457,32 @@ func TestAHubThatMovedKeepsWhatItMayDo(t *testing.T) {
 	}
 }
 
-func TestTheFoldersForAgentsAreMadeAtHome(t *testing.T) {
+func TestTheNamedFoldersAreMadeAtHome(t *testing.T) {
 	laptop := newMachine(t, "linux")
-	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "agent", AgentRoots: "~/work/code,/srv/nowhere"})
-	if details, err := os.Stat(filepath.Join(laptop.home, "work", "code")); err != nil || !details.IsDir() {
-		t.Fatalf("the folder at home is %v, %v", details, err)
+	beside := filepath.Join(filepath.Dir(laptop.home), "beside")
+	laptop.mustInstall(t, Options{
+		Hub: hubAddress, HubDevice: hubDevice, Capabilities: "agent,files", ReceiveDir: filepath.Join(laptop.home, "In"),
+		AgentRoots: strings.Join([]string{"~/work/code", filepath.Join(laptop.home, "src"), beside, "~/../beside"}, ","),
+	})
+	for _, name := range []string{"work/code", "src", "In"} {
+		if details, err := os.Stat(filepath.Join(laptop.home, name)); err != nil || !details.IsDir() {
+			t.Errorf("the folder %s at home is %v, %v", name, details, err)
+		}
 	}
-	if _, err := os.Stat("/srv/nowhere"); err == nil {
-		t.Fatal("a folder outside of the home folder was made")
+	if _, err := os.Stat(beside); err == nil {
+		t.Error("a folder outside of the home folder was made")
 	}
+}
+
+func TestTheInstallationSpeaksTheLanguageOfTheComputer(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.speaks = wording.Mongolian
+	wantText(t, laptop.mustInstall(t, ourHub), "tsynapse: "+hubAddress+" рүү холбогдлоо\n")
+	laptop.log = `{"time":%q,"msg":"the hub link is down","reason":"Tailscale is not logged in on this computer. Log in there"}`
+	laptop.patience = 500 * time.Millisecond
+	_, err := laptop.install(t, ourHub)
+	if err == nil {
+		t.Fatal("it says that it is linked")
+	}
+	wantText(t, err.Error(), "Tailscale энэ компьютер дээр нэвтрээгүй байна")
 }

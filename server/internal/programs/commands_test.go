@@ -57,16 +57,18 @@ func TestTheCommandRunsNothingOfAnotherDevice(t *testing.T) {
 	if err := json.Unmarshal(answer.Body.Bytes(), &commands); err != nil {
 		t.Fatal(err)
 	}
-	for described, runs := range map[string]bool{
-		`"StableID": "` + hubDevice + `"`:                           true,
-		`"StableID":"` + hubDevice + `"`:                            true,
-		`"StableID": "nOTHER", "Name": "` + hubDevice + `.ts.net."`: false,
-		`"StableID": "nOTHER", "DisplayName": "` + hubDevice + `"`:  false,
-		`"StableID": "` + hubDevice + `2"`:                          false,
+	const unknown = "is not logged in to the account of your hub"
+	for _, test := range []struct{ described, status, says string }{
+		{`"StableID": "` + hubDevice + `"`, "exit 0", "it runs"},
+		{`"StableID":"` + hubDevice + `"`, "exit 0", "it runs"},
+		{`"StableID": "nOTHER", "Name": "` + hubDevice + `.ts.net."`, "exit 0", unknown},
+		{`"StableID": "nOTHER", "DisplayName": "` + hubDevice + `"`, "exit 0", unknown},
+		{`"StableID": "` + hubDevice + `2"`, "exit 0", unknown},
+		{`"StableID": "` + hubDevice + `"`, "exit 1", "is not connected"},
 	} {
 		tools := t.TempDir()
 		for name, script := range map[string]string{
-			"tailscale": "[ \"$1\" = status ] || cat <<'WHO'\n{ \"Node\": { " + described + " } }\nWHO\n",
+			"tailscale": "[ \"$1\" != status ] || " + test.status + "\ncat <<'WHO'\n{ \"Node\": { " + test.described + " } }\nWHO\n",
 			"curl":      "echo 'echo it runs'\n",
 		} {
 			if err := os.WriteFile(filepath.Join(tools, name), []byte("#!/bin/sh\n"+script), 0o700); err != nil {
@@ -76,8 +78,8 @@ func TestTheCommandRunsNothingOfAnotherDevice(t *testing.T) {
 		command := exec.CommandContext(t.Context(), "sh", "-c", commands.Unix)
 		command.Env = append(os.Environ(), "PATH="+tools+":"+os.Getenv("PATH"))
 		said, _ := command.CombinedOutput()
-		if isRun := strings.Contains(string(said), "it runs"); isRun != runs {
-			t.Errorf("a device with %s: runs = %t, want %t\n%s", described, isRun, runs, said)
+		if !strings.Contains(string(said), test.says) || (test.says != "it runs" && strings.Contains(string(said), "it runs")) {
+			t.Errorf("a device with %s and %s: it says\n%s\nwant %q", test.described, test.status, said, test.says)
 		}
 	}
 }

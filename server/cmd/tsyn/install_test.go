@@ -187,7 +187,7 @@ func TestTheInstallationSaysWhyFilesAreOff(t *testing.T) {
 		t.Skip("a node does not run as root")
 	}
 	laptop := prepareComputer(t, hubWithPrograms(t))
-	missing := filepath.Join(laptop.home, "missing")
+	missing := filepath.Join(filepath.Dir(laptop.home), "missing")
 	output := laptop.install(t, "--capabilities battery,files --receive-dir '"+missing+"'")
 	if !strings.Contains(output, "files is off: ") || !strings.Contains(output, "linked to ") {
 		t.Fatalf("the reason is not shown:\n%s", output)

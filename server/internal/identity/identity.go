@@ -90,13 +90,37 @@ func (t Tailscale) HasAddress(ctx context.Context, address netip.Addr) (bool, er
 	return slices.Contains(own, address), err
 }
 
+type AwayError string
+
+func (a AwayError) Error() string {
+	return string(a)
+}
+
+const (
+	errNotRunning  AwayError = "Tailscale does not run on this computer. Start it and log in there"
+	errNotLoggedIn AwayError = "Tailscale is not logged in on this computer. Log in there"
+	errNotApproved AwayError = "an administrator of the tailnet has to approve this computer in Tailscale"
+	errTurnedOff   AwayError = "Tailscale is turned off on this computer. Connect it"
+	errNotReady    AwayError = "Tailscale is not connected on this computer yet"
+)
+
+var awayStates = map[string]AwayError{
+	ipn.NeedsLogin.String():       errNotLoggedIn,
+	ipn.NeedsMachineAuth.String(): errNotApproved,
+	ipn.Stopped.String():          errTurnedOff,
+}
+
 func (t Tailscale) Standing(ctx context.Context) (string, error) {
 	status, err := t.client.StatusWithoutPeers(ctx)
-	if err != nil {
+	switch {
+	case err == nil:
+	case local.IsAccessDeniedError(err), ctx.Err() != nil:
 		return "", fmt.Errorf("ask tailscale about this computer: %w", err)
+	default:
+		return "", errNotRunning
 	}
 	if status.BackendState != ipn.Running.String() {
-		return "", fmt.Errorf("tailscale is not connected, its state is %s", status.BackendState)
+		return "", cmp.Or(awayStates[status.BackendState], errNotReady)
 	}
 	return fmt.Sprint(status.TailscaleIPs), nil
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -29,10 +30,14 @@ type Remains struct {
 }
 
 func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writer, remains Remains) error {
+	return c.inOwnLanguage(c.uninstall(ctx, whenBusy, output, remains))
+}
+
+func (c Computer) uninstall(ctx context.Context, whenBusy string, output io.Writer, remains Remains) error {
 	if !slices.Contains([]string{"", busyEnd, busyStop}, whenBusy) {
 		return errEndOrStop
 	}
-	say := reporterTo(output)
+	say := c.reporterTo(output)
 	if err := c.checkAccount(); err != nil {
 		return err
 	}
@@ -44,7 +49,7 @@ func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writ
 		return err
 	}
 	if err := remains.ForgetAgents(); err != nil {
-		say("an agent still calls this program, take its hooks out by hand: %v", err)
+		say(wording.Say("an agent still calls this program, take its hooks out by hand: %v", err))
 	}
 	if err := services.forget(ctx, say); err != nil {
 		return fmt.Errorf("remove the service: %w", err)
@@ -68,13 +73,13 @@ func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writ
 			return fmt.Errorf("remove the unfinished files: %w", err)
 		}
 	}
-	if err := c.removeFolder(func(string, ...any) {}); err != nil {
+	if err := c.removeFolder(func(wording.Text) {}); err != nil {
 		return err
 	}
 	if err := removeOnceClosed(filepath.Join(c.caches, cacheName)); err != nil {
 		return fmt.Errorf("remove the waiting notifications: %w", err)
 	}
-	say("the node, its settings and its log are gone from this computer")
+	say(wording.Say("the node, its settings and its log are gone from this computer"))
 	return nil
 }
 
@@ -127,11 +132,11 @@ func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error
 	}
 	for _, entry := range entries {
 		if hasCopies && entry.Name() == copiesName {
-			say("kept %s with the copies of the backups of the hub. Delete it yourself if you do not need them", filepath.Join(c.folder(), copiesName))
+			say(wording.Say("kept %s with the copies of the backups of the hub. Delete it yourself if you do not need them", filepath.Join(c.folder(), copiesName)))
 			continue
 		}
 		if slices.Contains(shared, entry.Name()) {
-			say("kept %s, because the desktop app uses it too", filepath.Join(c.folder(), entry.Name()))
+			say(wording.Say("kept %s, because the desktop app uses it too", filepath.Join(c.folder(), entry.Name())))
 			continue
 		}
 		if slices.Contains(neededUntilItStops, entry.Name()) {

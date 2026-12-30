@@ -43,7 +43,9 @@ const tools = {
   sg: 'echo "sg $1" >>"$FAKE/ran"; exec sh -c "$3"',
   systemctl: 'exit 0',
   tailscale: '[ -z "${FAKE_OFFLINE:-}" ]',
-  docker: '[ -z "${FAKE_FORBIDDEN:-}" ]',
+  docker:
+    'if [ "$1" = compose ]; then [ -z "${FAKE_NO_COMPOSE:-}" ]; else [ -z "${FAKE_FORBIDDEN:-}" ]; fi',
+  'apt-cache': '[ "$2" = "${FAKE_COMPOSE_PACKAGE:-}" ]',
   sudo: 'echo "sudo $*" >>"$FAKE/ran"',
 };
 
@@ -350,6 +352,10 @@ test('a step that needs root is named and not run without a yes', async (t) => {
       { FAKE_FORBIDDEN: 'yes', FAKE_GROUPS: 'ada' },
       /can do everything on this computer\. This needs root: sudo usermod -aG docker/,
     ],
+    [
+      { FAKE_NO_COMPOSE: 'yes', FAKE_COMPOSE_PACKAGE: 'docker-compose-v2' },
+      /which starts the hub\. This needs root: sudo apt-get install --yes docker-compose-v2/,
+    ],
   ];
   for (const [environment, reason] of cases) {
     const trial = new Trial(t);
@@ -360,6 +366,15 @@ test('a step that needs root is named and not run without a yes', async (t) => {
     assert.match(output, /run that line yourself/);
     assert.ok(!trial.ran.some((line) => line.includes('sudo')));
   }
+});
+
+test('a hub without Docker Compose is told so before its release is downloaded', async (t) => {
+  const trial = new Trial(t);
+  await trial.publish();
+  const { status, output } = await trial.run(['--as-hub'], { FAKE_NO_COMPOSE: 'yes' });
+  assert.equal(status, 1);
+  assert.match(output, /needs Docker Compose.+docs\.docker\.com\/compose\/install/);
+  assert.doesNotMatch(output, /downloading tsynapse-/);
 });
 
 test('an account that may use Docker only after the next login gets its hub now', async (t) => {

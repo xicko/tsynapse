@@ -17802,7 +17802,7 @@
             "type": "string"
           },
           "name": {
-            "description": "cable, network-access, magic-packet, may-wake, fast-startup or battery. A newer node may add others",
+            "description": "cable, network-access, magic-packet, may-wake, fast-startup, battery or login. A newer node may add others",
             "type": "string"
           },
           "state": {

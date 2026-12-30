@@ -129,7 +129,7 @@ main() {
     fi
   done
   if [ "$(id -u)" = 0 ]; then
-    fail 'run this as your own user, without sudo. A node must not run as root'
+    fail 'run this as your own user, without sudo, because tsynapse must not run as root. On a computer that has only root, make a user first: adduser ada'
   fi
   [ -n "${HOME:-}" ] && [ -d "$HOME" ] || fail 'your home folder was not found'
   find_system

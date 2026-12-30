@@ -179,6 +179,7 @@ const (
 	WakeCheckMayWake       WakeCheckName = "may-wake"
 	WakeCheckFastStartup   WakeCheckName = "fast-startup"
 	WakeCheckBattery       WakeCheckName = "battery"
+	WakeCheckLogin         WakeCheckName = "login"
 )
 
 type WakeCheckState string

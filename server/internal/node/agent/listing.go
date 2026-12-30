@@ -35,6 +35,9 @@ func (e *Executor) describe(ctx context.Context, provider provider) *nodelink.Ag
 		return &nodelink.AgentProvider{Name: provider.name(), Problem: err.Error()}
 	}
 	version, err := e.versions.of(ctx, program)
+	if errors.Is(err, errStands) {
+		return &nodelink.AgentProvider{Name: provider.name(), Problem: whyItStands(ctx, provider.name(), program)}
+	}
 	if err != nil {
 		e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
 		return nil

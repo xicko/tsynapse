@@ -151,8 +151,9 @@ Run it in a terminal of the new computer as your own user, never with `sudo`. Ta
 
 **Linux.** The node starts at boot.
 
-- If the command asks for `sudo loginctl enable-linger`, run it. Otherwise the node starts only after you log in.
-- If it asks for `sudo usermod -aG systemd-journal`, run it and restart the computer. Otherwise [Security](architecture/operation.md#security-events) misses some logins.
+- The command also works over `ssh`, `su` or without a login of its own. If the system does not allow it to start programs with the computer, it offers `sudo loginctl enable-linger`. After a no, the node starts only after you log in.
+- It may offer `sudo usermod -aG systemd-journal`, which counts from the next restart of the computer. Without it, [Security](architecture/operation.md#security-events) misses some logins.
+- On a server that has only `root`, create a user first: `adduser ada`.
 - The desktop app is not installed with it. If your release contains it, open the hub in the browser of that computer, then **Settings > This browser**, and choose a file under **Desktop app**.
 
 **macOS 12 and newer.** The node starts when you log in.
@@ -162,11 +163,12 @@ Run it in a terminal of the new computer as your own user, never with `sudo`. Ta
 
 **Windows 10 and newer.** Open PowerShell with **Run as administrator**. The node itself runs without administrator rights.
 
-- The node starts with the computer, but Tailscale connects only after somebody logs in, so a computer that was woken or restarted stays offline until then. To connect it earlier, run `tailscale set --unattended=true` there once.
+- The node starts with the computer, but Tailscale connects only after somebody logs in, so a computer that was woken or restarted stays offline until then. The command offers to change that with `tailscale set --unattended=true`, and the page of the computer in the app says so too.
+- The desktop app alone works only while you are logged in. When you first turn on the shell, agents or files there, it offers the install command.
 - If the release contains the desktop app, the command installs it too. `--without-app` skips it. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a separate window.
 - The command also checks whether your other devices can wake the computer over its cable. If a setting prevents it, the command names the setting and offers to change it. Nothing is changed without a yes.
 
-The command prints `linked to http://…` or an error message. You can run it again at any time: it updates `tsyn` and keeps your settings.
+The command prints `linked to http://…` or what is missing, in Mongolian if that is the language of the system. You can run it again at any time: it updates `tsyn` and keeps your settings.
 
 **If the shell does not find `tsyn` afterwards,** `~/.local/bin` is not in your `PATH`. On Linux, log in again: most systems add the folder then. If yours does not, add it in the profile of your shell. On a Mac, run this once and open a new terminal:
 
@@ -188,7 +190,7 @@ A new node offers the capabilities `battery,wake,adb,power`. Terminals, coding a
 … | sh -s -- --capabilities battery,wake,adb,power,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
 ```
 
-Create the folders first if they do not exist, for example on a new server: `mkdir -p ~/code ~/Downloads`. The node detects a folder that is created later.
+The command creates missing folders inside your home folder. Create folders elsewhere yourself. The node detects a folder that is created later.
 
 In PowerShell, the options go before the last `}`:
 

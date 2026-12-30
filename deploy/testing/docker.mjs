@@ -196,6 +196,7 @@ if (command === 'run') {
 }
 if (command === 'info') {
   if (state.forbidden) stop('permission denied');
+  if (state.stopped) stop('Cannot connect to the Docker daemon');
   console.log(words.at(-1).includes('Security') ? state.security : 'aarch64');
 } else if (command === 'version') {
   console.log(state.engine);
@@ -222,7 +223,9 @@ if (command === 'info') {
   changePostgres(words.at(-1));
 } else if (command === 'image') {
   changeImages();
-} else if (command === 'compose' && action !== 'version') {
+} else if (command === 'compose' && action === 'version') {
+  if (state.withoutCompose) stop('unknown command: docker compose');
+} else if (command === 'compose') {
   await compose();
 }
 save();

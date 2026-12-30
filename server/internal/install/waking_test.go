@@ -82,3 +82,28 @@ func TestAComputerThatWakesIsAskedNothing(t *testing.T) {
 		t.Errorf("it says %s", output)
 	}
 }
+
+func TestAWindowsComputerIsReachedAfterARestart(t *testing.T) {
+	const repair = "tailscale set --unattended=true"
+	for name, test := range map[string]struct {
+		system, answers string
+		runs, saysHand  bool
+	}{
+		"a yes changes it":       {system: "windows", answers: "y\n", runs: true},
+		"a no names the command": {system: "windows", answers: "n\n", saysHand: true},
+		"nobody is there":        {system: "windows", saysHand: true},
+		"only Windows has this":  {system: "linux", answers: "y\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, test.system)
+			laptop.needsSomeoneIn = func(context.Context, string) bool { return !laptop.ran(repair) }
+			if test.answers != "" {
+				laptop.sits(test.answers)
+			}
+			output := laptop.mustInstall(t, ourHub)
+			if laptop.ran(repair) != test.runs || strings.Contains(output, repair) != test.saysHand {
+				t.Errorf("ran %q and said\n%s", laptop.commands, output)
+			}
+		})
+	}
+}

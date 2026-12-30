@@ -98,7 +98,9 @@ test('a computer that cannot run a hub is told why', async (t) => {
     [{}, { FAKE_OFFLINE: 'yes' }, /Tailscale is not connected/],
     [{}, { FAKE_STOPPED: 'yes' }, /Tailscale is not connected/],
     [{ security: '[name=seccomp name=rootless]' }, {}, /rootless/],
-    [{ forbidden: true }, {}, /may not use Docker/],
+    [{ forbidden: true }, {}, /may not use Docker yet.+usermod -aG docker/],
+    [{ stopped: true }, {}, /Docker does not run.+systemctl enable --now docker/],
+    [{ withoutCompose: true }, {}, /needs Docker Compose/],
     [{ engine: '24.0.9' }, {}, /Docker 25 or newer is needed, this is 24\.0\.9/],
   ];
   for (const [state, environment, reason] of cases) {

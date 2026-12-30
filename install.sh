@@ -118,12 +118,12 @@ is_signed_for_openssl() {
 }
 
 check_tailscale() {
-  command -v tailscale >/dev/null 2>&1 || fail 'Tailscale is missing on this computer. Install it from https://tailscale.com/download, sign in, and run this command again'
+  command -v tailscale >/dev/null 2>&1 || fail 'Tailscale is missing on this computer. Install it from https://tailscale.com/download, log in with the account of your other devices, and run this command again'
   if tailscale status >/dev/null 2>&1; then
     return
   fi
   if [ "$system" = darwin ]; then
-    fail 'Tailscale is not connected. Open it, sign in, and run this command again'
+    fail 'Tailscale is not connected. Open it, log in, and run this command again'
   fi
   as_root 'Tailscale is not connected' tailscale up
   tailscale status >/dev/null 2>&1 || fail 'Tailscale is still not connected'
@@ -232,6 +232,19 @@ prepare_docker() {
     fi
     in_group=yes
   fi
+  prepare_compose
+}
+
+prepare_compose() {
+  ! docker compose version >/dev/null 2>&1 || return 0
+  for package in docker-compose-plugin docker-compose-v2; do
+    if apt-cache show "$package" >/dev/null 2>&1; then
+      as_root 'Docker has no Compose here, which starts the hub' apt-get install --yes "$package"
+      break
+    fi
+  done
+  docker compose version >/dev/null 2>&1 ||
+    fail 'the hub needs Docker Compose, which is missing here. Install it as in https://docs.docker.com/compose/install/linux/ and run this command again'
 }
 
 run_hub_script() {

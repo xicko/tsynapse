@@ -12646,7 +12646,7 @@ export interface components {
     readonly WakeCheck: {
       /** @description The network card that it is about */
       readonly card?: string;
-      /** @description cable, network-access, magic-packet, may-wake, fast-startup or battery. A newer node may add others */
+      /** @description cable, network-access, magic-packet, may-wake, fast-startup, battery or login. A newer node may add others */
       readonly name: string;
       /**
        * @description limited when waking works, but not always

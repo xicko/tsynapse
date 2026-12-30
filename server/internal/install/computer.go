@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/node/wake"
 	"github.com/xicko/tsynapse/server/internal/printed"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -53,14 +54,19 @@ type Computer struct {
 	searchPath string
 	executable string
 	run        runner
-	device     func(ctx context.Context, socket string) (string, error)
-	remove     func(path string) error
-	atRestart  func(path string) error
-	patience   time.Duration
-	pause      time.Duration
-	person     func(output io.Writer) (person, bool)
+	speaks     wording.Language
 
-	stopsWaking func(ctx context.Context) []wake.Obstacle
+	insideWindows bool
+
+	device    func(ctx context.Context, socket string) (string, error)
+	remove    func(path string) error
+	atRestart func(path string) error
+	patience  time.Duration
+	pause     time.Duration
+	person    func(output io.Writer) (person, bool)
+
+	stopsWaking    func(ctx context.Context) []wake.Obstacle
+	needsSomeoneIn func(ctx context.Context, socket string) bool
 }
 
 func This() (Computer, error) {
@@ -94,14 +100,19 @@ func This() (Computer, error) {
 		searchPath: os.Getenv("PATH"),
 		executable: executable,
 		run:        runProgram,
-		device:     ownDevice,
-		remove:     os.Remove,
-		atRestart:  removeAtRestart,
-		patience:   30 * time.Second,
-		pause:      2 * time.Second,
-		person:     whoeverSits,
+		speaks:     wording.Nearest(languagesHere()),
 
-		stopsWaking: wake.Obstacles,
+		insideWindows: os.Getenv("WSL_DISTRO_NAME") != "",
+
+		device:    ownDevice,
+		remove:    os.Remove,
+		atRestart: removeAtRestart,
+		patience:  30 * time.Second,
+		pause:     2 * time.Second,
+		person:    whoeverSits,
+
+		stopsWaking:    wake.Obstacles,
+		needsSomeoneIn: wake.TailscaleNeedsSomeoneIn,
 	}
 	if runtime.GOOS == "windows" {
 		computer.programs = filepath.Join(caches, "Programs", folderName)
@@ -155,7 +166,7 @@ func ownDevice(ctx context.Context, socket string) (string, error) {
 		return "", fmt.Errorf("ask tailscale about this computer: %w", err)
 	}
 	if status.Self == nil {
-		return "", errors.New("tailscale is not signed in")
+		return "", errors.New("tailscale is not logged in")
 	}
 	return string(status.Self.ID), nil
 }

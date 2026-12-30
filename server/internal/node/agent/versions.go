@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strconv"
@@ -22,6 +23,7 @@ const (
 var (
 	versionPattern = regexp.MustCompile(`\d+\.\d+\.\d+[0-9A-Za-z.+-]*`)
 	errNoVersion   = errors.New("the program did not tell its version")
+	errStands      = errors.New("the program does not start")
 )
 
 type versions struct{ *answers[string] }
@@ -55,6 +57,9 @@ func programVersion(ctx context.Context, program string) (string, error) {
 	command.Env = environment(os.Environ(), program)
 	command.WaitDelay = outputGrace
 	output, err := printed.Answer(command)
+	if _, hasEnded := errors.AsType[*exec.ExitError](err); hasEnded && ctx.Err() == nil {
+		return "", errStands
+	}
 	if err != nil {
 		return "", errNoVersion
 	}

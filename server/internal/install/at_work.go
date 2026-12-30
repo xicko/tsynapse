@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"slices"
-	"strings"
 	"time"
 
 	"tailscale.com/tstime"
@@ -19,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -46,7 +46,7 @@ type visitor struct {
 	bell   *bell.Bell
 	by     node.Asker
 	how    string
-	ends   string
+	ends   wording.Text
 	asks   func(ctx context.Context, mayWait bool) (string, error)
 	say    reporter
 	pause  time.Duration
@@ -65,8 +65,8 @@ func stayAsleep() {}
 
 func (c Computer) untilTheNodeRests(ctx context.Context, how string, output io.Writer) (wake func(), err error) {
 	v := &visitor{
-		folder: c.folder(), by: whoAsks(), how: how, say: reporterTo(output), pause: c.pause, brief: 5 * c.pause,
-		ends: "the installation starts the node of this computer again. This ends:",
+		folder: c.folder(), by: whoAsks(), how: how, say: c.reporterTo(output), pause: c.pause, brief: 5 * c.pause,
+		ends: wording.Say("the installation starts the node of this computer again. This ends:"),
 		asks: func(ctx context.Context, mayWait bool) (string, error) {
 			return c.ask(ctx, output, mayWait, nobodyHere(mayWait))
 		},
@@ -90,7 +90,7 @@ func (c Computer) untilTheNodeRests(ctx context.Context, how string, output io.W
 
 func (c Computer) mayEndWork(ctx context.Context, how string, output io.Writer, countKept func() (int, error)) error {
 	v := &visitor{
-		by: whoAsks(), how: how, say: reporterTo(output), ends: "removing the node ends:",
+		by: whoAsks(), how: how, say: c.reporterTo(output), ends: wording.Say("removing the node ends:"),
 		asks: func(ctx context.Context, _ bool) (string, error) {
 			return c.ask(ctx, output, false, errNobodyEnds)
 		},
@@ -101,7 +101,7 @@ func (c Computer) mayEndWork(ctx context.Context, how string, output io.Writer, 
 		if how != busyEnd {
 			return fmt.Errorf("%w, because it is not known what would end. Add --when-busy end to remove the node anyway: %w", ErrAtWork, err)
 		}
-		v.say("it is not known what else ends: %v", err)
+		v.say(wording.Say("it is not known what else ends: %v", err))
 	}
 	switch kept {
 	case 0:
@@ -149,13 +149,13 @@ func whoAsks() node.Asker {
 func (v *visitor) nameOwn(work []node.Work) {
 	for _, own := range work {
 		if own.Own {
-			v.say("%s ends with the node, too", own.What)
+			v.say(wording.Say("%s ends with the node, too", wording.Known(own.What)))
 		}
 	}
 }
 
 func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
-	started, waitsFor := time.Now(), ""
+	started, waitsFor := time.Now(), wording.Text{}
 	for {
 		work, wake, err := v.bell.Rest(ctx, v.by)
 		switch {
@@ -180,11 +180,11 @@ func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
 			if err := v.choose(ctx, work, true); err != nil || v.how == busyEnd {
 				return stayAsleep, err
 			}
-			v.say("waiting. Ctrl+C stops here, and nothing is changed")
+			v.say(wording.Say("waiting. Ctrl+C stops here, and nothing is changed"))
 			waitsFor = inOneLine(work)
 		}
-		if names := inOneLine(work); names != "" && names != waitsFor {
-			v.say("still waiting for %s", names)
+		if names := inOneLine(work); !names.IsEmpty() && names != waitsFor {
+			v.say(wording.Say("still waiting for %s", names))
 			waitsFor = names
 		}
 		tstime.Sleep(ctx, v.pause)
@@ -200,9 +200,9 @@ func (v *visitor) findAgain() []node.Work {
 
 func (v *visitor) choose(ctx context.Context, work []node.Work, mayWait bool) (err error) {
 	v.isTold = true
-	v.say("%s", v.ends)
+	v.say(v.ends)
 	for _, one := range work {
-		v.say("  - %s", one.What)
+		v.say(inside(wording.Known(one.What)))
 	}
 	if v.how == "" {
 		if v.how, err = v.asks(ctx, mayWait); err != nil {
@@ -219,10 +219,10 @@ func (v *visitor) choose(ctx context.Context, work []node.Work, mayWait bool) (e
 	}
 }
 
-func inOneLine(work []node.Work) string {
-	names := make([]string, 0, len(work))
+func inOneLine(work []node.Work) wording.Text {
+	names := make([]wording.Text, 0, len(work))
 	for _, one := range work {
-		names = append(names, one.What)
+		names = append(names, wording.Known(one.What))
 	}
-	return strings.Join(names, ", ")
+	return wording.Join(names, ", ")
 }
