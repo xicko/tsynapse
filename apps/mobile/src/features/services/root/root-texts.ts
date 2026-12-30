@@ -30,6 +30,7 @@ const deeds: Readonly<Record<Exclude<Deed, DeedWithNumber>, string>> = {
   'tailscale-started': t`Restarted Tailscale, and the hub was online again`,
   'listener-bound': t`Got the notifications back that Android had stopped`,
   'shell-opened': t`Asked for a shell with root`,
+  'copies-read': t`Began to read what you copy`,
   'module-installed': t`Installed its module for ADB after a restart`,
 };
 

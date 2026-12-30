@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val MOST_BYTES = 100 * 1024
+internal const val MOST_BYTES = 100 * 1024
 
 internal abstract class SendingActivity : CardActivity() {
   private var isSending = false

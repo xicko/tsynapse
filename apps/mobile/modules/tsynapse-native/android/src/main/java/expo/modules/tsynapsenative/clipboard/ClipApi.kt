@@ -13,6 +13,7 @@ import java.io.InputStream
 import java.util.UUID
 
 private const val HELD = "urn:tsynapse:clip-held"
+private const val OFF = "urn:tsynapse:clipboard-off"
 private const val TIME_FOR_A_PICTURE = 60_000L
 
 internal const val LARGEST_PICTURE = 10L shl 20
@@ -53,6 +54,9 @@ internal class ClipApi(private val calls: HubCalls) {
 
 internal val HubReply.Refused.isHeld: Boolean
   get() = kind == HELD
+
+internal val HubReply.Refused.isOff: Boolean
+  get() = kind == OFF
 
 private fun readClip(response: Response): Clip {
   val answer = readObject(response)

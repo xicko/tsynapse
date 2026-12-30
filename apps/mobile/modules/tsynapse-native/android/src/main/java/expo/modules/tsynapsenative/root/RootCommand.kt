@@ -1,5 +1,8 @@
 package expo.modules.tsynapsenative.root
 
+import expo.modules.tsynapsenative.clipboard.ClipboardTask
+import expo.modules.tsynapsenative.clipboard.CopyListenerProvider
+import expo.modules.tsynapsenative.clipboard.ShellClipboard
 import java.io.File
 
 private const val USUAL_PATIENCE = 15_000L
@@ -54,6 +57,8 @@ private const val INSTALL = """
   [ "${'$'}{found%% *}" = "$3" ] || { echo 'the file changed'; exit 3; }
   cat "$1" | pm install -r -i "$4" --user "$5" -S "$2"
 """
+
+private const val RUN_FROM_THE_APP = """CLASSPATH="$1" exec app_process /system/bin "$2" "$3" "$4" "$5""""
 
 private const val LOOK_FOR_CARD = """
   ping -c 3 -W 2 "$1" >/dev/null
@@ -132,6 +137,11 @@ internal class RootCommand private constructor(
 
     fun openApp(app: AppOnPhone, screen: String) =
       RootCommand(listOf("am", "start", "--user", app.user, "-n", app.ownComponent(screen)))
+
+    fun clipboard(app: AppOnPhone, code: File, task: ClipboardTask): RootCommand {
+      val words = listOf(code.path, ShellClipboard::class.java.name, task.value, app.packageName + CopyListenerProvider.ENDING, app.user)
+      return RootCommand(listOf("sh", "-c", RUN_FROM_THE_APP, "sh") + words)
+    }
 
     fun wirelessAdb(script: ByteArray, words: List<String>) =
       RootCommand(listOf("sh", "-c", script.decodeToString(), "sh") + words, LONG_PATIENCE)

@@ -7,6 +7,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.root.RootResult
 import expo.modules.tsynapsenative.tiles.THERE
 import expo.modules.tsynapsenative.tiles.offerTile
 
@@ -25,6 +26,13 @@ class ClipboardModule : Module() {
     Function("takesCopies") { services.settings.takesCopies }
 
     Function("takeCopies") { enabled: Boolean -> services.takeCopies(enabled) }
+
+    Function("sendsCopies") { services.clipboard.copiesOut.run { if (isPossible) isOn else null } }
+
+    AsyncFunction("sendCopies") Coroutine { enabled: Boolean ->
+      val result = if (enabled) services.clipboard.copiesOut.turnOn() else RootResult.DONE.also { services.clipboard.copiesOut.turnOff() }
+      result.value
+    }
 
     Function("trustedApps") {
       services.clipboard.trustedApps.all().map { mapOf("packageName" to it.packageName, "name" to it.name) }

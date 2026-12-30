@@ -29,7 +29,9 @@ What would send a secret away, lose a copy or type into the wrong window when so
 
 | Decision | Why |
 | --- | --- |
-| A text leaves the phone with a press. No accessibility service and no keyboard of ours reads the clipboard | A service for accessibility sees everything on the screen, and a keyboard everything that is typed |
+| Without root, a text leaves the phone with a press. No accessibility service and no keyboard of ours reads the clipboard | A service for accessibility sees everything on the screen, and a keyboard everything that is typed |
+| With root, the shell of Android registers a listener of the app and reads each copy, and no process of ours waits for copies | Android gives the right to read in the background (`READ_CLIPBOARD_IN_BACKGROUND`) only to its own parts and its shell, and root cannot grant it to an app. A process that waits would cost memory all day |
+| The message of Android for each copy stays, although another account such as the one of the system interface would avoid it | It is there so that nobody reads the clipboard unseen |
 | The entry in the menu of a marked text asks for each app that sends | Android lets every app open that window with a text that nobody marked |
 | A push message without a text says that something was copied | Google reads what a push message has in it |
 | A picture is loaded before it goes into the clipboard, not at the moment of pasting | Keyboards with a list of copies, and the preview of Android, read each picture at once, also on mobile data |

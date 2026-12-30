@@ -187,6 +187,8 @@ declare class ClipboardModule extends NativeModule {
   offer: PhoneClipboard['offer'];
   takesCopies: PhoneClipboard['takesCopies'];
   takeCopies: PhoneClipboard['takeCopies'];
+  sendsCopies: PhoneClipboard['sendsCopies'];
+  sendCopies: PhoneClipboard['sendCopies'];
   trustedApps: PhoneClipboard['trustedApps'];
   forgetApp: PhoneClipboard['forgetApp'];
   hasTile: PhoneClipboard['hasTile'];
@@ -403,6 +405,8 @@ export const tsynapseNative: TsynapseNative = {
     offer: (isShared) => clipboard.offer(isShared),
     takesCopies: () => clipboard.takesCopies(),
     takeCopies: (enabled) => clipboard.takeCopies(enabled),
+    sendsCopies: () => clipboard.sendsCopies(),
+    sendCopies: (enabled) => clipboard.sendCopies(enabled),
     trustedApps: () => clipboard.trustedApps(),
     forgetApp: (packageName) => clipboard.forgetApp(packageName),
     hasTile: () => clipboard.hasTile(),

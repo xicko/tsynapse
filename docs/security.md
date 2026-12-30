@@ -299,7 +299,7 @@ For health checks and the address of a Bark server, which a person types:
 
 ## Root on Android
 
-On a rooted phone the Android app works with root after the owner said yes once, in the app and in Magisk, the app that manages root: to set itself up, to update without a dialog, to stay reachable, and to read what Android hides from apps, such as one-time codes. Whoever takes over this app on such a phone has root there, and the app says so before it asks.
+On a rooted phone the Android app works with root after the owner said yes once, in the app and in Magisk, the app that manages root: to set itself up, to update without a dialog, to stay reachable, and to read what Android hides from apps, such as one-time codes and, after a switch of its own, [each copied text](#copied-texts-on-a-rooted-phone). Whoever takes over this app on such a phone has root there, and the app says so before it asks.
 
 - **The commands are fixed in the app,** except in a [shell with root](#a-shell-with-root) that the owner opens and types into. Text from the hub, a push message, a web page or an agent never becomes part of one. A value from outside, such as a port, is checked first and quoted. (`takes no value that is not what it should be`, `a command cannot take the words of the next one`)
 - **The hub cannot choose a command for root.** The app takes only its own updates from the hub, and checks them as below. (`root checks the file once more and does not install a changed one`)
@@ -318,6 +318,17 @@ On a rooted phone the Android app works with root after the owner said yes once,
 - **While one is open, the notification says so.** **Close all** there ends it. (`says how many of them have root`)
 - **`su` typed into the shell without root works too** where the root app allows it. The app does not see that, so it is neither asked for nor listed.
 - Everything else is as with [the shell without root](#the-shell-on-the-phone-itself): no other app, no link, no agent and no hub can open one or type into it. (`no other app reaches it`, `opens nothing after a no`)
+
+### Copied texts on a rooted phone
+
+With **Send from this phone** every text that somebody copies on the phone goes to the hub, and from there to the other devices.
+
+- **Only a press turns it on,** for one phone and one hub. When root was taken back it stays off until the next press. (`it is off until somebody turns it on`, `it ends when the root is taken back, and does not come back by itself`)
+- **The app itself never gets the right to read the clipboard.** Each copy is read by one fixed command. It changes from root to the shell of Android before it does anything, because only that one may read in the background. (`a copied text goes to the hub, and several at once are read one time`)
+- **What a program marked as sensitive is not read,** only its marker. A secret without a marker is read. The hub refuses it when it [looks like one](#what-is-stored), and keeps nothing. (`a marked text and one that arrived stay on the phone`)
+- **No other app gets the listener.** Android gives it only to a caller with a permission of the system, and the app checks that it is the shell. A call that does not come from Android is ignored. (`only the shell of Android gets the listener`, `only Android can say that something was copied`)
+- **A locked phone reads nothing.** Android does not answer then.
+- **The list of what was done with root** names when it began, not each copy.
 
 ### Wireless ADB on a rooted phone
 

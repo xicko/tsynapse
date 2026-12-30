@@ -4,6 +4,7 @@ import android.content.Context
 import expo.modules.tsynapsenative.hub.HubCalls
 import expo.modules.tsynapsenative.hub.NetworkWatch
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import kotlinx.coroutines.CoroutineScope
 
 private const val TIME_FOR_A_COPY = 8_000L
 
@@ -12,12 +13,15 @@ internal class SharedClipboard(
   private val settings: ServiceSettings,
   calls: HubCalls,
   network: NetworkWatch,
+  phone: PhoneWithRoot,
+  scope: CoroutineScope,
   lookSoon: () -> Unit,
 ) {
   val clips = ClipApi(calls)
   val waysToSend = WaysToSend(context, settings)
   val trustedApps = TrustedApps(settings)
   val pictures = CopiedPictures(context, clips, mayMove = { !network.isMetered })
+  val copiesOut = CopiesOut(settings, phone, waysToSend, clips, scope, followNetwork = network::start)
   val arrivals = Arrivals(
     context = context,
     settings = settings,
@@ -25,6 +29,7 @@ internal class SharedClipboard(
     pictures = pictures,
     waysToSend = waysToSend,
     followNetwork = network::start,
+    beforeWriting = copiesOut::weWrite,
     lookSoon = lookSoon,
   )
 

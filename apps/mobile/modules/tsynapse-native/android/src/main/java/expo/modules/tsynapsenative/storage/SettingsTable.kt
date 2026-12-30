@@ -26,6 +26,7 @@ internal object SettingName {
   const val COMMAND_TILE = "command-tile"
   const val SEND_TILE = "send-tile"
   const val TAKES_COPIES = "takes-copies"
+  const val SENDS_COPIES = "sends-copies"
   const val ANSWERS_FROM_ELSEWHERE = "answers-from-elsewhere"
   const val TELLS_USE = "tells-use"
   const val LAST_ARRIVAL = "last-arrival"

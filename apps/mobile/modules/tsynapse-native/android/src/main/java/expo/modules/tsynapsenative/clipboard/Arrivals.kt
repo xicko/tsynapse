@@ -23,6 +23,7 @@ internal class Arrivals(
   private val pictures: CopiedPictures,
   private val waysToSend: WaysToSend,
   private val followNetwork: () -> Unit,
+  private val beforeWriting: () -> Unit,
   val lookSoon: () -> Unit,
 ) {
   private val turn = Mutex()
@@ -54,7 +55,8 @@ internal class Arrivals(
   }
 
   private fun put(id: String, content: ClipData) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(content)
+    beforeWriting()
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(content.markAsArrived())
     settings.lastArrival = id
     pictures.dropAllBut(id)
     tellOnce()

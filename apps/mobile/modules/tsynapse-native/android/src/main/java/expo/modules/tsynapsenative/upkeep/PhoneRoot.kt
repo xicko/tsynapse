@@ -19,6 +19,8 @@ internal class PhoneRoot(
   private val listener: ListenerCare,
   private val hideCodes: RootCommand,
   private val codesCanBeHidden: Boolean,
+  private val listenForCopies: suspend () -> Unit,
+  private val leaveCopies: suspend () -> Unit,
   private val repeat: (Boolean) -> Unit,
 ) {
   private val turn = Mutex()
@@ -34,6 +36,7 @@ internal class PhoneRoot(
 
   suspend fun stop(): RootResult {
     val released = adb.release()
+    leaveCopies()
     access.stop()
     repeat(false)
     return released
@@ -44,6 +47,7 @@ internal class PhoneRoot(
       setup.check()
       listener.check()
       adb.keepUp()
+      listenForCopies()
     }
   }
 

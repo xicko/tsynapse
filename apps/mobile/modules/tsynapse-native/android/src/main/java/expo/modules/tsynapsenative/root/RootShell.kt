@@ -8,6 +8,16 @@ import kotlinx.coroutines.sync.Mutex
 import java.io.File
 import java.io.IOException
 
+private val toRunAndroidPrograms = setOf(
+  "PATH",
+  "ANDROID_ROOT",
+  "ANDROID_ART_ROOT",
+  "ANDROID_I18N_ROOT",
+  "ANDROID_TZDATA_ROOT",
+  "BOOTCLASSPATH",
+  "DEX2OATBOOTCLASSPATH",
+)
+
 internal sealed interface RootAnswer {
   data object Refused : RootAnswer
 
@@ -21,6 +31,7 @@ internal sealed interface RootAnswer {
 internal class RootShell(
   private val scope: CoroutineScope,
   private val searchPath: String = System.getenv("PATH").orEmpty(),
+  private val environment: Map<String, String> = System.getenv(),
   private val questionMillis: Long = 60_000,
   private val quietMillis: Long = 60_000,
 ) {
@@ -77,7 +88,8 @@ internal class RootShell(
 
   private fun start(): Process? {
     val builder = ProcessBuilder((program ?: return null).path)
-    builder.environment().keys.retainAll(setOf("PATH"))
+    builder.environment().clear()
+    builder.environment().putAll(environment.filterKeys { it in toRunAndroidPrograms })
     return try {
       builder.redirectErrorStream(true).start()
     } catch (_: IOException) {

@@ -3822,6 +3822,10 @@ msgstr "Background үйлчилгээ дотор бас {more} зүйл байн
 msgid "and a click"
 msgstr "ба хулганаар дарах"
 
+#: apps/mobile/src/features/clipboard/use-send-copies.ts
+msgid "Android and your root app show a short message each time."
+msgstr "Android болон таны root апп тэр бүр богино мэдэгдэл үзүүлнэ."
+
 #: apps/mobile/src/features/settings/this-device/android-app.tsx
 msgid "Android app"
 msgstr "Android апп"
@@ -4768,6 +4772,10 @@ msgstr "Батарей: {battery}"
 #: apps/mobile/src/features/files/transfers/problems.ts
 msgid "because you stopped the app"
 msgstr "та аппыг зогсоосон тул"
+
+#: apps/mobile/src/features/services/root/root-texts.ts
+msgid "Began to read what you copy"
+msgstr "Таны хуулсан зүйлийг уншиж эхэлсэн"
 
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 msgid "Begin a Git repository"
@@ -6467,6 +6475,14 @@ msgstr "{writer}-ийн бичсэнийг хуулах"
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
 msgid "Copy what was asked for"
 msgstr "Хүссэнийг нь хуулах"
+
+#: apps/mobile/src/features/clipboard/take-copies-row.tsx
+msgid "Copying a text is enough to send it"
+msgstr "Хуулахад л текст илгээгдэнэ"
+
+#: apps/mobile/src/features/clipboard/use-send-copies.ts
+msgid "Copying is enough now"
+msgstr "Одоо хуулахад л хангалттай"
 
 #: apps/mobile/src/characters/characters.ts
 msgid "Corgi"
@@ -17041,6 +17057,10 @@ msgstr "Файл илгээх"
 #: apps/mobile/src/palette/device-entries.ts
 msgid "Send files to {device}"
 msgstr "{device} руу файл илгээх"
+
+#: apps/mobile/src/features/clipboard/take-copies-row.tsx
+msgid "Send from this phone"
+msgstr "Энэ утаснаас илгээх"
 
 #: apps/mobile/src/features/remote/command-kinds.ts
 msgid "Send it"

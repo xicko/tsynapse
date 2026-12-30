@@ -29,7 +29,7 @@ Text that is copied on one device can be pasted on every other one. This is off 
 | macOS, Windows, Linux with X11 | The desktop app shares copies automatically, unless its own switch is off. The node cannot do it, because on Windows it runs outside of the desktop session |
 | Linux with Wayland, and a Mac that asks for each access | Only manually. The app shows the reason |
 | Terminal | `tsyn copy` and `tsyn paste` |
-| Android | Text from other devices arrives automatically. Sending needs a press, because no app may read the clipboard in the background: in the share menu, in the text selection menu, with a tile or on the page **Copied** |
+| Android | Text from other devices arrives automatically. Sending needs a press, because no app may read the clipboard in the background: in the share menu, in the text selection menu, with a tile or on the page **Copied**. On a rooted phone [copying is enough](#copying-is-enough-on-a-rooted-phone) |
 
 Programs mark text that should not be stored, with the markers of [nspasteboard.org](https://nspasteboard.org), of Windows or of KDE. Such text is ignored, and the app sets the same markers for sensitive text that it copies. The app removes such text from the clipboard after 10 minutes, or earlier when the app quits.
 
@@ -41,6 +41,19 @@ Programs mark text that should not be stored, with the markers of [nspasteboard.
 - **Android truncates selected text at 100,000 characters** without notice. Such text is not sent.
 - **A picture is sent with the tile, or with Clipboard in the share menu** when a single PNG or JPEG is shared. A picture that its app marked as private stays on the phone, because the list could not hide it. (`a picture that is private, too large or gone does not leave the phone`)
 - **The clipboard of the phone does not change.** Android shows a preview after each write, which would cover the result.
+
+## Copying is enough on a rooted phone
+
+**Send from this phone** on the page **Copied** shares each copied text by itself. It is off by default, needs Android 12 or newer, and is only shown while [**Use root**](../security.md#root-on-android) is on.
+
+- **Nothing runs while nobody copies.** Android gives its own shell the right to read the clipboard in the background. A command as this shell registers a listener of the app and ends. From then on Android itself calls the app for each copy.
+- **One short command reads each copy.** It starts as root, gives root away before anything else, and reads as the shell. It looks at the marker for sensitive text first, and does not read a marked text. Several copies within 0.3 seconds are read once.
+- **Only text is sent,** up to 100 KB. The hub rejects a one-time code or a key, as for every text from a phone, and the phone says nothing about it.
+- **What arrived from another device is not sent back.** The app marks it in the clipboard, and does not start a command for it.
+- **If the hub is not reachable, the phone retries** after 5 and 35 seconds, unless something else was copied in the meantime.
+- **The app has to be alive to be called.** The access to notifications keeps it alive. When Android ended it, it registers again with its next start, and what was copied in between stays on the phone.
+- **It ends** with the switch, with **Use root**, when the root app refuses a command, or with another hub. None of these turns it on again later, only the switch does. When the app is removed, Android drops the listener.
+- **Two short messages appear for each copy.** Android says that **Shell** read the clipboard, and Magisk that tsynapse used root. The app hides neither. The settings of Android and of Magisk can.
 
 ## Arriving on Android
 

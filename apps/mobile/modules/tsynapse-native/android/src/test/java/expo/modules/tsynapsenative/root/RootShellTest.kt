@@ -89,11 +89,12 @@ class RootShellTest {
   }
 
   @Test
-  fun `gives nothing of the app to root except the search path`() {
+  fun `gives nothing of the app to root except what a program of Android needs to start`() {
     su.agrees()
-    val names = (ask(script("env")) as RootAnswer.Finished).lines.map { it.substringBefore("=") }
-    assertTrue("PATH" in names)
-    assertEquals(emptySet<String>(), names.toSet() - setOf("PATH", "PWD", "OLDPWD", "SHLVL", "_", "__CF_USER_TEXT_ENCODING"))
+    val needed = setOf("PATH", "BOOTCLASSPATH", "ANDROID_ART_ROOT")
+    val environment = needed.associateWith { System.getenv(it) ?: "of Android" } + ("SECRET" to "of the app")
+    val names = (ask(script("env"), su.shell(environment = environment)) as RootAnswer.Finished).lines.map { it.substringBefore("=") }
+    assertEquals(needed, names.toSet() - setOf("PWD", "OLDPWD", "SHLVL", "_", "__CF_USER_TEXT_ENCODING"))
   }
 
   @Test

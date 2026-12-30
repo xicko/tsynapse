@@ -14,6 +14,7 @@ import expo.modules.tsynapsenative.bubble.LockFromElsewhere
 import expo.modules.tsynapsenative.bubble.SessionApi
 import expo.modules.tsynapsenative.camera.cameraPhotosOf
 import expo.modules.tsynapsenative.chat.ChatApi
+import expo.modules.tsynapsenative.clipboard.PhoneWithRoot
 import expo.modules.tsynapsenative.clipboard.SharedClipboard
 import expo.modules.tsynapsenative.commands.Commands
 import expo.modules.tsynapsenative.connection.HubConnection
@@ -109,9 +110,9 @@ import expo.modules.tsynapsenative.update.Rest
 import expo.modules.tsynapsenative.update.RootInstaller
 import expo.modules.tsynapsenative.update.UpdateMemory
 import expo.modules.tsynapsenative.update.Updates
-import expo.modules.tsynapsenative.upkeep.ListenerCare
 import expo.modules.tsynapsenative.upkeep.PhoneRoot
 import expo.modules.tsynapsenative.upkeep.PhoneSetup
+import expo.modules.tsynapsenative.upkeep.listenerCareOf
 import expo.modules.tsynapsenative.widgets.Widgets
 import expo.modules.tsynapsenative.wireless.AdbAnnouncements
 import expo.modules.tsynapsenative.wireless.AdbMemory
@@ -217,17 +218,11 @@ internal class Services(
     memory = rootMemory,
     setup = selfSetup,
     adb = wirelessAdb,
-    listener = ListenerCare(
-      root = root,
-      memory = rootMemory,
-      bindAgain = RootCommand.bindListenerAgain(thisApp, MirrorListener::class.java.name),
-      isAllowed = { MirrorListener.isAllowed(context) },
-      isConnected = MirrorListener::isConnected,
-      askAndroid = { MirrorListener.bindIfAway(context) },
-      restoreAccess = { selfSetup.put(SetupStep.ACCESS) },
-    ),
+    listener = listenerCareOf(context, thisApp, root, rootMemory) { selfSetup.put(SetupStep.ACCESS) },
     hideCodes = RootCommand.hideCodes(thisApp),
     codesCanBeHidden = oneTimeCodes.canBeHidden,
+    listenForCopies = { clipboard.copiesOut.listen() },
+    leaveCopies = { clipboard.copiesOut.turnOff() },
     repeat = schedule::keepUp,
   )
   val neighbours = NeighbourReporter(settings, hub, root, LocalNetworks(context)::now)
@@ -317,7 +312,15 @@ internal class Services(
   val messagesBack =
     MessagesBack(settings, hub, kept, { Channels.isShown(context, it.channel) }, arriving::showAgain, arriving::takeAway)
   val tags = TagApi(quickCalls)
-  val clipboard = SharedClipboard(context, settings, quickCalls, network, schedule::takeCopy)
+  val clipboard: SharedClipboard = SharedClipboard(
+    context = context,
+    settings = settings,
+    calls = quickCalls,
+    network = network,
+    phone = PhoneWithRoot(thisApp, File(context.packageCodePath), root, rootMemory),
+    scope = scope,
+    lookSoon = schedule::takeCopy,
+  )
   val answersFromElsewhere = AnswersFromElsewhere(
     context = context,
     api = AnswerApi(quickCalls.within(TIME_FOR_AN_ANSWER)),
@@ -384,6 +387,7 @@ internal class Services(
 
   fun listenerConnected(active: List<StatusBarNotification>, standingOf: (StatusBarNotification) -> Standing = { Standing() }) {
     network.start()
+    scope.launch { clipboard.copiesOut.listen() }
     mirror.listenerConnected(active, standingOf)
     use.look()
   }
@@ -475,10 +479,7 @@ internal class Services(
     lookForFiles()
   }
 
-  fun takeCopies(enabled: Boolean) {
-    clipboard.takeCopies(enabled)
-    schedule.lookForFiles()
-  }
+  fun takeCopies(enabled: Boolean) = clipboard.takeCopies(enabled).also { schedule.lookForFiles() }
 
   fun lookForFiles() {
     schedule.lookForFiles()

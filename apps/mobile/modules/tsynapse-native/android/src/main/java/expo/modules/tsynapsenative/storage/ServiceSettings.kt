@@ -39,6 +39,7 @@ import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
 import expo.modules.tsynapsenative.storage.SettingName.RESCUE
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOTS
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOT_OBSTACLE
+import expo.modules.tsynapsenative.storage.SettingName.SENDS_COPIES
 import expo.modules.tsynapsenative.storage.SettingName.SEND_TILE
 import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
@@ -84,6 +85,7 @@ private val perHub = listOf(
   COMMAND_TILE,
   LAST_ARRIVAL,
   TOLD_ARRIVALS,
+  SENDS_COPIES,
   ANSWERS_FROM_ELSEWHERE,
   TELLS_USE,
   WIDGET_DEVICES,
@@ -110,6 +112,7 @@ private val goesAlong = setOf(
   COMMAND_TILE,
   TRUSTED_APPS,
   SCREENSHOTS,
+  SENDS_COPIES,
   CAMERA,
   ANSWERS_FROM_ELSEWHERE,
   TELLS_USE,
@@ -218,6 +221,10 @@ internal class ServiceSettings(
   var takesCopies: Boolean
     get() = isOn(TAKES_COPIES, default = true)
     set(enabled) = database.saveSetting(TAKES_COPIES, enabled.toString())
+
+  var sendsCopies: Boolean
+    get() = isOn(SENDS_COPIES, default = false)
+    set(enabled) = database.saveSetting(SENDS_COPIES, enabled.toString())
 
   var takesAnswersFromElsewhere: Boolean
     get() = isOn(ANSWERS_FROM_ELSEWHERE, default = false)

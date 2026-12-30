@@ -161,6 +161,12 @@
         android:resource="@xml/tsynapse_copied" />
     </provider>
 
+    <provider
+      android:name=".clipboard.CopyListenerProvider"
+      android:authorities="${applicationId}.copies"
+      android:exported="true"
+      android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
     <activity
       android:name=".clipboard.CopyToOthers"
       android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"

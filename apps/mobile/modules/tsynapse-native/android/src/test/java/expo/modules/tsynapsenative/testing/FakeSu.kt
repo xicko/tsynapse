@@ -55,8 +55,11 @@ internal class FakeSu(private val folder: File) {
     calls.delete()
   }
 
-  fun shell(questionMillis: Long = 20_000, quietMillis: Long = 60_000) =
-    RootShell(CoroutineScope(Dispatchers.Default), searchPath, questionMillis, quietMillis)
+  fun shell(
+    questionMillis: Long = 20_000,
+    quietMillis: Long = 60_000,
+    environment: Map<String, String> = System.getenv(),
+  ) = RootShell(CoroutineScope(Dispatchers.Default), searchPath, environment, questionMillis, quietMillis)
 
   fun access(database: ServiceDatabase, questionMillis: Long = 20_000): RootAccess {
     val memory = RootMemory(database)

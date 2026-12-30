@@ -63,7 +63,8 @@ export type RootDeed = {
     | 'module-installed'
     | 'bubbles-allowed'
     | 'tailscale-started'
-    | 'shell-opened';
+    | 'shell-opened'
+    | 'copies-read';
   readonly at: number;
   readonly detail: string | null;
 };
@@ -439,6 +440,8 @@ export type PhoneClipboard = {
   readonly offer: (isShared: boolean) => void;
   readonly takesCopies: () => boolean;
   readonly takeCopies: (enabled: boolean) => void;
+  readonly sendsCopies: () => boolean | null;
+  readonly sendCopies: (enabled: boolean) => Promise<RootResult>;
   readonly trustedApps: () => readonly TrustedApp[];
   readonly forgetApp: (packageName: string) => void;
   readonly hasTile: () => boolean;

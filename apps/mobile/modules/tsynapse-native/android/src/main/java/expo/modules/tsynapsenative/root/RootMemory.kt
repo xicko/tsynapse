@@ -32,6 +32,7 @@ internal enum class RootDeed(val value: String) {
   BUBBLES_ALLOWED("bubbles-allowed"),
   TAILSCALE_STARTED("tailscale-started"),
   SHELL_OPENED("shell-opened"),
+  COPIES_READ("copies-read"),
 }
 
 internal data class DoneWithRoot(val deed: RootDeed, val at: Long, val detail: String?)

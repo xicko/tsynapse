@@ -13,7 +13,7 @@ export const rootIsOn = (root: RootState | null): boolean => root?.use === 'on';
 
 const portStaysOpen = t`Root did not close the port of ADB. It closes when the phone restarts, and tsynapse does not open it again.`;
 
-function useRootRequest<Request>(
+export function useRootRequest<Request>(
   name: string,
   send: (request: Request) => Promise<RootResult>,
   onDone: (request: Request) => void,
