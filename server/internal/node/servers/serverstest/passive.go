@@ -1,6 +1,7 @@
 package serverstest
 
 import (
+	"context"
 	"errors"
 	"net"
 	"os"
@@ -27,7 +28,7 @@ func (t takenByAnother) Accept() (net.Conn, error) {
 func (f *FTP) LoseDataAfter(kept int64) { f.untilLost.Store(kept + 1) }
 
 func (f *FTP) WrapPassiveListener(everywhere net.Listener) (net.Listener, error) {
-	listener, err := net.Listen("tcp", net.JoinHostPort(f.Host, "0"))
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", net.JoinHostPort(f.Host, "0"))
 	if err != nil {
 		return nil, err
 	}

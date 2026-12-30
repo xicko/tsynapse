@@ -1,6 +1,7 @@
 package serverstest
 
 import (
+	"context"
 	"net"
 	"strconv"
 	"sync"
@@ -74,7 +75,7 @@ func (g *Gate) serve(t *testing.T, address string) {
 		if err != nil {
 			return
 		}
-		far, err := net.Dial("tcp", address)
+		far, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", address)
 		if err != nil {
 			t.Errorf("the gate does not reach its server: %v", err)
 			_ = near.Close()
