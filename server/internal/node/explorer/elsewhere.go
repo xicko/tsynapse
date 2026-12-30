@@ -186,14 +186,20 @@ func (e elsewhere) Settle(_, as string, replaces bool) error {
 	e.uses(as)
 	half, ready := e.seen.half, e.seen.whole
 	e.seen.half, e.seen.whole = nil, nil
-	visit := nodelink.ExplorerVisit{Do: nodelink.VisitSettle, Folder: nodelink.ShownExplorerName(e.folder), Name: shownPath(as), Replaces: replaces, IsLasting: e.worker.moves()}
-	var content []byte
+	settling := nodelink.ExplorerVisit{Do: nodelink.VisitSettle, Folder: nodelink.ShownExplorerName(e.folder), Name: shownPath(as), Replaces: replaces, IsLasting: e.worker.moves()}
+	visit, content := settling, []byte(nil)
 	if ready != nil {
 		content = ready.content
-		visit = asPiece(visit, content, 0, true, ready.upload)
+		visit = asPiece(settling, content, 0, true, ready.upload)
 	}
 	seen, hasTried, err := e.ask(func() (nodelink.ExplorerVisit, []byte) { return visit, content })
+	if ready != nil && err == nil && fromOlderNode(seen) {
+		seen, hasTried, err = e.do(settling)
+	}
 	there := fs.FileInfo(glimpse{name: as, seen: seen})
+	if err == nil && fromOlderNode(seen) {
+		there, err = e.look(e.folder, as)
+	}
 	if hasTried && (errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrExist)) {
 		found, problem := e.look(e.folder, as)
 		if problem != nil || half == nil || !hasArrived(found, half) {
@@ -209,6 +215,10 @@ func (e elsewhere) Settle(_, as string, replaces bool) error {
 	}
 	e.seen.settled, e.seen.at = there, e.At(as)
 	return nil
+}
+
+func fromOlderNode(seen nodelink.ExplorerSeen) bool {
+	return seen.Mode == 0 && seen.ChangedAt.IsZero()
 }
 
 func hasArrived(there, half fs.FileInfo) bool {
@@ -242,6 +252,10 @@ func (e elsewhere) Write(name string, one servers.Upload) error {
 		}
 		seen, err := e.put(buffer[:count], offset, isEnd, one)
 		if err != nil {
+			return err
+		}
+		if isEnd && fromOlderNode(seen) {
+			e.seen.half, err = e.look(e.folder, name)
 			return err
 		}
 		if isEnd {

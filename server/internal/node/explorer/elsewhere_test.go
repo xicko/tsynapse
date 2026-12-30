@@ -341,6 +341,26 @@ func TestAStoppedCopyLeavesNoHalfFileOnAnotherComputer(t *testing.T) {
 	}
 }
 
+func TestFilesTravelToAnOlderComputer(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{jobCopy, jobMove} {
+		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
+			p := newPair(t)
+			p.isOlder.Store(true)
+			p.from.works()
+			p.from.write("Photos/a.txt", "Photos/deep/b.txt", "c.txt")
+			large := p.fill("Photos/large.bin", nodelink.LargestExplorerPiece+7)
+			p.fill("Photos/nothing", 0)
+			p.into.write("Backup/")
+			p.from.wantDone(kind, p.from.ended(p.sends(kind, "Photos", "c.txt").ID), 5)
+			p.into.wantTree(kind, "Backup", "Photos/", "Photos/a.txt", "Photos/deep/", "Photos/deep/b.txt", "Photos/large.bin", "Photos/nothing", "c.txt")
+			p.into.wantContent(kind, map[string]string{"Backup/Photos/a.txt": "Photos/a.txt", "Backup/Photos/large.bin": string(large), "Backup/Photos/nothing": ""})
+			p.wantNoGuest(kind)
+		})
+	}
+}
+
 func TestAMoveToAnotherComputerTakesOnlyWhatArrived(t *testing.T) {
 	t.Parallel()
 	p := newPair(t)

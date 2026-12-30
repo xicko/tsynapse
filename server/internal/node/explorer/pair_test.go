@@ -51,6 +51,7 @@ type pair struct {
 
 	isNear   atomic.Bool
 	isAway   atomic.Bool
+	isOlder  atomic.Bool
 	pieces   atomic.Int64
 	straight atomic.Int64
 	refuses  func(visit nodelink.ExplorerVisit) error
@@ -165,7 +166,14 @@ func (p *pair) answer(ctx context.Context, parameters any) (any, error) {
 		p.visits = append(p.visits, asked.Visit)
 		p.mutex.Unlock()
 		asked.Visit.SenderID = attic
+		tellsLess := p.isOlder.Load() && asked.Visit.Do != nodelink.VisitLook
+		if tellsLess && asked.Visit.Do == nodelink.VisitPut {
+			asked.Visit.Name = ""
+		}
 		seen, err := p.asks(ctx, nodelink.MethodExplorerVisit, asked.Visit)
+		if tellsLess && err == nil {
+			seen = nodelink.ExplorerSeen{}
+		}
 		if p.loses(asked.Visit) {
 			return nil, errSilentThere
 		}
