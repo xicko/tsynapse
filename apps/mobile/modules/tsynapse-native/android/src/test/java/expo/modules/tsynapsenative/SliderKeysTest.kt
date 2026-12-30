@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Looper
 import android.view.KeyEvent
@@ -9,6 +10,10 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.SeekBar
+import com.facebook.react.R
+import com.facebook.react.bridge.JavaOnlyArray
+import com.facebook.react.bridge.JavaOnlyMap
+import com.facebook.react.uimanager.ReactAccessibilityDelegate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,6 +78,30 @@ class SliderKeysTest {
     assertTrue(press(KeyEvent.KEYCODE_DPAD_RIGHT))
     assertTrue(press(KeyEvent.KEYCODE_DPAD_LEFT))
     assertEquals(listOf(forward.id, backward.id), slider.done)
+  }
+
+  @Test
+  fun `from right to left the arrows turn around`() {
+    activity.applicationInfo.flags = activity.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+    val slider = focusOn()
+    slider.layoutDirection = View.LAYOUT_DIRECTION_RTL
+    assertTrue(press(KeyEvent.KEYCODE_DPAD_RIGHT))
+    assertTrue(press(KeyEvent.KEYCODE_DPAD_LEFT))
+    assertEquals(listOf(backward.id, forward.id), slider.done)
+  }
+
+  @Test
+  fun `a slider of the app is one that TalkBack moves up and down`() {
+    val step = { name: String -> JavaOnlyMap.of("name", name) }
+    val slider = View(activity)
+    slider.setTag(R.id.role, ReactAccessibilityDelegate.Role.SLIDER)
+    slider.setTag(R.id.accessibility_actions, JavaOnlyArray.of(step("increment"), step("decrement")))
+    slider.setTag(R.id.accessibility_value, JavaOnlyMap.of("min", 0, "max", 100, "now", 40))
+    ReactAccessibilityDelegate.setDelegate(slider, true, View.IMPORTANT_FOR_ACCESSIBILITY_AUTO)
+    val info = slider.createAccessibilityNodeInfo()
+    assertEquals(SeekBar::class.java.name, info.className)
+    assertTrue(info.actionList.containsAll(listOf(forward, backward)))
+    assertEquals(40f, info.rangeInfo.current)
   }
 
   @Test
