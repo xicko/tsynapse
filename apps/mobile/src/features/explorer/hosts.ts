@@ -23,6 +23,13 @@ export const notOffered: Obstacle = {
   help: t`Turn on "Show all files" in the app there, or install again and add explorer to its --capabilities.`,
 };
 
+const needsUpdate: Obstacle = {
+  title: t`tsynapse there needs an update first`,
+  help: t`Update it under Devices.`,
+};
+
+const isBehind = ({ update }: Node) => update !== undefined && update.state !== 'current';
+
 const thisPhone: readonly Host[] = explorerOfPhone ? [{ deviceId: here }] : [];
 
 const offers = (words: readonly string[]) => words.includes(capability);
@@ -36,7 +43,7 @@ export function hostsIn(nodes: readonly Node[]): Hosts {
     away: hosts.filter(({ connected }) => !connected),
     waiting: nodes.flatMap((node) => {
       if (!node.connected || offers(node.capabilities)) return [];
-      const obstacle = obstacleTo(node, capability, notOffered);
+      const obstacle = obstacleTo(node, capability, isBehind(node) ? needsUpdate : notOffered);
       return obstacle ? [{ node, obstacle }] : [];
     }),
   };
@@ -46,7 +53,7 @@ export const hostIn = ({ open, away }: Hosts, deviceId: string): Host | undefine
   [...open, ...away].find((host) => host.deviceId === deviceId);
 
 export const areWorthATab = ({ open, away, waiting }: Hosts) =>
-  open.length > 0 || away.length > 0 || waiting.some(({ obstacle }) => obstacle !== notOffered);
+  open.length > 0 || away.length > 0 || waiting.some(({ obstacle }) => obstacle !== notOffered && obstacle !== needsUpdate);
 
 export function useHosts() {
   const query = useNodes();

@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { FormButtons } from '@/components/form-buttons';
 import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
-import { hubTooOld } from '@/hub/needs-update';
 
 import { useOrganizeSession } from '../organize/organize-queries';
 import { useSession } from '../sessions/session-queries';
@@ -29,10 +28,10 @@ function NewProjectForm({ session }: { readonly session: AgentSession }) {
   const undo = useUndoMove(session);
   const form = useSheetForm({
     sheetId,
-    fields: ['name', 'newProject'],
+    fields: ['name'],
     failed: t`The project was not made`,
   });
-  const { name: missing, newProject: refused } = form.problems;
+  const { name: missing } = form.problems;
   const name = typed.trim();
   const save = () => {
     if (name === '') {
@@ -53,14 +52,14 @@ function NewProjectForm({ session }: { readonly session: AgentSession }) {
       <TextField
         label={t`Name`}
         value={typed}
-        error={missing ?? (refused && hubTooOld)}
+        error={missing}
         maxLength={longestName}
         autoCapitalize="sentences"
         autoComplete="off"
         returnKeyType="done"
         onChangeText={(text) => {
           setTyped(text);
-          form.forget('name', 'newProject');
+          form.forget('name');
         }}
         onSubmitEditing={save}
       />

@@ -286,3 +286,16 @@ func TestAJobThatChangedIsToldWithoutAName(t *testing.T) {
 		}
 	}
 }
+
+func TestAComputerWithoutTheExplorerIsToldToUpdate(t *testing.T) {
+	t.Parallel()
+	refusal := nodelink.Errorf(nodelink.CodeUnavailable, "the hub does not use explorer on this computer")
+	b := newBench(t, map[string]any{nodelink.MethodExplorerPlaces: refusal})
+	for says, capable := range map[string][]string{"Update tsynapse there": nil, "does not use explorer": {desk}} {
+		b.fixture.Nodes.Capable = map[nodelink.Capability][]string{nodelink.CapabilityExplorer: capable}
+		response := coretest.Serve(t, b.service, coretest.Caller).Get("/explorer/places?deviceId=" + desk)
+		if response.Code != http.StatusServiceUnavailable || !strings.Contains(response.Body.String(), says) {
+			t.Errorf("answered %d %s, want %q", response.Code, response.Body, says)
+		}
+	}
+}

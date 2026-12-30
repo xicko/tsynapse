@@ -38,6 +38,17 @@ test('the message is the one the hub sent, never an internal one', () => {
 });
 
 test.each([
+  ['a field', 'urn:tsynapse:unknown-property', 'Validation failed', 422],
+  ['a filter', 'urn:tsynapse:unknown-parameter', 'Validation failed', 422],
+  ['a page', 'urn:tsynapse:unknown-route', 'no route for POST /api/v1/agent-clones', 404],
+])('%s that an older hub does not know is no riddle', (_, type, detail, status) => {
+  const errors = [{ location: 'body.onlyCollects', message: 'unexpected property' }];
+  const error = new ApiError(status, { type, status, detail, errors });
+  expect(failureMessage(error)).toBe('The hub needs an update for this.');
+  expect(fieldErrors(error)).toEqual({});
+});
+
+test.each([
   [400, false],
   [403, false],
   [500, false],

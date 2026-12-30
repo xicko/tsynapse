@@ -21778,6 +21778,10 @@ msgstr "Автомат горимыг ашиглахын тулд энэ ком�
 msgid "tsynapse takes up to 100 files at a time that it can read."
 msgstr "tsynapse уншиж чадах файлаа нэг удаад 100 хүртэл авна."
 
+#: apps/mobile/src/features/explorer/hosts.ts
+msgid "tsynapse there needs an update first"
+msgstr "Тэнд байгаа tsynapse-г эхлээд шинэчлэх хэрэгтэй"
+
 #: apps/mobile/src/features/services/root/use-root.ts
 msgid "tsynapse uses root now"
 msgstr "tsynapse одоо root ашиглаж байна"
@@ -22208,6 +22212,10 @@ msgstr "Шинэчлэлт амжилтгүй боллоо: {reason}"
 #: apps/mobile/src/features/agents/rewind/rewind-words.ts
 msgid "Update it on the computer and try again."
 msgstr "Компьютер дээр нь шинэчлээд дахин оролдоно уу."
+
+#: apps/mobile/src/features/explorer/hosts.ts
+msgid "Update it under Devices."
+msgstr "“Төхөөрөмж” дээр шинэчилнэ үү."
 
 #: apps/mobile/src/releases/update-sheet.tsx
 msgid "Update now"

@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"context"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -42,7 +43,11 @@ func (s *Service) ask(ctx context.Context, deviceID, method string, parameters, 
 func (s *Service) call(ctx context.Context, deviceID, method string, parameters, result any) error {
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	return s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result)
+	err := s.dependencies.Nodes.Call(ctx, deviceID, method, parameters, result)
+	if nodelink.HasCode(err, nodelink.CodeUnavailable) && !slices.Contains(s.dependencies.Nodes.WithCapability(nodelink.CapabilityExplorer), deviceID) {
+		return errNotShown
+	}
+	return err
 }
 
 func (s *Service) change(ctx context.Context, deviceID, action, method string, parameters, result any) error {

@@ -8,7 +8,7 @@ const unknownKinds: readonly unknown[] = [
   'urn:tsynapse:unknown-parameter',
 ];
 
-function isUnknownToHub(error: unknown): boolean {
+export function isUnknownToHub(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
   const { status, problem } = error;
   return (

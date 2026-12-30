@@ -2,6 +2,8 @@ import { t } from '@lingui/core/macro';
 import { ApiError } from '@tsynapse/api';
 
 import { UnreachableError } from './hub-fetch';
+import { hubTooOld } from './needs-update';
+import { isUnknownToHub } from './older-hub';
 
 export function isUnreachable(error: unknown): boolean {
   return error instanceof UnreachableError;
@@ -12,6 +14,7 @@ export function isRefused(error: unknown): boolean {
 }
 
 export function failureMessage(error: unknown): string {
+  if (isUnknownToHub(error)) return hubTooOld;
   if (error instanceof ApiError || error instanceof UnreachableError) return error.message;
   return t`The hub sent an answer this app does not understand.`;
 }
@@ -20,7 +23,7 @@ export const problemOf = (error: unknown): string | undefined =>
   error ? failureMessage(error) : undefined;
 
 export function fieldErrors(error: unknown): Readonly<Record<string, string>> {
-  if (!(error instanceof ApiError)) return {};
+  if (!(error instanceof ApiError) || isUnknownToHub(error)) return {};
   const found: Record<string, string> = {};
   for (const { location, message } of error.problem?.errors ?? []) {
     const field = location?.replace(/^body\.?/, '');
