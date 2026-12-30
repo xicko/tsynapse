@@ -8792,6 +8792,10 @@
           "id": {
             "type": "string"
           },
+          "isAway": {
+            "description": "The other device does not answer now. The job goes on when it does, and ends after a day",
+            "type": "boolean"
+          },
           "itemCount": {
             "format": "int64",
             "type": "integer"
@@ -8844,6 +8848,10 @@
               "failed",
               "stopped"
             ],
+            "type": "string"
+          },
+          "toDeviceId": {
+            "description": "The device that gets the files, when it is another one",
             "type": "string"
           }
         },
@@ -8960,7 +8968,7 @@
           },
           "to": {
             "$ref": "#/components/schemas/ExplorerSpot",
-            "description": "The folder for copy, move, zip and unzip"
+            "description": "The folder for copy, move, zip and unzip. For copy and move it can be on another device"
           },
           "whenThere": {
             "default": "ask",

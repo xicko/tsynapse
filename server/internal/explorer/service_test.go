@@ -235,7 +235,7 @@ func TestAJobNamesAFolderOnlyWhenItNeedsOne(t *testing.T) {
 		`{"deviceId":"n7","kind":"zip",` + items + `,` + to + `}`:                                                     http.StatusUnprocessableEntity,
 		`{"deviceId":"n7","kind":"copy",` + items + `}`:                                                               http.StatusUnprocessableEntity,
 		`{"deviceId":"n7","kind":"delete",` + items + `,` + to + `}`:                                                  http.StatusUnprocessableEntity,
-		`{"deviceId":"n7","kind":"copy",` + items + `,"to":{"deviceId":"n8","placeId":"home","path":""}}`:             http.StatusUnprocessableEntity,
+		`{"deviceId":"n7","kind":"unzip",` + items + `,"to":{"deviceId":"n8","placeId":"home","path":""}}`:            http.StatusUnprocessableEntity,
 		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":"","except":["a"],"mark":"made-by-n7"}}`:    http.StatusAccepted,
 		`{"deviceId":"n7","kind":"trash","allIn":{"placeId":"home","path":""}}`:                                       http.StatusUnprocessableEntity,
 		`{"deviceId":"n7","kind":"trash",` + items + `,"allIn":{"placeId":"home","path":"","mark":"made-by-n7"}}`:     http.StatusUnprocessableEntity,

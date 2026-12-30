@@ -38,7 +38,7 @@ type ExplorerNewJobInput struct {
 		Kind      string               `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip" doc:"delete is forever, and measure only counts"`
 		Items     []ExplorerItem       `json:"items,omitempty" nullable:"false" minItems:"1" maxItems:"1000" doc:"Either these or allIn"`
 		AllIn     *ExplorerWholeFolder `json:"allIn,omitempty" doc:"Everything in a folder, for more than the app has loaded"`
-		To        *ExplorerSpot        `json:"to,omitempty" doc:"The folder for copy, move, zip and unzip"`
+		To        *ExplorerSpot        `json:"to,omitempty" doc:"The folder for copy, move, zip and unzip. For copy and move it can be on another device"`
 		Name      string               `json:"name,omitempty" maxLength:"255" doc:"The name of the zip, with its ending"`
 		WhenThere string               `json:"whenThere,omitempty" enum:"ask,skip,replace,both" default:"ask" doc:"What happens when the name is taken. both: it gets a number. A zip always gets one"`
 	}
@@ -75,6 +75,8 @@ type ExplorerJob struct {
 	ID           string            `json:"id"`
 	DeviceID     string            `json:"deviceId"`
 	Kind         string            `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip"`
+	ToDeviceID   string            `json:"toDeviceId,omitempty" doc:"The device that gets the files, when it is another one"`
+	IsAway       bool              `json:"isAway,omitempty" doc:"The other device does not answer now. The job goes on when it does, and ends after a day"`
 	State        string            `json:"state" enum:"waiting,running,asks,done,failed,stopped" doc:"done: at least one file came through, see problems for the others. failed: none did, or the disk was full and the job stopped there"`
 	Names        []string          `json:"names" nullable:"false" doc:"The first three things that it is about"`
 	ItemCount    int               `json:"itemCount"`
@@ -113,6 +115,9 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 			s.dependencies.Events.Publish(events.ExplorerJobUpdated, events.ExplorerJobData{DeviceID: nodeID, JobID: changed.ID})
 			return struct{}{}, nil
 		},
+		nodelink.MethodExplorerThere: s.visitFor(nodeID),
+		nodelink.MethodExplorerMeet:  s.introduce(nodeID),
+		nodelink.MethodExplorerRelay: s.relay(nodeID),
 	}
 }
 
@@ -143,14 +148,14 @@ func (s *Service) start(ctx context.Context, input *ExplorerNewJobInput) (*core.
 		return nil, huma.Error422UnprocessableEntity("this work needs a folder, or takes none", &huma.ErrorDetail{Location: "body.to", Message: "expected only for copy, move, zip and unzip"})
 	}
 	if to := input.Body.To; to != nil {
-		if to.DeviceID != input.Body.DeviceID {
-			return nil, core.Problem(http.StatusUnprocessableEntity, kindOf(nodelink.CodeExplorerUnsupported), "Files cannot be copied between two devices this way")
-		}
 		spot, err := to.forNode("body.to.path")
 		if err != nil {
 			return nil, err
 		}
 		wanted.To = &spot
+	}
+	if to := input.Body.To; to != nil && to.DeviceID != input.Body.DeviceID {
+		return s.startAcross(ctx, input.Body.DeviceID, to.DeviceID, wanted)
 	}
 	if input.Body.Kind == "zip" && !nodelink.IsExplorerName(input.Body.Name) {
 		return nil, badName("body.name", "expected a name without a slash")
@@ -188,6 +193,9 @@ func (s *Service) answer(ctx context.Context, input *ExplorerJobAnswerInput) (*c
 		if err := s.needPhoneToChange(ctx, input.DeviceID); err != nil {
 			return nil, err
 		}
+		if err := s.needPhoneWhereItGoes(ctx, input.DeviceID, input.JobID); err != nil {
+			return nil, err
+		}
 	}
 	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerAnswer, nodelink.ExplorerAnswer{ID: input.JobID, WhenThere: input.Body.WhenThere, ForAll: input.Body.ForAll})
 }
@@ -205,7 +213,7 @@ func (s *Service) stop(ctx context.Context, input *JobInput) (*core.Empty, error
 
 func jobFrom(deviceID string, told nodelink.ExplorerJob) ExplorerJob {
 	job := ExplorerJob{
-		ID: told.ID, DeviceID: deviceID, Kind: told.Kind, State: told.State, Names: told.Names, ItemCount: told.ItemCount,
+		ID: told.ID, DeviceID: deviceID, ToDeviceID: told.ToDeviceID, IsAway: told.IsAway, Kind: told.Kind, State: told.State, Names: told.Names, ItemCount: told.ItemCount,
 		DoneFiles: told.DoneFiles, DoneBytes: told.DoneBytes, Files: told.Files, Bytes: told.Bytes, Current: told.Current,
 		Problems: make([]ExplorerProblem, 0, len(told.Problems)), ProblemCount: told.ProblemCount, CanUndo: told.CanUndo,
 		StartedAt: told.StartedAt, EndedAt: told.EndedAt,

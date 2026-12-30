@@ -26,6 +26,7 @@ var errTooManyOpen = core.Problem(http.StatusConflict, kindOf(nodelink.CodeExplo
 
 type delivery struct {
 	deviceID string
+	readerID string
 	length   int64
 	arrived  chan io.Reader
 	done     chan struct{}
@@ -35,11 +36,12 @@ type delivery struct {
 type tickets struct {
 	mutex   sync.Mutex
 	waiting map[string]*delivery
+	relayed map[string]*delivery
 	open    map[string]int
 }
 
 func newTickets() *tickets {
-	return &tickets{waiting: map[string]*delivery{}, open: map[string]int{}}
+	return &tickets{waiting: map[string]*delivery{}, relayed: map[string]*delivery{}, open: map[string]int{}}
 }
 
 func (t *tickets) issue(deviceID string, length int64) (ticket string, wanted *delivery, err error) {
@@ -56,12 +58,37 @@ func (t *tickets) issue(deviceID string, length int64) (ticket string, wanted *d
 		t.mutex.Lock()
 		defer t.mutex.Unlock()
 		delete(t.waiting, ticket)
+		delete(t.relayed, ticket)
 		if t.open[deviceID]--; t.open[deviceID] == 0 {
 			delete(t.open, deviceID)
 		}
 	})
 	t.waiting[ticket] = wanted
 	return ticket, wanted, nil
+}
+
+func (t *tickets) relay(senderID, readerID string, length int64) (ticket string, err error) {
+	ticket, wanted, err := t.issue(senderID, length)
+	if err != nil {
+		return "", err
+	}
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+	wanted.readerID = readerID
+	t.relayed[ticket] = wanted
+	time.AfterFunc(relayLasts, wanted.finish)
+	return ticket, nil
+}
+
+func (t *tickets) collect(ticket, readerID string) (*delivery, bool) {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+	wanted, isKnown := t.relayed[ticket]
+	if !isKnown || wanted.readerID != readerID {
+		return nil, false
+	}
+	delete(t.relayed, ticket)
+	return wanted, true
 }
 
 func (t *tickets) redeem(ticket, deviceID string, length int64) (*delivery, bool) {

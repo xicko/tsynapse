@@ -121,6 +121,7 @@ type ExplorerPermissionInput struct {
 
 func (s *Service) Register(api huma.API, raw chi.Router) {
 	raw.Post(ticketRoute, s.takeContent)
+	raw.Get(ticketRoute, s.handContent)
 	huma.Register(api, core.Operation("list-explorer-places", http.MethodGet, "/explorer/places", tag, "List the places of a device whose files can be looked at", http.StatusOK), s.places)
 	huma.Register(api, core.Operation("list-explorer-entries", http.MethodGet, "/explorer/entries", tag, "List what is in a folder of a device", http.StatusOK), s.entries)
 	huma.Register(api, core.Operation("get-explorer-entry", http.MethodGet, "/explorer/entry", tag, "Read the details of one file or folder", http.StatusOK), s.entry)

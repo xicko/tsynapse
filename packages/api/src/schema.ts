@@ -8992,6 +8992,8 @@ export interface components {
        */
       readonly files?: number;
       readonly id: string;
+      /** @description The other device does not answer now. The job goes on when it does, and ends after a day */
+      readonly isAway?: boolean;
       /** Format: int64 */
       readonly itemCount: number;
       /** @enum {string} */
@@ -9011,6 +9013,8 @@ export interface components {
        * @enum {string}
        */
       readonly state: 'waiting' | 'running' | 'asks' | 'done' | 'failed' | 'stopped';
+      /** @description The device that gets the files, when it is another one */
+      readonly toDeviceId?: string;
     };
     readonly ExplorerJobAnswerInputBody: {
       /** @description For every other name that is taken in this job, too */
@@ -9040,7 +9044,7 @@ export interface components {
       readonly kind: 'copy' | 'move' | 'trash' | 'delete' | 'measure' | 'zip' | 'unzip';
       /** @description The name of the zip, with its ending */
       readonly name?: string;
-      /** @description The folder for copy, move, zip and unzip */
+      /** @description The folder for copy, move, zip and unzip. For copy and move it can be on another device */
       readonly to?: components['schemas']['ExplorerSpot'];
       /**
        * @description What happens when the name is taken. both: it gets a number. A zip always gets one
