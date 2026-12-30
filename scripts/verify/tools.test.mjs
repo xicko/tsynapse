@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -69,6 +69,11 @@ test('a file that cannot be started is not a program', async (t) => {
   const folder = newFolder(t);
   writeFileSync(join(folder, 'make'), 'text');
   assert.equal((await findMissing(['make'], { PATH: folder })).length, 1);
+});
+
+test('pnpm stops with an older Node and names the one of the project', () => {
+  const { engines, devEngines } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.deepEqual(devEngines.runtime, { name: 'node', version: engines.node, onFail: 'error' });
 });
 
 test('docker needs its Compose plugin', async (t) => {
