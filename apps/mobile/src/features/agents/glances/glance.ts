@@ -9,4 +9,5 @@ export type Glance = Leads & {
   readonly words: string;
   readonly inShort?: string;
   readonly count?: number;
+  readonly busy?: boolean;
 };

@@ -52,6 +52,26 @@ test('without a change, and in a folder that cannot tell, the line stays away', 
   expect(noEntry()).toBeNull();
 });
 
+test('changes that did not load say so in the same place, and a press tries again', async () => {
+  hub.fail('get', changesPath, 500);
+  await openSession();
+  const failed = await entry('Changes did not load. Try again');
+  const before = hub.countOf('get', changesPath);
+  hub.answer('get', changesPath, changes(2));
+  fireEvent.press(failed);
+  expect(await entry('2 files changed')).toBeOnTheScreen();
+  expect(hub.countOf('get', changesPath)).toBe(before + 1);
+  expect(screen.queryByText(/did not load/)).toBeNull();
+});
+
+test('a hub that does not know the changes yet is no failure', async () => {
+  hub.fail('get', changesPath, 404);
+  await openSession();
+  await waitFor(() => expect(hub.countOf('get', changesPath)).toBeGreaterThan(0));
+  await agents.wait(1_000);
+  expect(screen.queryByText(/did not load/)).toBeNull();
+});
+
 test('a question has no folder to look at', async () => {
   await openSession({ question: true });
   await agents.wait(1_000);

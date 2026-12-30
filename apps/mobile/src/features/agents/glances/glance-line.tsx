@@ -24,7 +24,7 @@ type GlanceButtonProps = {
 
 function GlanceButton({ glance, isOpen, length, onPress }: GlanceButtonProps) {
   const { side, reach } = useQuietSize();
-  const { icon: Icon, words } = glance;
+  const { icon: Icon, words, busy = false } = glance;
   const shown = textOf(glance, length);
   const color = isOpen ? '$color' : '$textFaint';
   return (
@@ -38,10 +38,11 @@ function GlanceButton({ glance, isOpen, length, onPress }: GlanceButtonProps) {
       px="$2"
       {...('opened' in glance ? { 'aria-expanded': isOpen } : {})}
       aria-label={words}
+      busy={busy}
       onPress={onPress}
     >
       <XStack items="center" gap="$1.5" shrink={1} minW={0}>
-        <Icon size="$icon.small" color={color} shrink={0} />
+        {busy ? null : <Icon size="$icon.small" color={color} shrink={0} />}
         {shown === undefined ? null : (
           <Text fontSize="$2" color={color} numberOfLines={1} shrink={1} minW={0}>
             {shown}

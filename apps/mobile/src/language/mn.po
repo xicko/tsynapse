@@ -4959,6 +4959,14 @@ msgstr "Өөрчлөлтүүд"
 msgid "Changes are noticed here only once a day. This computer cannot watch more files."
 msgstr "Энд өөрчлөлтийг өдөрт нэг л удаа илрүүлдэг. Энэ компьютер үүнээс олон файл хянаж чадахгүй."
 
+#: apps/mobile/src/features/agents/changes/changes-glance.ts
+msgid "Changes did not load"
+msgstr "Өөрчлөлтүүд ачаалагдсангүй"
+
+#: apps/mobile/src/features/agents/changes/changes-glance.ts
+msgid "Changes did not load. Try again"
+msgstr "Өөрчлөлтүүд ачаалагдсангүй. Дахин оролдох"
+
 #: apps/mobile/src/features/agents/names.ts
 msgid "Changes files"
 msgstr "Файл өөрчилнө"
