@@ -95,7 +95,7 @@ export function CardWords({ words, ...said }: CardWordsProps) {
         )}
       </SmoothHeight>
       <View aria-hidden height={0} overflow="hidden" pointerEvents="none">
-        <View testID="words in full" shrink={0} onLayout={tellWhole}>
+        <View testID="words in full" position="absolute" t={0} l={0} r={0} onLayout={tellWhole}>
           <Words {...said} />
         </View>
       </View>
