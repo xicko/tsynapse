@@ -143,7 +143,7 @@ func (s *Service) foundProject(ctx context.Context, name string, found site) (pr
 		if err != nil {
 			return err
 		}
-		if err := made.keepFolder(ctx, found, &project.ID); err != nil {
+		if err := made.keepNewFolder(ctx, found, project.ID); err != nil {
 			return err
 		}
 		named := project

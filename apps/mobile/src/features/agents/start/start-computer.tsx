@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { AgentSession } from '@tsynapse/api';
+import type { AgentSession, NewAgentFolder } from '@tsynapse/api';
 import { Card, Reveal, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { XStack, YStack } from 'tamagui';
@@ -23,6 +23,7 @@ import type { StartOption } from './start-options';
 type StartComputerProps = {
   readonly option: StartOption;
   readonly sessions: readonly AgentSession[];
+  readonly made: readonly NewAgentFolder[];
   readonly choice: ComputerChoice | undefined;
   readonly awaited: boolean;
   readonly here: boolean;
@@ -118,7 +119,7 @@ function NeverUsed({
 }
 
 export function StartComputer(props: StartComputerProps) {
-  const { option, sessions, choice, awaited, here, onChange } = props;
+  const { option, sessions, made, choice, awaited, here, onChange } = props;
   const { id } = option.node;
   const { hubUrl } = useHub();
   const remembered = useLastStartStore(({ byHub }) => byHub[hubUrl]?.choices[id]);
@@ -131,7 +132,7 @@ export function StartComputer(props: StartComputerProps) {
     then: t`Then you can choose its agent and folder.`,
     go: () => onChange(firstChoice(option)),
   });
-  const recent = recentFolders(sessions, id);
+  const recent = recentFolders(sessions, made, id);
   const newest = sessions.find(({ nodeId, state }) => nodeId === id && state !== 'failed');
   const last = choice ?? remembered ?? (newest && choicesOf([newest])[id]);
   const state = [t`Off`, outlook].filter(Boolean).join('. ');

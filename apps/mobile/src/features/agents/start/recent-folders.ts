@@ -1,15 +1,17 @@
-import type { AgentSession } from '@tsynapse/api';
+import type { AgentSession, NewAgentFolder } from '@tsynapse/api';
 
 const shown = 5;
 
 export function recentFolders(
   sessions: readonly AgentSession[],
+  made: readonly NewAgentFolder[],
   nodeId: string,
 ): readonly string[] {
-  const folders = sessions
-    .filter(
-      (session) => session.nodeId === nodeId && session.state !== 'failed' && !session.question,
-    )
-    .map(({ directory }) => directory);
-  return [...new Set(folders)].slice(0, shown);
+  const isHere = (one: { readonly nodeId: string }) => one.nodeId === nodeId;
+  const used = sessions.filter(
+    (session) => isHere(session) && session.state !== 'failed' && !session.question,
+  );
+  const directoriesOf = (all: readonly { readonly directory: string }[]) =>
+    [...new Set(all.map(({ directory }) => directory))].slice(0, shown);
+  return [...new Set([...directoriesOf(made.filter(isHere)), ...directoriesOf(used)])];
 }

@@ -214,6 +214,7 @@ type AgentProjectFolder struct {
 	Main      string
 	Apart     bool
 	ToldAt    *time.Time
+	NewSince  *time.Time
 }
 
 type AgentProjectKey struct {

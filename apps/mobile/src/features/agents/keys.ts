@@ -11,6 +11,7 @@ export const agentKeys = {
     nodeId,
     provider,
   ],
+  newFolders: ['agents', 'sessions', 'new-folders'],
   projects: ['agents', 'sessions', 'projects'],
   projectList: ['agents', 'sessions', 'projects', 'list'],
   hiddenProjects: ['agents', 'sessions', 'projects', 'hidden'],

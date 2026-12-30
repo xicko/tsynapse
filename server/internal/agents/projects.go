@@ -57,6 +57,9 @@ func (s *Service) arrange(ctx context.Context, work func(ctx context.Context, ma
 		if err := made.queries.LockAgentProjects(ctx); err != nil {
 			return fmt.Errorf("wait for the projects: %w", err)
 		}
+		if err := made.queries.SettleNewAgentFolders(ctx); err != nil {
+			return fmt.Errorf("note where agents worked: %w", err)
+		}
 		if err := work(ctx, made); err != nil {
 			return err
 		}
@@ -138,6 +141,11 @@ func (a *arrangement) settle(ctx context.Context, found site) error {
 	isKnown := err == nil
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("read where a folder belongs: %w", err)
+	}
+	if found.kind == nodelink.PlaceGone {
+		if err := a.loseNewFolder(ctx, found); err != nil {
+			return err
+		}
 	}
 	if isKnown && found.addsNothingTo(known) {
 		return a.keepPlace(ctx, known, found.toldAt)

@@ -77,6 +77,28 @@ test('a project in a new folder is made with a repository, and its folder is cho
   expect(screen.getByRole('checkbox', { name: '/code' })).not.toBeChecked();
 });
 
+test('the folder of a project where no agent worked yet stays in the form', async () => {
+  hub.answer('get', '/agent-new-folders', {
+    items: [
+      { nodeId: 'desk', directory: '/code/newer', madeAt: '2026-01-03T00:00:00Z' },
+      { nodeId: 'desk', directory: '/code/older', madeAt: '2026-01-02T00:00:00Z' },
+      { nodeId: 'server', directory: '/srv/other', madeAt: '2026-01-04T00:00:00Z' },
+    ],
+  });
+  await openForm();
+  await screen.findByRole('checkbox', { name: '/code/newer' });
+  expect(
+    screen.getAllByText(/^\/(code|srv)/).map(({ props }) => String(props['children'])),
+  ).toEqual(['/code/notes', '/code', '/code/newer', '/code/older']);
+});
+
+test('an older hub that knows no new folders leaves the form as it was', async () => {
+  hub.fail('get', '/agent-new-folders', 404, { detail: 'not found' });
+  await openForm();
+  expect(await screen.findByRole('checkbox', { name: '/code/notes' })).toBeOnTheScreen();
+  expect(screen.queryByText(/did not load/)).toBeNull();
+});
+
 test('a project in an existing folder makes nothing there', async () => {
   await openForm();
   await press('New project');

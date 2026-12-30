@@ -306,6 +306,7 @@ func (s *Service) Register(parent huma.API, sockets chi.Router) {
 	sockets.Get("/agent-sessions/{sessionId}/live", s.showLive)
 	huma.Register(api, core.Operation("list-agent-providers", http.MethodGet, "/agent-providers", tag, "List the coding agents installed on each node", http.StatusOK), s.listProviders)
 	huma.Register(api, core.Operation("list-agent-folders", http.MethodGet, "/agent-folders", tag, "List the folders of a node where agents may work and that hold a Git repository or were used", http.StatusOK), s.listFolders)
+	huma.Register(api, core.Operation("list-new-agent-folders", http.MethodGet, "/agent-new-folders", tag, "List the folders of projects where no agent worked yet, on every node", http.StatusOK), s.listNewFolders)
 	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first unless another order is asked for", http.StatusOK), s.listSessions)
 	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), s.startSessions)
 	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)

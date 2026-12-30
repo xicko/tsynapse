@@ -432,6 +432,9 @@ export const agentAnswers = {
       { path: '/projects/notes', changedAt: at(-900) },
     ],
   },
+  '/agent-new-folders': {
+    items: [{ nodeId: 'laptop', directory: '/projects/garden', madeAt: at(-30) }],
+  },
   '/unfinished-code': {
     complete: true,
     moreBranches: 4,

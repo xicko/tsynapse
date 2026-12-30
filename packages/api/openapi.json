@@ -11947,6 +11947,45 @@
         ],
         "type": "object"
       },
+      "NewAgentFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "Where the first session of the project starts",
+            "type": "string"
+          },
+          "madeAt": {
+            "description": "When the project was made there",
+            "format": "date-time",
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "directory",
+          "madeAt"
+        ],
+        "type": "object"
+      },
+      "NewAgentFolderList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The last made first",
+            "items": {
+              "$ref": "#/components/schemas/NewAgentFolder"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "NewTag": {
         "additionalProperties": false,
         "properties": {
@@ -20219,6 +20258,37 @@
           }
         },
         "summary": "Tell what agents did by themselves since the evening before",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-new-folders": {
+      "get": {
+        "operationId": "list-new-agent-folders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewAgentFolderList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the folders of projects where no agent worked yet, on every node",
         "tags": [
           "agents"
         ]

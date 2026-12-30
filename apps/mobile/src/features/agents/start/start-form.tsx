@@ -33,6 +33,7 @@ import { useVoice } from '../voice/use-voice';
 
 import { choicesOf, stillPossible, targetLimit, targetsOf } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
+import { useNewFolders } from './folder-queries';
 import { LeadChoice, useLedProject } from './lead-choice';
 import { asksForPlan, PlanChoice, planProblem } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
@@ -84,6 +85,7 @@ export function StartForm({
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
   const sessions = useItemsOf(useRecentSessions(), t`recent agents`);
+  const made = useItemsOf(useNewFolders(), t`projects`);
   const { text, setText, forgetIfStill, keyFor } = useDraft(draftName, prompt);
   const attachments = useAttachments(draftName, attached);
   const voice = useVoice(draftName, prompt);
@@ -244,6 +246,7 @@ export function StartForm({
                     key={option.node.id}
                     option={option}
                     sessions={sessions}
+                    made={made}
                     awaited={waking.ids.includes(option.node.id)}
                     here={here}
                     choice={choices[option.node.id]}

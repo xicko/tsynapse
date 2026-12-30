@@ -15466,6 +15466,7 @@ msgstr "Төсөл үүслээ"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/search/filter-choices.ts
+#: apps/mobile/src/features/agents/start/start-form.tsx
 msgid "projects"
 msgstr "төслүүд"
 

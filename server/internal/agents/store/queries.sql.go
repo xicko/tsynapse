@@ -160,6 +160,21 @@ func (q *Queries) BeginAgentMorning(ctx context.Context, toldOn string) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const beginAgentProjectFolder = `-- name: BeginAgentProjectFolder :exec
+UPDATE agent_project_folders SET new_since = $3::timestamptz WHERE node_id = $1 AND directory = $2
+`
+
+type BeginAgentProjectFolderParams struct {
+	NodeID    string
+	Directory string
+	NewSince  time.Time
+}
+
+func (q *Queries) BeginAgentProjectFolder(ctx context.Context, arg BeginAgentProjectFolderParams) error {
+	_, err := q.db.Exec(ctx, beginAgentProjectFolder, arg.NodeID, arg.Directory, arg.NewSince)
+	return err
+}
+
 const beginScheduledAgentWork = `-- name: BeginScheduledAgentWork :execrows
 UPDATE agent_continuations SET result = 'working', at = $1
 WHERE run_id = $2::uuid AND session_id = $3 AND result = 'waiting'
@@ -2309,7 +2324,7 @@ func (q *Queries) GetAgentProject(ctx context.Context, id uuid.UUID) (AgentProje
 }
 
 const getAgentProjectFolder = `-- name: GetAgentProjectFolder :one
-SELECT node_id, directory, kind, project_id, main, apart, told_at FROM agent_project_folders WHERE node_id = $1 AND directory = $2
+SELECT node_id, directory, kind, project_id, main, apart, told_at, new_since FROM agent_project_folders WHERE node_id = $1 AND directory = $2
 `
 
 type GetAgentProjectFolderParams struct {
@@ -2328,6 +2343,7 @@ func (q *Queries) GetAgentProjectFolder(ctx context.Context, arg GetAgentProject
 		&i.Main,
 		&i.Apart,
 		&i.ToldAt,
+		&i.NewSince,
 	)
 	return i, err
 }
@@ -4136,11 +4152,16 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 }
 
 const listAgentFoldersToAskFor = `-- name: ListAgentFoldersToAskFor :many
-SELECT session.directory FROM agent_sessions AS session
-LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
-WHERE session.node_id = $1 AND NOT session.is_question AND (folder.told_at IS NULL OR folder.told_at < $2::timestamptz)
-GROUP BY session.directory
-ORDER BY max(session.updated_at) DESC
+SELECT asked.directory FROM (
+    SELECT session.directory, session.updated_at FROM agent_sessions AS session
+    LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
+    WHERE session.node_id = $1 AND NOT session.is_question AND (folder.told_at IS NULL OR folder.told_at < $2::timestamptz)
+    UNION ALL
+    SELECT folder.directory, folder.new_since FROM agent_project_folders AS folder
+    WHERE folder.node_id = $1 AND folder.new_since IS NOT NULL
+) AS asked
+GROUP BY asked.directory
+ORDER BY max(asked.updated_at) DESC
 LIMIT $3::bigint
 `
 
@@ -7105,6 +7126,44 @@ func (q *Queries) ListNamedAgentSessions(ctx context.Context, ids []uuid.UUID) (
 	return items, nil
 }
 
+const listNewAgentFolders = `-- name: ListNewAgentFolders :many
+SELECT folder.node_id, folder.directory, folder.new_since::timestamptz AS new_since
+FROM agent_project_folders AS folder
+JOIN agent_projects AS project ON project.id = folder.project_id AND NOT project.hidden
+WHERE folder.new_since IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM agent_sessions AS session
+    WHERE session.project_id = folder.project_id AND (session.archived OR session.state <> 'failed' OR session.resume_token <> '')
+)
+ORDER BY folder.new_since DESC, folder.node_id, folder.directory
+LIMIT $1::bigint
+`
+
+type ListNewAgentFoldersRow struct {
+	NodeID    string
+	Directory string
+	NewSince  time.Time
+}
+
+func (q *Queries) ListNewAgentFolders(ctx context.Context, rowLimit int64) ([]ListNewAgentFoldersRow, error) {
+	rows, err := q.db.Query(ctx, listNewAgentFolders, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNewAgentFoldersRow{}
+	for rows.Next() {
+		var i ListNewAgentFoldersRow
+		if err := rows.Scan(&i.NodeID, &i.Directory, &i.NewSince); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNodesForAgentWorkers = `-- name: ListNodesForAgentWorkers :many
 SELECT node_id FROM agent_approval_rules WHERE project_id = $1::uuid AND off_since IS NULL
 `
@@ -8616,6 +8675,37 @@ type LookAtAgentPullRepairParams struct {
 func (q *Queries) LookAtAgentPullRepair(ctx context.Context, arg LookAtAgentPullRepairParams) error {
 	_, err := q.db.Exec(ctx, lookAtAgentPullRepair, arg.Now, arg.ProjectID, arg.Number)
 	return err
+}
+
+const loseNewAgentFolder = `-- name: LoseNewAgentFolder :many
+UPDATE agent_project_folders SET new_since = NULL
+WHERE node_id = $1 AND directory = $2 AND new_since IS NOT NULL
+RETURNING project_id
+`
+
+type LoseNewAgentFolderParams struct {
+	NodeID    string
+	Directory string
+}
+
+func (q *Queries) LoseNewAgentFolder(ctx context.Context, arg LoseNewAgentFolderParams) ([]*uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, loseNewAgentFolder, arg.NodeID, arg.Directory)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*uuid.UUID{}
+	for rows.Next() {
+		var project_id *uuid.UUID
+		if err := rows.Scan(&project_id); err != nil {
+			return nil, err
+		}
+		items = append(items, project_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const mayChangeGitHub = `-- name: MayChangeGitHub :one
@@ -10431,6 +10521,19 @@ type SettleAgentWorkerStartParams struct {
 
 func (q *Queries) SettleAgentWorkerStart(ctx context.Context, arg SettleAgentWorkerStartParams) error {
 	_, err := q.db.Exec(ctx, settleAgentWorkerStart, arg.Outcome, arg.At, arg.ID)
+	return err
+}
+
+const settleNewAgentFolders = `-- name: SettleNewAgentFolders :exec
+UPDATE agent_project_folders AS folder SET new_since = NULL
+WHERE folder.new_since IS NOT NULL AND EXISTS (
+    SELECT 1 FROM agent_sessions AS session
+    WHERE session.project_id = folder.project_id AND (session.archived OR session.state NOT IN ('starting', 'failed') OR session.resume_token <> '')
+)
+`
+
+func (q *Queries) SettleNewAgentFolders(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, settleNewAgentFolders)
 	return err
 }
 

@@ -15,6 +15,7 @@
 /agent-load-limits
 /agent-mcp-servers
 /agent-morning
+/agent-new-folders
 /agent-notes
 /agent-projects/{projectId}/pull-requests/{number}/files
 /agent-providers

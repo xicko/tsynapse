@@ -1218,12 +1218,43 @@ UPDATE agent_project_folders SET project_id = sqlc.arg('into')::uuid WHERE proje
 -- name: ListAgentFoldersWithoutProject :many
 SELECT DISTINCT node_id, directory FROM agent_sessions WHERE project_id IS NULL AND NOT is_question ORDER BY node_id, directory;
 
+-- name: BeginAgentProjectFolder :exec
+UPDATE agent_project_folders SET new_since = sqlc.arg('new_since')::timestamptz WHERE node_id = $1 AND directory = $2;
+
+-- name: LoseNewAgentFolder :many
+UPDATE agent_project_folders SET new_since = NULL
+WHERE node_id = $1 AND directory = $2 AND new_since IS NOT NULL
+RETURNING project_id;
+
+-- name: SettleNewAgentFolders :exec
+UPDATE agent_project_folders AS folder SET new_since = NULL
+WHERE folder.new_since IS NOT NULL AND EXISTS (
+    SELECT 1 FROM agent_sessions AS session
+    WHERE session.project_id = folder.project_id AND (session.archived OR session.state NOT IN ('starting', 'failed') OR session.resume_token <> '')
+);
+
+-- name: ListNewAgentFolders :many
+SELECT folder.node_id, folder.directory, folder.new_since::timestamptz AS new_since
+FROM agent_project_folders AS folder
+JOIN agent_projects AS project ON project.id = folder.project_id AND NOT project.hidden
+WHERE folder.new_since IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM agent_sessions AS session
+    WHERE session.project_id = folder.project_id AND (session.archived OR session.state <> 'failed' OR session.resume_token <> '')
+)
+ORDER BY folder.new_since DESC, folder.node_id, folder.directory
+LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: ListAgentFoldersToAskFor :many
-SELECT session.directory FROM agent_sessions AS session
-LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
-WHERE session.node_id = sqlc.arg('node_id') AND NOT session.is_question AND (folder.told_at IS NULL OR folder.told_at < sqlc.arg('told_before')::timestamptz)
-GROUP BY session.directory
-ORDER BY max(session.updated_at) DESC
+SELECT asked.directory FROM (
+    SELECT session.directory, session.updated_at FROM agent_sessions AS session
+    LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
+    WHERE session.node_id = sqlc.arg('node_id') AND NOT session.is_question AND (folder.told_at IS NULL OR folder.told_at < sqlc.arg('told_before')::timestamptz)
+    UNION ALL
+    SELECT folder.directory, folder.new_since FROM agent_project_folders AS folder
+    WHERE folder.node_id = sqlc.arg('node_id') AND folder.new_since IS NOT NULL
+) AS asked
+GROUP BY asked.directory
+ORDER BY max(asked.updated_at) DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: PlaceAgentSessions :exec

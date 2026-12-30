@@ -743,6 +743,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-new-folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the folders of projects where no agent worked yet, on every node */
+    readonly get: operations['list-new-agent-folders'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-notes': {
     readonly parameters: {
       readonly query?: never;
@@ -10378,6 +10395,20 @@ export interface components {
       /** Format: int64 */
       readonly sentPerSecond: number;
     };
+    readonly NewAgentFolder: {
+      /** @description Where the first session of the project starts */
+      readonly directory: string;
+      /**
+       * Format: date-time
+       * @description When the project was made there
+       */
+      readonly madeAt: string;
+      readonly nodeId: string;
+    };
+    readonly NewAgentFolderList: {
+      /** @description The last made first */
+      readonly items: readonly components['schemas']['NewAgentFolder'][];
+    };
     readonly NewTag: {
       /** @description What is written on the sticker. The hub keeps only a hash of it and never answers it again */
       readonly code: string;
@@ -13019,6 +13050,8 @@ export type MirroredButton = components['schemas']['MirroredButton'];
 export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NetworkVitals = components['schemas']['NetworkVitals'];
+export type NewAgentFolder = components['schemas']['NewAgentFolder'];
+export type NewAgentFolderList = components['schemas']['NewAgentFolderList'];
 export type NewTag = components['schemas']['NewTag'];
 export type NextApp = components['schemas']['NextApp'];
 export type Node = components['schemas']['Node'];
@@ -14720,6 +14753,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentMorning'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-new-agent-folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['NewAgentFolderList'];
         };
       };
       /** @description Error */
