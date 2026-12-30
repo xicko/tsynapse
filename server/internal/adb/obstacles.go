@@ -104,7 +104,7 @@ func obstacleTo(phone target, err error) obstacle {
 	case errors.Is(err, nodelink.ErrDisconnected), errors.Is(err, context.Canceled):
 		return obstacle{weight: computerLeft, err: core.NodeError(err)}
 	case errors.Is(err, context.DeadlineExceeded):
-		return obstacle{weight: phoneSilent, err: errSilent()}
+		return obstacle{weight: phoneSilent, err: errSilentOn(phone)}
 	case !errors.As(err, &refusal) || refusal.Code != nodelink.CodeUnavailable:
 		return obstacle{weight: phoneUnclear, err: core.NodeError(err)}
 	}
@@ -113,7 +113,7 @@ func obstacleTo(phone target, err error) obstacle {
 	case containsAny(words, refusedWords):
 		return obstacle{weight: phoneRefused, err: errRefused(phone)}
 	case containsAny(words, silentWords):
-		return obstacle{weight: phoneSilent, err: errSilent()}
+		return obstacle{weight: phoneSilent, err: errSilentOn(phone)}
 	case strings.HasSuffix(words, noHandshake) && phone.mayNeedPairing():
 		return obstacle{weight: phoneUnpaired, err: core.Problem(http.StatusConflict, unpaired, pairingDetail)}
 	default:
@@ -130,9 +130,18 @@ func containsAny(text string, words []string) bool {
 	return false
 }
 
+func (t target) onlyNeedsTheSwitch() bool { return t.isOff && t.mayNeedPairing() }
+
+func errSilentOn(phone target) error {
+	if phone.onlyNeedsTheSwitch() {
+		return errDebuggingOff(debuggingOffDetail)
+	}
+	return errSilent()
+}
+
 func errRefused(phone target) error {
 	switch {
-	case phone.isOff && phone.mayNeedPairing():
+	case phone.onlyNeedsTheSwitch():
 		return errDebuggingOff(debuggingOffDetail)
 	case phone.pairs:
 		return errDebuggingOff(debuggingMovedDetail)
