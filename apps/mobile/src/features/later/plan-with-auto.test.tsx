@@ -6,6 +6,7 @@ import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { savedStarts, useLastStartStore } from '../agents/start/last-start-store';
 import { computer, installFakeAgents } from '../agents/testing/fake-agents';
+import { sendLater } from '../agents/testing/message-field';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -112,7 +113,7 @@ test('a later message to a session that has no Auto says so', async () => {
   });
   await agents.open(`/agents/${session.id}`);
   fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'go on');
-  fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
+  await sendLater();
   await screen.findByTestId('later-sheet');
   expect(await screen.findByText(noAutoHere)).toBeOnTheScreen();
 });

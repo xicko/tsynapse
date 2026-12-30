@@ -12,6 +12,7 @@ type ForField = Suggestions['forField'];
 
 const OfField = createContext<ForField>({
   field: {},
+  isFocused: false,
   takesKey: () => false,
   onLayout: () => undefined,
 });

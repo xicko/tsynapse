@@ -50,7 +50,7 @@ test('Auto is asked for once more in a session that began with less', async () =
   fireEvent.press(await button('Change'));
   expect(await screen.findByText('Auto, with a safety check?')).toBeOnTheScreen();
   fireEvent.press(await button('Allow it'));
-  expect(await screen.findByText('Default model · auto')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Auto')).toBeOnTheScreen();
   expect(hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body)).toEqual([
     { approvalPolicy: 'auto' },
   ]);
@@ -74,7 +74,7 @@ test('a session that cannot run in Auto says what it does and why, until it can'
   const session = begin({ ...fields, runningPolicy: 'ask', withoutAuto: 'model' });
   await show(session);
   const why = 'Asks, because this model has no Auto';
-  expect(await screen.findByText('Asks: this model has no Auto · Default model')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Asks: this model has no Auto')).toBeOnTheScreen();
   fireEvent.press(await button(/^Show the details/));
   expect(await screen.findByText(why)).toBeOnTheScreen();
   fireEvent.press(await button(/^Change this session/));
@@ -85,7 +85,7 @@ test('a session that cannot run in Auto says what it does and why, until it can'
   agents.known.sessions = [inAuto];
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   await waitFor(() => expect(screen.queryByText(`${why}.`)).not.toBeOnTheScreen());
-  expect(await screen.findByText('Default model · auto')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Auto')).toBeOnTheScreen();
 });
 
 test.each([

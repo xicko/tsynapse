@@ -111,7 +111,16 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
     },
     {
       title: t`In a session of an agent`,
-      actions: [{ action: t`Show only the answers, the steps or everything`, ways: held('o') }],
+      actions: [
+        { action: t`Send the message`, ways: [[onApple ? '↵' : 'Enter']] },
+        {
+          action: t`Send it after this turn`,
+          ways: [onApple ? ['⌥', '↵'] : ['Alt', 'Enter']],
+        },
+        { action: t`Begin a new line`, ways: [onApple ? ['⇧', '↵'] : ['Shift', 'Enter']] },
+        { action: t`Stop this turn`, ways: [['Esc']] },
+        { action: t`Show only the answers, the steps or everything`, ways: held('o') },
+      ],
     },
     {
       title: t`In a text`,

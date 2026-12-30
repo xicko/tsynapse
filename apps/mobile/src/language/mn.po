@@ -127,6 +127,16 @@ msgstr "{0, plural, one {дахиад # агент ажиллаж байна} ot
 msgid "{0, plural, one {# of them was not added.} other {# of them were not added.}}"
 msgstr "{0, plural, one {# нь нэмэгдсэнгүй.} other {# нь нэмэгдсэнгүй.}}"
 
+#. placeholder {0}: queued.length
+#: apps/mobile/src/features/agents/queue/queued-messages.tsx
+msgid "{0, plural, one {# queued} other {# queued}}"
+msgstr "{0, plural, one {# дараалалд} other {# дараалалд}}"
+
+#. placeholder {0}: messages.length
+#: apps/mobile/src/features/agents/sessions/later-messages.tsx
+msgid "{0, plural, one {# waits for the hub} other {# wait for the hub}}"
+msgstr "{0, plural, one {# мессеж хабыг хүлээж байна} other {# мессеж хабыг хүлээж байна}}"
+
 #. placeholder {0}: workers.atWork
 #: apps/mobile/src/features/agents/projects/project-words.ts
 msgid "{0, plural, one {# worker at work} other {# workers at work}}"
@@ -607,6 +617,10 @@ msgstr "{count, plural, one {# өдөр} other {# өдөр}}"
 msgid "{count, plural, one {# file arrived on {name}. It was sent directly.} other {# files arrived on {name}. They were sent directly.}}"
 msgstr "{count, plural, one {# файл {name} дээр шууд очсон.} other {# файл {name} дээр шууд очсон.}}"
 
+#: apps/mobile/src/features/agents/changes/changes-glance.ts
+msgid "{count, plural, one {# file changed} other {# files changed}}"
+msgstr "{count, plural, one {# файл өөрчлөгдсөн} other {# файл өөрчлөгдсөн}}"
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "{count, plural, one {# file changes} other {# files change}}"
 msgstr "{count, plural, one {# файл өөрчлөгдөнө} other {# файл өөрчлөгдөнө}}"
@@ -839,6 +853,10 @@ msgstr "{count, plural, one {өөр # хэрэгсэл ашигласан} other
 #: apps/mobile/src/features/agents/publish/publish-sheet.tsx
 msgid "{count, plural, one {Your comment on a line is not sent with this. Send it first when it still matters.} other {Your # comments on lines are not sent with this. Send them first when they still matter.}}"
 msgstr "{count, plural, one {Мөр дээрх таны сэтгэгдэл үүнтэй хамт явахгүй. Хэрэгтэй хэвээр бол эхлээд түүнийг илгээнэ үү.} other {Мөрүүд дээрх таны # сэтгэгдэл үүнтэй хамт явахгүй. Хэрэгтэй хэвээр бол эхлээд тэднийг илгээнэ үү.}}"
+
+#: apps/mobile/src/features/agents/sites/running-sites.tsx
+msgid "{count} addresses"
+msgstr "{count} хаяг"
 
 #: apps/mobile/src/features/agents/approvals/request-line.tsx
 msgid "{count} agents wait for your answer"
@@ -1442,6 +1460,14 @@ msgstr "{leftovers, plural, one {# фолдерыг өөр газар устга
 msgid "{leftovers, plural, one {Take out what you need and delete it here, too.} other {Take out what you need and delete them here, too.}}"
 msgstr "{leftovers, plural, one {Хэрэгтэй файлуудаа өөр газар зөөгөөд, фолдерыг эндээс бас устгана уу.} other {Хэрэгтэй файлуудаа өөр газар зөөгөөд, фолдерыг эндээс бас устгана уу.}}"
 
+#: apps/mobile/src/features/later/planned-prompts.tsx
+msgid "{length, plural, one {# planned} other {# planned}}"
+msgstr "{length, plural, one {# төлөвлөсөн} other {# төлөвлөсөн}}"
+
+#: apps/mobile/src/features/agents/sessions/waiting-messages.tsx
+msgid "{length, plural, one {# waits for {computer}} other {# wait for {computer}}}"
+msgstr "{length, plural, one {# мессеж {computer}-г хүлээж байна} other {# мессеж {computer}-г хүлээж байна}}"
+
 #: packages/ui/src/dates/parts/spans.ts
 msgid "{length}, until the next day"
 msgstr "{length}, дараагийн өдөр хүртэл"
@@ -1638,6 +1664,10 @@ msgstr "{name} бусад компьютерийн файлуудыг авна. 
 #: apps/mobile/src/features/files/file-facts.ts
 msgid "{name} has it since {time} ({passed})"
 msgstr "{name} дээр {time} үеэс хойш байгаа ({passed})"
+
+#: apps/mobile/src/features/test-phones/phone-in-use.tsx
+msgid "{name} in use"
+msgstr "{name} ашиглагдаж байна"
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 msgid "{name} is allowed"
@@ -1937,7 +1967,7 @@ msgstr "{page} → {screen}"
 msgid "{percent}% left"
 msgstr "{percent}% үлдсэн"
 
-#: apps/mobile/src/features/agents/steering/settings-line.tsx
+#: apps/mobile/src/features/agents/steering/settings-buttons.tsx
 msgid "{percent}% of the conversation is used"
 msgstr "Ярианы багтаамжийн {percent}% ашиглагдсан"
 
@@ -3107,7 +3137,7 @@ msgstr "Дараа нь үргэлжлүүлэн ажиллана."
 msgid "After the colon"
 msgstr "Тодорхойлох цэгийн дараа"
 
-#: apps/mobile/src/features/agents/queue/when-choice.tsx
+#: apps/mobile/src/features/agents/queue/when-choice.ts
 msgid "After this turn"
 msgstr "Энэ ээлжийн дараа"
 
@@ -4072,6 +4102,7 @@ msgstr "Асмагц нь"
 msgid "ascending"
 msgstr "өсөхөөр эрэмбэлсэн"
 
+#: apps/mobile/src/features/agents/names.ts
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 #: apps/mobile/src/features/share/share-sheet.tsx
@@ -4123,6 +4154,10 @@ msgstr "Асуух эсвэл жижиг ажил өгөх"
 #: apps/mobile/src/features/jobs/command-fields.tsx
 msgid "Ask before it runs"
 msgstr "Ажиллуулахын өмнө асуух"
+
+#: apps/mobile/src/features/agents/names.ts
+msgid "Ask first"
+msgstr "Эхлээд асуух"
 
 #: apps/mobile/src/features/services/phone-troubles.ts
 msgid "Ask for root again"
@@ -4365,6 +4400,10 @@ msgstr "8-р сар"
 msgid "auto"
 msgstr "автомат"
 
+#: apps/mobile/src/features/agents/names.ts
+msgid "Auto"
+msgstr "Автомат"
+
 #: apps/mobile/src/features/agents/auto-at-night.ts
 msgid "Auto was not possible there last time."
 msgstr "Өнгөрсөн удаа тэнд Автомат горим ашиглах боломжгүй байсан."
@@ -4563,6 +4602,10 @@ msgstr "та аппыг зогсоосон тул"
 #: apps/mobile/src/features/agents/projects/project-folder-sheet.tsx
 msgid "Begin a Git repository"
 msgstr "Git repository эхлүүлэх"
+
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Begin a new line"
+msgstr "Шинэ мөр эхлэх"
 
 #: apps/mobile/src/features/agents/servers/server-login.tsx
 msgid "Begin again"
@@ -4819,6 +4862,10 @@ msgid "Change a queued message"
 msgstr "Дарааллын мессежийг засах"
 
 #: apps/mobile/src/features/agents/names.ts
+msgid "Change files"
+msgstr "Файл өөрчлөх"
+
+#: apps/mobile/src/features/agents/names.ts
 msgid "Change files on its own"
 msgstr "Файлыг өөрөө өөрчлөх"
 
@@ -4862,9 +4909,13 @@ msgstr "Серверийг өөрчлөх"
 msgid "Change this session"
 msgstr "Энэ session-ийг өөрчлөх"
 
-#: apps/mobile/src/features/agents/steering/settings-line.tsx
+#: apps/mobile/src/features/agents/steering/settings-buttons.tsx
 msgid "Change this session. {words}"
 msgstr "Энэ session-ийг өөрчлөх. {words}"
+
+#: apps/mobile/src/features/agents/steering/settings-buttons.tsx
+msgid "Change what it may do. {words}"
+msgstr "Юу хийж болохыг өөрчлөх. {words}"
 
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 msgid "Change who answers. {words}"
@@ -7389,7 +7440,7 @@ msgstr "Синк хийдэг фолдерт түлхүүр, нууц үг бү�
 msgid "Do not run it"
 msgstr "Ажиллуулахгүй"
 
-#: apps/mobile/src/features/agents/sessions/stop-button.tsx
+#: apps/mobile/src/features/agents/sessions/turn-action.ts
 #: apps/mobile/src/features/agents/sessions/use-ending-agent.ts
 msgid "Do not wait"
 msgstr "Хүлээхээ болих"
@@ -7624,6 +7675,7 @@ msgstr "Өмнөх"
 msgid "Earlier in this chat"
 msgstr "Энэ чатын өмнөх мессеж"
 
+#: apps/mobile/src/features/agents/names.ts
 #: apps/mobile/src/features/jobs/job-card.tsx
 #: apps/mobile/src/features/jobs/use-job-menu.ts
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
@@ -7948,6 +8000,7 @@ msgstr "Таны асаасан зүйл энэ хабыг ашиглаж чад
 #: apps/mobile/src/features/agents/changes/range-choices.ts
 #: apps/mobile/src/features/agents/changes/range-text.ts
 #: apps/mobile/src/features/agents/shown/shown-work.ts
+#: apps/mobile/src/features/agents/steering/settings.ts
 msgid "Everything"
 msgstr "Бүгд"
 
@@ -9468,6 +9521,10 @@ msgstr "Их олон байж магадгүй."
 msgid "It can be merged when its conflicts are solved."
 msgstr "Зөрчлийг нь шийдсэний дараа merge хийж болно."
 
+#: apps/mobile/src/features/agents/sessions/composer.tsx
+msgid "It can be sent when everything above is uploaded."
+msgstr "Дээрх бүх зүйлийг байршуулсны дараа илгээх боломжтой."
+
 #: apps/mobile/src/features/terminals/here/shells-here.ts
 msgid "It can change and delete everything on this phone, also other apps and Android. Your root app may ask too."
 msgstr "Энэ нь утсан дээрх бүхнийг, бусад апп болон Android-ыг ч өөрчилж, устгаж чадна. Танай root апп бас асууж магадгүй."
@@ -10522,7 +10579,7 @@ msgstr "Энэ чатын дараагийн мессеж"
 msgid "Later sessions of Claude Code no longer know it. This cannot be undone."
 msgstr "Claude Code-ийн дараагийн session-ууд үүнийг мэдэхгүй болно. Үүнийг буцаах боломжгүй."
 
-#: apps/mobile/src/features/agents/queue/when-choice.tsx
+#: apps/mobile/src/features/agents/queue/when-choice.ts
 msgid "Later…"
 msgstr "Дараа…"
 
@@ -13454,7 +13511,7 @@ msgstr "11-р сар"
 msgid "now"
 msgstr "одоо"
 
-#: apps/mobile/src/features/agents/queue/when-choice.tsx
+#: apps/mobile/src/features/agents/queue/when-choice.ts
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 #: apps/mobile/src/features/agents/tasks/session-tasks.tsx
 #: apps/mobile/src/features/devices/device-details.tsx
@@ -14771,6 +14828,10 @@ msgstr "Утасны дэлгэцийг унтраах"
 msgid "Phone display on"
 msgstr "Утасны дэлгэцийг асаах"
 
+#: apps/mobile/src/features/test-phones/phone-in-use.tsx
+msgid "Phone in use"
+msgstr "Утас ашиглагдаж байна"
+
 #: apps/mobile/src/features/test-phones/test-phone-queries.ts
 msgid "Phone taken back"
 msgstr "Утасны удирдлагыг буцааж авлаа"
@@ -15298,6 +15359,7 @@ msgstr "Хэрэглээний хязгаартаа хүрсэн"
 
 #: apps/mobile/src/features/agents/approvals/approval-card.tsx
 #: apps/mobile/src/features/agents/conversations/conversation-card.tsx
+#: apps/mobile/src/features/agents/names.ts
 msgid "Read"
 msgstr "Унших"
 
@@ -16442,6 +16504,7 @@ msgstr "Цэгтэй таслал"
 #: apps/mobile/src/features/agents/approvals/answer-bar.tsx
 #: apps/mobile/src/features/agents/approvals/plan-bar.tsx
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
+#: apps/mobile/src/features/agents/sessions/send-or-stop.tsx
 #: apps/mobile/src/features/agents/todos/todo-card.tsx
 #: apps/mobile/src/features/clipboard/clip-composer.tsx
 #: apps/mobile/src/features/files/upload-sheet.tsx
@@ -16519,6 +16582,10 @@ msgstr "{device} руу файл илгээх"
 msgid "Send it"
 msgstr "Илгээх"
 
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Send it after this turn"
+msgstr "Энэ ээлжийн дараа илгээх"
+
 #: apps/mobile/src/features/notifications/answer-area.tsx
 msgid "Send it again, it arrives only once."
 msgstr "Дахин илгээнэ үү, ганцхан удаа очно."
@@ -16532,7 +16599,6 @@ msgstr "Файлаар илгээнэ үү."
 msgid "Send it to the computer as a file instead."
 msgstr "Оронд нь компьютер руу файлаар илгээнэ үү."
 
-#: apps/mobile/src/features/agents/queue/when-choice.tsx
 #: apps/mobile/src/features/agents/sessions/session-actions.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
 #: apps/mobile/src/features/later/later-sheet.tsx
@@ -16576,7 +16642,8 @@ msgstr "Текст илгээх"
 msgid "Send the answer"
 msgstr "Хариуг илгээх"
 
-#: apps/mobile/src/features/agents/sessions/composer.tsx
+#: apps/mobile/src/features/agents/sessions/send-or-stop.tsx
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Send the message"
 msgstr "Мессежийг илгээх"
 
@@ -17158,6 +17225,10 @@ msgstr "Дуугүй болгосон"
 msgid "Simulated phone ended"
 msgstr "Загварчилсан утас зогслоо"
 
+#: apps/mobile/src/features/test-phones/phone-in-use.tsx
+msgid "Simulated phone in use"
+msgstr "Загварчилсан утас ашиглагдаж байна"
+
 #. placeholder {0}: sinceTime(morning.since, now)
 #: apps/mobile/src/features/agents/morning/morning-screen.tsx
 msgid "Since {0}"
@@ -17337,7 +17408,7 @@ msgid "Sorted by {0}. Change"
 msgstr "Эрэмбэ: {0}. Өөрчлөх"
 
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
-#: apps/mobile/src/features/agents/steering/settings-line.tsx
+#: apps/mobile/src/features/agents/steering/settings-buttons.tsx
 msgid "Space and limits"
 msgstr "Зай ба хязгаар"
 
@@ -17370,7 +17441,7 @@ msgstr "{name}-г дахин эхлүүлэх"
 msgid "Start again"
 msgstr "Дахин эхлүүлэх"
 
-#: apps/mobile/src/features/agents/sessions/stop-button.tsx
+#: apps/mobile/src/features/agents/sessions/turn-action.ts
 msgid "Start again with the same settings"
 msgstr "Ижил тохиргоогоор дахин эхлүүлэх"
 
@@ -17824,7 +17895,8 @@ msgstr "Загварчилсан утсыг зогсоох"
 msgid "Stop this download?"
 msgstr "Энэ таталтыг зогсоох уу?"
 
-#: apps/mobile/src/features/agents/sessions/stop-button.tsx
+#: apps/mobile/src/features/agents/sessions/turn-action.ts
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Stop this turn"
 msgstr "Энэ ээлжийг зогсоох"
 
@@ -18149,10 +18221,6 @@ msgstr "зарцуулж байна: {inTotal}"
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
 msgid "Takes about {0}, as the last ones did."
 msgstr "Өмнөх шигээ {0} орчим зарцуулна."
-
-#: apps/mobile/src/features/agents/sessions/waiting-messages.tsx
-msgid "Taking back"
-msgstr "Буцааж авч байна"
 
 #: apps/mobile/src/features/tags/tag-words.ts
 msgid "tapped {ago}"
@@ -20228,10 +20296,6 @@ msgstr "Энэ фолдерыг синк хийхээ больсон."
 msgid "This folder no longer exists"
 msgstr "Энэ фолдер байхгүй болсон"
 
-#: apps/mobile/src/features/agents/queue/when-choice.tsx
-msgid "This goes into the running turn. Update tsynapse on {computer} to queue messages."
-msgstr "Энэ ажиллаж буй ээлжид орно. Мессежийг дараалалд оруулахын тулд {computer} дээр tsynapse-г шинэчилнэ үү."
-
 #: apps/mobile/src/features/agents/dangers/step-guard-sheet.tsx
 msgid "This guards against mistakes. It does not stop an agent that wants to get around it."
 msgstr "Энэ нь алдаанаас хамгаална. Тойрч гарахыг хүссэн агентыг зогсоохгүй."
@@ -21643,6 +21707,10 @@ msgstr "Үүний тулд tsynapse болон {lacking}-г шинэчилнэ 
 msgid "Update tsynapse and {providerName} on this computer for this."
 msgstr "Үүний тулд энэ компьютер дээр tsynapse болон {providerName}-г шинэчилнэ үү."
 
+#: apps/mobile/src/features/agents/queue/when-choice.ts
+msgid "Update tsynapse on {computer} to queue messages."
+msgstr "Мессежийг дараалалд оруулахын тулд {computer} дээр tsynapse-г шинэчилнэ үү."
+
 #: apps/mobile/src/features/agents/changes/range-bar.tsx
 msgid "Update tsynapse on {computer} to see the changes of a single turn."
 msgstr "Нэг ээлжийн өөрчлөлтийг харахын тулд {computer} дээр tsynapse-г шинэчилнэ үү."
@@ -22971,7 +23039,7 @@ msgstr "Унтраалттай эсвэл sleep-хийсэн байвал"
 msgid "When it runs"
 msgstr "Хэзээ ажилладаг"
 
-#: apps/mobile/src/features/agents/queue/when-choice.tsx
+#: apps/mobile/src/features/agents/queue/when-choice.ts
 msgid "When the agent gets the message"
 msgstr "Агент мессежийг хэзээ авах вэ"
 
@@ -23375,6 +23443,10 @@ msgstr "Эхлээд ямар нэг юм бичнэ үү."
 #: apps/mobile/src/features/agents/next-message/next-message.tsx
 msgid "Write the suggested message: {next}"
 msgstr "Санал болгосон мессежийг бичих: {next}"
+
+#: apps/mobile/src/features/agents/sessions/composer.tsx
+msgid "Write to the agent"
+msgstr "Агентад бичих"
 
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 msgid "Write what the agent does next."

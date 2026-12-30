@@ -6,6 +6,7 @@ import { confirm } from '@tsynapse/ui';
 import { createGate } from '@/testing/gate';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { whenButton } from '../testing/message-field';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -19,6 +20,10 @@ const { hub } = agents;
 const interruptPath = '/agent-sessions/{sessionId}/interrupt';
 const stopPath = '/agent-sessions/{sessionId}/stop';
 const stopButton = () => screen.findByRole('button', { name: 'Stop this turn' });
+const noStopButton = () =>
+  waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Stop this turn' })).not.toBeOnTheScreen(),
+  );
 
 async function openSession(fields: Partial<AgentSession> = {}) {
   const session = agents.session(fields);
@@ -48,7 +53,7 @@ test('one press stops the turn and keeps the agent', async () => {
   await waitFor(() => expect(hub.countOf('post', interruptPath)).toBe(1));
   expect(seen).toEqual({ seenThrough: session.lastSequence });
   expect(await screen.findByText('Your turn')).toBeOnTheScreen();
-  expect(await stopButton()).toBeDisabled();
+  await noStopButton();
   expect(screen.getByLabelText('Message to the agent')).toBeEnabled();
   expect(sure).not.toHaveBeenCalled();
   expect(hub.countOf('post', stopPath)).toBe(0);
@@ -83,9 +88,68 @@ test('a press that comes after the turn says so, and stops the next one when pre
   expect(sure).not.toHaveBeenCalled();
 });
 
+test('with text in the field the place sends, and the menu beside it stops', async () => {
+  const session = await openSession();
+  hub.answer('post', interruptPath, () => {
+    agents.change(session, { state: 'idle' });
+    return undefined;
+  });
+  await stopButton();
+  fireEvent.changeText(screen.getByLabelText('Message to the agent'), 'Then the checkout');
+  await noStopButton();
+  expect(screen.getByRole('button', { name: 'Send the message' })).toBeEnabled();
+  fireEvent.press(await whenButton());
+  fireEvent.press(await stopButton());
+  await waitFor(() => expect(hub.countOf('post', interruptPath)).toBe(1));
+  expect(screen.getByDisplayValue('Then the checkout')).toBeOnTheScreen();
+});
+
+const pressKey = (key: string) =>
+  fireEvent(screen.getByLabelText('Message to the agent'), 'keyPress', {
+    nativeEvent: { key },
+    preventDefault: jest.fn(),
+  });
+
+test('Escape in the field stops the turn once, also with text', async () => {
+  await openSession();
+  hub.answer('post', interruptPath, () => undefined);
+  await stopButton();
+  fireEvent.changeText(screen.getByLabelText('Message to the agent'), 'Then the checkout');
+  pressKey('Enter');
+  pressKey('Escape');
+  await waitFor(() => expect(hub.countOf('post', interruptPath)).toBe(1));
+  pressKey('Escape');
+  await agents.wait(1_000);
+  expect(hub.countOf('post', interruptPath)).toBe(1);
+});
+
+test('Escape does nothing while the agent rests', async () => {
+  await openSession({ state: 'idle' });
+  await screen.findByRole('button', { name: 'Send the message' });
+  pressKey('Escape');
+  await agents.wait(1_000);
+  expect(hub.countOf('post', interruptPath)).toBe(0);
+  expect(hub.countOf('post', stopPath)).toBe(0);
+});
+
+test('a second press on send does not stop the turn that the message began', async () => {
+  await openSession();
+  hub.answer('post', '/agent-sessions/{sessionId}/messages', { queued: false });
+  hub.answer('post', interruptPath, () => undefined);
+  await stopButton();
+  fireEvent.changeText(screen.getByLabelText('Message to the agent'), 'Then the checkout');
+  fireEvent.press(await screen.findByRole('button', { name: 'Send the message' }));
+  fireEvent.press(await stopButton());
+  expect(hub.countOf('post', interruptPath)).toBe(0);
+  await agents.wait(1_000);
+  fireEvent.press(await stopButton());
+  await waitFor(() => expect(hub.countOf('post', interruptPath)).toBe(1));
+});
+
 test('an agent that rests has no turn to stop', async () => {
   await openSession({ state: 'idle' });
-  expect(await stopButton()).toBeDisabled();
+  await screen.findByRole('button', { name: 'Send the message' });
+  await noStopButton();
 });
 
 test.each([

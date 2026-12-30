@@ -1,12 +1,11 @@
 import { t } from '@lingui/core/macro';
-import { IconButton, scale, Swap } from '@tsynapse/ui';
+import { scale, showToast } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
-import { ArrowUp } from '@tamagui/lucide-icons';
-import { View, XStack, YStack } from 'tamagui';
+import { View } from 'tamagui';
 
 import { Failure } from '@/components/failure';
 import { givesWay } from '@/components/giving-way';
-import { SendingLine, useIsSlow } from '@/components/sending-line';
+import { useIsSlow } from '@/components/sending-line';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { wasRefused } from '@/hub/refused';
@@ -23,24 +22,29 @@ import { useComments } from '../changes/use-comments';
 import { MultilineField } from '../multiline-field';
 import { useOffer } from '../next-message/next-message-area';
 import { hasEnded } from '../overview/arrange-sessions';
-import { useWhen, WhenChoice } from '../queue/when-choice';
+import { useCanWait, waysToSend, type When } from '../queue/when-choice';
 import { useSendLater } from '../queue/use-send-later';
-import { SettingsLine } from '../steering/settings-line';
 import { FieldBelow } from '../room-for-field';
 import { useSuggestionField } from '../suggestions/suggestion-area';
 import { MicrophoneButton } from '../voice/microphone-button';
 import { offersVoice, useVoice } from '../voice/use-voice';
 import { WithVoice } from '../voice/voice-strip';
 
+import { useHasKeys } from './has-keys';
 import { isHubAway, useLaterMessages } from './later-queries';
+import { MessageBox } from './message-box';
+import { MessageControls } from './message-controls';
 import { extrasOf } from './message-request';
+import { useQuietSize } from './quiet-size';
+import { SendOrStop } from './send-or-stop';
 import { sessionDraft } from './session-draft';
 import { useSendMessage, type Outgoing } from './session-queries';
-import { StopButton, useStoppedTurn } from './stop-button';
+import { inMenu, stopsWith, turnActionOf, useStoppedTurn } from './turn-action';
 import { useEndingAgent } from './use-ending-agent';
 
 const messageLimit = 100_000;
-const mostLines = 6;
+const mostLines = 8;
+const leastHeight = offersVoice ? scale.size[7] : scale.size[6];
 
 type ComposerProps = { readonly session: AgentSession; readonly computer: string };
 
@@ -60,14 +64,17 @@ export function Composer({ session, computer }: ComposerProps) {
   const later = useLaterMessages(session.id);
   const ending = useEndingAgent(session, computer);
   const turn = useStoppedTurn(session, ending);
-  const { field, takesKey, onLayout } = useSuggestionField();
+  const { field, isFocused, takesKey, onLayout } = useSuggestionField();
   const offer = useOffer();
   const ended = hasEnded(session);
-  const choice = useWhen(session);
+  const canWait = useCanWait(session, computer);
+  const quiet = useQuietSize();
+  const hasKeys = useHasKeys();
   const sendLater = useSendLater(session);
   const voice = useVoice(sessionDraft(session.id));
   const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
+  const action = turnActionOf({ session, turn, ending });
 
   const keepForLater = (outgoing: Outgoing) => {
     later.sendLater({
@@ -80,7 +87,7 @@ export function Composer({ session, computer }: ComposerProps) {
     message.reset();
   };
 
-  const send = () => {
+  const send = (when: When = 'now') => {
     if (!isReady || message.isPending) return;
     const { ids } = attachments;
     const outgoing = {
@@ -88,7 +95,7 @@ export function Composer({ session, computer }: ComposerProps) {
       attachments: ids,
       comments,
       key: keyFor(text, extrasOf(ids, comments)),
-      when: choice.when,
+      when,
     };
     if (offline || later.messages.length > 0) {
       keepForLater(outgoing);
@@ -102,74 +109,93 @@ export function Composer({ session, computer }: ComposerProps) {
     });
   };
 
+  const sendAfterTurn = () => {
+    if (canWait.blocked) showToast({ title: canWait.blocked, tone: 'error' });
+    else send(canWait.inTurn ? 'after_turn' : 'now');
+  };
+
+  const sendsWith = (key: string): boolean => {
+    if (!hasKeys || !['Enter', 'Alt+Enter'].includes(key)) return false;
+    if (key === 'Enter') send();
+    else sendAfterTurn();
+    return true;
+  };
+
+  const notYet = isReady ? undefined : t`It can be sent when everything above is uploaded.`;
+  const ways = [
+    ...waysToSend({ canWait, blocked: notYet, hasKeys, onSend: send, onLater: sendLater }),
+    ...inMenu(action, hasKeys),
+  ];
+
   return (
-    <FieldBelow
-      rows={
-        <>
-          <Failure what={t`Message`} error={message.error} />
-          <Failure what={t`Stop`} error={turn.error} />
-          <Failure what={t`End the agent`} error={ending.error} />
-          <AttachedStrip
-            shown={attachments.shown}
-            onRemove={attachments.remove}
-            onTryAgain={attachments.tryAgain}
-          />
-          <CommentStrip comments={comments} onRemove={remove} />
-          <WhenChoice hasMessage={!blank} computer={computer} choice={choice} onLater={sendLater} />
-        </>
-      }
-    >
-      <YStack gap="$2" onLayout={onLayout}>
-        <WithVoice voice={voice} mostLines={mostLines}>
+    <MessageBox isFocused={isFocused} onLayout={onLayout}>
+      <FieldBelow
+        rows={
+          <>
+            <Failure what={t`Message`} error={message.error} />
+            <Failure what={t`Stop`} error={turn.error} />
+            <Failure what={t`End the agent`} error={ending.error} />
+            <AttachedStrip
+              shown={attachments.shown}
+              onRemove={attachments.remove}
+              onTryAgain={attachments.tryAgain}
+            />
+            <CommentStrip comments={comments} onRemove={remove} />
+          </>
+        }
+      >
+        <WithVoice voice={voice} mostLines={mostLines} inBox>
           <View
             ref={(around) => offer.aroundField(around)}
             shrink={givesWay.early}
-            minH="$true"
+            minH={leastHeight}
+            mt="$2"
             justify="flex-end"
           >
             <MultilineField
               isDraft
+              isBare
               label={t`Message to the agent`}
               labelShown={false}
-              placeholder={ended ? t`Message to continue` : t`Message`}
+              placeholder={ended ? t`Message to continue` : t`Write to the agent`}
               value={text}
               onChangeText={setText}
-              onSubmit={send}
-              takesKey={(key) => takesKey(key) || offer.takesKey(key)}
+              onSubmit={() => send()}
+              takesKey={(key) =>
+                takesKey(key) || offer.takesKey(key) || stopsWith(key, action) || sendsWith(key)
+              }
               maxLength={messageLimit - size}
-              minH={scale.size.true}
+              minH={leastHeight}
               mostLines={mostLines}
-              pl={scale.size.true}
+              fontSize={quiet.isDesk ? '$3' : '$4'}
+              px="$4"
+              pt="$1"
+              pb="$1"
               {...(offersVoice ? { pr: scale.size.true } : {})}
               {...field}
             />
-            <View position="absolute" l={0} b={0}>
-              <AttachButton
-                look="ghost"
-                count={attachments.shown.length}
-                onPicked={attachments.add}
-              />
-            </View>
             {offersVoice ? <MicrophoneButton voice={voice} /> : null}
           </View>
         </WithVoice>
-        <XStack items="center" gap="$2">
-          <View flex={1} minW={0}>
-            <Swap at={isSlow ? 'sending' : 'settings'}>
-              {isSlow ? <SendingLine /> : <SettingsLine session={session} />}
-            </Swap>
-          </View>
-          <StopButton session={session} turn={turn} ending={ending} />
-          <IconButton
-            label={t`Send the message`}
-            icon={ArrowUp}
-            look="primary"
-            busy={message.isPending}
-            disabled={!isReady}
-            onPress={send}
+        <MessageControls
+          session={session}
+          isSlow={isSlow}
+          attach={
+            <AttachButton
+              look="ghost"
+              quiet={quiet}
+              count={attachments.shown.length}
+              onPicked={attachments.add}
+            />
+          }
+        >
+          <SendOrStop
+            isBlank={blank}
+            action={action}
+            send={{ isReady, isPending: message.isPending, ways, onPress: () => send() }}
           />
-        </XStack>
-      </YStack>
-    </FieldBelow>
+        </MessageControls>
+      </FieldBelow>
+    </MessageBox>
   );
 }

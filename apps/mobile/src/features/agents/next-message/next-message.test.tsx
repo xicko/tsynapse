@@ -75,6 +75,6 @@ test('a message that waits for the computer takes the place of the suggestion', 
     { id: idOf(901), text: 'Continue', createdBy: 'phone', createdAt: new Date().toISOString() },
   ];
   await openWith({ suggestedMessage });
-  expect(await screen.findByText('Continue')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: '1 waits for desk' })).toBeOnTheScreen();
   expect(chip()).toBeNull();
 });

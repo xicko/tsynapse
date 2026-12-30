@@ -53,14 +53,15 @@ const sent = (method: string) =>
 test('the model and the effort change without a further question', async () => {
   offer();
   await openSession();
-  expect(await screen.findByText('Default model · asks first')).toBeOnTheScreen();
+  expect(await button('Change this session. Default model')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Ask first')).toBeOnTheScreen();
   fireEvent.press(await button(changeIt));
   fireEvent.press(await choice('Opus'));
   fireEvent.press(await choice('Max'));
   fireEvent.press(await button('Change'));
   await sheetToClose('Change this session');
   expect(sent('PATCH')).toEqual([{ model: 'opus', effort: 'max' }]);
-  expect(await screen.findByText('Opus · Max · asks first')).toBeOnTheScreen();
+  expect(await button('Change this session. Opus · Max')).toBeOnTheScreen();
 });
 
 test('a model that knows less effort takes its highest', async () => {
@@ -95,7 +96,7 @@ test('more permission than at the start is asked for once more, in the words of 
   fireEvent.press(await button('Change'));
   fireEvent.press(await button('Allow it'));
   await waitFor(() => expect(sent('PATCH')).toEqual([{ approvalPolicy: 'edit' }]));
-  expect(await screen.findByText('Default model · changes files on its own')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Change files')).toBeOnTheScreen();
 });
 
 test('less permission, and what the session began with, need no question', async () => {
@@ -142,7 +143,8 @@ test('nothing changed is nothing sent', async () => {
 
 test('an older computer shows the settings but offers no change', async () => {
   await openSession({ model: 'opus' });
-  expect(await screen.findByText('opus · asks first')).toBeOnTheScreen();
+  expect(await screen.findByText('opus')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Ask first')).toBeOnTheScreen();
   await agents.wait(500);
   expect(screen.queryByRole('button', { name: changeIt })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Space and limits' })).toBeNull();

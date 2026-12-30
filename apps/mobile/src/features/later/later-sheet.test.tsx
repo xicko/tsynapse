@@ -8,6 +8,7 @@ import { json, problem } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
 
 import { installFakeAgents } from '../agents/testing/fake-agents';
+import { openGlance, sendLater } from '../agents/testing/message-field';
 
 import { dateText } from './moments';
 
@@ -63,7 +64,7 @@ async function openSession(fields: Partial<AgentSession> = {}) {
 test('a message for a session that works can go out later, and shows on its page', async () => {
   const session = await openSession();
   fireEvent.changeText(composer(), 'then write the notes');
-  fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
+  await sendLater();
   const form = within(await sheet());
   expect(form.getByLabelText('What should it do?').props['value']).toBe('then write the notes');
   fireEvent.press(radio('Pick a time'));
@@ -82,6 +83,7 @@ test('a message for a session that works can go out later, and shows on its page
     runAt: at.toISOString(),
     parameters: { agent: { text: 'then write the notes', sessionId: session.id, waitHours: 12 } },
   });
+  await openGlance(/^1 planned$/);
   await screen.findByRole('button', { name: /^Edit: then write the notes/ });
   await waitFor(() => expect(composer().props['value']).toBe(''));
 });
@@ -89,7 +91,7 @@ test('a message for a session that works can go out later, and shows on its page
 test('what is missing is said, and a refusal of the hub keeps the text', async () => {
   await openSession();
   fireEvent.changeText(composer(), 'go');
-  fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
+  await sendLater();
   await sheet();
   fireEvent.changeText(screen.getByLabelText('What should it do?'), '');
   fireEvent.press(radio(/ 07:00$/));
@@ -120,7 +122,7 @@ test('offers the reset of the usage limit that the hub knows', async () => {
   };
   await openSession();
   fireEvent.changeText(composer(), 'go on');
-  fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
+  await sendLater();
   await sheet();
   fireEvent.press(await screen.findByRole('radio', { name: /^When the limit resets, / }));
   fireEvent.press(button('Plan it'));
@@ -137,9 +139,8 @@ test('several planned prompts are one line that names the next one', async () =>
     { ...plan, id: 'plan-soon', nextRunAt: at(1) },
   ];
   await agents.open(`/agents/${session.id}`);
-  const line = await screen.findByRole('button', { name: /^2 planned, next: To/ });
-  expect(screen.queryByRole('button', { name: /^Edit: / })).toBeNull();
-  fireEvent.press(line);
+  await openGlance(/^2 planned$/);
+  expect(await screen.findByText(/^2 planned, next: To/)).toBeOnTheScreen();
   expect(await screen.findAllByRole('button', { name: /^Edit: / })).toHaveLength(2);
 });
 
@@ -155,6 +156,7 @@ test('a planned prompt can be changed and taken away on the page of its session'
     return undefined;
   });
   await agents.open(`/agents/${session.id}`);
+  await openGlance(/^1 planned$/);
   fireEvent.press(await screen.findByRole('button', { name: /^Edit: look at the logs/ }));
   await sheet();
   fireEvent.changeText(screen.getByLabelText('What should it do?'), 'look at the tests');
@@ -247,7 +249,7 @@ function haveDesk() {
 
 async function planTonight(text: string) {
   fireEvent.changeText(composer(), text);
-  fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
+  await sendLater();
   await sheet();
   expect(await screen.findByRole('switch', wakeSwitch)).toBeChecked();
 }

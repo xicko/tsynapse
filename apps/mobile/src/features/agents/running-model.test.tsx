@@ -28,7 +28,9 @@ test('the page and the settings of a session name the model that runs, and follo
   offerSettings();
   const session = agents.session({ state: 'idle', begunPolicy: 'ask', model: 'opus', ...running });
   await agents.open(`/agents/${session.id}`);
-  expect(await screen.findByText('Fable 5.2 · Extra high · asks first')).toBeOnTheScreen();
+  expect(
+    await screen.findByRole('button', { name: 'Change this session. Fable 5.2 · Extra high' }),
+  ).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^Show the details/ }));
   expect(
     await screen.findByText('Claude Code, Fable 5.2, Extra high effort, asks first'),
@@ -42,14 +44,21 @@ test('the page and the settings of a session name the model that runs, and follo
   agents.change(session, { runningModel: 'claude-opus-5-6', runningEffort: 'high' });
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   expect(await sheet.findByText('Opus 5.6 · High effort')).toBeOnTheScreen();
-  expect(screen.getByText('Opus 5.6 · High · asks first')).toBeOnTheScreen();
+  expect(
+    screen.getByRole('button', {
+      name: 'Change this session. Opus 5.6 · High',
+      includeHiddenElements: true,
+    }),
+  ).toBeOnTheScreen();
 });
 
 test('without word of the agent the choice is shown, and the settings claim nothing', async () => {
   offerSettings();
   const session = agents.session({ state: 'idle', begunPolicy: 'ask', model: 'opus' });
   await agents.open(`/agents/${session.id}`);
-  expect(await screen.findByText('Opus · asks first')).toBeOnTheScreen();
+  expect(
+    await screen.findByRole('button', { name: 'Change this session. Opus' }),
+  ).toBeOnTheScreen();
   fireEvent.press(await screen.findByRole('button', { name: /^Change this session/ }));
   await screen.findByTestId('session-settings-sheet');
   expect(screen.queryByText('Runs now')).toBeNull();

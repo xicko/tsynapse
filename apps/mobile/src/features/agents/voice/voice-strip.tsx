@@ -175,15 +175,19 @@ function partOf(voice: Voice, hasRoomForWords: boolean): Shown | undefined {
   return { at: 'kept', part: <KeptPart voice={voice} recording={recording} /> };
 }
 
-type VoiceStripProps = { readonly voice: Voice; readonly below: boolean };
+type VoiceStripProps = {
+  readonly voice: Voice;
+  readonly below: boolean;
+  readonly inBox: boolean;
+};
 
-function VoiceStrip({ voice, below }: VoiceStripProps) {
+function VoiceStrip({ voice, below, inBox }: VoiceStripProps) {
   const hasRoomForWords = useLiveStore(({ byDraft }) => voice.draft in byDraft);
   const shown = partOf(voice, hasRoomForWords);
   return (
     <Reveal open={shown !== undefined} follows>
       {shown ? (
-        <View {...(below ? { pt: '$2' } : { pb: '$2' })}>
+        <View {...(below ? { pt: '$2' } : { pb: '$2' })} {...(inBox ? { px: '$3', pt: '$2' } : {})}>
           <Swap at={shown.at}>{shown.part}</Swap>
         </View>
       ) : null}
@@ -195,17 +199,24 @@ type WithVoiceProps = {
   readonly voice: Voice;
   readonly mostLines?: number;
   readonly below?: boolean;
+  readonly inBox?: boolean;
   readonly children: ReactNode;
 };
 
-export function WithVoice({ voice, mostLines, below = false, children }: WithVoiceProps) {
+export function WithVoice({
+  voice,
+  mostLines,
+  below = false,
+  inBox = false,
+  children,
+}: WithVoiceProps) {
   const scale = Math.max(useWindowDimensions().fontScale, 1);
   const room = Math.max(useRoomForField(), stripWithField * scale);
   const limit = Math.min(useHeightOfLines(mostLines), room);
   if (!offersVoice) return children;
   const strip = (
     <GivingWay when="late">
-      <VoiceStrip voice={voice} below={below} />
+      <VoiceStrip voice={voice} below={below} inBox={inBox} />
     </GivingWay>
   );
   return (

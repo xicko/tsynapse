@@ -8,7 +8,7 @@ import type { LineComment } from '../changes/comment-store';
 import { withComments } from '../changes/comment-text';
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
-import type { When } from '../queue/when-store';
+import type { When } from '../queue/when-choice';
 
 import { knownSession } from './kept-sessions';
 import { postMessage } from './message-request';

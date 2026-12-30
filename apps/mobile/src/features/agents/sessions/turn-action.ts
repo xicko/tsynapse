@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { IconButton } from '@tsynapse/ui';
 import { ApiError, type AgentSession } from '@tsynapse/api';
+import type { MenuItem } from '@tsynapse/ui';
 import { RotateCcw, Square } from '@tamagui/lucide-icons';
 import { router } from 'expo-router';
 
@@ -36,44 +36,62 @@ export function useStoppedTurn(session: AgentSession, ending: EndingAgent) {
   };
 }
 
-type StopButtonProps = {
+export type TurnAction = {
+  readonly name: 'stop' | 'leave' | 'restart';
+  readonly label: string;
+  readonly isBusy: boolean;
+  readonly run: () => void;
+};
+
+type ActionOptions = {
   readonly session: AgentSession;
   readonly turn: ReturnType<typeof useStoppedTurn>;
   readonly ending: EndingAgent;
 };
 
-export function StopButton({ session, turn, ending }: StopButtonProps) {
+export function turnActionOf({ session, turn, ending }: ActionOptions): TurnAction | undefined {
   if (hasEnded(session)) {
-    if (session.question) return null;
-    return (
-      <IconButton
-        label={t`Start again with the same settings`}
-        icon={RotateCcw}
-
-        onPress={() => router.push(startHref(session.id))}
-        look="secondary"
-      />
-    );
+    if (session.question) return undefined;
+    return {
+      name: 'restart',
+      label: t`Start again with the same settings`,
+      isBusy: false,
+      run: () => router.push(startHref(session.id)),
+    };
   }
   if (session.continues !== undefined) {
-    return (
-      <IconButton
-        label={t`Do not wait`}
-        icon={Square}
-        busy={ending.isPending}
-        onPress={() => void ending.askAndEnd('waits')}
-        look="secondary"
-      />
-    );
+    return {
+      name: 'leave',
+      label: t`Do not wait`,
+      isBusy: ending.isPending,
+      run: () => void ending.askAndEnd('waits'),
+    };
   }
-  return (
-    <IconButton
-      label={t`Stop this turn`}
-      icon={Square}
-      busy={turn.isStopping || ending.isPending}
-      disabled={!turn.isInside}
-      onPress={turn.stop}
-      look="secondary"
-    />
-  );
+  if (!turn.isInside && !ending.isPending) return undefined;
+  return {
+    name: 'stop',
+    label: t`Stop this turn`,
+    isBusy: turn.isStopping || ending.isPending,
+    run: turn.stop,
+  };
+}
+
+export function stopsWith(key: string, action: TurnAction | undefined): boolean {
+  if (key !== 'Escape' || action?.name !== 'stop') return false;
+  if (!action.isBusy) action.run();
+  return true;
+}
+
+export function inMenu(action: TurnAction | undefined, hasKeys: boolean): readonly MenuItem[] {
+  if (!action || action.isBusy) return [];
+  const { name, label, run } = action;
+  return [
+    {
+      name,
+      label,
+      icon: name === 'restart' ? RotateCcw : Square,
+      ...(hasKeys && name === 'stop' ? { ways: [['Esc']] } : {}),
+      run,
+    },
+  ];
 }

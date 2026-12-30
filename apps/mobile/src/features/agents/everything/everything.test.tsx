@@ -80,12 +80,12 @@ test('a fingerprint allows everything, and one press ends it', async () => {
   expect(await screen.findByText(about)).toBeOnTheScreen();
   await allow();
   expect(await screen.findByText('Everything is allowed')).toBeOnTheScreen();
-  expect(await screen.findByText('Everything allowed · Default model')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Everything allowed')).toBeOnTheScreen();
   expect(phone.signed.map((signed) => signed.about)).toEqual([about]);
   expect(sent('/without-checks').map(({ body }) => body)).toEqual([{ signature: 'c2lnbmVk' }]);
   fireEvent.press(await button('Ask me again'));
   await waitFor(() => expect(screen.queryByText('Everything is allowed')).not.toBeOnTheScreen());
-  expect(await screen.findByText('Default model · asks first')).toBeOnTheScreen();
+  expect(await button('Change what it may do. Ask first')).toBeOnTheScreen();
 });
 
 test('without a finger nothing is sent', async () => {

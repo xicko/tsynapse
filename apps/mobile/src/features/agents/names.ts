@@ -13,30 +13,40 @@ export const policies = [
   {
     value: 'ask',
     title: t`Ask me first`,
+    name: t`Ask first`,
+    word: t`Ask`,
     short: t`asks first`,
     explanation: t`Reads files, and asks before each change.`,
   },
   {
     value: 'edit',
     title: t`Change files on its own`,
+    name: t`Change files`,
+    word: t`Edit`,
     short: t`changes files on its own`,
     explanation: t`Changes files in its folder without asking. Codex also runs commands there.`,
   },
   {
     value: 'auto',
     title: t`Auto, with a safety check`,
+    name: t`Auto`,
+    word: t`Auto`,
     short: t`auto`,
     explanation: t`Runs commands without asking. Its safety check can be wrong.`,
   },
   {
     value: 'read_only',
     title: t`Only read`,
+    name: t`Only read`,
+    word: t`Read`,
     short: t`only reads`,
     explanation: t`Changes nothing and never asks.`,
   },
 ] as const satisfies readonly {
   readonly value: ApprovalPolicy;
   readonly title: string;
+  readonly name: string;
+  readonly word: string;
   readonly short: string;
   readonly explanation: string;
 }[];
@@ -57,6 +67,10 @@ export function warningOf(policy: ApprovalPolicy | undefined): string | undefine
 
 export function policyAsChoice({ value, title }: (typeof policies)[number]) {
   return { value, label: title, explanation: warningOf(value) };
+}
+
+export function policyNames(policy: ApprovalPolicy) {
+  return policies.find(({ value }) => value === policy) ?? { name: policy, word: policy };
 }
 
 export function policyInShort(policy: ApprovalPolicy): string {

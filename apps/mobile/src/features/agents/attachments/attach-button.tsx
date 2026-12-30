@@ -1,6 +1,8 @@
 import { t } from '@lingui/core/macro';
-import { Camera, File, Images, Paperclip } from '@tamagui/lucide-icons';
+import { Camera, File, Images, Paperclip, Plus } from '@tamagui/lucide-icons';
 import { IconButton, type MenuItem, showMenu, showToast } from '@tsynapse/ui';
+
+import type { QuietSize } from '../sessions/quiet-size';
 
 import { mostAttachments } from './attachment';
 import { CameraRefusedError } from './on-device/camera-refused-error';
@@ -9,13 +11,23 @@ import type { Picked } from './on-device/types';
 
 type AttachButtonProps = {
   readonly look?: 'ghost' | 'secondary';
+  readonly quiet?: QuietSize;
   readonly count: number;
   readonly onPicked: (picked: readonly Picked[]) => void;
 };
 
 const title = t`Add pictures or files`;
 
-export function AttachButton({ look = 'secondary', count, onPicked }: AttachButtonProps) {
+const quietLook = ({ side, reach }: QuietSize) =>
+  ({
+    width: side,
+    height: side,
+    iconSize: '$icon.standard',
+    iconColor: '$textFaint',
+    ...reach,
+  }) as const;
+
+export function AttachButton({ look = 'secondary', quiet, count, onPicked }: AttachButtonProps) {
   const room = mostAttachments - count;
   const blocked = room > 0 ? undefined : t`Up to ${mostAttachments} can be sent together`;
   const choose = async (pick: () => Promise<readonly Picked[]>) => {
@@ -42,8 +54,9 @@ export function AttachButton({ look = 'secondary', count, onPicked }: AttachButt
   return (
     <IconButton
       label={title}
-      icon={Paperclip}
+      icon={quiet ? Plus : Paperclip}
       {...(look === 'ghost' ? { iconColor: '$textMuted' as const } : {})}
+      {...(quiet ? quietLook(quiet) : {})}
       aria-haspopup="menu"
       look={look}
       onPress={(event) => showMenu(title, items, event)}

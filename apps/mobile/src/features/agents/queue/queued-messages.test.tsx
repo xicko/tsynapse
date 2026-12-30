@@ -13,8 +13,7 @@ import { createGate } from '@/testing/gate';
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
 import { attachmentOf, installFakeAttachments } from '../testing/fake-attachments';
 import { nextPhoto } from '../testing/fake-pictures';
-
-import { savedWhen, useWhenStore } from './when-store';
+import { openGlance, sendWhen, whenButton } from '../testing/message-field';
 
 jest.mock('expo-image-picker', () => jest.requireActual<object>('../testing/fake-pictures'));
 jest.mock('expo-image-manipulator', () => jest.requireActual<object>('../testing/fake-pictures'));
@@ -47,7 +46,6 @@ const queued = (
 
 const field = () => screen.findByLabelText('Message to the agent');
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const choice = (name: string) => screen.findByRole('radio', { name });
 
 function bodiesOf<Body>(method: string, end: RegExp): Body[] {
   return hub.requests
@@ -85,16 +83,7 @@ const announce = (session: AgentSession) =>
 
 const type = async (text: string) => fireEvent.changeText(await field(), text);
 
-async function write(text: string) {
-  await type(text);
-  fireEvent.press(button('Send the message'));
-}
-
-async function unfold() {
-  fireEvent.press(
-    await screen.findByRole('button', { name: /one after each turn/, expanded: false }),
-  );
-}
+const openQueue = () => openGlance(/ queued$/);
 
 beforeEach(() => {
   list = { items: [] };
@@ -118,32 +107,33 @@ test('a message goes into the running turn, or after it when the owner says so',
     if (when === 'after_turn') list.items = [...list.items, queued(901, text)];
     return { queued: when === 'after_turn' };
   });
-  expect(screen.queryByRole('radio', { name: 'Now' })).toBeNull();
   await type('Use the other port');
-  expect(await choice('Now')).toBeChecked();
   fireEvent.press(button('Send the message'));
   await waitFor(() => expect(sent()).toEqual([{ text: 'Use the other port' }]));
   await waitFor(async () => expect((await field()).props['value']).toBe(''));
-  await waitFor(() => expect(screen.queryByRole('radio', { name: 'Now' })).not.toBeOnTheScreen());
 
   await type('Then write the tests');
-  fireEvent.press(await choice('After this turn'));
-  expect(await choice('After this turn')).toBeChecked();
-  fireEvent.press(button('Send the message'));
+  await sendWhen('After this turn');
   await waitFor(() =>
     expect(sent()[1]).toEqual({ text: 'Then write the tests', when: 'after_turn' }),
   );
+  await openQueue();
   expect(await screen.findByText(one)).toBeOnTheScreen();
   expect(button('Edit: Then write the tests')).toBeOnTheScreen();
-  expect(savedWhen()).toBe('after_turn');
+
+  await type('And this one now');
+  fireEvent.press(button('Send the message'));
+  await waitFor(() => expect(sent()[2]).toEqual({ text: 'And this one now' }));
 });
 
-test('an agent that rests gets every message at once', async () => {
-  useWhenStore.setState({ wanted: 'after_turn' });
+test('an agent that rests has no turn to wait for', async () => {
   await openSession({ state: 'idle' });
   hub.answer('post', messagesPath, { queued: false });
-  expect(screen.queryByRole('radio', { name: 'After this turn' })).not.toBeOnTheScreen();
-  await write('Continue');
+  await type('Continue');
+  fireEvent.press(await whenButton());
+  expect(await screen.findByRole('button', { name: 'Later…' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'After this turn' })).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Now' }));
   await waitFor(() => expect(sent()).toEqual([{ text: 'Continue' }]));
 });
 
@@ -157,11 +147,13 @@ test('queued messages stand in their order, apart from those for an absent compu
     ],
   };
   await openSession({ state: 'working' });
-  expect(await screen.findByText(several(2))).toBeOnTheScreen();
+  await openGlance(/^1 waits for desk/);
   expect(screen.getByText('Waits until desk is back, for at most 24 hours')).toBeOnTheScreen();
   expect(button('Take back: right away')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Edit: / })).toBeNull();
-  await unfold();
+  await openQueue();
+  expect(await screen.findByText(several(2))).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Take back: right away' })).not.toBeOnTheScreen();
   const names = screen
     .getAllByRole('button', { name: /^Edit: / })
     .map(({ props }) => (props as { 'aria-label': string })['aria-label']);
@@ -175,7 +167,7 @@ test('a queued message can be sent now', async () => {
     list = { items: list.items.filter(({ id }) => !path.includes(id)) };
     return { queued: false };
   });
-  await unfold();
+  await openQueue();
   fireEvent.press(button('Send now: second'));
   await waitFor(() => expect(screen.queryByText('second')).not.toBeOnTheScreen());
   expect(screen.getByText('first')).toBeOnTheScreen();
@@ -186,6 +178,7 @@ test('sending now says why it did not work', async () => {
   list = { items: [queued(901, 'first')] };
   await openSession();
   hub.fail('post', sendPath, 409, { detail: 'The folder is not allowed there.' });
+  await openQueue();
   fireEvent.press(await screen.findByRole('button', { name: 'Send now: first' }));
   expect(await screen.findByText('Sending now: failed')).toBeOnTheScreen();
   expect(screen.getByText('The folder is not allowed there.')).toBeOnTheScreen();
@@ -199,6 +192,7 @@ test('a removed message can stay as a draft', async () => {
     list = { items: [] };
     return undefined;
   });
+  await openQueue();
   fireEvent.press(await screen.findByRole('button', { name: 'Remove: first' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Keep as draft' }));
   await waitFor(async () => expect((await field()).props['value']).toBe('first'));
@@ -236,6 +230,7 @@ test('a queue that is held shows its messages, and can be folded', async () => {
 });
 
 async function openEditor(name: string) {
+  if (!screen.queryByRole('button', { name: `Edit: ${name}` })) await openQueue();
   fireEvent.press(await screen.findByRole('button', { name: `Edit: ${name}` }));
   return screen.findByLabelText('Message');
 }
@@ -339,24 +334,24 @@ test('a change on another device is not overwritten without a word', async () =>
 
 test('an older computer says that it cannot queue, and gets the message now', async () => {
   offer('settings');
-  useWhenStore.setState({ wanted: 'after_turn' });
-  await openSession();
+  await openSession({ begunPolicy: 'ask' });
+  await screen.findByRole('button', { name: /^Change this session/ });
   hub.answer('post', messagesPath, { queued: false });
   await type('Continue');
+  fireEvent.press(await whenButton());
   expect(await screen.findByText(/Update tsynapse on desk to queue messages/)).toBeOnTheScreen();
-  expect(await choice('Now')).toBeChecked();
-  fireEvent.press(button('Send the message'));
+  fireEvent.press(screen.getByRole('button', { name: 'Now' }));
   await waitFor(() => expect(sent()).toEqual([{ text: 'Continue' }]));
 });
 
 test('an older hub that knows no queue is named, and the text stays', async () => {
-  useWhenStore.setState({ wanted: 'after_turn' });
   await openSession();
   hub.fail('post', messagesPath, 422, {
     detail: 'validation failed',
     errors: [{ location: 'body.when', message: 'unexpected property' }],
   });
-  await write('Continue');
+  await type('Continue');
+  await sendWhen('After this turn');
   expect(await screen.findByText(/The hub needs an update for this/)).toBeOnTheScreen();
   expect((await field()).props['value']).toBe('Continue');
 });
@@ -370,8 +365,7 @@ test('the next instruction can be queued beside the changes', async () => {
     return { queued: true };
   });
   await type('Now the tests');
-  fireEvent.press(await choice('After this turn'));
-  fireEvent.press(button('Send the message'));
+  await sendWhen('After this turn');
   expect(await screen.findByRole('button', { name: 'Edit: Now the tests' })).toBeOnTheScreen();
   expect(sent()).toEqual([{ text: 'Now the tests', when: 'after_turn' }]);
 });

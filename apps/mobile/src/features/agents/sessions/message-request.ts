@@ -2,7 +2,7 @@ import type { Api } from '@tsynapse/api';
 
 import type { LineComment } from '../changes/comment-store';
 import { explainOlderHub } from '../queue/older-hub';
-import type { When } from '../queue/when-store';
+import type { When } from '../queue/when-choice';
 
 export type MessageRequest = {
   readonly sessionId: string;

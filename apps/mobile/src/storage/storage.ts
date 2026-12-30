@@ -17,7 +17,6 @@ export const storageKeys = {
   agentsSeen: 'agents-seen',
   agentsLastStart: 'agents-last-start',
   agentsAnswerer: 'agents-answerer',
-  agentsWhen: 'agents-when',
   agentsLastLooks: 'agents-last-looks',
   agentsShownWork: 'agents-shown-work',
   agentsInTmuxOpen: 'agents-in-tmux-open',

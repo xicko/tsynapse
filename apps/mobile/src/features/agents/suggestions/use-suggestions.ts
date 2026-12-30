@@ -116,6 +116,7 @@ export function useSuggestions(
     choose,
     forField: {
       field,
+      isFocused,
       takesKey,
       onLayout: ({ nativeEvent }: LayoutChangeEvent) =>
         setFieldHeight(Math.round(nativeEvent.layout.height)),

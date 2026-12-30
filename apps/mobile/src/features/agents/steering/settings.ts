@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentSession, ChangeAgentSettingsInputBody } from '@tsynapse/api';
 
-import { insteadOfAutoInShort, policies, policyInShort, type ApprovalPolicy } from '../names';
+import { insteadOfAutoInShort, policies, policyNames, type ApprovalPolicy } from '../names';
 import { effortInShort, modelOf } from '../running-model';
 
 export type Settings = {
@@ -46,14 +46,25 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
   } as const;
 }
 
-export function inShort(session: AgentSession, provider: AgentProvider | undefined): string {
-  const instead = session.withoutChecks ? t`Everything allowed` : insteadOfAutoInShort(session);
-  return [
-    instead,
-    modelOf(session, provider) || t`Default model`,
-    effortInShort(session),
-    instead ? undefined : policyInShort(session.approvalPolicy),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+export type Permission = {
+  readonly kind: ApprovalPolicy | 'everything';
+  readonly word: string;
+  readonly words: string;
+  readonly isUnusual: boolean;
+};
+
+export function permissionOf(session: AgentSession): Permission {
+  if (session.withoutChecks) {
+    const words = t`Everything allowed`;
+    return { kind: 'everything', word: t`Everything`, words, isUnusual: true };
+  }
+  const kind = session.runningPolicy ?? session.approvalPolicy;
+  const { name, word } = policyNames(kind);
+  const instead = insteadOfAutoInShort(session);
+  return { kind, word, words: instead ?? name, isUnusual: instead !== undefined };
+}
+
+export function modelInShort(session: AgentSession, provider: AgentProvider | undefined) {
+  const model = modelOf(session, provider) || t`Default model`;
+  return { model, words: [model, effortInShort(session)].filter(Boolean).join(' · ') };
 }

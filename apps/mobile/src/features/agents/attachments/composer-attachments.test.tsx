@@ -6,6 +6,7 @@ import { json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
+import { openGlance } from '../testing/message-field';
 import { attachmentOf, installFakeAttachments } from '../testing/fake-attachments';
 import { camera, libraryAsked, nextPhoto, waitingPhotos } from '../testing/fake-pictures';
 
@@ -299,6 +300,7 @@ test('a message with a picture waits for a computer that is away', async () => {
   await addPhoto('a.jpg');
   await isReady();
   fireEvent.press(sendButton());
+  await openGlance(/^2 wait for desk/);
   expect(await screen.findByText('1 picture')).toBeOnTheScreen();
   expect(screen.getByText('With 1 picture')).toBeOnTheScreen();
   expect(button('Take back: 1 picture')).toBeOnTheScreen();
