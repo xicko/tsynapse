@@ -58,7 +58,11 @@ type EventPayloads = {
   'rules.updated': undefined;
   'backups.updated': undefined;
   'folders.updated': undefined;
-  'explorer.job.updated': { readonly deviceId: string; readonly jobId: string };
+  'explorer.job.updated': {
+    readonly deviceId: string;
+    readonly jobId: string;
+    readonly isNews?: boolean;
+  };
   'problem.updated': undefined;
   'security.updated': undefined;
   'terminals.updated': undefined;

@@ -43,4 +43,5 @@ export const storageKeys = {
   seenArrivals: 'seen-arrivals',
   pinsExplained: 'pins-explained',
   explorerLook: 'explorer-look',
+  explorerSeenJobs: 'explorer-seen-jobs',
 } as const;

@@ -186,6 +186,30 @@ const jobs = [
     startedAt: at(-200),
     endedAt: at(-180),
   }),
+  jobOf(709, {
+    deviceId: 'desktop',
+    state: 'failed',
+    names: ['holiday.mp4'],
+    itemCount: 1,
+    doneFiles: 0,
+    canRetry: true,
+    problems: [
+      { path: 'Videos/holiday.mp4', code: 'unreachable', reason: 'the server does not answer' },
+    ],
+    problemCount: 1,
+    startedAt: at(-14),
+    endedAt: at(-6),
+  }),
+  jobOf(710, {
+    deviceId: 'old-laptop',
+    names: ['holiday.mp4'],
+    itemCount: 1,
+    doneFiles: 0,
+    files: 1,
+    bytes: 5_400_000_000,
+    current: 'holiday.mp4',
+    isAway: true,
+  }),
 ] satisfies ExplorerJob[];
 
 export const manyPictures = (count = 10_000): readonly ExplorerEntry[] =>

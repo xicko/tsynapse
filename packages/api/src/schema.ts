@@ -9141,6 +9141,8 @@ export interface components {
       readonly state: 'waiting' | 'running' | 'asks' | 'done' | 'failed' | 'stopped';
       /** @description The device that gets the files, when it is another one */
       readonly toDeviceId?: string;
+      /** @description The id of the job that this one takes back */
+      readonly undoes?: string;
     };
     readonly ExplorerJobAnswerInputBody: {
       /** @description For every other name that is taken in this job, too */

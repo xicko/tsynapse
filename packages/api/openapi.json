@@ -9023,6 +9023,10 @@
           "toDeviceId": {
             "description": "The device that gets the files, when it is another one",
             "type": "string"
+          },
+          "undoes": {
+            "description": "The id of the job that this one takes back",
+            "type": "string"
           }
         },
         "required": [

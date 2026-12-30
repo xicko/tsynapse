@@ -3,6 +3,7 @@ import type { OpenedMessage } from 'tsynapse-native';
 
 import { isUuid } from '@/components/is-uuid';
 import { agentPushHref, awayHref } from '@/features/agents/agent-routes';
+import { folderPage, spotOfKey } from '@/features/explorer/spot';
 import { filePageHref } from '@/features/files/page/open-file-page';
 
 const tailnetId = /^[\da-z]{1,64}$/i;
@@ -27,10 +28,13 @@ export function screenFor(message: OpenedMessage): Href | undefined {
     case 'consents':
       if (!isUuid(approvalId)) return '/settings/security';
       return { pathname: '/consents/[consentId]', params: { consentId: approvalId } };
-    case 'files':
+    case 'files': {
+      const folder = message.folder === undefined ? undefined : spotOfKey(message.folder);
+      if (folder) return folderPage(folder);
       if (isUuid(groupId)) return { pathname: '/storage', params: { open: `group-${groupId}` } };
       if (shows === 'page' && isUuid(fileId)) return filePageHref(fileId);
       return openedIn('/storage', fileId);
+    }
     case 'jobs':
       if (!isUuid(jobId)) return '/crons';
       return { pathname: '/jobs/[jobId]', params: { jobId } };

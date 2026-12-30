@@ -37,7 +37,8 @@ class OnScreenTest {
         OnScreen.path = it
         OnScreen.shows(message)
       }
-      assertEquals("${example.data}", example.shownOn.toSet(), shownOn.toSet())
+      val expected = if ("folder" in example.data) pages else example.shownOn.toSet()
+      assertEquals("${example.data}", expected, shownOn.toSet())
     }
     OnScreen.path = null
     assertTrue(examples.none { OnScreen.shows(PushedMessage("key", "id", null, null, "default", data = it.data)) })

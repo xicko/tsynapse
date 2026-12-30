@@ -51,6 +51,10 @@ export const explorerOfHub = (api: Api, hubAddress: string): Explorer => ({
       const params = { query: { deviceId }, path: { jobId } };
       return unwrap(api.POST('/explorer/jobs/{jobId}/undo', { params }));
     },
+    retry: (deviceId, jobId) => {
+      const params = { query: { deviceId }, path: { jobId } };
+      return unwrap(api.POST('/explorer/jobs/{jobId}/retry', { params }));
+    },
   },
   expectFiles: (to, keys) => api.POST('/explorer/expected-files', { body: { to, keys } }),
   servers: {

@@ -7,11 +7,12 @@ import { pageEdge } from '@/components/page-column';
 type BottomLineProps = {
   readonly title: string;
   readonly detail: string | undefined;
+  readonly lines?: number;
   readonly below?: ReactNode;
   readonly children: ReactNode;
 };
 
-export function BottomLine({ title, detail, below, children }: BottomLineProps) {
+export function BottomLine({ title, detail, lines = 1, below, children }: BottomLineProps) {
   return (
     <YStack
       bg="$surface"
@@ -23,10 +24,10 @@ export function BottomLine({ title, detail, below, children }: BottomLineProps) 
     >
       <XStack items="center" gap="$2" minH="$true">
         <YStack flex={1} minW={0}>
-          <Text fontWeight="500" numberOfLines={1}>
+          <Text fontWeight="500" numberOfLines={lines}>
             {title}
           </Text>
-          <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+          <Text fontSize="$2" color="$textMuted" numberOfLines={lines}>
             {detail}
           </Text>
         </YStack>

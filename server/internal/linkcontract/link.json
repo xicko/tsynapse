@@ -6246,6 +6246,9 @@
           },
           "toDeviceId": {
             "type": "string"
+          },
+          "undoes": {
+            "type": "string"
           }
         },
         "required": [

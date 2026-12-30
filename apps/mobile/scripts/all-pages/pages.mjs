@@ -111,6 +111,12 @@ export const pages = [
     path: '/storage/browse?on=laptop&place=home&path=old%20plans.zip',
     shows: 'costs.txt',
   },
+  { name: 'folder-failed', path: '/storage/browse?on=desktop&place=home', shows: 'Try again' },
+  {
+    name: 'folder-waits',
+    path: '/storage/browse?on=old-laptop&place=home',
+    shows: 'No answer, tries again',
+  },
   { name: 'file-page', path: `/storage/pages/${file}`, shows: 'report.html' },
   { name: 'terminal', path: '/terminal', shows: 'pnpm test' },
   { name: 'nowhere', path: '/nowhere', shows: 'There is nothing here' },

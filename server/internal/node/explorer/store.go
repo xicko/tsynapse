@@ -66,7 +66,7 @@ func (j *job) told() nodelink.ExplorerJob {
 	return nodelink.ExplorerJob{
 		ToDeviceID: toDeviceID, IsAway: j.isAway,
 		ID: j.ID, Kind: j.Kind, State: j.State, Names: j.Names, ItemCount: j.ItemCount, DoneFiles: j.DoneFiles, DoneBytes: j.DoneBytes, Files: j.Files, Bytes: j.Bytes,
-		Current: j.current, Question: j.question, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo && j.isOver, CanRetry: j.canRetry(), StartedAt: j.StartedAt, EndedAt: j.EndedAt,
+		Current: j.current, Question: j.question, Problems: slices.Clone(j.Problems), ProblemCount: j.ProblemCount, CanUndo: j.CanUndo && j.isOver, CanRetry: j.canRetry(), Undoes: j.Undoes, StartedAt: j.StartedAt, EndedAt: j.EndedAt,
 	}
 }
 

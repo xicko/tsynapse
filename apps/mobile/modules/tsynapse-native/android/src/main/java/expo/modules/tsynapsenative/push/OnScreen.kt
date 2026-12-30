@@ -7,7 +7,10 @@ internal object OnScreen {
   @Volatile
   var path: String? = null
 
-  fun shows(message: PushedMessage): Boolean = path?.let { it in pagesThatShow(message.data) } ?: false
+  fun shows(message: PushedMessage): Boolean =
+    path?.let { isToldOnEveryPage(message.data) || it in pagesThatShow(message.data) } ?: false
+
+  private fun isToldOnEveryPage(about: Map<String, String>) = "folder" in about
 
   private fun pagesThatShow(about: Map<String, String>): List<String> {
     fun one(page: String, key: String) = about[key]?.let { "$page/$it" }

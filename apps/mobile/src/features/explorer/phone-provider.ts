@@ -41,6 +41,7 @@ const changesOf = (phone: PhoneExplorer): Changes => ({
   answer: (_, jobId, { whenThere, forAll }) => told(phone.answer(jobId, whenThere, forAll)),
   stop: (_, jobId) => told(phone.stop(jobId)),
   undo: async (_, jobId) => inOurWords(await told(phone.undo(jobId))),
+  retry: undefined,
 });
 
 function explorerOf(phone: PhoneExplorer): Explorer {

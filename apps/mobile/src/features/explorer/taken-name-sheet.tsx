@@ -12,7 +12,7 @@ import { FileRow } from '../files/file-row';
 
 import { useFactsOf } from './entry-text';
 import { useExplorerOf, useJobs } from './explorer-queries';
-import type { Entry, JobQuestion, WhenThere } from './provider';
+import type { Entry, Job, JobQuestion, WhenThere } from './provider';
 import { here, opensAsFolder } from './spot';
 import { useStartedJobsStore } from './started-jobs';
 
@@ -42,6 +42,12 @@ function answersTo({ here: arrives, there }: JobQuestion) {
   return [keepBoth, isFolder(there) ? join : replace, skip];
 }
 
+function isTheOnlyOne({ files, doneFiles, itemCount, names }: Job, { here: arrives }: JobQuestion) {
+  if (isFolder(arrives)) return false;
+  if (files !== undefined) return files - doneFiles <= 1;
+  return itemCount === 1 && names.includes(arrives.name);
+}
+
 function OneOfTwo({ label, entry }: { readonly label: string; readonly entry: Entry }) {
   const facts = useFactsOf(entry);
   return (
@@ -53,7 +59,8 @@ function OneOfTwo({ label, entry }: { readonly label: string; readonly entry: En
 
 function Choices({ deviceId, jobId, question }: Asked) {
   const { changes } = useExplorerOf(deviceId);
-  const { refetch } = useJobs(deviceId);
+  const { data, refetch } = useJobs(deviceId);
+  const job = data?.find(({ id }) => id === jobId);
   const touch = useStartedJobsStore((state) => state.touch);
   const [forAll, setForAll] = useState(false);
   const [given, setGiven] = useState<WhenThere>();
@@ -80,7 +87,9 @@ function Choices({ deviceId, jobId, question }: Asked) {
           {t`When you join them, a file with the same name in both is replaced.`}
         </Text>
       ) : null}
-      <Checkbox label={t`The same for all others`} value={forAll} onChange={setForAll} />
+      {job && isTheOnlyOne(job, question) ? null : (
+        <Checkbox label={t`The same for all others`} value={forAll} onChange={setForAll} />
+      )}
       <YStack gap="$2">
         {answersTo(question).map(({ whenThere, label, icon }) => (
           <Button

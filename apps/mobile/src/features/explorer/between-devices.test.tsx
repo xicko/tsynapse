@@ -98,7 +98,7 @@ test('what is copied on one computer is put into a folder of another one', async
   expect(await screen.findByText('1 KB of 4 KB · From laptop')).toBeOnTheScreen();
 
   tell(copy({ state: 'waiting', isAway: true }));
-  expect(await screen.findByText('Waits for the other device · From laptop')).toBeOnTheScreen();
+  expect(await screen.findByText('No answer, tries again · From laptop')).toBeOnTheScreen();
 
   const question = { name: 'a.jpg', here: file('a.jpg'), there: file('a.jpg') };
   tell(copy({ state: 'asks', question }));
@@ -125,6 +125,23 @@ test('it is stopped from the folder where it arrives', async () => {
   await press('Stop');
   expect(await screen.findByText('What was finished stays.')).toBeOnTheScreen();
   expect(sentTo('DELETE', '/explorer/jobs/job-1')[0]?.query).toEqual({ deviceId: 'laptop' });
+});
+
+test('it is tried again from the folder where it did not arrive', async () => {
+  await openApp(hub, '/storage/browse?on=desktop&place=home&path=');
+  await press('Copy here');
+  await waitFor(() => expect(sentTo('POST', '/explorer/jobs')).toHaveLength(1));
+  const reason = 'the other computer does not answer';
+  const problems = [{ path: 'a.jpg', code: 'unreachable', reason }];
+  tell(copy({ state: 'failed', canRetry: true, problems, problemCount: 1 }));
+  expect(await screen.findByText('a.jpg: The other computer does not answer.')).toBeOnTheScreen();
+  hub.answer('post', '/explorer/jobs/{jobId}/retry', () => {
+    atTheLaptop = [copy()];
+    return copy();
+  });
+  await press('Try again');
+  expect(await screen.findByText('1 KB of 4 KB · From laptop')).toBeOnTheScreen();
+  expect(sentTo('POST', '/explorer/jobs/job-1/retry')[0]?.query).toEqual({ deviceId: 'laptop' });
 });
 
 test('the computer that sends says where it goes', async () => {

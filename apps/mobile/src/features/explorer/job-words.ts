@@ -47,7 +47,7 @@ export function percentOf({ doneBytes, bytes, doneFiles, files }: Job): number |
 
 export function progressOf(job: Job): string {
   const { state, isAway, doneBytes, bytes, doneFiles, files } = job;
-  if (isAway && state !== 'asks') return t`Waits for the other device`;
+  if (isAway && state !== 'asks') return t`No answer, tries again`;
   if (state === 'waiting') return t`Waits for its turn`;
   if (state === 'asks') return t`Waits for your answer`;
   if (bytes) return t`${{ done: formatBytes(doneBytes) }} of ${{ all: formatBytes(bytes) }}`;
@@ -133,10 +133,17 @@ export const whenAndWhat = ({ names, endedAt, startedAt }: Job, now: number): st
 
 const endedAtOf = ({ endedAt, startedAt }: Job): number => Date.parse(endedAt ?? startedAt);
 
+export const newestFirst = (jobs: readonly Job[]): readonly Job[] =>
+  [...jobs].sort((one, other) => endedAtOf(other) - endedAtOf(one));
+
 export const undoable = (jobs: readonly Job[]): readonly Job[] =>
-  jobs
-    .filter((job) => job.canUndo && hasEnded(job))
-    .sort((one, other) => endedAtOf(other) - endedAtOf(one));
+  newestFirst(jobs.filter((job) => job.canUndo && hasEnded(job)));
+
+export const hasFailed = (job: Job): boolean =>
+  hasEnded(job) && job.kind !== 'measure' && (job.state === 'failed' || job.canRetry === true);
+
+export const kindUndoneBy = ({ undoes }: Job, jobs: readonly Job[]): JobKind | undefined =>
+  undoes === undefined ? undefined : (jobs.find(({ id }) => id === undoes)?.kind ?? 'copy');
 
 function whyNot({ problems }: Job): string | undefined {
   const [first] = problems;
@@ -166,6 +173,16 @@ function undoneTitle(undoes: JobKind, { itemCount }: Job): string {
   return takesAway.includes(undoes) ? areBack(itemCount) : t`Undone`;
 }
 
+function failedTitle({ kind, doneFiles }: Job, undoes: JobKind | undefined): string {
+  if (doneFiles > 0) return undoes ? t`Only partly undone` : partlyDone(kind);
+  return undoes ? notUndone(undoes) : nothingDone(kind);
+}
+
+export function whatFailed(job: Job, undoes: JobKind | undefined) {
+  const title = job.state === 'failed' ? failedTitle(job, undoes) : leftOut(job, undoes);
+  return { title, reason: whyNot(job) };
+}
+
 export function endOf(job: Job, undoes: JobKind | undefined): Told {
   const { state, kind, problemCount } = job;
   if (state === 'stopped') {
@@ -173,8 +190,7 @@ export function endOf(job: Job, undoes: JobKind | undefined): Told {
     return { title: t`Stopped`, message: leaves, tone: 'info' };
   }
   if (state === 'failed') {
-    const title = undoes ? notUndone(undoes) : nothingDone(kind);
-    return { title, message: whyNot(job), tone: 'error' };
+    return { title: failedTitle(job, undoes), message: whyNot(job), tone: 'error' };
   }
   if (problemCount === 0) return { title: undoes ? undoneTitle(undoes, job) : doneTitle(job) };
   return { title: leftOut(job, undoes), message: whyNot(job), tone: 'warning' };

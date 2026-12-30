@@ -81,6 +81,7 @@ export type OpenedMessage = {
   readonly chatWith?: string;
   readonly deviceId?: string;
   readonly fileId?: string;
+  readonly folder?: string;
   readonly groupId?: string;
   readonly jobId?: string;
   readonly ruleId?: string;

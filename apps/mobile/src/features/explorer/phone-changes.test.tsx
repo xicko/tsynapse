@@ -126,8 +126,8 @@ test.each([
     await waitFor(() => expect(fileJobs.calls).toEqual(['restore']));
     const problems = [{ path: 'old.txt', code, reason }];
     end({ state: 'failed', problems, problemCount: 1 });
-    expect(await screen.findByText('Nothing was put back')).toBeOnTheScreen();
-    expect(screen.getByText(told)).toBeOnTheScreen();
+    expect((await screen.findAllByText('Nothing was put back')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(told).length).toBeGreaterThan(0);
     await press('Move');
     expect(useHeldEntriesStore.getState().held).toMatchObject({
       moves: true,

@@ -119,7 +119,7 @@ func TestALongFolderLeadsToItsPlace(t *testing.T) {
 func TestAJobThatFailedIsTriedAgain(t *testing.T) {
 	t.Parallel()
 	again := nodelink.ExplorerJob{ID: "j1", Kind: "copy", State: "running", IsAway: true}
-	b := newBench(t, map[string]any{nodelink.MethodExplorerRetry: again, nodelink.MethodExplorerJobs: nodelink.ExplorerJobs{Items: []nodelink.ExplorerJob{{ID: "j2", State: "failed", CanRetry: true}}}})
+	b := newBench(t, map[string]any{nodelink.MethodExplorerRetry: again, nodelink.MethodExplorerJobs: nodelink.ExplorerJobs{Items: []nodelink.ExplorerJob{{ID: "j2", State: "failed", CanRetry: true, Undoes: "j1"}}}})
 	api := coretest.Serve(t, b.service, coretest.Caller)
 	response := api.Post("/explorer/jobs/j1/retry?deviceId=" + desk)
 	coretest.WantStatus(t, response.Code, http.StatusAccepted)
@@ -130,7 +130,7 @@ func TestAJobThatFailedIsTriedAgain(t *testing.T) {
 		t.Errorf("the device was asked %+v", last)
 	}
 	listed := coretest.Decode[ExplorerJobList](t, api.Get("/explorer/jobs?deviceId="+desk).Body.Bytes())
-	if len(listed.Items) != 1 || !listed.Items[0].CanRetry {
+	if len(listed.Items) != 1 || !listed.Items[0].CanRetry || listed.Items[0].Undoes != "j1" {
 		t.Errorf("the jobs are %+v", listed)
 	}
 }

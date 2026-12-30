@@ -68,6 +68,7 @@ export type Changes = {
   readonly answer: (deviceId: string, jobId: string, answer: JobAnswer) => Promise<unknown>;
   readonly stop: (deviceId: string, jobId: string) => Promise<unknown>;
   readonly undo: (deviceId: string, jobId: string) => Promise<Job>;
+  readonly retry: ((deviceId: string, jobId: string) => Promise<Job>) | undefined;
 };
 
 export type ServerWish = ExplorerServer;

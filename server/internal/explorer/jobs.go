@@ -90,6 +90,7 @@ type ExplorerJob struct {
 	ProblemCount int               `json:"problemCount"`
 	CanUndo      bool              `json:"canUndo"`
 	CanRetry     bool              `json:"canRetry,omitempty" doc:"Something is missing, and the same job can bring it"`
+	Undoes       string            `json:"undoes,omitempty" doc:"The id of the job that this one takes back"`
 	StartedAt    time.Time         `json:"startedAt"`
 	EndedAt      *time.Time        `json:"endedAt,omitempty"`
 }
@@ -234,7 +235,7 @@ func jobFrom(deviceID string, told nodelink.ExplorerJob) ExplorerJob {
 	job := ExplorerJob{
 		ID: told.ID, DeviceID: deviceID, ToDeviceID: told.ToDeviceID, IsAway: told.IsAway, Kind: told.Kind, State: told.State, Names: told.Names, ItemCount: told.ItemCount,
 		DoneFiles: told.DoneFiles, DoneBytes: told.DoneBytes, Files: told.Files, Bytes: told.Bytes, Current: told.Current,
-		Problems: make([]ExplorerProblem, 0, len(told.Problems)), ProblemCount: told.ProblemCount, CanUndo: told.CanUndo, CanRetry: told.CanRetry,
+		Problems: make([]ExplorerProblem, 0, len(told.Problems)), ProblemCount: told.ProblemCount, CanUndo: told.CanUndo, CanRetry: told.CanRetry, Undoes: told.Undoes,
 		StartedAt: told.StartedAt, EndedAt: told.EndedAt,
 	}
 	if job.Names == nil {

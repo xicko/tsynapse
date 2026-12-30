@@ -15,6 +15,7 @@ private val messageKeys =
     "approvalId",
     "deviceId",
     "fileId",
+    "folder",
     "groupId",
     "jobId",
     "noteId",

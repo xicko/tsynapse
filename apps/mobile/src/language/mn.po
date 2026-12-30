@@ -5494,6 +5494,7 @@ msgstr "Clipboard"
 
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
+#: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/server-key-sheet.tsx
 #: apps/mobile/src/features/files/view/picture-viewer.tsx
 #: apps/mobile/src/releases/update-sheet.tsx
@@ -9767,6 +9768,10 @@ msgstr "Хэзээ дахин эхлэхээ хэлээгүй"
 msgid "It did not start"
 msgstr "Эхэлсэнгүй"
 
+#: apps/mobile/src/features/explorer/use-retry.ts
+msgid "It did not start again"
+msgstr "Дахин эхэлсэнгүй"
+
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 msgid "It does not run when the computer is back."
 msgstr "Компьютер дахин холбогдоход ажиллахгүй."
@@ -12441,6 +12446,10 @@ msgstr "Хариу алга"
 msgid "No answer, so it may have worked"
 msgstr "Хариу ирээгүй тул хийгдсэн байж магадгүй"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "No answer, tries again"
+msgstr "Хариу алга, дахин оролдоно"
+
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "No app has this name."
 msgstr "Ийм нэртэй апп алга."
@@ -14066,6 +14075,10 @@ msgstr "зөвхөн энэ компьютер дээр"
 #: apps/mobile/src/features/remote/command-history-sheet.tsx
 msgid "Only on this device, without PINs, passwords and typed text."
 msgstr "Зөвхөн энэ төхөөрөмж дээр, PIN, нууц үг, бичсэн текстгүй."
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Only partly undone"
+msgstr "Зарим хэсгийг нь буцаалаа"
 
 #: apps/mobile/src/features/rules/rule-targets.ts
 msgid "Only phones with the tsynapse app."
@@ -21434,6 +21447,8 @@ msgstr "{name}-г турших"
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/explorer/job-line.tsx
+#: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/files/view/not-shown.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/remote/obstacles.ts
@@ -22496,10 +22511,6 @@ msgstr "Хабыг хүлээж байна"
 #: apps/mobile/src/features/agents/sessions/later-messages.tsx
 msgid "Waits for the hub, for at most 24 hours. It is sent while this app is open."
 msgstr "Хабыг дээд тал нь 24 цаг хүлээнэ. Энэ апп нээлттэй үед илгээгдэнэ."
-
-#: apps/mobile/src/features/explorer/job-words.ts
-msgid "Waits for the other device"
-msgstr "Нөгөө төхөөрөмжийг хүлээж байна"
 
 #: apps/mobile/src/features/files/transfers/group-text.ts
 #: apps/mobile/src/features/files/transfers/transfer-text.ts

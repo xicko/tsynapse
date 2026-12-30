@@ -236,6 +236,7 @@ type ExplorerJob struct {
 	ProblemCount int               `json:"problemCount"`
 	CanUndo      bool              `json:"canUndo"`
 	CanRetry     bool              `json:"canRetry,omitempty"`
+	Undoes       string            `json:"undoes,omitempty"`
 
 	StartedAt time.Time  `json:"startedAt"`
 	EndedAt   *time.Time `json:"endedAt,omitempty"`

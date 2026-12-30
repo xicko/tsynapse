@@ -103,7 +103,7 @@ fn is_on_screen(in_front: Option<&[String]>, about: &About) -> bool {
 }
 
 fn has_a_line_on_every_page(about: &About) -> bool {
-    about.id("approvalId").is_some()
+    about.id("approvalId").is_some() || about.id("folder").is_some()
 }
 
 fn pages_that_show(about: &About) -> Vec<String> {
@@ -203,7 +203,8 @@ mod tests {
             whole.insert("category".to_owned(), one.category.clone());
             let about: About =
                 serde_json::from_value(serde_json::to_value(&whole).unwrap()).unwrap();
-            let is_told_everywhere = one.data.contains_key("approvalId");
+            let is_told_everywhere =
+                one.data.contains_key("approvalId") || one.data.contains_key("folder");
             for page in &pages {
                 assert_eq!(
                     is_on_screen(Some(&[(*page).clone()]), &about),
