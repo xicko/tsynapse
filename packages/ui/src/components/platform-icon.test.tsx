@@ -3,9 +3,15 @@ import { screen } from '@testing-library/react-native';
 import { renderThemed } from '../testing/render';
 import { PlatformIcon } from './platform-icon';
 
-test.each(['windows', 'macOS', 'iOS', 'android', 'linux'])('%s has an icon', (platform) => {
+test.each([
+  ['windows', 'Windows'],
+  ['macOS', 'macOS'],
+  ['iOS', 'iOS'],
+  ['android', 'Android'],
+  ['linux', 'Linux'],
+])('%s has an icon with the name %s', (platform, name) => {
   renderThemed(<PlatformIcon platform={platform} />);
-  expect(screen.getByLabelText(platform)).toBeOnTheScreen();
+  expect(screen.getByLabelText(name)).toBeOnTheScreen();
 });
 
 test('an unknown platform has none', () => {

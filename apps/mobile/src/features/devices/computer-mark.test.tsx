@@ -9,7 +9,7 @@ import { DeviceMark } from './device-mark';
 
 const hub = installFakeHub();
 const hidden = { includeHiddenElements: true } as const;
-const sign = () => screen.queryByLabelText('linux', hidden);
+const sign = () => screen.queryByLabelText('Linux', hidden);
 
 function answerWith(details: Parameters<typeof createDevice>[0]) {
   hub.answer('get', '/devices', { items: [createDevice({ id: 'attic', ...details })] });
@@ -33,7 +33,7 @@ test.each([
   answerWith({ config });
   renderWithHub(hub, <ComputerMark id="attic" os="linux" />);
   await waitFor(() => expect(hub.requests.some(({ path }) => path === '/devices')).toBe(true));
-  expect(await screen.findByLabelText('linux', hidden)).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Linux', hidden)).toBeOnTheScreen();
   expect(screen.queryByTestId(/online|offline|working/, hidden)).toBeNull();
 });
 
@@ -62,5 +62,5 @@ test('it sleeps in the same pose beside a name and in the list of devices', asyn
 test('a list still works when the devices could not be loaded', async () => {
   hub.respond('get', '/devices', () => problem(500));
   renderWithHub(hub, <ComputerMark id="attic" os="linux" />);
-  expect(await screen.findByLabelText('linux', hidden)).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Linux', hidden)).toBeOnTheScreen();
 });
