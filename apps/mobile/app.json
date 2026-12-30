@@ -68,6 +68,7 @@
       "./plugins/cache-mark.js",
       "./plugins/known-places.js",
       "./plugins/gradle-memory.js",
+      "./plugins/plain-fields.js",
       "./plugins/release-key.js",
       "./plugins/licenses.js",
       "./plugins/licenses-ios.js",

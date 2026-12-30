@@ -2,13 +2,11 @@ import { Platform } from 'react-native';
 
 import { focusRing } from './focus-ring';
 
-const plainOnAndroid =
-  Platform.OS === 'android'
-    ? ({ importantForAutofill: 'no', underlineColorAndroid: 'transparent' } as const)
-    : {};
+const keptFromPasswordManagers =
+  Platform.OS === 'android' ? ({ importantForAutofill: 'no' } as const) : {};
 
 export const typedLook = {
-  ...plainOnAndroid,
+  ...keptFromPasswordManagers,
   fontSize: '$4',
   focusVisibleStyle: focusRing,
 } as const;
