@@ -10,7 +10,9 @@ const code = `  private var ${name} = false
   }
 
   override fun onNewIntent(intent: android.content.Intent) {
-    if (${name}) super.onNewIntent(intent) else setIntent(intent)
+    val host = (application as com.facebook.react.ReactApplication).reactHost
+    val isReady = ${name} && host?.currentReactContext != null
+    if (isReady) super.onNewIntent(intent) else setIntent(intent)
   }
 
 `;

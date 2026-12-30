@@ -21,7 +21,7 @@ async function changed(contents) {
 
 test('a link or a message that comes before the app is in front is what it opens', async () => {
   const once = await changed(template);
-  assert.match(once, /if \(wasInFront\) super\.onNewIntent\(intent\) else setIntent\(intent\)/);
+  assert.match(once, /if \(isReady\) super\.onNewIntent\(intent\) else setIntent\(intent\)/);
   assert.match(once, /getMainComponentName/);
   assert.equal(await changed(once), once);
 });
