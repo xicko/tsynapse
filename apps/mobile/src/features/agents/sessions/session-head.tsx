@@ -72,7 +72,9 @@ function Title({ title, label, state, place, progress, open, buttons, onToggle }
     >
       {isMissing ? (
         <View items="flex-start">
-          {name}
+          <FoldHead dense open={open} name={label} onToggle={onToggle}>
+            {name}
+          </FoldHead>
           <ConnectionNotice />
         </View>
       ) : (
