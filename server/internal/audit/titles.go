@@ -63,6 +63,7 @@ var titles = map[string]wording.Text{
 	"agent.message.edit":                 wording.Say("Edit a message to an agent"),
 	"agent.note.delete":                  wording.Say("Delete a note of Claude Code"),
 	"agent.opinion":                      wording.Say("Ask another agent for an opinion"),
+	"agent.overload":                     wording.Say("Answer whether another model takes over"),
 	"agent.page":                         wording.Say("Open a page of an agent"),
 	"agent.place":                        wording.Say("Move a session to another place"),
 	"agent.project.change":               wording.Say("Change a project"),

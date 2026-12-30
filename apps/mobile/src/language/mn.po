@@ -376,7 +376,6 @@ msgid "{background, plural, one {# task runs on} other {# tasks run on}}"
 msgstr "{background, plural, one {# ажил үргэлжилж байна} other {# ажил үргэлжилж байна}}"
 
 #: apps/mobile/src/features/agents/overload/switched-glance.tsx
-#, fuzzy
 msgid "{before} was overloaded."
 msgstr "{before} хэт ачаалалтай байсан."
 
@@ -1561,7 +1560,6 @@ msgid "{missing, plural, one {# file did not arrive yet} other {# files did not 
 msgstr "{missing, plural, one {# файл хараахан ирээгүй} other {# файл хараахан ирээгүй}}"
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "{model} is overloaded"
 msgstr "{model} хэт ачаалалтай байна"
 
@@ -1934,12 +1932,10 @@ msgid "{notes, plural, one {One note is left out, which GitHub hides, too.} othe
 msgstr "{notes, plural, one {Нэг тэмдэглэлийг оруулаагүй, GitHub ч бас нуудаг.} other {# тэмдэглэлийг оруулаагүй, GitHub ч бас нуудаг.}}"
 
 #: apps/mobile/src/features/agents/overload/switched-glance.tsx
-#, fuzzy
 msgid "{now} answers in this session"
 msgstr "Энэ session-д {now} хариулж байна"
 
 #: apps/mobile/src/features/agents/overload/switched-glance.tsx
-#, fuzzy
 msgid "{now} instead of {before}"
 msgstr "{before}-ийн оронд {now}"
 
@@ -1968,17 +1964,14 @@ msgid "{open} {old}."
 msgstr "{open} {old}."
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "{other} costs less than {model}."
 msgstr "{other} нь {model}-ээс хямд."
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "{other} costs more than {model}."
 msgstr "{other} нь {model}-ээс үнэтэй."
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "{other} may cost more than {model}."
 msgstr "{other} нь {model}-ээс үнэтэй байж магадгүй."
 
@@ -4512,7 +4505,6 @@ msgid "Back"
 msgstr "Буцах"
 
 #: apps/mobile/src/features/agents/overload/switched-glance.tsx
-#, fuzzy
 msgid "Back to {before}"
 msgstr "{before} руу буцах"
 
@@ -6463,7 +6455,6 @@ msgid "Could not get the picture. Press to try again."
 msgstr "Зургийг авч чадсангүй. Дахин оролдохын тулд дарна уу."
 
 #: apps/mobile/src/features/agents/overload/switched-glance.tsx
-#, fuzzy
 msgid "Could not go back to {before}"
 msgstr "{before} руу буцаж чадсангүй"
 
@@ -8863,7 +8854,6 @@ msgid "Go into what is shown"
 msgstr "Харуулж буй зүйл рүү орох"
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "Go on with {otherName}"
 msgstr "{otherName}-ээр үргэлжлүүлэх"
 
@@ -11873,7 +11863,6 @@ msgid "Model and Android version"
 msgstr "Загвар ба Android хувилбар"
 
 #: apps/mobile/src/features/agents/session-state.tsx
-#, fuzzy
 msgid "Model overloaded"
 msgstr "Модель хэт ачаалалтай"
 
@@ -18660,7 +18649,6 @@ msgid "The agent has to finish its turn first."
 msgstr "Агент ээлжээ дуусгахад боломжтой."
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "The agent keeps trying by itself."
 msgstr "Агент өөрөө дахин оролдсоор байна."
 
@@ -18697,7 +18685,6 @@ msgid "The agent runs every command and changes every file without asking you."
 msgstr "Агент танаас асуухгүйгээр бүх command-ыг ажиллуулж, бүх файлыг өөрчилнө."
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "The agent stopped."
 msgstr "Агент зогссон."
 
@@ -19462,7 +19449,6 @@ msgid "The microphone of your keyboard works until then."
 msgstr "Тэр хүртэл гарын тань микрофон ажиллана."
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "The model"
 msgstr "Модель"
 
@@ -21426,7 +21412,6 @@ msgid "Try to open the app again."
 msgstr "Аппыг дахин нээж үзнэ үү."
 
 #: apps/mobile/src/features/agents/live/use-work.ts
-#, fuzzy
 msgid "Trying again"
 msgstr "Дахин оролдож байна"
 
@@ -22316,7 +22301,6 @@ msgid "Volume up"
 msgstr "Дууг нэмэх"
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "Wait"
 msgstr "Хүлээх"
 
@@ -23924,7 +23908,6 @@ msgid "Your answer came too late"
 msgstr "Таны хариу хэтэрхий оройтсон"
 
 #: apps/mobile/src/features/agents/overload/overload-card.tsx
-#, fuzzy
 msgid "Your answer did not arrive"
 msgstr "Таны хариулт хүрсэнгүй"
 
