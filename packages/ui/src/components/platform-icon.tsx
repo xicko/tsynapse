@@ -30,9 +30,25 @@ function iconFor(platform: string, onDark: boolean): ImageSourcePropType | undef
   }
 }
 
+const names: Readonly<Record<string, string>> = {
+  windows: 'Windows',
+  macos: 'macOS',
+  darwin: 'macOS',
+  ios: 'iOS',
+  tvos: 'tvOS',
+  android: 'Android',
+  linux: 'Linux',
+};
+
 export function PlatformIcon({ platform = '', size = 24 }: PlatformIconProps) {
   const themeName = useThemeName();
   const source = iconFor(platform, themeName.startsWith('dark'));
   if (!source) return null;
-  return <Image source={source} style={{ width: size, height: size }} alt={platform} />;
+  return (
+    <Image
+      source={source}
+      style={{ width: size, height: size }}
+      alt={names[platform.toLowerCase()] ?? platform}
+    />
+  );
 }
