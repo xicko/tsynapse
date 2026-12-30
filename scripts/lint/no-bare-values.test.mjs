@@ -122,7 +122,7 @@ check('shadow', {
   wrong: [
     [
       '<View boxShadow="0 1px 2px rgba(0, 0, 0, 0.1)" />',
-      'Use a shadow with a name: shadow.hint, shadow.menu, shadow.dialog.',
+      'Use a shadow with a name: shadow.raised, shadow.hint, shadow.menu, shadow.dialog.',
     ],
   ],
 });
