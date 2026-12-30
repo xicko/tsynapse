@@ -17,6 +17,7 @@ import { useHasSidebar } from './layout-store';
 
 const besideTheTitle = scale.size[12];
 const leavesWithin = 2 * motion.standard;
+
 function ShowWhatToDo() {
   const text = useConnectionText();
   const isNews = useNews('connection', 'away');
@@ -45,6 +46,16 @@ function ShowWhatToDo() {
         onPress={() => void openSheet('connection-sheet')}
       />
     </Spoken>
+  );
+}
+
+export function ConnectionNotice() {
+  const missing = useHubMissing();
+  return (
+    <View shrink={1} maxW="100%">
+      <ConnectionLine />
+      {missing ? <ShowWhatToDo /> : null}
+    </View>
   );
 }
 

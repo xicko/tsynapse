@@ -9,9 +9,8 @@ import { useWindowDimensions } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
-import { ConnectionLine } from '@/events/connection-line';
 import { useHubMissing } from '@/events/connection-watch';
-import { titleWithConnection } from '@/navigation/connection-title';
+import { ConnectionNotice, titleWithConnection } from '@/navigation/connection-title';
 import { TellSideName, useIsInSide } from '@/navigation/details/side';
 import { PaneWidth, useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { lettersInHeader } from '@/theme/app-theme';
@@ -53,24 +52,32 @@ type TitleProps = {
 function Title({ title, label, state, place, progress, open, buttons, onToggle }: TitleProps) {
   const { width } = useWindowDimensions();
   const isMissing = useHubMissing();
+  const name = (
+    <Text
+      {...lettersInHeader}
+      text="left"
+      fontSize="$4"
+      fontWeight="600"
+      color="$color"
+      numberOfLines={1}
+    >
+      {title}
+    </Text>
+  );
   return (
-    <View width={width - (buttons + 1) * forOneButton - scale.space[4]}>
-      <FoldHead dense open={open} name={label} onToggle={onToggle}>
-        <Text
-          {...lettersInHeader}
-          text="left"
-          fontSize="$4"
-          fontWeight="600"
-          color="$color"
-          numberOfLines={1}
-        >
-          {title}
-        </Text>
-        {isMissing ? (
-          <XStack>
-            <ConnectionLine />
-          </XStack>
-        ) : (
+    <View
+      role="heading"
+      aria-level={1}
+      width={width - (buttons + 1) * forOneButton - scale.space[4]}
+    >
+      {isMissing ? (
+        <View items="flex-start">
+          {name}
+          <ConnectionNotice />
+        </View>
+      ) : (
+        <FoldHead dense open={open} name={label} onToggle={onToggle}>
+          {name}
           <XStack
             items="center"
             columnGap="$2"
@@ -92,8 +99,8 @@ function Title({ title, label, state, place, progress, open, buttons, onToggle }
               {progress ?? place}
             </Text>
           </XStack>
-        )}
-      </FoldHead>
+        </FoldHead>
+      )}
     </View>
   );
 }

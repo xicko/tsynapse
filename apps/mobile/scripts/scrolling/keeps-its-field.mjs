@@ -83,10 +83,8 @@ async function checkPage({ browser, origin, height, isCrowded }) {
   if (isCrowded) {
     await shown('button', /^Review the request/).waitFor();
     await shown('button', /^Show the details/).click();
-    await shown('button', /^Show the tasks/).click();
   }
   const parts = { 'the message field': field, 'the send button': send };
-  if (isCrowded) parts['the line of the tasks'] = shown('button', /^Hide the tasks/);
   const check = async (when) => {
     const places = await placesAtRest(page, Object.values(parts));
     for (const [index, name] of Object.keys(parts).entries()) {

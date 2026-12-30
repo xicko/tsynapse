@@ -7,8 +7,7 @@ import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
-import { ConnectionLine } from '@/events/connection-line';
-import { useHubMissing } from '@/events/connection-watch';
+import { ConnectionNotice } from '@/navigation/connection-title';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -64,13 +63,7 @@ function PartsButton<Name extends string>({
       }
     >
       <XStack items="center" gap="$1.5" minW={0}>
-        <Text
-          role="heading"
-          shrink={1}
-          fontSize={isNarrow ? '$6' : '$3'}
-          fontWeight="600"
-          numberOfLines={1}
-        >
+        <Text shrink={1} fontSize={isNarrow ? '$6' : '$3'} fontWeight="600" numberOfLines={1}>
           {label}
         </Text>
         <ChevronDown size="$icon.small" color="$textFaint" />
@@ -115,7 +108,6 @@ function FindButtons({
 
 export function ListHead<Name extends string>({ finding, ...parts }: ListHeadProps<Name>) {
   const { top } = useSafeAreaInsets();
-  const isMissing = useHubMissing();
   const isNarrow = !useHasSidebar();
   const typed = finding?.typed ?? '';
   const [isOpened, setIsOpened] = useState(false);
@@ -133,13 +125,15 @@ export function ListHead<Name extends string>({ finding, ...parts }: ListHeadPro
         gap="$1"
         px="$2"
       >
-        <View shrink={1} minW={0}>
+        <View role="heading" aria-level={1} shrink={1} minW={0}>
           <PartsButton {...parts} />
         </View>
-        {isMissing && isNarrow ? <ConnectionLine /> : null}
         {finding ? (
           <FindButtons finding={finding} isSearching={isSearching} onSearch={toggleSearch} />
         ) : null}
+      </XStack>
+      <XStack px="$4">
+        <ConnectionNotice />
       </XStack>
       <Reveal open={isSearching}>
         {isSearching ? (
