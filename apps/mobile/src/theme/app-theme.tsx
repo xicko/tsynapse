@@ -6,6 +6,7 @@ import {
   type ThemeName,
 } from '@tsynapse/ui';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, type ReactNode } from 'react';
@@ -45,6 +46,7 @@ export function AppTheme({ children }: { readonly children: ReactNode }) {
   const theme = useThemeStore((state) => state.theme);
   const navigation = navigationTheme(theme, useThemeColors());
   const { background } = navigation.colors;
+  const marks = theme === 'dark' ? 'light' : 'dark';
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(background);
@@ -55,7 +57,8 @@ export function AppTheme({ children }: { readonly children: ReactNode }) {
   return (
     <TamaguiProvider config={tamaguiConfig} defaultTheme={theme}>
       <ThemeProvider value={navigation}>
-        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+        <StatusBar style={marks} />
+        <NavigationBar style={marks} />
         <DirectionProvider dir={I18nManager.isRTL ? 'rtl' : 'ltr'}>{children}</DirectionProvider>
       </ThemeProvider>
     </TamaguiProvider>
