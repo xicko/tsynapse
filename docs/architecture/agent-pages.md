@@ -17,7 +17,7 @@ How the app shows a session and accepts messages. The server side is described i
 
 **Speech** is converted to text on the phone, only in English, and on Android from version 13 on. The recording is written to a file, and the text is created from that file. The live words during the recording come from a second session of the same recognizer and are only a preview. Two sessions of the recognizer must never overlap. The recording and the text never leave the phone.
 
-**An answer is read aloud** by a voice of the device, one answer at a time (`features/agents/aloud`). The language is found from the text on the device, without code and without the English words between those of another script. It ends when the page or the app is left, the app locks, somebody speaks to an agent, or another app takes the sound, as a call does. The screen stays on meanwhile. Nothing runs when nothing is read.
+**An answer is read aloud** by a voice of the device, one answer at a time (`features/agents/aloud`). The language is found from the text on the device, without code and without the English words between those of another script. It ends when the page is left, the app locks, somebody speaks to an agent, or another app takes the sound, as a call does. On a phone it also ends when the app is left. In a browser and in the desktop app it goes on behind other windows. The screen stays on meanwhile. Nothing runs when nothing is read.
 
 **Markdown** is parsed by our own parser, which can render text that is still being written. It delays what it cannot decide yet, such as the header of a table.
 
