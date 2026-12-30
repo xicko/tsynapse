@@ -297,5 +297,6 @@ test('the phone is told which part of the agents is open, because only their lis
   ] as const) {
     await openPart(part);
     await waitFor(() => expect(phone.pageOnScreen).toBe(page));
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
   }
 });

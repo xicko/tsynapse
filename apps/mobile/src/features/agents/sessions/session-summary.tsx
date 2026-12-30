@@ -172,7 +172,8 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
         state={
           <SessionState inHeader plain quiet session={session} standstill={standstill} now={now} />
         }
-        place={[place, tasks].filter(Boolean).join(' · ')}
+        place={place}
+        progress={tasks}
         screen={<ScreenButton nodeId={session.nodeId} />}
         open={open}
         onToggle={toggleInHeader}

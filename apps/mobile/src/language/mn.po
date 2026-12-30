@@ -1362,6 +1362,10 @@ msgstr "{label}, эхлэх"
 msgid "{label}, from: {value}"
 msgstr "{label}, эхлэх: {value}"
 
+#: apps/mobile/src/features/agents/overview/list-head.tsx
+msgid "{label}, other parts of agents"
+msgstr "{label}, агентын бусад хэсэг"
+
 #: packages/ui/src/dates/parts/choose-span.tsx
 msgid "{label}, to"
 msgstr "{label}, дуусах"
@@ -2216,7 +2220,7 @@ msgstr "{there, plural, one {# нь аль хэдийн байсан.} other {# 
 msgid "{throughHub, plural, one {{name} takes # of them from the hub.} other {{name} takes # of them from the hub.}}"
 msgstr "{throughHub, plural, one {{name} тэдгээрийн #-ийг хабаас авна.} other {{name} тэдгээрийн #-ийг хабаас авна.}}"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 msgid "{time} left"
 msgstr "{time} үлдсэн"
 
@@ -2879,7 +2883,6 @@ msgstr "Аппын тухай"
 msgid "About {label}"
 msgstr "{label}: тайлбар"
 
-#: apps/mobile/src/features/agents/projects/project-card.tsx
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
 msgid "About the project"
 msgstr "Төслийн тухай"
@@ -3831,7 +3834,7 @@ msgctxt "what an agent answered"
 msgid "Answer"
 msgstr "Хариу"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 msgid "Answer {questions}, {place}"
 msgstr "Хариулах: {questions}, {place}"
 
@@ -5430,6 +5433,7 @@ msgstr "Портыг хаах"
 msgid "Close the question"
 msgstr "Асуултыг хаах"
 
+#: apps/mobile/src/features/agents/overview/list-head.tsx
 #: apps/mobile/src/features/explorer/folder-head.tsx
 msgid "Close the search"
 msgstr "Хайлтыг хаах"
@@ -8208,7 +8212,7 @@ msgstr "Файлууд: {going}."
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
-#: apps/mobile/src/features/agents/search/search-bar.tsx
+#: apps/mobile/src/features/agents/overview/list-head.tsx
 #: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
@@ -11872,7 +11876,7 @@ msgstr "Нэр, хэмжээ нь ижил. Агуулгыг харьцуулж 
 msgid "name of the computer"
 msgstr "компьютерийн нэр"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 #: apps/mobile/src/features/agents/load/computer-load.tsx
 msgid "names of agents"
 msgstr "агентын нэрс"
@@ -11982,7 +11986,6 @@ msgstr "шинэ"
 #: apps/mobile/src/features/agents/changes/file-fold.tsx
 #: apps/mobile/src/features/agents/changes/range-bar.tsx
 #: apps/mobile/src/features/agents/projects/project-session-row.tsx
-#: apps/mobile/src/features/agents/slim-row.tsx
 msgid "New"
 msgstr "Шинэ"
 
@@ -14610,7 +14613,7 @@ msgstr "Гарчиг, мессежийн хэсэг"
 msgid "Parts of {displayName}"
 msgstr "{displayName}: хэсгүүд"
 
-#: apps/mobile/src/features/agents/overview/agents-screen.tsx
+#: apps/mobile/src/features/agents/overview/list-head.tsx
 msgid "Parts of agents"
 msgstr "Агентын хэсгүүд"
 
@@ -15306,7 +15309,7 @@ msgstr "{ago} уншсан"
 msgid "Read {file}"
 msgstr "{file} уншсан"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 msgid "Read {plan}, {place}"
 msgstr "Унших: {plan}, {place}"
 
@@ -15578,7 +15581,7 @@ msgstr "{shown}-г хасах"
 msgid "Remove everything"
 msgstr "Бүгдийг устгах"
 
-#: apps/mobile/src/features/agents/search/search-bar.tsx
+#: apps/mobile/src/features/agents/search/chosen-filters.tsx
 #: apps/mobile/src/features/notifications/active-filters.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Remove filter {label}"
@@ -15829,7 +15832,7 @@ msgstr "{name}-ийн хяналт"
 msgid "Review the changes"
 msgstr "Өөрчлөлтийг хянах"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 msgid "Review the request for {title}, {place}"
 msgstr "Хүсэлтийг хянах: {title}, {place}"
 
@@ -16252,7 +16255,7 @@ msgstr "Хайх"
 msgid "Search “{words}” on all computers"
 msgstr "Бүх компьютерээс хайх: “{words}”"
 
-#: apps/mobile/src/features/agents/search/search-bar.tsx
+#: apps/mobile/src/features/agents/overview/list-head.tsx
 msgid "Search agents"
 msgstr "Агент хайх"
 
@@ -16820,6 +16823,7 @@ msgstr "тохиргоо"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
+#: apps/mobile/src/features/agents/overview/list-head.tsx
 #: apps/mobile/src/features/devices/device-details.tsx
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
@@ -20662,7 +20666,7 @@ msgstr "Хуулсан текст илгээх хавтан"
 msgid "Time"
 msgstr "Цаг"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 #: apps/mobile/src/features/agents/approvals/time-left.tsx
 msgid "Time is up"
 msgstr "Хугацаа дууссан"
@@ -21458,7 +21462,7 @@ msgstr "Устгах"
 msgid "Uninstall {name}?"
 msgstr "{name}-г устгах уу?"
 
-#: apps/mobile/src/features/agents/approvals/approval-card.tsx
+#: apps/mobile/src/features/agents/approvals/asked-words.ts
 #: apps/mobile/src/features/agents/load/computer-load.tsx
 msgid "Unknown agent"
 msgstr "Үл мэдэгдэх агент"

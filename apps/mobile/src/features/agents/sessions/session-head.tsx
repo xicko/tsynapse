@@ -23,6 +23,7 @@ import { ProjectButton } from '../projects/project-line';
 
 const placeGivesWay = 100;
 const roomyFrom = 600;
+const lineOfState = scale.lineHeight[2];
 const namesFrom = 800;
 const forOneButton = scale.size.true + scale.space[2];
 
@@ -43,12 +44,13 @@ type TitleProps = {
   readonly label: string;
   readonly state: ReactNode;
   readonly place: string;
+  readonly progress: string | undefined;
   readonly open: boolean;
   readonly buttons: number;
   readonly onToggle: () => void;
 };
 
-function Title({ title, label, state, place, open, buttons, onToggle }: TitleProps) {
+function Title({ title, label, state, place, progress, open, buttons, onToggle }: TitleProps) {
   const { width } = useWindowDimensions();
   const isMissing = useHubMissing();
   return (
@@ -69,18 +71,25 @@ function Title({ title, label, state, place, open, buttons, onToggle }: TitlePro
             <ConnectionLine />
           </XStack>
         ) : (
-          <XStack items="center" gap="$2">
-            {state}
+          <XStack
+            items="center"
+            columnGap="$2"
+            flexWrap="wrap"
+            height={lineOfState}
+            overflow="hidden"
+          >
+            <View shrink={0} maxW="100%">
+              {state}
+            </View>
             <Text
               {...lettersInHeader}
-              shrink={placeGivesWay}
-              minW={0}
+              maxW="100%"
               text="left"
               fontSize="$2"
               color="$textMuted"
               numberOfLines={1}
             >
-              {place}
+              {progress ?? place}
             </Text>
           </XStack>
         )}
@@ -114,7 +123,16 @@ type SessionHeadProps = Omit<TitleProps, 'buttons' | 'title'> & {
   readonly screen: ReactNode;
 };
 
-function HeadRow({ session, screen, label, state, place, open, onToggle }: SessionHeadProps) {
+function HeadRow({
+  session,
+  screen,
+  label,
+  state,
+  place,
+  progress,
+  open,
+  onToggle,
+}: SessionHeadProps) {
   const isRoomy = useIsHeadRoomy();
   const isDense = useHasSidebar();
   const isWide = useContentSize().width >= namesFrom;
@@ -150,7 +168,7 @@ function HeadRow({ session, screen, label, state, place, open, onToggle }: Sessi
                   color="$textMuted"
                   numberOfLines={1}
                 >
-                  {place}
+                  {[place, progress].filter(Boolean).join(' · ')}
                 </Text>
               ) : null}
             </XStack>
