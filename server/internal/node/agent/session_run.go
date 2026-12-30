@@ -22,6 +22,7 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 		startsAnew:  request.Recap != "",
 		withoutAuto: s.withoutAuto,
 		suggests:    s.suggests,
+		titles:      request.Titles,
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
 		asks:        request.Asks || request.Plans,

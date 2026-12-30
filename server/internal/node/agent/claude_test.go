@@ -207,6 +207,10 @@ func (n *notedReport) goal(now nodelink.AgentGoal) {
 }
 func (n *notedReport) haltsGoal(string) bool { return false }
 func (n *notedReport) tells(detail string)   { n.noted = append(n.noted, "tells "+detail) }
+func (n *notedReport) titled(text string) {
+	n.noted = append(n.noted, "titled "+text)
+}
+
 func (n *notedReport) suggested(text string) {
 	n.noted = append(n.noted, "suggested "+text)
 }

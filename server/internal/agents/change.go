@@ -110,7 +110,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || !bytes.Equal(c.session.Goal, before.Goal) || c.session.QueueHeld != before.QueueHeld ||
-		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || !sameMoment(c.session.WithoutChecksSince, before.WithoutChecksSince) ||
+		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || c.session.SuggestedTitle != before.SuggestedTitle || !sameMoment(c.session.WithoutChecksSince, before.WithoutChecksSince) ||
 		!bytes.Equal(c.session.Loops, before.Loops) || !slices.Equal(c.session.Rewound, before.Rewound) ||
 		c.session.IsOverloaded != before.IsOverloaded || c.session.SwitchedFrom != before.SwitchedFrom
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
@@ -161,6 +161,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		HelpersRevision:   c.session.HelpersRevision,
 		Directory:         c.session.Directory,
 		SuggestedMessage:  c.session.SuggestedMessage,
+		SuggestedTitle:    c.session.SuggestedTitle,
 		Loops:             c.session.Loops,
 		StoppedLoops:      c.session.StoppedLoops,
 		Rewound:           c.session.Rewound,

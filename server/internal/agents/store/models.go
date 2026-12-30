@@ -362,6 +362,7 @@ type AgentSession struct {
 	IsOverloaded       bool
 	OverloadedModel    string
 	SwitchedFrom       string
+	SuggestedTitle     string
 }
 
 type AgentTemplate struct {

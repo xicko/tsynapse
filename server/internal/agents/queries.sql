@@ -140,6 +140,7 @@ SET state = $2,
     is_overloaded = $45,
     overloaded_model = $46,
     switched_from = $47,
+    suggested_title = $48,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1

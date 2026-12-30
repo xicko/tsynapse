@@ -452,6 +452,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Question:       row.IsQuestion,
 
 		SuggestedMessage: row.SuggestedMessage,
+		SuggestedTitle:   row.SuggestedTitle,
 		WithoutChecks:    withoutChecksOf(row),
 		Rewound:          rewoundParts(row),
 		Overload:         overloadOf(row),

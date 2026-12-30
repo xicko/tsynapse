@@ -81,6 +81,7 @@ type claudeOrder struct {
 	Model    string `json:"model"`
 	Paused   *bool  `json:"paused"`
 	Target   string `json:"target_message_uuid"`
+	About    string `json:"description"`
 	Server   string `json:"serverName"`
 	Back     string `json:"callbackUrl"`
 	Settings struct {
@@ -162,6 +163,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		answer = claudeContext(c.dials.spent)
 	case order.Subtype == "get_settings" && !c.dials.stiff:
 		answer = c.dials.applied()
+	case order.Subtype == "generate_session_title" && !c.dials.stiff:
+		answer = map[string]any{"title": titleIn(order.About)}
 	case c.dials.stiff:
 		refusal = "Unsupported control request subtype: " + order.Subtype
 	case order.Subtype == "set_model":
@@ -190,6 +193,15 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		response = map[string]any{"subtype": "error", "request_id": id, "error": refusal}
 	}
 	c.emit(map[string]any{"type": "control_response", "response": response})
+}
+
+func titleIn(prompt string) any {
+	for line := range strings.Lines(prompt) {
+		if title, isTitle := strings.CutPrefix(strings.TrimSpace(line), "title "); isTitle {
+			return title
+		}
+	}
+	return nil
 }
 
 func claudeContext(spent int64) map[string]any {

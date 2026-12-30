@@ -332,6 +332,7 @@ type AgentStart struct {
 	WaitsUntil *time.Time `json:"waitsUntil,omitempty"`
 
 	Suggests bool   `json:"suggests,omitempty"`
+	Titles   bool   `json:"titles,omitempty"`
 	Asks     bool   `json:"asks,omitempty"`
 	Plans    bool   `json:"plans,omitempty"`
 	DeviceID string `json:"deviceId,omitempty"`

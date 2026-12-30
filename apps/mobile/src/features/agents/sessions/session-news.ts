@@ -40,7 +40,8 @@ const countsAnew: Differs = (session, copy) =>
   isPinned(session) !== isPinned(copy) ||
   session.projectId !== copy.projectId ||
   session.role !== copy.role ||
-  session.title !== copy.title;
+  session.title !== copy.title ||
+  session.suggestedTitle !== copy.suggestedTitle;
 
 const usedMore: Differs = ({ tokens }, copy) =>
   tokens?.output !== copy.tokens?.output || tokens?.input !== copy.tokens?.input;

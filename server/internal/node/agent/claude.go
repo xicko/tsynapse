@@ -134,6 +134,7 @@ type claudeConversation struct {
 	helpers *claudeHelpers
 	goals   *claudeGoals
 
+	title   claudeNaming
 	running claudeRunning
 	acting  claudeActing
 
@@ -171,6 +172,7 @@ func (c *claudeConversation) send(said prompt) error {
 	if err != nil {
 		return err
 	}
+	c.titleFrom(said.text)
 	id := cmp.Or(said.id, uuid.NewString())
 	c.unanswered[id] = true
 	c.sawResult, c.sawIdleness = false, false
@@ -276,6 +278,7 @@ func (c *claudeConversation) receive(line []byte) {
 		case "init":
 			c.begins(line)
 			c.tellsMode(line, true)
+			c.askTitle()
 		case "api_retry":
 			c.retries(line)
 			return

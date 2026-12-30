@@ -46,6 +46,7 @@ type AgentEvent struct {
 	Unknown *AgentUnknown `json:"unknown,omitempty"`
 
 	SuggestedMessage string `json:"suggestedMessage,omitempty"`
+	SuggestedTitle   string `json:"suggestedTitle,omitempty"`
 
 	ChecksAgain bool `json:"checksAgain,omitempty"`
 }

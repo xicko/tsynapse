@@ -106,6 +106,8 @@ type AgentSession struct {
 
 	SuggestedMessage string `json:"suggestedMessage,omitempty" doc:"What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions"`
 
+	SuggestedTitle string `json:"suggestedTitle,omitempty" doc:"What the agent calls this session, a few words about the conversation. An app shows it while nobody gave a title. No message, widget or branch carries it. Missing until the agent named the session"`
+
 	WithoutChecks *AgentWithoutChecks `json:"withoutChecks,omitempty" doc:"Set while the agent runs every command and changes every file without asking, because the owner allowed it with a fingerprint. Gone with the program of the agent, at a usage limit and with another approval policy"`
 
 	Rewound []AgentRewoundPart `json:"rewound,omitempty" nullable:"false" doc:"The parts that the agent forgot because the owner went back to an earlier message, the oldest first. They can be read, but nothing goes on from them"`

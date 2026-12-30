@@ -73,6 +73,7 @@ type run struct {
 
 	withoutAuto string
 	suggests    bool
+	titles      bool
 	planning    *atomic.Bool
 	attachments string
 	skills      givenSkills
@@ -124,6 +125,7 @@ type reporter interface {
 	room(used, size int64)
 	tells(detail string)
 	suggested(text string)
+	titled(text string)
 	runs(model, effort string)
 	acts(policy, because string)
 	stoppedBy(agent, reason string)

@@ -7376,6 +7376,8 @@ export interface components {
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       /** @description What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions */
       readonly suggestedMessage?: string;
+      /** @description What the agent calls this session, a few words about the conversation. An app shows it while nobody gave a title. No message, widget or branch carries it. Missing until the agent named the session */
+      readonly suggestedTitle?: string;
       /** @description The model that the session had before the owner let it continue with another one, because that model was overloaded. Gone when the model is changed again */
       readonly switchedFrom?: string;
       /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */

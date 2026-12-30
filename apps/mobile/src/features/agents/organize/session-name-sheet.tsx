@@ -10,7 +10,7 @@ import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import { useSession } from '../sessions/session-queries';
-import { firstWords, isUnnamed, sessionName, usualName } from '../session-name';
+import { isUnnamed, nameFromWork, sessionName, usualName } from '../session-name';
 
 import { useOrganizeSession } from './organize-queries';
 
@@ -28,7 +28,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
   const [name, setName] = useState(isUnnamed(session) ? '' : session.title);
   const { mutateAsync } = useOrganizeSession(session);
   const form = useSheetForm({ sheetId, fields: ['title'], failed: t`The name was not saved` });
-  const suggestion = firstWords(session.prompt);
+  const suggestion = nameFromWork(session);
 
   const save = (title: string) =>
     void form.save(async () => {

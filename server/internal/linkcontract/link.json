@@ -1498,6 +1498,9 @@
           "suggestedMessage": {
             "type": "string"
           },
+          "suggestedTitle": {
+            "type": "string"
+          },
           "tasks": {
             "$ref": "#/components/schemas/AgentTasks"
           },
@@ -4564,6 +4567,9 @@
             ]
           },
           "suggests": {
+            "type": "boolean"
+          },
+          "titles": {
             "type": "boolean"
           },
           "waitsUntil": {

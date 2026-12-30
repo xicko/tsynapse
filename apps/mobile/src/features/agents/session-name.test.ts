@@ -12,6 +12,12 @@ test('a conversation that nobody named is called by what was asked first', () =>
   expect(sessionName({ ...session, prompt: ' \n ' })).toBe('claude in shop');
 });
 
+test('the name that the agent found comes before the first words', () => {
+  const named = { ...session, suggestedTitle: 'Repair of the checkout' };
+  expect(sessionName(named)).toBe('Repair of the checkout');
+  expect(sessionName({ ...named, title: 'Checkout' })).toBe('Checkout');
+});
+
 test('a name that somebody gave stays, and so does the one of an agent that nobody asked', () => {
   expect(sessionName({ ...session, title: 'Checkout' })).toBe('Checkout');
   expect(sessionName({ ...session, begunBy: 'manager' })).toBe('claude in shop');

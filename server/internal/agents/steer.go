@@ -227,6 +227,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Pictures:       true,
 		Leaves:         true,
 		Suggests:       given.suggests,
+		Titles:         wantsTitle(session, given.role),
 		Rewound:        hasForgotten,
 		StoppedLoops:   loopsWhere(session, stoppedLoop.isExpected),
 	}
