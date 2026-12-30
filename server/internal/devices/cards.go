@@ -90,7 +90,10 @@ func (s *Service) keepCards(ctx context.Context, deviceID string, found []store.
 			return fmt.Errorf("read the stored network cards: %w", err)
 		}
 		changed = !slices.EqualFunc(before, after, sameCard)
-		return nil
+		if knowsItself {
+			return nil
+		}
+		return s.takeOver(ctx, queries, deviceID, found)
 	})
 	if err != nil {
 		return fmt.Errorf("keep network cards: %w", err)

@@ -11,6 +11,7 @@ What would hand a computer to somebody else, or end what runs on it, when somebo
 | An action that must never come from an agent needs a signature from the hardware of the phone, and the computer checks it, not the hub | To the hub every program on a phone is its owner, also a shell over ADB. ECDSA on P-256, because the Keystore of Android has no Ed25519 with a fingerprint on every phone |
 | A node links only to a device on its tailnet or to its own computer, also over https | Laptops roam. On another network the name of the hub can lead to a stranger, who could then use the shell, agents and ADB |
 | A computer is removed from the list by a person, and the hub keeps its row | A node that is deleted automatically would lose what it was allowed after one day away. Without the row, a device could forget that it ran a node and then allow other computers |
+| A computer that was installed anew gets its name, addresses and alerts back when it reports every network card of exactly one earlier computer that is offline, with the same system and owner. It has to be allowed again, for agents too | The id is new, but the card is the same. A card of a dock moves between computers, so one of several is no proof, and a report of a node is no reason to trust it |
 | A node as a service reads a settings file that only its user can open, and nothing from the environment | Everybody can read a unit file, and a variable left in some profile could switch a capability on |
 | Installing a node for another hub takes everything but `battery` away until it is named again. The code lists what stays, not what goes | The owner allowed it for one hub. In a list of what goes, `power` was forgotten |
 | The desktop app asks for the hub only on the owner's own and tagged devices, and connects only after a press | Devices that others share have a hub that is not the owner's |
@@ -19,6 +20,7 @@ What would hand a computer to somebody else, or end what runs on it, when somebo
 
 | Decision | Why |
 | --- | --- |
+| `tsyn install` turns lingering on before it talks to systemd | It creates the services of a user who has no login of its own, for example over `su`. Without it the installation ended there |
 | Nodes are systemd user units with lingering, launchd agents and scheduled tasks. They run as the user | They need no password and no root. A Windows service would run as another account, without the files and the shell of the user |
 | On Linux systemd stops only the node and leaves the rest to it (`KillMode=process`) | `tmux` that was started in a terminal belongs to the control group of the node, and each update ended it with everything inside |
 | A capability that works goes off only after it failed twice, and agents never while one runs | The node ends the agents when `agent` goes off. An update that replaces `claude` for a second must not cost a session |
@@ -46,7 +48,7 @@ What would hand a computer to somebody else, or end what runs on it, when somebo
 | The list has names in a separate form, not the text of a Brewfile or of `winget export` | A Brewfile is Ruby code, and both can hold an address with a login |
 | Projects are cloned by the node with Git, and not by a command in a terminal | One approval counts for a list of projects, each one has its own result, and Git without questions cannot wait for a password that nobody types |
 | MCP servers, `CLAUDE.md` and logins are not taken over from another computer | They can hold a key, and a program cannot tell in which line |
-| A folder for agents that `tsyn install` was told is made only in the home folder | A folder elsewhere can be on a disk that is not there at the moment |
+| A folder for agents or files that `tsyn install` was told is made only in the home folder | A folder elsewhere can be on a disk that is not there at the moment |
 | Homebrew is read from its receipts, not with `brew bundle dump` or `brew list` | `brew` fetches lists from the internet, also with `HOMEBREW_NO_AUTO_UPDATE`, and on a Mac without the developer tools it can open their installer |
 | A program from another tap gets `trusted: true` in the Brewfile | Homebrew refuses it otherwise since 6.0 |
 | apt installs a list one program at a time | `apt-get install` with many names installs nothing when one of them is unknown (tried in Debian) |

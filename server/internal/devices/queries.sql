@@ -323,6 +323,42 @@ SET source = excluded.source,
     END),
     last_seen_at = excluded.last_seen_at;
 
+-- name: ListEarlierInstallations :many
+SELECT earlier.id
+FROM devices AS present
+JOIN devices AS earlier
+    ON earlier.id <> present.id
+    AND earlier.os = present.os
+    AND earlier.owner_login = present.owner_login
+    AND earlier.tags = present.tags
+    AND earlier.first_synced_at <= present.first_synced_at
+    AND NOT earlier.online
+JOIN device_cards ON device_cards.device_id = earlier.id AND device_cards.source = 'computer'
+WHERE present.id = @device_id
+GROUP BY earlier.id
+HAVING bool_and(device_cards.mac_address = ANY(@mac_addresses::macaddr[]))
+LIMIT 2;
+
+-- name: TakeOverConfig :execrows
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, always_on)
+SELECT @device_id, before.battery_sync_enabled, before.alerts_enabled, before.mac_address, before.adb_port, before.name, before.always_on
+FROM device_configs AS before
+WHERE before.device_id = @earlier_id
+ON CONFLICT (device_id) DO UPDATE
+SET battery_sync_enabled = excluded.battery_sync_enabled,
+    alerts_enabled = excluded.alerts_enabled,
+    mac_address = excluded.mac_address,
+    adb_port = excluded.adb_port,
+    name = excluded.name,
+    always_on = excluded.always_on,
+    updated_at = now()
+WHERE device_configs.battery_sync_enabled
+    AND device_configs.alerts_enabled
+    AND device_configs.mac_address IS NULL
+    AND device_configs.adb_port IS NULL
+    AND device_configs.name IS NULL
+    AND device_configs.always_on IS NULL;
+
 -- name: ForgetCards :exec
 DELETE FROM device_cards
 WHERE device_cards.device_id = @device_id
