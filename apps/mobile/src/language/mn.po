@@ -4033,8 +4033,13 @@ msgstr "Дээш сум"
 
 #: apps/mobile/src/features/agents/artifacts/chat-and-artifacts.tsx
 #: apps/mobile/src/features/agents/overview/agents-screen.tsx
+#: apps/mobile/src/features/agents/sessions/session-head.tsx
 msgid "Artifacts"
 msgstr "Бүтээлүүд"
+
+#: apps/mobile/src/features/agents/sessions/session-head.tsx
+msgid "Artifacts, {toReview} to look at"
+msgstr "Бүтээлүүд, үзэх {toReview}"
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-words.ts
 msgid "As in the settings"
@@ -4443,6 +4448,10 @@ msgstr "Өөрийнх нь төсөл рүү буцаах"
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
 msgid "Back to the agent"
 msgstr "Агент руу буцах"
+
+#: apps/mobile/src/features/agents/sessions/session-head.tsx
+msgid "Back to the conversation"
+msgstr "Яриа руу буцах"
 
 #: apps/mobile/src/features/files/page/file-page.tsx
 msgid "Back to the file"
@@ -9929,10 +9938,6 @@ msgstr "Төслийн repository хаана байгааг Git-ээс мэдд�
 #: apps/mobile/src/features/services/screenshots/screenshot-texts.ts
 msgid "It says: {detail}."
 msgstr "Дараах мэдээлэл гарлаа: {detail}."
-
-#: apps/mobile/src/features/test-phones/phone-in-use.tsx
-msgid "It sees the screen and can press everything"
-msgstr "Дэлгэцийг харж, бүгдийг дарж чадна"
 
 #: apps/mobile/src/features/page-view/noisy-page.tsx
 msgid "It sent messages to the app without a pause. A page may offer a text now and then."
@@ -17039,6 +17044,7 @@ msgid "Show them here"
 msgstr "Энд харуулах"
 
 #: apps/mobile/src/features/agents/beside/beside-buttons.tsx
+#: apps/mobile/src/features/agents/sessions/session-head.tsx
 msgid "Show what changed"
 msgstr "Юу өөрчлөгдсөнийг харуулах"
 

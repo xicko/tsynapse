@@ -100,7 +100,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
             <ChatAndArtifacts
               session={session}
               chat={(isShown) => (
-                <RoomToRead hasRequest={approval !== undefined}>
+                <RoomToRead>
                   <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
                     <View flex={1} minH={0} overflow="hidden">
                       <SessionSummary

@@ -103,7 +103,8 @@ test('a terminal opens on the computer of the card', async () => {
 
 test('the page of a session opens the screen of its own computer', async () => {
   await openAnswer('Done.');
-  fireEvent.press(await screen.findByRole('button', { name: 'Open the screen of Mac' }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Show the details/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /^(Open|Show) (the |its )?screen/ }));
   await waitFor(() => expect(openUrl).toHaveBeenCalledWith('vnc://192.0.2.10'));
 });
 

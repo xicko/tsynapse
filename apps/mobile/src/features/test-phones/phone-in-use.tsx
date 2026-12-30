@@ -90,10 +90,7 @@ export function AgentOnPhone({ device }: { readonly device: Device }) {
 function RealPhone({ phone }: { readonly phone: TestPhone }) {
   const name = useDevices().data?.find(({ id }) => id === phone.deviceId)?.displayName;
   return (
-    <ActionLine
-      title={name ? t`Uses ${name}` : t`Uses a phone`}
-      detail={t`It sees the screen and can press everything`}
-    >
+    <ActionLine title={name ? t`Uses ${name}` : t`Uses a phone`}>
       <Button
         look="outline"
         height="$true"
@@ -142,7 +139,13 @@ export function PhoneOfSession({ session }: { readonly session: AgentSession }) 
   return (
     <Reveal open={phone !== undefined || simulated !== undefined} appears follows inGap="$2">
       {phone || simulated ? (
-        <View p="$3" rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor">
+        <View
+          py="$1.5"
+          px="$3"
+          rounded="$4"
+          borderWidth="$line.hairline"
+          borderColor="$borderColor"
+        >
           {phone ? <RealPhone phone={phone} /> : null}
           {simulated && !phone ? <SimulatedPhone use={simulated} /> : null}
         </View>

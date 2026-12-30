@@ -3,6 +3,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
+import { lettersInHeader } from '@/theme/app-theme';
 import { comingTime } from '@/time/format-time';
 
 import { nextRound } from './loops/loop-words';
@@ -33,6 +34,7 @@ type SessionStateProps = {
   readonly session: AgentSession;
   readonly standstill: string | undefined;
   readonly now: number;
+  readonly inHeader?: boolean;
 };
 
 function limitLabel(resetsAt: string | undefined, now: number): string {
@@ -49,7 +51,7 @@ function idleState({ background = 0, role, loops = [] }: AgentSession, now: numb
   return { ...idle, label };
 }
 
-function stateOf({ session, standstill, now }: SessionStateProps) {
+function stateOf({ session, standstill, now }: Omit<SessionStateProps, 'inHeader'>) {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
   if (session.continues === 'restart') return interrupted;
   if (session.continues === 'limit' && session.handOver?.waits) return handedOver;
@@ -61,24 +63,33 @@ function stateOf({ session, standstill, now }: SessionStateProps) {
   return session.unanswered ? unanswered : idleState(session, now);
 }
 
-export function stateLabel(props: SessionStateProps): string {
+export function stateLabel(props: Omit<SessionStateProps, 'inHeader'>): string {
   return stateOf(props).label;
 }
 
 type StateLineProps = {
   readonly label: string;
   readonly color: '$infoText' | '$warningText' | '$successText' | '$dangerText' | '$textMuted';
+  readonly inHeader?: boolean;
 };
 
-export function SessionState(props: SessionStateProps) {
-  return <StateLine {...stateOf(props)} />;
+export function SessionState({ inHeader = false, ...props }: SessionStateProps) {
+  return <StateLine {...stateOf(props)} inHeader={inHeader} />;
 }
 
-export function StateLine({ label, color }: StateLineProps) {
+export function StateLine({ label, color, inHeader = false }: StateLineProps) {
   return (
     <XStack items="center" gap="$2" shrink={1} minW={0}>
       <View width="$2" height="$2" rounded="$round" bg={color} />
-      <Text shrink={1} text="left" fontSize="$2" fontWeight="500" color={color} numberOfLines={2}>
+      <Text
+        {...(inHeader ? lettersInHeader : {})}
+        shrink={1}
+        text="left"
+        fontSize="$2"
+        fontWeight="500"
+        color={color}
+        numberOfLines={inHeader ? 1 : 2}
+      >
         {label}
       </Text>
     </XStack>

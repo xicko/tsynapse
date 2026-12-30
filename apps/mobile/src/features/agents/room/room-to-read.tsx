@@ -1,16 +1,20 @@
-import { growthOfLetters, hasLargeLetters, scale, UnseenWhile, useUnseen } from '@tsynapse/ui';
+import { growthOfLetters, scale, UnseenWhile, useUnseen } from '@tsynapse/ui';
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
-import { useIsLow } from '../room-for-field';
+import { useIsLow, usePageHeight } from '../room-for-field';
 
 import { createFoldingHead, type FoldingHead, type Hold, type Part } from './folding-head';
 
 const linesToRead = 5;
+const shareOfPage = 0.45;
 const arrivesWithin = 300;
 
 export const roomAtTheEnd = scale.size[11];
 export const roomToRead = () => linesToRead * scale.lineHeight[4] * growthOfLetters();
+
+const comfortable = (page: number) =>
+  Number.isFinite(page) ? Math.max(roomToRead(), shareOfPage * page) : roomToRead();
 
 const Head = createContext<FoldingHead | undefined>(undefined);
 const IsFolded = createContext(false);
@@ -48,20 +52,17 @@ export function useFoldingPart(name: Part, isThere: boolean) {
   };
 }
 
-type RoomToReadProps = { readonly hasRequest: boolean; readonly children: ReactNode };
-
-export function RoomToRead({ hasRequest, children }: RoomToReadProps) {
+export function RoomToRead({ children }: { readonly children: ReactNode }) {
   const [isFolded, setIsFolded] = useState(false);
-  const [head] = useState(() => createFoldingHead({ least: roomToRead, onChange: setIsFolded }));
+  const [head] = useState(() => createFoldingHead({ onChange: setIsFolded }));
   const [hasArrived, setHasArrived] = useState(false);
   const [isShort, setIsShort] = useState(false);
-  const mayFold = hasRequest || hasLargeLetters();
   const isLow = useIsLow();
+  const least = comfortable(usePageHeight());
   const isArriving = useUnseen() || !hasArrived;
 
   useEffect(() => head.arrives(isArriving), [head, isArriving]);
-  useEffect(() => head.allow(mayFold), [head, mayFold]);
-  useEffect(() => head.page(isLow), [head, isLow]);
+  useEffect(() => head.page(isLow, least), [head, isLow, least]);
   useEffect(() => {
     const timer = setTimeout(() => setHasArrived(true), arrivesWithin);
     return () => {

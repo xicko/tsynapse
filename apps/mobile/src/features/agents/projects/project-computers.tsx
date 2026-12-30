@@ -47,9 +47,10 @@ export function WorkDot({ isAtWork }: { readonly isAtWork: boolean }) {
 type ProjectComputersProps = {
   readonly computers: readonly NamedComputer[];
   readonly most?: number;
+  readonly areNamed?: boolean;
 };
 
-export function ProjectComputers({ computers, most = 4 }: ProjectComputersProps) {
+export function ProjectComputers({ computers, most = 4, areNamed = true }: ProjectComputersProps) {
   const shown = computers.length > most ? computers.slice(0, most - 1) : computers;
   const hidden = computers.length - shown.length;
   return (
@@ -58,15 +59,17 @@ export function ProjectComputers({ computers, most = 4 }: ProjectComputersProps)
         <XStack key={nodeId} items="center" gap="$1.5" maxW="100%">
           <ComputerMark id={nodeId} place="line" isAtWork={isAtWork} moves={isAtWork} />
           <WorkDot isAtWork={isAtWork} />
-          <Text
-            shrink={1}
-            fontSize="$2"
-            fontWeight={isAtWork ? '500' : '400'}
-            color={isAtWork ? '$color' : '$textMuted'}
-            numberOfLines={1}
-          >
-            {name}
-          </Text>
+          {areNamed ? (
+            <Text
+              shrink={1}
+              fontSize="$2"
+              fontWeight={isAtWork ? '500' : '400'}
+              color={isAtWork ? '$color' : '$textMuted'}
+              numberOfLines={1}
+            >
+              {name}
+            </Text>
+          ) : null}
         </XStack>
       ))}
       {hidden > 0 ? (

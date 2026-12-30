@@ -16,6 +16,7 @@ const PageHeight = createContext(Infinity);
 const IsLow = createContext(false);
 const FieldHeight = createContext(Infinity);
 
+export const usePageHeight = () => use(PageHeight);
 export const useRoomForField = () => use(FieldHeight);
 export const useTallestBar = () => Math.max(use(PageHeight) - roomToRead, roomToRead);
 

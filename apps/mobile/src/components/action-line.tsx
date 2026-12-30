@@ -6,7 +6,7 @@ const roomForText = scale.size[12];
 
 type ActionLineProps = {
   readonly title: string;
-  readonly detail: string;
+  readonly detail?: string;
   readonly children: ReactNode;
 };
 
@@ -17,9 +17,11 @@ export function ActionLine({ title, detail, children }: ActionLineProps) {
         <Text fontSize="$2" fontWeight="600" numberOfLines={2}>
           {title}
         </Text>
-        <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
-          {detail}
-        </Text>
+        {detail ? (
+          <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
       </Spoken>
       <XStack flexWrap="wrap" gap="$2" maxW="100%">
         {children}

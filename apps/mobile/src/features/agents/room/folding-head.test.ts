@@ -5,7 +5,7 @@ const usual = { page: 600, parts: 190 };
 
 function busySession() {
   const seen: boolean[] = [];
-  const head = createFoldingHead({ least: () => least, onChange: (next) => seen.push(next) });
+  const head = createFoldingHead({ onChange: (next) => seen.push(next) });
   const layOut = (taken: number) => {
     const free = usual.page - taken - (seen.at(-1) ? 0 : usual.parts);
     head.conversation(Math.max(free, 0));
@@ -14,7 +14,7 @@ function busySession() {
   head.part('project', 45);
   head.part('tasks', 45);
   head.part('sites', 100);
-  head.allow(true);
+  head.page(false, least);
   layOut(200);
   return { head, seen, layOut };
 }
@@ -102,7 +102,7 @@ test.each(['typing', 'finger', 'reading further up', 'details', 'list of tasks']
 test('on a low page open details do not keep the head, but nothing unfolds over them', () => {
   const { head, seen, layOut } = busySession();
   head.hold('details', true);
-  head.page(true);
+  head.page(true, least);
   layOut(300);
   pass(foldsAfter);
   expect(seen).toEqual([true]);
@@ -123,13 +123,10 @@ test('a hold that begins just before the change stops it', () => {
   expect(seen).toEqual([]);
 });
 
-test('stays as it is with usual letters and no request, and with nothing to fold', () => {
+test('stays as it is with nothing to fold', () => {
   const { head, seen, layOut } = busySession();
-  head.allow(false);
-  layOut(500);
-  pass(unfoldsAfter);
-  head.allow(true);
   for (const part of ['project', 'tasks', 'sites'] as const) head.part(part, 0);
+  layOut(500);
   pass(unfoldsAfter);
   expect(seen).toEqual([]);
 });

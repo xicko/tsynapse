@@ -90,9 +90,9 @@ test('nothing folds while somebody types', async () => {
   expect(tasksLine()).toBeNull();
 });
 
-test('with usual letters a session without a request stays as it is', async () => {
+test('the head folds without a request, too', async () => {
   await openBusy({ asks: false });
   layOut(80);
   await agents.wait(foldsAfter + settles);
-  expect(tasksLine()).toBeOnTheScreen();
+  expect(tasksLine()).toBeNull();
 });

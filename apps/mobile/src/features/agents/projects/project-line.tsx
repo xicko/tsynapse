@@ -8,6 +8,7 @@ import { View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { revealHidden } from '@/components/plain-text';
+import { useHasSidebar } from '@/navigation/layout-store';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { openProject } from '../open-agent';
@@ -22,6 +23,7 @@ type LineProps = { readonly project: AgentProject; readonly role: AgentSession['
 
 function LineOfProject({ project, role }: LineProps) {
   const computers = namedComputers(project.computers, useComputers());
+  const isNarrow = !useHasSidebar();
   const name = revealHidden(project.name);
   const place = role === 'worker' ? t`Worker of ${name}` : t`In ${name}`;
   const isManager = role === 'manager';
@@ -45,7 +47,11 @@ function LineOfProject({ project, role }: LineProps) {
           <XStack flex={1} minW={0} items="center" gap="$3">
             {isManager ? (
               <XStack {...endGoesBelow} flex={1} minW={0} items="center" columnGap="$3">
-                <ProjectComputers computers={computers} most={3} />
+                <ProjectComputers
+                  computers={computers}
+                  most={3}
+                  areNamed={computers.length < 2 || !isNarrow}
+                />
                 <Text shrink={0} fontSize="$2" color="$textMuted">
                   {crewText(project)}
                 </Text>
