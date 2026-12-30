@@ -350,3 +350,32 @@ func TestOnlyALimitThatIsResetIsWaitedFor(t *testing.T) {
 		}
 	}
 }
+
+func TestAStepThatNobodyDecidesDoesNotRun(t *testing.T) {
+	t.Parallel()
+	opened, err := openDesk(run{
+		requests:   newClaudeRequests(time.Hour, func(context.Context, asking) nodelink.AgentDecision { return nodelink.AgentDecision{} }),
+		decideStep: func(context.Context, asking) (nodelink.AgentDecision, bool) { return nodelink.AgentDecision{}, true },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.close()
+	content, err := json.Marshal(opened.hooks())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var written map[string][]struct {
+		Hooks []struct {
+			OnFailure string `json:"onFailure"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(content, &written); err != nil {
+		t.Fatal(err)
+	}
+	for event, want := range map[string]string{toolEvent: "block", permissionEvent: "block", stopEvent: "", promptEvent: ""} {
+		if groups := written[event]; len(groups) != 1 || len(groups[0].Hooks) != 1 || groups[0].Hooks[0].OnFailure != want {
+			t.Errorf("without an answer to %s Claude Code does %+v, want %q", event, groups, want)
+		}
+	}
+}

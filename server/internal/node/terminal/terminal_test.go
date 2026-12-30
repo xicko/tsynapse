@@ -364,3 +364,18 @@ func TestAvailableNeedsAShell(t *testing.T) {
 		t.Fatal("a missing shell was accepted")
 	}
 }
+
+func TestWhatIsTypedAndShownIsNotInTheLogOfTheNode(t *testing.T) {
+	t.Parallel()
+	log := &strings.Builder{}
+	executor := New(config.Node{}, slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	opened := linkTo(t, executor.Handlers(nil)).open(t, nodelink.TerminalOpen{Command: []string{"/bin/sh"}})
+	opened.enter("echo shown-$((40 + 2)); exit 3")
+	if exitCode, err := opened.finish(); err != nil || exitCode != 3 {
+		t.Fatalf("exit code = %d, %v", exitCode, err)
+	}
+	executor.Close()
+	if !strings.Contains(opened.shown.String(), "shown-42") || strings.Contains(log.String(), "shown-") {
+		t.Fatalf("the terminal shows %q, and the log says %s", opened.shown.String(), log)
+	}
+}

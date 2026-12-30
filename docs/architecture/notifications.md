@@ -11,7 +11,7 @@ A device queues its notifications and sends them in batches, a phone over REST a
 - **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, the queue, unsent answers, transfers and everything that the owner enabled for this hub are kept. For a different hub all of that is turned off, the queue and the answers are deleted, and the transfers stay with the old address.
 - **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
 - **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, ongoing ones such as music, and transient notifications. The hub also recognizes its own push messages when they come back.
-- **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked. A rule for an app or a kind can be limited to the messages with one text. A rule can also only collect: the hub keeps the notification, and no other device shows a message for it. Rules with such a limit have a table of their own, because an older hub would block everything that they name. After a step back to it they rest.
+- **An app, one kind of its notifications, or a word can be blocked,** for one device or for all. Such a notification is not stored. A kind is a channel of Android, with the name that its settings show. Other systems have none, and there the app or a word is blocked. A rule for an app or a kind can be limited to the messages with one text. A rule can also only collect: the hub keeps the notification, and no other device shows a message for it. Rules with such a limit have a table of their own, because an older hub would block everything that they name. After a step back to it they rest. (`TestABlockedNotificationLeavesNoTrace`)
 - **Notifications that are opened or dismissed on the phone** are removed from the other devices. The hub keeps how each one ended: opened, swiped away, removed by its app, or answered from another device. Only Android says it.
 - **The hub counts what comes often and is never opened** (`unopened.go`), for the last 30 days and for each kind, without any model. A kind is listed when at least 5 of its messages were swiped away or taken back by their app and none was opened or answered. An open in tsynapse counts, too, and the same message on several devices counts once. Those that rang most come first. Never listed are:
   - calls, alarms, reminders, events and messages, by the category that Android gives them, and each kind that belongs to a chat,
@@ -32,7 +32,7 @@ A device queues its notifications and sends them in batches, a phone over REST a
 
 ### One-time codes of an iPhone
 
-An automation of Apple's app Shortcuts runs when a message comes, and sends its text to `POST /text-messages`. The hub takes the device from the Tailscale connection, so the automation holds no key. A message without a one-time code is neither stored nor logged. One with a code becomes a notification of that iPhone and goes [the way of every code](#what-is-pushed-to-other-devices). The app shows the steps on the iPhone, under **Settings > Messages > Push messages**.
+An automation of Apple's app Shortcuts runs when a message comes, and sends its text to `POST /text-messages`. The hub takes the device from the Tailscale connection, so the automation holds no key. A message without a one-time code is neither stored nor logged. One with a code becomes a notification of that iPhone and goes [the way of every code](#what-is-pushed-to-other-devices). The app shows the steps on the iPhone, under **Settings > Messages > Push messages**. (`TestAnIPhonePassesOnOnlyCodes`)
 
 ## What is pushed to other devices
 
@@ -56,7 +56,7 @@ any device  -- POST .../answers -->  hub, in memory  -- nudge -->  phone  -- fet
 - **Only offered actions.** While the switch is on, the phone reports for each notification whether it has a reply field and which buttons it has. The hub rejects everything else.
 - **Never late.** An answer that the phone does not fetch within 20 seconds is discarded. An answer to a chat from an hour ago would be a surprise.
 - **Never twice.** Each answer has an `Idempotency-Key` from the requesting app, and the phone gets it once. The hub stores this key before it delivers the answer, and keeps it for a day, also across a restart. If the phone fetched the answer but reported nothing, the app says that the result is unknown.
-- **The text is only kept in memory** until the phone fetched it, and never logged. The audit log contains who answered on which phone and the result.
+- **The text is only kept in memory** until the phone fetched it, and never logged. The audit log contains who answered on which phone and the result. (`TestTheTextOfAnAnswerIsWrittenNowhere`)
 - **The app shows the chat above the reply field.** The hub finds the last six messages of the same chat with the key that the phone assigns to them. If newer messages arrived after the opened one, the app shows those instead, so that nobody answers an outdated question.
 
 ## Summaries by an agent
@@ -65,9 +65,9 @@ If the owner enables it, an agent on one of their computers summarizes what arri
 
 - **The plain message is sent immediately.** The summary replaces its text later, silently, and does not restore messages that were read.
 - **It has no extra cost:** only accounts with a usage limit and enough usage left are used, a few times a day at most. An account with an API key is never used.
-- **It is not a session** and is not stored. Claude Code runs without tools, and the node rejects an answer from a process that has one.
+- **It is not a session** and is not stored. Claude Code runs without tools, and the node rejects an answer from a process that has one. (`TestAnAnswerOfAnAgentWithToolsIsRefused`)
 - **The hub decides which notifications are included,** see [security.md](../security-of-agents.md#notifications-that-an-agent-sums-up).
 
 ## Access for agents
 
-A second switch, also off by default, gives sessions the tool `read_notifications`, to answer questions such as "what did Ann write about Friday?". It is not available in `auto`, because such a session runs commands without asking, and a text of a stranger could ask for one. The same rules filter what the agent sees. The search only covers these filtered notifications, so an agent cannot find a code by searching for it.
+A second switch, also off by default, gives sessions the tool `read_notifications`, to answer questions such as "what did Ann write about Friday?". It is not available in `auto`, because such a session runs commands without asking, and a text of a stranger could ask for one. The same rules filter what the agent sees. The search only covers these filtered notifications, so an agent cannot find a code by searching for it. (`TestNotificationsAreOfferedOnlyWhileTheOwnerAllowsIt`, `TestAnAgentReadsNothingThatIsSecret`)

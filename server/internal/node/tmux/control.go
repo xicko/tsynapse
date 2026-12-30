@@ -11,12 +11,16 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
 	openPatience    = 10 * time.Second
 	goodbyePatience = 2 * time.Second
 	lineBuffer      = 64 << 10
+	longestAnswer   = 64 << 20
+	ofEachLine      = 32
 )
 
 var (
@@ -98,11 +102,20 @@ func (c *control) within(limit time.Duration, work func() error) error {
 }
 
 func (c *control) line() ([]byte, error) {
-	line, err := c.lines.ReadBytes('\n')
-	if err != nil {
-		return nil, fmt.Errorf("read from tmux: %w", err)
+	var line []byte
+	for {
+		part, err := c.lines.ReadSlice('\n')
+		if len(line)+len(part) > longestAnswer {
+			return nil, fmt.Errorf("read from tmux: %w", printed.ErrTooMuch)
+		}
+		line = append(line, part...)
+		if err == nil {
+			return bytes.TrimSuffix(line, []byte("\n")), nil
+		}
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			return nil, fmt.Errorf("read from tmux: %w", err)
+		}
 	}
-	return bytes.TrimSuffix(line, []byte("\n")), nil
 }
 
 func (c *control) answer() ([][]byte, error) {
@@ -122,18 +135,22 @@ func (c *control) answer() ([][]byte, error) {
 
 func (c *control) answerNumbered(number []byte) ([][]byte, error) {
 	ends, fails := slices.Concat(endLine, number), slices.Concat(errorLine, number)
-	var printed [][]byte
+	var answered [][]byte
+	length := 0
 	for {
 		line, err := c.line()
 		switch {
 		case err != nil:
 			return nil, err
 		case bytes.Equal(line, ends):
-			return printed, nil
+			return answered, nil
 		case bytes.Equal(line, fails):
 			return nil, errRefused
 		}
-		printed = append(printed, line)
+		if length += len(line) + ofEachLine; length > longestAnswer {
+			return nil, fmt.Errorf("read an answer of tmux: %w", printed.ErrTooMuch)
+		}
+		answered = append(answered, line)
 	}
 }
 

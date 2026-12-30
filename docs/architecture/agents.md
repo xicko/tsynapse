@@ -9,7 +9,7 @@ A session is one conversation with an agent in one folder of one computer. The h
 - **A provider is one type** in `node/agent`: `claude` controls `claude --print` with JSON on standard input and output, `codex` controls `codex app-server`. To add an agent, implement `provider` and add it to `providers()`. Its message types, its home folder and the parsers of its files have separate lists.
 - **A run** is one process of a session. A message to a session whose process has exited starts the next run with the agent's own resume ID. Both sides send the run number, so a late response from an old run is ignored.
 - **The node numbers events** and writes them to a file before it sends them. The hub ignores duplicates and requests missing events. When the file is full, the agent waits.
-- **Text that an agent is still writing** is streamed but not stored (`internal/livetext`). The stored event replaces it.
+- **Text that an agent is still writing** is streamed but not stored (`internal/livetext`). The stored event replaces it. (`TestTheEndOfABlockNamesTheStoredEvent`)
 - **The provider reports its features** in `offers`. An older node reports nothing, and the app then hides these controls.
 - **A new way to start an agent is a separate method,** such as `agent.startWorktree` or `agent.startForked`. An older node rejects it instead of ignoring the option.
 
@@ -119,13 +119,13 @@ The owner can take the conversation back to just before one of their own message
 The menu of a session opens a sheet, which reads the document with `GET /agent-sessions/{sessionId}/markdown` and gives it to the share sheet of the phone, or downloads it in a browser. `POST /agent-sessions/{sessionId}/export` writes the same document into *Files*.
 
 - **It has** the prompts, the answers, plans and questions with what the owner said, and one line for each step. A command has the first 5 and the last 10 lines of its output below it. What other tools gave back is left out, because it is mostly the content of files. Pictures and files are only named.
-- **What looks like a key is replaced by a mark,** in everything that was written and in the output (`secrecy.WithoutKeys`). The rules know the shape of keys of common services, private keys, addresses with a login and lines such as `PASSWORD=…`. **They cannot know every secret,** so the sheet says how many places were left out, and that private texts can still be in it, before the document leaves the device.
+- **What looks like a key is replaced by a mark,** in everything that was written and in the output (`secrecy.WithoutKeys`). The rules know the shape of keys of common services, private keys, addresses with a login and lines such as `PASSWORD=…`. **They cannot know every secret,** so the sheet says how many places were left out, and that private texts can still be in it, before the document leaves the device. (`TestADocumentLeavesOutWhatLooksLikeAKey`)
 - What the agent forgot by [going back](#going-back-to-an-earlier-message) is left out, and the document says so.
 - The same session without news is the same document, so *Files* keeps it once. It stays there when the session is deleted.
 
 ### What changed
 
-The node snapshots the folder into a private Git directory when a turn begins and when it ends, and compares both. So changes by commands are included, and ignored files are not. The repository of the owner is not modified. **Changes from other commits are excluded,** for example when the agent merged the main branch, and one line shows how many files this affects. For this Git computes the state of the folder without the work of the session, and the comparison uses that state. This needs Git 2.38, an older version shows everything. **The node never commits here:** the button for it sends a fixed message to the agent.
+The node snapshots the folder into a private Git directory when a turn begins and when it ends, and compares both. So changes by commands are included, and ignored files are not. The repository of the owner is not modified. **Changes from other commits are excluded,** for example when the agent merged the main branch, and one line shows how many files this affects. For this Git computes the state of the folder without the work of the session, and the comparison uses that state. This needs Git 2.38, an older version shows everything. **The node never commits here:** the button for it sends a fixed message to the agent. (`TestTheRepositoryStaysAsItWas`)
 
 **The last turn can be undone,** with a button on the page of the changes.
 

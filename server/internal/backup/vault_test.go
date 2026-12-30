@@ -7,8 +7,10 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -342,5 +344,43 @@ func TestOnlyNamesOfBackupsAreOpened(t *testing.T) {
 	}
 	if _, err := vault.Save(t.Context(), Place{}, Request{Reason: "../up", Now: time.Now()}); err == nil {
 		t.Error("a reason with a path was taken")
+	}
+}
+
+func TestOtherAccountsReadNoBackupAndNoCopyOfOne(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows takes these rights from the folder of the user")
+	}
+	place := newKeptPlace(t)
+	place.addFile(t, "a photo")
+	saved := place.keep(t, savedAt, "")
+	copied := filepath.Join(t.TempDir(), "copies")
+	if err := copyOf(t, openVault(t, copied), &vaultSource{vault: place.vault}, saved.Kept); err != nil {
+		t.Fatal(err)
+	}
+	for _, folder := range []string{HubVault(place.FilesDir), copied} {
+		files := 0
+		if err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			details, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			if details.Mode().Perm()&0o077 != 0 {
+				t.Errorf("%s has the rights %v", entry.Name(), details.Mode())
+			}
+			if !entry.IsDir() {
+				files++
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if files < 2 {
+			t.Errorf("%s holds %d files", folder, files)
+		}
 	}
 }

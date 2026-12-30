@@ -4,6 +4,7 @@ import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import expo.modules.tsynapsenative.testing.FakeKeyStore
 import expo.modules.tsynapsenative.testing.context
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
@@ -69,6 +70,21 @@ class OwnerKeyTest {
     assertEquals(KeyProperties.PURPOSE_SIGN, rules.purposes)
     assertArrayEquals(arrayOf(KeyProperties.DIGEST_SHA256), rules.digests)
     assertEquals("secp256r1", (rules.algorithmParameterSpec as ECGenParameterSpec).name)
+  }
+
+  @Test
+  fun `a key that does not lie in the hardware of the phone is not kept`() {
+    for ((level, isKept) in mapOf(
+      KeyProperties.SECURITY_LEVEL_STRONGBOX to true,
+      KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT to true,
+      KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE to false,
+      KeyProperties.SECURITY_LEVEL_SOFTWARE to false,
+      KeyProperties.SECURITY_LEVEL_UNKNOWN to false,
+    )) {
+      val phone = FakeKeyStore(level)
+      phone.use { assertEquals("level $level", isKept, OwnerKey().create()) }
+      assertEquals("level $level", if (isKept) 1 else 0, phone.kept.size)
+    }
   }
 
   @Test

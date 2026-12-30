@@ -15,7 +15,7 @@ How the app shows a session and accepts messages. The server side is described i
 - **A draft is stored on the device** with its attachments and its key, until the hub has the message.
 - **Shared text or files become a draft,** never a sent message.
 
-**Speech** is converted to text on the phone, only in English, and on Android from version 13 on. The recording is written to a file, and the text is created from that file. The live words during the recording come from a second session of the same recognizer and are only a preview. Two sessions of the recognizer must never overlap. The recording and the text never leave the phone.
+**Speech** is converted to text on the phone, only in English, and on Android from version 13 on. The recording is written to a file, and the text is created from that file. The live words during the recording come from a second session of the same recognizer and are only a preview. Two sessions of the recognizer must never overlap. The recording and the text never leave the phone. (`only the recognizer on the phone hears it, in English`)
 
 **An answer is read aloud** by a voice of the device, one answer at a time (`features/agents/aloud`). The language is found from the text on the device, without code and without the English words between those of another script. It ends when the page is left, the app locks, somebody speaks to an agent, or another app takes the sound, as a call does. On a phone it also ends when the app is left. In a browser and in the desktop app it goes on behind other windows. The screen stays on meanwhile. Nothing runs when nothing is read.
 

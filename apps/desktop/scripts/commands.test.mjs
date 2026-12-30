@@ -46,6 +46,21 @@ test('the panel can turn on nothing that reaches into the computer', () => {
   assert.deepEqual(panel.permissions.filter(isFromPlugin), []);
 });
 
+test('the page cannot name a folder that is added, only the picker of the system can', () => {
+  const code = read('../src-tauri/src/commands.rs');
+  for (const command of ['add_agent_folder', 'set_receive']) {
+    const [, takes, does] = new RegExp(`async fn ${command}\\((.*?)\\).*?\\{(.*?)\\n\\}`, 's').exec(
+      code,
+    );
+    const said = Array.from(
+      takes.matchAll(/(\w+): (?!App|State|WebviewWindow)/g),
+      ([, name]) => name,
+    );
+    assert.deepEqual(said, command === 'set_receive' ? ['on'] : []);
+    assert.match(does, /permission::(choose_folder|agree_on_folder)\(&window/);
+  }
+});
+
 test('only the windows of the app and its panel may call them', () => {
   const pages = [main, panel];
   assert.deepEqual(app.security.capabilities, ['main', 'panel']);

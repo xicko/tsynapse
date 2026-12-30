@@ -2,6 +2,7 @@ package terminals
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
@@ -382,4 +384,27 @@ func TestStoppingTheHubEndsEverything(t *testing.T) {
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(openAction, core.Succeeded),
 		audited(closeAction, core.Succeeded), audited(closeAction, core.Succeeded))
 	rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID}, http.StatusServiceUnavailable)
+}
+
+func TestWhatIsTypedAndShownIsNotInTheLogOfTheHub(t *testing.T) {
+	t.Parallel()
+	log := &strings.Builder{}
+	rig := &rig{t: t, shells: make(chan *shell, 1), fixture: coretest.New(databasetest.New(t))}
+	rig.fixture.Dependencies.Logger = slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	rig.startHub()
+	rig.linkNode(map[string]nodelink.Handler{nodelink.MethodTerminalOpen: rig.serveShell})
+	stop := rig.run(time.Hour, time.Hour, time.Hour)
+	opened, shell := rig.open()
+	client := rig.join(opened.ID)
+	client.send(websocket.MessageBinary, "typed words")
+	if input := until.Received(t, shell.inputs); string(input.Data) != "typed words" {
+		t.Fatalf("the shell got %q", input.Data)
+	}
+	shell.mustPrint(t, "shown words")
+	client.waitForBytes(len("shown words"))
+	rig.request(me, http.MethodDelete, "/terminals/"+opened.ID, nil, http.StatusNoContent)
+	stop()
+	if strings.Contains(log.String(), "words") {
+		t.Fatalf("the log says %s", log)
+	}
 }

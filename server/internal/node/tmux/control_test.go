@@ -3,8 +3,11 @@ package tmux
 import (
 	"bufio"
 	"errors"
+	"io"
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 func TestAPauseIsNotLostWhileAnAnswerIsAwaited(t *testing.T) {
@@ -22,5 +25,28 @@ func TestAPauseIsNotLostWhileAnAnswerIsAwaited(t *testing.T) {
 	client.paused = ""
 	if output, err := client.output(); err != nil || string(output) != "new" {
 		t.Fatalf("output = %q, %v, want the new one", output, err)
+	}
+}
+
+type endless struct{ text string }
+
+func (w endless) Read(into []byte) (int, error) {
+	read := 0
+	for read+len(w.text) <= len(into) {
+		read += copy(into[read:], w.text)
+	}
+	return read, nil
+}
+
+func TestAnAnswerOfTmuxWithoutAnEndIsNotKept(t *testing.T) {
+	t.Parallel()
+	for name, text := range map[string]string{"one line": "x", "many lines": "line\n", "empty lines": "\n"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			client := &control{lines: bufio.NewReader(io.MultiReader(strings.NewReader("%begin 1 2 1\n"), endless{text}))}
+			if answer, err := client.answer(); !errors.Is(err, printed.ErrTooMuch) || answer != nil {
+				t.Fatalf("the answer has %d lines, %v", len(answer), err)
+			}
+		})
 	}
 }

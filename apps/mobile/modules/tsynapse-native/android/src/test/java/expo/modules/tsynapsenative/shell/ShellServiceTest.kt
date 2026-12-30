@@ -20,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowLog
+import java.io.File
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
@@ -65,6 +67,27 @@ class ShellServiceTest {
     assertFalse(without.hasRoot)
     assertThrows(IOException::class.java) { without.start(Here.ROOT, 80, 24) }
     assertFalse(without.isAnyOpen)
+  }
+
+  @Test
+  fun `each request for root is noted before it is asked`() {
+    val asked = mutableListOf<String>()
+    val shells = Shells(context, CoroutineScope(Job()), { File("/no/such/program") }, { asked += "root" })
+    assertTrue(runCatching { shells.start(Here.ROOT, 80, 24) }.isFailure)
+    assertEquals(listOf("root"), asked)
+    assertFalse(shells.isAnyOpen)
+  }
+
+  @Test
+  fun `what is typed and shown is not in the log of the phone`() {
+    shells.begin(PhoneShell("1", 0, line))
+    shells.find("1")?.type("typed words".toByteArray())
+    waitUntil("it is typed") { line.typed.poll() == "typed words" }
+    line.print("shown words")
+    line.waitUntilEmpty()
+    shells.closeAll()
+    waitUntil("it is closed") { !shells.isAnyOpen }
+    assertFalse(ShadowLog.getLogs().any { "words" in "${it.msg} ${it.throwable}" })
   }
 
   @Test

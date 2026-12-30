@@ -3,10 +3,12 @@ package bell
 import (
 	"context"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -122,5 +124,33 @@ func TestNobodyAnswersWhereNoNodeRuns(t *testing.T) {
 	}
 	if _, err := crashed.Work(t.Context(), node.Asker{}); !errors.Is(err, ErrNobody) {
 		t.Fatalf("a node that crashed answers: %v, after %s", err, content)
+	}
+}
+
+func TestOnlyWhoReadsTheTokenHearsWhatTheNodeDoes(t *testing.T) {
+	folder, asked, found := hung(t, node.Work{What: "an agent at work in shop"})
+	if details, err := os.Stat(filepath.Join(folder, fileName)); err != nil || runtime.GOOS != "windows" && details.Mode().Perm() != 0o600 {
+		t.Fatalf("the token lies in a file with the rights %v, %v", details.Mode(), err)
+	}
+	client := &http.Client{Timeout: patience}
+	for name, change := range map[string]func(*http.Request){
+		"no token":    func(request *http.Request) { request.Header.Del("Authorization") },
+		"wrong token": func(request *http.Request) { request.Header.Set("Authorization", "Bearer nope") },
+		"a browser":   func(request *http.Request) { request.Header.Set("Origin", "https://example.com") },
+	} {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, found.Address, strings.NewReader(`{"agent":"session"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Authorization", "Bearer "+found.Token)
+		change(request)
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		_ = response.Body.Close()
+		if response.StatusCode != http.StatusForbidden || asked.by.Agent != "" {
+			t.Errorf("%s: status = %d, and the node heard %+v", name, response.StatusCode, asked.by)
+		}
 	}
 }

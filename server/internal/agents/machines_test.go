@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 func (b *bench) machine() humatest.TestAPI {
@@ -79,5 +80,26 @@ func TestEveryOtherChangeOfAnAgentNeedsAPerson(t *testing.T) {
 	}
 	if len(open) > 0 {
 		t.Errorf("no route has the names %v", open)
+	}
+}
+
+func TestATaggedMachineSeesTheFoldersAndFilesForAgents(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentFolders] = func(string, any) (any, error) {
+		return nodelink.AgentFolders{Roots: []string{"/work"}, Complete: true, Folders: []nodelink.AgentFolder{{Path: "/work/app"}}}, nil
+	}
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentFiles] = func(string, any) (any, error) {
+		return nodelink.AgentFiles{Files: []nodelink.AgentFile{{Path: "cart.go", Insert: "@cart.go"}}}, nil
+	}
+	machine := b.machine()
+	for path, want := range map[string]string{
+		"/agent-folders?nodeId=" + workshop:                                                 "/work/app",
+		"/agent-files?nodeId=" + workshop + "&provider=claude&directory=/work/app&query=ca": "cart.go",
+	} {
+		response := machine.Get(path)
+		if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), want) {
+			t.Errorf("%s answers %d %s, want %s", path, response.Code, response.Body.String(), want)
+		}
 	}
 }

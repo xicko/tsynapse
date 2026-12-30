@@ -68,3 +68,19 @@ func TestReportMachine(t *testing.T) {
 		t.Fatalf("a computer that is newer than the last look at the tailnet: %v", err)
 	}
 }
+
+func TestWhatADeviceSaysAboutItselfChangesNoRight(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	before, err := bench.service.Find(t.Context(), laptopID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claims := DeviceFacts{Kind: "phone", Model: "Test Phone 6", System: "Android 16", ChosenName: "My phone"}
+	coretest.WantStatus(t, bench.api.Put("/devices/"+laptopID+"/facts", claims).Code, http.StatusNoContent)
+	bench.wantFacts(laptopID, claims)
+	after, err := bench.service.Find(t.Context(), laptopID)
+	if err != nil || after.OS != before.OS || after.OwnerLogin != before.OwnerLogin || after.OS == "android" {
+		t.Fatalf("the hub takes it for %+v, and before for %+v: %v", after, before, err)
+	}
+}

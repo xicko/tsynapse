@@ -498,3 +498,18 @@ func TestWhatCannotBeReadIsTriedAgain(t *testing.T) {
 		t.Fatalf("the page shows %+v", shown)
 	}
 }
+
+func TestARepairByItselfAsksWhereItWouldOnlyRead(t *testing.T) {
+	t.Parallel()
+	r := newRepairing(t)
+	for ofTheComputer, want := range map[string]string{readOnlyPolicy: askPolicy, askPolicy: askPolicy, autoPolicy: autoPolicy} {
+		r.fixture.Settings.Values.AgentPolicyExceptions = map[string]string{workshop: ofTheComputer}
+		wish := maps.Clone(r.place)
+		wish["provider"] = "codex"
+		coretest.WantStatus(t, r.phone.Put(r.path+"/repair-by-itself", wish).Code, http.StatusNoContent)
+		var got string
+		if err := r.fixture.Dependencies.Database.QueryRow(t.Context(), "SELECT approval_policy FROM agent_pull_repairs").Scan(&got); err != nil || got != want {
+			t.Errorf("on a computer with %s a repair works with %s, want %s: %v", ofTheComputer, got, want, err)
+		}
+	}
+}

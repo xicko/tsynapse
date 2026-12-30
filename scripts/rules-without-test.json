@@ -1,0 +1,59 @@
+{
+  "docs/architecture/devices.md": {
+    "another program does it": ["Linux | What polkit allows for this user without a password"],
+    "nothing here could break it": ["Logins, passwords and keys are never copied."]
+  },
+  "docs/architecture/explorer.md": {
+    "a description": ["SFTP without a password:"]
+  },
+  "docs/architecture/files.md": {
+    "a description": ["Identical content is not stored twice:"]
+  },
+  "docs/architecture/operation.md": {
+    "a limit": ["The phone cannot know it by itself."]
+  },
+  "docs/architecture/projects.md": {
+    "a description": ["Agents often end with questions that can wait,"]
+  },
+  "docs/security-of-agents.md": {
+    "advice": ["Choose Ask me first,", "Take a folder with a repository that you can restore,"],
+    "a limit": [
+      "An approved command runs as you.",
+      "Text from strangers can contain instructions",
+      "What the command does can still change.",
+      "Codex runs an approved command outside of its sandbox.",
+      "The agent gets the whole phone:",
+      "This does not limit a shell."
+    ]
+  },
+  "docs/security.md": {
+    "advice": [
+      "Allow only your own login.",
+      "Begin with a computer that holds nothing sensitive.",
+      "Turn on only what you need.",
+      "Leave notifications, terminals and agents off",
+      "To end a stolen one before,"
+    ],
+    "a limit": [
+      "Google, Apple, and the servers of Bark and ntfy | Read the push messages",
+      "Whoever has a backup | Read everything in it.",
+      "A command that you allow an agent runs as your own account.",
+      "A node that is trusted with adb can receive the PIN of a phone,",
+      "Somebody who controls the hub can fill the copies with useless ones,",
+      "While a standard ADB server runs, every account on that computer",
+      "On Windows the servers of the node are open to the whole computer,",
+      "A paired computer has a shell on the phone,",
+      "Wireless debugging stays on after the pairing,",
+      "The script itself comes over HTTPS from GitHub, and nothing else proves it.",
+      "The computer that builds is the limit.",
+      "A hub in wrong hands can still offer another app",
+      "A lost key costs one installation by hand",
+      "It shares the network of the host,",
+      "Whoever may use Docker on that computer can read everything.",
+      "su typed into the shell without root works too",
+      "macOS lets the page load http,",
+      "The computer connects to any address that the owner types,",
+      "A bad file travels, too, and so does a deletion."
+    ]
+  }
+}

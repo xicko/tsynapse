@@ -54,7 +54,7 @@ The owner can turn on **For tests by agents** for a phone. It is off by default.
 **A simulated phone:** a node on Linux with Docker, `adb` and the image of [apksim](https://github.com/aglose/apksim) provides each session with its own Android, up to 4 at the same time.
 
 - **To set it up,** run `docker pull` with the image name in `node/simulated/docker.go`, 1.8 GB. The node detects it automatically.
-- **A build stays on that computer.** The hub only passes its path, and the node checks the folder as for every file of an agent. Otherwise 50 MB would be sent to the hub and back.
+- **A build stays on that computer.** The hub only passes its path, and the node checks the folder as for every file of an agent. Otherwise 50 MB would be sent to the hub and back. (`TestABuildForASimulatedPhoneStaysOnItsComputer`)
 - **One container runs one app,** which needs native libraries for the CPU of the computer, mostly `x86_64`.
 - **Its shell supports no pipes and no `if`,** and the pickers for files and permissions are not in the screenshot, so there are tools for both.
 - **What it cannot test:** push, root, the notification listener, background work, battery, sleep and performance. A web view stays blank.

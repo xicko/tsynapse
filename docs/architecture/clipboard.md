@@ -3,14 +3,14 @@
 Text that is copied on one device can be pasted on every other one. This is off until somebody enables **Share clipboard** on the page **Copied**. The reasons are in [clipboard.md](../decisions/clipboard.md) of the decisions, and the security guarantees in [security.md](../security.md#what-is-stored).
 
 - **The hub keeps text only in memory,** for a day, and sensitive text for 10 minutes. A restart or disabling the setting clears the list. Pinned text is stored in the database until it is unpinned.
-- **A clipboard belongs to one login.** The event `clipboard.updated` contains no data, and devices fetch the text after it.
-- **Text that looks like a secret is held back** on a computer, for 10 minutes. The page there shows what kind of secret it is, and a press sends it as sensitive. A phone and a browser do not have the rules, so there the hub rejects the text. The rules are in `secrecy/rules.json`, and `cases.json` contains the expected result for each test text.
+- **A clipboard belongs to one login.** The event `clipboard.updated` contains no data, and devices fetch the text after it. (`TestNobodyElseSeesIt`)
+- **Text that looks like a secret is held back** on a computer, for 10 minutes. The page there shows what kind of secret it is, and a press sends it as sensitive. A phone and a browser do not have the rules, so there the hub rejects the text. The rules are in `secrecy/rules.json`, and `cases.json` contains the expected result for each test text. (`TestSecretsStayUntilSomebodySendsThem`, `TestASecretStaysHereUntilTheOwnerSendsIt`)
 - **The same text within a minute is an echo,** counted from the copy and again from each time that a device fetched it. Otherwise two devices that watch their clipboard would send it back and forth forever.
 - **The newest copy wins.** Text from another device never replaces text that was copied later on this device.
 
 ## Pictures
 
-**Pictures, too** on the page **Copied** shares copied pictures. It is off by default, because no rule can detect a password in a picture.
+**Pictures, too** on the page **Copied** shares copied pictures. It is off by default, because no rule can detect a password in a picture. (`TestCopiedPicturesAreSharedOnlyAfterTheOwnerTurnsThemOn`)
 
 - **Only PNG and JPEG.** Use **Send to** for other files.
 - **The hub keeps the last few in memory for an hour.** They are never written to its disk and cannot be pinned. Disabling the switch or a restart deletes them.
@@ -18,7 +18,7 @@ Text that is copied on one device can be pasted on every other one. This is off 
 - **The list shows thumbnails.** `/clips/{clipId}/thumbnail` has at most 320 pixels on each side and is created for the first request. The full picture is loaded after a press.
 - **By default they are sent manually:** with **Send what I copied here**, or with Ctrl+V on the page in a browser.
 - **New pictures, too** is a separate switch, off by default, so that an update never sends more than before. With it, a computer with the desktop app shares pictures like text, with the same exclusion markers, and copies pictures of other devices into its clipboard. Each computer shows a message when it starts to do this. The hub only offers a picture as the newest copy while the switch is on.
-- **If a copy contains text and a picture,** such as cells of a table, only the text is shared. If that text cannot be read, nothing is shared, because it could not be checked for a password. If the clipboard contains a copied file, nothing is shared either.
+- **If a copy contains text and a picture,** such as cells of a table, only the text is shared. If that text cannot be read, nothing is shared, because it could not be checked for a password. If the clipboard contains a copied file, nothing is shared either. (`a_picture_stays_when_the_text_beside_it_cannot_be_read`, `a_file_and_a_clipboard_that_does_not_open_have_no_text_to_share`)
 - **A picture that the page copies is not shared a second time.** The desktop app on the same computer sees it in the clipboard, too, in another encoding. So the page announces it with `copying=true`, and for a minute the hub compares what that device sends with it. It compares the pixels of the two thumbnails, because the encoded files always differ.
 - **The app and `tsyn news` exchange pictures as base64 in a line,** never through a file. While the hub is offline, only the newest one is kept.
 
@@ -39,7 +39,7 @@ Programs mark text that should not be stored, with the markers of [nspasteboard.
 - **The owner is asked for each app** until they select **Do not ask again for** this app, because every app can open the window behind the menu with its own text. **Ask again** in the settings revokes this. It is also revoked when that app is reinstalled, or for another hub.
 - **Android only names an app that waits for a result,** as Chrome does and Firefox does not. For an unknown app the question appears every time.
 - **Android truncates selected text at 100,000 characters** without notice. Such text is not sent.
-- **A picture is sent with the tile, or with Clipboard in the share menu** when a single PNG or JPEG is shared. A picture that its app marked as private stays on the phone, because the list could not hide it.
+- **A picture is sent with the tile, or with Clipboard in the share menu** when a single PNG or JPEG is shared. A picture that its app marked as private stays on the phone, because the list could not hide it. (`a picture that is private, too large or gone does not leave the phone`)
 - **The clipboard of the phone does not change.** Android shows a preview after each write, which would cover the result.
 
 ## Arriving on Android

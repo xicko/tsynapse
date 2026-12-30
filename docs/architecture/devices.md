@@ -6,7 +6,7 @@ What the hub knows about a device, where it is, and how a computer is woken and 
 
 The list of devices comes from the Tailscale daemon on the computer of the hub, over its local socket. This needs no key for the admin API and no request to a server of Tailscale. Tailscale knows the name, the owner, the operating system and the addresses, but almost nothing about the hardware.
 
-- **Devices report further information** as `facts`, a computer in the handshake of its node and an Android device over REST. It is displayed, and it says what the app there can receive, such as files or copied text. It never affects permissions, because a device could report anything.
+- **Devices report further information** as `facts`, a computer in the handshake of its node and an Android device over REST. It is displayed, and it says what the app there can receive, such as files or copied text. It never affects permissions, because a device could report anything. (`TestWhatADeviceSaysAboutItselfChangesNoRight`)
 - **A custom name** (`displayName`) is used in every list and message. The name in the tailnet does not change, because it is the address.
 - **The language of a device** (`config.language`) is reported by its app when it differs from the stored one. It only selects the language of the texts that the hub sends to this device. The default is English, also for a language that the hub does not support.
 - **A computer with a connected node is online,** regardless of what Tailscale reports. Tailscale can lose the connection to its control server while everything else works.
@@ -30,9 +30,9 @@ Each device has a small animated animal, so that devices are easy to tell apart.
 
 Two devices are at the same place if they are on the same physical network, such as the Wi-Fi and the cables of one home. The hub detects this from the endpoints that Tailscale knows of each device. It is used to select the helper for Wake-on-LAN, and the node for ADB.
 
-**How it is detected.** Almost every home uses the same private address ranges, so they alone prove nothing. Two devices are at the same place if one is in the private network of the other, and both have the same router (by its MAC address), a public IPv6 address in the same /64, or the same public IPv4 address. Different routers always mean different places.
+**How it is detected.** Almost every home uses the same private address ranges, so they alone prove nothing. Two devices are at the same place if one is in the private network of the other, and both have the same router (by its MAC address), a public IPv6 address in the same /64, or the same public IPv4 address. Different routers always mean different places. (`TestDevicesOnOneNetworkAreAtOnePlace`, `TestTheSameNumbersElsewhereBecomeAPlaceOfTheirOwn`)
 
-- **Strangers can share a public IPv4 address** if the provider uses CGNAT. If the hub detects signs of that, it ignores this address.
+- **Strangers can share a public IPv4 address** if the provider uses CGNAT. If the hub detects signs of that, it ignores this address. (`TestTwoHomesBehindOneCarrierAreTwoPlaces`)
 - **Addresses of virtual networks are ignored,** such as those of Docker or a VPN.
 - **An offline device keeps its last place.** An online device at no known place has none, like a phone on mobile data.
 
@@ -55,15 +55,15 @@ Two devices are at the same place if they are on the same physical network, such
 
 `charging` means on every system that the device has external power, also when it is full. `holding` additionally means that the battery is not charging although it is not full, for example because of a charge limit. The battery level of a silent Android device is read over ADB if it has allowed a computer before. It never shows a dialog for this.
 
-**The battery history is kept for 7 days,** from the reports that devices send anyway. A row is stored after a change and once an hour, so that a phone never wakes up for it. Only the owner can read it, because it shows when somebody is awake. When a device stops sharing its battery level, the rows are deleted.
+**The battery history is kept for 7 days,** from the reports that devices send anyway. A row is stored after a change and once an hour, so that a phone never wakes up for it. Only the owner can read it, because it shows when somebody is awake. When a device stops sharing its battery level, the rows are deleted. (`TestOnlyTheOwnerSeesTheWayOfABattery`)
 
 The app detects fast drops in it: 10 points or more within an hour, and at least one and a half times the usual rate of the battery. For a computer it shows the CPU usage during that time. The battery use of single apps on a phone is not available to other apps on Android and iOS.
 
-**An Android phone also reports its storage and its uptime,** in the same background run as its battery, so that it never wakes up for them. The storage is counted as in the settings of the phone. The hub calculates the start from the uptime, so a wrong clock on the phone does not matter. Only the owner can read both.
+**An Android phone also reports its storage and its uptime,** in the same background run as its battery, so that it never wakes up for them. The storage is counted as in the settings of the phone. The hub calculates the start from the uptime, so a wrong clock on the phone does not matter. Only the owner can read both. (`TestAPhoneTellsItsStorageAndSinceWhenItRuns`)
 
 ## The state of a computer
 
-The hub asks each connected node once a minute for CPU, memory, disk and temperature. The node returns counters since its start, so that the hub can calculate the average of any period. **Not available is never shown as zero.** Only the owner can read the values, because they show when somebody works there. In WSL and in a virtual machine they are those of that system.
+The hub asks each connected node once a minute for CPU, memory, disk and temperature. The node returns counters since its start, so that the hub can calculate the average of any period. **Not available is never shown as zero.** Only the owner can read the values, because they show when somebody works there. In WSL and in a virtual machine they are those of that system. (`TestOnlyTheOwnerSeesWhenAComputerIsBusy`)
 
 **Graphics cards are read only while somebody looks at the page,** and at most every 15 seconds, so that a card in a laptop can sleep in between. A card that the system turned off is shown as asleep, and nothing asks it for more, because that would wake it. On Linux the node asks `nvidia-smi` for cards of NVIDIA and reads the files of the driver for those of AMD. On Windows it reads the counters that the Task Manager shows, and on a Mac the registry of its drivers with `ioreg`. A chip of Apple has no memory of its own for graphics, so none is shown. On Linux the driver of Intel tells an ordinary account nothing, so such a card is not available.
 
@@ -71,13 +71,13 @@ On Linux the node only reads the temperature sensor of the CPU, because reading 
 
 **The history covers 7 days.** The state is stored once a minute and read in intervals, each with the average of its minutes. The free disk space is stored when a computer reports it: once an hour, and within 5 minutes after a change of one percent or when little is left. A longer gap means that the computer was off or offline.
 
-**The process list is only read while somebody looks at it,** and only on a computer that allows terminals. All processes of one program are combined, on macOS all of one app. A program is shown with the name of its file, because its command line can contain private data. macOS only provides the programs of the user that the node runs as.
+**The process list is only read while somebody looks at it,** and only on a computer that allows terminals. All processes of one program are combined, on macOS all of one app. A program is shown with the name of its file, because its command line can contain private data. macOS only provides the programs of the user that the node runs as. (`TestAProgramIsNamedByItsFileAndNeverByItsArguments`, `TestOnlyAPersonSeesThePrograms`)
 
 **Ending a program needs a confirmation.** The node asks its oldest processes to exit, on Windows by closing their windows, and checks for 3 seconds what is left. Only then does the app offer to force it, with a second confirmation. The node compares the start time of a process right before it ends it, because the system reuses process IDs.
 
 ## Programs after a restart
 
-A node records once in 5 minutes what runs on its computer, only on its own disk (`node/comeback`). After a restart it waits 5 minutes, compares, and tells the hub how many programs are missing. The hub creates a problem for it. The names stay on the computer and are read while its owner looks at them, if that computer allows terminals. On Windows a new login of the user counts as the restart.
+A node records once in 5 minutes what runs on its computer, only on its own disk (`node/comeback`). After a restart it waits 5 minutes, compares, and tells the hub how many programs are missing. The hub creates a problem for it. The names stay on the computer and are read while its owner looks at them, if that computer allows terminals. On Windows a new login of the user counts as the restart. (`TestOnlyTheOwnerSeesAndStartsWhatIsMissing`)
 
 - **What is recorded:** programs that ran for at least 5 minutes before the restart: services, tmux sessions, and processes of the user that listened on a port below 32768. On Linux these are services that are enabled or were started manually, not those that a socket activates, and none of the type `dbus`. On Windows they are automatic services that are not part of Windows. On macOS they are launch agents that are not from Apple.
 - **Programs that were closed before the restart** are not reported. There can be up to 5 minutes between the last record and the restart, so a program that was closed in that time is reported by mistake.
@@ -92,7 +92,7 @@ A node records once in 5 minutes what runs on its computer, only on its own disk
 
 When a file or a page is sent, the device in use is listed first with the same label. The last target of a file stays selected.
 
-- **Only the current state.** The hub keeps it in memory, without a history and without any detail about the activity. Only the owner of the device can read it.
+- **Only the current state.** The hub keeps it in memory, without a history and without any detail about the activity. Only the owner of the device can read it. (`TestOnlyItsOwnerSeesThatADeviceIsInUse`)
 - **In use** means keyboard or mouse input within the last 2 minutes, an unlocked session, and that this user session is in the foreground. Locking the screen ends it immediately. On Linux only GNOME reports the last input. On another desktop a computer counts as in use until the desktop reports to `logind` that it is idle, and as unknown if it never does.
 - **Input from another computer does not count.** macOS only counts its own keyboards and mice. On Windows and Linux a remote session is not in use. Input that a program generates in the session itself cannot be distinguished there.
 - **A phone only reports it after its owner enabled that,** with a switch on its page. It then means a screen that is on and unlocked for more than 3 seconds. Android provides this while the app may read notifications, otherwise it only counts while the app is open. An iPhone does not report it.
@@ -130,7 +130,7 @@ A node reports the network cards of its computer and their networks, so that a c
 The hub stores the list of installed programs of each computer that allows terminals, so that it is available when a computer breaks. It is updated once a week, and is kept if a package manager does not respond or the disk was wiped.
 
 - **Only names are transferred,** and the node and the hub both validate their format. A Brewfile is Ruby code, and a list can contain a URL with credentials.
-- **tsynapse installs nothing.** *Set up like another computer* writes a file there and types one command into a terminal. The owner reads it, presses Enter and enters the password there.
+- **tsynapse installs nothing.** *Set up like another computer* writes a file there and types one command into a terminal. The owner reads it, presses Enter and enters the password there. (`the chosen programs become a command that waits in a terminal`)
 - **The same page takes over projects, settings and folders** from any computer with tsynapse, also from another system. It lists only what is missing. Each group has its own button. On a computer, a clone, a synced folder and a looser policy [need the phone](../security-of-agents.md#what-a-computer-needs-the-phone-for).
   - Projects are [cloned from their Git address](projects.md#on-another-computer), below the first folder for agents.
   - Settings are the limit for agents and the policy of new sessions on that computer.

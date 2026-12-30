@@ -81,6 +81,24 @@ test('changes survive the end of the app and go out in their order', async () =>
   expect(alerts()).toBeChecked();
 });
 
+test('a change that waited for a week does not go out any more, and nothing of it stays', async () => {
+  const before = await openSettings();
+  setOnline(false);
+  fireEvent.press(alerts());
+  await waitFor(() => expect(kept()).toHaveLength(1));
+  before.unmount();
+  const [key = ''] = kept();
+  const change = JSON.parse(storage.getString(key) ?? '') as { submittedAt: number };
+  const aWeek = 7 * 24 * 60 * 60 * 1_000;
+  storage.set(key, JSON.stringify({ ...change, submittedAt: change.submittedAt - aWeek }));
+  renderWithHub(hub, <MessageSettings />);
+  expect(kept()).toHaveLength(0);
+  setOnline(true);
+  await waitFor(() => expect(alerts()).toBeEnabled());
+  expect(alerts()).toBeChecked();
+  expect(changes()).toHaveLength(0);
+});
+
 test('a change waits while the hub does not answer, and is not reported as an error', async () => {
   await openSettings();
   hub.reachable = false;

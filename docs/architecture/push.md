@@ -19,7 +19,7 @@ A feature calls `core.Push.Send` and does not wait. `push` sends the message to 
 - **After a restart of the phone or an update of the app, the shown messages are restored,** silently and with their original time. Android removes all notifications in these cases without telling the app. The app first asks the hub which ones were read elsewhere in the meantime, and waits at most 10 seconds. Without the hub it restores all of them.
 - **Before the first unlock, one generic notification says that something is waiting,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for messages after the restart the hub only sends this hint, to Android phones that are offline. It rings once, and only for a message with a sound. It disappears when the real messages arrive.
 - **A problem and a security event fit on a lock screen:** the title says what happened in at most 50 characters, the text says what to do in at most 140. The page in the app has the details.
-- **Message texts are never logged,** also not after an error.
+- **Message texts are never logged,** also not after an error. (`TestSecretsAndMessagesNeverReachTheLog`)
 
 ## Requirements of the services
 
@@ -51,7 +51,7 @@ The [settings](../settings.md) list the configuration of each service. Without a
 
 - **Agents at work** is one ongoing, silent notification with the state of all agents. The hub always sends the complete state with normal priority, so it wakes no phone, and it expires after 20 minutes without an update. On Android 16 it is a Live Update.
 - **Ring to find a phone** uses a repeating notification on the alarm channel, so it also rings in silent mode. It ends after 2 minutes, and a phone that was offline does not ring later.
-- **`tsyn tell <command>`** reports the end of a command. Its last line of output and the arguments are omitted if they look like a secret. The name of the program is always sent. Without a configured hub the command does not start, so that nobody finds out about it an hour later.
+- **`tsyn tell <command>`** reports the end of a command. Its last line of output and the arguments are omitted if they look like a secret. The name of the program is always sent. Without a configured hub the command does not start, so that nobody finds out about it an hour later. (`TestASecretInTheCommandIsNotTold`)
 - **That the hub is offline** is reported by [another computer](operation.md#when-the-hub-itself-is-away), without a seal and without a text. The app only accepts it if it contains exactly the field `hubAway`, and then checks the hub itself.
 - **A page for one computer** waits there as a message and opens with one click.
 
