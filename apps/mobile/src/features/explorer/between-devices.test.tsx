@@ -150,7 +150,7 @@ test('it is tried again from the folder where it did not arrive', async () => {
   const reason = 'the other computer does not answer';
   const problems = [{ path: 'a.jpg', code: 'unreachable', reason }];
   tell(copy({ state: 'failed', canRetry: true, problems, problemCount: 1 }));
-  expect(await screen.findByText('a.jpg: The other computer does not answer.')).toBeOnTheScreen();
+  expect(await screen.findByText(/The other computer does not answer\.$/)).toBeOnTheScreen();
   hub.answer('post', '/explorer/jobs/{jobId}/retry', () => {
     atTheLaptop = [copy()];
     return copy();

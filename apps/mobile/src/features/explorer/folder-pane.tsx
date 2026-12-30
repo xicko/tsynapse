@@ -124,6 +124,7 @@ function OpenPlace(props: OpenPlaceProps) {
             onNewFolder={changes.makeFolder}
             onUpload={upload}
             onUnpack={changes.unpackAll}
+            onLastChanges={changes.openLast}
             instead={
               selection.choosing ? (
                 <SelectionBar
@@ -157,7 +158,7 @@ function OpenPlace(props: OpenPlaceProps) {
       )}
       {trouble ? null : <NotShownLine notShown={here.inArchive.notShown} />}
       <SendingLine deviceId={spot.deviceId} />
-      <JobLine deviceId={spot.deviceId} />
+      <JobLine deviceId={spot.deviceId} folder={`${spot.placeId}/${spot.path}`} />
       <PasteLine
         spot={spot}
         mayPaste={changes.mayPaste && !trouble}

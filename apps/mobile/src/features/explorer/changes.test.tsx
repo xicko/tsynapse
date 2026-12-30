@@ -54,7 +54,10 @@ const jobOf = (more: Partial<ExplorerJob> = {}): ExplorerJob => ({
   ...more,
 });
 
-const everything = 'Everything that can be undone';
+const openLastChanges = async () => {
+  await press('Sorted by Name. Change');
+  fireEvent.press(await screen.findByText('Last changes'));
+};
 
 const tellAboutTheJob = () => {
   jest.advanceTimersByTime(1);
@@ -105,15 +108,15 @@ test.each([
   ['copy', '1 item copied', 'Undone'],
   ['move', '1 item moved', '1 item is back'],
   ['trash', '1 item is in the trash', '1 item is back'],
-] as const)('a %s from before is undone in its folder', async (kind, did, undone) => {
+] as const)('a %s from before is undone from the last changes', async (kind, did, undone) => {
   offerFolders({ '': [file('new.txt')] });
   hub.answer('get', '/explorer/jobs', { items: [jobOf({ kind, state: 'done', canUndo: true })] });
   hub.answer('post', '/explorer/jobs/{jobId}/undo', jobOf({ id: 'job-2', state: 'done' }));
   await openApp(hub, pageOf());
+  await openLastChanges();
   expect(await screen.findByText(did)).toBeOnTheScreen();
   expect(screen.getByText(/ · old\.txt$/)).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: everything })).not.toBeOnTheScreen();
-  await press('Undo');
+  await press(`Undo: ${did}`);
   expect(await screen.findByText(undone)).toBeOnTheScreen();
   await waitFor(() => expect(screen.queryByText(did)).not.toBeOnTheScreen());
 });
@@ -130,9 +133,7 @@ test('of several jobs an older one is undone, too', async () => {
   });
   hub.answer('post', '/explorer/jobs/{jobId}/undo', jobOf({ id: 'job-4', state: 'done' }));
   await openApp(hub, pageOf());
-  expect(await screen.findByText('1 item is in the trash')).toBeOnTheScreen();
-  expect(screen.queryByText('1 item copied')).not.toBeOnTheScreen();
-  await press(everything);
+  await openLastChanges();
   expect(await row('Undo: 1 item is in the trash')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /1 item moved/ })).not.toBeOnTheScreen();
   await press('Undo: 1 item copied');
@@ -145,11 +146,13 @@ test('what cannot be undone any more says so and goes away', async () => {
   hub.answer('get', '/explorer/jobs', { items: [jobOf({ state: 'done', canUndo: true })] });
   hub.fail('post', '/explorer/jobs/{jobId}/undo', 404);
   await openApp(hub, pageOf());
-  expect(await row('Undo')).toBeOnTheScreen();
+  await openLastChanges();
+  const button = 'Undo: 1 item is in the trash';
+  expect(await row(button)).toBeOnTheScreen();
   hub.answer('get', '/explorer/jobs', { items: [] });
-  await press('Undo');
+  await press(button);
   expect(await screen.findByText('Nothing was brought back')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen());
+  await waitFor(() => expect(screen.queryByRole('button', { name: button })).not.toBeOnTheScreen());
 });
 
 test('without a trash it asks, and a long folder goes as a whole but for some', async () => {
@@ -160,7 +163,11 @@ test('without a trash it asks, and a long folder goes as a whole but for some', 
     mark: 'as-it-is',
     canWrite: true,
   });
-  hub.answer('post', '/explorer/jobs', jobOf({ kind: 'delete', state: 'failed', problemCount: 1 }));
+  hub.answer(
+    'post',
+    '/explorer/jobs',
+    jobOf({ kind: 'delete', state: 'failed', itemCount: 8_999, problemCount: 1 }),
+  );
   await openApp(hub, pageOf());
   await choose('a.txt');
   await press('Select all');
@@ -327,7 +334,7 @@ test('a zip is unpacked where it lies, and what stays out is told', async () => 
 
 test.each([
   ['zip', 'Could not make the zip', 'No zip was made.'],
-  ['unzip', 'Could not unpack it', 'What was finished stays.'],
+  ['unzip', '“plans.zip” was not unpacked', 'What was finished stays.'],
 ] as const)('%s that fails or is stopped says so', async (kind, failed, left) => {
   hub.answer('get', '/explorer/places', { items: [packs] });
   offerFolders({ '': [file('plans.zip')] });
@@ -336,7 +343,12 @@ test.each([
   const problems = [
     { path: 'plans.zip', code: 'unsupported', reason },
   ] satisfies ExplorerJob['problems'];
-  hub.answer('post', '/explorer/jobs', jobOf({ kind, state: 'failed', problems, problemCount: 1 }));
+  const names = ['plans.zip'];
+  hub.answer(
+    'post',
+    '/explorer/jobs',
+    jobOf({ kind, names, state: 'failed', problems, problemCount: 1 }),
+  );
   await openApp(hub, pageOf());
   fireEvent(await row(/^plans\.zip/), 'longPress');
   await press(label);

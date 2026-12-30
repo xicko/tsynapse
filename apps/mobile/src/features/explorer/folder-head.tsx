@@ -4,6 +4,7 @@ import {
   Columns2,
   EyeOff,
   FolderPlus,
+  History,
   LayoutGrid,
   List,
   PackageOpen,
@@ -66,6 +67,7 @@ type FolderBarProps = {
   readonly onNewFolder: (() => void) | undefined;
   readonly onUpload: (() => void) | undefined;
   readonly onUnpack: (() => void) | undefined;
+  readonly onLastChanges: (() => void) | undefined;
   readonly instead: ReactNode;
 };
 
@@ -106,6 +108,7 @@ export function FolderBar({
   onNewFolder,
   onUpload,
   onUnpack,
+  onLastChanges,
   instead,
 }: FolderBarProps) {
   const sort = useFolderLookStore((state) => state.sort);
@@ -128,6 +131,17 @@ export function FolderBar({
       part: t`Hidden files`,
       run: () => change({ hidden: !hidden }),
     },
+    ...(onLastChanges
+      ? [
+          {
+            name: 'last-changes',
+            label: t`Last changes`,
+            icon: History,
+            part: t`Copied, moved, deleted`,
+            run: onLastChanges,
+          },
+        ]
+      : []),
   ];
   return (
     <YStack>

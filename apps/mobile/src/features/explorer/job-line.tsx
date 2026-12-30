@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { History, RotateCw, Square, Undo2, X } from '@tamagui/lucide-icons';
 import { Button, IconButton, ProgressBar, QuietButton, Reveal } from '@tsynapse/ui';
-import { use, useState } from 'react';
+import { use, useEffect, useEffectEvent, useState } from 'react';
 
 import { PageIsShown } from '@/events/shown-age';
 import { showFailure } from '@/hub/show-failure';
@@ -17,7 +17,9 @@ import { useHeldEntriesStore } from './held-entries';
 import { nameOfHost } from './host-name';
 import { hostIn, useHosts } from './hosts';
 import {
+  endingOf,
   kindUndoneBy,
+  lastChanges,
   percentOf,
   progressOf,
   runningTitle,
@@ -26,12 +28,12 @@ import {
   whenAndWhat,
 } from './job-words';
 import type { Job, JobKind } from './provider';
-import { endingOf, useSeenJobsStore } from './seen-jobs';
-import { endedIn, runningIn, useTellLine } from './shown-job';
+import { endedIn, runningIn, useNewsSince, useTellLine } from './shown-job';
 import { useRetry } from './use-retry';
 import { useUndo } from './use-undo';
 
 const quickWork = 700;
+const standsFor = 10_000;
 
 function useWay({ deviceId, job }: JobOfDevice, shownOn: string): string | undefined {
   const { hosts } = useHosts();
@@ -67,7 +69,14 @@ function OneJob({ one, shownOn, others }: OneJobProps) {
       detail={[...(question ? [way, progressOf(job)] : [progressOf(job), way]), more]
         .filter(Boolean)
         .join(' · ')}
-      below={<ProgressBar thin label={runningTitle(job)} percent={percentOf(job)} />}
+      below={
+        <ProgressBar
+          thin
+          label={runningTitle(job)}
+          percent={percentOf(job)}
+          tone={job.isAway ? 'quiet' : 'accent'}
+        />
+      }
     >
       {question ? (
         <Button
@@ -83,32 +92,38 @@ type FailedJobProps = {
   readonly deviceId: string;
   readonly job: Job;
   readonly undoes: JobKind | undefined;
+  readonly onLeave: () => void;
 };
 
-function FailedJob({ deviceId, job, undoes }: FailedJobProps) {
+function FailedJob({ deviceId, job, undoes, onLeave }: FailedJobProps) {
   const retry = useRetry(deviceId);
-  const see = useSeenJobsStore((state) => state.see);
+  const now = useNow();
   const [isGoing, setIsGoing] = useState(false);
-  const { title, reason } = whatFailed(job, undoes);
+  const { title, detail } = whatFailed(job, undoes, now);
   const tryAgain = () => {
     setIsGoing(true);
     void retry?.(job, undoes).then(() => setIsGoing(false));
   };
   return (
-    <BottomLine title={title} detail={reason} lines={3}>
+    <BottomLine title={title} detail={detail} lines={3}>
       {job.canRetry && retry ? (
         <QuietButton icon={RotateCw} busy={isGoing} onPress={tryAgain}>
           {t`Try again`}
         </QuietButton>
       ) : null}
-      <IconButton label={t`Close`} icon={X} onPress={() => see(job)} />
+      <IconButton label={t`Close`} icon={X} onPress={onLeave} />
     </BottomLine>
   );
 }
 
-type LastJobProps = { readonly deviceId: string; readonly job: Job; readonly hasMore: boolean };
+type LastJobProps = {
+  readonly deviceId: string;
+  readonly job: Job;
+  readonly hasMore: boolean;
+  readonly onLeave: () => void;
+};
 
-function LastJob({ deviceId, job, hasMore }: LastJobProps) {
+function LastJob({ deviceId, job, hasMore, onLeave }: LastJobProps) {
   const undo = useUndo(deviceId);
   const now = useNow();
   const [isGoing, setIsGoing] = useState(false);
@@ -116,13 +131,18 @@ function LastJob({ deviceId, job, hasMore }: LastJobProps) {
     setIsGoing(true);
     void undo(job).then(() => setIsGoing(false));
   };
+  const leave = useEffectEvent(onLeave);
+  useEffect(() => {
+    const timer = setTimeout(() => leave(), standsFor);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <BottomLine title={whatItDid(job)} detail={whenAndWhat(job, now)}>
       {hasMore ? (
         <IconButton
-          label={t`Everything that can be undone`}
+          label={t`Last changes`}
           icon={History}
-          onPress={() => void openSheet('undo-sheet', { deviceId })}
+          onPress={() => void openSheet('last-changes-sheet', { deviceId })}
         />
       ) : null}
       <QuietButton icon={Undo2} busy={isGoing} onPress={takeBack}>
@@ -132,9 +152,11 @@ function LastJob({ deviceId, job, hasMore }: LastJobProps) {
   );
 }
 
-export function JobLine({ deviceId }: { readonly deviceId: string }) {
+type JobLineProps = { readonly deviceId: string; readonly folder: string };
+
+export function JobLine({ deviceId, folder }: JobLineProps) {
   const isActive = use(HasKeyboard);
-  const { data, error, refetch, isLoading } = useJobs(deviceId);
+  const { data, error, refetch, isLoading, isFetching } = useJobs(deviceId);
   useTellMissing(
     { data, error, refetch, isLoading, holdsPage: false },
     t`what is being copied or moved`,
@@ -143,12 +165,14 @@ export function JobLine({ deviceId }: { readonly deviceId: string }) {
   const jobs = error ? [] : (data ?? []);
   const running = runningIn([...jobs.map((job) => ({ deviceId, job })), ...arriving]);
   const isShown = use(PageIsShown);
-  useTellLine(deviceId, isActive && isShown && !error && runningIn(arriving).length === 0);
+  const isRead = data !== undefined && !error && !isFetching;
+  const { known, leave } = useNewsSince(`${deviceId}/${folder}`, jobs, isRead);
+  const isTelling = isActive && isShown && !error && runningIn(arriving).length === 0;
+  useTellLine(deviceId, known, isTelling);
   const [first] = running;
   const lasting = useLate(first?.job.id, first ? quickWork : 0);
   const isHolding = useHeldEntriesStore(({ held }) => held !== undefined);
-  const seen = useSeenJobsStore((state) => state.seen);
-  const ended = isHolding ? undefined : endedIn(jobs, seen);
+  const ended = isHolding ? undefined : endedIn(jobs, known);
   const line =
     first && lasting === first.job.id ? (
       <OneJob one={first} shownOn={deviceId} others={running.length - 1} />
@@ -158,9 +182,16 @@ export function JobLine({ deviceId }: { readonly deviceId: string }) {
         deviceId={deviceId}
         job={ended.job}
         undoes={kindUndoneBy(ended.job, jobs)}
+        onLeave={() => leave(ended.job)}
       />
     ) : ended ? (
-      <LastJob key={ended.job.id} deviceId={deviceId} job={ended.job} hasMore={ended.hasMore} />
+      <LastJob
+        key={endingOf(ended.job)}
+        deviceId={deviceId}
+        job={ended.job}
+        hasMore={lastChanges(jobs).length > 1}
+        onLeave={() => leave(ended.job)}
+      />
     ) : null;
   return (
     <Reveal open={isActive && line !== null} follows>

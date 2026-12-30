@@ -22,6 +22,7 @@ export type FolderChanges = {
   readonly packing: readonly MenuItem[];
   readonly menuOf: (entry: Entry) => readonly MenuItem[];
   readonly unpackAll: (() => void) | undefined;
+  readonly openLast: (() => void) | undefined;
   readonly unpackOf: (entry: Entry) => (() => void) | undefined;
   readonly putBackOf: (entry: Entry) => (() => void) | undefined;
 };
@@ -172,6 +173,9 @@ export function useFolderChanges(
     packing: [...packing, ...onChosen.filter(isRare)],
     unpackAll: archive && mayUnpackBeside ? unpackBeside(archive) : undefined,
     menuOf: mayChange ? menuOf : () => [],
+    openLast: mayChange
+      ? () => void openSheet('last-changes-sheet', { deviceId: spot.deviceId })
+      : undefined,
     unpackOf: (entry) => packingOfOne(entry).find(({ name }) => name === 'unzip')?.run,
     putBackOf: (entry) => actionsOnOne(entry).find(({ name }) => name === 'put-back')?.run,
   };

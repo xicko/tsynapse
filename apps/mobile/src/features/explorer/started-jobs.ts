@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
 import type { Source } from './held-entries';
+import { endingOf } from './job-words';
 import type { Job, JobKind } from './provider';
-import { endingOf } from './seen-jobs';
 
 const mostTold = 100;
 

@@ -33,6 +33,26 @@ msgstr "“{name}” хабаас устана. Аль ч төхөөрөмжөө
 msgid "“{name}” is there already"
 msgstr "“{name}” аль хэдийн байна"
 
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "“{name}” was not copied"
+msgstr "“{name}” хуулагдсангүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "“{name}” was not deleted"
+msgstr "“{name}” устгагдсангүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "“{name}” was not moved"
+msgstr "“{name}” зөөгдсөнгүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "“{name}” was not put back"
+msgstr "“{name}” буцаж ирсэнгүй"
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "“{name}” was not unpacked"
+msgstr "“{name}” задарсангүй"
+
 #: apps/mobile/src/features/notifications/notification-text.ts
 msgid "“{text}” in {name}"
 msgstr "{name}: “{text}”"
@@ -6213,6 +6233,10 @@ msgstr "хуулсан текстүүд"
 msgid "Copied texts"
 msgstr "Хуулсан текстүүд"
 
+#: apps/mobile/src/features/explorer/folder-head.tsx
+msgid "Copied, moved, deleted"
+msgstr "Хуулсан, зөөсөн, устгасан"
+
 #: apps/mobile/src/features/clipboard/copy-clip.ts
 #: apps/mobile/src/features/clipboard/use-copy-picture.ts
 msgid "Copied. You can paste it here now"
@@ -6955,6 +6979,10 @@ msgstr "Зааврыг уншиж чадсангүй"
 #: apps/mobile/src/features/explorer/server-key-sheet.tsx
 msgid "Could not read the key"
 msgstr "Түлхүүрийг уншиж чадсангүй"
+
+#: apps/mobile/src/features/explorer/last-changes-sheet.tsx
+msgid "Could not read the last changes"
+msgstr "Сүүлийн өөрчлөлтийг уншиж чадсангүй"
 
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Could not read the limits: {reason}."
@@ -8186,10 +8214,6 @@ msgstr "бүгд push хийгдсэн"
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 msgid "Everything is pushed"
 msgstr "Бүгд push хийгдсэн"
-
-#: apps/mobile/src/features/explorer/job-line.tsx
-msgid "Everything that can be undone"
-msgstr "Буцааж болох бүх үйлдэл"
 
 #: apps/mobile/src/features/terminals/tmux/tmux-text.ts
 msgid "Everything that still runs in it on {computer} is ended."
@@ -10718,6 +10742,12 @@ msgstr "Сүүлийн хаяг"
 #: apps/mobile/src/features/settings/backups/backups-screen.tsx
 msgid "Last backup"
 msgstr "Сүүлийн нөөцлөлт"
+
+#: apps/mobile/src/features/explorer/folder-head.tsx
+#: apps/mobile/src/features/explorer/job-line.tsx
+#: apps/mobile/src/features/explorer/last-changes-sheet.tsx
+msgid "Last changes"
+msgstr "Сүүлийн өөрчлөлт"
 
 #. placeholder {0}: revealHidden(goal.reason)
 #: apps/mobile/src/features/agents/goal/session-goal.tsx
@@ -15781,6 +15811,10 @@ msgstr "Хаб дээр хэр их сул зай байгааг шалгаж б
 msgid "Reading the instructions…"
 msgstr "Зааврыг уншиж байна…"
 
+#: apps/mobile/src/features/explorer/last-changes-sheet.tsx
+msgid "Reading the last changes…"
+msgstr "Сүүлийн өөрчлөлтийг уншиж байна…"
+
 #: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
 msgid "Reading the note…"
 msgstr "Тэмдэглэлийг уншиж байна…"
@@ -20336,10 +20370,6 @@ msgstr "Одоо агентын фолдеруудад нь worktree алга."
 msgid "There is nothing here"
 msgstr "Энд юу ч алга"
 
-#: apps/mobile/src/features/explorer/undo-sheet.tsx
-msgid "There is nothing left to undo."
-msgstr "Буцаах үйлдэл үлдсэнгүй."
-
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "There is nothing to undo"
 msgstr "Буцаах зүйл алга"
@@ -21608,6 +21638,10 @@ msgstr "Одоо дахин оролдох"
 msgid "Try again, or open another page."
 msgstr "Дахин оролдох эсвэл өөр хуудас нээнэ үү."
 
+#: apps/mobile/src/features/explorer/last-changes-sheet.tsx
+msgid "Try again: {title}"
+msgstr "Дахин оролдох: {title}"
+
 #: apps/mobile/src/features/agents/aloud/reading.ts
 #: apps/mobile/src/features/agents/voice/dictation.ts
 #: apps/mobile/src/features/terminals/here/save-picture.ts
@@ -21964,9 +21998,9 @@ msgstr "{name}ийг буцаах"
 msgid "Undo the whole session"
 msgstr "Session-ийг бүхэлд нь буцаах"
 
-#: apps/mobile/src/features/explorer/undo-sheet.tsx
-msgid "Undo: {did}"
-msgstr "Буцаах: {did}"
+#: apps/mobile/src/features/explorer/last-changes-sheet.tsx
+msgid "Undo: {title}"
+msgstr "Буцаах: {title}"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Undone"
@@ -23210,14 +23244,6 @@ msgstr "“{name}” файлын хүлээн авсан хэсгийг уст�
 msgid "What came without a package manager is not in the list."
 msgstr "Багцын менежер ашиглалгүй суулгасан програмууд жагсаалтад байхгүй."
 
-#: apps/mobile/src/features/explorer/undo-sheet.tsx
-msgid "what can be undone"
-msgstr "юуг буцааж болох нь"
-
-#: apps/mobile/src/features/explorer/undo-sheet.tsx
-msgid "What can be undone"
-msgstr "Буцааж болох үйлдлүүд"
-
 #: apps/mobile/src/features/agents/instructions/instructions-screen.tsx
 msgid "What Claude Code and Codex always read on your computers appears here."
 msgstr "Таны компьютерууд дээр Claude Code, Codex хоёрын үргэлж уншдаг зүйл энд гарна."
@@ -23453,6 +23479,10 @@ msgstr "Таны хуулсан зүйл энд нэг өдөр байна."
 #: apps/mobile/src/features/panel/copied-part.web.tsx
 msgid "What you copy on a computer goes to all your devices."
 msgstr "Компьютер дээр хуулсан зүйл тань бүх төхөөрөмж рүү тань очно."
+
+#: apps/mobile/src/features/explorer/last-changes-sheet.tsx
+msgid "What you copy, move or delete stands here for a day."
+msgstr "Таны хуулсан, зөөсөн, устгасан зүйл энд нэг өдөр харагдана."
 
 #: apps/mobile/src/features/remote/screen/screen-notice.tsx
 msgid "What you press now is not sent."

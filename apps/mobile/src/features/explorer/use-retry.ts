@@ -15,7 +15,7 @@ export function useRetry(deviceId: string) {
   const retry = changes?.retry;
   if (!retry) return undefined;
 
-  return async (job: Job, undoes: JobKind | undefined): Promise<void> => {
+  return async (job: Job, undoes: JobKind | undefined): Promise<boolean> => {
     try {
       const again = await retry(deviceId, job.id);
       const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt;
@@ -25,9 +25,11 @@ export function useRetry(deviceId: string) {
         { updatedAt },
       );
       follow(deviceId, again, undoes ? { undoes } : {});
+      return true;
     } catch (error) {
       showFailure(t`It did not start again`, error);
       void queryClient.invalidateQueries({ queryKey });
+      return false;
     }
   };
 }

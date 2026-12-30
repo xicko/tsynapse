@@ -115,8 +115,8 @@ test('a taken name in the old folder is asked about', async () => {
 });
 
 test.each([
-  ['no-origin', 'Nobody noted where it was.', 'old.txt: Nobody noted where it was before.'],
-  ['gone', 'The place is not there any more.', 'old.txt: This place is no longer connected.'],
+  ['no-origin', 'Nobody noted where it was.', 'Nobody noted where it was before.'],
+  ['gone', 'The place is not there any more.', 'This place is no longer connected.'],
 ] as const)(
   'a file with no way back (%s) says why and can be moved',
   async (code, reason, told) => {
@@ -126,7 +126,7 @@ test.each([
     await waitFor(() => expect(fileJobs.calls).toEqual(['restore']));
     const problems = [{ path: 'old.txt', code, reason }];
     end({ state: 'failed', problems, problemCount: 1 });
-    expect((await screen.findAllByText('Nothing was put back')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('“old.txt” was not put back')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(told).length).toBeGreaterThan(0);
     await press('Move');
     expect(useHeldEntriesStore.getState().held).toMatchObject({

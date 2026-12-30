@@ -53,7 +53,9 @@ export const sheets = {
   'taken-name-sheet': lateSheet(
     async () => (await import('@/features/explorer/taken-name-sheet')).TakenNameSheet,
   ),
-  'undo-sheet': lateSheet(async () => (await import('@/features/explorer/undo-sheet')).UndoSheet),
+  'last-changes-sheet': lateSheet(
+    async () => (await import('@/features/explorer/last-changes-sheet')).LastChangesSheet,
+  ),
   'entry-sheet': lateSheet(
     async () => (await import('@/features/explorer/entry-sheet')).EntrySheet,
   ),
