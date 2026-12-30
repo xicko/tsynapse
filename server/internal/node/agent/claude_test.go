@@ -177,6 +177,12 @@ func (n *notedReport) resumeWith(token string) { n.noted = append(n.noted, "resu
 func (n *notedReport) working()                { n.noted = append(n.noted, "working") }
 func (n *notedReport) idle()                   { n.noted = append(n.noted, "idle") }
 func (n *notedReport) fail(reason string)      { n.noted = append(n.noted, "fail "+reason) }
+func (n *notedReport) failOverloaded(reason string) {
+	n.noted = append(n.noted, "fail overloaded "+reason)
+}
+func (n *notedReport) overloaded(isNow bool) {
+	n.noted = append(n.noted, fmt.Sprintf("overloaded %t", isNow))
+}
 
 func (n *notedReport) loops(told []nodelink.AgentLoop) { n.rounds = append(n.rounds, told) }
 func (n *notedReport) beginsRound(time.Time)           { n.noted = append(n.noted, "round") }

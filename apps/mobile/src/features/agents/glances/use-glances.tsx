@@ -7,6 +7,7 @@ import { usePlannedGlance } from '@/features/later/planned-prompts';
 import { usePhoneGlance } from '@/features/test-phones/phone-in-use';
 
 import { useChangesGlance } from '../changes/changes-glance';
+import { useSwitchedGlance } from '../overload/switched-glance';
 import { useQueuedGlance } from '../queue/queued-messages';
 import { useLaterGlance } from '../sessions/later-messages';
 import { useWaitingGlance } from '../sessions/waiting-messages';
@@ -30,8 +31,9 @@ export function useGlances({ session, computer, away }: GlancesOptions) {
   const queued = useQueuedGlance({ session, computer, away });
   const planned = usePlannedGlance(session);
   const changes = useChangesGlance(session);
+  const switched = useSwitchedGlance(session);
 
-  const glances = [later, waiting, queued, planned, phone, sites, changes].filter(
+  const glances = [later, waiting, queued, planned, switched, phone, sites, changes].filter(
     (one) => one !== undefined,
   );
   const open = glances.find(({ name }) => name === wanted);

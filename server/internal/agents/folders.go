@@ -109,7 +109,7 @@ func modelsOf(offered []nodelink.AgentModel, used []AgentModel) []AgentModel {
 		}
 	}
 	for _, model := range offered {
-		add(AgentModel{ID: shorten.Line(model.ID, toolLimit), Name: shorten.Line(cmp.Or(model.Name, model.ID), toolLimit), Efforts: namesOf(model.Efforts)})
+		add(AgentModel{ID: shorten.Line(model.ID, toolLimit), Name: shorten.Line(cmp.Or(model.Name, model.ID), toolLimit), Efforts: namesOf(model.Efforts), Cost: max(model.Cost, 0)})
 	}
 	for _, model := range used {
 		add(model)

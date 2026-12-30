@@ -89,7 +89,9 @@ What would let an agent do more than the owner said, send something away, lose w
 | Handing over at a usage limit is off at first. A task changes hands at most 3 times in 24 hours over all its sessions, and the first agent then does not continue | It passes the work to another company. Two agents at their limits would pass a task to and fro all night |
 | A goal stops after 8 turns without anything new, and after 100 in any case | It would run until the subscription is used up |
 | A stopped loop stays in Claude Code. The node refuses its rounds with the `UserPromptSubmit` hook | Claude Code has no way to stop a timer from outside, and `--resume` brings it back |
-| `--fallback-model` of Claude Code is not used | Another model would answer without a question |
+| When a model is overloaded, the owner is asked whether the agent continues with another one. `--fallback-model` of Claude Code is not used | It would answer with another model without a question |
+| Claude Code may keep trying without end, and the question comes after 8 tries. `CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS` is not set | It would also end the wait for a usage limit |
+| One model is suggested: the next cheaper one, otherwise the next more expensive one. The order of cost for Claude is fixed in the node | Claude Code gives prices only to logins with an API key. Codex gives none, so the app says that its model may cost more |
 
 ## What an agent takes
 

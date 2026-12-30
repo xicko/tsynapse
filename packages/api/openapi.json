@@ -2777,6 +2777,11 @@
       "AgentModel": {
         "additionalProperties": false,
         "properties": {
+          "cost": {
+            "description": "How expensive the model is beside the others of this agent, 1 for the cheapest. Missing when nobody knows it",
+            "format": "int64",
+            "type": "integer"
+          },
           "efforts": {
             "description": "How hard the agent can think with this model, the least first",
             "items": {
@@ -3122,6 +3127,20 @@
         "required": [
           "items"
         ],
+        "type": "object"
+      },
+      "AgentOverload": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "description": "The model that is overloaded. Missing when the agent did not name it",
+            "type": "string"
+          },
+          "tries": {
+            "description": "True while the agent still tries to reach the model and continues by itself when that works. Otherwise its turn has ended",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AgentPage": {
@@ -4338,6 +4357,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "overload": {
+            "$ref": "#/components/schemas/AgentOverload",
+            "description": "Set while the model of the agent is overloaded and nobody answered yet whether it may continue with another one. It never changes the model by itself"
+          },
           "pinned": {
             "description": "On top of the list and never removed because of its age",
             "type": "boolean"
@@ -4427,6 +4450,10 @@
           },
           "suggestedMessage": {
             "description": "What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions",
+            "type": "string"
+          },
+          "switchedFrom": {
+            "description": "The model that the session had before the owner let it continue with another one, because that model was overloaded. Gone when the model is changed again",
             "type": "string"
           },
           "tasks": {
@@ -5884,6 +5911,30 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AnswerOverloadInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "description": "switch: continue with another model, in this session only. again: try the same model once more now. wait: change nothing and ask no more",
+            "enum": [
+              "switch",
+              "again",
+              "wait"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "description": "The model to continue with. Needed for switch",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
         "type": "object"
       },
       "AnswerResult": {
@@ -23169,6 +23220,58 @@
           }
         },
         "summary": "Let another agent, or a new session of the same one, read a plan, an answer or the changes and the files, and say what it thinks",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/overload": {
+      "post": {
+        "operationId": "answer-agent-overload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerOverloadInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Answer whether an agent continues with another model while its own is overloaded",
         "tags": [
           "agents"
         ]

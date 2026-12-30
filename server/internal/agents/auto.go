@@ -80,10 +80,10 @@ func (s *Service) startOn(ctx context.Context, timeout time.Duration, session st
 	return started, true, err
 }
 
-func (s *Service) adjustOn(ctx context.Context, session store.AgentSession, changed settings) (nodelink.AgentAdjusted, error) {
+func (s *Service) adjustOn(ctx context.Context, session store.AgentSession, changed settings, again string) (nodelink.AgentAdjusted, error) {
 	var adjusted nodelink.AgentAdjusted
 	wanted := nodelink.AgentAdjust{
-		SessionID: session.ID.String(), Run: session.Run, Model: changed.model, Effort: changed.effort, ApprovalPolicy: changed.policy,
+		SessionID: session.ID.String(), Run: session.Run, Model: changed.model, Effort: changed.effort, ApprovalPolicy: changed.policy, Again: again,
 	}
 	err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentAdjust, wanted, &adjusted)
 	if changed.policy != autoPolicy || !isUnknownPolicy(err) {

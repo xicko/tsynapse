@@ -96,6 +96,7 @@ Some seconds after an answer, Claude Code can suggest the next message of the ow
 - **After a restart during a turn** the hub resumes the session with a visible prompt, at most twice an hour, so that an agent that restarts its own node cannot loop.
 - **What fills a conversation** is asked from the running agent when somebody opens *Space and limits*. Claude Code answers `get_context_usage` with its own estimate, which costs no tokens. Codex only reports how full the conversation is (`thread/tokenUsage`), so nothing more is shown for it.
 - **At a usage limit** the session waits for the reset, or another agent takes over if the owner enabled that. Two agents never work on one task at the same time.
+- **When the model is overloaded,** the owner gets a question: continue with a suggested model of the same provider, try again, or wait. Nothing changes without an answer, and a yes counts only for this session. Claude Code reports each try as `api_retry` with the status 529 and keeps trying, so the node tells the hub after 8 tries in a row. Codex ends the turn with `serverOverloaded`. The question goes away when the model answers again, or when the owner answers it, writes a message or stops the agent.
 - **Claude Code deletes a conversation after 30 days** (`cleanupPeriodDays`). The session then continues in a new one with a summary.
 - **Forking from an earlier answer** is only offered if the installed version supports it. Files are not reverted.
 - **The owner gets a message about an agent without progress,** once per turn.

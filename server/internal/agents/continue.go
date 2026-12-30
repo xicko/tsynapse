@@ -53,7 +53,7 @@ var continuations = map[string]continuation{
 }
 
 func isAutomatic(prompt string) bool {
-	return prompt == restartPrompt || prompt == formerPrompt || prompt == limitPrompt || prompt == sharedPrompt
+	return prompt == restartPrompt || prompt == formerPrompt || prompt == limitPrompt || prompt == sharedPrompt || prompt == overloadPrompt
 }
 
 func (c *change) goOnAfterRestart(interruptedAt time.Time) {

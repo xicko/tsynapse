@@ -46,6 +46,9 @@ func (c *change) noteForManager(ctx context.Context) error {
 		note.ToldAt = &c.now
 	case noteFailed:
 		note.Body = c.session.Failure
+		if c.session.IsOverloaded {
+			note.Body = overloadedAsked
+		}
 	}
 	if err := c.queries.AddAgentCrewNote(ctx, note); err != nil {
 		return fmt.Errorf("keep news for a manager: %w", err)

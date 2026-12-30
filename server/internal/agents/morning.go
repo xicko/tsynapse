@@ -132,7 +132,7 @@ func (s *Service) nightBefore(ctx context.Context, now time.Time) (night, error)
 
 func endingOf(session store.AgentSession) ending {
 	switch {
-	case session.State == stateWaiting || session.Unanswered != "":
+	case session.State == stateWaiting || session.Unanswered != "" || session.IsOverloaded:
 		return unanswered
 	case !isTurnOver(session):
 		return unfinished

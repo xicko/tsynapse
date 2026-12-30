@@ -295,6 +295,7 @@ type AgentModel struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`
 	Efforts []string `json:"efforts,omitempty"`
+	Cost    int64    `json:"cost,omitempty"`
 }
 
 type TerminalFolders struct {

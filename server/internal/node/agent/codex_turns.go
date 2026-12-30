@@ -116,6 +116,10 @@ func (c *codexConversation) complete(turn codexTurn) {
 			c.restUntilReset(reason)
 			return
 		}
+		if turn.Error != nil && string(turn.Error.Info) == overloadedInCodex {
+			c.run.report.failOverloaded(reason)
+			return
+		}
 		c.run.report.fail(reason)
 		return
 	}

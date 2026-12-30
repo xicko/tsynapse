@@ -129,7 +129,11 @@ type claudeControl struct {
 }
 
 func (c *claudeConversation) interrupt() error {
-	return c.write(claudeControl{Type: "control_request", ID: uuid.NewString(), Request: map[string]any{"subtype": "interrupt", "cancel_queued": true}})
+	return c.write(claudeInterrupt(true))
+}
+
+func claudeInterrupt(cancelsQueued bool) claudeControl {
+	return claudeControl{Type: "control_request", ID: uuid.NewString(), Request: map[string]any{"subtype": "interrupt", "cancel_queued": cancelsQueued}}
 }
 
 func (c *claudeConversation) controlled(line []byte) {
@@ -159,6 +163,10 @@ func (c *claudeConversation) controlled(line []byte) {
 	if nothingLeft {
 		c.settleAll()
 	}
+}
+
+func (r claudeResult) answers(id string) bool {
+	return r.Answered == id || slices.Contains(r.AnswerIDs, id)
 }
 
 func (r claudeResult) isCutShort() bool {

@@ -188,8 +188,8 @@ const providerOf = (name: string, nodeId: string): AgentProvider => ({
   plans: true,
   efforts: ['low', 'medium', 'high'],
   models: [
-    { id: `${name}-example`, name: 'Example', efforts: ['low', 'medium', 'high'] },
-    { id: `${name}-small`, name: 'Example Small' },
+    { id: `${name}-example`, name: 'Example', efforts: ['low', 'medium', 'high'], cost: 2 },
+    { id: `${name}-small`, name: 'Example Small', cost: 1 },
   ],
   limits: [{ name: '5 hours', used: 42, resetsAt: at(90) }],
 });

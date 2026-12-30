@@ -22,6 +22,8 @@ const states = {
 
 const unanswered = { label: t`Stopped, nobody answered`, color: '$warningText' } as const;
 
+const overloaded = { label: t`Model overloaded`, color: '$warningText' } as const;
+
 const usedUp = { label: t`Stopped, its allowance is used up`, color: '$warningText' } as const;
 
 const rests = { label: t`Idle`, color: '$textMuted' } as const;
@@ -53,6 +55,7 @@ function idleState({ background = 0, role, loops = [] }: AgentSession, now: numb
 
 function stateOf({ session, standstill, now }: Omit<SessionStateProps, 'inHeader'>) {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
+  if (session.overload) return overloaded;
   if (session.continues === 'restart') return interrupted;
   if (session.continues === 'limit' && session.handOver?.waits) return handedOver;
   if (session.continues === 'limit') {

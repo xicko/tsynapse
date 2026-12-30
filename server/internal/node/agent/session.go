@@ -100,7 +100,11 @@ type session struct {
 	reason       string
 	interrupted  bool
 	limited      time.Time
+	isOverloaded bool
 	awaited      time.Time
+
+	endsOverloaded bool
+
 	process      *process
 	crew         *crew.Desk
 	conversation conversation
@@ -265,7 +269,7 @@ func (s *session) conclude(process *process) {
 		}
 	}
 	if ending == stateStopped || ending == stateFailed {
-		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason, Interrupted: s.interrupted, Unknown: s.unknown.take()}, true)
+		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason, Interrupted: s.interrupted, Overloaded: ending == stateFailed && s.endsOverloaded, Unknown: s.unknown.take()}, true)
 	}
 	s.logger.Info("an agent ended", "session", s.id, "run", s.run, "state", ending)
 }
@@ -392,7 +396,7 @@ func (s *session) enter(state string) {
 		event.Detail, event.WaitsUntil = limitDetail, &until
 		s.stopSkippingAtLimit()
 	}
-	s.limited = time.Time{}
+	s.limited, s.isOverloaded = time.Time{}, false
 	if state == stateIdle {
 		if s.isHalting() {
 			s.dropRounds()

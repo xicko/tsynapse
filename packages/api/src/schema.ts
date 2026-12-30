@@ -1492,6 +1492,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/overload': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Answer whether an agent continues with another model while its own is overloaded */
+    readonly post: operations['answer-agent-overload'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/pages': {
     readonly parameters: {
       readonly query?: never;
@@ -6460,6 +6477,11 @@ export interface components {
       readonly when?: 'now' | 'after_turn';
     };
     readonly AgentModel: {
+      /**
+       * Format: int64
+       * @description How expensive the model is beside the others of this agent, 1 for the cheapest. Missing when nobody knows it
+       */
+      readonly cost?: number;
       /** @description How hard the agent can think with this model, the least first */
       readonly efforts?: readonly string[];
       readonly id: string;
@@ -6607,6 +6629,12 @@ export interface components {
     readonly AgentOpinionList: {
       /** @description The newest first, at most 50 */
       readonly items: readonly components['schemas']['AgentOpinion'][];
+    };
+    readonly AgentOverload: {
+      /** @description The model that is overloaded. Missing when the agent did not name it */
+      readonly model?: string;
+      /** @description True while the agent still tries to reach the model and continues by itself when that works. Otherwise its turn has ended */
+      readonly tries?: boolean;
     };
     readonly AgentPage: {
       /**
@@ -7195,6 +7223,8 @@ export interface components {
        * @description How many second opinions there are on what this session planned and answered. Missing without one
        */
       readonly opinions?: number;
+      /** @description Set while the model of the agent is overloaded and nobody answered yet whether it may continue with another one. It never changes the model by itself */
+      readonly overload?: components['schemas']['AgentOverload'];
       /** @description On top of the list and never removed because of its age */
       readonly pinned?: boolean;
       /** @description True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing */
@@ -7249,6 +7279,8 @@ export interface components {
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       /** @description What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions */
       readonly suggestedMessage?: string;
+      /** @description The model that the session had before the owner let it continue with another one, because that model was overloaded. Gone when the model is changed again */
+      readonly switchedFrom?: string;
       /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */
       readonly tasks?: components['schemas']['AgentTasks'];
       readonly title: string;
@@ -7876,6 +7908,15 @@ export interface components {
       readonly button?: string;
       /** @description The answer. The hub keeps it in memory until the device fetched it */
       readonly text?: string;
+    };
+    readonly AnswerOverloadInputBody: {
+      /**
+       * @description switch: continue with another model, in this session only. again: try the same model once more now. wait: change nothing and ask no more
+       * @enum {string}
+       */
+      readonly answer: 'switch' | 'again' | 'wait';
+      /** @description The model to continue with. Needed for switch */
+      readonly model?: string;
     };
     readonly AnswerResult: {
       /**
@@ -12610,6 +12651,7 @@ export type AgentOpinion = components['schemas']['AgentOpinion'];
 export type AgentOpinionChoice = components['schemas']['AgentOpinionChoice'];
 export type AgentOpinionChoices = components['schemas']['AgentOpinionChoices'];
 export type AgentOpinionList = components['schemas']['AgentOpinionList'];
+export type AgentOverload = components['schemas']['AgentOverload'];
 export type AgentPage = components['schemas']['AgentPage'];
 export type AgentProject = components['schemas']['AgentProject'];
 export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];
@@ -12676,6 +12718,7 @@ export type AlwaysAllow = components['schemas']['AlwaysAllow'];
 export type Announcement = components['schemas']['Announcement'];
 export type AnswerAppLockInputBody = components['schemas']['AnswerAppLockInputBody'];
 export type AnswerInputBody = components['schemas']['AnswerInputBody'];
+export type AnswerOverloadInputBody = components['schemas']['AnswerOverloadInputBody'];
 export type AnswerResult = components['schemas']['AnswerResult'];
 export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
 export type AppLock = components['schemas']['AppLock'];
@@ -16443,6 +16486,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentOpinion'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'answer-agent-overload': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AnswerOverloadInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
         };
       };
       /** @description Error */

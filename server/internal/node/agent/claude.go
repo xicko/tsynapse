@@ -125,6 +125,8 @@ type claudeConversation struct {
 	isHeld bool
 	goOn   bool
 	resets int64
+	tries  int
+	next   string
 	tasks  claudeTasks
 	room   claudeRoom
 	chosen choices
@@ -175,6 +177,12 @@ func (c *claudeConversation) send(said prompt) error {
 	c.goals.goesOn()
 	c.report.working()
 	c.run.loops.expects(content)
+	if said.again {
+		c.next = id
+		if err := c.write(claudeInterrupt(false)); err != nil {
+			return err
+		}
+	}
 	err = c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: content}})
 	if err != nil {
 		delete(c.unanswered, id)
@@ -255,6 +263,7 @@ func (c *claudeConversation) receive(line []byte) {
 	c.report.meets(knownClaudeMessages, event.kind(), "")
 	switch event.Type {
 	case "stream_event":
+		c.hears()
 		c.drafts.stream(line)
 	case "control_response":
 		c.controlled(line)
@@ -415,8 +424,15 @@ func (c *claudeConversation) finish(result claudeResult) {
 	c.checks.leave()
 	c.showsWaiting()
 	hasFailed := result.IsError || result.Subtype != "success"
+	isOverloaded := hasFailed && result.Status != nil && *result.Status == overloadedCode
+	if !isOverloaded {
+		c.hears()
+	}
 	if hasFailed || result.isCutShort() {
 		c.leaveDrafts()
+	}
+	if c.breaksOff(result) {
+		return
 	}
 	if result.isCutShort() {
 		c.settleAll()
@@ -427,6 +443,10 @@ func (c *claudeConversation) finish(result claudeResult) {
 		clear(c.unanswered)
 		c.mutex.Unlock()
 		if c.restsAfter(result) {
+			return
+		}
+		if isOverloaded {
+			c.report.failOverloaded(claudeFailure(result))
 			return
 		}
 		c.report.fail(claudeFailure(result))

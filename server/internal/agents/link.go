@@ -163,6 +163,7 @@ func (c *change) takeState(ctx context.Context, event nodelink.AgentEvent) error
 			return err
 		}
 	}
+	c.heedOverload(event)
 	c.holdQueue(event)
 	return nil
 }

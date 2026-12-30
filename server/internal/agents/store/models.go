@@ -356,6 +356,9 @@ type AgentSession struct {
 	Goal               []byte
 	StoppedLoops       []byte
 	WasWorker          bool
+	IsOverloaded       bool
+	OverloadedModel    string
+	SwitchedFrom       string
 }
 
 type AgentTemplate struct {

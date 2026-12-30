@@ -63,9 +63,9 @@ func (e *Executor) modelsWhenTold(ctx context.Context, provider provider, progra
 }
 
 func (claude) models(ctx context.Context, program, version string) (offered, error) {
-	known := []nodelink.AgentModel{{ID: "opus", Name: "Opus"}, {ID: "sonnet", Name: "Sonnet"}, {ID: "haiku", Name: "Haiku"}}
+	known := []nodelink.AgentModel{{ID: "opus", Name: "Opus", Cost: 3}, {ID: "sonnet", Name: "Sonnet", Cost: 2}, {ID: "haiku", Name: "Haiku", Cost: 1}}
 	if compareVersions(version, claudeWithFable) >= 0 {
-		known = append([]nodelink.AgentModel{{ID: "fable", Name: "Fable"}}, known...)
+		known = append([]nodelink.AgentModel{{ID: "fable", Name: "Fable", Cost: 4}}, known...)
 	}
 	help, err := outputOf(ctx, program, "--help")
 	if err != nil {

@@ -61,6 +61,9 @@ func (e *Executor) adjust(ctx context.Context, body json.RawMessage, _ *nodelink
 		return nil, errNotRunning
 	}
 	event, err := running.adjust(ctx, wanted)
+	if err == nil && request.Again != "" {
+		err = running.again(ctx, request.Again)
+	}
 	if err != nil {
 		return nil, err
 	}

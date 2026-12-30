@@ -220,6 +220,7 @@ export const agentKeys = {
   signStep: (approvalId: string) => ['agents', 'sign-step', approvalId],
   stepGuards: (nodeId: string) => ['agents', 'step-guard', nodeId],
   stepGuard: (nodeId: string, key: string) => ['agents', 'step-guard', nodeId, key],
+  answerOverload: (sessionId: string) => ['agents', 'answer-overload', sessionId],
   settings: (sessionId: string) => ['agents', 'settings', sessionId],
   removeWorktree: (sessionId: string) => ['agents', 'remove-worktree', sessionId],
   interrupt: (sessionId: string) => ['agents', 'interrupt', sessionId],

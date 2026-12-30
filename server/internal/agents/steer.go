@@ -413,6 +413,7 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 		made.session.Failure, made.session.Unanswered, made.session.Background = "", "", 0
 		made.session.EndedAt = nil
 		made.goOnNever()
+		made.forgetOverload()
 		return made.carryStopped()
 	})
 	if err != nil {
@@ -443,6 +444,7 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 		made.session.Unanswered = before.Unanswered
 		made.session.EndedAt = before.EndedAt
 		made.session.Continues, made.session.ContinueAt, made.session.ContinueTold = before.Continues, before.ContinueAt, before.ContinueTold
+		made.session.IsOverloaded, made.session.OverloadedModel = before.IsOverloaded, before.OverloadedModel
 		return nil
 	})
 	return err

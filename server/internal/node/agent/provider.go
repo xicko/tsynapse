@@ -119,6 +119,8 @@ type reporter interface {
 	holds(until time.Time)
 	rests(until time.Time)
 	fail(reason string)
+	failOverloaded(reason string)
+	overloaded(isNow bool)
 	room(used, size int64)
 	tells(detail string)
 	suggested(text string)

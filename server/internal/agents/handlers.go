@@ -390,7 +390,7 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
 		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed), errors.Is(err, errUnknownTodo), errors.Is(err, errUnknownArtifact), errors.Is(err, errUnknownRule), errors.Is(err, errNoMessageToRewind):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errNoKeptAnswer), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
+	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errNoKeptAnswer), errors.Is(err, errCannotContinue), errors.Is(err, errChanged), errors.Is(err, errNotOverloaded),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOtherTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared), errors.Is(err, errWorktreeJudged),
 		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
@@ -454,6 +454,8 @@ func toSession(row store.AgentSession) AgentSession {
 		SuggestedMessage: row.SuggestedMessage,
 		WithoutChecks:    withoutChecksOf(row),
 		Rewound:          rewoundParts(row),
+		Overload:         overloadOf(row),
+		SwitchedFrom:     row.SwitchedFrom,
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

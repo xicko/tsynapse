@@ -326,6 +326,9 @@
       "AgentAdjust": {
         "additionalProperties": true,
         "properties": {
+          "again": {
+            "type": "string"
+          },
           "approvalPolicy": {
             "type": "string"
           },
@@ -1389,6 +1392,9 @@
           "number": {
             "format": "int64",
             "type": "integer"
+          },
+          "overloaded": {
+            "type": "boolean"
           },
           "place": {
             "$ref": "#/components/schemas/AgentAnswerPlace"
@@ -2546,6 +2552,10 @@
       "AgentModel": {
         "additionalProperties": true,
         "properties": {
+          "cost": {
+            "format": "int64",
+            "type": "integer"
+          },
           "efforts": {
             "items": {
               "type": "string"

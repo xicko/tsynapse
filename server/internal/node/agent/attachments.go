@@ -55,6 +55,7 @@ type prompt struct {
 	messageID string
 	afterTurn bool
 	preface   string
+	again     bool
 	taken     func() error
 }
 

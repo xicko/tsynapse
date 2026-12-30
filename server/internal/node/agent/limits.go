@@ -39,7 +39,7 @@ func (s *session) holds(until time.Time) {
 		s.mutex.Unlock()
 		return
 	}
-	s.limited = until
+	s.limited, s.isOverloaded = until, false
 	s.stopSkippingAtLimit()
 	isLong := clock.Until(until) > longestHold
 	if isLong {
@@ -87,9 +87,9 @@ func (s *session) staysLimited() {
 func (s *session) goesOn() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.ending == "" && s.state == stateWorking && !s.limited.IsZero() {
+	if s.ending == "" && s.state == stateWorking && (!s.limited.IsZero() || s.isOverloaded) {
 		s.limited = time.Time{}
-		s.add(nodelink.AgentEvent{Kind: "state", State: stateWorking}, true)
+		s.tellOverload(false)
 	}
 }
 
@@ -127,7 +127,14 @@ func (c *claudeConversation) limited(line []byte) {
 
 func (c *claudeConversation) retries(line []byte) {
 	var retry claudeRetry
-	if !c.goOn || json.Unmarshal(line, &retry) != nil {
+	if json.Unmarshal(line, &retry) != nil {
+		return
+	}
+	if retry.Error == overloadedInClaude {
+		c.countOverload()
+		return
+	}
+	if !c.goOn {
 		return
 	}
 	resets := c.resets

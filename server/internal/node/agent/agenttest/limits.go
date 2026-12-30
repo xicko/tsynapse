@@ -16,6 +16,9 @@ import (
 const (
 	liftedFile = "lifted"
 	limitText  = "You've hit your session limit"
+
+	overloadText = "The model is at capacity"
+	triesAgain   = 10
 )
 
 type limitable interface {
@@ -76,8 +79,30 @@ func (c *fakeCodex) rateLimits() map[string]any {
 }
 
 func (c *fakeCodex) reason() any {
-	if c.failure == limitText {
+	switch c.failure {
+	case limitText:
 		return "usageLimitExceeded"
+	case overloadText:
+		return "serverOverloaded"
+	default:
+		return nil
 	}
-	return nil
+}
+
+func overload(actor actor) {
+	claude, isClaude := actor.(*fakeClaude)
+	if !isClaude {
+		actor.fail(overloadText)
+		return
+	}
+	if os.Getenv("CLAUDE_CODE_RETRY_WATCHDOG") != "1" {
+		claude.result(map[string]any{"subtype": "success", "is_error": true, "api_error_status": 529, "result": overloadText})
+		return
+	}
+	for attempt := range triesAgain {
+		claude.emit(map[string]any{"type": "system", "subtype": "api_retry", "attempt": attempt + 1, "error": "overloaded", "error_status": 529})
+	}
+	for !claude.isInterrupted() && !isThere(liftedFile) {
+		time.Sleep(pause)
+	}
 }

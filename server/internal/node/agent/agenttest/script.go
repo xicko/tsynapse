@@ -81,6 +81,11 @@ func perform(actor actor, script string) {
 			if actor.hasFailed() {
 				return
 			}
+		case "overload":
+			overload(actor)
+			if actor.hasFailed() {
+				return
+			}
 		case "background":
 			working, able := actor.(backgroundWorker)
 			if !able {

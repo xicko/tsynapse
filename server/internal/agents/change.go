@@ -45,6 +45,9 @@ type change struct {
 	maySuggest  bool
 	byAllowance bool
 	isQuietStop bool
+
+	overloads       bool
+	settledOverload bool
 }
 
 func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {
@@ -106,7 +109,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || !bytes.Equal(c.session.Goal, before.Goal) || c.session.QueueHeld != before.QueueHeld ||
 		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage || !sameMoment(c.session.WithoutChecksSince, before.WithoutChecksSince) ||
-		!bytes.Equal(c.session.Loops, before.Loops) || !slices.Equal(c.session.Rewound, before.Rewound)
+		!bytes.Equal(c.session.Loops, before.Loops) || !slices.Equal(c.session.Rewound, before.Rewound) ||
+		c.session.IsOverloaded != before.IsOverloaded || c.session.SwitchedFrom != before.SwitchedFrom
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
@@ -161,6 +165,10 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 
 		WithoutChecksSince: c.session.WithoutChecksSince,
 		ChecksEvent:        c.session.ChecksEvent,
+
+		IsOverloaded:    c.session.IsOverloaded,
+		OverloadedModel: c.session.OverloadedModel,
+		SwitchedFrom:    c.session.SwitchedFrom,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -210,6 +218,7 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	c.session.Failure, c.session.Unanswered, c.session.Background, c.session.SuggestedMessage = "", "", 0, ""
 	c.session.QueueHeld = state
 	c.goOnNever()
+	c.forgetOverload()
 	c.outcome = outcome{text: stoppedOutcome}
 	if state == stateFailed {
 		c.session.Failure = detail
@@ -284,7 +293,7 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	if made.prompted {
 		s.finishes.forget(made.session.ID)
 	}
-	if made.outcome.text != "" {
+	if isAsked := s.announceOverload(ctx, made); made.outcome.text != "" && !isAsked {
 		s.pushOutcome(ctx, made.session, made.outcome)
 	}
 }

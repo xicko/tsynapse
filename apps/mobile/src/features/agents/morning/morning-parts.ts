@@ -15,8 +15,8 @@ const titles: Readonly<Record<Place, string>> = {
   finished: t`Finished`,
 };
 
-function placeOf({ state, unanswered, continues }: AgentSession): Place {
-  if (state === 'waiting' || unanswered) return 'answer';
+function placeOf({ state, unanswered, overload, continues }: AgentSession): Place {
+  if (state === 'waiting' || unanswered || overload) return 'answer';
   if (state === 'working' || state === 'starting' || continues) return 'working';
   return state === 'failed' ? 'failed' : 'finished';
 }

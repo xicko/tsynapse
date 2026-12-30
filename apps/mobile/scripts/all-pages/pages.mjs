@@ -1,4 +1,4 @@
-import { ids } from '../../src/testing/every-answer/index.ts';
+import { ids, overloadIds } from '../../src/testing/every-answer/index.ts';
 import { galleryPages } from './gallery.mjs';
 
 const { session, project, helper, approval, agentPage, job, file, conversation } = ids;
@@ -13,6 +13,21 @@ export const pages = [
   { name: 'agents-limits', path: '/agents?tab=limits', shows: '42% used' },
   { name: 'agents-archive', path: '/agents?tab=archive', shows: 'Count the shelves' },
   { name: 'agent', path: `/agents/${session}`, shows: 'repaired' },
+  {
+    name: 'agent-overloaded',
+    path: `/agents/${overloadIds.ended}`,
+    shows: 'Go on with Example Small',
+  },
+  {
+    name: 'agent-overloaded-tries',
+    path: `/agents/${overloadIds.tries}`,
+    shows: 'Example costs more',
+  },
+  {
+    name: 'agent-switched',
+    path: `/agents/${overloadIds.switched}`,
+    shows: 'Example Small',
+  },
   { name: 'approval', path: `/agents/approvals/${approval}`, shows: 'pnpm test' },
   { name: 'consent', path: '/consents/01940000-0000-7000-8000-000000000001', shows: 'make deploy' },
   { name: 'away', path: '/agents/away', shows: 'Count the shelves' },

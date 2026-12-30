@@ -26,6 +26,7 @@ import { AboveBar, FieldBar, PageWithBar } from '../bottom-bar';
 import { NextMessageArea } from '../next-message/next-message-area';
 import { EverythingAllowed } from '../everything/everything-allowed';
 import { useGlances } from '../glances/use-glances';
+import { OverloadCard } from '../overload/overload-card';
 import { PagesOf } from '../pages/pages-of';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
@@ -117,7 +118,12 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                       </Conversation>
                       <AboveBar
                         onPage
-                        urgent={<WaitingCard approval={approval} />}
+                        urgent={
+                          <>
+                            <WaitingCard approval={approval} />
+                            <OverloadCard session={session} />
+                          </>
+                        }
                         above={
                           <>
                             <EverythingAllowed session={session} />

@@ -13,6 +13,7 @@ type AgentEvent struct {
 	ResumeToken string     `json:"resumeToken,omitempty"`
 	ApprovalID  string     `json:"approvalId,omitempty"`
 	Interrupted bool       `json:"interrupted,omitempty"`
+	Overloaded  bool       `json:"overloaded,omitempty"`
 	WaitsUntil  *time.Time `json:"waitsUntil,omitempty"`
 	Background  *int64     `json:"background,omitempty"`
 	Attachments []string   `json:"attachments,omitempty"`

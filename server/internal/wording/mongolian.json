@@ -546,6 +546,7 @@
   "Test message": "Туршилтын мессеж",
   "The Bark server does not know it any more, for example because Bark was installed again.": "Bark сервер түүнийг танихаа больсон, жишээ нь Bark-ийг дахин суулгаснаас болж.",
   "The Bark server refuses the hub.": "Bark сервер хабаас татгалзаж байна.",
+  "The model is overloaded on %s. Continue with another one?": "%s дээрх модель хэт ачаалалтай байна. Өөр модельоор үргэлжлүүлэх үү?",
   "The Tailscale key of %s is in order again.": "%s: Tailscale түлхүүр дахин хэвийн боллоо.",
   "The agents of %s wrote each other 60 messages within an hour, so they stop now. Write to the manager to let them continue": "%s төслийн агентууд нэг цагт бие биедээ 60 мессеж бичсэн тул зогслоо. Үргэлжлүүлэх бол менежерт бичнэ үү",
   "The app lock was closed, and this starts an agent": "Аппын түгжээ тайлаагүй байсан бөгөөд энэ нь агент эхлүүлдэг",

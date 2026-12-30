@@ -31,6 +31,8 @@ type AgentAdjust struct {
 	Model          string `json:"model,omitempty"`
 	Effort         string `json:"effort,omitempty"`
 	ApprovalPolicy string `json:"approvalPolicy"`
+
+	Again string `json:"again,omitempty"`
 }
 
 type AgentSettings struct {

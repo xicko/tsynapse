@@ -30,6 +30,7 @@ type AgentModel struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`
 	Efforts []string `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with this model, the least first"`
+	Cost    int64    `json:"cost,omitempty" doc:"How expensive the model is beside the others of this agent, 1 for the cheapest. Missing when nobody knows it"`
 }
 
 type AgentProviderProblem struct {
@@ -108,6 +109,9 @@ type AgentSession struct {
 	WithoutChecks *AgentWithoutChecks `json:"withoutChecks,omitempty" doc:"Set while the agent runs every command and changes every file without asking, because the owner allowed it with a fingerprint. Gone with the program of the agent, at a usage limit and with another approval policy"`
 
 	Rewound []AgentRewoundPart `json:"rewound,omitempty" nullable:"false" doc:"The parts that the agent forgot because the owner went back to an earlier message, the oldest first. They can be read, but nothing goes on from them"`
+
+	Overload     *AgentOverload `json:"overload,omitempty" doc:"Set while the model of the agent is overloaded and nobody answered yet whether it may continue with another one. It never changes the model by itself"`
+	SwitchedFrom string         `json:"switchedFrom,omitempty" doc:"The model that the session had before the owner let it continue with another one, because that model was overloaded. Gone when the model is changed again"`
 
 	Allowance *AgentAllowanceUse `json:"allowance,omitempty" doc:"How much the session may use before it stops, and how much it used. Missing without one"`
 
