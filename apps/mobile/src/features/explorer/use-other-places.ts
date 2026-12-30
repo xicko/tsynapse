@@ -6,7 +6,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 
 import { usePlaces } from './explorer-queries';
 import { isSamePlace, useLastFoldersStore } from './last-folders';
-import { nameOfPlace, placeIcons } from './place-words';
+import { factsOfPlace, nameOfPlace, placeIcons } from './place-words';
 import { keyOf, partsOf, type Spot } from './spot';
 
 export function useOtherPlaces(
@@ -48,6 +48,7 @@ export function useOtherPlaces(
     ...besides.map(({ other, target }) => ({
       name: keyOf(target),
       label: nameOfPlace(other),
+      detail: other.kind === 'server' ? factsOfPlace(other) : undefined,
       icon: placeIcons[other.kind],
       part: hostName,
       run: () => onGo(target),
