@@ -47,11 +47,17 @@ func (e *Executor) expectFiles(ctx context.Context, asked nodelink.ExplorerExpec
 			return "", err
 		}
 		return e.computer.follow(at, full)
-	}); err != nil {
+	}); errors.Is(err, errGuarded) {
+		return nil, guardedInbox(received)
+	} else if err != nil {
 		return nil, err
 	}
 	e.inbox.Wish(asked.SenderID, asked.Keys, asked.To)
 	return struct{}{}, nil
+}
+
+func guardedInbox(folder string) error {
+	return nodelink.Errorf(nodelink.CodeExplorerDenied, "files arrive in %s first, and macOS protects that folder. Allow full disk access for tsyn in the settings of that Mac first", filepath.Base(folder))
 }
 
 func (e *Executor) takes(ctx context.Context, to nodelink.ExplorerSpot) error {
