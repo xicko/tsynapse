@@ -21,7 +21,7 @@ import { openShell } from '@/features/remote/open-shell';
 import { ruleItem } from '@/features/rules/rule-start';
 import { openSheet } from '@/sheets/open-sheet';
 
-import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
+import { isAndroid, isComputer, mainAddress, takesControl } from './device-facts';
 import { macAddressOf } from './mac-address';
 import { openDevice } from './open-device';
 import { possiblePower } from './power/power-menu';
@@ -65,7 +65,7 @@ export function deviceMenu(
     const run = () => openUploadSheet([], id);
     items.push({ name: 'send', label: t`Send files`, icon: Send, run });
   }
-  if (isAndroid(device) && adbAddress(device)) {
+  if (isAndroid(device) && takesControl(device)) {
     const run = () => openShell(id);
     items.push({ name: 'shell', label: t`Phone control`, icon: Smartphone, blocked: offline, run });
   }

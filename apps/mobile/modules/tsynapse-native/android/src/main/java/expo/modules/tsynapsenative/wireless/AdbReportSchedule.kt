@@ -14,10 +14,7 @@ import expo.modules.tsynapsenative.schedule.ServiceWorker
 import java.util.concurrent.TimeUnit
 
 internal class AdbReportWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
-  override suspend fun run(services: Services): Boolean {
-    services.adbReporter.report()
-    return true
-  }
+  override suspend fun run(services: Services): Boolean = services.adbReporter.report()
 }
 
 internal class AdbReportSchedule(context: Context) {

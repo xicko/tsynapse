@@ -79,6 +79,10 @@ export function adbAddress(device: WithAdb & Pick<Device, 'addresses'>): string 
   return address.includes(':') ? `[${address}]:${adbPort}` : `${address}:${adbPort}`;
 }
 
+export const takesControl = (
+  device: WithAdb & Pick<Device, 'addresses' | 'wirelessDebuggingIsOff'>,
+): boolean => adbAddress(device) !== undefined || device.wirelessDebuggingIsOff === true;
+
 export function adbPortDetail(
   device: WithAdb & Pick<Device, 'addresses'>,
   now: number,

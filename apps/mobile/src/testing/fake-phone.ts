@@ -341,6 +341,7 @@ export const tsynapseNative: TsynapseNative = {
       phone.calls.push(`pair ${nodeId} ${displayName}`);
       return phone.pairingStarts;
     },
+    openSettings: () => open('wireless debugging'),
   },
   widgets: {
     canAdd: () => phone.launcherAddsWidgets,

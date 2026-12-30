@@ -6,6 +6,7 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { View, YStack } from 'tamagui';
 
+import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -83,13 +84,14 @@ export function AppsCard({ device }: { readonly device: Device }) {
   const query = useApps(device.id);
   const { data, error, refetch } = query;
   const now = useNow();
+  const { api } = useHub();
   const blocked = data === undefined && kindOf(error) !== undefined;
   return (
     <ToolCard title={t`Apps`} icon={LayoutGrid}>
       {blocked ? (
         <ObstacleLine
           text={explain(error, device, now)}
-          wayOut={wayOutOf(error, device, () => void refetch())}
+          wayOut={wayOutOf(error, device, api, () => void refetch())}
         />
       ) : (
         <View minH={data ? undefined : '$12'}>

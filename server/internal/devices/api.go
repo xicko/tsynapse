@@ -59,13 +59,14 @@ type Device struct {
 	Battery      *Battery     `json:"battery,omitempty"`
 	Config       DeviceConfig `json:"config"`
 
-	Facts        *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
-	FoundADBPort *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
-	LastWake     *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
-	HostsHub     bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off"`
-	Power        *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on"`
-	PowerChange  *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
-	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
+	Facts          *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
+	FoundADBPort   *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
+	DebuggingIsOff bool          `json:"wirelessDebuggingIsOff,omitempty" doc:"True for a phone that a computer may control, but not now, because Wireless debugging went off there"`
+	LastWake       *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
+	HostsHub       bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off"`
+	Power          *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on"`
+	PowerChange    *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
+	NetworkCards   []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 
 	Place            *Place         `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
 	Connection       *Connection    `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
@@ -121,6 +122,7 @@ type ReportADBPortInput struct {
 	Body struct {
 		Port              int32 `json:"port" minimum:"0" maximum:"65535" doc:"Zero when ADB is closed"`
 		WirelessDebugging bool  `json:"wirelessDebugging,omitempty" doc:"True for the port of Android's Wireless debugging"`
+		IsOff             bool  `json:"wirelessDebuggingIsOff,omitempty" doc:"True when Wireless debugging is off and the phone has no other way to open ADB"`
 	}
 }
 
@@ -147,6 +149,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("report-phone-state", http.MethodPut, "/devices/{deviceId}/phone-state", tag, "Report the storage of the calling phone and how long it runs", http.StatusNoContent), s.putPhoneState)
 	huma.Register(api, core.Operation("get-battery-history", http.MethodGet, "/devices/{deviceId}/battery-history", tag, "Read how the battery of a device went in the last 7 days. Only for its owner", http.StatusOK), s.batteryHistory)
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
+	huma.Register(api, core.Operation("ask-wireless-debugging", http.MethodPost, "/devices/{deviceId}/wireless-debugging", tag, "Send a phone a message that opens the page of Wireless debugging in the settings of Android there", http.StatusAccepted), s.postWirelessDebugging)
 	huma.Register(api, core.Operation("report-facts", http.MethodPut, "/devices/{deviceId}/facts", tag, "Report what the calling device is", http.StatusNoContent), s.putFacts)
 	huma.Register(api, core.Operation("list-sought-computers", http.MethodGet, "/devices/{deviceId}/neighbours", tag, "List the computers whose network card the calling phone can look for", http.StatusOK), s.getNeighbours)
 	huma.Register(api, core.Operation("report-neighbours", http.MethodPut, "/devices/{deviceId}/neighbours", tag, "Report the network cards that the calling phone found beside it", http.StatusNoContent), s.putNeighbours)
@@ -232,7 +235,7 @@ func (s *Service) putADBPort(ctx context.Context, input *ReportADBPortInput) (*c
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	if err := s.reportADBPort(ctx, input.DeviceID, input.Body.Port, input.Body.WirelessDebugging); err != nil {
+	if err := s.reportADBPort(ctx, input.DeviceID, reportedPort(input.Body)); err != nil {
 		return nil, toProblem(err)
 	}
 	return &core.Empty{}, nil

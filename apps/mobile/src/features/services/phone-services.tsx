@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { tsynapseNative, type PushMessages } from 'tsynapse-native';
 
 import { usePageOnScreen } from '@/features/agents/overview/part-on-screen';
+import { openDebuggingHere } from '@/features/remote/ask-for-debugging';
 import { wantCopyIfLost } from '@/features/files/page/copy-on-phone';
 import { isLocked, useLockStore } from '@/lock/lock-store';
 import { closeSheets } from '@/navigation/close-sheets';
@@ -13,6 +14,7 @@ import { screenFor } from './opened-message';
 
 async function showOpenedMessage(push: PushMessages) {
   const message = push.takeOpened();
+  if (message?.shows === 'wireless-debugging' && openDebuggingHere()) return;
   const screen = message ? screenFor(message) : undefined;
   if (!screen) return;
   if (message?.shows === 'page' && message.fileId) wantCopyIfLost(message.fileId);

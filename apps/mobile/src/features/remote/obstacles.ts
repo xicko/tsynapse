@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import type { Device } from '@tsynapse/api';
+import type { Api, Device } from '@tsynapse/api';
 import { ApiError } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -13,6 +13,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { sinceTime } from '@/time/format-time';
 
 import type { HelpTopic } from './adb-help-sheet';
+import { openDebugging } from './ask-for-debugging';
 
 const prefix = 'urn:tsynapse:adb:';
 
@@ -22,6 +23,7 @@ const neverReachedThePhone = new Set([
   'no-computer',
   'offline',
   'refused',
+  'wireless-debugging-off',
   'silent',
   'unpaired',
   'not-allowed',
@@ -35,7 +37,7 @@ export type WayOut = {
 };
 
 type FailureLook = ReturnType<typeof failureLook>;
-type Reached = Pick<Device, 'id' | 'current' | 'online' | 'lastSeenAt'>;
+type Reached = Pick<Device, 'id' | 'displayName' | 'current' | 'online' | 'lastSeenAt'>;
 
 export function kindOf(error: unknown): string | undefined {
   const type = error instanceof ApiError ? error.problem?.type : undefined;
@@ -73,15 +75,29 @@ function pairPhone({ id, current }: Reached, retry: (() => void) | undefined) {
   else void openSheet('adb-pair-sheet', { deviceId: id, onPaired: retry });
 }
 
+const opensHere = ({ current }: Reached) =>
+  current && tsynapseNative.pairing?.isSupported() === true;
+
 export const toDevices: WayOut = {
   label: t`Devices`,
   onPress: () => openOnTab('/devices'),
 };
 
-export function wayOutOf(error: unknown, device: Reached, retry?: () => void): WayOut | undefined {
+export function wayOutOf(
+  error: unknown,
+  device: Reached,
+  api: Api,
+  retry?: () => void,
+): WayOut | undefined {
   switch (kindOf(error)) {
     case 'refused':
       return { label: t`How to open it`, onPress: () => openPort(device, 'closed', retry) };
+    case 'wireless-debugging-off':
+      return {
+        label: opensHere(device) ? t`Open Wireless debugging` : t`Open it on the phone`,
+        shortLabel: t`Open it`,
+        onPress: () => openDebugging(api, device),
+      };
     case 'silent':
       return {
         label: t`Open and close the port once in the app`,
@@ -112,9 +128,10 @@ export function showObstacle(
   look: FailureLook,
   error: unknown,
   device: Reached,
+  api: Api,
   more?: string,
 ): void {
-  const wayOut = wayOutOf(error, device);
+  const wayOut = wayOutOf(error, device, api);
   const action = wayOut && { ...wayOut, label: wayOut.shortLabel ?? wayOut.label };
   const message = [explain(error, device, Date.now()), more].filter(Boolean).join(' ');
   showToast({ ...look, message, ...(action ? { action } : {}) });

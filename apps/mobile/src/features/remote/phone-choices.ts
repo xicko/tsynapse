@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
 
-import { adbAddress } from '@/features/devices/device-facts';
+import { adbAddress, takesControl } from '@/features/devices/device-facts';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemoteStore } from './remote-store';
@@ -29,8 +29,9 @@ export function phoneChoices(
   return onlineFirst.map((phone) => {
     const address = adbAddress(phone);
     const plugged = onCable?.has(phone.id) ?? false;
-    const ready = plugged || address !== undefined;
-    const hint = address ?? t`Set an ADB port first`;
+    const ready = plugged || takesControl(phone);
+    const isOff = phone.wirelessDebuggingIsOff === true;
+    const hint = address ?? (isOff ? t`Wireless debugging is off` : t`Set an ADB port first`);
     const overTailscale = phone.online ? hint : t`${hint} (offline)`;
     return {
       name: phone.id,

@@ -2,7 +2,7 @@ import type { AdbConnection } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { resetPhone } from '@/testing/fake-phone';
+import { phone as nativePhone, resetPhone } from '@/testing/fake-phone';
 import { adbNode, answerAsConnected, openShellTab, phone, tablet } from '@/testing/open-shell-tab';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
@@ -62,6 +62,60 @@ test('the phone itself pairs in its own settings, where the window with the code
   fireEvent.press(await button('Pair it'));
   await waitFor(() => expect(app.getPathname()).toBe('/services'));
   expect(screen.queryByTestId('adb-pair-sheet')).toBeNull();
+});
+
+describe('Wireless debugging that went off', () => {
+  const text = 'Wireless debugging is off on this phone.';
+  const askPath = '/devices/{deviceId}/wireless-debugging';
+  const { foundAdbPort: _port, ...withoutPort } = phone;
+  const off = {
+    ...withoutPort,
+    config: { ...phone.config, adbPort: undefined },
+    wirelessDebuggingIsOff: true,
+  };
+
+  beforeEach(() => refuse('wireless-debugging-off', text, 409));
+
+  test('is opened by a message to the phone, and the page goes on with the new port', async () => {
+    hub.answer('get', '/devices', { items: [off] });
+    hub.answer('post', askPath, undefined);
+    await openShellTab(hub, 'Actions');
+    expect(await screen.findByText(text)).toBeOnTheScreen();
+    fireEvent.press(await button('Open it on the phone'));
+    expect(await screen.findByText('Message sent to phone')).toBeOnTheScreen();
+    expect(hub.countOf('post', askPath)).toBe(1);
+
+    await hub.connect();
+    hub.answer('post', connectPath, () => {
+      hub.answer('get', connections, { items: [connected] });
+      return connected;
+    });
+    hub.answer('get', '/devices', {
+      items: [
+        { ...off, wirelessDebuggingIsOff: false, config: { ...phone.config, adbPort: 41_237 } },
+      ],
+    });
+    hub.publish({ type: 'device.updated', data: { deviceId: phone.id } });
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  test('says when the phone gets no messages', async () => {
+    const detail = 'This phone gets no messages of tsynapse.';
+    hub.fail('post', askPath, 409, { detail });
+    await openShellTab(hub, 'Actions');
+    fireEvent.press(await button('Open it on the phone'));
+    expect(await screen.findByText('Could not send a message to phone')).toBeOnTheScreen();
+    expect(screen.getByText(detail)).toBeOnTheScreen();
+  });
+
+  test('is opened at once on the phone itself', async () => {
+    hub.answer('get', '/devices', { items: [{ ...off, current: true }, tablet] });
+    await openShellTab(hub, 'Actions');
+    fireEvent.press(await button('Open Wireless debugging'));
+    expect(nativePhone.calls).toContain('wireless debugging');
+    expect(hub.countOf('post', askPath)).toBe(0);
+  });
 });
 
 test('a silent phone is opened and closed once in the app', async () => {

@@ -4,6 +4,7 @@ import { showToast } from '@tsynapse/ui';
 
 import { useDevices } from '@/features/devices/devices-queries';
 import { showObstacle } from '@/features/remote/obstacles';
+import { useHub } from '@/hub/hub-session';
 import { failureLook, showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
 import type { Direction } from '@/navigation/split/layout';
@@ -29,6 +30,7 @@ type OpeningOptions = {
 export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
   const { place, leave, titles } = shown;
   const space = useContentSize();
+  const { api } = useHub();
   const nameOfPlace = usePlaceName();
   const { data: devices } = useDevices();
   const { mutate, isPending, variables } = useOpenTerminal();
@@ -49,7 +51,7 @@ export function useOpenings({ activeId, shown, onReturn }: OpeningOptions) {
           const title = t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`;
           const phone =
             'deviceId' in where ? devices?.find(({ id }) => id === where.deviceId) : undefined;
-          if (phone) showObstacle(failureLook(title, error), error, phone);
+          if (phone) showObstacle(failureLook(title, error), error, phone, api);
           else showFailure(title, error);
         },
       },

@@ -20,6 +20,8 @@ The hub needs one port for each phone. It uses the first one that is known: the 
 
 **On the phone itself nobody has to enter a port** (Android 11 and newer, **Settings > This phone > Background services > Wireless debugging**). Android closes the dialog when somebody leaves it, so the 6 digits are entered in a notification. The app finds the port of the dialog with mDNS and only accepts one that belongs to an address of this phone. The section is hidden while root has opened a port, because that needs no code.
 
+**When Wireless debugging went off, the pages say so and open its page on that phone.** Android turns it off when it restarts or changes Wi-Fi. The app on the phone watches the switch and reports it at once, or within 15 minutes when Android had ended the app. It does not report it while it may use root, because it can open a port itself then. The hub only keeps this for a phone that has allowed a computer before, so other phones are not offered for phone control. The phone stays in the lists meanwhile. On the phone itself the button opens the page of Android. Elsewhere it sends the phone a message that opens it (`POST /devices/{deviceId}/wireless-debugging`). The hub withdraws the message when the phone reports that it is on again, and the page connects with the new port. Without the app on the phone, or without its push messages, the button says that no message can be sent.
+
 ## Live view
 
 `POST /terminals` with `deviceId` opens a phone over ADB: its shell, or a command such as `logcat`. After that it is a normal [terminal](terminals.md), but with the capability `adb`. It ends an hour after somebody last looked at it, whatever runs in it.

@@ -32,8 +32,14 @@ type FoundADBPort struct {
 	FoundAt           time.Time `json:"foundAt"`
 }
 
-func (s *Service) reportADBPort(ctx context.Context, deviceID string, port int32, wireless bool) error {
-	changed := false
+type reportedPort struct {
+	Port              int32
+	WirelessDebugging bool
+	IsOff             bool
+}
+
+func (s *Service) reportADBPort(ctx context.Context, deviceID string, reported reportedPort) error {
+	changed, turnedOn := false, false
 	err := pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		locked, err := queries.LockDevice(ctx, deviceID)
@@ -43,27 +49,36 @@ func (s *Service) reportADBPort(ctx context.Context, deviceID string, port int32
 		if locked == 0 {
 			return core.ErrNotFound
 		}
-		if port == 0 {
+		isOff := reported.Port == 0 && reported.IsOff
+		noted, err := queries.NoteWirelessDebugging(ctx, store.NoteWirelessDebuggingParams{ID: deviceID, IsOff: isOff})
+		if err != nil {
+			return fmt.Errorf("note whether wireless debugging is off: %w", err)
+		}
+		changed, turnedOn = noted > 0, noted > 0 && !isOff
+		if reported.Port == 0 {
 			forgotten, err := queries.ForgetADBPort(ctx, store.ForgetADBPortParams{DeviceID: deviceID, Source: foundByDevice})
-			changed = forgotten > 0
+			changed = changed || forgotten > 0
 			return err
 		}
 		stored, err := queries.StoreADBPort(ctx, store.StoreADBPortParams{
 			DeviceID:          deviceID,
-			Port:              port,
+			Port:              reported.Port,
 			Source:            foundByDevice,
-			WirelessDebugging: wireless,
+			WirelessDebugging: reported.WirelessDebugging,
 			FoundAt:           s.dependencies.Now(),
 		})
 		if err != nil {
 			return err
 		}
-		freed, err := queries.ForgetTypedADBPort(ctx, store.ForgetTypedADBPortParams{DeviceID: deviceID, Port: port})
-		changed = stored+freed > 0
+		freed, err := queries.ForgetTypedADBPort(ctx, store.ForgetTypedADBPortParams{DeviceID: deviceID, Port: reported.Port})
+		changed = changed || stored+freed > 0
 		return err
 	})
 	if err != nil {
 		return fmt.Errorf("report an adb port: %w", err)
+	}
+	if turnedOn {
+		s.dependencies.Push.Withdraw(wirelessDebuggingKey + deviceID)
 	}
 	if changed {
 		s.publishUpdate(deviceID)

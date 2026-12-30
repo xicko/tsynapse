@@ -369,6 +369,14 @@ WHERE (excluded.source = 'device' OR device_adb_ports.source = 'hub')
 -- name: ForgetADBPort :execrows
 DELETE FROM device_adb_ports WHERE device_id = @device_id AND source = @source;
 
+-- name: NoteWirelessDebugging :execrows
+WITH noted AS (
+    SELECT @is_off::boolean AND EXISTS (SELECT 1 FROM device_adb_grants WHERE device_id = @id) AS is_off
+)
+UPDATE devices SET wireless_debugging_is_off = noted.is_off
+FROM noted
+WHERE devices.id = @id AND devices.wireless_debugging_is_off <> noted.is_off;
+
 -- name: ForgetTypedADBPort :execrows
 UPDATE device_configs SET adb_port = NULL, updated_at = now()
 WHERE device_id = @device_id AND adb_port = @port::integer;

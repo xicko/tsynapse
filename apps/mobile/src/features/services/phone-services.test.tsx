@@ -85,6 +85,15 @@ test.each([
   await waitFor(() => expect(app.getPathname()).toBe(path));
 });
 
+test('a message about Wireless debugging opens the page of Android', async () => {
+  useSavedHub();
+  const app = await startApp();
+  const before = app.getPathname();
+  openMessage({ category: 'devices', deviceId: 'device-1', shows: 'wireless-debugging' });
+  await waitFor(() => expect(phone.calls).toContain('wireless debugging'));
+  expect(app.getPathname()).toBe(before);
+});
+
 test('a message about a computer opens the settings of its device', async () => {
   hub.respond('get', '/devices/{deviceId}', () => json(404, { status: 404, title: 'Not Found' }));
   useSavedHub();

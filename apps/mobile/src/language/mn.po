@@ -6872,6 +6872,10 @@ msgstr "Хадгалж чадсангүй"
 msgid "Could not search"
 msgstr "Хайж чадсангүй"
 
+#: apps/mobile/src/features/remote/ask-for-debugging.ts
+msgid "Could not send a message to {phone}"
+msgstr "{phone} руу мессеж илгээж чадсангүй"
+
 #: apps/mobile/src/features/files/transfers/download-deeds.ts
 msgid "Could not share the file."
 msgstr "Файлыг хуваалцаж чадсангүй."
@@ -11712,6 +11716,10 @@ msgstr "Мессежийг устгаж чадсангүй"
 msgid "Message not sent"
 msgstr "Мессеж илгээгдсэнгүй"
 
+#: apps/mobile/src/features/remote/ask-for-debugging.ts
+msgid "Message sent to {phone}"
+msgstr "{phone} руу мессеж илгээлээ"
+
 #: apps/mobile/src/features/agents/sessions/waiting-messages.tsx
 msgid "Message taken back"
 msgstr "Мессежийг буцааж авлаа"
@@ -14212,6 +14220,7 @@ msgstr "Аппаар нээх"
 msgid "Open in the browser"
 msgstr "Хөтчөөр нээх"
 
+#: apps/mobile/src/features/remote/obstacles.ts
 #: apps/mobile/src/features/terminals/tmux/use-open-tmux.ts
 msgid "Open it"
 msgstr "Нээх"
@@ -14231,6 +14240,10 @@ msgstr "Энэ дэлгэцийн хэмжээгээр нээх үү?"
 #: apps/mobile/src/features/share/share-sheet.tsx
 msgid "Open it on"
 msgstr "Нээх төхөөрөмж"
+
+#: apps/mobile/src/features/remote/obstacles.ts
+msgid "Open it on the phone"
+msgstr "Утсан дээр нь нээх"
 
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
 msgid "Open it once, allow its notifications"
@@ -14483,6 +14496,10 @@ msgstr "{phone} дээр tsynapse-г нээнэ үү."
 #: apps/mobile/src/features/terminals/start-row.tsx
 msgid "Open when it is on"
 msgstr "Асахад нь нээх"
+
+#: apps/mobile/src/features/remote/obstacles.ts
+msgid "Open Wireless debugging"
+msgstr "Wireless debugging-ийг нээх"
 
 #: apps/mobile/src/features/terminals/here/shells-here.ts
 msgid "Open with root"
@@ -15194,6 +15211,10 @@ msgstr "Асаахын тулд энд дарна уу"
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 msgid "Press it again, it is asked only once."
 msgstr "Дахин дарна уу, ганцхан удаа асууна."
+
+#: apps/mobile/src/features/remote/ask-for-debugging.ts
+msgid "Press it there."
+msgstr "Тэнд нь дарна уу."
 
 #: apps/mobile/src/features/services/iphone-codes.tsx
 msgid "Press Show More. Choose POST, then JSON, and add a text field named text."
@@ -23323,6 +23344,11 @@ msgstr "Утасгүй ADB"
 #: apps/mobile/src/features/services/wireless-adb/pairing-section.tsx
 msgid "Wireless debugging"
 msgstr "Wireless debugging"
+
+#: apps/mobile/src/features/devices/network-section.tsx
+#: apps/mobile/src/features/remote/phone-choices.ts
+msgid "Wireless debugging is off"
+msgstr "Wireless debugging унтраалттай"
 
 #: apps/mobile/src/features/agents/queue/queued-messages.tsx
 #: apps/mobile/src/features/agents/sessions/waiting-list.tsx

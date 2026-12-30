@@ -16,7 +16,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 
 import { BatteryChart } from './battery/battery-chart';
 import { BatteryBar } from './battery-bar';
-import { adbAddress, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
+import { isAndroid, isComputer, mainAddress, ownerOf, takesControl } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { useDevices } from './devices-queries';
 import { DiskSection } from './disk-section';
@@ -53,12 +53,12 @@ function KeyWarning({ device, now }: NowProps) {
 }
 
 function PhoneRows({ device }: DeviceProps) {
-  const address = adbAddress(device);
-  const { phones } = usePhonesOnCable(address === undefined);
+  const isKnown = takesControl(device);
+  const { phones } = usePhonesOnCable(!isKnown);
   const isOnCable = phones?.has(device.id) ?? false;
   return (
     <>
-      {address || isOnCable ? (
+      {isKnown || isOnCable ? (
         <>
           <Row title={t`Phone control`} icon="phone" onPress={() => openShell(device.id)} />
           <Row title={t`See the screen`} icon="screen" onPress={() => openScreen(device.id)} />

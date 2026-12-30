@@ -130,6 +130,10 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
     Function("canPairItself") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }
+    Function("openWirelessDebugging") {
+      services.reportAdbNow()
+      screens.openWirelessDebugging()
+    }
     Function("pairWithComputer") { nodeId: String, name: String -> pairWithComputer(nodeId, name) }
 
     Function("canAddWidgets") { services.widgets.canBeAdded }

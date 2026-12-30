@@ -5,6 +5,7 @@ import { Button } from '@tsynapse/ui';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { useCallback, useState } from 'react';
 
+import { useHub } from '@/hub/hub-session';
 import { useNow } from '@/time/use-now';
 
 import { explain, wayOutOf } from './obstacles';
@@ -18,8 +19,9 @@ export function UnlockCard({ device }: { readonly device: Device }) {
   const { unlock, unlocking, error, forgetProblem } = useUnlock(device);
 
   const now = useNow();
+  const { api } = useHub();
   const problem = error ? explain(error, device, now) : undefined;
-  const wayOut = error ? wayOutOf(error, device) : undefined;
+  const wayOut = error ? wayOutOf(error, device, api) : undefined;
 
   const forget = useCallback(() => {
     setPin('');

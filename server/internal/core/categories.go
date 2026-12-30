@@ -27,7 +27,8 @@ const (
 )
 
 const (
-	ShowsArtifacts = "artifacts"
-	ShowsReview    = "review"
-	ShowsSecurity  = "security"
+	ShowsArtifacts         = "artifacts"
+	ShowsReview            = "review"
+	ShowsSecurity          = "security"
+	ShowsWirelessDebugging = "wireless-debugging"
 )

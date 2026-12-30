@@ -13,30 +13,31 @@ import (
 )
 
 type Device struct {
-	ID              string
-	Name            string
-	Hostname        string
-	Os              string
-	OwnerLogin      string
-	Addresses       []netip.Addr
-	Tags            []string
-	Online          bool
-	LastSeenAt      *time.Time
-	KeyExpiresAt    *time.Time
-	FirstSyncedAt   time.Time
-	SyncedAt        time.Time
-	RemovedAt       *time.Time
-	KeyExpired      bool
-	JoinedAt        *time.Time
-	IsExitNode      bool
-	OfferedNetworks []netip.Prefix
-	UsesHub         bool
-	AccessTakenAt   *time.Time
-	AccessTakenBy   string
-	LockAskedAt     *time.Time
-	LockAskedBy     string
-	LockAnsweredAt  *time.Time
-	AppIsLocked     bool
+	ID                     string
+	Name                   string
+	Hostname               string
+	Os                     string
+	OwnerLogin             string
+	Addresses              []netip.Addr
+	Tags                   []string
+	Online                 bool
+	LastSeenAt             *time.Time
+	KeyExpiresAt           *time.Time
+	FirstSyncedAt          time.Time
+	SyncedAt               time.Time
+	RemovedAt              *time.Time
+	KeyExpired             bool
+	JoinedAt               *time.Time
+	IsExitNode             bool
+	OfferedNetworks        []netip.Prefix
+	UsesHub                bool
+	AccessTakenAt          *time.Time
+	AccessTakenBy          string
+	LockAskedAt            *time.Time
+	LockAskedBy            string
+	LockAnsweredAt         *time.Time
+	AppIsLocked            bool
+	WirelessDebuggingIsOff bool
 }
 
 type DeviceCard struct {

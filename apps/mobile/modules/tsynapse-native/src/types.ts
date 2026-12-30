@@ -203,6 +203,7 @@ export type ComputerToPair = { readonly nodeId: string; readonly displayName: st
 export type PhonePairing = {
   readonly isSupported: () => boolean;
   readonly start: (computer: ComputerToPair) => PairingStart;
+  readonly openSettings: () => boolean;
 };
 
 export type KeptDocument = {

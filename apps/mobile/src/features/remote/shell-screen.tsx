@@ -8,7 +8,7 @@ import { Keyboard } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
-import { adbAddress, isAndroid } from '@/features/devices/device-facts';
+import { adbAddress, isAndroid, takesControl } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
 import { AgentOnPhone } from '@/features/test-phones/phone-in-use';
 import { PaneWidth, useHasDetails } from '@/navigation/layout-store';
@@ -42,14 +42,18 @@ function findSelected(
   chosenId: string | null,
   onCable: ReadonlySet<string> | undefined,
 ): Device | undefined {
-  const hasPort = (device: Device) => adbAddress(device) !== undefined;
   if (chosenId !== null) {
     const chosen = devices.find(({ id }) => id === chosenId);
-    return chosen && (hasPort(chosen) || (onCable?.has(chosenId) ?? true)) ? chosen : undefined;
+    return chosen && (takesControl(chosen) || (onCable?.has(chosenId) ?? true))
+      ? chosen
+      : undefined;
   }
-  const withPort = devices.filter(hasPort);
-  const ready = withPort.length > 0 ? withPort : devices.filter(({ id }) => onCable?.has(id));
-  return ready.length === 1 ? ready[0] : undefined;
+  const ready = [
+    devices.filter((device) => adbAddress(device) !== undefined),
+    devices.filter(({ id }) => onCable?.has(id)),
+    devices.filter(takesControl),
+  ].find(({ length }) => length > 0);
+  return ready?.length === 1 ? ready[0] : undefined;
 }
 
 type SectionTabsProps = {

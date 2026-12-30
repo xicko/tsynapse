@@ -3208,6 +3208,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/wireless-debugging': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Send a phone a message that opens the page of Wireless debugging in the settings of Android there */
+    readonly post: operations['ask-wireless-debugging'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/explorer/content': {
     readonly parameters: {
       readonly query?: never;
@@ -8690,6 +8707,8 @@ export interface components {
       readonly wakeHelp?: components['schemas']['WakeHelp'];
       /** @description What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on */
       readonly wakeReadiness?: components['schemas']['WakeReadiness'];
+      /** @description True for a phone that a computer may control, but not now, because Wireless debugging went off there */
+      readonly wirelessDebuggingIsOff?: boolean;
     };
     readonly DeviceApp: {
       /** @description Known when the app sent a notification to this hub before */
@@ -11184,6 +11203,8 @@ export interface components {
       readonly port: number;
       /** @description True for the port of Android's Wireless debugging */
       readonly wirelessDebugging?: boolean;
+      /** @description True when Wireless debugging is off and the phone has no other way to open ADB */
+      readonly wirelessDebuggingIsOff?: boolean;
     };
     readonly ReportDeliveryInputBody: {
       /** @description Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file */
@@ -20222,6 +20243,35 @@ export interface operations {
     };
   };
   readonly 'wake-device': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ask-wireless-debugging': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;

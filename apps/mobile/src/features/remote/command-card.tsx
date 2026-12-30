@@ -17,6 +17,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
+import { useHub } from '@/hub/hub-session';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -78,11 +79,12 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
 
 function Failure({ run, device, onRepeat }: Pick<CommandCardProps, 'run' | 'device' | 'onRepeat'>) {
   const now = useNow();
+  const { api } = useHub();
   const { error, controller } = run;
   if (controller.signal.aborted) {
     return <ObstacleLine text={t`Stopped before it finished.`} wayOut={undefined} />;
   }
-  const wayOut = wayOutOf(error, device, isObstacle(error) ? onRepeat : undefined);
+  const wayOut = wayOutOf(error, device, api, isObstacle(error) ? onRepeat : undefined);
   return <ObstacleLine text={explain(error, device, now)} wayOut={wayOut} />;
 }
 

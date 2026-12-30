@@ -102,6 +102,7 @@ export function useActOnApp(device: Device) {
         failureLook(t`Nothing was done with ${{ name: nameOf(app) }}`, error, t`Not confirmed`),
         error,
         device,
+        api,
       ),
     onSettled: (_done, error) => checkConnection(error),
   });

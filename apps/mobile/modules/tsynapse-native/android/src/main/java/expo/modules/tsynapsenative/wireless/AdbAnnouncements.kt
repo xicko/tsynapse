@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.provider.Settings
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +14,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.InetAddress
 import kotlin.coroutines.resume
 
-private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
 private const val TRIES = 4
 private const val BETWEEN_TRIES = 500L
 private const val LONGEST_ANSWER = 3_000L
@@ -28,14 +26,8 @@ internal enum class AdbService(val type: String) {
 internal fun <T, R : Any> Flow<T>.answeredWithin(longestMillis: Long, ask: suspend (T) -> R?): Flow<R> =
   mapNotNull { withTimeoutOrNull(longestMillis) { ask(it) } }
 
-internal class AdbAnnouncements(private val context: Context) {
+internal class AdbAnnouncements(context: Context) {
   private val discovery = context.getSystemService(NsdManager::class.java)
-
-  fun wirelessDebuggingIsOn(): Boolean = try {
-    Settings.Global.getInt(context.contentResolver, WIRELESS_DEBUGGING, 0) == 1
-  } catch (_: SecurityException) {
-    false
-  }
 
   fun follow(service: AdbService): Flow<AnnouncedAdb> = names(service.type).answeredWithin(LONGEST_ANSWER, ::addressOf)
 

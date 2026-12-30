@@ -15,8 +15,10 @@ class AdbPortReporterTest {
   private val fixture = Fixture()
   private var seen = SeenPort(5555, PortAccess.CLOSED)
   private var wireless: Int? = null
+  private var isOff = false
+  private var isOn = false
   private val call = AdbPortCall(TailnetGuard({ false }, fixture.settings::hubIsOnTailnet), 2_000)
-  private val reporter = AdbPortReporter(fixture.settings, fixture.link, call, { seen }, { wireless })
+  private val reporter = AdbPortReporter(fixture.settings, fixture.link, call, { seen }, { wireless }, { isOff }, { isOn })
 
   @After
   fun close() = fixture.close()
@@ -51,6 +53,33 @@ class AdbPortReporterTest {
   fun `leaves out a port that any app could have opened`() {
     seen = SeenPort(5555, PortAccess.EVERYWHERE)
     assertEquals(listOf(0, false), reported())
+  }
+
+  @Test
+  fun `says that wireless debugging is off, unless another way is open`() {
+    isOff = true
+    assertEquals(listOf(0, false), reported())
+    assertEquals(true, fixture.hub.requests.last().json.getBoolean("wirelessDebuggingIsOff"))
+    seen = SeenPort(5556, PortAccess.TAILNET)
+    assertEquals(listOf(5556, false), reported())
+    assertEquals(false, fixture.hub.requests.last().json.has("wirelessDebuggingIsOff"))
+  }
+
+  @Test
+  fun `looks again soon while wireless debugging is on and its port is not there yet`() = runBlocking {
+    assertEquals(true, reporter.report())
+    isOn = true
+    assertEquals(false, reporter.report())
+    wireless = 40_123
+    assertEquals(true, reporter.report())
+  }
+
+  @Test
+  fun `an old hub that does not know this still hears that nothing is open`() {
+    isOff = true
+    fixture.hub.respond = { if (it.path.endsWith("/adb-port") && it.json.has("wirelessDebuggingIsOff")) TestHub.problem(422) else null }
+    assertEquals(listOf(0, false), reported())
+    assertEquals(false, fixture.hub.requests.last().json.has("wirelessDebuggingIsOff"))
   }
 
   @Test

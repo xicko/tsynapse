@@ -4,6 +4,7 @@ import { Button, Card, FadeIn, scale, Spoken, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { View, XStack, YStack } from 'tamagui';
 
+import { useHub } from '@/hub/hub-session';
 import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';
 
@@ -55,6 +56,7 @@ function Notice({ title, message, actions = [] }: NoticeProps) {
 function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticeProps) {
   const isOffline = useOffline();
   const now = useNow();
+  const { api } = useHub();
   const leave = { label: t`Leave`, onPress: onLeave };
   if (isUnable) {
     return (
@@ -71,7 +73,7 @@ function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticePro
         <YStack gap="$2">
           <ObstacleLine
             text={explain(state.error, device, now)}
-            wayOut={wayOutOf(state.error, device, onRetry)}
+            wayOut={wayOutOf(state.error, device, api, onRetry)}
           />
           <Button height="$true" onPress={onRetry}>
             {t`Try again`}

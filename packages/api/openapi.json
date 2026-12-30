@@ -8036,6 +8036,10 @@
           "wakeReadiness": {
             "$ref": "#/components/schemas/WakeReadiness",
             "description": "What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on"
+          },
+          "wirelessDebuggingIsOff": {
+            "description": "True for a phone that a computer may control, but not now, because Wireless debugging went off there",
+            "type": "boolean"
           }
         },
         "required": [
@@ -14403,6 +14407,10 @@
           },
           "wirelessDebugging": {
             "description": "True for the port of Android's Wireless debugging",
+            "type": "boolean"
+          },
+          "wirelessDebuggingIsOff": {
+            "description": "True when Wireless debugging is off and the phone has no other way to open ADB",
             "type": "boolean"
           }
         },
@@ -28619,6 +28627,41 @@
           }
         },
         "summary": "Send wake-on-LAN packets, then watch in lastWake whether the device comes online",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/wireless-debugging": {
+      "post": {
+        "operationId": "ask-wireless-debugging",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a phone a message that opens the page of Wireless debugging in the settings of Android there",
         "tags": [
           "devices"
         ]

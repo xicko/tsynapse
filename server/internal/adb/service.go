@@ -51,6 +51,7 @@ type target struct {
 	port       int
 	guessed    bool
 	pairs      bool
+	isOff      bool
 	online     bool
 	near       bool
 	asksNobody bool
@@ -78,6 +79,7 @@ func targetOf(device core.Device) (target, bool) {
 		port:     device.ADBPort,
 		guessed:  device.ADBGuessed,
 		pairs:    device.ADBPairs,
+		isOff:    device.DebuggingIsOff,
 		online:   device.Online,
 	}, reachable
 }
@@ -93,6 +95,9 @@ func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
 	found, reachable := targetOf(device)
 	if at, isIn := s.pluggedIn(ctx, device); isIn {
 		return found.through(at), nil
+	}
+	if !reachable && found.isOff {
+		return target{}, errDebuggingOff(debuggingOffDetail)
 	}
 	if !reachable {
 		return target{}, core.Problem(http.StatusConflict, noPort, noPortDetail)

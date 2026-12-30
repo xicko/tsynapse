@@ -38,7 +38,12 @@ export function useUnlock(device: Device) {
     },
     onSuccess: () => showToast({ title: t`${displayName} is unlocked` }),
     onError: (failure) =>
-      showObstacle(failureLook(t`Not unlocked`, failure, t`Unlock not confirmed`), failure, device),
+      showObstacle(
+        failureLook(t`Not unlocked`, failure, t`Unlock not confirmed`),
+        failure,
+        device,
+        api,
+      ),
     onSettled: (_unlocked, failure) => checkConnection(failure),
   });
   return {

@@ -19,6 +19,7 @@ const (
 	olderADB     = "adb:older-adb"
 	offline      = "adb:offline"
 	refused      = "adb:refused"
+	debuggingOff = "adb:wireless-debugging-off"
 	silent       = "adb:silent"
 	unpaired     = "adb:unpaired"
 	wrongCode    = "adb:wrong-code"
@@ -33,16 +34,18 @@ const (
 )
 
 const (
-	noHandshake   = "the device did not answer"
-	didNotFinish  = "adb did not finish within"
-	usualPort     = 5555
-	noPortDetail  = "no ADB port of this device is known. Open wireless ADB on it, or type the port. A phone with Android 10 or newer needs none while it is on the cable of one of your computers"
-	refusedDetail = "ADB is closed on this phone. Android closes it when it restarts."
-	silentDetail  = "This phone is online, but its ADB port does not answer. The firewall of the phone blocks it, or the phone has a new Tailscale address."
-	pairingDetail = "This phone lets in only paired computers."
-	offlineDetail = "This phone is offline."
-	codeDetail    = "Wrong code or port. Both are in the window with the code."
-	otherDetail   = "This port is from the page before. The window with the code shows another one."
+	noHandshake          = "the device did not answer"
+	didNotFinish         = "adb did not finish within"
+	usualPort            = 5555
+	noPortDetail         = "no ADB port of this device is known. Open wireless ADB on it, or type the port. A phone with Android 10 or newer needs none while it is on the cable of one of your computers"
+	refusedDetail        = "ADB is closed on this phone. Android closes it when it restarts."
+	debuggingOffDetail   = "Wireless debugging is off on this phone."
+	debuggingMovedDetail = "Wireless debugging is off on this phone, or it has a new port."
+	silentDetail         = "This phone is online, but its ADB port does not answer. The firewall of the phone blocks it, or the phone has a new Tailscale address."
+	pairingDetail        = "This phone lets in only paired computers."
+	offlineDetail        = "This phone is offline."
+	codeDetail           = "Wrong code or port. Both are in the window with the code."
+	otherDetail          = "This port is from the page before. The window with the code shows another one."
 
 	nowhereDetail       = "Nothing answers on this port. Keep the window with the code open. Its port is a new one each time."
 	overTailscaleDetail = "Nothing answers on this port over Tailscale. Keep the window with the code open. Its port is a new one each time."
@@ -108,7 +111,7 @@ func obstacleTo(phone target, err error) obstacle {
 	words := strings.ToLower(refusal.Message)
 	switch {
 	case containsAny(words, refusedWords):
-		return obstacle{weight: phoneRefused, err: core.Problem(http.StatusServiceUnavailable, refused, refusedDetail)}
+		return obstacle{weight: phoneRefused, err: errRefused(phone)}
 	case containsAny(words, silentWords):
 		return obstacle{weight: phoneSilent, err: errSilent()}
 	case strings.HasSuffix(words, noHandshake) && phone.mayNeedPairing():
@@ -125,6 +128,21 @@ func containsAny(text string, words []string) bool {
 		}
 	}
 	return false
+}
+
+func errRefused(phone target) error {
+	switch {
+	case phone.isOff && phone.mayNeedPairing():
+		return errDebuggingOff(debuggingOffDetail)
+	case phone.pairs:
+		return errDebuggingOff(debuggingMovedDetail)
+	default:
+		return core.Problem(http.StatusServiceUnavailable, refused, refusedDetail)
+	}
+}
+
+func errDebuggingOff(detail string) error {
+	return core.Problem(http.StatusConflict, debuggingOff, detail)
 }
 
 func errOffline() error {

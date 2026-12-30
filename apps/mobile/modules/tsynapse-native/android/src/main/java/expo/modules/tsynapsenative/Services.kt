@@ -117,6 +117,7 @@ import expo.modules.tsynapsenative.wireless.AdbPortReporter
 import expo.modules.tsynapsenative.wireless.AdbReportSchedule
 import expo.modules.tsynapsenative.wireless.AdbService
 import expo.modules.tsynapsenative.wireless.BootModule
+import expo.modules.tsynapsenative.wireless.DebuggingSwitch
 import expo.modules.tsynapsenative.wireless.Pairing
 import expo.modules.tsynapsenative.wireless.PairingApi
 import expo.modules.tsynapsenative.wireless.PortNotice
@@ -174,7 +175,8 @@ internal class Services(
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
   private val announcements = AdbAnnouncements(context)
-  private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow(AdbService.CONNECT))
+  private val debuggingSwitch = DebuggingSwitch(context)
+  private val wirelessDebugging = WirelessDebugging(debuggingSwitch::isOn, announcements.follow(AdbService.CONNECT))
 
   private val phoneSetup = PhoneSetup(
     context = context,
@@ -225,7 +227,15 @@ internal class Services(
     repeat = schedule::keepUp,
   )
   val neighbours = NeighbourReporter(settings, hub, root, LocalNetworks(context)::now)
-  val adbReporter = AdbPortReporter(settings, hub, AdbPortCall(tailnetGuard), adbPort::look, wirelessDebugging::port)
+  val adbReporter = AdbPortReporter(
+    settings = settings,
+    hub = hub,
+    call = AdbPortCall(tailnetGuard),
+    look = adbPort::look,
+    wirelessDebuggingPort = wirelessDebugging::port,
+    onlyNeedsTheSwitch = { debuggingSwitch.isOff && !root.isOn },
+    wirelessDebuggingIsOn = debuggingSwitch::isOn,
+  )
   private val reader = NotificationReader(context.packageManager, offers = settings::takesAnswersFromElsewhere)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
@@ -360,6 +370,7 @@ internal class Services(
     schedule.start(settings.connectionServiceEnabled)
     schedule.keepUp(withRoot = root.isOn)
     adbReports.start()
+    debuggingSwitch.follow(adbReports::now)
     transfers.look()
     screenshots.start()
     use.look()

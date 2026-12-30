@@ -7,7 +7,7 @@ import { openShell } from '@/features/remote/open-shell';
 import { useNow } from '@/time/use-now';
 import { useItemsOf } from '@/queries/items-of';
 
-import { adbAddress, isAndroid, isComputer } from './device-facts';
+import { isAndroid, isComputer, takesControl } from './device-facts';
 import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { isRestarting } from './power/power-view';
@@ -47,7 +47,7 @@ export function UsualAction({ device, menu }: UsualActionProps) {
   const { id, displayName, online, belongsToOther } = device;
   const ways = useWaysToScreens();
   if (mayWake(device)) return <WakeAction device={device} />;
-  if (isAndroid(device) && online && adbAddress(device)) {
+  if (isAndroid(device) && online && takesControl(device)) {
     return (
       <IconButton
         label={t`Phone control of ${displayName}`}

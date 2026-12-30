@@ -11,6 +11,7 @@ import {
   ownerOf,
   summaryOf,
   systemOf,
+  takesControl,
 } from './device-facts';
 
 test.each([
@@ -73,6 +74,12 @@ test('the ADB address needs both an address and a port', () => {
   );
   expect(adbAddress(createDevice({ config, addresses: [] }))).toBeUndefined();
   expect(adbAddress(createDevice())).toBeUndefined();
+});
+
+test('a phone can be controlled again when only Wireless debugging went off', () => {
+  expect(takesControl(createDevice({ config: { adbPort: 5555 } }))).toBe(true);
+  expect(takesControl(createDevice({ wirelessDebuggingIsOff: true }))).toBe(true);
+  expect(takesControl(createDevice())).toBe(false);
 });
 
 test('a tagged device shows its tags instead of an owner', () => {

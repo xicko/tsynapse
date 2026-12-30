@@ -72,6 +72,9 @@ function MacAddress({ device }: DeviceProps) {
   );
 }
 
+const adbState = ({ wirelessDebuggingIsOff }: Device) =>
+  wirelessDebuggingIsOff ? t`Wireless debugging is off` : t`Not set`;
+
 export function NetworkSection({ device, now }: NetworkProps) {
   const address = mainAddress(device);
   const way = wayTo(device);
@@ -86,7 +89,7 @@ export function NetworkSection({ device, now }: NetworkProps) {
           canCopy={adbAddress(device) !== undefined}
           label="ADB"
           icon="adb"
-          value={adbAddress(device) ?? t`Not set`}
+          value={adbAddress(device) ?? adbState(device)}
         />
       ) : null}
       {isComputer(device) && !device.hostsHub ? <MacAddress device={device} /> : null}

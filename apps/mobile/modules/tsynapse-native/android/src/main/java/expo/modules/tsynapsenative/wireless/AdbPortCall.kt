@@ -23,11 +23,12 @@ internal class AdbPortCall(tailnetGuard: TailnetGuard, limitMillis: Long = 10_00
     .callTimeout(limitMillis, TimeUnit.MILLISECONDS)
     .build()
 
-  suspend fun report(hubUrl: String, deviceId: String, open: OpenAdb?): HubAnswer {
+  suspend fun report(hubUrl: String, deviceId: String, open: OpenAdb?, isOff: Boolean = false): HubAnswer {
     val address = addressOnHub(hubUrl, listOf("devices", deviceId, "adb-port")) ?: return HubAnswer.Unreachable
     val body = JSONObject()
       .put("port", open?.port ?: 0)
       .put("wirelessDebugging", open?.wirelessDebugging == true)
+    if (isOff) body.put("wirelessDebuggingIsOff", true)
     val request = Request.Builder().url(address).put(body.toString().toRequestBody(jsonType)).build()
     return withContext(Dispatchers.IO) {
       try {

@@ -4,6 +4,7 @@ import { useIsFocused } from 'expo-router';
 
 import { openDeviceSettings } from '@/features/devices/open-device';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { useHub } from '@/hub/hub-session';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
@@ -26,6 +27,7 @@ export const resting = t`Connects with the next action`;
 export function usePhoneConnection(device: Device): PhoneConnection {
   const focused = useIsFocused();
   const now = useNow();
+  const { api } = useHub();
   const { id: deviceId, displayName, online } = device;
   const { data: connections, error: unread } = useAdbConnections(focused ? deviceId : undefined);
   const known = useNodes();
@@ -74,7 +76,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
     return { kind: 'missing', text, wayOut };
   }
   if (refusal) {
-    const wayOut = wayOutOf(refusal, device, connect);
+    const wayOut = wayOutOf(refusal, device, api, connect);
     return { kind: 'missing', text: explain(refusal, device, now), wayOut };
   }
   if (!online) return { kind: 'missing', text: offlineSince(device, now), wayOut: retry };

@@ -60,6 +60,7 @@ export function useDeviceInput(device: Device) {
         failureLook(t`Not sent`, error, t`Not confirmed`),
         error,
         device,
+        api,
         alsoDropped(dropQueued(queryClient, mutationKey)),
       ),
     onSettled: (_sent, error) => checkConnection(error),
